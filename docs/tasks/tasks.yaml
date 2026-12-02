@@ -1,0 +1,2007 @@
+catalog_version: 1.2.0
+product_release: V1.0
+estimate_unit: story_points (suggested; re-estimate at kickoff)
+tasks:
+- task_id: TASK-I0.1-001
+  iteration: I0.1
+  title: Tauri v2 桌面壳与首发 OS 行为验证
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Tech Lead
+  estimate_points: 3
+  depends_on: []
+  scope: 验证主窗口启动/关闭、系统托盘、自动启动 Daemon、应用显式退出和活动任务保护提示。
+  deliverables: 可运行 Spike、平台行为矩阵和录屏/日志。
+  acceptance_criteria: 目标 OS 上安装运行通过；窗口关闭/退出行为可复现；目标 OS 与限制写入 ADR。
+  test_ids:
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I0.1-002
+  iteration: I0.1
+  title: Daemon IPC 传输与鉴权 Spike
+  area: IPC
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on: []
+  scope: 比较 UDS/Named Pipe 和 loopback fallback；验证用户 ACL、短期 token、Command RPC、Event Stream 和断线重连。
+  deliverables: IPC 试验程序、时延与鉴权记录。
+  acceptance_criteria: 非授权本机进程连接被拒；命令响应和事件订阅通过；选择唯一首发 transport。
+  test_ids:
+  - TC-024
+  - TC-036
+  status: ready_for_refinement
+- task_id: TASK-I0.1-003
+  iteration: I0.1
+  title: DSH CLI 安装与启动命令探测
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Tech Lead
+  estimate_points: 3
+  depends_on: []
+  scope: 记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。
+  deliverables: DSH Host Profile 原始脱敏记录。
+  acceptance_criteria: 在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
+  test_ids:
+  - TC-001
+  - TC-015
+  status: ready_for_refinement
+- task_id: TASK-I0.1-004
+  iteration: I0.1
+  title: ACP v1/v2 协商与能力探测 Spike
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I0.1-003
+  scope: 实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。
+  deliverables: ACP negotiation fixtures 和 Host Profile。
+  acceptance_criteria: v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
+  test_ids:
+  - TC-015
+  - TC-027
+  status: ready_for_refinement
+- task_id: TASK-I0.1-005
+  iteration: I0.1
+  title: Session / Prompt / Update / Cancel / Resume 生命周期实验
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I0.1-004
+  scope: 验证新建、prompt、完成事件、权限请求、cancel、close、list/resume/load 和 Host 进程重启。
+  deliverables: Session 生命周期测试记录和 capability matrix。
+  acceptance_criteria: 每项能力均标 Supported/Unsupported/Unknown，提供请求/事件证据和失败行为。
+  test_ids:
+  - TC-013
+  - TC-027
+  - TC-034
+  status: ready_for_refinement
+- task_id: TASK-I0.1-006
+  iteration: I0.1
+  title: 多会话并发与事件路由隔离实验
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I0.1-005
+  scope: 至少 3 个并发 Session，测试 cwd、取消、事件、错误和 Host 进程退出是否串扰。
+  deliverables: 并发实验脚本、日志和结果。
+  acceptance_criteria: 会话事件按 Host Session 正确路由；异常不会污染其他 Session；限制写入 Profile。
+  test_ids:
+  - TC-014
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I0.1-007
+  iteration: I0.1
+  title: Git Worktree 与 Host 权限边界 Spike
+  area: Workspace/Security
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on: []
+  scope: 使用临时仓库验证 worktree add/list/remove、dirty 状态、冲突和路径授权；识别 Host 是否强制 cwd/permission。
+  deliverables: Worktree Spike 和 Host enforcement matrix。
+  acceptance_criteria: 并行工作区路径互异；危险路径拒绝；Host 能力分类准确。
+  test_ids:
+  - TC-017
+  - TC-030
+  - TC-036
+  status: ready_for_refinement
+- task_id: TASK-I0.1-008
+  iteration: I0.1
+  title: 技术验证结论与架构决策签署
+  area: Architecture
+  priority: P0
+  owner_role: Tech Lead
+  reviewer_role: Product
+  estimate_points: 3
+  depends_on:
+  - TASK-I0.1-001
+  - TASK-I0.1-002
+  - TASK-I0.1-004
+  - TASK-I0.1-005
+  - TASK-I0.1-007
+  scope: 汇总目标 OS、IPC、Host Profile、ACP version、恢复、Worktree 和性能数据；更新 ADR。
+  deliverables: 已签署 ADR 和可复现验证包。
+  acceptance_criteria: 所有 I0.1 风险都有结论/回退；不把未知写成已支持；I1.1 入口条件满足。
+  test_ids:
+  - TC-015
+  - TC-035
+  status: ready_for_refinement
+- task_id: TASK-I1.1-001
+  iteration: I1.1
+  title: Monorepo、代码规范与 CI 基础
+  area: Engineering
+  priority: P0
+  owner_role: Tech Lead
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I0.1-008
+  scope: 建立 desktop/daemon/adapter/contracts/tests/docs 目录；固定 Rust/Node/Tauri 版本；配置 lint、typecheck、test 和构建 CI。
+  deliverables: 仓库结构、lockfiles、CI workflow。
+  acceptance_criteria: 干净 clone 可按 README 构建；CI 对 Rust/TS/SQL/YAML/JSON 运行检查。
+  test_ids:
+  - TC-035
+  - TC-045
+  status: ready_for_refinement
+- task_id: TASK-I1.1-002
+  iteration: I1.1
+  title: Tauri Desktop 应用骨架与导航
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-001
+  scope: 实现主窗体、浅色简洁工作台布局、导航、路由和启动占位状态。
+  deliverables: 可安装 Desktop skeleton。
+  acceptance_criteria: 冷启动可交互；路由有 loading/empty/error/offline 基础状态；无模拟运行状态。
+  test_ids:
+  - TC-001
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.1-003
+  iteration: I1.1
+  title: Daemon 单实例生命周期与进程监督
+  area: Daemon
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-001
+  scope: 实现单实例锁、Desktop spawn/connect、崩溃状态识别、后台退出策略和健康查询。
+  deliverables: Daemon supervisor 与 health API。
+  acceptance_criteria: 重复启动不会启动多个 Daemon；异常退出可识别；正常关闭按策略处理。
+  test_ids:
+  - TC-025
+  - TC-034
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.1-004
+  iteration: I1.1
+  title: 本地 IPC Gateway 与调用方鉴权
+  area: IPC
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.1-002
+  - TASK-I1.1-003
+  - TASK-I0.1-002
+  scope: 实现已验证 transport、握手、JSON-RPC request/response、timeout、连接断开和权限校验。
+  deliverables: IPC Server/Client library 和 handshake。
+  acceptance_criteria: 所有命令经过 Daemon；非授权连接被拒；协议 payload 与 transport 解耦。
+  test_ids:
+  - TC-024
+  - TC-036
+  status: ready_for_refinement
+- task_id: TASK-I1.1-005
+  iteration: I1.1
+  title: SQLite migration、备份和 Repository 基础
+  area: Persistence
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.1-001
+  scope: 建立 migration runner、连接池策略、foreign_keys、备份 API、schema version 和事务封装。
+  deliverables: migration 框架、空库初始化和升级脚本。
+  acceptance_criteria: 空库创建/升级/备份恢复通过；失败迁移不进入半可用状态。
+  test_ids:
+  - TC-035
+  status: ready_for_refinement
+- task_id: TASK-I1.1-006
+  iteration: I1.1
+  title: Event Store、Outbox 与 Cursor 基础设施
+  area: Reliability
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.1-005
+  scope: 实现 append-only events、游标、outbox leases、事件去重和 command idempotency 表 Repository。
+  deliverables: EventService/Outbox worker skeleton。
+  acceptance_criteria: event cursor 单调；相同 event_id 去重；Outbox 重启后可恢复且未知动作不盲重发。
+  test_ids:
+  - TC-024
+  - TC-026
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.1-007
+  iteration: I1.1
+  title: 本机 CLI Scanner 初版
+  area: CLI
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-004
+  scope: 扫描 PATH、常见目录和已保存路径；候选探测用固定 timeout 和参数数组，不递归全盘。
+  deliverables: Scanner library。
+  acceptance_criteria: 单候选失败不影响其他候选；不运行 shell 拼接；扫描异步不阻塞 UI。
+  test_ids:
+  - TC-001
+  - TC-002
+  - TC-037
+  status: ready_for_refinement
+- task_id: TASK-I1.1-008
+  iteration: I1.1
+  title: CLI Scan Run/Candidates/Registry 持久化
+  area: CLI
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-005
+  - TASK-I1.1-007
+  scope: 把发现批次、候选、安装实例、fingerprint、健康和认证未知状态写入 DB。
+  deliverables: CLI Registry Service/Repository。
+  acceptance_criteria: 重复结果合并、历史 missing 保留、每次扫描可追踪；Scan 无 Employee/Session 副作用。
+  test_ids:
+  - TC-002
+  - TC-003
+  - TC-004
+  status: ready_for_refinement
+- task_id: TASK-I1.1-009
+  iteration: I1.1
+  title: 启动 Agent 客户端全量发现与 Registry 页面
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-002
+  - TASK-I1.1-008
+  scope: 实现 P00 多 Provider 扫描状态与 Registry，覆盖 CLI、桌面应用、IDE 扩展和本地端点；发现与可执行能力分离；未知客户端可登记；支持重扫、手动路径、过滤和证据查看。
+  deliverables: P00 可运行页面和 IPC 集成。
+  acceptance_criteria: 首次启动触发跨平台 Provider 扫描；豆包桌面端、doubao CLI、dbx 分别识别；无 Adapter 的客户端不可分配；扫描中可导航；未知候选不丢弃；单 Provider 失败不阻塞其他扫描。
+  test_ids:
+  - TC-001
+  - TC-002
+  - TC-003
+  status: ready_for_refinement
+- task_id: TASK-I1.1-010
+  iteration: I1.1
+  title: 统一日志、Correlation ID 与诊断元信息
+  area: Observability
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.1-003
+  scope: 为命令、事件、Attempt、Host 进程生成 correlation/causation ID；建立脱敏 tracing。
+  deliverables: 日志规范和诊断 helper。
+  acceptance_criteria: 一次 UI 操作可以跨 Desktop/Daemon 日志关联；secret scan 无凭证泄漏。
+  test_ids:
+  - TC-038
+  status: ready_for_refinement
+- task_id: TASK-I1.1-011
+  iteration: I1.1
+  title: Startup Coordinator 与重连 UX
+  area: Desktop/Daemon
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Desktop
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-003
+  - TASK-I1.1-006
+  - TASK-I1.1-008
+  scope: 统一 DB ready、Daemon health、CLI background scan、Runtime recovery status 和 IPC reconnect 顺序。
+  deliverables: StartupCoordinator 与 UI 状态管理。
+  acceptance_criteria: DB migration 前不接受业务命令；扫描/恢复不阻塞主窗口；重连后状态可重建。
+  test_ids:
+  - TC-001
+  - TC-024
+  - TC-025
+  status: ready_for_refinement
+- task_id: TASK-I1.1-012
+  iteration: I1.1
+  title: 安装包 Smoke Test 与首启数据目录
+  area: Release
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: QA
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.1-002
+  - TASK-I1.1-003
+  - TASK-I1.1-005
+  scope: 生成目标 OS 开发安装包，验证数据目录、日志目录和干净用户启动。
+  deliverables: 安装包、Quick Start 草案。
+  acceptance_criteria: 干净环境安装/启动/卸载检查通过；数据与日志存储符合 OS 约定。
+  test_ids:
+  - TC-035
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.2-001
+  iteration: I1.2
+  title: CLI fingerprint 与安装实例变更策略
+  area: CLI
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Daemon
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.1-008
+  scope: 定义路径 canonicalize、binary metadata、version 和 fingerprint 变化判定。
+  deliverables: Fingerprint service 与测试 fixtures。
+  acceptance_criteria: 移动/升级/替换可识别；历史 Binding 不被删除；新 fingerprint 有审计。
+  test_ids:
+  - TC-002
+  status: ready_for_refinement
+- task_id: TASK-I1.2-002
+  iteration: I1.2
+  title: 增量/全量扫描、手动路径与去重完善
+  area: CLI
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.2-001
+  scope: 实现 full/incremental/manual scan modes、并发限制、候选去重和扫描取消。
+  deliverables: Scanner v1。
+  acceptance_criteria: 各模式结果明确；手动路径错误可诊断；并发扫描不可覆盖对方状态。
+  test_ids:
+  - TC-001
+  - TC-002
+  status: ready_for_refinement
+- task_id: TASK-I1.2-003
+  iteration: I1.2
+  title: Version、Health、Auth 探测器
+  area: CLI
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.2-002
+  scope: 分别探测可执行性、版本、轻量健康和认证状态；禁止提取认证密钥。
+  deliverables: Probe services 与错误分类。
+  acceptance_criteria: Unknown/Required/Expired/Failed 状态不混淆；探测超时受限；token 不落库。
+  test_ids:
+  - TC-003
+  - TC-038
+  status: ready_for_refinement
+- task_id: TASK-I1.2-004
+  iteration: I1.2
+  title: Capability Snapshot 与证据来源
+  area: CLI
+  priority: P0
+  owner_role: Domain
+  reviewer_role: Adapter
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.2-003
+  scope: 建模会话、prompt 幂等、cancel、resume/load/list、permission、file events 等能力状态和证据时间。
+  deliverables: Capability schema 和 snapshot repository。
+  acceptance_criteria: true/false/unknown/partial 可区分；Assignment 可冻结能力快照。
+  test_ids:
+  - TC-014
+  - TC-027
+  status: ready_for_refinement
+- task_id: TASK-I1.2-005
+  iteration: I1.2
+  title: AgentAdapter Trait 与 Adapter Registry
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I0.1-004
+  scope: 建立 async connect/initialize/session/prompt/cancel/event/disconnect/health 接口和错误类型。
+  deliverables: Adapter trait、manager 和 mock adapter。
+  acceptance_criteria: Workflow Core 不含具体 CLI 名称分支；mock adapter 可替换真实 adapter。
+  test_ids:
+  - TC-015
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.2-006
+  iteration: I1.2
+  title: ACP stdio transport driver
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.2-005
+  scope: 实现 JSON-RPC 消息 framing、stdin/stdout 分流、stderr 日志、超时、取消和进程退出检测。
+  deliverables: Stdio transport implementation。
+  acceptance_criteria: stdout 只接受协议数据；stderr 不污染协议；断连/异常退出可检测。
+  test_ids:
+  - TC-015
+  - TC-034
+  status: ready_for_refinement
+- task_id: TASK-I1.2-007
+  iteration: I1.2
+  title: ACP v1 initialize 与 Session 基础方法
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.2-006
+  scope: 实现 ACP v1 initialize、session/new、session/list、session/load/resume/close/cancel capability-gated methods。
+  deliverables: ACP v1 client driver 和 fixtures。
+  acceptance_criteria: 只调用已声明方法；不支持功能返回稳定错误；Host Session ID 持久化。
+  test_ids:
+  - TC-013
+  - TC-014
+  - TC-027
+  status: ready_for_refinement
+- task_id: TASK-I1.2-008
+  iteration: I1.2
+  title: ACP v1 Prompt/Update/StopReason 归一
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.2-007
+  scope: 解析 v1 prompt lifecycle、session/update、tool/permission/agent message event，转为内部 event schema。
+  deliverables: v1 normalizer 和 fixture suite。
+  acceptance_criteria: prompt response stopReason 正确归一；unknown event 保留类型和来源；私有推理过滤。
+  test_ids:
+  - TC-015
+  - TC-038
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.2-009
+  iteration: I1.2
+  title: DSH Host Profile 与真实 Adapter 联调
+  area: Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.2-008
+  - TASK-I0.1-003
+  scope: 按用户实际 DSH binary/版本/启动参数接入；记录 protocol version、capabilities 和限制。
+  deliverables: 可运行 DSH Adapter profile 与联调记录。
+  acceptance_criteria: 真实启动/prompt/事件/cancel 至少一个场景通过；版本和能力来自实机而非静态假设。
+  test_ids:
+  - TC-015
+  - TC-027
+  status: ready_for_refinement
+- task_id: TASK-I1.2-010
+  iteration: I1.2
+  title: Adapter Contract Harness 与 CLI 详情 UI
+  area: Adapter/UI
+  priority: P0
+  owner_role: QA
+  reviewer_role: Desktop
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.2-007
+  - TASK-I1.2-008
+  - TASK-I1.2-009
+  scope: 为 mock/real Host 建立相同合同测试；实现 CLI 详情、能力、健康、错误和重检页面。
+  deliverables: Contract Harness、P00 detail drawer。
+  acceptance_criteria: 所有声明支持能力有测试；不支持项显示原因；不同 Host fixture 共用接口。
+  test_ids:
+  - TC-015
+  - TC-027
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.3-001
+  iteration: I1.3
+  title: Project 与 Repository 领域模型/服务
+  area: Project
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-005
+  scope: 实现 Project/Repository CRUD、路径规范化、默认分支和状态；建立权限根目录关联。
+  deliverables: ProjectService、RepositoryService 和 migration。
+  acceptance_criteria: 同项目仓库路径唯一；越权路径拒绝；归档不级联删除运行历史。
+  test_ids:
+  - TC-036
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.3-002
+  iteration: I1.3
+  title: Role Definition/Version 与发布流程
+  area: Asset
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-005
+  scope: 实现 Role draft/version/publish，包含职责、skills、capabilities、I/O JSON Schema 和 acceptance rules。
+  deliverables: RoleService 和 schema validation。
+  acceptance_criteria: 发布版本不可变；新版本不改变旧引用；schema invalid 阻止发布。
+  test_ids:
+  - TC-006
+  - TC-008
+  status: ready_for_refinement
+- task_id: TASK-I1.3-003
+  iteration: I1.3
+  title: Employee Profile 与全局资格管理
+  area: Asset
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-002
+  scope: 实现 Employee CRUD、角色资格、启停、concurrency policy。
+  deliverables: EmployeeService 和 Repository。
+  acceptance_criteria: Employee 无 Team/CLI/Session 字段；停用员工不能用于新 Assignment。
+  test_ids:
+  - TC-007
+  - TC-010
+  status: ready_for_refinement
+- task_id: TASK-I1.3-004
+  iteration: I1.3
+  title: Team Definition/Version/Member 资格快照
+  area: Asset
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Product
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.3-003
+  scope: 实现 Team draft/version/publish、成员、主备、priority 和 Role Version qualification。
+  deliverables: TeamService 和 member qualification persistence。
+  acceptance_criteria: 同一 Team Version 不重复 Employee；团队角色资格为员工资格子集。
+  test_ids:
+  - TC-006
+  - TC-008
+  - TC-009
+  status: ready_for_refinement
+- task_id: TASK-I1.3-005
+  iteration: I1.3
+  title: Workflow Definition/Version 与节点契约
+  area: Workflow
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.3-002
+  scope: 实现 Workflow/Version/Node 数据模型，node types、Role Version、I/O Schema、timeout/retry/failure policy。
+  deliverables: WorkflowService、NodeDefinition models。
+  acceptance_criteria: Workflow 不存 Employee/Team/CLI；已发布版本不可原地修改。
+  test_ids:
+  - TC-006
+  - TC-008
+  status: ready_for_refinement
+- task_id: TASK-I1.3-006
+  iteration: I1.3
+  title: Workflow Edge 与 DAG Validator
+  area: Workflow
+  priority: P0
+  owner_role: Domain
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-005
+  scope: 校验 unique node keys、edge endpoint、无环、起止节点、可达性、汇合和条件兜底。
+  deliverables: DAG validator 和 property tests。
+  acceptance_criteria: 所有无效 DAG 发布被阻止；Valid DAG 的拓扑序稳定。
+  test_ids:
+  - TC-016
+  - TC-032
+  - TC-040
+  status: ready_for_refinement
+- task_id: TASK-I1.3-007
+  iteration: I1.3
+  title: 领域不变量 Validator 与资产快照测试
+  area: Domain
+  priority: P0
+  owner_role: Domain/QA
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-003
+  - TASK-I1.3-004
+  - TASK-I1.3-006
+  scope: 实现 Employee/Team/Workflow 隔离、Role 资格子集、版本快照验证。
+  deliverables: Domain validators 和 test suite。
+  acceptance_criteria: DOM-001..020 有正反例测试；任何非法对象引用被拒绝。
+  test_ids:
+  - TC-006
+  - TC-007
+  - TC-008
+  - TC-009
+  status: ready_for_refinement
+- task_id: TASK-I1.3-008
+  iteration: I1.3
+  title: Project Iteration 领域模型与状态机
+  area: Planning
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-001
+  scope: 实现 Iteration 目标、范围、退出标准、顺序、日期和状态流转。
+  deliverables: IterationService/Repository。
+  acceptance_criteria: Iteration 状态只通过合法 transition 更新；不能完成含开放任务的迭代。
+  test_ids:
+  - TC-032
+  status: ready_for_refinement
+- task_id: TASK-I1.3-009
+  iteration: I1.3
+  title: Development Task、Revision 与 Dependency 模型
+  area: Planning
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.3-008
+  scope: 实现开发任务字段、revision、依赖、required role、acceptance、priority、estimate 和 status。
+  deliverables: DevelopmentTaskService、DDL、依赖校验。
+  acceptance_criteria: task key 在 Work Item 唯一；依赖无环且不跨 Work Item；revision 历史保留。
+  test_ids:
+  - TC-032
+  - TC-033
+  status: ready_for_refinement
+- task_id: TASK-I1.3-010
+  iteration: I1.3
+  title: Development Task Claim 与冲突模型
+  area: Planning
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-009
+  scope: 实现领取 Claim、TTL、释放、过期、竞争更新和版本检查。
+  deliverables: Claim service 和 repository。
+  acceptance_criteria: 同一任务冲突领取只有一个成功；过期 claim 可安全恢复；不创建 Session。
+  test_ids:
+  - TC-033
+  status: ready_for_refinement
+- task_id: TASK-I1.3-011
+  iteration: I1.3
+  title: Role/Employee/Team/Workflow 资产管理 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.3-002
+  - TASK-I1.3-003
+  - TASK-I1.3-004
+  - TASK-I1.3-005
+  scope: 实现 P04-P09 资产库和编辑器，含版本状态、发布校验、成员资格提示。
+  deliverables: 资产页面和 command integration。
+  acceptance_criteria: 所有按钮映射 API；加载/空/错误/冲突状态齐备；不出现 CLI 配置。
+  test_ids:
+  - TC-006
+  - TC-008
+  - TC-009
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.3-012
+  iteration: I1.3
+  title: Project/Repository 管理 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-001
+  scope: 实现 P17 项目仓库列表、路径选择、授权、Git 状态和归档。
+  deliverables: P17 pages。
+  acceptance_criteria: 路径越权/缺少 Git 有明确状态；归档前显示关联资源。
+  test_ids:
+  - TC-036
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.3-013
+  iteration: I1.3
+  title: Schema/Repository/DAG 集成测试与迁移校验
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Daemon
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-001
+  - TASK-I1.3-009
+  - TASK-I1.3-010
+  scope: 补齐新领域表的 migration、foreign key、唯一约束、跨表验证和状态 transition 测试。
+  deliverables: 测试报告和 CI gates。
+  acceptance_criteria: 空库/升级库通过；PRD 领域模型与 DDL 一致；无悬空 FK。
+  test_ids:
+  - TC-006
+  - TC-032
+  - TC-033
+  - TC-035
+  - TC-047
+  status: ready_for_refinement
+- task_id: TASK-I1.4-001
+  iteration: I1.4
+  title: Work Item/Revision 与 Project Repository Snapshot
+  area: Work Item
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-001
+  - TASK-I1.3-005
+  scope: 实现 Work Item create/update/revision，保存主 Repository、base commit、输入附件和验收标准。
+  deliverables: WorkItemService/Repository。
+  acceptance_criteria: 需求更新创建新 Revision；旧 Revision/Run 快照不可变。
+  test_ids:
+  - TC-005
+  - TC-006
+  status: ready_for_refinement
+- task_id: TASK-I1.4-002
+  iteration: I1.4
+  title: 新建需求向导与需求工作台 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.4-001
+  - TASK-I1.3-011
+  scope: 实现 P01-P03 需求列表/详情/创建向导，支持四种 Workflow/Team 组合。
+  deliverables: Work Item UI pages。
+  acceptance_criteria: 四种组合可走通；仅本次资产不进入资产库；保存资产时版本发布正确。
+  test_ids:
+  - TC-005
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.4-003
+  iteration: I1.4
+  title: Execution Plan 资产版本快照服务
+  area: Planning
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-001
+  - TASK-I1.3-004
+  - TASK-I1.3-005
+  scope: 实现 Workflow/Team/Role snapshots 和 Work Item Revision 的单事务保存。
+  deliverables: ExecutionPlanService。
+  acceptance_criteria: 引用版本与 JSON snapshot 一致；失败不部分写入；已发布资产修改不影响旧计划。
+  test_ids:
+  - TC-006
+  status: ready_for_refinement
+- task_id: TASK-I1.4-004
+  iteration: I1.4
+  title: Node Executor Plan 主备映射与角色校验
+  area: Planning
+  priority: P0
+  owner_role: Domain
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-003
+  scope: 实现 Workflow Node → Team Member/Employee 主备映射，按 Role Version 资格验证。
+  deliverables: ExecutorPlan model/validator。
+  acceptance_criteria: Agent 节点必须主执行人；Human/Approval/Condition 不要求 Employee；缺资格阻止确认。
+  test_ids:
+  - TC-009
+  - TC-010
+  status: ready_for_refinement
+- task_id: TASK-I1.4-005
+  iteration: I1.4
+  title: Plan 校验与并行资源冲突提示
+  area: Planning/UI
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Domain
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-004
+  scope: 检查角色覆盖、Employee 启用、相同员工并行节点冲突、CLI 可用性提示和版本一致性。
+  deliverables: Plan validation UI/API。
+  acceptance_criteria: 冲突有具体原因和修复入口；不把 CLI 固定到员工。
+  test_ids:
+  - TC-009
+  - TC-010
+  status: ready_for_refinement
+- task_id: TASK-I1.4-006
+  iteration: I1.4
+  title: Workflow Run 与初始 Node Task 实例化
+  area: Runtime
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.4-003
+  - TASK-I1.4-004
+  scope: 执行计划确认后创建 Run 和 Workflow Node Node Tasks，计算初始 blocked/ready。
+  deliverables: RunFactory 和初始 DAG projection。
+  acceptance_criteria: 一个 Run 每个 Workflow Node 一个 workflow_node Node Task；不创建 Assignment/Session。
+  test_ids:
+  - TC-016
+  status: ready_for_refinement
+- task_id: TASK-I1.4-007
+  iteration: I1.4
+  title: 需求执行方案预览和确认事务
+  area: Desktop/Daemon
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-005
+  - TASK-I1.4-006
+  scope: 实现运行前检查、版本/执行人映射预览、确认和幂等创建 Run。
+  deliverables: P02 confirm flow。
+  acceptance_criteria: 确认重复点击不产生多个 Run；执行计划快照完整；无会话副作用。
+  test_ids:
+  - TC-005
+  - TC-006
+  - TC-013
+  status: ready_for_refinement
+- task_id: TASK-I1.4-008
+  iteration: I1.4
+  title: 产品需求分析与 PRD 输出契约
+  area: Workflow Content
+  priority: P0
+  owner_role: Product
+  reviewer_role: QA
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.3-005
+  scope: 定义产品经理节点输入模板、PRD Artifact Schema、问题/假设/验收输出结构。
+  deliverables: 内置 PRD node prompt/output contract。
+  acceptance_criteria: PRD 输出包含背景/目标/范围/非目标/用户流程/验收/开放问题。
+  test_ids:
+  - TC-039
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.4-009
+  iteration: I1.4
+  title: 架构设计和研发计划输出契约
+  area: Workflow Content
+  priority: P0
+  owner_role: Tech Lead
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-008
+  scope: 定义架构节点产出结构：架构决策、模块边界、Iteration、Development Task、依赖和验收。
+  deliverables: Architecture planning schema/templates。
+  acceptance_criteria: 批量任务输出可通过 Planning Service 校验；缺少验收或依赖无效时失败。
+  test_ids:
+  - TC-032
+  - TC-039
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.4-010
+  iteration: I1.4
+  title: Plan 快照和初始 Runtime 端到端测试
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Daemon
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.4-007
+  scope: 端到端验证创建需求、选资产、映射成员、创建 Run/Node Task 且不创建会话。
+  deliverables: Service E2E tests。
+  acceptance_criteria: DB 查询证明无 Employee Session/Assignment；四种组合全部通过。
+  test_ids:
+  - TC-005
+  - TC-006
+  - TC-013
+  status: ready_for_refinement
+- task_id: TASK-I1.5-001
+  iteration: I1.5
+  title: Node Task 状态机与状态投影
+  area: Runtime
+  priority: P0
+  owner_role: Domain
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.4-006
+  scope: 实现合法状态转换表、transition reason、版本校验和聚合状态投影。
+  deliverables: NodeTaskStateMachine。
+  acceptance_criteria: 非法状态转换拒绝；Runtime 不允许 UI 直接改状态；每个 transition 有事件。
+  test_ids:
+  - TC-016
+  - TC-040
+  status: ready_for_refinement
+- task_id: TASK-I1.5-002
+  iteration: I1.5
+  title: DAG Dependency Scheduler
+  area: Runtime
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-001
+  scope: 实现 all/any dependencies、condition evaluate、Ready queue 和 run aggregation。
+  deliverables: Scheduler service。
+  acceptance_criteria: 上游成功后只解锁满足条件节点；failed/skipped 分支按策略运行。
+  test_ids:
+  - TC-016
+  status: ready_for_refinement
+- task_id: TASK-I1.5-003
+  iteration: I1.5
+  title: Prepared Assignment 命令与分配面板
+  area: Assignment
+  priority: P0
+  owner_role: Daemon/Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-002
+  - TASK-I1.2-004
+  scope: 实现 Employee/CLI/Workspace/cwd/permission snapshot 编辑，保存 Prepared。
+  deliverables: AssignmentService + P12 UI。
+  acceptance_criteria: Prepared 可修改；不创建 Employee Session/Host Session/Attempt；CLI 必须有 capability snapshot。
+  test_ids:
+  - TC-011
+  - TC-013
+  status: ready_for_refinement
+- task_id: TASK-I1.5-004
+  iteration: I1.5
+  title: Assignment Preflight Validator
+  area: Assignment/Security
+  priority: P0
+  owner_role: Domain/Adapter
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-003
+  - TASK-I1.2-003
+  scope: 校验 Employee/Role、Lease、CLI fingerprint/health/auth/capability、cwd、Workspace 和 Artifact。
+  deliverables: Preflight service/check list UI。
+  acceptance_criteria: 每个检查返回 pass/fail/warn/unknown；失败不锁定、不建 Session。
+  test_ids:
+  - TC-009
+  - TC-011
+  - TC-031
+  - TC-036
+  status: ready_for_refinement
+- task_id: TASK-I1.5-005
+  iteration: I1.5
+  title: Start 事务：Lock + Attempt + Lease + Outbox
+  area: Reliability
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-004
+  - TASK-I1.1-006
+  scope: 在一个 DB transaction 内锁定 Assignment Snapshot、获取 Employee Lease、创建 Attempt、写 Outbox/Event。
+  deliverables: TaskStart application service。
+  acceptance_criteria: 并发双击只产生一个有效 Attempt；事务失败无部分状态；snapshot hash 固定。
+  test_ids:
+  - TC-012
+  - TC-026
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.5-006
+  iteration: I1.5
+  title: Employee Session Manager 与 Project Scope
+  area: Session
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-005
+  - TASK-I1.3-001
+  scope: 按 Employee+Project+logical_context_key 查找/创建逻辑会话，隔离跨项目上下文。
+  deliverables: SessionManager。
+  acceptance_criteria: 同项目默认会话复用；不同项目得到不同 Employee Session；Prepared 不创建会话。
+  test_ids:
+  - TC-013
+  - TC-028
+  - TC-029
+  status: ready_for_refinement
+- task_id: TASK-I1.5-007
+  iteration: I1.5
+  title: Host Session Binding Manager
+  area: Session/Adapter
+  priority: P0
+  owner_role: Daemon/Adapter
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-006
+  - TASK-I1.2-007
+  scope: 创建/恢复 Host Session，保存 Host ID、fingerprint、protocol/capability/cwd snapshot。
+  deliverables: Binding repository/service。
+  acceptance_criteria: Host Session ID 不跨 CLI 复用；历史 Binding 不删除；恢复能力基于 capability。
+  test_ids:
+  - TC-014
+  - TC-027
+  status: ready_for_refinement
+- task_id: TASK-I1.5-008
+  iteration: I1.5
+  title: Transactional Outbox Dispatcher 与 Agent Prompt
+  area: Dispatch
+  priority: P0
+  owner_role: Daemon/Adapter
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-005
+  - TASK-I1.5-007
+  scope: 消费 outbox，创建/恢复 Host Session，发送带 input contract 的 Prompt，处理 acceptance 和断线。
+  deliverables: Dispatcher worker 和 adapter integration。
+  acceptance_criteria: Host 副作用在 DB transaction 外；同一 outbox 幂等；未知结果 dispatch_unknown。
+  test_ids:
+  - TC-015
+  - TC-026
+  status: ready_for_refinement
+- task_id: TASK-I1.5-009
+  iteration: I1.5
+  title: Host Event Normalizer 与 Attempt 状态更新
+  area: Adapter/Runtime
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-008
+  scope: 归一 v1/v2 prompt response/state update、tool/permission/error/cancel 事件并持久化。
+  deliverables: EventNormalizer + Attempt projection。
+  acceptance_criteria: 不同协议版本得到相同内部状态；重复事件去重；私有推理不采集。
+  test_ids:
+  - TC-015
+  - TC-038
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.5-010
+  iteration: I1.5
+  title: Task Cancel/Retry/Resume/Reassign 用例
+  area: Dispatch
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-008
+  - TASK-I1.5-009
+  scope: 实现 cancel request、重试新 Attempt、恢复新 Attempt、改派新 Assignment 的业务规则。
+  deliverables: Task lifecycle application services。
+  acceptance_criteria: 运行中的 Assignment 不可覆写；Host 未确认停止不释放 Lease；恢复链接原 Attempt。
+  test_ids:
+  - TC-027
+  - TC-034
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.5-011
+  iteration: I1.5
+  title: Employee Lease 持久化租约与恢复协调
+  area: Scheduler
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-005
+  scope: 实现员工级互斥、心跳、过期检查、Daemon instance owner 和 Host 探测后回收。
+  deliverables: LeaseManager。
+  acceptance_criteria: 同一 Employee 不会同时出现两个 active write Attempts；崩溃恢复不抢占活 Host。
+  test_ids:
+  - TC-010
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.5-012
+  iteration: I1.5
+  title: Command Idempotency 与并发版本冲突
+  area: Reliability
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-006
+  scope: 为所有 mutating command 保存 key/request hash/response；支持 version conflict。
+  deliverables: Idempotency middleware。
+  acceptance_criteria: 相同 key/相同请求返回原结果；相同 key/不同请求返回冲突。
+  test_ids:
+  - TC-026
+  - TC-033
+  status: ready_for_refinement
+- task_id: TASK-I1.5-013
+  iteration: I1.5
+  title: 执行中心 Run/Node/Employee 实时状态 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-001
+  - TASK-I1.5-009
+  scope: 实现 P10/P11/P13，显示 Run、节点、计划/实际执行人、CLI、Session、Attempt、公开活动。
+  deliverables: Execution center UI。
+  acceptance_criteria: UI 只使用 Daemon query/event；事件断线能恢复；Agent private reasoning 不出现。
+  test_ids:
+  - TC-015
+  - TC-024
+  - TC-038
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.5-014
+  iteration: I1.5
+  title: 真实单节点全链路联调与状态一致性
+  area: E2E
+  priority: P0
+  owner_role: QA
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-008
+  - TASK-I1.5-009
+  - TASK-I1.5-011
+  scope: 从 Desktop 创建 Prepared/Start 到真实 DSH 完成，记录 DB/Events/Attempt。
+  deliverables: E2E script and evidence.
+  acceptance_criteria: 至少一个真实 Host Task 成功和一次取消/失败可诊断；状态在重启后可重建。
+  test_ids:
+  - TC-011
+  - TC-012
+  - TC-013
+  - TC-015
+  status: ready_for_refinement
+- task_id: TASK-I1.6-001
+  iteration: I1.6
+  title: Artifact Store 原子写入、Hash 和元数据
+  area: Artifact
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-009
+  - TASK-I1.3-001
+  scope: 实现内容寻址存储、临时文件、原子 rename、SHA-256、引用、权限和大小限制。
+  deliverables: ArtifactService/Store。
+  acceptance_criteria: 落盘文件 hash 可复算；中断不产生可见半文件；越权 path 拒绝。
+  test_ids:
+  - TC-018
+  - TC-039
+  - TC-036
+  status: ready_for_refinement
+- task_id: TASK-I1.6-002
+  iteration: I1.6
+  title: Handoff Schema、状态和消费规则
+  area: Handoff
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-001
+  scope: 实现 summary/decisions/questions/actions/artifact refs/target/expiry 和 accept/consume/reject。
+  deliverables: Handoff service and schema。
+  acceptance_criteria: 下游只能消费有效目标的 Handoff；重复消费幂等；过期可诊断。
+  test_ids:
+  - TC-018
+  status: ready_for_refinement
+- task_id: TASK-I1.6-003
+  iteration: I1.6
+  title: Event Replay/Subscribe Cursor API
+  area: Event
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-006
+  scope: 实现 replay(after_cursor)、订阅恢复、event type filter、分页边界和保留策略。
+  deliverables: Event API/stream endpoint。
+  acceptance_criteria: cursor 严格递增；断线补拉后 UI 最终一致；重复事件可去重。
+  test_ids:
+  - TC-024
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.6-004
+  iteration: I1.6
+  title: Git Repository Probe 与安全命令执行器
+  area: Workspace
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-001
+  - TASK-I1.1-010
+  scope: 封装固定 Git executable、参数数组、repo status/branch/commit/worktree 命令。
+  deliverables: GitCommandRunner。
+  acceptance_criteria: 不使用 shell 字符串；仓库根路径匹配；异常输出脱敏并分类。
+  test_ids:
+  - TC-017
+  - TC-037
+  status: ready_for_refinement
+- task_id: TASK-I1.6-005
+  iteration: I1.6
+  title: Git Worktree 创建/记录/清理管理器
+  area: Workspace
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.6-004
+  - TASK-I0.1-007
+  scope: 为 Development Task Node Task generation 创建 Worktree/Branch，记录 base/head/path/lease。
+  deliverables: WorkspaceManager + migration。
+  acceptance_criteria: 并发任务路径互异；创建失败可回滚；不能删除非 Maestro 管理目录。
+  test_ids:
+  - TC-017
+  - TC-030
+  - TC-031
+  status: ready_for_refinement
+- task_id: TASK-I1.6-006
+  iteration: I1.6
+  title: Workspace Lease、Dirty State 和 Orphan Recovery
+  area: Workspace
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-005
+  scope: 实现 workspace lease、dirty/conflict/missing/orphaned 状态、活动 Attempt 校验和人工修复。
+  deliverables: Workspace lifecycle coordinator。
+  acceptance_criteria: 同一 Workspace 不能被两任务写；Host 未停时不释放；孤儿目录可识别。
+  test_ids:
+  - TC-022
+  - TC-030
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.6-007
+  iteration: I1.6
+  title: Workspace 面板与安全文件打开
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-005
+  - TASK-I1.6-006
+  scope: 实现 P20 展示路径、branch、base/head、dirty state、Lease、打开目录和清理确认。
+  deliverables: Workspace UI。
+  acceptance_criteria: 路径仅由 Daemon 返回；清理前检测引用和活动任务；危险动作二次确认。
+  test_ids:
+  - TC-030
+  - TC-031
+  - TC-036
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.6-008
+  iteration: I1.6
+  title: Artifact Browser 与来源追踪 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-001
+  - TASK-I1.6-002
+  scope: 实现 P16 Artifact 列表/详情、版本、hash、source Task/Attempt、Handoff 引用。
+  deliverables: Artifact Explorer。
+  acceptance_criteria: Artifact 可定位原始任务和产物；hash mismatch 不允许下游消费。
+  test_ids:
+  - TC-018
+  - TC-039
+  status: ready_for_refinement
+- task_id: TASK-I1.6-009
+  iteration: I1.6
+  title: Agent Output Contract Validator
+  area: Domain/QA
+  priority: P0
+  owner_role: Domain
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-001
+  scope: 校验 JSON output schema、required artifact、commit/test evidence 和 acceptance rules。
+  deliverables: Output validator。
+  acceptance_criteria: Host 完成但契约不满足时进入 Review/Failed，不进入 succeeded。
+  test_ids:
+  - TC-039
+  status: ready_for_refinement
+- task_id: TASK-I1.6-010
+  iteration: I1.6
+  title: Integration Task 预览与合并执行服务
+  area: Workspace/Workflow
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.6-005
+  - TASK-I1.5-001
+  scope: 实现 source branches/target branch/base commit 检查、merge preview/conflict detection 和 human confirmation。
+  deliverables: IntegrationService。
+  acceptance_criteria: 冲突不自动覆盖；默认不 push；merge 产生 commit 和 operation history。
+  test_ids:
+  - TC-022
+  - TC-031
+  status: ready_for_refinement
+- task_id: TASK-I1.6-011
+  iteration: I1.6
+  title: 执行时间线与公开活动事件展示
+  area: Observability
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-009
+  - TASK-I1.6-003
+  scope: 实现工具启动/结束、权限、文件和状态活动 timeline allowlist。
+  deliverables: Event timeline UI。
+  acceptance_criteria: 不展示私有 reasoning；原始 Host payload 脱敏；点击可定位 Attempt/Artifact。
+  test_ids:
+  - TC-038
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.6-012
+  iteration: I1.6
+  title: Artifact/Handoff/Event/Workspace 集成回归
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Daemon
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.6-001
+  - TASK-I1.6-002
+  - TASK-I1.6-005
+  - TASK-I1.6-010
+  scope: 覆盖 atomic write、引用、消费、事件补拉、Worktree 重启和清理失败。
+  deliverables: 集成测试报告。
+  acceptance_criteria: 所有关联数据无悬空 FK；故障场景保留可恢复状态。
+  test_ids:
+  - TC-018
+  - TC-024
+  - TC-030
+  - TC-031
+  - TC-041
+  status: ready_for_refinement
+- task_id: TASK-I1.7-001
+  iteration: I1.7
+  title: 内置完整产品研发工作流模板
+  area: Workflow Content
+  priority: P0
+  owner_role: Product
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-005
+  - TASK-I1.4-008
+  scope: 配置产品多 Agent 评审、PRD 收敛、架构设计、迭代拆分、FE/BE、Integration、QA、Defect/Rework 和验收。
+  deliverables: Published Workflow Version template。
+  acceptance_criteria: 节点 Role、输入输出、依赖、验收和人工门禁完整；Team/Employee/CLI 不写入定义。
+  test_ids:
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.7-002
+  iteration: I1.7
+  title: 产品多 Agent 独立分析与交叉评审链路
+  area: Workflow Content
+  priority: P0
+  owner_role: Product
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-001
+  scope: 配置 2–3 个独立产品分析/评审节点，汇总节点产出冲突、假设、风险和 PRD baseline。
+  deliverables: PRD workflow nodes/prompts/schema。
+  acceptance_criteria: 各分析节点独立有输入和 Attempt；汇总节点引用所有结果；批准前 PRD 标记 draft。
+  test_ids:
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.7-003
+  iteration: I1.7
+  title: 研发负责人架构文档与计划导入服务
+  area: Planning
+  priority: P0
+  owner_role: Domain/Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.4-009
+  - TASK-I1.7-002
+  scope: 将架构节点 structured output 校验后批量创建 Iteration/Development Tasks/Dependencies。
+  deliverables: PlanningService batch import。
+  acceptance_criteria: 校验失败无部分创建；成功后 Revision 和来源 Artifact 可追踪。
+  test_ids:
+  - TC-032
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.7-004
+  iteration: I1.7
+  title: Iteration 看板、退出条件与状态流转 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.3-008
+  - TASK-I1.7-003
+  scope: 实现 P18 Iteration 看板、目标/范围/日期/完成率/状态和阻断原因。
+  deliverables: Iteration UI。
+  acceptance_criteria: 不满足出口条件不能标 Completed；变更采用 expected_version。
+  test_ids:
+  - TC-032
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.7-005
+  iteration: I1.7
+  title: Development Task 看板/详情/依赖图 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.3-009
+  - TASK-I1.3-010
+  scope: 实现 P19 看板、搜索/筛选、详情、依赖、验收、估点、版本和执行历史。
+  deliverables: Development Task board。
+  acceptance_criteria: 所有数据来自 API；状态操作只提交合法 transition；任务依赖可视化。
+  test_ids:
+  - TC-032
+  - TC-033
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.7-006
+  iteration: I1.7
+  title: Development Task Node Task Generation Runtime
+  area: Runtime
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-001
+  - TASK-I1.3-009
+  scope: 开发任务每 generation 创建独立 Node Task，并复用 Assignment/Attempt 执行框架。
+  deliverables: DevTaskExecutionFactory。
+  acceptance_criteria: 同一 Dev Task generation unique；返工 generation 不触发 workflow node_key 冲突。
+  test_ids:
+  - TC-019
+  - TC-020
+  - TC-040
+  status: ready_for_refinement
+- task_id: TASK-I1.7-007
+  iteration: I1.7
+  title: Development Task 依赖调度和领取协调
+  area: Scheduler
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-006
+  - TASK-I1.5-002
+  scope: 按 DevTask dependency DAG 解锁 ready，检查 claim、Role、Employee Lease 和优先级。
+  deliverables: DevelopmentTaskScheduler。
+  acceptance_criteria: 依赖未完成不 Ready；Claim 冲突不会造成双派发；队列有阻塞原因。
+  test_ids:
+  - TC-032
+  - TC-033
+  status: ready_for_refinement
+- task_id: TASK-I1.7-008
+  iteration: I1.7
+  title: Development Task Assignment 选择与执行视图
+  area: Desktop/Daemon
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-006
+  - TASK-I1.5-003
+  scope: Ready Dev Task 选择 Employee/CLI/Workspace，沿用 P12 Assignment 流程。
+  deliverables: Task assignment panel integration。
+  acceptance_criteria: 领取任务不等同执行；Prepared 不创建 Session；启动后 Lock。
+  test_ids:
+  - TC-011
+  - TC-013
+  - TC-033
+  status: ready_for_refinement
+- task_id: TASK-I1.7-009
+  iteration: I1.7
+  title: 前后端并行 Worktree 端到端开发
+  area: E2E/Workspace
+  priority: P0
+  owner_role: Daemon/QA
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.7-008
+  - TASK-I1.6-005
+  scope: 配置 FE/BE 并行任务基于同一 base commit 创建独立 Worktree/Branch，执行后记录 commits。
+  deliverables: Parallel DevTask E2E fixture。
+  acceptance_criteria: 两工作区路径不同且能并发写；代码产物/commit 可追溯；不自动合并。
+  test_ids:
+  - TC-017
+  - TC-030
+  status: ready_for_refinement
+- task_id: TASK-I1.7-010
+  iteration: I1.7
+  title: Integration Task 集成基线与 QA 测试入口
+  area: QA/Integration
+  priority: P0
+  owner_role: QA
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.6-010
+  - TASK-I1.7-009
+  scope: 开发分支集成并生成 QA baseline commit；QA 节点按明确 commit/Artifact 执行测试。
+  deliverables: Integrated branch/QA input contract。
+  acceptance_criteria: QA 报告记录 commit；没有集成基线不得进入最终 QA；冲突等待人工。
+  test_ids:
+  - TC-022
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.7-011
+  iteration: I1.7
+  title: Defect 数据模型、分诊和证据页面
+  area: QA
+  priority: P0
+  owner_role: Domain/Desktop
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-010
+  scope: 实现 Defect 创建、severity、复现步骤、test commit、evidence refs 和目标 DevTask 关联。
+  deliverables: DefectService + P21 basic UI。
+  acceptance_criteria: 未分配目标的 Defect 不可创建 Rework Cycle；QA 原始证据不可覆盖。
+  test_ids:
+  - TC-019
+  status: ready_for_refinement
+- task_id: TASK-I1.7-012
+  iteration: I1.7
+  title: Rework Coordinator 与有界返工轮次
+  area: Runtime/QA
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.7-006
+  - TASK-I1.7-011
+  scope: 实现 Defect→Cycle→新 DevTask generation/Node Task→fix Attempt→QA retest 的状态机和 max rounds。
+  deliverables: ReworkCoordinator。
+  acceptance_criteria: 每轮新 generation/Attempt；旧 QA/Attempt 保留；超限 Escalated；DAG 无环。
+  test_ids:
+  - TC-020
+  - TC-021
+  - TC-040
+  status: ready_for_refinement
+- task_id: TASK-I1.7-013
+  iteration: I1.7
+  title: QA Retest、Defect Close 与接受风险审批
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-012
+  scope: 基于新 commit 执行 retest，关闭 Defect 或进入下一轮/接受风险审批。
+  deliverables: QA retest service and UI flow。
+  acceptance_criteria: 复测 baseline 与修复 commit 不同；关闭需通过结果；接受风险有审批人/理由。
+  test_ids:
+  - TC-021
+  - TC-023
+  status: ready_for_refinement
+- task_id: TASK-I1.7-014
+  iteration: I1.7
+  title: Human Approval 与最终交付验收
+  area: Approval
+  priority: P0
+  owner_role: Desktop/Daemon
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-010
+  - TASK-I1.7-013
+  scope: 实现最终审批、证据清单、决策、理由、验收记录和 Work Item Delivered 条件。
+  deliverables: P11/P21 acceptance flow。
+  acceptance_criteria: Approval 不创建 Agent Session；未关闭缺陷/缺少证据不能交付，除非批准接受风险。
+  test_ids:
+  - TC-023
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.7-015
+  iteration: I1.7
+  title: 真实研发工作流闭环 E2E
+  area: E2E
+  priority: P0
+  owner_role: QA
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.7-002
+  - TASK-I1.7-003
+  - TASK-I1.7-009
+  - TASK-I1.7-012
+  - TASK-I1.7-014
+  scope: 在测试仓库真实运行产品→架构→迭代/开发任务→FE/BE→集成→QA→返工→验收。
+  deliverables: End-to-end run evidence package。
+  acceptance_criteria: 至少一个缺陷完整经历修复与回归；所有 Run/Task/Attempt/Workspace/commit/Artifact 关联可追踪。
+  test_ids:
+  - TC-044
+  status: ready_for_refinement
+- task_id: TASK-I1.8-001
+  iteration: I1.8
+  title: Daemon Recovery Coordinator 与运行状态重建
+  area: Recovery
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.5-011
+  - TASK-I1.6-003
+  scope: 启动时扫描活动 Run/Attempt/Outbox/Lease/Workspace，探测 Host 和进程后收敛 Runtime。
+  deliverables: RecoveryCoordinator。
+  acceptance_criteria: Host 仍运行不抢占 Lease；DB stale Running 可变 Interrupted/Unknown；不重复派发。
+  test_ids:
+  - TC-025
+  - TC-026
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.8-002
+  iteration: I1.8
+  title: Host Session Resume 与 Checkpoint New Host
+  area: Recovery/Adapter
+  priority: P0
+  owner_role: Adapter
+  reviewer_role: QA
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.2-009
+  - TASK-I1.8-001
+  scope: 实现 capability gate 的 same-host resume；不支持时生成 checkpoint/artifact context 并创建新 Binding。
+  deliverables: Recovery adapter flows。
+  acceptance_criteria: 新 Attempt 关联旧 Attempt；不同 CLI 不复用 Host ID；不支持能力如实提示。
+  test_ids:
+  - TC-027
+  - TC-028
+  status: ready_for_refinement
+- task_id: TASK-I1.8-003
+  iteration: I1.8
+  title: Dispatch Unknown 诊断与人工解决流程
+  area: Reliability
+  priority: P0
+  owner_role: Daemon/Desktop
+  reviewer_role: Security
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-008
+  - TASK-I1.8-001
+  scope: 实现 Host session/list/message status 探测、证据状态和人工选择继续/停止/新 Attempt。
+  deliverables: DispatchUnknown coordinator/UI。
+  acceptance_criteria: 无可靠证据不重发；每次选择有审计事件；重复命令幂等。
+  test_ids:
+  - TC-026
+  status: ready_for_refinement
+- task_id: TASK-I1.8-004
+  iteration: I1.8
+  title: 中断恢复与任务队列 UI
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.8-001
+  - TASK-I1.8-002
+  - TASK-I1.8-003
+  scope: 实现 P15/P22 查看阻塞、Host/Attempt/Workspace/Lease 和恢复动作。
+  deliverables: Recovery/Queue UI。
+  acceptance_criteria: 动作由 API 响应驱动；用户看到同 Host vs checkpoint 恢复差异。
+  test_ids:
+  - TC-025
+  - TC-027
+  - TC-043
+  status: ready_for_refinement
+- task_id: TASK-I1.8-005
+  iteration: I1.8
+  title: 路径授权、进程参数和 IPC 安全回归
+  area: Security
+  priority: P0
+  owner_role: Security
+  reviewer_role: Tech Lead
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.1-004
+  - TASK-I1.6-004
+  scope: 完成路径 canonicalization、symlink/UNC、shell injection、IPC identity 和 Host enforcement 检查。
+  deliverables: Security test report and fixes。
+  acceptance_criteria: 高风险安全用例通过；不支持的 Host enforcement 显示限制。
+  test_ids:
+  - TC-036
+  - TC-037
+  - TC-038
+  status: ready_for_refinement
+- task_id: TASK-I1.8-006
+  iteration: I1.8
+  title: Desktop 退出/托盘与 Daemon 后台任务策略
+  area: Desktop/Daemon
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-003
+  - TASK-I1.8-001
+  scope: 实现 hide-to-tray、keep-running、graceful shutdown、active task warning 和 Host process supervision。
+  deliverables: Lifecycle integration。
+  acceptance_criteria: 退出不静默杀死任务；平台不支持后台时执行明确中断流程。
+  test_ids:
+  - TC-025
+  - TC-034
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.8-007
+  iteration: I1.8
+  title: 故障注入与取消/超时/重试恢复测试
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Daemon
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.8-001
+  - TASK-I1.8-002
+  - TASK-I1.8-003
+  scope: 注入 Host crash、Daemon kill、prompt timeout、cancel timeout、重复事件和磁盘满。
+  deliverables: Chaos test suite and results。
+  acceptance_criteria: 每种故障进入明确状态；Lease/Attempt/Outbox/Artifact 历史完整。
+  test_ids:
+  - TC-025
+  - TC-026
+  - TC-034
+  - TC-041
+  - TC-042
+  status: ready_for_refinement
+- task_id: TASK-I1.8-008
+  iteration: I1.8
+  title: 性能基线和资源压力测试
+  area: Performance
+  priority: P0
+  owner_role: QA
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.5-013
+  - TASK-I1.6-003
+  scope: 测 cold start、scan、IPC p95、事件延迟、DB 增长、3 concurrent hosts 和资源使用。
+  deliverables: Performance report.
+  acceptance_criteria: 对照 NFR 目标记录测试机、数据规模和偏差；无严重退化。
+  test_ids:
+  - TC-001
+  - TC-024
+  status: ready_for_refinement
+- task_id: TASK-I1.8-009
+  iteration: I1.8
+  title: 数据库 Backup/Restore 与 Upgrade Regression
+  area: Persistence
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-005
+  - TASK-I1.3-013
+  scope: 覆盖旧 schema upgrade、backup API、artifact hash check、worktree missing recovery。
+  deliverables: Migration/restore CI suite。
+  acceptance_criteria: 迁移后 foreign_key_check 通过；备份可恢复；缺失文件不伪成功。
+  test_ids:
+  - TC-035
+  - TC-039
+  status: ready_for_refinement
+- task_id: TASK-I1.8-010
+  iteration: I1.8
+  title: SBOM、许可证、NOTICE 与依赖合规
+  area: Compliance
+  priority: P0
+  owner_role: Tech Lead
+  reviewer_role: Product
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.1-001
+  scope: 集成 SPDX/CycloneDX、license allow/deny policy、第三方 notices 和 artifact checksum。
+  deliverables: SBOM/NOTICE/compliance report。
+  acceptance_criteria: 每个 Release 生成 SBOM 和 license manifest；未审依赖阻断发布。
+  test_ids:
+  - TC-045
+  status: ready_for_refinement
+- task_id: TASK-I1.8-011
+  iteration: I1.8
+  title: 安装包、版本迁移和用户发布文档
+  area: Release
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.8-005
+  - TASK-I1.8-009
+  - TASK-I1.8-010
+  scope: 构建目标 OS 安装包；编写升级、回滚、快速上手、诊断和已知限制。
+  deliverables: Release candidate package and docs。
+  acceptance_criteria: 干净安装/升级/卸载 Smoke 通过；版本和 SHA256 可校验。
+  test_ids:
+  - TC-035
+  - TC-045
+  status: ready_for_refinement
+- task_id: TASK-I1.8-012
+  iteration: I1.8
+  title: V1.0 Release Gate 与最终真实验收
+  area: Release
+  priority: P0
+  owner_role: Product/Tech Lead
+  reviewer_role: QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.7-015
+  - TASK-I1.8-004
+  - TASK-I1.8-007
+  - TASK-I1.8-008
+  - TASK-I1.8-011
+  - TASK-I1.8-015
+  scope: 核对全部 P0 PRD/TC/TASK，真实 E2E、安装、恢复、安全、SBOM 和 release notes。
+  deliverables: Release checklist and signed acceptance record。
+  acceptance_criteria: P0 全部通过；无 Critical/Blocker；每项结论有证据；未支持 Host 能力写入已知限制。
+  test_ids:
+  - TC-044
+  - TC-045
+  status: ready_for_refinement
+- task_id: TASK-I1.8-013
+  iteration: I1.8
+  title: 通知投影服务、Inbox 持久化与 IPC 契约
+  area: Daemon/Domain
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-006
+  - TASK-I1.5-012
+  scope: 实现 Event 到 Notification 的事务外投影、dedupe_key 去重、通知 Inbox 查询/未读数/标记已读/关闭/偏好服务；按 schema 与迁移落表，OS 投递只记录状态，不耦合领域事务。
+  deliverables: 通知 Repository/Projector/Service、SQLite migration、命令实现、事件 fixture、幂等与重启测试。
+  acceptance_criteria: 同一关注级事件最多一条 Inbox 通知；Replay/重启不重复；Inbox 查询 cursor 稳定；标记/关闭不改业务状态；所有写命令幂等；通知路由引用经过验证。
+  test_ids:
+  - TC-024
+  - TC-041
+  - TC-046
+  status: ready_for_refinement
+- task_id: TASK-I1.8-014
+  iteration: I1.8
+  title: P23 通知收件箱 UI 与 OS 通知适配
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product/QA
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.8-013
+  - TASK-I1.8-004
+  scope: 实现应用内 P23 通知列表、未读角标、过滤、标记已读/关闭、类别偏好；接入目标平台 OS Notification Adapter 和权限状态呈现；OS 通知点击通过 notification_id 回到 Maestro 内部路由。
+  deliverables: P23 页面、全局未读角标、偏好设置、OS Notification Adapter、权限拒绝/不支持 UI。
+  acceptance_criteria: 列表状态完整；OS 通知 best-effort 不影响 Inbox；拒绝权限不反复弹窗；通知敏感内容默认最少化；页面命令/事件与 UX 表一致。
+  test_ids:
+  - TC-038
+  - TC-043
+  - TC-046
+  status: ready_for_refinement
+- task_id: TASK-I1.8-015
+  iteration: I1.8
+  title: 通知投影与人工关注事件端到端验收
+  area: QA
+  priority: P0
+  owner_role: QA
+  reviewer_role: Product/Tech Lead
+  estimate_points: 3
+  depends_on:
+  - TASK-I1.8-013
+  - TASK-I1.8-014
+  scope: 对审批、权限、失败/中断、Dispatch Unknown、Rework Escalated 和验收待办执行真实事件到 Inbox/OS 的链路测试；覆盖重复、乱序、重放、Daemon 重启、偏好关闭和权限拒绝。
+  deliverables: 通知验收报告、事件/通知 ID 对照、OS 权限矩阵、脱敏检查结果。
+  acceptance_criteria: TC-046 全部通过；p95 本地 Inbox 可见时间满足 NFR；OS 不可用时 Inbox 仍可用；无敏感字段泄漏。
+  test_ids:
+  - TC-046
+  status: ready_for_refinement
+
+- task_id: TASK-I1.1-013
+  iteration: I1.1
+  title: 多平台 Agent Client Discovery Provider 与签名目录
+  area: Daemon
+  priority: P0
+  owner_role: Daemon
+  reviewer_role: Security
+  estimate_points: 8
+  depends_on:
+  - TASK-I1.1-005
+  scope: 实现 PATH、macOS/Windows/Linux 应用发现、包管理器元数据、IDE 扩展目录和用户路径 Provider；支持未知候选、证据记录、去重和超时隔离。
+  deliverables: DiscoveryProvider 接口、跨平台 Provider、客户端签名目录、fixture。
+  acceptance_criteria: 三平台 Provider 可独立运行；Doubao desktop/doubao CLI/dbx 分类分离；未知客户端保留；不读取浏览器 profile/凭证/用户文档；不递归全盘扫描。
+  test_ids:
+  - TC-049
+  - TC-050
+  status: ready_for_refinement
+- task_id: TASK-I1.1-014
+  iteration: I1.1
+  title: Ant Design v6 集成与 Maestro Design System
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Product
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-002
+  scope: 集成 antd v6 与匹配版本 icons，建立 ConfigProvider、Maestro Tokens、@maestro/ui 基础封装、组件状态展示和视觉回归基线。
+  deliverables: 可复用 UI 组件层、浅色工作台主题、组件展示页和锁定依赖。
+  acceptance_criteria: 所有基础控件使用统一组件库；关键页面覆盖 loading/empty/error/disabled/conflict；键盘焦点和无障碍检查通过；CI 运行组件测试。
+  test_ids:
+  - TC-051
+  status: ready_for_refinement

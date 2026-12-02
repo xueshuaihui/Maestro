@@ -1,0 +1,58 @@
+# TASK-I1.8-014 — P23 通知收件箱 UI 与 OS 通知适配
+
+| 属性 | 值 |
+|---|---|
+| 迭代 | I1.8 |
+| 优先级 | P0 |
+| 领域 | Desktop |
+| 负责角色 | Desktop |
+| 验收角色 | Product/QA |
+| 建议估点 | 5 SP（Kickoff 重新估算） |
+| 状态 | ready_for_refinement |
+| 依赖 | TASK-I1.8-013, TASK-I1.8-004 |
+| 测试 | TC-038, TC-043, TC-046 |
+
+## 目标
+P23 通知收件箱 UI 与 OS 通知适配，使人工关注事件能够及时进入可追踪、可操作的收件箱。
+
+## 实现范围
+实现应用内 P23 通知列表、未读角标、过滤、标记已读/关闭、类别偏好；接入目标平台 OS Notification Adapter 和权限状态呈现；OS 通知点击通过 notification_id 回到 Maestro 内部路由。
+
+## 交付物
+P23 页面、全局未读角标、偏好设置、OS Notification Adapter、权限拒绝/不支持 UI。
+
+## 验收标准
+列表状态完整；OS 通知 best-effort 不影响 Inbox；拒绝权限不反复弹窗；通知敏感内容默认最少化；页面命令/事件与 UX 表一致。
+
+## 测试要求
+实现并运行：TC-038, TC-043, TC-046。测试需附 Event ID、Notification ID、时间戳、权限条件和脱敏证据。
+
+## 完成定义
+- 契约、Schema、实现和 UI 一致。
+- 迁移可从 v1.1.0 数据库安全升级，备份/恢复通过。
+- 事件消费幂等，重放和重启不重复通知。
+- Pull Request 引用本任务 ID，Reviewer 逐条检查验收标准。
+
+## 关联权威文档
+- `docs/02_产品需求规格说明书.md`
+- `docs/03_信息架构与页面交互规格.md`
+- `docs/09_持久化数据模型.md`
+- `docs/10_IPC_API与事件契约.md`
+- `docs/27_通知与人工干预中心设计.md`
+- `docs/15_测试策略与验收计划.md`
+
+## 关联机器契约
+- `contracts/schema.sql`
+- `contracts/commands.yaml`
+- `contracts/events.yaml`
+- `contracts/ipc.schema.json`
+- `contracts/traceability.csv`
+
+## Definition of Ready
+- 依赖任务已验收或有明确带入决策。
+- 目标 OS 的 notification capability、权限模型及降级行为已通过 ADR/Spike 确认；确认 Tauri Notification Plugin 版本与锁定 Rust toolchain 兼容（当前官方文档标注 Rust 1.94+，以实施时复核为准）。
+- 所有 Schema 和命令样例 fixture 已通过校验。
+
+## 评审交付要求
+- PR 引用 `TASK-I1.8-014`。
+- 附迁移验证、契约测试、UI 状态截图或录屏、事件与通知对照。
