@@ -1,0 +1,133 @@
+binary: D:\WWW\Maestro\docs\spikes\i0.1\TASK-I0.1-001\src-tauri\target\debug\maestro-spike-desktop.exe
+window: started 2026-12-03T16:50:01.304Z finished 2026-12-03T16:50:04.805Z exit=0
+
+id            status       observed
+------------  -----------  ------------------------------------------------------------
+TC-043-W1     PASS         window_exists=true inner_size=Some(PhysicalSize { width: 960, height: 640 }) s
+TC-043-W2     PASS         show_ok=true visible_after_show=true hidden_after_hide=true
+TC-043-T1     PASS         tray_created=true menu_items=["show", "quit"]
+TC-043-D1     PASS         pid=29380 alive=true beats=Some(2) heartbeat_seen=true heartbeat_age_ms=Some(7
+TC-043-D2     PASS         old_pid=29380 alive_after_crash=false new_pid=17780 restarts=1 heartbeat_seen=
+TC-043-G1     PASS         window_survived=true close_decision=blocked
+TC-043-N1     PASS         before=Ok(Granted) request=Ok(Granted) after=Ok(Granted) send_ok=true send_err
+TC-043-N2     NOT_TESTED   on_action 回调注册成功；自动化运行无法产生真实鼠标点击，未验证回调实际触发
+TC-043-N3     NOT_TESTED   桌面端 permission_state 恒为 Granted，无法在不修改系统通知设置的情况下构造拒绝态；未实测
+TC-043-Q1     PASS         pid=17780 alive_after_stop=false heartbeat_present_after_stop=false
+
+overall: PASS
+
+--- stdout ---
+{
+  "task_id": "TASK-I0.1-001",
+  "run_mode": "automated-self-check",
+  "started_at_utc": "2026-12-03T16:50:01Z",
+  "finished_at_utc": "2026-12-03T16:50:03Z",
+  "cases": [
+    {
+      "id": "TC-043-W1",
+      "name": "主窗口创建",
+      "status": "PASS",
+      "expected": "存在 main 窗口，逻辑尺寸 > 200x200，初始不可见",
+      "observed": "window_exists=true inner_size=Some(PhysicalSize { width: 960, height: 640 }) scale_factor=1 initially_visible=false",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-W1"
+    },
+    {
+      "id": "TC-043-W2",
+      "name": "窗口显示/隐藏",
+      "status": "PASS",
+      "expected": "show() 后 is_visible=true，hide() 后 is_visible=false",
+      "observed": "show_ok=true visible_after_show=true hidden_after_hide=true",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-W2"
+    },
+    {
+      "id": "TC-043-T1",
+      "name": "系统托盘与菜单",
+      "status": "PASS",
+      "expected": "托盘图标创建成功并含 show/quit 两个菜单项",
+      "observed": "tray_created=true menu_items=[\"show\", \"quit\"]",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-T1"
+    },
+    {
+      "id": "TC-043-D1",
+      "name": "随桌面壳自动启动 Daemon",
+      "status": "PASS",
+      "expected": "子进程启动后 8s 内写出心跳且进程存活",
+      "observed": "pid=29380 alive=true beats=Some(2) heartbeat_seen=true heartbeat_age_ms=Some(7)",
+      "evidence_ref": "evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-D2",
+      "name": "Daemon 崩溃后重启",
+      "status": "PASS",
+      "expected": "kill 后进程不再存活，重启得到新 pid 且心跳恢复",
+      "observed": "old_pid=29380 alive_after_crash=false new_pid=17780 restarts=1 heartbeat_seen=true",
+      "evidence_ref": "evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-G1",
+      "name": "活动任务关闭保护",
+      "status": "PASS",
+      "expected": "active_tasks>0 时 close() 被阻止，窗口仍存在，决策记录为 blocked",
+      "observed": "window_survived=true close_decision=blocked",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-G1"
+    },
+    {
+      "id": "TC-043-N1",
+      "name": "通知权限查询/请求/发送",
+      "status": "PASS",
+      "expected": "permission_state/request_permission 可调用，send 返回 Ok",
+      "observed": "before=Ok(Granted) request=Ok(Granted) after=Ok(Granted) send_ok=true send_err=None",
+      "evidence_ref": "evidence/notifications.md"
+    },
+    {
+      "id": "TC-043-N2",
+      "name": "通知点击/动作回调",
+      "status": "NOT_TESTED",
+      "expected": "注册点击/动作回调并收到真实点击",
+      "observed": "on_action 回调注册成功；自动化运行无法产生真实鼠标点击，未验证回调实际触发",
+      "evidence_ref": "evidence/notifications.md"
+    },
+    {
+      "id": "TC-043-N3",
+      "name": "通知权限被拒绝时的降级",
+      "status": "NOT_TESTED",
+      "expected": "权限被拒绝时不崩溃，降级为托盘提示",
+      "observed": "桌面端 permission_state 恒为 Granted，无法在不修改系统通知设置的情况下构造拒绝态；未实测",
+      "evidence_ref": "evidence/notifications.md"
+    },
+    {
+      "id": "TC-043-Q1",
+      "name": "显式退出停止 Daemon",
+      "status": "PASS",
+      "expected": "退出前停止 Daemon 子进程，停止后进程不再存活",
+      "observed": "pid=17780 alive_after_stop=false heartbeat_present_after_stop=false",
+      "evidence_ref": "evidence/daemon-child.log"
+    }
+  ],
+  "status": "PASS"
+}
+
+--- stderr ---
+[trace] build() returned, entering app.run
+[trace] setup: entered
+[trace] setup: tray done
+[trace] setup: self_check flag checked
+[trace] setup: self-check thread spawned, returning
+[trace] self-check thread started
+[trace] step1: querying main window
+[trace] step1: window query returned
+[trace] step2: calling show()
+[trace] step2: show() returned
+[trace] step2: hidden
+[trace] step3: tray state
+[trace] step4: daemon start
+[trace] step5: crash restart
+[trace] step6: close guard
+[trace] step7: notification
+[trace] step7: permission_state queried
+[trace] step7: request_permission returned
+[trace] step7: notification show attempted
+[trace] step8: quit/cleanup
+[trace] self-check finished, exiting
+[1204/005004.790:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+

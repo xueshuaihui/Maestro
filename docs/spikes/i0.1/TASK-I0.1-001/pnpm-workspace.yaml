@@ -1,0 +1,7 @@
+packages:
+  - "."
+
+# pnpm 10+ blocks dependency build scripts by default. esbuild (used by vitest) needs its
+# post-install step to resolve the platform binary, so it is explicitly allowed here.
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,50 @@
+{
+  "task_id": "TASK-I0.1-001",
+  "captured_at_utc": "2026-12-03T16:46:00Z",
+  "os": {
+    "name": "Windows 11 家庭版 中文版",
+    "version": "10.0.26200",
+    "build": "26200",
+    "arch": "x86_64",
+    "edition_note": "首发目标 OS；本机为单机验证环境"
+  },
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "cores": 8,
+    "logical_processors": 12,
+    "memory_gb": 15.7
+  },
+  "toolchain": {
+    "rustc": "1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+    "rust_target": "x86_64-pc-windows-gnu",
+    "msvc_build_tools": "absent",
+    "mingw_binutils": "C:\\msys64\\mingw64\\bin (dlltool required for the GNU target linker step)",
+    "node": "v22.23.4",
+    "pnpm": "12.26.0",
+    "python": "3.13.14",
+    "tauri_cli": "not installed as a global CLI; GUI built with cargo build, @tauri-apps/cli present as a spike-local devDependency for bundling only"
+  },
+  "runtime_dependencies": {
+    "webview2_runtime": "158.0.4370.45",
+    "webview2_source": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application"
+  },
+  "agent_host": {
+    "name": "DSH CLI",
+    "package": "@deepseek-ai/dsh",
+    "version": "0.2.2-rc.5",
+    "install_channel": "local npm package, not on PATH",
+    "engines_requirement": "node >= 24.9 (host node is 22.23.4)",
+    "usable_for_spike": false,
+    "acp_protocol_version": "NOT_TESTED",
+    "note": "001 不依赖真实 ACP Host；Host 探测属于 TASK-I0.1-003"
+  },
+  "execution_context": {
+    "launched_from": "agent sandboxed shell (session 2, non-elevated)",
+    "blocking_policy_observed": true,
+    "blocking_policy_detail": "Chromium/WebView2 multi-process sandbox creation never completes under this launcher; a Tauri app without any webview window runs normally, a Tauri app with a webview window deadlocks before RunEvent::Ready",
+    "workaround_used": "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox --single-process --disable-gpu",
+    "workaround_is_product_recommendation": false
+  },
+  "secrets": "none recorded; no tokens, cookies, keys or full environment dumps are stored in this file"
+}

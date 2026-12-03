@@ -1,0 +1,112 @@
+{
+  "task_id": "TASK-I0.1-001",
+  "status": "PASS",
+  "status_scope": "仅在已实测用例范围内成立；不覆盖下列 limitations 中的 NOT_TESTED 项",
+  "tested_at_utc": "2026-12-03T16:50:01Z",
+  "environment_ref": "evidence/environment.json",
+  "run_mode": "automated-self-check（真实 GUI 进程）+ headless-daemon-check（无 GUI 复核）",
+  "test_cases": [
+    {
+      "id": "TC-043-W1",
+      "name": "主窗口创建",
+      "status": "PASS",
+      "method": "应用内 w.inner_size()/scale_factor()/is_visible() + 外部 Win32 EnumWindows 质询",
+      "observed": "inner_size=960x640 logical, scale_factor=1, initially_visible=false；OS 侧枚举到 class=Tauri Window、visible=true、rect=976x679（含边框）、未最小化、pid 与应用一致",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-W1, evidence/window-probe.json"
+    },
+    {
+      "id": "TC-043-W2",
+      "name": "窗口显示/隐藏",
+      "status": "PASS",
+      "method": "show() → is_visible() → hide() → is_visible() 往返",
+      "observed": "show_ok=true, visible_after_show=true, hidden_after_hide=true；另以 --hold-ms 驻留 18s 期间由外部进程确认 visible=true",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-W2, evidence/window-probe.json"
+    },
+    {
+      "id": "TC-043-T1",
+      "name": "系统托盘与菜单",
+      "status": "PASS",
+      "method": "TrayIconBuilder 构建结果回读（是否创建成功、菜单项 id 列表）",
+      "observed": "tray_created=true, menu_items=[\"show\",\"quit\"]",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-T1",
+      "limitation": "未验证托盘图标在实际通知区域中的视觉呈现，也未通过真实鼠标点击菜单项（仅验证构建与菜单结构）"
+    },
+    {
+      "id": "TC-043-D1",
+      "name": "随桌面壳自动启动 Daemon",
+      "status": "PASS",
+      "method": "supervisor spawn node 子进程，等待心跳文件连续 2 拍（seq>=2）",
+      "observed": "pid=29380 alive=true beats=2 heartbeat_age=7ms",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-D1, evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-D2",
+      "name": "Daemon 崩溃后重启",
+      "status": "PASS",
+      "method": "kill 子进程 → 确认不再存活 → restart → 新 pid → 心跳恢复",
+      "observed": "old_pid=29380, alive_after_crash=false, new_pid=17780, restarts=1, heartbeat_seen=true",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-D2, evidence/daemon-check.json, evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-G1",
+      "name": "活动任务关闭保护",
+      "status": "PASS",
+      "method": "active_tasks=2 时调用 window.close()，检查窗口是否存活与决策记录",
+      "observed": "window_survived=true, close_decision=blocked",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-G1",
+      "limitation": "未验证真实用户点击窗口关闭按钮（X）的同等路径，仅验证 close() API 与 CloseRequested 处理"
+    },
+    {
+      "id": "TC-043-N1",
+      "name": "通知权限查询/请求/发送",
+      "status": "PASS",
+      "method": "permission_state → request_permission → permission_state → builder().show()",
+      "observed": "before=Ok(Granted) request=Ok(Granted) after=Ok(Granted) send_ok=true send_err=None",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-N1, evidence/notifications.md",
+      "limitation": "show() 返回 Ok 仅证明通知已交给系统，未做屏幕视觉确认"
+    },
+    {
+      "id": "TC-043-N2",
+      "name": "通知点击/动作回调",
+      "status": "NOT_TESTED",
+      "method": "on_action 注册后尝试自动化触发",
+      "observed": "回调注册成功，但自动化运行无法产生真实鼠标点击，回调是否触发未验证",
+      "evidence_ref": "evidence/notifications.md"
+    },
+    {
+      "id": "TC-043-N3",
+      "name": "通知权限被拒绝时的降级",
+      "status": "NOT_TESTED",
+      "method": "尝试构造拒绝态",
+      "observed": "桌面端 permission_state 恒为 Granted，未修改系统通知设置，无法构造拒绝态",
+      "evidence_ref": "evidence/notifications.md"
+    },
+    {
+      "id": "TC-043-Q1",
+      "name": "显式退出停止 Daemon",
+      "status": "PASS",
+      "method": "stop() 后检查子进程存活与心跳文件",
+      "observed": "pid=17780, alive_after_stop=false, heartbeat_present_after_stop=false",
+      "evidence_ref": "evidence/selfcheck-run.json#TC-043-Q1, evidence/daemon-check.json"
+    }
+  ],
+  "evidence_refs": [
+    "evidence/summary.md",
+    "evidence/environment.json",
+    "evidence/selfcheck-run.json",
+    "evidence/daemon-check.json",
+    "evidence/daemon-child.log",
+    "evidence/window-probe.json",
+    "evidence/notifications.md",
+    "evidence/selfcheck-console.log",
+    "evidence/selfcheck-stderr.log"
+  ],
+  "limitations": [
+    "TC-043-N2 / TC-043-N3 为 NOT_TESTED：真实点击回调与权限拒绝降级需要人工交互（点击通知、临时关闭系统通知权限）才能验证。任务卡验收中这两项尚未闭合，不能视为已通过。",
+    "托盘图标与通知的视觉效果未做屏幕截图确认，仅验证 API 与 OS 侧窗口对象。",
+    "仅 Windows 11 26200 单机；macOS/Linux 未测（NOT_TESTED），不得据此外推。",
+    "GUI 运行需要 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox --single-process --disable-gpu 才能在本次 Agent 沙箱上下文内启动（详见 summary.md 第 4 节）；该参数是环境绕过手段，不是产品建议，正常桌面环境下是否需要仍未验证。",
+    "Rust 目标为 x86_64-pc-windows-gnu 且本机无 MSVC Build Tools；未验证 MSVC 目标下的行为差异，也未做正式打包安装（安装运行验证需 bundled installer）。",
+    "未做打包安装验证：验收标准中的“安装运行通过”仅以 debug 二进制直接运行为依据，安装包（msi/nsis）未构建未测试。"
+  ]
+}

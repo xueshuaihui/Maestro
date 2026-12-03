@@ -118,9 +118,12 @@ expected_pages = {f"P{i:02d}" for i in range(30)}
 if page_headers != expected_pages:
     fail(f"page sections mismatch: missing={sorted(expected_pages-page_headers)}, extra={sorted(page_headers-expected_pages)}")
 
-# 4. Validate all local Markdown links.
+# 4. Validate all local Markdown links (authored docs only; dependency trees ship their own links).
+SKIP_LINK_DIRS = {".git", "node_modules", "target", "gen", ".pnpm", "dist"}
 link_pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 for md in ROOT.rglob("*.md"):
+    if SKIP_LINK_DIRS & set(md.parts):
+        continue
     text = md.read_text(encoding="utf-8")
     for raw in link_pattern.findall(text):
         target = raw.strip().split()[0].strip("<>")

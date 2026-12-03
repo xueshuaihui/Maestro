@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Maestro Spike Desktop</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+        background: #10151f;
+        color: #e6ebf2;
+        display: grid;
+        place-items: center;
+        height: 100vh;
+      }
+      main { width: 620px; border: 1px solid #263043; border-radius: 12px; padding: 28px 32px; background: #151c28; }
+      h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+      p.sub { margin: 0 0 20px; color: #8f9cb2; font-size: 13px; }
+      dl { display: grid; grid-template-columns: 160px 1fr; gap: 8px 12px; font-size: 13px; margin: 0; }
+      dt { color: #8f9cb2; }
+      dd { margin: 0; font-variant-numeric: tabular-nums; }
+      .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1f2b3d; color: #9ecbff; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Maestro Spike Desktop <span class="badge">TASK-I0.1-001</span></h1>
+      <p class="sub">Tauri v2 桌面壳行为验证：窗口、托盘、Daemon 生命周期与通知。此目录为 Spike，不是生产代码。</p>
+      <dl>
+        <dt>目标 OS</dt><dd id="os">Windows</dd>
+        <dt>窗口行为</dt><dd>关闭请求受活动任务保护</dd>
+        <dt>托盘</dt><dd>菜单：显示主窗口 / 退出</dd>
+        <dt>Daemon</dt><dd>随应用启动，崩溃后重启，显式退出时停止</dd>
+      </dl>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

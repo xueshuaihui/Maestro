@@ -1,0 +1,16 @@
+[
+  {
+    "hwnd": 459538,
+    "title": "Maestro Spike Desktop (TASK-I0.1-001)",
+    "class": "Tauri Window",
+    "pid": 16348,
+    "visible": true,
+    "iconic": false,
+    "rect": {
+      "left": 472,
+      "top": 240,
+      "width": 976,
+      "height": 679
+    }
+  }
+]

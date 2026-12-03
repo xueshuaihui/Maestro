@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | in_progress |
 | 依赖 | 无 |
 | 测试 | TC-043 |
 

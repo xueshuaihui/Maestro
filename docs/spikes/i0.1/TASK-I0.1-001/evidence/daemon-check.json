@@ -1,0 +1,33 @@
+{
+  "task_id": "TASK-I0.1-001",
+  "run_mode": "headless-daemon-check",
+  "started_at_utc": "2026-12-03T16:45:33Z",
+  "finished_at_utc": "2026-12-03T16:45:34Z",
+  "cases": [
+    {
+      "id": "TC-043-D1",
+      "name": "Daemon 启动并写出心跳",
+      "status": "PASS",
+      "expected": "子进程启动后 10s 内写出心跳且进程存活",
+      "observed": "pid=36616 alive=true beats=Some(2) heartbeat_seen=true heartbeat_age_ms=Some(19)",
+      "evidence_ref": "evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-D2",
+      "name": "Daemon 崩溃后重启",
+      "status": "PASS",
+      "expected": "kill 后进程不再存活，重启得到新 pid 且心跳恢复",
+      "observed": "old_pid=36616 alive_after_crash=false new_pid=23056 restarts=1 heartbeat_seen=true",
+      "evidence_ref": "evidence/daemon-child.log"
+    },
+    {
+      "id": "TC-043-Q1",
+      "name": "显式停止 Daemon",
+      "status": "PASS",
+      "expected": "stop() 后子进程不再存活",
+      "observed": "pid=23056 alive_after_stop=false heartbeat_left=false",
+      "evidence_ref": "evidence/daemon-child.log"
+    }
+  ],
+  "status": "PASS"
+}

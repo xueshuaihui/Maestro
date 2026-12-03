@@ -1,0 +1,22 @@
+[trace] build() returned, entering app.run
+[trace] setup: entered
+[trace] setup: tray done
+[trace] setup: self_check flag checked
+[trace] setup: self-check thread spawned, returning
+[trace] self-check thread started
+[trace] step1: querying main window
+[trace] step1: window query returned
+[trace] step2: calling show()
+[trace] step2: show() returned
+[trace] step2: hidden
+[trace] step3: tray state
+[trace] step4: daemon start
+[trace] step5: crash restart
+[trace] step6: close guard
+[trace] step7: notification
+[trace] step7: permission_state queried
+[trace] step7: request_permission returned
+[trace] step7: notification show attempted
+[trace] step8: quit/cleanup
+[trace] self-check finished, exiting
+[1204/004552.210:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
