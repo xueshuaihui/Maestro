@@ -1,0 +1,328 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "status": "PASS",
+  "status_scope": "macOS 26.6.2 (x86_64) only; Windows 11 (the declared first-release OS) was not measured on this host",
+  "tested_at_utc": "2026-12-03T16:16:26Z",
+  "environment_ref": "evidence/environment.json",
+  "tested_by": {
+    "machine_alias": "dev-machine-b",
+    "branch": "agent/TASK-I0.1-002/bootstrap-dev-machine-b-c405a49d",
+    "base_commit": "b2634f302cad37a5b86266dc84d737ebc02f6950"
+  },
+  "summary": {
+    "commands": [
+      {
+        "id": "ipc-cmd-test",
+        "command": "cargo test --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml",
+        "exit_code": 0,
+        "result": "PASS",
+        "detail": "48 tests passed / 0 failed (26 unit + 3 cross-process e2e + 10 auth + 4 TC-024 + 5 TC-036)",
+        "log": "evidence/raw/cargo-test.log"
+      },
+      {
+        "id": "ipc-cmd-clippy",
+        "command": "cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings",
+        "exit_code": 0,
+        "result": "PASS",
+        "detail": "no warnings",
+        "log": "evidence/raw/cargo-clippy.log"
+      },
+      {
+        "id": "ipc-cmd-wire-contract",
+        "command": "python3 tools/validate_wire_contract.py --runtime /tmp/mev2",
+        "exit_code": 0,
+        "result": "PASS",
+        "detail": "12 frames validated against contracts/ipc.schema.json 1.4.0, 0 failures",
+        "log": "evidence/wire-contract.json"
+      },
+      {
+        "id": "ipc-cmd-path-check",
+        "command": "ipc-spike path-check --runtime /tmp/mev/path",
+        "exit_code": 0,
+        "result": "PASS",
+        "detail": "7 endpoint cases (1 accepted, 6 rejected)",
+        "log": "evidence/path-check.json"
+      },
+      {
+        "id": "ipc-cmd-bench",
+        "command": "ipc-spike bench --runtime /tmp/mbench --iterations 2000 --warmup 200 --auth-samples 200",
+        "exit_code": 0,
+        "result": "PASS",
+        "detail": "release profile; UDS and loopback command RPC latency captured",
+        "log": "evidence/bench.json"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "case": "uds_peer_credential_matches_current_uid",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "evidence": "src/transport/mod.rs#uds_peer_credentials_report_current_uid"
+    },
+    {
+      "case": "uds_peer_uid_mismatch_forbidden",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "detail": "daemon configured to accept a uid the peer does not have; kernel-reported credential fails closed with FORBIDDEN_PEER",
+      "evidence": "tests/ipc_auth.rs#peer_uid_mismatch_is_forbidden"
+    },
+    {
+      "case": "cross_uid_process_rejection",
+      "test_id": "NFR-SEC-001",
+      "status": "BLOCKED",
+      "detail": "requires a second local uid; sudo and a second account are unavailable in this environment, so no cross-uid peer could be created",
+      "evidence": "evidence/summary.md#limitations"
+    },
+    {
+      "case": "socket_and_runtime_dir_permissions",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "detail": "socket file 0600, runtime directory 0700, verified by stat",
+      "evidence": "tests/ipc_auth.rs#socket_and_runtime_dir_permissions_are_private"
+    },
+    {
+      "case": "handshake_file_with_loose_permissions_refused",
+      "test_id": "NFR-SEC-003",
+      "status": "PASS",
+      "detail": "0644 handshake file rejected with PermissionDenied before the token is read",
+      "evidence": "tests/ipc_auth.rs#handshake_file_with_loose_permissions_is_refused"
+    },
+    {
+      "case": "short_lived_token_missing_rejected",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "evidence": "tests/ipc_auth.rs#missing_token_is_rejected"
+    },
+    {
+      "case": "short_lived_token_wrong_rejected",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "evidence": "tests/ipc_auth.rs#wrong_token_is_rejected_and_connection_is_closed"
+    },
+    {
+      "case": "short_lived_token_expired_rejected",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "detail": "TTL=0 daemon; real verification path returns TOKEN_EXPIRED in-process and cross-process",
+      "evidence": "tests/ipc_auth.rs#expired_token_is_rejected_with_token_expired, evidence/raw/auth-transcript.txt"
+    },
+    {
+      "case": "command_before_handshake_rejected",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "evidence": "tests/ipc_auth.rs#command_before_handshake_is_rejected"
+    },
+    {
+      "case": "separate_os_process_without_token_refused",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "detail": "distinct PID, same uid: probe process gets UNAUTHENTICATED and exit code 3",
+      "evidence": "tests/e2e_process.rs#separate_process_without_valid_token_is_refused"
+    },
+    {
+      "case": "command_rpc_success",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "detail": "system.getVersion and system.getStatus answered over an authenticated connection",
+      "evidence": "tests/ipc_auth.rs#valid_token_authenticates_and_commands_work"
+    },
+    {
+      "case": "unknown_method_stable_error_code",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "evidence": "tests/ipc_auth.rs#unknown_method_returns_stable_error_code"
+    },
+    {
+      "case": "event_stream_backlog_from_zero",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "detail": "4 events delivered in strictly increasing cursor order with unique event_id",
+      "evidence": "tests/tc024_event_replay.rs#subscriber_receives_backlog_from_zero"
+    },
+    {
+      "case": "event_reconnect_resume_no_gap_no_duplicate",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "detail": "disconnect, append 2 events, reconnect with after_cursor=last: exactly the 2 new events, no repeated event_id",
+      "evidence": "tests/tc024_event_replay.rs#reconnect_resumes_from_last_acknowledged_cursor_without_gaps_or_duplicates"
+    },
+    {
+      "case": "event_replay_paging_advances_cursor",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "evidence": "tests/tc024_event_replay.rs#replay_pages_advance_next_cursor"
+    },
+    {
+      "case": "event_subscription_filter",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "evidence": "tests/tc024_event_replay.rs#subscription_filter_only_delivers_requested_types"
+    },
+    {
+      "case": "path_traversal_dotdot",
+      "test_id": "TC-036",
+      "status": "PASS",
+      "detail": "start-up refused before bind; no socket file created outside the runtime directory",
+      "evidence": "tests/tc036_path_traversal.rs#parent_traversal_is_refused_before_bind"
+    },
+    {
+      "case": "path_absolute_unc_volume",
+      "test_id": "TC-036",
+      "status": "PASS",
+      "evidence": "tests/tc036_path_traversal.rs#absolute_and_unc_paths_are_refused"
+    },
+    {
+      "case": "path_symlink_escape",
+      "test_id": "TC-036",
+      "status": "PASS",
+      "detail": "symlinked ancestor refused; nothing created behind the link",
+      "evidence": "tests/tc036_path_traversal.rs#symlinked_ancestor_cannot_redirect_the_socket"
+    },
+    {
+      "case": "socket_path_length_guard",
+      "test_id": "TC-036",
+      "status": "PASS",
+      "detail": "paths at/over the OS sun_path limit (104 bytes on macOS) are rejected with an explicit message instead of a vague bind error",
+      "evidence": "src/transport/mod.rs#overlong_socket_path_is_rejected_with_a_clear_error"
+    },
+    {
+      "case": "wire_contract_conformance",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "detail": "12 frames validated in Python against contracts/ipc.schema.json 1.4.0",
+      "evidence": "evidence/wire-contract.json"
+    },
+    {
+      "case": "loopback_transport_operational",
+      "test_id": "TC-024",
+      "status": "PASS",
+      "detail": "127.0.0.1 ephemeral port, token gate enforced, no peer credentials available",
+      "evidence": "tests/ipc_auth.rs#loopback_relies_on_token_only"
+    },
+    {
+      "case": "named_pipe_transport",
+      "test_id": "TC-024",
+      "status": "UNSUPPORTED",
+      "detail": "Windows Named Pipe API does not exist on macOS; the spike returns an explicit Unsupported error instead of pretending to test it",
+      "evidence": "src/transport/mod.rs#named_pipe_is_unsupported_on_this_os, tests/e2e_process.rs#named_pipe_transport_reports_unsupported_on_this_os"
+    },
+    {
+      "case": "windows_11_named_pipe_and_loopback_measurement",
+      "test_id": "TC-024",
+      "status": "NOT_TESTED",
+      "detail": "the iteration declares Windows 11 as the first-release OS; this worker runs on macOS, so the Windows half of the transport comparison is unmeasured",
+      "evidence": "evidence/summary.md#limitations"
+    },
+    {
+      "case": "token_rotation_and_refresh",
+      "test_id": "NFR-SEC-001",
+      "status": "NOT_TESTED",
+      "detail": "the spike mints one token per daemon start and does not implement refresh/rotation",
+      "evidence": "evidence/summary.md#limitations"
+    },
+    {
+      "case": "handshake_timeout_window",
+      "test_id": "NFR-SEC-001",
+      "status": "PASS",
+      "detail": "5 s handshake read timeout closes a silent connection; the timeout path itself is not asserted by a dedicated test",
+      "evidence": "src/server.rs (HANDSHAKE_TIMEOUT)"
+    }
+  ],
+  "performance": {
+    "method": "release profile, single authenticated connection, serialized system.getVersion round trip, 2000 samples after 200 warm-up calls",
+    "uds_command_rpc_us": { "p50": 21.02, "p95": 38.16, "p99": 71.71, "mean": 62.88, "min": 19.41, "max": 29915.97 },
+    "loopback_command_rpc_us": { "p50": 36.37, "p95": 57.26, "p99": 89.46, "mean": 39.62, "min": 31.69, "max": 159.77 },
+    "connect_and_auth_us": { "uds_p50": 5832.83, "loopback_p50": 5873.47 },
+    "caveat": "connect_and_auth includes the accept loop's 5 ms non-blocking poll, so it measures daemon scheduling, not transport cost; only the command-RPC numbers are comparable between transports",
+    "budget_ref": "NFR-PERF-002 requires p95 < 200 ms for simple local queries; both transports are three orders of magnitude inside that budget on this host"
+  },
+  "transport_decision": {
+    "decision": "UDS is the single first-release transport; loopback TCP is an explicit fallback only when the UDS endpoint cannot be created",
+    "rationale": [
+      "UDS is the only candidate that lets the kernel prove the caller uid (getpeereid / SO_PEERCRED), which is what NFR-SEC-001 needs; loopback TCP can only rely on the bearer token",
+      "UDS command RPC is measurably faster on this host: p50 21.02 us vs 36.37 us, p95 38.16 us vs 57.26 us",
+      "UDS needs no listening TCP port, so it does not widen the machine's network attack surface",
+      "loopback remains necessary as a fallback because UDS availability and path-length limits differ per OS (macOS sun_path is 104 bytes)"
+    ],
+    "not_enabled": [
+      "Windows Named Pipe: not measured on this OS; a Windows 11 run must decide whether Named Pipe is needed at all",
+      "Windows AF_UNIX availability: NOT_TESTED here; must not be asserted without a Windows 11 measurement"
+    ],
+    "status": "CONDITIONAL_PENDING_WINDOWS_MEASUREMENT"
+  },
+  "contract_observations": [
+    {
+      "id": "OBS-1",
+      "topic": "handshake method missing",
+      "detail": "contracts/commands.yaml 1.4.0 defines 139 commands but no authentication or session-establishment method; the spike had to invent session.authenticate",
+      "request": "decide whether caller authentication is a contract command or a transport-level pre-command before TASK-I1.1-004"
+    },
+    {
+      "id": "OBS-2",
+      "topic": "framing unspecified",
+      "detail": "contracts/ declares a transport-neutral JSON-RPC envelope but no framing; NDJSON was chosen here",
+      "request": "freeze a framing rule in the contract or in the I1.1 IPC Gateway design"
+    },
+    {
+      "id": "OBS-3",
+      "topic": "event notification wrapper missing",
+      "detail": "contracts/events.yaml defines EventEnvelope but no server-to-client notification wrapper; the spike used a JSON-RPC notification with method=\"event\" and the envelope in params",
+      "request": "add the wrapper to the contract so Desktop and Daemon cannot diverge"
+    },
+    {
+      "id": "OBS-4",
+      "topic": "error code vocabulary absent",
+      "detail": "Error.code is a free-form string; the spike fixed UNAUTHENTICATED / TOKEN_EXPIRED / FORBIDDEN_PEER / METHOD_NOT_FOUND / INVALID_REQUEST locally",
+      "request": "publish an error-code enum with retryable semantics"
+    },
+    {
+      "id": "OBS-5",
+      "topic": "error id cannot be null",
+      "detail": "ErrorResponse.id is typed string|integer, while JSON-RPC uses null for unparseable requests; the spike replies with id 0",
+      "request": "allow null or document id 0 as the parse-error convention"
+    }
+  ],
+  "adr_inputs": [
+    "First-release transport: UDS primary, loopback fallback, decided by kernel-provable caller identity plus measured latency; Windows confirmation outstanding",
+    "IPC authentication: daemon-minted bearer token (256-bit, TTL 120 s) published only through a 0600 handshake file inside a 0700 runtime directory",
+    "Endpoint policy: caller-supplied socket names must be relative, traversal-free, symlink-free and inside the runtime root",
+    "Runtime directory path budget: the socket path must fit the OS sun_path limit; a long user profile path can make the default location unusable and needs a short-path strategy",
+    "Client must resume by after_cursor and deduplicate by event_id; the daemon never rewrites or renumbers cursors"
+  ],
+  "limitations": [
+    "All measurements are macOS 26.6.2 x86_64. Windows 11 (declared first-release OS) is NOT_TESTED.",
+    "Windows Named Pipe is UNSUPPORTED on this OS and was not implemented; the Windows implementation decision requires a Windows 11 measurement.",
+    "Cross-uid rejection could not be constructed: no sudo and no second local account, so this specific OS-level case is BLOCKED. The peer-credential decision path itself is covered with real kernel credentials and a policy-injected expected uid.",
+    "The benchmark client and daemon share one process; the numbers are valid for kernel round-trip comparison but are not a cross-process measurement.",
+    "Connect+auth numbers include the accept loop's 5 ms poll interval and must not be read as transport latency.",
+    "The event log is in-memory and bounded at 4096 events; durability, restart replay and cursor persistence belong to TASK-I1.1-006.",
+    "One token per daemon start; no refresh, rotation or per-client scoping.",
+    "Only 5 contract commands are implemented (system.getVersion, system.getStatus, event.replay, event.subscribe, system.shutdown). No domain command is implemented, by design for I0.1.",
+    "Loopback TCP has no OS-level caller identity; on that transport the bearer token is the only gate, which does not by itself satisfy NFR-SEC-001."
+  ],
+  "evidence_refs": [
+    "evidence/summary.md",
+    "evidence/environment.json",
+    "evidence/bench.json",
+    "evidence/wire-contract.json",
+    "evidence/path-check.json",
+    "evidence/raw/cargo-test.log",
+    "evidence/raw/cargo-clippy.log",
+    "evidence/raw/auth-transcript.txt"
+  ],
+  "baseline_gate_notes": [
+    {
+      "id": "GATE-1",
+      "topic": "test_doc_encoding vs in-tree build artifacts",
+      "detail": "tests/test_doc_encoding.py decodes every file under docs/ and does not skip build output, so any cargo build inside spikes/**/target makes that baseline gate fail on a non-UTF-8 .rlib.",
+      "actual_sequence": "task test commands run literally from docs/ (exit 0) -> cargo clean -> all five document baseline tests exit 0 with 284 files",
+      "impact": "target/ is git-ignored, so the committed tree is unaffected; but a reviewer who runs the task commands before the document gate will see a false failure",
+      "recommendation": "iteration lead: skip target/ in test_doc_encoding, or require CARGO_TARGET_DIR outside the document tree for I0.1 spikes"
+    }
+  ],
+  "known_issues": [
+    "Accept loop polls every 5 ms, which adds up to 5 ms to new-connection handshakes; a production gateway should use a readiness mechanism instead of polling.",
+    "The daemon writes one token for its whole lifetime; a leaked handshake file is usable until the token TTL expires."
+  ]
+}

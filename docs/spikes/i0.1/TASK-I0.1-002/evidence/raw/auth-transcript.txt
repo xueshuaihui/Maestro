@@ -1,0 +1,14 @@
+# real process transcript — 2026-12-03T16:16:11Z
+$ ipc-spike probe --token-mode none
+{"authenticated":false,"code":"UNAUTHENTICATED","message":"token not recognised","token_mode":"none"}
+exit=3
+$ ipc-spike probe --token-mode wrong
+{"authenticated":false,"code":"UNAUTHENTICATED","message":"token not recognised","token_mode":"wrong"}
+exit=3
+$ ipc-spike probe --token-mode ok
+{"authenticated":true,"method":"system.getVersion","result":{"contract_version":"1.4.0","product_version":"0.1.0-spike"},"session_id":"sess_229702ddb019ea2e","token_mode":"ok"}
+exit=0
+# expired-token transcript — 2026-12-03T16:16:26Z (daemon started with --token-ttl 0)
+$ ipc-spike probe --token-mode ok
+{"authenticated":false,"code":"TOKEN_EXPIRED","message":"token expired","token_mode":"ok"}
+exit=3

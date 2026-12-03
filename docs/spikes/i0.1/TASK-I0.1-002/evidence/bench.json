@@ -1,0 +1,62 @@
+{
+  "auth_samples": 200,
+  "iterations": 2000,
+  "results": [
+    {
+      "command_rpc_system_get_version": {
+        "max_us": 104.57,
+        "mean_us": 21.53,
+        "min_us": 17.46,
+        "p50_us": 19.98,
+        "p95_us": 30.9,
+        "p99_us": 46.51,
+        "samples": 2000
+      },
+      "connect_and_auth": {
+        "max_us": 6950.13,
+        "mean_us": 5804.35,
+        "min_us": 4944.28,
+        "p50_us": 5781.52,
+        "p95_us": 6496.55,
+        "p99_us": 6818.82,
+        "samples": 200
+      },
+      "iterations": 2000,
+      "samples_metadata": {
+        "cpu_note": "client and daemon share one process, so this is an upper-bound-friendly measurement",
+        "iteration_style": "serialized request/response, one connection",
+        "metric": "single-process client <-> in-process daemon over a real kernel socket"
+      },
+      "transport": "uds"
+    },
+    {
+      "command_rpc_system_get_version": {
+        "max_us": 159.89,
+        "mean_us": 39.69,
+        "min_us": 32.44,
+        "p50_us": 36.47,
+        "p95_us": 56.52,
+        "p99_us": 87.74,
+        "samples": 2000
+      },
+      "connect_and_auth": {
+        "max_us": 7121.25,
+        "mean_us": 5848.43,
+        "min_us": 4869.61,
+        "p50_us": 5776.99,
+        "p95_us": 6547.77,
+        "p99_us": 6704.95,
+        "samples": 200
+      },
+      "iterations": 2000,
+      "samples_metadata": {
+        "cpu_note": "client and daemon share one process, so this is an upper-bound-friendly measurement",
+        "iteration_style": "serialized request/response, one connection",
+        "metric": "single-process client <-> in-process daemon over a real kernel socket"
+      },
+      "transport": "loopback"
+    }
+  ],
+  "unsupported": [],
+  "warmup": 200
+}

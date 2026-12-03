@@ -1,0 +1,80 @@
+{
+  "contract_path": "contracts/ipc.schema.json",
+  "contract_version": "1.4.0",
+  "frames_checked": 12,
+  "failures": 0,
+  "checks": [
+    {
+      "frame": "command:session.authenticate",
+      "schema": "#/$defs/CommandEnvelope",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "response:session.authenticate",
+      "schema": "#/$defs/SuccessResponse",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "response:system.getVersion",
+      "schema": "#/$defs/SuccessResponse",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "result:system.getVersion",
+      "schema": "#/$defs/VersionInfo",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "response:system.getStatus",
+      "schema": "#/$defs/SuccessResponse",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "result:system.getStatus",
+      "schema": "#/$defs/SystemStatus",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "response:event.replay",
+      "schema": "#/$defs/SuccessResponse",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "result:event.replay",
+      "schema": "#/$defs/EventPage",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "response:event.subscribe",
+      "schema": "#/$defs/SuccessResponse",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "result:event.subscribe",
+      "schema": "#/$defs/Subscription",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "notification:event",
+      "schema": "#/$defs/EventEnvelope",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "frame": "error:unauthenticated",
+      "schema": "#/$defs/ErrorResponse",
+      "valid": true,
+      "errors": []
+    }
+  ]
+}

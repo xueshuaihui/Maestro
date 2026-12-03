@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "accepted": true,
+      "case": "plain",
+      "requested": "maestro-ipc.sock",
+      "resolved_or_error": "/tmp/mev/path/maestro-ipc.sock"
+    },
+    {
+      "accepted": false,
+      "case": "parent_traversal",
+      "requested": "../evil.sock",
+      "resolved_or_error": "endpoint name contains a traversal or dot segment"
+    },
+    {
+      "accepted": false,
+      "case": "nested_traversal",
+      "requested": "sub/../../evil.sock",
+      "resolved_or_error": "endpoint name contains a traversal or dot segment"
+    },
+    {
+      "accepted": false,
+      "case": "absolute",
+      "requested": "/tmp/evil.sock",
+      "resolved_or_error": "endpoint name is absolute, a UNC path or volume-qualified"
+    },
+    {
+      "accepted": false,
+      "case": "unc",
+      "requested": "\\\\server\\share\\evil.sock",
+      "resolved_or_error": "endpoint name is absolute, a UNC path or volume-qualified"
+    },
+    {
+      "accepted": false,
+      "case": "volume",
+      "requested": "C:\\Windows\\evil.sock",
+      "resolved_or_error": "endpoint name is absolute, a UNC path or volume-qualified"
+    },
+    {
+      "accepted": false,
+      "case": "symlink_escape",
+      "requested": "escape-link/evil.sock",
+      "resolved_or_error": "endpoint resolves through a symbolic link"
+    }
+  ],
+  "runtime_dir": "/tmp/mev/path"
+}

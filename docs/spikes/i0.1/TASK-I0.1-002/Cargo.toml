@@ -1,0 +1,19 @@
+[package]
+name = "maestro-ipc-spike"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "I0.1 Spike TASK-I0.1-002: Daemon IPC transport and authentication comparison"
+license = "UNLICENSED"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[[bin]]
+name = "ipc-spike"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2
