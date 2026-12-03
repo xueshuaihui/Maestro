@@ -23,6 +23,10 @@ Kickoff → Backlog Refinement → 接口/Schema/UX Freeze → Daily Async Notes
 按端到端价值切片，不按前后端孤立墙式切分。一个任务卡有一个直接负责角色和一个验收责任角色；具体人员、估点和日期在 Kickoff 填写。所有任务以 `tasks/tasks.yaml` 为机器可读权威。
 
 ## 5. 迭代索引
+
+全新仓库启动顺序：PROJECT_BOOTSTRAP（非产品迭代）→ I0.1 → I1.1–I1.8 → V1.0 Release Gate → I1.9 → I2.0。I2.0 是增强迭代，不是首次开发入口。`readiness=ready` 不能替代迭代开放状态和任务生命周期 `status=ready`。
+
+
 I0.1 技术验证；I1.1 客户端/Daemon/CLI Scan；I1.2 ACP Adapter/DSH；I1.3 领域/资产/项目；I1.4 Work Item/Execution Plan；I1.5 Runtime/Assignment/Session；I1.6 Artifact/Event/Worktree；I1.7 研发任务/QA/Rework；I1.8 Recovery/Security/Release。
 
 ## 6. 会议记录规范

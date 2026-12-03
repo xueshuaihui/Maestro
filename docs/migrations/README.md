@@ -15,3 +15,7 @@
 迁移必须使用 SQLite Backup API 创建备份；迁移事务提交后，Runner 必须检查 `schema_meta.schema_version=1.2.0`、`PRAGMA foreign_key_check`、原依赖边映射数量/ID、Artifact/Attempt provenance 数量、复合索引与触发器。任何检查失败都要将数据库标记不可启动并从备份恢复，不允许带病继续启动。该脚本只运行一次，执行由 migration ledger 管理。
 
 - `0003_v1_2_to_v1_3.sql`: 增加跨平台 Agent Client Discovery 资源分类与桌面/IDE 客户端注册表。
+
+
+## V1.3.0 → V1.4.0
+`0004_v1_3_to_v1_4.sql` 新增 Execution Journal、Artifact Governance、Project Issue、Project Decision、Knowledge Entry/Version、Context Pack。迁移以单一 `BEGIN IMMEDIATE` 事务执行；升级前 SQLite Backup API 备份；升级后检查 `schema_meta=1.4.0`、`PRAGMA foreign_key_check`、Journal append-only triggers、approved Decision/Knowledge 不变量、索引和 FTS rebuild（如启用）。迁移失败必须整体回滚，不允许部分启动。执行日志正文 Blob 不在迁移中回填；历史 events/artifacts 保留原样，新增查询层按需关联。

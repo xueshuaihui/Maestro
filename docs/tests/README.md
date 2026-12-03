@@ -27,3 +27,9 @@ python tests/test_migration_v1_2_to_v1_3.py
 真实 DSH/ACP、目标操作系统通知、Tauri 安装包和 Git Worktree 行为仍需在 I0.1/I1.x 的目标设备上进行实机验证；这些脚本不能替代宿主实测。
 
 第四条脚本用 V1.2 Schema fixture 执行 V1.2→V1.3 migration，验证扫描候选兼容、桌面/IDE 客户端注册、豆包资源分类、外键和非法资源类型约束。
+
+## ACP Host × OS 兼容性测试
+
+ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile 三层，规范见 `docs/39_ACP_Host与操作系统兼容性测试规范.md`。Mock Agent 仅验证 Maestro Adapter 对模拟对端的处理；三系统 CI 仅验证对应 Runner 的系统集成；真实 Host 的 Session、Permission、Resume、Cancel 等能力必须按 Host × OS × 版本独立实测。报告状态采用 PASS/FAIL/UNSUPPORTED/NOT_TESTED/BLOCKED，禁止将 Mock PASS 复制为真实 Host PASS。
+
+实现仓库落地时，Adapter 相关 PR 应运行 `cargo test -p maestro-adapters acp::`、Mock Contract Suite 和 Linux/macOS/Windows matrix；真实 Host Smoke 作为 Host 可分配/发布门禁。当前文档包提供测试规范与 CI 样例，不声称已经实现产品运行时 Mock Agent 或真实 Host 认证。

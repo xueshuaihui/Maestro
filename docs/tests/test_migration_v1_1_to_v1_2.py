@@ -71,10 +71,10 @@ try:
  c.executescript(mig)
  print('migrated', c.execute("select value from schema_meta where key='schema_version'").fetchone())
  print('fk',c.execute('pragma foreign_key_check').fetchall())
- # Every trigger in the fresh snapshot must also exist after upgrade. The migration
+ # Every trigger in the V1.2 target fixture must also exist after upgrade. The migration
  # may additionally install six legacy-column compatibility guards for old clients.
  import re
- snapshot_sql=(ROOT/'contracts/schema.sql').read_text()
+ snapshot_sql=(ROOT/'tests/fixtures/schema_v1_2.sql').read_text()
  trigger_names=lambda sql:set(re.findall(r'CREATE TRIGGER(?: IF NOT EXISTS)?\s+(\w+)',sql,re.I))
  snapshot_triggers=trigger_names(snapshot_sql)
  migrated_triggers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}

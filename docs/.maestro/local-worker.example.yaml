@@ -1,0 +1,4 @@
+schema_version: 1
+# Copy to .maestro/local-worker.yaml on each computer and set a unique stable alias.
+# This local file is ignored by Git. Never put usernames, serial numbers, tokens, or secrets here.
+machine_alias: replace-with-stable-alias

@@ -1,0 +1,16 @@
+schema_version: 1
+collaboration_enabled: false
+claim_mode: disabled # disabled | fast_forward_cas | serialized_claim_pr
+control_ref: refs/heads/maestro-control
+default_branch: auto
+hosting_profile: null
+lease_policy:
+  heartbeat_interval_seconds: 120
+  lease_ttl_seconds: 600
+  takeover_requires_maintainer_approval: true
+  offline_claim_allowed: false
+preflight:
+  require_clean_worktree: true
+  require_latest_default_branch: true
+  require_dependency_merge_reachability: true
+  require_task_spec_hash_match: true

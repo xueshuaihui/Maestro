@@ -49,3 +49,16 @@
 
 ## 4. ADR 变更流程
 每条新 ADR 包含背景、约束、候选方案、决策、后果、状态、验证证据、日期和参与角色。Accepted 决策被推翻时创建 Superseding ADR，并同步 DB/API/UX/Task/TC；禁止静默改写历史。
+
+
+## ADR-ACP-001：采用官方 ACP Rust SDK（待用户审核后批准）
+- Decision: Rust Adapter 依赖官方 `agent-client-protocol` crate，稳定 v1；SDK 版本精确 pin，Cargo.lock 固定。
+- Consequence: 不自研 ACP JSON-RPC/Schema；Domain 不依赖 SDK 类型；Host 能力仍须逐一实测。v2 unstable 默认关闭。
+
+## ADR-LOG-001：三层执行记录（待用户审核后批准）
+- Decision: Domain Event 记录状态变化，Execution Journal 记录公开执行活动，Artifact Blob 保存大正文/正式文件。
+- Consequence: Journal append-only、Stream 内单调序号、来源幂等、Hash chain；不记录私有思维链。
+
+## ADR-KNOW-001：项目知识必须审核后复用（待用户审核后批准）
+- Decision: Knowledge Candidate 经人工/授权审核成为 approved version 后，才能进入默认 Context Pack。
+- Consequence: Context Pack 冻结来源版本/Hash、权限过滤和 Token 预算；不引入必需的向量数据库，首期 FTS5。

@@ -45,3 +45,10 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 `notification.list`、`notification.get` 和 `notification.unreadCount` 为只读命令；`notification.markRead`、`notification.dismiss`、`notification.updatePreferences` 为写命令，必须带 idempotency_key；偏好更新还必须提供 expected_version 进行乐观并发控制。通知列表采用 cursor pagination，写命令通过 ID 列表或 category + expected_version 修改。
 
 `notification.created`、`notification.state.changed`、`notification.preferences.changed` 是通知领域事件；它们不得被误当作审批/权限/任务状态事件。标记已读或关闭通知不会调用 `approval.decide`、`permission.resolve` 或 `task.transition`。
+
+## V1.4.0 IPC 扩展
+新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*` 命令组及对应事件。机器字段只以 commands.yaml/events.yaml/ipc.schema.json 为准。
+
+
+## V1.4.0 契约规模
+当前契约包含 139 个 IPC Commands、60 个 Event Types、232 个 JSON Schema `$defs`。新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。

@@ -1,27 +1,16 @@
-# 文档包文件清单 V1.3.0 Final
+# MANIFEST — V1.8.2
 
-
-## 目录
-- `docs/`：需求、页面、领域、架构、接口、迭代、任务、测试、发布和运行规范。
-- `contracts/`：SQLite Schema、IPC JSON Schema、命令/事件 YAML、需求追踪 CSV。
-- `migrations/`：SQLite 初始迁移、V1.1→V1.2 升级迁移、升级前预检和迁移规范。
-- `tasks/`：机器可读任务清单与独立任务卡。
-- `iterations/`：迭代章程和可填写的会话记录模板。
-- `templates/`：ADR、缺陷、任务、测试和迭代模板。
-- `prototype/`：V3.2 主原型、P17–P23 补充原型及说明。
-- `references/`：协议/平台技术资料。
-
-## 核心规模
-- 任务卡：111
-- IPC 命令：117
-- 事件类型：52
-- PRD/NFR 追踪编号：66
-- 测试用例：50
-
-文件总数：194。
-
-完整文件列表见 `FILE_INDEX.txt`；SHA-256 校验值见 `SHA256SUMS.txt`。
-
-- `tests/`：文档契约校验脚本、fresh schema 跨聚合正反例脚本、V1.1→V1.2 迁移脚本和旧库 fixture；Python 第三方测试依赖见 `tests/requirements.txt`。
-
-- 新增：多平台 Agent Client Discovery、Ant Design v6 Design System。
+- Product: Maestro V3.2 / target release V1.0
+- Engineering docs: V1.8.2
+- Database schema: 1.4.0
+- Migration: 0004_v1_3_to_v1_4.sql
+- ACP: official Rust SDK, stable ACP v1; target Host/OS capability requires real testing
+- Tasks: 128 task cards; machine-readable readiness is distinct from lifecycle status and active iteration gate
+- First product iteration: I0.1
+- Required pre-iteration gate: PROJECT_BOOTSTRAP
+- V1.0 main path: I0.1 → I1.1 → I1.2 → I1.3 → I1.4 → I1.5 → I1.6 → I1.7 → I1.8
+- Post V1.0: I1.9 → I2.0
+- Added docs: DOC-039, DOC-040, PROJECT_BOOTSTRAP/local-worker schemas and two Agent startup instructions
+- Encoding: UTF-8
+- Status: Implementation Candidate / User Review Required
+- No claim is made that real Agent Host, OS, Git Hosting, CI or UI E2E certification is already completed.

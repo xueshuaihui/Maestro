@@ -1,0 +1,4 @@
+schema_version: 1
+assignments: []
+# collaboration_enabled=false 时，项目负责人必须为每台机器分配唯一 task_id。
+# machine_alias 由使用者在本机配置；不得提交真实用户名、硬件序列号或凭证。

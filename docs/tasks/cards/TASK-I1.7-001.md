@@ -59,3 +59,47 @@ Published Workflow Version template。
 - Pull Request 标题或描述引用本 Task ID。
 - PR 描述列出实际修改模块、迁移/契约变更、测试命令及结果、已知限制。
 - Reviewer 按本卡验收条件逐条勾选；未通过项不得以“代码已合并”视为完成。
+
+
+## Implementation Contract（与 tasks.yaml 同步）
+
+**Readiness:** `ready`
+
+### Write Scopes
+- `src-tauri/crates/maestro-domain/src/workflow/`
+- `src-tauri/crates/maestro-application/src/use_cases/workflow/`
+
+### Test Commands
+```bash
+cargo test --workspace
+cargo clippy --workspace -- -D warnings
+```
+
+### Implementation Steps
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：配置产品多 Agent 评审、PRD 收敛、架构设计、迭代拆分、FE/BE、Integration、QA、Defect/Rework 和验收。
+2. 在声明的写入路径内实现：Published Workflow Version template。
+3. 按验收条件逐条实现和自检：节点 Role、输入输出、依赖、验收和人工门禁完整；Team/Employee/CLI 不写入定义。
+4. 为测试 ID TC-044 增加成功、失败、边界和恢复测试
+5. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
+6. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+
+### Failure Cases
+- 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
+- 重复命令/事件不得重复产生副作用（幂等）
+- 权限不足、依赖未完成或资源冲突必须阻止状态推进
+- 进程/Daemon 中断后保留检查点和历史记录，不覆盖已有结果
+
+### Design References
+- `docs/02_产品需求规格说明书.md`
+- `docs/04_领域模型与业务规则.md`
+- `docs/14_开发任务拆分与依赖.md`
+- `docs/15_测试策略与验收计划.md`
+- `docs/07_会话任务分发与恢复设计.md`
+- `docs/08_工作流引擎设计.md`
+
+### Contract References
+- `contracts/traceability.csv`
+- `contracts/commands.yaml`
+- `contracts/events.yaml`
+- `contracts/ipc.schema.json`
+

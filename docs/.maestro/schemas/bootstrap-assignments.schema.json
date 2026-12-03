@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assignments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "machine_alias",
+          "task_id",
+          "assigned_by",
+          "assigned_at_utc"
+        ],
+        "properties": {
+          "machine_alias": {
+            "type": "string",
+            "minLength": 1
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assigned_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assigned_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/project-bootstrap.schema.json",
+  "title": "Maestro Project Bootstrap State",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "engineering_docs_version",
+    "product_release",
+    "bootstrap_status",
+    "active_iteration",
+    "active_iteration_status",
+    "first_release_gate",
+    "post_v1_0_iterations",
+    "initial_parallel_wave",
+    "required_bootstrap_evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "const": "Maestro"
+    },
+    "engineering_docs_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "product_release": {
+      "const": "V1.0"
+    },
+    "bootstrap_status": {
+      "enum": [
+        "not_initialized",
+        "in_progress",
+        "complete",
+        "blocked"
+      ]
+    },
+    "active_iteration": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "I0.1",
+        "I1.1",
+        "I1.2",
+        "I1.3",
+        "I1.4",
+        "I1.5",
+        "I1.6",
+        "I1.7",
+        "I1.8",
+        "I1.9",
+        "I2.0"
+      ]
+    },
+    "active_iteration_status": {
+      "enum": [
+        "not_started",
+        "kickoff",
+        "active",
+        "acceptance",
+        "complete"
+      ]
+    },
+    "first_release_gate": {
+      "const": "I1.8"
+    },
+    "post_v1_0_iterations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "I1.9",
+          "I2.0"
+        ]
+      }
+    },
+    "initial_parallel_wave": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^TASK-I0\\.1-\\d{3}$"
+      }
+    },
+    "required_bootstrap_evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

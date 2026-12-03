@@ -112,9 +112,9 @@ for task in tasks:
         if test_id not in test_ids:
             fail(f"{task['task_id']}: unknown test {test_id}")
 
-# Page headers P00-P23 must each have a dedicated page section.
+# Page headers P00-P29 must each have a dedicated page section.
 page_headers = set(re.findall(r"^#{2,4}\s+(P\d{2})\b", ux, re.M))
-expected_pages = {f"P{i:02d}" for i in range(24)}
+expected_pages = {f"P{i:02d}" for i in range(30)}
 if page_headers != expected_pages:
     fail(f"page sections mismatch: missing={sorted(expected_pages-page_headers)}, extra={sorted(page_headers-expected_pages)}")
 

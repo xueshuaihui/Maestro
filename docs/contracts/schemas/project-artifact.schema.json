@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/project-artifact.schema.json",
+  "title": "ProjectArtifact",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "artifact_id",
+    "project_id",
+    "artifact_type",
+    "title",
+    "version_no",
+    "content_hash",
+    "lifecycle_state",
+    "source_refs"
+  ],
+  "properties": {
+    "artifact_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "artifact_type": {
+      "enum": [
+        "idea_brief",
+        "prd",
+        "prd_review",
+        "architecture_design",
+        "adr",
+        "iteration_plan",
+        "task_spec",
+        "implementation_report",
+        "qa_plan",
+        "qa_report",
+        "defect_report",
+        "release_notes",
+        "retro",
+        "runbook",
+        "knowledge_note",
+        "other"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "uri": {
+      "type": "string"
+    },
+    "media_type": {
+      "type": "string"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "lifecycle_state": {
+      "enum": [
+        "draft",
+        "submitted",
+        "in_review",
+        "approved",
+        "rejected",
+        "superseded",
+        "archived"
+      ]
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reviewer_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}

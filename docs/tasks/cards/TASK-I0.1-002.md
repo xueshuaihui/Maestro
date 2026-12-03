@@ -40,6 +40,8 @@ IPC 试验程序、时延与鉴权记录。
 - `docs/14_开发任务拆分与依赖.md`
 - `docs/15_测试策略与验收计划.md`
 
+- `docs/40_I0.1_技术Spike执行与证据规范.md`
+
 ## 关联机器契约
 - `contracts/traceability.csv`
 - `contracts/commands.yaml`
@@ -57,3 +59,43 @@ IPC 试验程序、时延与鉴权记录。
 - Pull Request 标题或描述引用本 Task ID。
 - PR 描述列出实际修改模块、迁移/契约变更、测试命令及结果、已知限制。
 - Reviewer 按本卡验收条件逐条勾选；未通过项不得以“代码已合并”视为完成。
+
+
+## Implementation Contract（与 tasks.yaml 同步）
+
+**Readiness:** `ready`
+
+### Write Scopes
+- `spikes/i0.1/TASK-I0.1-002/`
+### Test Commands
+```bash
+cargo test --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml
+cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
+```
+
+
+### Implementation Steps
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：比较 UDS/Named Pipe 和 loopback fallback；验证用户 ACL、短期 token、Command RPC、Event Stream 和断线重连。
+2. 在声明的写入路径内实现：IPC 试验程序、时延与鉴权记录。
+3. 按验收条件逐条实现和自检：非授权本机进程连接被拒；命令响应和事件订阅通过；选择唯一首发 transport。
+4. 为测试 ID TC-024, TC-036 增加成功、失败、边界和恢复测试
+5. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
+6. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+
+### Failure Cases
+- 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
+- 重复命令/事件不得重复产生副作用（幂等）
+- 权限不足、依赖未完成或资源冲突必须阻止状态推进
+- 进程/Daemon 中断后保留检查点和历史记录，不覆盖已有结果
+
+### Design References
+- `docs/02_产品需求规格说明书.md`
+- `docs/04_领域模型与业务规则.md`
+- `docs/14_开发任务拆分与依赖.md`
+- `docs/15_测试策略与验收计划.md`
+
+### Contract References
+- `contracts/traceability.csv`
+- `contracts/commands.yaml`
+- `contracts/events.yaml`
+- `contracts/ipc.schema.json`

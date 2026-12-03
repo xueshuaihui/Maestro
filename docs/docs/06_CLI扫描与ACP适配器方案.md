@@ -123,3 +123,6 @@ DSH `headless` Profile 与 ACP Profile 是不同入口：`headless --session-id`
 
 ## 10. V1.0 交付范围与测试
 首个可用执行 Adapter 一个（首选 DSH），但发现范围从第一天覆盖多种 CLI、桌面客户端和 IDE 扩展。扫描到但无 Adapter 的资源展示为“已发现 / 暂不可执行”，不得混入可分配列表。合同测试覆盖版本协商、session new、prompt、events、cancel、disconnect、resume capabilities、权限请求和未知事件；真实 Host 测试记录安装 fingerprint 和版本。
+
+## 官方 ACP SDK 依赖规范
+Maestro ACP Client 必须使用官方 Rust SDK `agent-client-protocol`，稳定协议 v1；精确 crate 版本由 Cargo.lock 固定。禁止自行实现 JSON-RPC framing。SDK 仅位于 Adapter 层；Host 是否支持具体能力仍需实测。完整接口、Feature 和错误策略见 `docs/36_ACP通用客户端SDK集成与Adapter实现规范.md`。

@@ -42,6 +42,8 @@ Tauri v2 桌面壳与首发 OS 行为验证 的目标是为 Maestro V1.0 提供�
 - `docs/03_信息架构与页面交互规格.md`
 - `docs/24_前端技术架构与实现规范.md`
 
+- `docs/40_I0.1_技术Spike执行与证据规范.md`
+
 ## 关联机器契约
 - `contracts/traceability.csv`
 - `contracts/commands.yaml`
@@ -59,3 +61,46 @@ Tauri v2 桌面壳与首发 OS 行为验证 的目标是为 Maestro V1.0 提供�
 - Pull Request 标题或描述引用本 Task ID。
 - PR 描述列出实际修改模块、迁移/契约变更、测试命令及结果、已知限制。
 - Reviewer 按本卡验收条件逐条勾选；未通过项不得以“代码已合并”视为完成。
+
+
+## Implementation Contract（与 tasks.yaml 同步）
+
+**Readiness:** `ready`
+
+### Write Scopes
+- `spikes/i0.1/TASK-I0.1-001/`
+### Test Commands
+```bash
+pnpm --dir spikes/i0.1/TASK-I0.1-001 test
+pnpm --dir spikes/i0.1/TASK-I0.1-001 lint
+pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck
+```
+
+
+### Implementation Steps
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：验证主窗口启动/关闭、系统托盘、自动启动 Daemon、应用显式退出和活动任务保护提示。
+2. 在声明的写入路径内实现：可运行 Spike、平台行为矩阵和录屏/日志。
+3. 按验收条件逐条实现和自检：目标 OS 上安装运行通过；窗口关闭/退出行为可复现；目标 OS 与限制写入 ADR。
+4. 为测试 ID TC-043 增加成功、失败、边界和恢复测试
+5. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
+6. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+
+### Failure Cases
+- 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
+- 重复命令/事件不得重复产生副作用（幂等）
+- 权限不足、依赖未完成或资源冲突必须阻止状态推进
+- 进程/Daemon 中断后保留检查点和历史记录，不覆盖已有结果
+
+### Design References
+- `docs/02_产品需求规格说明书.md`
+- `docs/04_领域模型与业务规则.md`
+- `docs/14_开发任务拆分与依赖.md`
+- `docs/15_测试策略与验收计划.md`
+- `docs/03_信息架构与页面交互规格.md`
+- `docs/24_前端技术架构与实现规范.md`
+
+### Contract References
+- `contracts/traceability.csv`
+- `contracts/commands.yaml`
+- `contracts/events.yaml`
+- `contracts/ipc.schema.json`
