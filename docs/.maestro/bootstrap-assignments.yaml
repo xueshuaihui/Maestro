@@ -1,4 +1,14 @@
 schema_version: 1
-assignments: []
+assignments:
+  - machine_alias: dev-machine-a
+    task_id: TASK-I0.1-001
+    assigned_by: project-maintainer
+    assigned_at_utc: "2026-12-03T15:39:21Z"
+  - machine_alias: dev-machine-b
+    task_id: TASK-I0.1-002
+    assigned_by: project-maintainer
+    assigned_at_utc: "2026-12-03T15:39:21Z"
 # collaboration_enabled=false 时，项目负责人必须为每台机器分配唯一 task_id。
 # machine_alias 由使用者在本机配置；不得提交真实用户名、硬件序列号或凭证。
+# dev-machine-b 的 alias 由项目维护者于 2026-12-03 明确确认（非机器自述、非用户名/序列号）。
+# 第二台电脑的 Agent 2 必须在本机创建 .maestro/local-worker.yaml 并写入同一 alias 后才可开工。

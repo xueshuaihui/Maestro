@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | 无 |
 | 测试 | TC-024, TC-036 |
 
@@ -99,3 +99,15 @@ cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets 
 - `contracts/commands.yaml`
 - `contracts/events.yaml`
 - `contracts/ipc.schema.json`
+
+## DoR 评审记录
+
+| 字段 | 值 |
+|---|---|
+| 评审日期 | 2026-12-03 |
+| 评审人 | 项目维护者（人工审核）+ Agent 1（I0.1 迭代负责人 / Tech Lead） |
+| 结论 | ready（由 ready_for_refinement 在 I0.1 Kickoff 后更新） |
+| 范围与写范围 | 仅 `spikes/i0.1/TASK-I0.1-002/`；不修改共享 IPC 契约 |
+| 验收与测试 | TC-024、TC-036 可执行；验收限定为真实传输与鉴权的实测结果 |
+| 环境前置 | cargo 1.100.1 可用；Windows Named Pipe 与 loopback fallback 必须在 Windows 11 上实测；UDS 在 Windows 的支持状态必须如实记录 |
+| 结论限制 | 鉴权拒绝路径需真实非授权本机进程验证；无法构造时记 BLOCKED 并说明原因 |
