@@ -19,7 +19,7 @@ tasks:
   acceptance_criteria: 目标 OS 上安装运行通过；窗口关闭/退出行为可复现；目标 OS 与限制写入 ADR。
   test_ids:
   - TC-043
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-001/
@@ -68,7 +68,7 @@ tasks:
   test_ids:
   - TC-024
   - TC-036
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-002/

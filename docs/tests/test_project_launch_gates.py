@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil, subprocess
 import yaml, json
 from jsonschema import Draft202012Validator
 
@@ -12,7 +13,13 @@ worker_schema = json.loads((ROOT / ".maestro/schemas/local-worker.schema.json").
 worker_example = yaml.safe_load((ROOT / ".maestro/local-worker.example.yaml").read_text(encoding="utf-8"))
 Draft202012Validator(worker_schema).validate(worker_example)
 assert ".maestro/local-worker.yaml" in (ROOT / ".gitignore").read_text(encoding="utf-8")
-assert not (ROOT / ".maestro/local-worker.yaml").exists(), "machine-local identity must not be shipped"
+# Each machine creates .maestro/local-worker.yaml after bootstrap, so the file may exist locally;
+# what must never happen is shipping it: the path has to stay untracked by Git.
+tracked = subprocess.run(
+    ["git", "-C", str(ROOT), "ls-files", ".maestro/local-worker.yaml"],
+    capture_output=True, text=True,
+) if shutil.which("git") else None
+assert tracked is None or tracked.returncode != 0 or not tracked.stdout.strip(), "machine-local identity must not be tracked by Git"
 if bootstrap["bootstrap_status"] == "not_initialized":
     assert bootstrap["active_iteration"] is None
 assert "I0.1" in (ROOT / "docs/12_迭代路线图与里程碑.md").read_text(encoding="utf-8")

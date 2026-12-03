@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | 无 |
 | 测试 | TC-043 |
 
@@ -104,3 +104,15 @@ pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck
 - `contracts/commands.yaml`
 - `contracts/events.yaml`
 - `contracts/ipc.schema.json`
+
+## DoR 评审记录
+
+| 字段 | 值 |
+|---|---|
+| 评审日期 | 2026-12-03 |
+| 评审人 | 项目维护者（人工审核）+ Agent 1（I0.1 迭代负责人 / Tech Lead） |
+| 结论 | ready（由 ready_for_refinement 在 I0.1 Kickoff 后更新） |
+| 范围与写范围 | 仅 `spikes/i0.1/TASK-I0.1-001/`；不创建 `src/`、`src-tauri/` 生产代码 |
+| 验收与测试 | TC-043 可执行；验收条件限定为首发 OS 实测行为 + 平台限制写入 ADR |
+| 环境前置 | Rust 1.100.1 / Node 22.23.4 / pnpm 12.26.0 已就绪；Tauri CLI 由 Spike 内 project-local 依赖安装；WebView2 行为必须实测，未实测项记为 NOT_TESTED，不得写成 PASS |
+| 结论限制 | 目标 OS 仅为 Windows 11（26200）；macOS/Linux 在本轮为 NOT_TESTED |
