@@ -2,7 +2,7 @@ schema_version: 1
 project: Maestro
 engineering_docs_version: 1.8.2
 product_release: V1.0
-bootstrap_status: not_initialized # not_initialized | in_progress | complete | blocked
+bootstrap_status: in_progress # not_initialized | in_progress | complete | blocked
 active_iteration: null
 active_iteration_status: not_started # not_started | kickoff | active | acceptance | complete
 first_release_gate: I1.8
@@ -23,3 +23,15 @@ notes:
   - I0.1 is the first product engineering iteration; I2.0 is not an initial iteration.
   - readiness=ready means the task card has a machine-readable implementation contract; it does not mean the task is currently claimable.
   - claimability also requires active_iteration match, status=ready, dependencies merged, and a valid assignment/claim.
+  # --- PROJECT_BOOTSTRAP execution record (Agent 1 / dev-machine-a) ---
+  - "bootstrap_run: started 2026-12-03T15:38Z by agent-1 on machine_alias dev-machine-a; branch bootstrap/project-bootstrap/dev-machine-a-19efec14"
+  - "repository: https://github.com/xueshuaihui/Maestro (public); remote origin reachable; default branch main; baseline commit 0ae03041baf463f5ea5a3413703a34b2e6c90b68"
+  - "layout_note: the imported document package is nested under the docs/ directory of the repository (docs/AGENT_EXECUTION_GUIDE.md, docs/.maestro/, docs/tasks/, docs/tests/). The document package root is therefore docs/ and all documented root-relative paths are resolved inside docs/. The maintainer decided on 2026-12-03 to keep this layout and not re-root the package in the bootstrap PR; a dedicated layout migration remains an open follow-up item."
+  - "docs_version_consistency: README 1.8.2 = MANIFEST 1.8.2 = CHANGELOG 1.8.2 = AGENT_EXECUTION_GUIDE V1.8.2 = tasks/tasks.yaml catalog_version 1.8.2; first product iteration is I0.1."
+  - "baseline_integrity: SHA256SUMS.txt verified for all 254 listed files before any modification."
+  - "baseline_tests_before_change: test_task_readiness exit 0; test_document_contracts exit 0; test_doc_encoding exit 0 (255 files); test_i2_contracts exit 0; test_project_launch_gates exit 0."
+  - "environment: Windows 11 家庭版 26200 (AMD64), Intel Core i5-13420H 8C/12T, 15.7 GB RAM; Rust rustc 1.100.1 / cargo 1.100.1 (x86_64-pc-windows-gnu, installed at ~/.cargo/bin, not on shell PATH) with a successful cargo build+run probe; Node v22.23.4; npm 10.9.9; pnpm 12.26.0 (installed during bootstrap); Python 3.13.14 with PyYAML+jsonschema; Tauri CLI NOT_INSTALLED."
+  - "agent_host: DSH CLI @deepseek-ai/dsh 0.2.2-rc.5 exists as a local npm package but is not on PATH and its engines field requires node >=24.9.0 while the host node is 22.23.4; no other Agent Host/CLI (claude, codex, droid, dbx, doubao, gemini, cursor-agent) is installed. Real ACP Host capability is therefore NOT_TESTED at bootstrap time, not PASS."
+  - "branch_protection: default branch main is NOT protected and no CI workflow exists in the repository; until protection and CI are configured the interim rule is manual review and merge of every PR by the human project maintainer only, with no direct push to main by any agent."
+  - "git_permissions: agent push credentials work for feature branches via the local credential helper; no GitHub CLI session is available, so PR creation is performed through the hosting API and every merge is left to the maintainer."
+  - "task_dag_verified: TASK-I0.1-004 depends on 003, 005 on 004, 006 on 005, and 008 on 001+002+004+005+007; all 128 task ids and cards are consistent and acyclic."
