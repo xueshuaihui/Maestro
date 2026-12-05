@@ -10,16 +10,17 @@
 | 建议估点 | 3 SP（Kickoff 重新估算） |
 | 状态 | ready_for_refinement |
 | 依赖 | TASK-I0.1-001 |
+| 执行机器 | 机 B（装有 DSH） |
 | 测试 | TC-001、TC-015、TC-105、TC-106、TC-109、TC-108 |
 
 ## 目标
-DSH CLI 安装与启动命令探测 的目标是为 Maestro V1.0 提供可验收的端到端能力，不以单纯提交代码作为完成标准。
+DSH CLI 安装与启动命令探测 的目标是为 Maestro V1.0 提供可验收的端到端能力，不以单纯提交代码作为完成标准。本任务必须在实际装有 DSH 的机器（机 B）上执行；机 A 没有 DSH，不得在本机执行该任务，也不得编造该证据（D-6）。
 
 ## 实现范围
-记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。
+记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本任务必须在实际装有 DSH 的机器（机 B）上执行；机 A 没有 DSH，不得在本机执行该任务，也不得编造该证据；交付物必须是该机器上记录的 DSH Host Profile。
 
 ## 交付物
-DSH Host Profile 原始脱敏记录。
+DSH Host Profile 原始脱敏记录（由装有 DSH 的机 B 产出；机 A 不得代为记录或编造）。
 
 ## 验收标准
 - [ ] AC-01：在指定测试机可重复启动
@@ -95,12 +96,13 @@ python spikes/i0.1/TASK-I0.1-003/probe.py --self-check
 
 
 ### Implementation Steps
-1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。
-2. 在声明的写入路径内实现：DSH Host Profile 原始脱敏记录。
-3. 按验收条件逐条实现和自检：在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
-4. 为测试 ID TC-001, TC-015 增加成功、失败、边界和恢复测试
-5. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
-6. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本步骤必须在实际装有 DSH 的机器（机 B）上执行，机 A 无 DSH 不得执行或编造该证据。
+2. 本任务不探测 WorkBuddy Code CLI：不得执行 `codebuddy` 或任何 `codebuddy --acp` 探测，也不得用 WorkBuddy 产出替代 DSH Host Profile；WorkBuddy 侧证据属于机 A 的 TASK-I0.1-004。
+3. 在声明的写入路径内实现：DSH Host Profile 原始脱敏记录。
+4. 按验收条件逐条实现和自检：在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
+5. 为测试 ID TC-001, TC-015 增加成功、失败、边界和恢复测试
+6. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
+7. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
 
 ### Failure Cases
 - 输入/状态不满足前置条件时拒绝执行并返回稳定错误码

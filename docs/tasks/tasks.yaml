@@ -207,8 +207,9 @@ tasks:
   estimate_points: 3
   depends_on:
   - TASK-I0.1-001
-  scope: 记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。
-  deliverables: DSH Host Profile 原始脱敏记录。
+  scope: 记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本任务必须在实际装有 DSH 的机器（机 B）上执行；机 A 没有
+    DSH，不得在本机执行该任务，也不得编造该证据；交付物必须是该机器上记录的 DSH Host Profile。
+  deliverables: DSH Host Profile 原始脱敏记录（由装有 DSH 的机 B 产出；机 A 不得代为记录或编造）。
   acceptance_criteria: 在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
   test_ids:
   - TC-001
@@ -225,7 +226,8 @@ tasks:
   - python -m unittest discover -s spikes/i0.1/TASK-I0.1-003/tests
   - python spikes/i0.1/TASK-I0.1-003/probe.py --self-check
   implementation_steps:
-  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。
+  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本步骤必须在实际装有 DSH 的机器（机 B）上执行，机 A 无 DSH 不得执行或编造该证据。
+  - 本任务不探测 WorkBuddy Code CLI：不得执行 `codebuddy` 或任何 `codebuddy --acp` 探测，也不得用 WorkBuddy 产出替代 DSH Host Profile；WorkBuddy 侧证据属于机 A 的 TASK-I0.1-004。
   - I0.1 是技术 Spike 阶段；CLI 探测程序、脱敏 Host Profile 和证据只能放在 `spikes/i0.1/TASK-I0.1-003/`，不得提前实现正式 Adapter。
   - 在声明的写入路径内实现：DSH Host Profile 原始脱敏记录。
   - 按验收条件逐条实现和自检：在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
@@ -298,8 +300,9 @@ tasks:
   estimate_points: 5
   depends_on:
   - TASK-I0.1-001
-  - TASK-I0.1-003
-  scope: 实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。
+  scope: 实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。参考 host 为在机 A 上以 codebuddy --acp 启动的 WorkBuddy
+    Code CLI（默认 ACP over stdio NDJSON；备选 --acp-transport streamable-http，另可用 codebuddy agents --json 与 codebuddy daemon
+    start|stop|status 佐证）。TASK-I0.1-003 的 DSH Host Profile 仅作比较输入，不是硬依赖；执行时若其缺失，只把缺失的比较记为 deferred 结论，不得因此阻塞本协商 Spike。
   deliverables: ACP negotiation fixtures 和 Host Profile。
   acceptance_criteria: v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
   test_ids:
@@ -317,8 +320,8 @@ tasks:
   - cargo test --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml
   - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
-  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。
-  - 本任务依赖 TASK-I0.1-003 的真实 Host 启动证据；I0.1 仅实现 ACP 协商 Spike，试验代码和 fixture 只能放在 `spikes/i0.1/TASK-I0.1-004/`，不得提前实现正式
+  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。参考 host 为机 A 上的 WorkBuddy Code CLI（以 codebuddy --acp 启动）；TASK-I0.1-003 的 DSH Host Profile 是比较输入而非硬依赖，缺失时只记录为 deferred 结论。
+  - 本任务以 TASK-I0.1-003 的真实 DSH Host Profile 作为比较输入（D-6 起不再阻塞依赖）；I0.1 仅实现 ACP 协商 Spike，试验代码和 fixture 只能放在 `spikes/i0.1/TASK-I0.1-004/`，不得提前实现正式
     Adapter。
   - 在声明的写入路径内实现：ACP negotiation fixtures 和 Host Profile。
   - 按验收条件逐条实现和自检：v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
