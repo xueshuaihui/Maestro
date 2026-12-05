@@ -8,7 +8,7 @@
 | 负责角色 | Tech Lead |
 | 验收角色 | Product |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | TASK-I0.1-001、TASK-I0.1-002、TASK-I0.1-004、TASK-I0.1-005、TASK-I0.1-007、TASK-I0.1-003、TASK-I0.1-006 |
 | 测试 | TC-015、TC-035、TC-105、TC-106、TC-109、TC-108 |
 
