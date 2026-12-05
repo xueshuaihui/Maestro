@@ -40,9 +40,11 @@ export interface HostBridge {
   bundledManifestPath(rel: string): Promise<string>;
   readPlatformMatrix(): Promise<string>;
   readAdr(): Promise<string>;
+  openAdr(): Promise<string>;
   showWindow(): Promise<void>;
   hideWindow(): Promise<void>;
   quitApp(mode: QuitMode): Promise<void>;
+  logEvent(message: string): Promise<void>;
   onQuitRequested(handler: () => void): Promise<() => void>;
   onNavigate(handler: (page: string) => void): Promise<() => void>;
 }
@@ -142,6 +144,11 @@ export class RecordingHost implements HostBridge {
     return this.adr;
   }
 
+  async openAdr(): Promise<string> {
+    this.calls.push("openAdr");
+    return "/bundled/adr/ADR-SPIKE-001-desktop-shell-platform.md";
+  }
+
   async showWindow(): Promise<void> {
     this.calls.push("showWindow");
   }
@@ -152,6 +159,10 @@ export class RecordingHost implements HostBridge {
 
   async quitApp(mode: QuitMode): Promise<void> {
     this.calls.push(`quitApp:${mode}`);
+  }
+
+  async logEvent(message: string): Promise<void> {
+    this.calls.push(`logEvent:${message}`);
   }
 
   async onQuitRequested(): Promise<() => void> {

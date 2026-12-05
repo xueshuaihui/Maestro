@@ -1,0 +1,46 @@
+/**
+ * The real host bridge: every method maps to a Rust command or a Tauri event.
+ * There is no fallback/mock here on purpose — if a command is missing, the UI
+ * shows the error instead of pretending to work.
+ */
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+
+import type { BuildInfo } from "./buildInfo";
+import type { DaemonStatus, HostBridge, LogBundle, QuitMode } from "./host";
+
+export const tauriHost: HostBridge = {
+  buildInfo: () => invoke<BuildInfo>("build_info"),
+  daemonStatus: () => invoke<DaemonStatus>("daemon_status"),
+  startDaemon: () => invoke<DaemonStatus>("start_daemon"),
+  stopDaemon: () => invoke<DaemonStatus>("stop_daemon"),
+  readLogs: (limit: number) => invoke<LogBundle>("read_logs", { limit }),
+  readManifestText: (path: string) => invoke<string>("read_manifest_text", { path }),
+  async pickManifestPath(): Promise<string | null> {
+    const selected = await open({
+      multiple: false,
+      directory: false,
+      title: "Choose a Scenario Manifest",
+      filters: [{ name: "Scenario Manifest", extensions: ["yaml", "yml"] }],
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+  bundledManifestPath: (rel: string) => invoke<string>("bundled_manifest_path", { rel }),
+  readPlatformMatrix: () => invoke<string>("read_platform_matrix"),
+  readAdr: () => invoke<string>("read_adr"),
+  openAdr: () => invoke<string>("open_adr"),
+  showWindow: () => invoke<void>("show_window"),
+  hideWindow: () => invoke<void>("hide_window"),
+  quitApp: (mode: QuitMode) => invoke<void>("quit_app", { mode }),
+  logEvent: (message: string) => invoke<void>("log_ui_event", { message }),
+  async onQuitRequested(handler: () => void): Promise<() => void> {
+    const unlisten = await listen("quit-requested", () => handler());
+    return unlisten;
+  },
+  async onNavigate(handler: (page: string) => void): Promise<() => void> {
+    const unlisten = await listen<string>("navigate", (event) => handler(event.payload));
+    return unlisten;
+  },
+};
