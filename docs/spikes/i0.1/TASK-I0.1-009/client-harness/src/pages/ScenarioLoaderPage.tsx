@@ -361,7 +361,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
             Choose manifest…
           </button>
           <button type="button" className="btn" onClick={() => void openBundled("client-scenario.yaml")} disabled={busy}>
-            Load bundled TASK-I0.1-001 manifest
+            Load bundled TASK-I0.1-009 manifest
           </button>
           <button type="button" className="btn" onClick={() => void openBundled(FIXTURE_002)} disabled={busy}>
             Load bundled TASK-I0.1-002 fixture

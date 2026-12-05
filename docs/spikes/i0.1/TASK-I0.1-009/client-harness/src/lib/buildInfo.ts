@@ -33,7 +33,7 @@ export function formatBuildBadge(info: Pick<BuildInfo, "version" | "git_sha">): 
 
 export function formatBuildDetail(info: BuildInfo): string {
   const lines = [
-    `product: Maestro Spike Harness I0.1-001`,
+    `product: Maestro Spike Harness I0.1-009`,
     `version: ${info.version}`,
     `git_sha: ${info.git_sha}`,
     `bundle_id: ${info.bundle_id}`,

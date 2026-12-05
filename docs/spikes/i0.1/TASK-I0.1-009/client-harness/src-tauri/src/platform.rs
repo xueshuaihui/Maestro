@@ -233,9 +233,13 @@ mod imp {
     }
 
     pub fn parent_is_alive(parent_pid: i32) -> bool {
-        // Hold a SYNCHRONIZE handle for the whole watchdog loop would be ideal,
-        // but the daemon re-checks every second; a fresh probe is honest and
-        // avoids retaining a stale handle across pid reuse.
+        // LIMITATION: this checks liveness of the numeric pid only. Windows
+        // recycles pids, so if the original parent exits and another process
+        // reuses its pid this probe reports "alive" without proving identity.
+        // Holding a handle from launch would prevent reuse but would also keep
+        // the parent process object alive; the daemon therefore re-checks the
+        // pid every second and records this as UNSUPPORTED in the Windows ADR
+        // matrix (parent_watchdog_pid_reuse). Do not claim PID-reuse safety.
         parent_pid > 0 && is_process_alive(parent_pid as u32)
     }
 
@@ -315,9 +319,10 @@ mod imp {
     }
 
     pub fn app_data_dir(bundle_id: &str) -> Option<PathBuf> {
-        let base = std::env::var_os("APPDATA")
-            .filter(|v| !v.is_empty())
-            .or_else(|| std::env::var_os("FAPPDATA").filter(|v| !v.is_empty()))?;
+        // Windows has no standard FAPPDATA variable: APPDATA is the documented
+        // roaming per-user application-data root used by the NSIS bundle and
+        // the client scenario. Never fall back to an invented variable name.
+        let base = std::env::var_os("APPDATA").filter(|v| !v.is_empty())?;
         Some(PathBuf::from(base).join(bundle_id))
     }
 
@@ -339,6 +344,14 @@ mod imp {
         }
     }
 
+    /// `explorer.exe` commonly returns 1 when it forwards `/select,<path>` to
+    /// an already-running shell instance even though the reveal succeeded.
+    /// Treat 0 and 1 as benign; the real GUI effect is still NOT_TESTED in the
+    /// Windows ADR matrix and must be checked by the independent verifier.
+    fn explorer_exit_is_benign(code: Option<i32>) -> bool {
+        matches!(code, Some(0) | Some(1))
+    }
+
     pub fn reveal_in_os(path: &Path) -> Result<(), String> {
         // `explorer.exe /select,<path>` is the Windows equivalent of macOS
         // `open`; argv is passed directly (no cmd.exe / shell).
@@ -347,13 +360,26 @@ mod imp {
             .arg(selector)
             .status()
             .map_err(|e| format!("explorer.exe failed: {e}"))?;
-        if !status.success() {
+        if !explorer_exit_is_benign(status.code()) {
             return Err(format!("explorer.exe exited with {status:?}"));
         }
         Ok(())
     }
 
     pub const OS_NAME: &str = "windows";
+
+    #[cfg(test)]
+    mod windows_tests {
+        use super::explorer_exit_is_benign;
+
+        #[test]
+        fn explorer_forwarding_exit_codes_are_benign_but_real_gui_is_not_tested() {
+            assert!(explorer_exit_is_benign(Some(0)));
+            assert!(explorer_exit_is_benign(Some(1)));
+            assert!(!explorer_exit_is_benign(Some(2)));
+            assert!(!explorer_exit_is_benign(None));
+        }
+    }
 }
 
 pub use imp::{

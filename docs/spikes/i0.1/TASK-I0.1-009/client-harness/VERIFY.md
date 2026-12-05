@@ -35,6 +35,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File spikes/i0.1/TASK-I0.1-009/cl
 `install.ps1` prints `installed:`, `bundle_id: com.maestro.spike.i0.1-009`,
 `sha256(installer)=` and `build_fingerprint:`; the latter is printed by the
 installed executable itself and must match the About panel and PR head SHA.
+`build.rs` resolves the real gitdir (following the root `.git` `gitdir:` pointer
+of this linked worktree) and watches that HEAD, its resolved loose ref (an
+attached HEAD file does not change on commit) and `packed-refs`; it reads HEAD
+directly (loose ref or packed ref) and fails the build if the object id is
+empty, all zeros or otherwise invalid. `git rev-parse HEAD` is only a fallback.
+This keeps `--print-build-info`'s `git_sha` equal to the commit actually built,
+which AC-04 requires.
+
 The NSIS installer is **unsigned**: first launch may show SmartScreen
 "Windows protected your PC" → 更多信息 → 仍要运行. This repository contains
 **no** SmartScreen/Defender/MOTW bypass; record the dialog and manual clicks
@@ -44,6 +52,37 @@ WebView2 158.0.4370.61 is already installed on machine B.
 `uninstall.ps1` only removes the HKCU Uninstall entry whose `DisplayName` is
 `Maestro Spike Harness I0.1-009` and `%LOCALAPPDATA%\Programs\Maestro Spike
 Harness I0.1-009`; a mismatched entry makes it exit 3 without deleting.
+`UninstallString` is parsed with a quote-aware regex (the `"([^"]+\.exe)"`
+group), so the executable path containing spaces is never truncated at
+`...\Maestro`; the parsed executable and the registry `InstallLocation` are
+both required to resolve inside the expected install directory before anything
+is started or removed. `-DryRun` prints the parsed command and planned removals,
+and `-SelfTest` exercises the parser and safety guards without touching the
+registry, the filesystem or process list. The real uninstall was **not** run
+by the implementer; it stays in the independent verifier's scenario 01/04
+cleanup.
+
+## Provenance baseline (N-2)
+
+The single authoritative baseline is
+`e48b655d0e1896ac1a230d44e3c332c6b0d24a1d`, returned at runtime by
+`porting.rs::BASELINE_COMMIT`. It is the pre-harness `main` HEAD: the merge
+commit of PR #16, which finalizes the claim/spec state of the TASK-I0.1-009
+cross-platform task introduced by D-14 (PR #14, `fe4fb61e`). The provenance
+card compares *this* commit's `TASK-I0.1-001/` tree with the current tree, so
+`client-harness/client-scenario.yaml` scenario 03, the Rust test and this
+document all quote the runtime value rather than the earlier D-14 merge.
+
+## Platform notes (CR nits)
+
+- Windows app data uses the standard `APPDATA`; `FAPPDATA` was a non-standard
+  variable and has been removed from `platform.rs`.
+- `explorer.exe /select,` returns 1 when forwarding to an already-running
+  shell instance; exit codes 0 and 1 are accepted as benign, while the actual
+  GUI reveal remains `NOT_TESTED` in `adr/platform-behavior-matrix-windows.yaml`.
+- The Windows parent watchdog checks numeric PID liveness only. PID reuse is
+  explicitly `UNSUPPORTED` (`parent_watchdog_pid_reuse`) in that matrix; no
+  identity guarantee is claimed.
 
 ## macOS path (preserved)
 

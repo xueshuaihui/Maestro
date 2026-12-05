@@ -95,7 +95,7 @@ scenarios:
     status"）
   - spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md 与 adr/platform-behavior-matrix-windows.yaml 存在
   - spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/ 在本机预期为空目录（机 A 尚未派发时不得伪造）
-  - 基座提交固定为 fe4fb61e（001 引入 009 任务规格的 merge commit）
+  - 基座提交固定为 e48b655（D-14 引入 009 跨平台任务规格后的 main HEAD，即 PR #16 的 merge commit；porting.rs 的 BASELINE_COMMIT 与之一致）
   ui_steps:
   - 点击左侧导航 "Platform & Limitations"
   - 在 "Porting & Regression" 卡片中点击 "Run platform self-test"，读取四行结果（process_liveness / parent_watchdog / data_dir / atomic_replace），逐行记录实测值：本进程
@@ -108,9 +108,9 @@ scenarios:
   - 点击 "Open ADR"，核对 ADR-009 的 Status 字段（Draft 或 Signed）、UNSUPPORTED 清单与窗口内矩阵行是否一致
   - 把 Platform 页整屏与 ADR-009 的 UNSUPPORTED/平台矩阵两节各截一张图
   expected_result: ① 自检四行全部 PASS 且带真实测量值（不是写死的 true），atomic_replace 连续两次替换同一文件均成功（证明 Windows 心跳不再因 rename 失败而中断）；② Refresh
-    provenance 显示 baseline=fe4fb61e、git diff 退出码 0、001 树 sha 与 attestation 路径；③ macOS regression 行显示 UNSUPPORTED + 原因 + 需维护者批准，且在
+    provenance 显示 baseline=e48b655、git diff 退出码 0、001 树 sha 与 attestation 路径；③ macOS regression 行显示 UNSUPPORTED + 原因 + 需维护者批准，且在
     evidence/macos-regression/ 为空时 Repeated refresh 仍保持 UNSUPPORTED；④ 页面矩阵与 ADR-009 逐项一致，未实测项没有写成 PASS。辅助证据（不作为客户端 PASS 替代）：独立执行
-    cargo test --target x86_64-pc-windows-msvc 的退出码 0 与 git diff --stat fe4fb61e -- spikes/i0.1/TASK-I0.1-001 的空输出，附到 evidence_artifact_refs。
+    cargo test --target x86_64-pc-windows-msvc 的退出码 0 与 git diff --stat e48b655 -- spikes/i0.1/TASK-I0.1-001 的空输出，附到 evidence_artifact_refs。
   failure_or_recovery: 任一自检行为 FAIL：判 FAIL 并把该行实测值与原因交 Fix Implementer（不得只截图不看值）。Refresh provenance 显示非 0 退出码或 001 树 sha 缺失：判
     FAIL（AC-03 硬条件「001 目录 diff 必须为空」）。macOS regression 在无机 A 证据时显示 PASS/已支持：判 FAIL（伪造），并引用 docs/44 §8 UNSUPPORTED 行与卡片第 30
     行。自检按钮无响应或抛异常：记录 application error 与 harness.log，判 FAIL。attestation 文件缺失：判 BLOCKED，交回补齐。

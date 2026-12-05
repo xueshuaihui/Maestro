@@ -21,10 +21,13 @@ No macOS result, client PASS, or installer smoke test is claimed here.
 | 11 | `cd docs && python tests/test_doc_encoding.py` | 0 | 2026-12-05T17:02:30Z | UTF-8 contract |
 | 12 | `cd docs && python tests/test_client_validation_contracts.py` | 0 | 2026-12-05T17:02:30Z | client-validation contract |
 | 13 | `git diff --name-only e48b655... -- docs/spikes/i0.1/TASK-I0.1-001/` | 0 (empty) | 2026-12-05T17:02:19Z | see `zero-diff-attestation.txt`; tree `f1042d8e387456b3e3201bcb265101594e527333` |
-| 14 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 1 | 2026-12-05T17:11:28Z | release exe WAS built (`target/release/maestro-spike-harness.exe`); NSIS bundling failed downloading `nsis-3.13.zip` — `io: peer closed connection without sending TLS close_notify` |
-| 15 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T17:11:50Z | `{"product":"Maestro Spike Harness I0.1-009","version":"0.1.0","git_sha":"e48b655...","git_sha_short":"e48b655","built_at_utc":"2026-12-06T00:51:31+08:00"}` — CLI smoke only, not a client gate |
+| 14 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 1 | 2026-12-05T17:11:28Z | historical attempt: release exe built but NSIS bundling failed downloading `nsis-3.13.zip` (`peer closed connection without sending TLS close_notify`); superseded by row 18 after NSIS 3.13 was preinstalled |
+| 15 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T17:11:50Z | historical CLI smoke showed the then-current `git_sha` (`e48b655…`); after the CR fix the value is re-baked from the real gitdir HEAD and must equal the final fix-commit HEAD — see row 19. CLI smoke is never a client gate |
 | 16 | `python client-harness/scripts/validate_evidence.py` | 0 | 2026-12-05T17:09:40Z | evidence package valid; client scenarios NOT_TESTED |
-| 17 | four `docs/tests/test_*.py` after removing generated `node_modules`/`dist`/`target`/icons | 0 each | 2026-12-05T17:13:30Z | final clean-tree contract pass; generated files are gitignored and must not be present during encoding/link checks |
+| 17 | four `docs/tests/test_*.py` after removing generated `node_modules`/`dist`/`target`/icons | 0 each | 2026-12-05T17:13:30Z | clean-tree contract pass; generated files are gitignored and must not be present during encoding/link checks |
+| 18 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` (CR re-run) | 0 | 2026-12-05 UTC (CR pass) | NSIS 3.13 preinstalled; produced `src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe` (3.22 MiB); rebuild after the fix commit is required for AC-04 binding |
+| 19 | `./target/release/maestro-spike-harness.exe --print-build-info` (CR re-run) | 0 | 2026-12-05 UTC (CR pass) | `{"built_at_utc":"2026-12-06T01:21:56+08:00","git_sha":"89195f7a27cc92289141dd309c50081b766619d1","git_sha_short":"89195f7","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — matched the HEAD of that build; after the fix commit the real-gitdir watcher re-bakes the new HEAD, checked again in the final report. CLI smoke only, not a client gate |
+| 20 | `uninstall.ps1 -SelfTest` / `-DryRun` | 0 / 0 | 2026-12-05 UTC (CR pass) | quote-aware parser accepts a spaced executable under the expected install dir and refuses an outside path; dry run found no HKCU entry. Real uninstall NOT run by implementer |
 
 Earlier failed attempts are recorded honestly, not hidden: GNU-host cargo test
 failed with `dlltool.exe` missing; the first MSVC build failed on a stale
@@ -44,13 +47,15 @@ the 009 copy. Final commands 4–7 above are the passing results.
   archive `evidence/macos-regression/<run-id>/index.json`; maintainer approval
   required. No PASS may be inferred from the macOS 001 evidence.
 
-## Build limitation to verify
+## Build status and residual limitation
 
-The release Tauri exe builds on MSVC; NSIS packaging was **blocked** by the
-environment: the bundler downloads `nsis-3.13.zip` from
-`https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip`
-and the connection closes without TLS close_notify (no local `makensis`, no
-working proxy). This is not a client PASS. The verifier must retry bundling
-with network access or a preinstalled NSIS, then perform install → first launch
-→ uninstall and record `client_build_id`, version, installer SHA-256 and
-OS/runtime profile. Without that, AC-01/AC-04 stay NOT_TESTED.
+The earlier NSIS download failure was environmental; NSIS 3.13 is now
+preinstalled and `pnpm build:win` exits 0 with a per-user NSIS installer at
+`src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`.
+This is still **not** a client PASS: the independent verifier must rebuild on
+the final PR head SHA, record the installer SHA-256, perform install →
+SmartScreen manual allow → first launch → uninstall, and bind the About
+`git_sha` to that head SHA via the Client Gate binding card. Until then
+AC-01/AC-04 stay NOT_TESTED. The docs contract suites pass on a clean
+tracked-file export; gitignored `node_modules`/`target`/generated icons must
+be absent during those checks.

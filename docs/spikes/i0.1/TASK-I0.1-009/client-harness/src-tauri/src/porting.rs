@@ -169,6 +169,13 @@ mod tests {
 
     #[test]
     fn baseline_and_source_are_pinned() {
+        // Authoritative 009 baseline: the pre-harness main HEAD after the
+        // D-14 cross-platform task state was merged (PR #16). The scenario
+        // manifest and VERIFY.md must quote this exact value.
+        assert_eq!(
+            BASELINE_COMMIT,
+            "e48b655d0e1896ac1a230d44e3c332c6b0d24a1d"
+        );
         assert_eq!(BASELINE_COMMIT.len(), 40);
         assert!(SOURCE_DIR.contains("TASK-I0.1-001"));
         assert!(ATTESTATION_REL.contains("TASK-I0.1-009"));

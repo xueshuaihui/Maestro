@@ -113,10 +113,16 @@ mod tests {
 
     #[test]
     fn never_leaks_the_build_machine_home() {
-        let line = r"/Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log";
-        assert!(!redact_log_line(line).contains("xuesh"));
-        let win = r"C:\Users\xuesh\AppData\Roaming\harness.log";
-        assert!(!redact_log_line(win).contains("xuesh"));
+        // Neutral fake username: the assertion still proves home prefixes are
+        // redacted, without hard-coding a real build-machine account name.
+        let line = r"/Users/testuser/Library/Application Support/com.maestro.spike.i0.1-009/harness.log";
+        let clean = redact_log_line(line);
+        assert!(!clean.contains("testuser"), "{clean}");
+        assert!(clean.contains(REDACTED), "{clean}");
+        let win = r"C:\Users\testuser\AppData\Roaming\harness.log";
+        let clean_win = redact_log_line(win);
+        assert!(!clean_win.contains("testuser"), "{clean_win}");
+        assert!(clean_win.contains(REDACTED), "{clean_win}");
     }
 
     #[test]

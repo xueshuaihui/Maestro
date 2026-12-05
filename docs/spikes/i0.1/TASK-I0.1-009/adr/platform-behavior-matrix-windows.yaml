@@ -9,6 +9,7 @@ producer: desktop_implementer
 process_abstraction:
   liveness: "Win32 OpenProcess(SYNCHRONIZE)+WaitForSingleObject(0) — unit tested"
   parent_watchdog: "ToolHelp parent id + liveness probe — unit tested"
+  parent_watchdog_pid_reuse: UNSUPPORTED  # numeric pid liveness only; a recycled pid is not detected; NOT covered by tests
   identity: "GetProcessTimes + QueryFullProcessImageNameW — unit tested"
   terminate: "TerminateProcess(PROCESS_TERMINATE) after identity check — unit tested"
   argv_identity: UNSUPPORTED

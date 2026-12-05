@@ -36,7 +36,7 @@ export function StatusBar({
   return (
     <header className="statusbar">
       <div className="statusbar-left">
-        <strong className="statusbar-title">Maestro Spike Harness — TASK-I0.1-001</strong>
+        <strong className="statusbar-title">Maestro Spike Harness — TASK-I0.1-009</strong>
         <BuildBadge info={build} />
       </div>
       <div className="statusbar-right">
