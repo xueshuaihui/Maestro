@@ -112,6 +112,25 @@ wrong: 01 is from `3b289f0` with pid 40847, and 45718 belongs to the `dbaaff7`
 session in screenshot 03. The `45695` pid quoted in the old text is not visible
 in any screenshot and is no longer asserted.
 
+**Where the pixels actually live (QA-6).** `evidence_refs` used to point at
+`/tmp/maestro-evidence-i0.1-001/*.png`, which vanishes with the temp directory.
+Binary PNGs cannot be committed here: `docs/tests/test_doc_encoding.py`
+strict-decodes every file under `docs/` (the same reason the icons are generated
+and git-ignored). The screenshots are therefore stored as base64 **text** under
+`evidence/screenshots/`, with their byte length and SHA-256 in
+`evidence/screenshots/manifest.json`, and `scripts/decode_screenshots.py`
+rebuilds the PNGs and verifies those hashes:
+
+| Screenshot (committed as `.b64`) | Bytes | SHA-256 |
+|---|---|---|
+| `01-window-diagnostics-running.png` | 1021049 | `297b33cd9854bc79d3883978f4f743f88a9d79f87b2130c5eecfe4c29c3be2c8` |
+| `02-menubar-tray-icon.png` | 54986 | `5c9feecc07ca12ac0f9f4ecd5e212f3b03c00a27c830de43795a0a0e2fa2608d` |
+| `03-daemon-stopped-after-kill.png` | 409178 | `3c33243fe7df54d8039246a4a9ba86f6a800dc17bee5ba232bd5c5a6b7dd24cf` |
+
+`python3 spikes/i0.1/TASK-I0.1-001/scripts/decode_screenshots.py <dir>` exits 0
+and the decoded files hash to exactly the values above (verified 2026-12-05),
+so the committed text is byte-identical to the PNGs the implementer viewed.
+
 NOT verified by the implementer (must be done by the verifier, needs real
 mouse/keyboard):
 

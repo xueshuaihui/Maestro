@@ -1,0 +1,34 @@
+{
+  "task_id": "TASK-I0.1-001",
+  "note": "PNG bytes are stored as base64 text because docs/tests/test_doc_encoding.py strict-decodes every file under docs/ and binary PNGs cannot be committed. scripts/decode_screenshots.py rebuilds byte-identical PNGs and verifies these sha256 values.",
+  "decode_script": "scripts/decode_screenshots.py",
+  "screenshots": [
+    {
+      "name": "01-window-diagnostics-running.png",
+      "b64_file": "evidence/screenshots/01-window-diagnostics-running.png.b64",
+      "bytes": 1021049,
+      "sha256": "297b33cd9854bc79d3883978f4f743f88a9d79f87b2130c5eecfe4c29c3be2c8",
+      "sources": [
+        "/tmp/maestro-evidence-i0.1-001/01-window-diagnostics-running.png"
+      ]
+    },
+    {
+      "name": "02-menubar-tray-icon.png",
+      "b64_file": "evidence/screenshots/02-menubar-tray-icon.png.b64",
+      "bytes": 54986,
+      "sha256": "5c9feecc07ca12ac0f9f4ecd5e212f3b03c00a27c830de43795a0a0e2fa2608d",
+      "sources": [
+        "/tmp/maestro-evidence-i0.1-001/02-menubar-tray-icon.png"
+      ]
+    },
+    {
+      "name": "03-daemon-stopped-after-kill.png",
+      "b64_file": "evidence/screenshots/03-daemon-stopped-after-kill.png.b64",
+      "bytes": 409178,
+      "sha256": "3c33243fe7df54d8039246a4a9ba86f6a800dc17bee5ba232bd5c5a6b7dd24cf",
+      "sources": [
+        "/tmp/maestro-evidence-i0.1-001/03-daemon-stopped-after-kill.png"
+      ]
+    }
+  ]
+}

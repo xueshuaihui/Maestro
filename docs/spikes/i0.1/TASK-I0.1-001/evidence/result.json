@@ -231,9 +231,11 @@
     "src-tauri/src/evidence.rs",
     "src/lib/discovery.ts",
     "src/lib/runRecord.ts",
-    "/tmp/maestro-evidence-i0.1-001/01-window-diagnostics-running.png",
-    "/tmp/maestro-evidence-i0.1-001/02-menubar-tray-icon.png",
-    "/tmp/maestro-evidence-i0.1-001/03-daemon-stopped-after-kill.png"
+    "evidence/screenshots/01-window-diagnostics-running.png.b64",
+    "evidence/screenshots/02-menubar-tray-icon.png.b64",
+    "evidence/screenshots/03-daemon-stopped-after-kill.png.b64",
+    "evidence/screenshots/manifest.json",
+    "scripts/decode_screenshots.py"
   ],
   "limitations": [
     "NOT_TESTED overall: the independent client_operation_verifier has not executed the four client scenarios; implementer self-test is not evidence (DOC-044 §7-8)",

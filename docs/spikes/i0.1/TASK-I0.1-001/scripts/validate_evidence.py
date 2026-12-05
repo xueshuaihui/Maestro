@@ -12,6 +12,8 @@ Exit codes: 0 = package valid, 1 = invalid (with reasons on stderr).
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -169,6 +171,51 @@ def check_result(problems: Problems) -> dict | None:
     return data
 
 
+def check_screenshots(problems: Problems) -> None:
+    """Committed screenshots are base64 text (binary PNGs fail test_doc_encoding).
+
+    Their decoded bytes must match the recorded length and SHA-256, otherwise the
+    package would point at pixels nobody can reproduce.
+    """
+    manifest_path = EVIDENCE / "screenshots" / "manifest.json"
+    if not manifest_path.is_file():
+        problems.add("missing evidence/screenshots/manifest.json")
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = manifest["screenshots"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        problems.add(f"evidence/screenshots/manifest.json is invalid: {exc}")
+        return
+    if not isinstance(entries, list) or not entries:
+        problems.add("evidence/screenshots/manifest.json: screenshots must be a non-empty list")
+        return
+    for entry in entries:
+        if not isinstance(entry, dict):
+            problems.add("evidence/screenshots/manifest.json: every entry must be an object")
+            continue
+        name = entry.get("name")
+        b64_file = entry.get("b64_file")
+        if not isinstance(b64_file, str) or not (ROOT / b64_file).is_file():
+            problems.add(f"screenshot {name}: missing base64 file {b64_file!r}")
+            continue
+        try:
+            payload = b"".join((ROOT / b64_file).read_bytes().split())
+            decoded = base64.b64decode(payload, validate=True)
+        except Exception as exc:  # noqa: BLE001 - report as a package problem
+            problems.add(f"screenshot {name}: base64 decode failed ({exc})")
+            continue
+        if len(decoded) != entry.get("bytes"):
+            problems.add(f"screenshot {name}: {len(decoded)} bytes != {entry.get('bytes')} recorded")
+        digest = hashlib.sha256(decoded).hexdigest()
+        if digest != entry.get("sha256"):
+            problems.add(f"screenshot {name}: sha256 {digest} != {entry.get('sha256')} recorded")
+        if len(entry.get("sources", [])) == 0:
+            problems.add(f"screenshot {name}: needs the source path it was copied from")
+        if not str(entry.get("sources", [""])[0]).startswith("/"):
+            problems.add(f"screenshot {name}: source path must be absolute (it is ephemeral)")
+
+
 def main() -> int:
     problems = Problems()
     for name in ("summary.md", "environment.json", "result.json"):
@@ -177,6 +224,7 @@ def main() -> int:
 
     check_environment(problems)
     check_result(problems)
+    check_screenshots(problems)
 
     if problems:
         print(f"FAIL evidence package for {TASK_ID}:", file=sys.stderr)
