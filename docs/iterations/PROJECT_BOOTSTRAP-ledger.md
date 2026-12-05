@@ -9,6 +9,7 @@
 - Max Parallel Subagents: 4
 - Last Sync SHA: b957b746fec9e824eacf86b22d332c1d18b2d011
 - Updated At: 2026-12-05
+- Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED（CI 与分支保护按 D-3 暂缓，claim 协议无法演练；任何任务不得领取，I0.1 不得开启）
 
 > 本 Ledger 记录 PROJECT_BOOTSTRAP 阶段的机器事实、三项审计结论与待维护者决策项。
 > 完整报告：基线 `/tmp/maestro-audit/baseline-audit-report.md`；Git Hosting `/tmp/maestro-audit/git-hosting-audit-report.md`；运行时探针 `/tmp/maestro-runtime-probe/20261205T053159Z/`。
@@ -81,25 +82,66 @@
 
 **MISSING：** pnpm（PATH）、tauri-cli、aarch64-apple-darwin target、go、cmake、pkg-config、Homebrew、pytest、yarn、codesigning identity、**任意 Agent CLI**（claude/codex/cursor-agent/gemini/qwen/opencode/aider/crush 全无，无 ACP-capable 二进制）。
 
-## 待维护者决策（Open Maintainer Decisions）
+## 维护者决策项状态（Maintainer Decision Matrix，更新于 2026-12-05）
 
-| ID | 决策 | 当前状态 | 阻塞对象 |
-|---|---|---|---|
-| M-1 | 仓库可见性（PUBLIC → PRIVATE?） | 未决；现 PUBLIC，含全部产品/架构/任务/风险文档 | 安全合规、能否公开协作 |
-| M-2 | CI + `workflow` scope（`gh auth refresh -s workflow`） | 未决；0 workflow，token 无 scope | Gate 2/5/9 等 required-check 类门禁 |
-| M-3 | 分支保护策略（PR 必需 + enforce_admins + 0 approvals） | 未决 | 协议 §10、Gate 1/6 |
-| M-4 | 机 B 的 machine_alias（预期领 TASK-I0.1-002/007） | 未提供 | 双机 assignment 完整性与池互斥 |
-| M-5 | DSH 所需的 Agent CLI / API 凭据 | 未安装任何 CLI | 独立 CLI 进程模式的回退路径 |
-| M-6 | D2：`test_hosting_profile.py` 的 `cas_verified` 语义（改为仅在 `main_branch_fast_forward_cas` 时强制）vs 保持现状 | 未决 | `serialized_main_update_pr` 能否诚实启用 |
+| ID | 决策 | 当前状态 | 一句话理由 | 阻塞对象 |
+|---|---|---|---|---|
+| M-1 | 仓库可见性（PUBLIC → PRIVATE?） | **ACCEPTED-RISK**（D-2） | 维护者决定继续 PUBLIC，把"全部文档公开可读"作为已接受残余风险；隐私门禁**未**被满足 | 安全合规、能否公开协作 |
+| M-2 | CI + `workflow` scope（`gh auth refresh -s workflow`） | **DEFERRED**（D-3，"暂不做"） | 不建 CI，token 仍无 `workflow` scope，required-check 类门禁无机器证据 | Gate 2/5/9 等 required-check 类门禁 |
+| M-3 | 分支保护策略（PR 必需 + enforce_admins + 0 approvals） | **DEFERRED**（D-3，"暂不做"） | main 仍无任何保护（`rulesets=[]`），claim 前置条件不变 | 协议 §10、Gate 1/6 |
+| M-4 | 机 B 的 machine_alias（预期领 TASK-I0.1-002/007） | **PENDING**（D-5） | 仍未提供，任务池保持空，计划分区未获批准 | 双机 assignment 完整性与池互斥 |
+| M-5 | Agent CLI / ACP 目标 host 与凭据 | **RESOLVED-BY-MAINTAINER**（D-4） | 目标 host 定为 WorkBuddy Code CLI（`codebuddy`）；本机尚未安装，I0.1-003 须先做 D2 卡修订 | 独立 CLI 进程模式的 I0.1 ACP Spike |
+| M-6 | D2：`test_hosting_profile.py` 的 `cas_verified` 语义（改为仅在 `main_branch_fast_forward_cas` 时强制）vs 保持现状 | **PENDING** | 本会话未决议，`serialized_main_update_pr` 仍不能诚实启用 | `serialized_main_update_pr` 能否诚实启用 |
+
+## Maintainer Decisions (2026-12-05)
+
+维护者在本会话就上述矩阵作出的正式决策，编号 D-1～D-5。以下内容为本阶段的权威记录；与旧表述冲突时以本节为准。
+
+### D-1 合并 PR #4 并继续（已批准）
+
+- 决定：合并 PR #4（`bootstrap/project-init`）后继续 PROJECT_BOOTSTRAP。
+- 执行边界：合并由维护者本人执行；本 Steward 会话**不合并**、不改仓库设置，仅把本会话证据以新提交追加到同一 PR。在该提交合入前，PR #4 保持 open。
+
+### D-2 仓库保持 PUBLIC（ACCEPTED RISK，非"已解决"）
+
+- 决定：仓库可见性维持 PUBLIC。
+- 这是**维护者已接受的风险**，不是已关闭的门禁：所有产品需求、架构文档、任务卡与风险登记对公众可读；任何既往的公开暴露须视为**已披露**（already disclosed），后续按"已公开"处理其影响。
+- 隐私门禁**未被满足**；不得在任何产物中声称隐私合规、隐私已处理或该项已关闭。
+
+### D-3 CI 与分支保护暂缓（DEFERRED，"暂不做"）
+
+- 决定：暂不搭建 CI、暂不开启 main 分支保护。
+- 直接后果（不可软化）：
+  - `docs/.maestro/collaboration.yaml` 保持 `collaboration_enabled: false` / `claim_mode: disabled`；
+  - DOC-045 的 claim 状态机无法被真实演练（无 required checks、无保护分支，且单身份下 writer≡reviewer≡merger）；
+  - 因此**任何任务都不得被领取**，不得创建任务功能分支或 worktree，I0.1 **不能**开；
+  - 控制器停在本 Ledger 头部记录的 `BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED`，直到 (a) 完成。
+
+### D-4 I0.1 ACP Spike 的目标 Agent Host = WorkBuddy Code CLI（非 DSH）
+
+- 本机实测（dev-machine-a）：`codebuddy` **不在 PATH**；`~/.codebuddy`、`~/.npm-global`、`~/.local` 下无任何 `codebuddy*` 二进制；仅残留运行时状态 `~/.codebuddy/{diagnostics,logs/memwatch}`（末次日志活动 2026-12-03）。
+- 上游能力（文档化，非本机实测）：`codebuddy --acp` 默认以 **stdio NDJSON** 启动 ACP server，`--acp-transport streamable-http` 为替代传输；另有 `codebuddy agents --json`、`codebuddy -p`、`codebuddy -r <id>`、`codebuddy daemon start|stop|status`。
+  来源：<https://www.workbuddy.cn/docs/cli/acp>、<https://www.workbuddy.cn/docs/cli/cli-reference>。
+- 影响：TASK-I0.1-003 现有表述（"DSH CLI 安装与启动命令探测" + "DSH Host Profile"）已与所选 host 不匹配，**须先完成 D2 卡修订**（标题、交付物、AC 措辞）才可执行。
+- 建议修订意图：标题 "WorkBuddy Code CLI（`codebuddy`）安装与 ACP 启动命令探测"；交付物 "WorkBuddy Host Profile 原始脱敏记录（binary 路径/版本/`--acp` stdio 约定/退出码/fingerprint）"。
+- 本轮**未**修改任务卡与 `tasks/tasks.yaml`；修订待 D2 审批后由对应任务执行。
+
+### D-5 机 B machine_alias 仍未提供（PENDING）
+
+- 结果：`bootstrap-assignments.yaml` 的 `assignments` 保持 `[]`，任务池为空；计划分区（A=001,003,004,005,006,008 / B=002,007）**仍未获批准**。
+- 既有跨池依赖继续成立：001(A) → 002/007(B)，002/007(B) → 008(A)；分区一旦批准须保证这些跨池顺序。
 
 ## Next Steps
 
-1. 维护者决策 M-1～M-6；优先 M-2（scope）与 M-3（保护），它们是后续一切门禁的前置。
-2. 修 `contracts/schema.sql:8` schema_version → 1.4.0（本轮未授权，留待后续 PR）。
-3. 修 `test_doc_encoding.py` 跳过 gitignore 产物（本轮仅清理本机 `.DS_Store`，未改测试）。
-4. 机 B 提供 machine_alias 后补齐第二条 assignment。
-5. I0.1 DoR 评审通过后：把目标任务置 `status: ready`、`active_iteration: I0.1`、`bootstrap_status: complete`，并开 `iterations/I0.1-orchestration-session.md`。
-6. 全部完成后 re-audit Git Hosting，再评估 `collaboration_enabled` 翻转。
+解锁路径严格按序，前一步未完成不得进入下一步：
+
+1. **(a)** 维护者启用 CI 与 main 分支保护（需先 `gh auth refresh -h github.com -s workflow`）→ 完成后**重新审计 Git Hosting**，再评估 `collaboration_enabled`。
+2. **(b)** 维护者提供机 B 的 `machine_alias` → 才可写入任务池（含池互斥与 D-5 的跨池依赖）。
+3. **(c)** 对 TASK-I0.1-003 做 D2 卡修订，目标 host 改为 WorkBuddy Code CLI（见 D-4）。
+4. **(d)** 补齐 Planner 评审指出的 I0.1 DoR 缺口。
+5. **(e)** 以上全部完成后，才可开 I0.1-001（置 `status: ready`、`active_iteration: I0.1`），并开 `iterations/I0.1-orchestration-session.md`。
+
+并行技术债（不构成解锁前置，未授权本轮处理）：`contracts/schema.sql:8` schema_version → 1.4.0；`test_doc_encoding.py` 跳过 gitignore 产物。
 
 ## Findings 与待决门禁
 
@@ -153,12 +195,35 @@
 | 12 | `python3 tests/test_hosting_profile.py` | 0 | PASS |
 | 13 | `python3 tests/test_i0_1_evidence.py` | 1 | **FAIL（预期）**：I0.1 证据尚未产出 |
 
+## 测试结果（Steward 会话三，追加 D-1～D-5 后复测；cwd=`docs/`，worktree `/tmp/maestro-bootstrap`）
+
+本轮仅改 `iterations/PROJECT_BOOTSTRAP-ledger.md`、`.maestro/project-bootstrap.yaml`（notes 追加 3 条）、`.maestro/collaboration.yaml`（仅注释），未触碰 `tasks/tasks.yaml`、任务卡、测试与契约。
+
+| # | Suite | Exit | Verdict |
+|---|---|---|---|
+| 1 | `python3 tests/test_task_readiness.py` | 0 | PASS |
+| 2 | `python3 tests/test_document_contracts.py` | 0 | PASS |
+| 3 | `python3 tests/test_doc_encoding.py` | 0 | PASS |
+| 4 | `python3 tests/test_i2_contracts.py` | 0 | PASS |
+| 5 | `python3 tests/test_agent_orchestration_contracts.py` | 0 | PASS |
+| 6 | `python3 tests/test_bootstrap_assignments.py` | 0 | PASS（`assignments==[]`） |
+| 7 | `python3 tests/test_schema_invariants.py` | 0 | PASS |
+| 8 | `python3 tests/test_client_validation_contracts.py` | 0 | PASS |
+| 9 | `python3 tests/test_git_collaboration_contract.py` | 0 | PASS |
+| 10 | `python3 tests/test_main_branch_claim_protocol.py` | 0 | PASS |
+| 11 | `python3 tests/test_hosting_profile.py` | 0 | PASS（`hosting_profile: null`，未启用） |
+| 12 | `python3 tests/test_project_launch_gates.py`（`.maestro/local-worker.yaml` 在场） | 1 | **FAIL**（F-01，预期且非本轮引入） |
+| 13 | 同上，临时移开 `local-worker.yaml` | 0 | PASS（对照；文件已即时还原，`cmp` 校验一致） |
+| 14 | 两个已改 YAML 的 jsonschema 校验（`project-bootstrap`、`collaboration`） | 0 | PASS |
+
 ## Decisions / Approvals
 
 | Decision ID | Level | Recommendation | Approval State | Affected Tasks |
 |---|---|---|---|---|
+| M-3 | 维护者 | main 保护 0 approvals + enforce_admins | DEFERRED（D-3，2026-12-05） | 全部 |
+| M-4 | 维护者 | 提供机 B machine_alias | PENDING（D-5，2026-12-05） | TASK-I0.1-002/007 领取前置 |
+| D2-I0.1-003 | D2（任务卡修订） | 目标 host 由 DSH 改为 WorkBuddy Code CLI（D-4） | PENDING（维护者） | TASK-I0.1-003 |
 | D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | PENDING（维护者） | TASK-I1.9-003/004/007 |
-| M-3 | 维护者 | main 保护 0 approvals + enforce_admins | PENDING | 全部 |
 
 ## Iteration Exit Evidence
 

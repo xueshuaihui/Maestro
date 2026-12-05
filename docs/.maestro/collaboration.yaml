@@ -23,6 +23,11 @@
 # ---------------------------------------------------------------------------
 schema_version: 2
 collaboration_enabled: false
+# 2026-12-05 维护者决策 D-3：CI 与 main 分支保护"暂不做"（DEFERRED），
+#   因此本文件字段值保持不变：collaboration_enabled: false / claim_mode: disabled，
+#   DOC-045 claim 状态机无法被真实演练；控制器停在 BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED。
+#   任何任务不得领取、不得创建任务功能分支/worktree、I0.1 不得开启。
+#   （同会话 D-2：仓库保持 PUBLIC 为维护者已接受的风险，非门禁关闭，见 ledger。）
 # 目标协议为 main 分支任务状态 CAS；未完成真实 Git Hosting 双机实测前保持禁用。
 claim_mode: disabled # disabled | main_branch_fast_forward_cas | serialized_main_update_pr
 state_ref: refs/heads/main

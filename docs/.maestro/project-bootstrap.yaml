@@ -28,3 +28,6 @@ notes:
   - PROJECT_BOOTSTRAP audits completed 2026-12-05; evidence recorded in iterations/PROJECT_BOOTSTRAP-ledger.md.
   - Git hosting collaboration protocol remains blocked pending maintainer configuration (branch protection, CI workflow scope, second identity); collaboration_enabled stays false.
   - I0.1 kickoff not yet opened; bootstrap_status is in_progress, active_iteration stays null until I0.1 DoR is approved.
+  - '2026-12-05 maintainer decision D-2: repository visibility stays PUBLIC by maintainer acceptance; residual risk (all docs, task cards and risk register remain publicly readable, prior exposure treated as disclosed) recorded in iterations/PROJECT_BOOTSTRAP-ledger.md; the privacy gate is NOT satisfied.'
+  - '2026-12-05 maintainer decision D-3: CI and branch protection deferred; claim protocol stays disabled (collaboration_enabled=false, claim_mode=disabled); no task may be claimed, no feature branch/worktree created, I0.1 cannot open; controller halted at BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED.'
+  - '2026-12-05 maintainer decision D-4: target ACP host for I0.1 spikes changed from DSH to WorkBuddy Code CLI (codebuddy, --acp over stdio NDJSON); TASK-I0.1-003 requires a D2 card revision (title, deliverable, AC wording) before it can be executed.'
