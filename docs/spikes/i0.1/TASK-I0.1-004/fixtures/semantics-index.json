@@ -1,0 +1,25 @@
+{
+  "task_id": "TASK-I0.1-004",
+  "purpose": "AC-01: independent v1/v2 fixtures",
+  "v1": {
+    "path": "fixtures/v1-prompt-semantics.json",
+    "sha256": "ee78be00828b27e1783547306a5271754b4878345f17e040b4e1e7cb3261fa56"
+  },
+  "v2": {
+    "path": "fixtures/v2-prompt-semantics.json",
+    "sha256": "bd6e5c595bbb5bfce1382e53c2461a0e2cef92ab73005e546c33d686837af622"
+  },
+  "negotiation_v1": {
+    "path": "fixtures/initialize-v1-request-response.json",
+    "sha256": "edb6f8ed7dfe400b9980765851f0f9a02c59d546bf364e1519ce7afebd9087d2",
+    "requested": 1,
+    "negotiated": 1
+  },
+  "negotiation_v2": {
+    "path": "fixtures/initialize-v2-request-response.json",
+    "sha256": "a3e3fa70f9440452afbdb8f73cd9af5f047ae14879258ddc843e2227bd9c2300",
+    "requested": 2,
+    "negotiated": 1
+  },
+  "v2_downgraded_by_real_host": true
+}

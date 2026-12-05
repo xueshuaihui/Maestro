@@ -1,0 +1,67 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": 1,
+      "clientCapabilities": {
+        "fs": {
+          "readTextFile": true,
+          "writeTextFile": true
+        },
+        "terminal": true
+      },
+      "clientInfo": {
+        "name": "maestro-spike-i0.1-004",
+        "version": "0.1.0"
+      }
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "promptCapabilities": {
+          "image": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true
+        },
+        "loadSession": true,
+        "delegateToolsSupport": true,
+        "mainAgentSupport": false,
+        "multitaskSupport": true,
+        "toolModeSupport": false,
+        "codeModeSupport": false,
+        "metaPromptSupport": true
+      },
+      "authMethods": [
+        {
+          "id": "iOA",
+          "name": "Login with iOA",
+          "description": null
+        },
+        {
+          "id": "external",
+          "name": "Login with Google/Github",
+          "description": null
+        },
+        {
+          "id": "internal",
+          "name": "Login with WeChat",
+          "description": null
+        },
+        {
+          "id": "selfhosted",
+          "name": "Login with Enterprise Domain",
+          "description": null
+        }
+      ]
+    }
+  }
+}

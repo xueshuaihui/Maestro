@@ -1,0 +1,179 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-004
+task_spec_sha256: 2fda5cf9b79926de6c9d86badcaf8f7b5a835e6801e72501f818d655561d39be
+base_commit: 2a844daa72ba06cd2fa9c399f635d75283c2505c
+
+# 路径约定：docs 包根 = /Users/xuesh/www/Maestro/docs（tests 的 ROOT）。
+# 卡片 test_commands 文本逐字保留；本计划只描述如何真实执行它们。
+
+work_packages:
+  - work_package_id: WP-001
+    required_role: adapter_implementer
+    objective: "在机 A 以真实 WorkBuddy Code CLI 完成 ACP initialize 协商探测，产出 v1/v2 独立 fixture、Host Profile 与协议版本证据；不声明任何未实测能力。"
+    scope:
+      - "修复宿主环境：用官方 `codebuddy install latest` 安装完整 CLI（app 内置 lite-wb 无 TUI 且无完整 ACP bundle）"
+      - "实跑 initialize v1/v2，保存原始 request/response fixture 与 host 指纹"
+      - "实现 Rust acp-probe：解析响应、生成 capability snapshot、区分 v1/v2 语义、未知扩展只记录不提升"
+      - "提供 TASK-I0.1-004/adapter.json，由 001 Harness 动态发现，无 Harness 源码改动"
+      - "冻结三条客户端场景与 expected/actual/failure/cleanup，交独立验证者执行"
+    non_goals:
+      - "不发送 prompt/session 请求，不验证模型调用、权限、resume/load 能力"
+      - "不修改 spikes/i0.1/TASK-I0.1-001/（001 目录 diff 必须为空）"
+      - "不把 documentation-derived 的 v2 语义写成 host-verified"
+      - "不把 003 DSH Profile 缺失当作阻塞；本轮未发现其目录，记为 deferred comparison"
+      - "不改动 docs/、contracts/、tasks.yaml 等共享基线（仅 state PR 例外）"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-004/
+    depends_on: []
+    input_refs:
+      - tasks/cards/TASK-I0.1-004.md
+      - docs/06_CLI扫描与ACP适配器方案.md
+      - docs/36_ACP通用客户端SDK集成与Adapter实现规范.md
+      - docs/40_I0.1_技术Spike执行与证据规范.md
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+      - spikes/i0.1/TASK-I0.1-001/fixtures/adapter-descriptor.example.json
+    output_contract:
+      - "spikes/i0.1/TASK-I0.1-004/Cargo.toml + Cargo.lock + src/lib.rs + src/main.rs 存在"
+      - "`cargo test --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml` exit 0，覆盖 TC-015/TC-027 及失败路径"
+      - "`cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets -- -D warnings` exit 0"
+      - "fixtures/initialize-v{1,2}-request-response.json 为真实 stdio NDJSON 协商记录，请求版本 1/2、响应版本均为 1"
+      - "fixtures/v1-prompt-semantics.json 与 fixtures/v2-prompt-semantics.json 独立存在且三字段不同"
+      - "fixtures/host-profile.json 中 host_verified_capabilities 与 maestro_enabled_capabilities 均为空"
+      - "evidence/result.json 的 protocol_version=1、protocol_version_source=initialize_response，client scenarios 初始 NOT_TESTED"
+      - "adapter.json + client-scenario.yaml 可被 001 Harness 的 descriptor discovery 发现，3 场景 AC-01..03 一一绑定"
+    acceptance_criteria:
+      - "AC-01: v1/v2 语义差异有独立 fixture"
+      - "AC-02: 不声明未实测能力"
+      - "AC-03: 协议版本写入证据"
+    test_commands:
+      - "cargo test --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml  # 期望 exit 0，5 tests passed"
+      - "cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets -- -D warnings  # 期望 exit 0"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 x86_64；Rust 1.98.1 / cargo 1.98.1"
+      - "host CLI: /Users/xuesh/.local/bin/codebuddy 2.189.0（官方 install latest 安装，stdio NDJSON）"
+      - "ACP_PROBE_HOST 可覆盖 host CLI 路径；探测只发 initialize，不发 prompt"
+    parallel_group: P1-adapter
+    decision_level: D1
+    human_approval_required: false
+
+risks:
+  - "R-01 app 内置 CLI 只有 lite-wb bundle（dist/codebuddy-lite-wb.mjs），TUI/headless/full 均缺失；直接运行报 MODULE_NOT_FOUND ../dist/codebuddy，带 --acp 则走缺失的 codebuddy-headless。缓解=官方 `codebuddy install latest` 安装 ~/.local/bin/codebuddy 2.189.0，并把这一事实写入 environment.json 的 install_channel。"
+  - "R-02 `codebuddy auth status` 返回 Authentication required；但 initialize 仍返回协商结果与 authMethods。不得据此推断已登录或获得模型调用授权；Host Profile 只记录 authMethods id，不记录 token。"
+  - "R-03 v2 请求被 host 降级为 1，因此 v2 prompt 生命周期只能标 documentation_derived_not_host_verified。若把它写成 host_verified 即违反 AC-02。"
+  - "R-04 003 DSH Host Profile 目录不存在，比较输入缺失。按 D-6 只记 deferred，不阻塞本任务。"
+  - "R-05 Harness 只发现 <spike-root>/<TASK-ID>/adapter.json；若 spike root 未指向 docs/spikes/i0.1，三个场景均 ADAPTER_UNAVAILABLE，这是前置条件失败而非产品 FAIL，判 BLOCKED 并重设 root。"
+  - "R-06 target/debug/acp-probe 是构建产物且被 .gitignore 忽略；验证者需先按卡片固定命令构建。证据以 sha256 与命令输出绑定，不提交二进制。"
+
+decision_briefs:
+  - "D-01 | D1（可逆） | 用官方 install latest 补齐完整 CLI，而不是修改 WorkBuddy.app 内置 bundle 或伪造 lite-wb 的 TUI。依据：内置 dist 仅含 codebuddy-lite-wb.mjs，wrapper 明示 forceLiteWb 无 TUI。影响：主机多一份 ~/.local/bin/codebuddy；可逆：删除该文件即回退。"
+  - "D-02 | D1（可逆） | v1/v2 语义 fixture 由 DOC-06 §7 派生并显式标 documentation_derived_not_host_verified；真实协商 fixture 单独保存，互不冒充。影响：AC-01 可验收而不会把 v2 写成实测；可逆：后续真实 v2 host 出现后替换 fixture 并重跑。"
+  - "D-03 | D1（可逆） | 通过 adapter.json 让 001 Harness 动态发现 004 的证据操作，不改 001 源码。依据：001 的 discovery.ts 与 adapter-descriptor.example.json。影响：001 目录保持零 diff；可逆：删除 adapter.json 即不再注册。"
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: "spikes/i0.1/TASK-I0.1-001/client-harness/"
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+    - scenario_id: CLIENT-TASK-I0.1-004-01
+      operation: "从真实客户端界面操作并验证：v1/v2 语义差异有独立 fixture（验收引用：AC-01）"
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - "独立 client_operation_verifier 会话，未参与实现"
+        - "Harness spike root 指向 <repo>/docs/spikes/i0.1，可发现 TASK-I0.1-004/adapter.json"
+        - "target/debug/acp-probe 已构建，两份 v1/v2 fixture 已提交"
+      ui_steps:
+        - "Scenario Loader → Choose manifest… → 选 TASK-I0.1-004/client-scenario.yaml"
+        - "选中 CLIENT-TASK-I0.1-004-01 → Run → 记录 expected/actual/结论徽标"
+        - "分别打开 v1/v2 semantic fixture 与 v1/v2 initialize fixture 逐字段对照"
+      expected_result: "3 行场景 AC-01..03；实际含独立 v1/v2 fixture 的 sha256 与请求版本 1/2；v1 stopReason 语义、v2 state_update 语义；响应版本均为 1，v2 被降级。"
+      failure_or_recovery: "ADAPTER_UNAVAILABLE → BLOCKED 并重设 spike root；字段相同 → FAIL；响应版本为 2 → FAIL（伪造）。"
+      cleanup_steps:
+        - "Clear loaded manifest；关闭 fixture 窗口；截图入 evidence_artifact_refs"
+
+    - scenario_id: CLIENT-TASK-I0.1-004-02
+      operation: "从真实客户端界面操作并验证：不声明未实测能力（验收引用：AC-02）"
+      acceptance_ref: AC-02
+      scenario_mode: diagnostics_path
+      preconditions:
+        - "场景 01 完成，Harness 运行中"
+        - "fixtures/host-profile.json 的 host_verified_capabilities 与 maestro_enabled_capabilities 为空"
+      ui_steps:
+        - "选中 CLIENT-TASK-I0.1-004-02 → Run"
+        - "逐条查看 actual 中 capabilities 的 host_advertised/host_verified/maestro_enabled/status"
+        - "对照 host-profile.json 的两个空数组与 verification_rule"
+      expected_result: "每项 host_advertised=true、host_verified=false、maestro_enabled=false、status=host_advertised；两个数组为空；未把 authMethods 当成已登录。"
+      failure_or_recovery: "任一能力被写成 verified/enabled → FAIL；能力列表空但 initialize 响应非空 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED。"
+      cleanup_steps:
+        - "Clear loaded manifest；截图入 evidence_artifact_refs"
+
+    - scenario_id: CLIENT-TASK-I0.1-004-03
+      operation: "从真实客户端界面操作并验证：协议版本写入证据（验收引用：AC-03）"
+      acceptance_ref: AC-03
+      scenario_mode: diagnostics_path
+      preconditions:
+        - "场景 01 完成；target/debug/acp-probe 已构建"
+        - "evidence/result.json 初始 status=NOT_TESTED，由独立验证者判定后才可改 PASS"
+      ui_steps:
+        - "选中 CLIENT-TASK-I0.1-004-03 → Run"
+        - "记录 actual 的 kind/command/exit/bytes/negotiated/requested_v1/requested_v2/v2_downgraded/fixture sha256"
+        - "对照 evidence/result.json 的 protocol_version 与 environment.json 的 host.acp_version/cli_version"
+      expected_result: "exit=0；negotiated=1、requested_v1=1、requested_v2=2、v2_downgraded=true、host_verified_capabilities=0；三份证据中的协议版本逐字一致。"
+      failure_or_recovery: "exit≠0 → FAIL；版本不一致 → FAIL（证据漂移）；出现明文敏感信息 → FAIL 并交 Fix 脱敏；二进制缺失 → BLOCKED。"
+      cleanup_steps:
+        - "Clear loaded manifest；验证者写 VERIFIER-REPORT.md；实现者不得自行把 result.json 改 PASS"
+
+  evidence_required:
+    - "tested_commit_sha_equal_pr_head_sha"
+    - "client_build_id_and_version"
+    - "os_version_architecture_and_runtime_profile"
+    - "tester_session_id_and_timestamp"
+    - "scenario_steps_expected_actual_and_pass_fail"
+    - "screenshots_or_screen_recording"
+    - "sanitized_client_daemon_host_logs"
+    - "evidence_artifact_refs"
+    - "protocol_version_in_result_json"
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+verification_matrix:
+  - gate_id: G-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: "本任务决定 ACP 协商证据的真实性与能力声明边界，必须由非作者审查 PR Head SHA。"
+    evidence_requirements: ["review_id", "reviewed_head_sha", "findings", "decision"]
+  - gate_id: G-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: "卡片固定两条 cargo 命令是自动化基线；QA 独立复核退出码。"
+    evidence_requirements: ["commands", "exit_codes", "reports", "tested_head_sha"]
+  - gate_id: G-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: "client-scenario.yaml/result.json 受 schema 约束，负向验证接入 docs 守卫套件。"
+    evidence_requirements: ["test_ids", "commands", "results", "negative_case_outputs"]
+  - gate_id: G-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: "卡片强制真实客户端操作；CLI-only 与实现者自测不构成 PASS。"
+    evidence_requirements: ["tested_commit_sha", "client_build_id", "scenario_results", "screenshots_or_recording", "sanitized_logs", "os_version_architecture_runtime_profile", "tester_session_id_and_timestamp"]
+  - gate_id: G-E2E
+    method: e2e_os_host
+    applicability: not_applicable
+    required_role: e2e_device_tester
+    rationale: "本任务只探测本机 CLI 的 initialize 协商，不改安装包/OS 集成或多平台范围。"
+    non_applicability_reason: "no installer or cross-OS surface in this spike"
+    evidence_requirements: ["scope_review"]
+  - gate_id: G-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: "探测会 spawn host CLI，必须审计不发送 prompt、不记录 token、不泄露 home 路径。"
+    evidence_requirements: ["spawn_boundary_review", "log_redaction_check", "risk_review_note"]

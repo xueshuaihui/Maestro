@@ -1,0 +1,36 @@
+{
+  "task_id": "TASK-I0.1-004",
+  "label": "ACP initialize negotiation probe",
+  "description": "DOC-044 §9 descriptor: the I0.1 Harness discovers this file from the spike root; no Harness source edit is needed. Operations only read committed fixtures or run the local acp-probe binary in --print-build-info mode (deterministic, no network, no prompt).",
+  "operations": [
+    {
+      "name": "semantics-index",
+      "kind": "read_text_file",
+      "relative_path": "fixtures/semantics-index.json",
+      "description": "AC-01: independent v1/v2 semantic fixtures with sha256 bounds."
+    },
+    {
+      "name": "host-profile",
+      "kind": "read_text_file",
+      "relative_path": "fixtures/host-profile.json",
+      "description": "AC-02: every capability is host_advertised only; host_verified and maestro_enabled are empty."
+    },
+    {
+      "name": "build-info",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/acp-probe",
+      "argv": ["--print-build-info"],
+      "description": "AC-03: negotiated protocol version and fixture hashes from the real initialize responses."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "semantics-index",
+    "AC-02": "host-profile",
+    "AC-03": "build-info"
+  },
+  "human_checks": [
+    "verifier must be an independent client_operation_verifier session, not the implementer",
+    "compare the two fixture files themselves, not only the index, before judging AC-01",
+    "confirm no capability is displayed as verified or enabled in the Harness result panel"
+  ]
+}

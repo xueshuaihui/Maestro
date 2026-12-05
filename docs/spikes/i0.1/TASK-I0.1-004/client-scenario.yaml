@@ -1,0 +1,73 @@
+# Client Scenario Manifest — TASK-I0.1-004
+#
+# Loadable by the I0.1 Harness (Scenario Loader → Choose manifest…). The Harness
+# discovers spikes/i0.1/TASK-I0.1-004/adapter.json from the spike root and binds
+# each acceptance_ref to a deterministic read_text_file / binary_fingerprint
+# operation (DOC-044 §9). No mock, API-only or CLI-only verdict counts as client
+# operation evidence; an implementer self-run is always NOT_TESTED (DOC-044 §8).
+
+task_id: TASK-I0.1-004
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-004-01
+    operation: "在真实客户端界面操作并验证：v1/v2 语义差异有独立 fixture（验收引用：AC-01）"
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "独立 client_operation_verifier 会话，未参与本任务实现"
+      - "Harness 已指向 <repo>/docs/spikes/i0.1 作为 spike root，且能发现 TASK-I0.1-004/adapter.json"
+      - "cargo test 与 cargo clippy 已在本任务目录通过，target/debug/acp-probe 存在"
+      - "fixtures/v1-prompt-semantics.json 与 fixtures/v2-prompt-semantics.json 均已提交"
+    ui_steps:
+      - "点击 Harness 左侧导航『Scenario Loader』"
+      - "点击『Choose manifest…』，在原生文件选择框中导航到 <repo>/docs/spikes/i0.1/TASK-I0.1-004/，选中 client-scenario.yaml 并点击『打开』"
+      - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-004-01..03，acceptance_ref 为 AC-01..03"
+      - "选中 CLIENT-TASK-I0.1-004-01 并点击『Run』，读取结果面板的 expected / actual 与结论徽标"
+      - "用 Finder / 文本编辑器分别打开结果中列出的 v1 与 v2 fixture，逐项比对 prompt_request、completion_signal、session_update_state_update 三个字段"
+      - "用 Finder 打开 fixtures/initialize-v1-request-response.json 与 fixtures/initialize-v2-request-response.json，核对请求版本 1/2 与响应版本均为 1"
+    expected_result: "结果面板显示 resolution=OBSERVED（非 PASS 自判），actual 含 semantics-index.json 内容：v1 与 v2 各自独立文件、sha256 与请求版本 1/2 均可见；v1 completion_signal=final response carries stopReason、session_update_state_update=false；v2 completion_signal=session/update state_update、session_update_state_update=true；两份 initialize fixture 的响应 protocolVersion 都是 1，v2 被真实 host 降级。三个字段两两不同，说明语义差异有独立 fixture 且未被合并成单一声明。"
+    failure_or_recovery: "若任一场景 Run 后显示 ADAPTER_UNAVAILABLE：判 BLOCKED（spike root 未指向 docs/spikes/i0.1 或 adapter.json 未被发现），先修正前置条件再重跑，不得以 CLI 输出替代。若 v1/v2 fixture 三个字段相同：判 FAIL（语义差异未落地）。若响应版本写 2：判 FAIL（伪造协商结果，真实 host 实测为 1）。所有 FAIL 回交 Fix Implementer，产生新 Head SHA 后全量重验。"
+    cleanup_steps:
+      - "点击『Clear loaded manifest』恢复初始态"
+      - "关闭打开的 fixture 文本窗口"
+      - "把结果面板截图与两份 fixture 对照截图写入 evidence_artifact_refs"
+
+  - scenario_id: CLIENT-TASK-I0.1-004-02
+    operation: "在真实客户端界面操作并验证：不声明未实测能力（验收引用：AC-02）"
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01 已完成，Harness 仍运行中"
+      - "fixtures/host-profile.json 已提交，其 host_verified_capabilities 与 maestro_enabled_capabilities 均为空数组"
+    ui_steps:
+      - "在 Harness 场景表格选中 CLIENT-TASK-I0.1-004-02 并点击『Run』"
+      - "读取结果面板的 actual：逐条查看 agent_capabilities 中每个条目的 host_advertised / host_verified / maestro_enabled / status"
+      - "对照 expected 文本，确认没有任何条目把 host_verified 或 maestro_enabled 写成 true"
+      - "用 Finder 打开 fixtures/host-profile.json，核对两个空数组字段"
+    expected_result: "结果面板 actual 中 capabilities 的每一项均为 host_advertised=true、host_verified=false、maestro_enabled=false、status=host_advertised；host_verified_capabilities=[]、maestro_enabled_capabilities=[]；verification_rule 明确写 initialize only; no prompt/session operation exercised。authMethods 仅作为 host 返回的登录方式列出，不代表已登录或已获授权。"
+    failure_or_recovery: "若任一能力被写成 host_verified=true 或 maestro_enabled=true：判 FAIL（把未实测声明成已验证，违反 AC-02 与 docs/40 第45行）。若能力列表为空但 initialize 响应实际含 capabilities：判 FAIL（隐藏实测输入）。若结果面板显示 ADAPTER_UNAVAILABLE：判 BLOCKED 并重设 spike root。FAIL 交回 Fix Implementer。"
+    cleanup_steps:
+      - "点击『Clear loaded manifest』"
+      - "把结果面板与 host-profile.json 对照截图写入 evidence_artifact_refs"
+
+  - scenario_id: CLIENT-TASK-I0.1-004-03
+    operation: "在真实客户端界面操作并验证：协议版本写入证据（验收引用：AC-03）"
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01 已完成，Harness 仍运行中"
+      - "target/debug/acp-probe 已由 `cargo build --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml` 生成"
+      - "evidence/environment.json 与 evidence/result.json 已提交，后者 status 为 NOT_TESTED 直到本场景由独立验证者判定"
+    ui_steps:
+      - "在 Harness 场景表格选中 CLIENT-TASK-I0.1-004-03 并点击『Run』"
+      - "读取结果面板 actual，逐字记录 kind、command、exit、bytes、stdout 中的 negotiated / requested_v1 / requested_v2 / v2_downgraded / fixture sha256"
+      - "用 Finder 打开 evidence/result.json，核对 protocol_version 字段与 actual 的 negotiated 一致"
+      - "用 Finder 打开 evidence/environment.json，核对 host.acp_version 与 host.cli_version 与 initialize 实测一致"
+    expected_result: "结果面板显示 kind=binary_fingerprint、exit=0，stdout 含 negotiated=1、requested_v1=1、requested_v2=2、v2_downgraded=true、host_verified_capabilities=0，并给出两份 fixture 的 sha256；evidence/result.json 的 protocol_version=1 且 protocol_version_source=initialize_response；environment.json 的 host.acp_version=1、cli_version=2.189.0。三者逐字一致，协议版本被写入持久化证据而非只存在内存。"
+    failure_or_recovery: "若 exit≠0 或 resolution=FAIL：判 FAIL（探测程序未产出证据）。若 actual 的 negotiated 与 result.json 的 protocol_version 不一致：判 FAIL（证据漂移）。若 stdout 含 token/secret/password 或完整 /Users/<name> 路径：判 FAIL 并交回 Fix 做脱敏修复。若二进制不存在：判 BLOCKED，先用卡片固定命令构建后重跑。"
+    cleanup_steps:
+      - "点击『Clear loaded manifest』"
+      - "把结果面板、result.json 与 environment.json 对照截图写入 evidence_artifact_refs"
+      - "验证者把三场景 expected/actual/PASS/FAIL 与截图写入独立 VERIFIER-REPORT.md；实现者不得自行把 result.json 改为 PASS"
+

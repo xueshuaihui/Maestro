@@ -1,0 +1,13 @@
+{
+  "protocol_version": 1,
+  "source": "docs/06_CLI扫描与ACP适配器方案.md §7",
+  "verification": "documentation_derived_not_host_verified",
+  "prompt_request": {
+    "supports_idempotency_key": false,
+    "supports_message_id": false
+  },
+  "prompt_response": "pending until turn end",
+  "completion_signal": "final response carries stopReason",
+  "session_update_state_update": false,
+  "host_probe_scope": "initialize only"
+}
