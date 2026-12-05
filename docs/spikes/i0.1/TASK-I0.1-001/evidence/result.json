@@ -1,0 +1,300 @@
+{
+ "task_id": "TASK-I0.1-001",
+ "status": "NOT_TESTED",
+ "tested_at_utc": "2026-12-05T10:57:29Z",
+ "environment_ref": "evidence/environment.json",
+ "head_commit_at_package_time": "b542febc3869b78a6cf71fd62b5d52d2b0b98bf3",
+ "build_git_sha": "b542febc3869b78a6cf71fd62b5d52d2b0b98bf3",
+ "build_built_at_utc": "2026-12-05T10:48:30Z",
+ "build_commit_note": "the artifact was built from the commit whose `git rev-parse HEAD` is quoted above (the last source-touching commit); the evidence commits sit on top and touch only evidence/, adr/, README and client-scenario text — verify from the repository root (<repo>, not `docs/`) with `git diff --stat b542feb..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (empty output). The path prefix is part of the check: `-- src src-tauri/src` matches nothing in this repository layout, so it exits 0 with no output whatever the tree contains (CR N-5)",
+ "client_build_id": "com.maestro.spike.i0.1-001",
+ "client_build_version": "0.1.0",
+ "artifact": {
+  "path": "src-tauri/target/release/bundle/macos/Maestro Spike Harness I0.1-001.app",
+  "installed_path": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app",
+  "binary_sha256": "eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6",
+  "installed_size_kb": 5068,
+  "size_hint": "4.93 MiB release bundle (5068 KiB on disk, executable 5085552 bytes)",
+  "architecture": "x86_64",
+  "codesign_measured_on": "BOTH artifacts: the pnpm build output and the ditto-installed bundle in ~/Applications (identical now; install.sh fails otherwise)",
+  "codesign": "ad-hoc WITH the runtime flag: `codesign -dvvv` → CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3 location=embedded; Signature=adhoc; TeamIdentifier not set; Runtime Version=26.5.0 — the same token on the build output and on the installed bundle",
+  "hardened_runtime": true,
+  "spctl": "`spctl -a -vvv -t exec <bundle>` → '/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected' (exit 3, re-checked: same code)",
+  "notarized": false,
+  "committed_to_git": false,
+  "why_not_committed": "docs/.gitignore ignores target/, and tests/test_doc_encoding.py forbids binary files under docs/"
+ },
+ "capabilities": {
+  "pnpm_test_lint_typecheck": {
+   "status": "PASS",
+   "detail": "test=0 (9 files, 82 vitest assertions, incl. the four new spike-root resolution tests), lint=0 (eslint, 0 warnings), typecheck=0 (tsc strict); test does not invoke cargo"
+  },
+  "rust_unit_tests": {
+   "status": "PASS",
+   "detail": "cargo test --offline: 53 passed (lifecycle, heartbeat status projection, pid identity, spawn lock + stale recovery, evidence persistence/export, discovery scan/traversal/shim refusal, spike-root resolution order + persistence + not-set state (5), bundle-relative candidates, executable-derived dev fallback, task-registry resolution, stat/sha256, redaction, file guards, build identity)"
+  },
+  "test_rust_on_fresh_clone": {
+   "status": "PASS",
+   "detail": "`git archive HEAD | tar -x` into /tmp/clean-001b (no icons, no node_modules, no target/), then `pnpm --dir spikes/i0.1/TASK-I0.1-001 test:rust`: icons regenerated, 53 tests pass, exit 0 (measured 2026-12-05T10:53:47Z → 10:54:00Z)"
+  },
+  "build_debug_app": {
+   "status": "PASS",
+   "detail": "`pnpm tauri build --debug` exit 0 on the same source (2026-12-05T10:51:36Z fingerprint, finished 10:52:10Z); target/debug/bundle/macos/…app is 37.27 MiB (38184 KiB), ad-hoc signed CodeDirectory v=20500 flags=0x10002(adhoc,runtime) hashes=9443+3; the installed artifact remains the release bundle"
+  },
+  "build_release_app": {
+   "status": "PASS",
+   "detail": "pnpm build exit 0 in 2m16s (2026-12-05T10:48:25Z → 10:50:41Z); 4.93 MiB .app (5068 KiB); fingerprint git_sha_short=b542feb, built_at_utc=2026-12-05T10:48:30Z"
+  },
+  "install_into_user_applications": {
+   "status": "PASS",
+   "detail": "scripts/install.sh exit 0 into ~/Applications at 2026-12-05T10:50:56Z; prints both artifacts' signature lines and binary sha256 (identical: eb417ab3…), the codesign flags, the spctl verdict with its REAL exit code 3, an spctl re-check, and the first-launch requirement"
+  },
+  "launch_and_window_observation": {
+   "status": "PASS",
+   "detail": "`open <installed .app>` at 2026-12-05T10:51:04Z; app pid 70237 logged 'app started pid=70237 build=0.1.0 sha=b542feb'; window process and daemon child confirmed with pgrep; stopped with `kill -TERM 70237` at 10:51:26Z (the AppleScript quit AppleEvent is still blocked by the macOS Automation permission, -10004) and nothing was left running at 10:51:29Z. This is an implementer smoke, NOT a client PASS; no new screenshot was taken for b542feb — evidence/screenshots/04 is from 97df127 and the Diagnostics page it shows is unchanged by this round"
+  },
+  "bundle_id_isolation": {
+   "status": "PASS",
+   "detail": "installed app Info.plist CFBundleIdentifier=com.maestro.spike.i0.1-001; /Applications/Maestro.app (com.maestro.desktop) untouched"
+  },
+  "ad_hoc_signing": {
+   "status": "PASS",
+   "detail": "codesign -dvvv on the build output AND the installed bundle: Signature=adhoc, TeamIdentifier not set, CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3"
+  },
+  "hardened_runtime": {
+   "status": "PASS",
+   "detail": "measured on both artifacts: flags=0x10002(adhoc,runtime), Runtime Version=26.5.0 (the build signs ad-hoc with the runtime flag; install.sh no longer re-signs the copy down to flags=0x2(adhoc) as it did before N-2)"
+  },
+  "notarization": {
+   "status": "UNSUPPORTED",
+   "detail": "no Developer ID identity or Apple credentials on this host; Tauri logs 'Warn skipping app notarization' and proceeds"
+  },
+  "gatekeeper_first_launch": {
+   "status": "NOT_TESTED",
+   "detail": "measured: spctl -a -vvv -t exec → rejected, exit 3 (ad-hoc, not notarized). The click-through (系统设置 → 隐私与安全性 → 仍要打开, or right-click → 打开) has not been performed; no xattr bypass is used. Launching from an un-quarantined local build still worked via `open`"
+  },
+  "harness_outcome_vocabulary": {
+   "status": "PASS",
+   "detail": "OutcomeStatus = HARNESS_OBSERVED | NEEDS_HUMAN | FAIL | BLOCKED; PASS is not expressible by an adapter. AC-01 fails without a resolved .app; AC-02 requires an advancing heartbeat with the same pid; every observation lists human_checks and the UI never colours them green (fix F-2)"
+  },
+  "adapter_discovery": {
+   "status": "PASS",
+   "detail": "scans <spike-root>/<TASK-ID>/adapter.json; strict allow-list (kind, paths, argv, bindings); unknown/missing descriptor ⇒ ADAPTER_UNAVAILABLE, nothing executed (fix F-3)"
+  },
+  "spike_root_resolution": {
+   "status": "PASS",
+   "detail": "QA N-5: no compile-time path is shipped any more. Order = explicit picker → MAESTRO_SPIKE_ROOT → the persisted choice (~/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json) → bundle-relative spikes/i0.1 → an explicit not_set state; verified by 5 Rust resolution tests, 4 vitest assertions on the loader's status (incl. 'not set' with no absolute path), and `strings` on the installed executable: 0 hits for `maestro-001` and 0 for `/private/tmp` (previous builds embedded `/private/tmp/maestro-001/docs/spikes/i0.1`). files.rs used the same compile-time fallback for the ADR/matrix and now walks up from the executable instead (0 such hits as well)"
+  },
+  "run_metadata_persistence": {
+   "status": "PASS",
+   "detail": "each run is written to <app data dir>/runs/run-<ms>-<pid>.json (scenario, steps, observed values, timestamps, build fingerprint, daemon pid/heartbeat) with unit tests (fix F-4)"
+  },
+  "evidence_bundle_export": {
+   "status": "PASS",
+   "detail": "export writes run-metadata.json and copies verifier-selected screenshots/recordings into <folder>/evidence/; absolute paths only, extension allow-list, refusals reported in skipped; the harness does not capture media itself (fix F-4)"
+  },
+  "daemon_pid_identity_guard": {
+   "status": "PASS",
+   "detail": "no pid from heartbeat.json is signalled blindly: managed Child handle, or ps-based pid+start-time+argv verification, otherwise REFUSED_TO_SIGNAL (fix F-5)"
+  },
+  "daemon_spawn_lock": {
+   "status": "PASS",
+   "detail": "exclusive create_new lock with stale detection (dead holder / pid reuse) around check-then-spawn; a second concurrent start is refused instead of double-spawning (fix F-5)"
+  },
+  "daemon_autostart_and_heartbeat": {
+   "status": "PASS",
+   "detail": "build b542feb, session app pid 70237: spawned daemon pid 70242 at 2026-12-05T10:51:04Z (`--daemon --data-dir … --correlation-id sess-70237-1796467864331 --parent-pid 70237`); heartbeat.json seq 1→6→11→16→21 while it ran (updated_at 10:51:04Z→10:51:24Z), correlation_id sess-70237-…; harness.log carries correlation_id on every line. (Older session on 97df127: app 25061 / daemon 25067, seq 1→6→8→15.)"
+  },
+  "daemon_kill_recovery": {
+   "status": "NOT_TESTED",
+   "detail": "measured on 97df127 (2026-12-05T10:13Z): `kill -TERM 25067`; heartbeat froze at seq 15 (updated_at 10:13:01Z), `kill -0` returned 'no such process' (reaped, not a zombie), app 25061 stayed alive, and the Diagnostics page showed STOPPED with the stale-heartbeat reason (screenshot 04). NOT re-run on b542feb and the visible check needs a human, so this row is NOT_TESTED for this build instead of being carried over as PASS; the daemon/lifecycle source is identical between the builds (`git diff --stat 97df127..b542feb -- docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src/daemon.rs docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src/lifecycle.rs` is empty)"
+  },
+  "daemon_parent_death_exit": {
+   "status": "PASS",
+   "detail": "build b542feb: `kill -TERM 70237` (app) at 2026-12-05T10:51:26Z; daemon pid 70242 exited on its own and harness.log records '2026-12-05T10:51:26Z daemon exiting: parent 70237 is gone (now 1) correlation_id=sess-70237-…'; pgrep found no harness process at 10:51:29Z"
+  },
+  "window_close_hide_to_tray": {
+   "status": "NOT_TESTED",
+   "detail": "implemented (CloseRequested -> prevent_close + hide) and unit tested; the red button / Cmd+W was not pressed"
+  },
+  "tray_menu_three_items": {
+   "status": "NOT_TESTED",
+   "detail": "tray icon visible in the menu bar; the menu itself was not opened"
+  },
+  "explicit_quit_path": {
+   "status": "NOT_TESTED",
+   "detail": "Rust/React wiring exists and is unit tested; no tray-driven quit was performed (osascript quit is blocked by Automation permission -10004)"
+  },
+  "active_task_quit_protection": {
+   "status": "NOT_TESTED",
+   "detail": "three-button modal implemented; requires a real mouse click to observe"
+  },
+  "scenario_loader_manifest_and_errors": {
+   "status": "NOT_TESTED",
+   "detail": "parsing/validation covered by vitest (MANIFEST_INVALID field paths, MANIFEST_NOT_FOUND, AC_SET_UNVERIFIED); the file picker and page were not driven in a window"
+  },
+  "adapter_unavailable_guard": {
+   "status": "NOT_TESTED",
+   "detail": "dispatch returns ADAPTER_UNAVAILABLE for TASK-I0.1-002 in unit tests; the GUI path is part of client scenario 03"
+  },
+  "log_redaction_unit_tests": {
+   "status": "PASS",
+   "detail": "Rust redact.rs and TS sanitize.ts tests: secrets and /Users|/home prefixes replaced, every line carries correlation_id="
+  },
+  "log_panel_visual_inspection": {
+   "status": "NOT_TESTED",
+   "detail": "the Open logs panel was not inspected in the real window"
+  },
+  "apple_silicon_support": {
+   "status": "NOT_TESTED",
+   "detail": "only x86_64-apple-darwin toolchain installed; no aarch64 artifact built or run"
+  },
+  "auto_update": {
+   "status": "NOT_TESTED",
+   "detail": "updater not configured in this spike"
+  }
+ },
+ "test_cases": [
+  {
+   "id": "TC-043",
+   "name": "Tauri v2 shell lifecycle, daemon, discovery and scenario loader (automated part)",
+   "command": "pnpm --dir spikes/i0.1/TASK-I0.1-001 test && pnpm --dir spikes/i0.1/TASK-I0.1-001 lint && pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck",
+   "status": "PASS",
+   "evidence": "evidence/summary.md §3 rows 1-3 (82 vitest assertions in 9 files)"
+  },
+  {
+   "id": "TC-043-RUST",
+   "name": "Rust lifecycle/daemon/identity/lock/evidence/discovery/redaction unit tests",
+   "command": "CARGO_NET_OFFLINE=true cargo test --offline --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml",
+   "status": "PASS",
+   "evidence": "evidence/summary.md §3 row 4 (53 tests)"
+  },
+  {
+   "id": "TC-043-RUST-FRESH",
+   "name": "test:rust works on a fresh clone (icons generated first)",
+   "command": "pnpm --dir spikes/i0.1/TASK-I0.1-001 test:rust",
+   "status": "PASS",
+   "evidence": "evidence/summary.md §3 row 5; re-verified on a `git archive` copy (/tmp/clean-001b) at 2026-12-05T10:53:47Z → 10:54:00Z, 53 tests"
+  },
+  {
+   "id": "TC-EVIDENCE",
+   "name": "single-task evidence package validation",
+   "command": "python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py",
+   "status": "PASS",
+   "evidence": "evidence/summary.md §3 row 8"
+  },
+  {
+   "id": "TC-CLIENT-GATE",
+   "name": "CLIENT-TASK-I0.1-001-01..04 executed by an independent client_operation_verifier",
+   "command": "manual GUI runbook: spikes/i0.1/TASK-I0.1-001/client-scenario.yaml (independent verifier) + AX automation proxy run archived under evidence/runs/",
+   "status": "NOT_TESTED",
+   "evidence": "automation proxy run executed and archived: evidence/runs/REAL-20261205T125628Z/ (steps.log + 82 obs + RUN-NOTE.md; screenshots in evidence/screenshots/). The proxy run is implementer-driven, so the scenario statuses stay NOT_TESTED; PASS requires the independent client_operation_verifier (DOC-044 §7-8)"
+  }
+ ],
+ "client_scenarios": [
+  {
+   "scenario_id": "CLIENT-TASK-I0.1-001-01",
+   "acceptance_ref": "AC-01",
+   "status": "NOT_TESTED",
+   "reason": "executed by the AX automation run (evidence/runs/REAL-20261205T125628Z: install.sh fingerprint chain, Finder launch, About panel, ⌘I version — all recorded); PASS still requires an independent client_operation_verifier session (DOC-044 §7-8); implementer automation is not PASS evidence",
+   "automation_run": "evidence/runs/REAL-20261205T125628Z",
+   "automation_observed": "HARNESS_OBSERVED (machine-driven AX session, user-authorized; not a PASS)"
+  },
+  {
+   "scenario_id": "CLIENT-TASK-I0.1-001-02",
+   "acceptance_ref": "AC-02",
+   "status": "NOT_TESTED",
+   "reason": "executed by the AX automation run (obs/21-31: close-hides-window, tray menu exactly 3 items, Kill→STOPPED, Start→new pid, active-task modal, Cancel/Keep-running/Stop-and-quit, final pgrep rc=1); PASS still requires an independent verifier",
+   "automation_run": "evidence/runs/REAL-20261205T125628Z",
+   "automation_observed": "HARNESS_OBSERVED (machine-driven AX session, user-authorized; not a PASS)"
+  },
+  {
+   "scenario_id": "CLIENT-TASK-I0.1-001-03",
+   "acceptance_ref": "AC-03",
+   "status": "NOT_TESTED",
+   "reason": "executed by the AX automation run (obs/40-49: root=i0.1 persisted, 001 manifest → exactly 4 rows, Run 01 → HARNESS_OBSERVED with expected/actual, 002 → ADAPTER_UNAVAILABLE, invalid → MANIFEST_INVALID, log lines carry correlation_id= with no secrets/home-paths); caveat: the 'nonexistent path' ui_step cannot trigger MANIFEST_NOT_FOUND through the native panel (obs/46-*, recorded as-is); PASS still requires an independent verifier",
+   "automation_run": "evidence/runs/REAL-20261205T125628Z",
+   "automation_observed": "HARNESS_OBSERVED (machine-driven AX session, user-authorized; not a PASS)"
+  },
+  {
+   "scenario_id": "CLIENT-TASK-I0.1-001-04",
+   "acceptance_ref": "AC-04",
+   "status": "NOT_TESTED",
+   "reason": "executed by the AX automation run (obs/50-52: Platform page macOS 26.6.2 (25G83)/x86_64/ad-hoc/NOT_TESTED markers vs adr files); PASS still requires an independent verifier",
+   "automation_run": "evidence/runs/REAL-20261205T125628Z",
+   "automation_observed": "HARNESS_OBSERVED (machine-driven AX session, user-authorized; not a PASS)"
+  }
+ ],
+ "evidence_refs": [
+  "README.md",
+  "adr/ADR-SPIKE-001-desktop-shell-platform.md",
+  "adr/platform-behavior-matrix.yaml",
+  "client-harness/VERIFY.md",
+  "client-harness/install.sh",
+  "client-scenario.yaml",
+  "evidence/environment.json",
+  "evidence/runs/REAL-20261205T125628Z/RUN-NOTE.md",
+  "evidence/runs/REAL-20261205T125628Z/steps.log",
+  "evidence/screenshots/01-window-diagnostics-running.png.b64",
+  "evidence/screenshots/02-menubar-tray-icon.png.b64",
+  "evidence/screenshots/03-daemon-stopped-after-kill.png.b64",
+  "evidence/screenshots/04-daemon-stopped-final-build.png.b64",
+  "evidence/screenshots/05-window-first-launch.png.b64",
+  "evidence/screenshots/06-about-panel-fingerprint.png.b64",
+  "evidence/screenshots/07-finder-get-info.png.b64",
+  "evidence/screenshots/08-diagnostics-running.png.b64",
+  "evidence/screenshots/09-tray-menu-three-items.png.b64",
+  "evidence/screenshots/10-daemon-stopped.png.b64",
+  "evidence/screenshots/11-daemon-restarted-new-pid.png.b64",
+  "evidence/screenshots/12-active-task-modal.png.b64",
+  "evidence/screenshots/13-spike-root-set.png.b64",
+  "evidence/screenshots/14-manifest-four-rows.png.b64",
+  "evidence/screenshots/15-run-01-result.png.b64",
+  "evidence/screenshots/16-run-002-adapter-unavailable.png.b64",
+  "evidence/screenshots/17-invalid-manifest-error.png.b64",
+  "evidence/screenshots/18-logs-panel.png.b64",
+  "evidence/screenshots/19-platform-page.png.b64",
+  "evidence/screenshots/manifest.json",
+  "evidence/summary.md",
+  "fixtures/adapter-descriptor.example.json",
+  "fixtures/manifests/TASK-I0.1-002.client-scenario.yaml",
+  "fixtures/manifests/invalid-missing-ui-steps.yaml",
+  "scripts/decode_screenshots.py",
+  "scripts/generate-icons.py",
+  "scripts/validate_evidence.py",
+  "src-tauri/src/discovery.rs",
+  "src-tauri/src/evidence.rs",
+  "src-tauri/src/spike_config.rs",
+  "src/lib/discovery.ts",
+  "src/lib/runRecord.ts"
+ ],
+ "limitations": [
+  "NOT_TESTED overall: the independent client_operation_verifier has not executed the four client scenarios; implementer self-test is not evidence (DOC-044 §7-8)",
+  "only macOS 26.6.2 / x86_64 / Intel was built and run; Apple Silicon and other OSes are NOT_TESTED",
+  "ad-hoc signature WITH the runtime flag (flags=0x10002(adhoc,runtime), identical on build output and installed bundle), not notarized; spctl verdict is rejected (exit 3), so the first launch needs a manual allow-through that is NOT_TESTED",
+  "tray/quit automation requires Accessibility permission that is not granted; the client gate is a human mouse/keyboard run (the app was launched with `open`, not double-clicked through Gatekeeper)",
+  "only the Diagnostics page was visually inspected; Scenario Loader, Platform and Evidence bundle panels are unit-tested but not visually verified",
+  "icons are generated (scripts/generate-icons.py) and git-ignored because every file under docs/ must be strict UTF-8",
+  "screenshots are stored as base64 text for the same reason; scripts/decode_screenshots.py reproduces the committed bytes sha256-identically",
+  "cargo requires the rsproxy source-replacement env vars or a warm cache with CARGO_NET_OFFLINE=true; this is a host prerequisite",
+  "no auto-update; install target is ~/Applications only (not a system-level install)",
+  "daemon identity probing uses ps -o etime=,command=; where ps is unavailable the harness refuses to adopt or signal an unmanaged pid instead of guessing",
+  "screenshots 01/02/03 were captured from earlier builds (3b289f0 / dbaaff7); screenshot 04 is from 97df127. The current build b542feb changed only the spike-root resolution (discovery.rs, files.rs, spike_config.rs, Scenario Loader UI), so no new screenshot was taken: its launch is evidenced by the app's own harness.log line ('app started pid=70237 build=0.1.0 sha=b542feb'), pgrep and --print-build-info",
+  "a fresh install has no saved spike root and the bundle ships no spikes/i0.1 tree, so the Scenario Loader starts at 'not set'; picking the folder once is a precondition of client scenario 03 (see client-scenario.yaml), not a defect",
+  "the AppleScript `quit` AppleEvent is blocked by the macOS Automation permission (-10004), so the implementer stopped the app with `kill -TERM` (SIGTERM, not SIGKILL); the tray/Quit path itself remains NOT_TESTED"
+ ],
+ "head_commit_note": "head_commit_at_package_time is the code HEAD the artifact was built and measured at (b542feb); the evidence commits sit on top of it and change no file under src/ or src-tauri/src/ (check from the repository root with `git diff --stat b542feb..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` — empty output; the bare `-- src src-tauri/src` form matched nothing in this layout and proved nothing, CR N-5). This package's own commit cannot contain its own sha, which is why the field names the measured HEAD rather than the evidence commit.",
+ "client_gate_automation_run": {
+  "run_dir_archived": "evidence/runs/REAL-20261205T125628Z",
+  "run_dir_original": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+  "executed_at_utc": "2026-12-05T12:56:28Z/12:59:53Z",
+  "method": "macOS Accessibility (AXUIElement) + CGEvent automation driven by the implementer session; user decision 2026-12-05: 自动化代跑",
+  "build_fingerprint_verified": "git_sha_short=b542feb, built_at_utc=2026-12-05T10:48:30Z, binary sha256 eb417ab3…47f6 identical on build output and installed bundle",
+  "resolution_vocabulary": "HARNESS_OBSERVED only — the harness never prints a PASS it did not execute; scenario statuses remain NOT_TESTED",
+  "honest_caveats": [
+   "MANIFEST_NOT_FOUND not triggerable via the native panel (ui_step as written); recorded as-is",
+   "Logs panel 'Source:' label prints the absolute harness.log path; log LINES are redacted",
+   "no screen recording; point-in-time screenshots only"
+  ]
+ }
+}

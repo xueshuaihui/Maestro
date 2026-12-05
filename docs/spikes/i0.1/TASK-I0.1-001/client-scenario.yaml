@@ -1,0 +1,120 @@
+# Client Scenario Manifest — TASK-I0.1-001
+#
+# Loadable by the Harness itself (Scenario Loader → Choose manifest…), by the
+# independent client_operation_verifier, and by TASK-I0.1-008 when it aggregates
+# evidence. Field set = union of .maestro/schemas/client-validation.schema.json
+# (scenario_id/operation/acceptance_ref) and
+# .maestro/schemas/task-execution-plan.schema.json (scenario_mode/preconditions/
+# ui_steps/expected_result/failure_or_recovery/cleanup_steps).
+#
+# The verifier must be an independent client_operation_verifier session; the
+# implementer running these steps yields NOT_TESTED, never PASS (DOC-044 §7-8).
+
+task_id: TASK-I0.1-001
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-001-01
+    operation: "在目标 OS 上真实安装并启动 Harness（验收引用：AC-01）"
+    acceptance_ref: AC-01
+    scenario_mode: feature_path
+    preconditions:
+      - "独立 client_operation_verifier 会话，未参与实现；实现者自测不构成证据"
+      - "PR Head SHA = Hn 已在本机（macOS 26.6.2 / 25G83 / x86_64）用 `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` 构出 .app"
+      - "执行 `bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh` 后终端打印 installed 路径、bundle_id、build_fingerprint（记录其 git_sha 与 built_at_utc）"
+      - "CFBundleIdentifier 必须是 com.maestro.spike.i0.1-001；/Applications/Maestro.app（com.maestro.desktop）保持不动"
+      - "未给本 .app 授予 Accessibility / Full Disk Access"
+    ui_steps:
+      - "打开 Finder，按 ⌘⇧G 输入 ~/Applications 并回车"
+      - "用鼠标双击 Maestro Spike Harness I0.1-001.app；若提示『Apple 无法验证』，改为右键 → 打开 → 在二次确认中点击『打开』"
+      - "等待标题为『Maestro Spike Harness — TASK-I0.1-001』的主窗口出现，观察顶部状态条左侧的 Build 徽标"
+      - "点击顶部菜单『Maestro Spike Harness I0.1-001』→『About Maestro Spike Harness』，读取 About 面板中的 version / git_sha / bundle_id / built_at_utc"
+      - "将该 git_sha 前 7 位与 install.sh 打印的 build_fingerprint.git_sha_short 逐字比对，并确认 bundle_id 显示 com.maestro.spike.i0.1-001"
+      - "在 Finder 中选中该 .app 按 ⌘I，核对『显示简介』的版本为 0.1.0"
+    expected_result: "主窗口标题为『Maestro Spike Harness — TASK-I0.1-001』；状态条显示 Build: 0.1.0 (<7位 sha>)，该 sha 与 install.sh 的 build_fingerprint.git_sha_short 完全一致；About 面板 bundle_id=com.maestro.spike.i0.1-001、built_at_utc 与 install.sh 输出一致；没有『已损坏』或崩溃弹窗。"
+    failure_or_recovery: "若 Gatekeeper 报『已损坏/无法打开』：不要用 xattr/quarantine 绕过；在终端执行 `xattr -l \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"` 与 `spctl -a -vvv -t exec \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"` 记录原始输出，判 BLOCKED 交回 Fix Implementer。若 sha 与 install.sh 指纹不一致，判 FAIL（证据绑定错误）。不得改用 `cargo run` 或 `open` 源码路径替代安装验证。"
+    cleanup_steps:
+      - "用鼠标点击菜单栏托盘图标 → Quit；若出现『Active task is running』模态框，选择 Stop task and quit"
+      - "把 ~/Applications/Maestro Spike Harness I0.1-001.app 拖入废纸篓（或运行 client-harness/uninstall.sh）"
+      - "执行 `ls -ld /Applications/Maestro.app` 记录时间戳，确认生产应用未被修改"
+      - "保留 ~/Library/Application Support/com.maestro.spike.i0.1-001/ 作为证据，全部场景结束后再删除"
+      - "把截图/录屏与 install.sh 输出写入 evidence_artifact_refs"
+
+  - scenario_id: CLIENT-TASK-I0.1-001-02
+    operation: "通过鼠标/键盘在真实窗口中完成窗口/托盘/Daemon 状态操作（验收引用：AC-02）"
+    acceptance_ref: AC-02
+    scenario_mode: feature_path
+    preconditions:
+      - "场景 01 已 PASS，应用正在运行且窗口可见"
+      - "Diagnostics 页 Daemon 状态徽标为 RUNNING，pid 为具体数字，heartbeat age 小于 5000 ms"
+      - "『Active task (simulate)』开关为 OFF（未勾选）"
+    ui_steps:
+      - "用鼠标点击窗口左上角红色关闭按钮（或按 ⌘W），观察窗口消失"
+      - "点击菜单栏中的托盘图标（彩色三柱图标）；若被菜单栏溢出隐藏，先在系统设置 → 控制中心 → 菜单栏调整后重试"
+      - "确认托盘菜单恰含三项 Show Window / Daemon Status / Quit，然后点击 Show Window，观察窗口重新出现"
+      - "在 Diagnostics 页点击『Kill Daemon』，观察状态徽标由 RUNNING 变 STOPPED 并显示最后心跳时间与 reason"
+      - "记录当前 pid，点击『Start Daemon』，观察徽标恢复 RUNNING 且 pid 与记录值不同"
+      - "勾选『Active task (simulate)』使开关变为 ON"
+      - "点击托盘图标 → Quit，观察出现标题为『Active task is running』的三按钮模态框"
+      - "点击『Cancel』，观察模态框关闭、窗口与 Daemon 均仍在运行"
+      - "再次托盘 → Quit → 点击『Keep running in background』，观察窗口隐藏但托盘图标仍在；点击托盘 → Daemon Status 确认页面回到 Diagnostics 且 pid 未变"
+      - "最后托盘 → Quit → 点击『Stop task and quit』，观察窗口、托盘图标、Daemon 全部消失"
+    expected_result: "① ⌘W/红色按钮只隐藏窗口，进程与 Daemon 存活；② 托盘菜单恰为 Show Window / Daemon Status / Quit 三项；③ Kill Daemon 后状态变 STOPPED 并显示最后心跳与 reason；④ Start Daemon 后 pid 变化（真实新进程）；⑤ Active task=ON 时 Quit 弹出三按钮模态框且标题含『Active task is running』；⑥ Cancel 后应用与 Daemon 均存活；⑦ Keep running in background 后窗口隐藏、Daemon pid 不变；⑧ Stop task and quit 后进程与托盘图标全部消失（终端 `pgrep -fl 'Maestro Spike Harness'` 无残留可作辅助证据）。"
+    failure_or_recovery: "托盘图标不出现 → 判 FAIL（AC-02 要求托盘可操作），记录菜单栏截图与已占用项。⌘W 直接退出进程 → 判 FAIL（违反 ADR-0016 关窗即隐藏）。Quit 无模态框直接退出 → 判 FAIL（活动任务保护缺失）。Kill Daemon 后应用崩溃 → 判 FAIL 并记录 ~/Library/Logs/DiagnosticReports 中对应崩溃报告路径。Start Daemon 后 pid 未变 → 判 FAIL（伪造状态）。所有 FAIL 交 Fix Implementer，产生新 Head SHA 后全量重验。"
+    cleanup_steps:
+      - "确认 Active task 开关已关闭（Stop task and quit 后进程已无形）"
+      - "若仍有残留 Daemon 进程，用托盘 Quit → Stop task and quit 退出"
+      - "把本次 pid 变化与状态截图写入 evidence_artifact_refs"
+      - "保留场景 01 安装的 .app 直至全部场景完成后再卸载"
+
+  - scenario_id: CLIENT-TASK-I0.1-001-03
+    operation: "加载后续任务 Scenario Manifest 并展示实际调用结果、错误和脱敏日志（验收引用：AC-03）"
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "应用运行中，Daemon 为 RUNNING"
+      - "Scenario Loader 顶部『Spike root』面板必须已解析出 root（source 为 env / saved / bundle-relative 之一）；若显示『not set』，先点击该面板右侧『Choose spike root…』选择 <repo>/docs/spikes/i0.1 并确认面板变为该路径（该选择写入 ~/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json，重启后仍生效）。未选择时本场景会因 <spike-root>/../../tasks/tasks.yaml 不可读而得到 AC_SET_UNVERIFIED — 这是缺少前置条件，不是产品缺陷"
+      - "存在 spikes/i0.1/TASK-I0.1-001/client-scenario.yaml（4 个场景）"
+      - "存在 fixtures/manifests/TASK-I0.1-002.client-scenario.yaml（他任务样本，2 个场景）"
+      - "存在 fixtures/manifests/invalid-missing-ui-steps.yaml（故意缺少 ui_steps 的非法样本）"
+      - "本 Harness 只注册了 TASK-I0.1-001 的 adapter"
+    ui_steps:
+      - "点击左侧导航『Scenario Loader』"
+      - "读取顶部『Spike root』面板：记录解析出的路径与 resolution source（env / saved / bundle-relative / not set）；若为 not set，点击『Choose spike root…』选择 <repo>/docs/spikes/i0.1 后重新读取"
+      - "点击『Choose manifest…』，在原生文件选择框中导航到 <repo>/docs/spikes/i0.1/TASK-I0.1-001/，选中 client-scenario.yaml 并点击『打开』"
+      - "观察场景表格恰好 4 行，逐行记录 scenario_id 与 acceptance_ref"
+      - "选中 CLIENT-TASK-I0.1-001-01 并点击『Run』，读取结果面板的 expected / actual / resolution 徽标"
+      - "点击『Choose manifest…』，选择 fixtures/manifests/TASK-I0.1-002.client-scenario.yaml，选中其中任一场景并点击『Run』"
+      - "点击『Choose manifest…』，在文件框地址栏输入一个不存在的路径（例如 …/spikes/i0.1/TASK-I0.1-099/client-scenario.yaml）并打开"
+      - "点击『Load invalid fixture』按钮（等价于用文件框选择 fixtures/manifests/invalid-missing-ui-steps.yaml）"
+      - "点击『Open logs』，滚动日志面板，逐行检查是否含 correlation_id= 以及是否已脱敏"
+      - "点击『Clear loaded manifest』恢复初始态"
+    expected_result: "① 加载 001 manifest 后表格恰 4 行，scenario_id 为 CLIENT-TASK-I0.1-001-01..04，acceptance_ref 为 AC-01..04（一一对应）；② Run 场景 01 后结果面板同时显示 expected 与 actual，actual 含『Build: 0.1.0 (<sha>)』与真实 bundle_id；③ 加载 002 manifest 后 Run 显示 resolution=ADAPTER_UNAVAILABLE 且 error 为『ADAPTER_UNAVAILABLE: TASK-I0.1-002』（不是 PASS）；④ 加载不存在路径显示红色错误条『MANIFEST_NOT_FOUND: <完整路径>』且应用不崩溃；⑤ 加载非法 manifest 显示『MANIFEST_INVALID at scenarios[0].ui_steps』；⑥ 日志面板每行含 correlation_id=，不含 token/secret/password 明文，也不含完整 /Users/<name> 路径（已被替换为 <redacted>）。"
+    failure_or_recovery: "若 002 manifest 的 Run 显示 PASS 而非 ADAPTER_UNAVAILABLE → 判 FAIL（伪造结果）。若加载不存在文件导致崩溃或静默无反应 → 判 FAIL。若日志出现明文 token 或完整 home 路径 → 判 FAIL 并交回 Fix（DoD 日志脱敏要求）。若文件选择框无法打开（无图形会话）→ 判 BLOCKED 并注明需 GUI 会话。"
+    cleanup_steps:
+      - "点击『Clear loaded manifest』恢复初始态"
+      - "点击『Hide logs』关闭日志面板"
+      - "把本次加载路径、错误码与 resolution 写入 scenario_steps_expected_actual"
+      - "把脱敏后的日志片段引用到 evidence_artifact_refs"
+
+  - scenario_id: CLIENT-TASK-I0.1-001-04
+    operation: "目标 OS 与限制写入 ADR 并在真实窗口中核对（验收引用：AC-04）"
+    acceptance_ref: AC-04
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "存在 spikes/i0.1/TASK-I0.1-001/adr/ADR-SPIKE-001-desktop-shell-platform.md（状态 Draft）"
+      - "存在 spikes/i0.1/TASK-I0.1-001/adr/platform-behavior-matrix.yaml"
+      - "应用运行中，Daemon 为 RUNNING"
+    ui_steps:
+      - "点击左侧导航『Platform & Limitations』"
+      - "点击『Refresh from ADR』，读取 Environment 表格与 Known Limitations 列表"
+      - "点击『Open ADR』（若系统无 Markdown 默认应用则以 Finder 双击同一文件）"
+      - "把页面显示的 OS 名称/版本、CPU 架构、签名方式、Notarized、Multi-OS、Auto-update 逐项与 ADR 的 Environment 与 Known Limitations 两节对齐"
+      - "确认 ADR 文末含 背景/约束/候选方案/决策/后果/状态/验证证据/日期/参与角色 字段，且状态为 Draft"
+      - "截图页面与 ADR 对应两节"
+    expected_result: "页面 Environment 显示 OS=macOS 26.6.2 (25G83)、Arch=x86_64、Signing=ad-hoc、Notarized=No、Multi-OS=NOT_TESTED、Auto-update=Not verified；Known Limitations 至少 5 条：①仅 Intel x86_64 实测、无 Apple Silicon 证据 ②ad-hoc 签名未公证、Gatekeeper 首启需右键打开 ③仅单 OS、未做多 OS/设备矩阵 ④未接入自动更新 ⑤托盘/Quit 自动化依赖 Accessibility 未启用、以人工鼠标/键盘验证；页面值与 ADR 文件逐项一致。"
+    failure_or_recovery: "页面与 ADR 文件不一致 → 判 FAIL（AC-04 要求两者一致的可见事实）。ADR 缺必备字段或把未测能力写成 PASS/已验证 → 判 FAIL 并引用 docs/40 第45行。页面读不到 platform-behavior-matrix.yaml → 记录 MANIFEST_NOT_FOUND 类错误并判 BLOCKED。"
+    cleanup_steps:
+      - "关闭 ADR 文档窗口与 Platform 页"
+      - "把页面截图与 ADR 两节截图作为 AC-04 证据归档"
+      - "执行 git status 确认仅 spikes/i0.1/TASK-I0.1-001/ 下有变更（docs/17_ADR… 未被修改）"

@@ -1,0 +1,25 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "label": "manifest browser",
+  "description": "Example descriptor: copy into spikes/i0.1/<TASK-ID>/adapter.json; no Harness source edit is needed (DOC-044 §9).",
+  "operations": [
+    {
+      "name": "fingerprint",
+      "kind": "binary_fingerprint",
+      "executable": "probe-binary",
+      "argv": ["--print-build-info"]
+    },
+    {
+      "name": "bundled-manifest",
+      "kind": "read_text_file",
+      "relative_path": "client-scenario.yaml"
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "fingerprint",
+    "AC-03": "bundled-manifest"
+  },
+  "human_checks": [
+    "the tray/menu clicks and window contents must still be exercised by the independent client verifier"
+  ]
+}

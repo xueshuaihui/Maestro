@@ -1,0 +1,7 @@
+# at 2026-12-05T12:57:57Z
+AXStaticText: Active task is running
+AXStaticText: The simulated active task is still marked as running. Quitting now would stop it. Choose what should happen to the task and to the daemon.
+AXStaticText: Cancel — nothing changes, the app and the daemon keep running.
+AXStaticText: Keep running in background — the window hides, the daemon keeps its pid.
+AXStaticText: Stop task and quit — the daemon is stopped and the app exits.
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

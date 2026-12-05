@@ -1,0 +1,3 @@
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit

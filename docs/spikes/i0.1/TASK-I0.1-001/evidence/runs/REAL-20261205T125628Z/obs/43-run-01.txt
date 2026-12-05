@@ -1,0 +1,137 @@
+# at 2026-12-05T12:58:45Z
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=81342
+AXStaticText: Scenario Loader
+AXStaticText: Spike root
+AXStaticText: /private/tmp/maestro-001/docs/spikes/i0.1
+AXStaticText: resolution source: 
+AXStaticText: explicit (chosen now, saved for the next start)
+AXStaticText:  · order: 
+AXStaticText: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+AXStaticText: choice persisted: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json
+AXStaticText: Registered adapters: 
+AXStaticText: TASK-I0.1-001
+AXStaticText: . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+AXStaticText: HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+AXStaticText: Discovery: none registered · rejected: 0 · skipped dirs: 1
+AXStaticText: run metadata persisted: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796475521394-81301.json
+AXStaticText: TASK-I0.1-001
+AXStaticText: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml
+AXStaticText:  · acceptance refs 
+AXStaticText: AC-01, AC-02, AC-03, AC-04
+AXStaticText:  · adapter
+AXStaticText: desktop shell
+AXStaticText: scenario_id
+AXStaticText: acceptance_ref
+AXStaticText: scenario_mode
+AXStaticText: status
+AXStaticText: CLIENT-TASK-I0.1-001-01
+AXStaticText: AC-01
+AXStaticText: feature_path
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: +HUMAN
+AXStaticText: CLIENT-TASK-I0.1-001-02
+AXStaticText: AC-02
+AXStaticText: feature_path
+AXStaticText: IDLE
+AXStaticText: CLIENT-TASK-I0.1-001-03
+AXStaticText: AC-03
+AXStaticText: diagnostics_path
+AXStaticText: IDLE
+AXStaticText: CLIENT-TASK-I0.1-001-04
+AXStaticText: AC-04
+AXStaticText: diagnostics_path
+AXStaticText: IDLE
+AXStaticText: scenario_id
+AXStaticText: CLIENT-TASK-I0.1-001-01
+AXStaticText: CLIENT-TASK-I0.1-001-02
+AXStaticText: CLIENT-TASK-I0.1-001-03
+AXStaticText: CLIENT-TASK-I0.1-001-04
+AXStaticText: acceptance_ref
+AXStaticText: AC-01
+AXStaticText: AC-02
+AXStaticText: AC-03
+AXStaticText: AC-04
+AXStaticText: scenario_mode
+AXStaticText: feature_path
+AXStaticText: feature_path
+AXStaticText: diagnostics_path
+AXStaticText: diagnostics_path
+AXStaticText: status
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: +HUMAN
+AXStaticText: IDLE
+AXStaticText: IDLE
+AXStaticText: IDLE
+AXStaticText: scenario_id
+AXStaticText: acceptance_ref
+AXStaticText: scenario_mode
+AXStaticText: status
+AXStaticText: Checklist — 
+AXStaticText: CLIENT-TASK-I0.1-001-01
+AXStaticText: 在目标 OS 上真实安装并启动 Harness（验收引用：AC-01）
+AXStaticText: PRECONDITIONS
+AXStaticText: 独立 client_operation_verifier 会话，未参与实现；实现者自测不构成证据
+AXStaticText: PR Head SHA = Hn 已在本机（macOS 26.6.2 / 25G83 / x86_64）用 `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` 构出 .app
+AXStaticText: 执行 `bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh` 后终端打印 installed 路径、bundle_id、build_fingerprint（记录其 git_sha 与 built_at_utc）
+AXStaticText: CFBundleIdentifier 必须是 com.maestro.spike.i0.1-001；/Applications/Maestro.app（com.maestro.desktop）保持不动
+AXStaticText: 未给本 .app 授予 Accessibility / Full Disk Access
+AXStaticText: UI STEPS
+AXStaticText: 打开 Finder，按 ⌘⇧G 输入 ~/Applications 并回车
+AXStaticText: 用鼠标双击 Maestro Spike Harness I0.1-001.app；若提示『Apple 无法验证』，改为右键 → 打开 → 在二次确认中点击『打开』
+AXStaticText: 等待标题为『Maestro Spike Harness — TASK-I0.1-001』的主窗口出现，观察顶部状态条左侧的 Build 徽标
+AXStaticText: 点击顶部菜单『Maestro Spike Harness I0.1-001』→『About Maestro Spike Harness』，读取 About 面板中的 version / git_sha / bundle_id / built_at_utc
+AXStaticText: 将该 git_sha 前 7 位与 install.sh 打印的 build_fingerprint.git_sha_short 逐字比对，并确认 bundle_id 显示 com.maestro.spike.i0.1-001
+AXStaticText: 在 Finder 中选中该 .app 按 ⌘I，核对『显示简介』的版本为 0.1.0
+AXStaticText: EXPECTED RESULT
+AXStaticText: 主窗口标题为『Maestro Spike Harness — TASK-I0.1-001』；状态条显示 Build: 0.1.0 (<7位 sha>)，该 sha 与 install.sh 的 build_fingerprint.git_sha_short 完全一致；About 面板 bundle_id=com.maestro.spike.i0.1-001、built_at_utc 与 install.sh 输出一致；没有『已损坏』或崩溃弹窗。
+AXStaticText: FAILURE / RECOVERY
+AXStaticText: 若 Gatekeeper 报『已损坏/无法打开』：不要用 xattr/quarantine 绕过；在终端执行 `xattr -l "$HOME/Applications/Maestro Spike Harness I0.1-001.app"` 与 `spctl -a -vvv -t exec "$HOME/Applications/Maestro Spike Harness I0.1-001.app"` 记录原始输出，判 BLOCKED 交回 Fix Implementer。若 sha 与 install.sh 指纹不一致，判 FAIL（证据绑定错误）。不得改用 `cargo run` 或 `open` 源码路径替代安装验证。
+AXStaticText: CLEANUP
+AXStaticText: 用鼠标点击菜单栏托盘图标 → Quit；若出现『Active task is running』模态框，选择 Stop task and quit
+AXStaticText: 把 ~/Applications/Maestro Spike Harness I0.1-001.app 拖入废纸篓（或运行 client-harness/uninstall.sh）
+AXStaticText: 执行 `ls -ld /Applications/Maestro.app` 记录时间戳，确认生产应用未被修改
+AXStaticText: 保留 ~/Library/Application Support/com.maestro.spike.i0.1-001/ 作为证据，全部场景结束后再删除
+AXStaticText: 把截图/录屏与 install.sh 输出写入 evidence_artifact_refs
+AXStaticText: Result
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: TASK-I0.1-001 (desktop shell)
+AXStaticText: NEEDS_HUMAN × 
+AXStaticText: 4
+AXStaticText: expected
+AXStaticText: 主窗口标题为『Maestro Spike Harness — TASK-I0.1-001』；状态条显示 Build: 0.1.0 (<7位 sha>)，该 sha 与 install.sh 的 build_fingerprint.git_sha_short 完全一致；About 面板 bundle_id=com.maestro.spike.i0.1-001、built_at_utc 与 install.sh 输出一致；没有『已损坏』或崩溃弹窗。
+AXStaticText: actual
+AXStaticText: Build: 0.1.0 (b542feb) | bundle_id=com.maestro.spike.i0.1-001 | app_path=/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app | built_at_utc=2026-12-05T10:48:30Z | data_dir=/Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001 | installation path resolvable=true | bundle_stat(/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app): exists=true is_dir=true is_file=false size_bytes=n/a mtime_ms=1796467840838 sha256=n/a | executable_stat(/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness): exists=true is_dir=false is_file=true size_bytes=5085552 mtime_ms=1796467841009 sha256=eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6
+AXStaticText: error
+AXStaticText: —
+AXStaticText: resolution
+AXStaticText: HARNESS_OBSERVED
+AXStaticText:  — not a client PASS; the client report owns PASS.
+AXStaticText: STILL NEEDS A HUMAN IN THE REAL WINDOW
+AXStaticText: double-click the installed .app in Finder and pass the Gatekeeper first-launch prompt (see evidence/summary.md; the ad-hoc build is rejected by spctl)
+AXStaticText: read the main window title and the Build badge in the real window
+AXStaticText: open About from the app menu and compare version / git_sha / bundle_id / built_at_utc on screen
+AXStaticText: confirm Finder 显示简介 shows version 0.1.0
+AXStaticText: Evidence bundle
+AXStaticText: Runs persisted this session: 
+AXStaticText: 1
+AXStaticText: . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+AXStaticText: <folder>/evidence/
+AXStaticText:  next to
+AXStaticText: run-metadata.json
+AXStaticText: .
+AXStaticText: Run metadata on disk: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796475521394-81301.json
+AXStaticText: Verifier-supplied files: 
+AXStaticText: none selected
+AXStaticText: Logs
+AXStaticText: Source: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+AXStaticText:  (redacted twice: Rust before IPC, UI before render)
+AXStaticText: 2026-12-05T12:57:08Z app started pid=79845 build=0.1.0 sha=b542feb correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:08Z app spawned daemon pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:08Z daemon started pid=79863 parent=Some(79845) correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:08Z daemon heartbeat seq=1 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:13Z daemon heartbeat seq=6 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:18Z daemon heartbeat seq=11 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:23Z daemon heartbeat seq=16 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:28Z daemon heartbeat seq=21 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:33Z daemon heartbeat seq=26 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:38Z daemon heartbeat seq=31 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:43Z daemon heartbeat seq=36 pid=79863 correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:46Z app stopped daemon pid=Some(79863) correlation_id=sess-79845-1796475428516 ⏎ 2026-12-05T12:57:49Z app spawned daemon pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:57:49Z daemon started pid=80743 parent=Some(79845) correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:57:49Z daemon heartbeat seq=1 pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:57:54Z daemon heartbeat seq=6 pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:57:59Z daemon heartbeat seq=11 pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:58:04Z daemon heartbeat seq=16 pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:58:09Z daemon heartbeat seq=21 pid=80743 correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:58:13Z app stopped daemon pid=Some(80743) correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:58:13Z app stopped daemon pid=None correlation_id=sess-79845-1796475469593 ⏎ 2026-12-05T12:58:18Z app started pid=81301 build=0.1.0 sha=b542feb correlation_id=sess-81301-1796475498145 ⏎ 2026-12-05T12:58:18Z app spawned daemon pid=81342 correlation_id=sess-81301-1796475498146 ⏎ 2026-12-05T12:58:18Z daemon started pid=81342 parent=Some(81301) correlation_id=sess-81301-1796475498146 ⏎ 2026-12-05T12:58:18Z daemon heartbeat seq=1 pid=81342 correlation_id=sess-81301-1796475498146
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

@@ -1,0 +1,223 @@
+{
+ "task_id": "TASK-I0.1-001",
+ "note": "PNG bytes are stored as base64 text because docs/tests/test_doc_encoding.py strict-decodes every file under docs/ and binary PNGs cannot be committed. scripts/decode_screenshots.py rebuilds byte-identical PNGs and verifies these sha256 values.",
+ "decode_script": "scripts/decode_screenshots.py",
+ "screenshots": [
+  {
+   "name": "01-window-diagnostics-running.png",
+   "b64_file": "evidence/screenshots/01-window-diagnostics-running.png.b64",
+   "bytes": 1021049,
+   "sha256": "297b33cd9854bc79d3883978f4f743f88a9d79f87b2130c5eecfe4c29c3be2c8",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001/01-window-diagnostics-running.png"
+   ]
+  },
+  {
+   "name": "02-menubar-tray-icon.png",
+   "b64_file": "evidence/screenshots/02-menubar-tray-icon.png.b64",
+   "bytes": 54986,
+   "sha256": "5c9feecc07ca12ac0f9f4ecd5e212f3b03c00a27c830de43795a0a0e2fa2608d",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001/02-menubar-tray-icon.png"
+   ]
+  },
+  {
+   "name": "03-daemon-stopped-after-kill.png",
+   "b64_file": "evidence/screenshots/03-daemon-stopped-after-kill.png.b64",
+   "bytes": 409178,
+   "sha256": "3c33243fe7df54d8039246a4a9ba86f6a800dc17bee5ba232bd5c5a6b7dd24cf",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001/03-daemon-stopped-after-kill.png"
+   ]
+  },
+  {
+   "name": "04-daemon-stopped-final-build.png",
+   "b64_file": "evidence/screenshots/04-daemon-stopped-final-build.png.b64",
+   "bytes": 736074,
+   "sha256": "75cb03952bf53e7c7c21c28c48fe00e9e29fb1c317927fcb2eed74f12468b88c",
+   "sources": [
+    "/tmp/maestro-evidence-final-04-daemon-stopped.png"
+   ]
+  },
+  {
+   "name": "05-window-first-launch.png",
+   "b64_file": "evidence/screenshots/05-window-first-launch.png.b64",
+   "bytes": 1023723,
+   "sha256": "c502a9fdac1673249131265b7478df3a38cf8a4f18067763d8f4aadf1ed40729",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/05-window-first-launch.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/12-launched.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "06-about-panel-fingerprint.png",
+   "b64_file": "evidence/screenshots/06-about-panel-fingerprint.png.b64",
+   "bytes": 1051518,
+   "sha256": "dd74d82d272a7a31b6a67eed84862099d0d007a0baedf41a9b51ca5761ad3b0f",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/06-about-panel-fingerprint.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/13-about.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "07-finder-get-info.png",
+   "b64_file": "evidence/screenshots/07-finder-get-info.png.b64",
+   "bytes": 1310251,
+   "sha256": "ac9d37dd41ec5699d6454d591cdfe2ada0b3914a0d1738772a119c42961672f9",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/07-finder-get-info.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/14-getinfo.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "08-diagnostics-running.png",
+   "b64_file": "evidence/screenshots/08-diagnostics-running.png.b64",
+   "bytes": 1025942,
+   "sha256": "91a9413f4b74ad8684e8faa6acbffaecb04915cfa755faa9590dcd7d49cb471e",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/08-diagnostics-running.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/20-baseline.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "09-tray-menu-three-items.png",
+   "b64_file": "evidence/screenshots/09-tray-menu-three-items.png.b64",
+   "bytes": 1554768,
+   "sha256": "9e69508f2e14f9486a6794a68a7a422fc25370cbd755b4f47e2f7673a7eb30cf",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/09-tray-menu-three-items.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/22-tray-menu.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "10-daemon-stopped.png",
+   "b64_file": "evidence/screenshots/10-daemon-stopped.png.b64",
+   "bytes": 1028349,
+   "sha256": "2fb06957c822d0ebae4586b8df3e0fa565ca4dea366a533ca22af736ad895237",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/10-daemon-stopped.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/24-after-kill.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "11-daemon-restarted-new-pid.png",
+   "b64_file": "evidence/screenshots/11-daemon-restarted-new-pid.png.b64",
+   "bytes": 1023803,
+   "sha256": "875a3b94a71e0924a8dff9090341ca435a78ff3a3198f1bed729a4252e1d6041",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/11-daemon-restarted-new-pid.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/25-after-start.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "12-active-task-modal.png",
+   "b64_file": "evidence/screenshots/12-active-task-modal.png.b64",
+   "bytes": 1027802,
+   "sha256": "2a2c88fae92c89bbe2e1c1592385ff4deafcc5223d5e8671f1ce35746d6df4ce",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/12-active-task-modal.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/27-modal.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "13-spike-root-set.png",
+   "b64_file": "evidence/screenshots/13-spike-root-set.png.b64",
+   "bytes": 1162080,
+   "sha256": "13688b70165cefbe68c03e6a2d0964e13fa59b99c03649dc29794a654c274289",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/13-spike-root-set.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/41-spike-root.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "14-manifest-four-rows.png",
+   "b64_file": "evidence/screenshots/14-manifest-four-rows.png.b64",
+   "bytes": 1086719,
+   "sha256": "6342ac218d239ebc6d3c23557abf9060de8a56a0d80b91f53bc4fc983855f93b",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/14-manifest-four-rows.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/42-manifest-loaded.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "15-run-01-result.png",
+   "b64_file": "evidence/screenshots/15-run-01-result.png.b64",
+   "bytes": 1091841,
+   "sha256": "3c6c8e43d1871ff421c51d26af7e495d933a82ad59ce276b6e46d2ff130c16af",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/15-run-01-result.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/43-run-01.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "16-run-002-adapter-unavailable.png",
+   "b64_file": "evidence/screenshots/16-run-002-adapter-unavailable.png.b64",
+   "bytes": 1083907,
+   "sha256": "3808259f6ca17b090806633451147003a082458068e066572171fbc0c59258e1",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/16-run-002-adapter-unavailable.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/45-run-002.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "17-invalid-manifest-error.png",
+   "b64_file": "evidence/screenshots/17-invalid-manifest-error.png.b64",
+   "bytes": 1137653,
+   "sha256": "823cb766fb24b0fc79fc14a40da4c1dd910e036728b308c4617f5307c599c17b",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/17-invalid-manifest-error.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/47-invalid.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "18-logs-panel.png",
+   "b64_file": "evidence/screenshots/18-logs-panel.png.b64",
+   "bytes": 1137854,
+   "sha256": "1ff5805d4ca37f54a9712b8ace9ce26d770316440afe8f974a81858dc4b9d4b0",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/18-logs-panel.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/48-logs.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  },
+  {
+   "name": "19-platform-page.png",
+   "b64_file": "evidence/screenshots/19-platform-page.png.b64",
+   "bytes": 1142454,
+   "sha256": "9bd02dd9b7a484ce9ff00e6e3e30c2d41864c6e73e58d102774d1b8baf1f49fd",
+   "sources": [
+    "/tmp/maestro-evidence-i0.1-001-real/19-platform-page.png"
+   ],
+   "source_run": "/tmp/maestro-gate/runs/REAL-20261205T125628Z",
+   "source_obs": "/tmp/maestro-gate/runs/REAL-20261205T125628Z/obs/50-platform.png",
+   "note": "full-res Retina screenshot downscaled to 1400px via sips before archiving"
+  }
+ ]
+}

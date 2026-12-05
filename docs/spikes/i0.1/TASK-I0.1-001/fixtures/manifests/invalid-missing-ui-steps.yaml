@@ -1,0 +1,17 @@
+# Fixture: deliberately invalid manifest (ui_steps missing) used by
+# CLIENT-TASK-I0.1-001-03 to prove that MANIFEST_INVALID is reported with the
+# exact field path (scenarios[0].ui_steps) instead of being silently accepted.
+
+task_id: TASK-I0.1-002
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-002-01
+    operation: "invalid fixture: no GUI steps at all"
+    acceptance_ref: AC-01
+    scenario_mode: feature_path
+    preconditions:
+      - "this manifest must be rejected by the loader"
+    expected_result: "MANIFEST_INVALID at scenarios[0].ui_steps"
+    failure_or_recovery: "If the loader accepts it, the validator is broken."
+    cleanup_steps: []

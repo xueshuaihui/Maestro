@@ -1,0 +1,489 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-001
+task_spec_sha256: 2aa09b96217401b2fe743e82861813db77f92b499eedbdb9eaf0626359843093
+base_commit: 29d0efe270767f9f4f6a8def92f45fc0500b1d4a
+
+# 路径约定：docs 包根 = /Users/xuesh/www/Maestro/docs（tests/test_i0_1_evidence.py:5 的 ROOT）。
+# 下方所有 write_scopes / 命令路径均相对该根；卡片 test_commands 文本逐字保留，不改写。
+
+work_packages:
+
+  - work_package_id: WP-001
+    required_role: desktop_implementer
+    objective: "让卡片固定的三条 pnpm 命令在空 Spike 项目上真实以 exit 0 通过（test/lint/typecheck 均对真实源文件执行，不是空集假绿）。"
+    scope:
+      - "启用 pnpm（corepack shim），使 `pnpm --dir spikes/i0.1/TASK-I0.1-001 ...` 可解析"
+      - "在 spikes/i0.1/TASK-I0.1-001/ 建立自包含 pnpm 项目：package.json + pnpm-lock.yaml + tsconfig + eslint + vitest"
+      - "建立最小可测单元（含一个真实函数及其成功/失败用例），保证 test/lint/typecheck 有实际输入"
+      - "写入 client-harness/ 安装与验证脚本骨架（install.sh / uninstall.sh / VERIFY.md）"
+    non_goals:
+      - "不建立 docs 根 pnpm-workspace.yaml 或根 package.json（越出 write scope，且会让 `--dir` 行为依赖 hoisting）"
+      - "不实现 Tauri 窗口、托盘、Daemon（属 WP-002/WP-003）"
+      - "不提交 node_modules/、target/、dist/、*.app（docs/.gitignore:10-12 已忽略）"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/
+    depends_on: []
+    input_refs:
+      - tasks/cards/TASK-I0.1-001.md
+      - docs/24_前端技术架构与实现规范.md
+      - docs/40_I0.1_技术Spike执行与证据规范.md
+      - docs/.gitignore
+    output_contract:
+      - "spikes/i0.1/TASK-I0.1-001/package.json 含 scripts.test / scripts.lint / scripts.typecheck / scripts.build，且 packageManager=pnpm@12.5.1"
+      - "spikes/i0.1/TASK-I0.1-001/pnpm-lock.yaml 已提交"
+      - "`pnpm --dir spikes/i0.1/TASK-I0.1-001 test` 退出码 0 且输出至少 2 个断言（1 通过 + 1 预期拒绝）"
+      - "`pnpm --dir spikes/i0.1/TASK-I0.1-001 lint` 退出码 0"
+      - "`pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck` 退出码 0（tsc --noEmit，strict）"
+      - "spikes/i0.1/TASK-I0.1-001/client-harness/{install.sh,uninstall.sh,VERIFY.md} 存在且 install.sh 可执行"
+    acceptance_criteria:
+      - "AC-01: 项目可构建/安装的前置条件就绪（固定 test_commands 可执行）"
+    test_commands:
+      - "corepack pnpm --version  # 期望：打印 12.5.1，exit 0"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 install --frozen-lockfile=false  # 期望：exit 0，生成 node_modules + pnpm-lock.yaml"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 test  # 期望：exit 0"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 lint  # 期望：exit 0，0 error"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck  # 期望：exit 0"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 (25G83) x86_64"
+      - "Node v22.23.4 / npm 10.9.9 / corepack 0.36.0 / pnpm 12.5.1（corepack shim）"
+      - "Rust 1.98.1 / cargo 1.98.1 / x86_64-apple-darwin；Xcode 26.5 + CLT"
+      - "python3 + PyYAML + jsonschema 4.26.0"
+    parallel_group: P0-bootstrap
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-002
+    required_role: desktop_implementer
+    objective: "交付可编译的 Tauri v2 壳：主窗口创建/关闭即隐藏到托盘、菜单栏托盘菜单（Show Window / Daemon Status / Quit）、显式 Quit 且不触碰 /Applications/Maestro.app。"
+    scope:
+      - "src-tauri/ Rust 工程（tauri 2，features 含 tray-icon），bundle id 独立于 com.maestro.desktop"
+      - "窗口关闭拦截 -> hide（ADR-0016：关窗口默认隐藏到托盘）"
+      - "托盘图标 + 菜单 Show Window / Daemon Status / Quit"
+      - "应用菜单与 About 展示 build version + git short sha + bundle id"
+      - "React + TS 诊断界面骨架（顶部状态条、左侧导航）"
+    non_goals:
+      - "不实现 Daemon 进程与 Active-task 保护（WP-003）"
+      - "不实现 Scenario Manifest 加载页（WP-004）"
+      - "不签名/不公证/不自动更新（仅允许 ad-hoc 签名 codesign -s -）；不写入 /Applications，不改动已存在的 com.maestro.desktop 应用"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/src/
+      - spikes/i0.1/TASK-I0.1-001/src-tauri/
+      - spikes/i0.1/TASK-I0.1-001/index.html
+      - spikes/i0.1/TASK-I0.1-001/package.json
+      - spikes/i0.1/TASK-I0.1-001/pnpm-lock.yaml
+      - spikes/i0.1/TASK-I0.1-001/client-harness/
+    depends_on: [WP-001]
+    input_refs:
+      - docs/17_ADR架构决策与待决事项.md  # ADR-0016（第29行）、G-LIFECYCLE-01（第41行）
+      - docs/24_前端技术架构与实现规范.md
+      - docs/40_I0.1_技术Spike执行与证据规范.md
+      - tasks/cards/TASK-I0.1-001.md
+    output_contract:
+      - "spikes/i0.1/TASK-I0.1-001/src-tauri/tauri.conf.json：identifier=com.maestro.spike.i0.1-001、productName=Maestro Spike Harness I0.1-001、version=0.1.0（Tauri v2 的 bundle identity 位于此处，不在 Cargo.toml）"
+      - "spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml：tauri=2，features 含 tray-icon"
+      - "`tauri build` 产出 Maestro Spike Harness I0.1-001.app（ad-hoc 签名），Info.plist CFBundleIdentifier=com.maestro.spike.i0.1-001"
+      - "点击窗口关闭按钮后进程存活、窗口隐藏、托盘图标仍存在"
+      - "托盘菜单含且仅含 Show Window / Daemon Status / Quit 三项（AC-02 可操作）"
+      - "窗口顶部状态条显示 Build: <version> (<7位git sha>)"
+    acceptance_criteria:
+      - "AC-01: 应用可被构建为可安装 .app（安装与启动由客户端场景 CLIENT-TASK-I0.1-001-01 验证）"
+      - "AC-02: 窗口创建/关闭、托盘菜单、显式 Quit 可从真实窗口用鼠标/键盘复现（Daemon 部分由 WP-003 补齐）"
+    test_commands:
+      - "cargo build --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml  # 期望：exit 0"
+      - "cargo test --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml  # 期望：exit 0（含关闭即隐藏的单元逻辑）"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 lint"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 test"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 build  # 期望：exit 0，产出 .app"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 x86_64；仅 x86_64-apple-darwin target 已安装（无 aarch64-apple-darwin）"
+      - "无 codesigning identity：以 ad-hoc 签名（codesign -s -）产出，Gatekeeper 行为需实测记录"
+      - "无 Homebrew/cmake/pkg-config：不得引入需要它们的构建步骤"
+    parallel_group: P1-shell
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-003
+    required_role: desktop_implementer
+    objective: "应用启动时自动拉起真实 Daemon 子进程并在 UI 显示其 pid/心跳；在 Active task 开启时 Quit/关闭给出活动任务保护提示（三选一：后台继续 / 停止任务并退出 / 取消）。"
+    scope:
+      - "同一可执行文件的 `--daemon` 模式：独立进程，每秒写 heartbeat.json 到 app data 目录，可被 Kill"
+      - "应用启动即 spawn daemon（自启动）；退出时按 ADR-0016 策略处置"
+      - "UI：Daemon 状态（RUNNING/STOPPED + pid + 心跳年龄）、Start/Kill Daemon 按钮、Active task 模拟开关"
+      - "Quit 前若 active_task=true，弹出模态确认（不静默杀死任务）"
+    non_goals:
+      - "不注册登录项/LaunchAgent（会写 write scope 之外路径）；本任务“自动启动”限定为应用启动时自动拉起 Daemon"
+      - "不实现真实任务执行/Lease 管理；active task 为可控诊断开关，仅用于验证保护提示路径"
+      - "不做 daemon 鉴权或 IPC 传输（属 TASK-I0.1-002）"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/src/
+      - spikes/i0.1/TASK-I0.1-001/src-tauri/
+    depends_on: [WP-002]
+    input_refs:
+      - docs/17_ADR架构决策与待决事项.md  # ADR-0016 应用退出；G-LIFECYCLE-01
+      - docs/40_I0.1_技术Spike执行与证据规范.md  # §5 进程重启/停止须有证据
+      - tasks/cards/TASK-I0.1-001.md  # Failure Cases：进程中断须保留检查点
+    output_contract:
+      - "启动应用后 Daemon 状态条显示 RUNNING，pid 为真实子进程（ps 可核对，仅作辅助证据）"
+      - "heartbeat.json 每秒更新，含 {pid, started_at_utc, seq, correlation_id}"
+      - "Kill Daemon 后状态转 STOPPED 并显示最后心跳时间；Start Daemon 后 pid 变化"
+      - "active_task=true 时点 Quit 出现三按钮模态框；Cancel 保持运行；Keep running in background 隐藏窗口但 daemon 存活"
+      - "daemon 被杀后应用不崩溃、不伪造 RUNNING"
+    acceptance_criteria:
+      - "AC-02: 窗口/托盘/Daemon 状态可在真实窗口内用鼠标/键盘完整操作，且含拒绝/恢复路径"
+    test_commands:
+      - "cargo test --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml  # 期望：exit 0，覆盖 heartbeat 解析、pid 存活判定、退出去向决策"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 test"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 lint"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 x86_64；进程可被 kill -TERM"
+      - "app data 目录：~/Library/Application Support/com.maestro.spike.i0.1-001/"
+    parallel_group: P2-daemon
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-004
+    required_role: desktop_implementer
+    objective: "Diagnostics『Scenario Loader』页能加载本任务 client-scenario.yaml 与其他任务 manifest，逐场景 Run，显示 expected/actual/PASS-FAIL-BLOCKED、实际错误码与脱敏日志（不 Mock、不伪造 PASS）。"
+    scope:
+      - "原生文件选择器（tauri plugin-dialog）+ 远程/绝对路径加载"
+      - "manifest 校验：字段缺失 -> MANIFEST_INVALID + 字段路径；文件不存在 -> MANIFEST_NOT_FOUND"
+      - "场景列表：scenario_id / acceptance_ref / scenario_mode / status"
+      - "Run：调用已注册 adapter；未注册任务的场景返回 ADAPTER_UNAVAILABLE（证明不伪造）"
+      - "日志面板：读取 daemon/app 日志，按 allowlist 脱敏（token/secret/绝对 home 路径）并显示 correlation_id"
+      - "fixtures/manifests/TASK-I0.1-002.client-scenario.yaml（他任务 manifest 样本，位于本任务 write scope 内）"
+    non_goals:
+      - "不实现 002..007 的真实 adapter（它们属各自任务）；本任务只负责加载/展示/错误回显能力"
+      - "不修改 spikes/i0.1/TASK-I0.1-002..007/ 下任何文件（只读访问允许）"
+      - "不把 loader 做成 mock 预览器"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/src/
+      - spikes/i0.1/TASK-I0.1-001/src-tauri/
+      - spikes/i0.1/TASK-I0.1-001/fixtures/
+    depends_on: [WP-002, WP-005]
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-001/client-scenario.yaml
+      - .maestro/schemas/task-execution-plan.schema.json  # scenarios items 第195-259行：冻结字段集
+      - .maestro/schemas/client-validation.schema.json  # 第11行 scenario_manifest 必填；第70行 acceptance_ref=^AC-[0-9]{2}$
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md  # §9 第155-161行
+    output_contract:
+      - "加载 001 manifest 后列出恰好 4 个场景，scenario_id 与卡片一致"
+      - "加载 fixtures/TASK-I0.1-002 manifest 后列出其场景；Run 任一场景显示 ADAPTER_UNAVAILABLE: TASK-I0.1-002"
+      - "加载不存在路径显示 MANIFEST_NOT_FOUND 且应用不崩溃"
+      - "加载字段缺失的 manifest 显示 MANIFEST_INVALID 并指出具体字段"
+      - "日志面板每行含 correlation_id=；脱敏后不含 token/secret/完整 home 路径"
+      - "结果面板 resolution 文案为 expected/actual/PASS-FAIL-BLOCKED-NOT_TESTED 五值之一"
+    acceptance_criteria:
+      - "AC-03: 可加载后续任务 Scenario Manifest 并展示实际调用结果、错误和脱敏日志"
+    test_commands:
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 test  # 期望：exit 0，含 manifest 校验 4 类用例"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 lint"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck"
+      - "cargo test --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml  # 期望：exit 0，含脱敏函数用例"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 x86_64；原生文件选择器需 GUI 会话（非 SSH 无头）"
+      - "日志样本中不得含真实密钥；用 fixtures 构造假 token"
+    parallel_group: P2-diagnostics
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-005
+    required_role: task_planner
+    objective: "写出可被 WP-004 loader 直接加载的 client-scenario.yaml：4 个场景与 AC-01..04 一一对应，字段集与本计划冻结的 GUI 脚本一致。"
+    scope:
+      - "spikes/i0.1/TASK-I0.1-001/client-scenario.yaml（文件自描述：task_id、manifest_version、scenarios[]）"
+      - "spikes/i0.1/TASK-I0.1-001/fixtures/manifests/ 的他任务样本 manifest"
+    non_goals:
+      - "不写 002..007 目录下的任何文件"
+      - "不新增验收标准或改动 AC 文本"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-001/fixtures/manifests/
+    depends_on: [WP-001]
+    input_refs:
+      - .maestro/schemas/client-validation.schema.json  # 第47-73行 scenarios[] 最小集
+      - .maestro/schemas/task-execution-plan.schema.json  # 第195-259行 场景冻结字段
+      - tasks/cards/TASK-I0.1-001.md  # 第39-42行 四个 scenario_id 与 AC 映射
+      - tests/test_client_validation_contracts.py  # 第27/38行：AC 一一对应、scenario_id 必须出现在卡片
+    output_contract:
+      - "client-scenario.yaml 顶层含 task_id: TASK-I0.1-001 与 manifest_version: 1"
+      - "scenarios 恰为 CLIENT-TASK-I0.1-001-01..04，acceptance_ref 恰为 AC-01..04（1:1）"
+      - "每个场景含 scenario_mode/preconditions/ui_steps/expected_result/failure_or_recovery/cleanup_steps 且 ui_steps 非空"
+      - "steps 精确到菜单名/按钮文案/可见文本/日志行，独立验证者无需询问实现者即可执行"
+    acceptance_criteria:
+      - "AC-01: 场景 01 冻结安装/启动步骤"
+      - "AC-02: 场景 02 冻结窗口/托盘/Daemon 操作步骤"
+      - "AC-03: 场景 03 冻结 manifest 加载/错误/脱敏日志步骤"
+      - "AC-04: 场景 04 冻结 ADR 核对步骤"
+    test_commands:
+      - "python3 -c \"import yaml,sys;d=yaml.safe_load(open('spikes/i0.1/TASK-I0.1-001/client-scenario.yaml'));s=d['scenarios'];assert d['task_id']=='TASK-I0.1-001';assert [x['acceptance_ref'] for x in s]==['AC-01','AC-02','AC-03','AC-04'];assert all(x.get('ui_steps') for x in s);print('PASS',len(s))\"  # 期望：PASS 4，exit 0"
+      - "python3 -c \"import yaml;d=yaml.safe_load(open('spikes/i0.1/TASK-I0.1-001/client-scenario.yaml'));print([x['scenario_id'] for x in d['scenarios']])\"  # 期望：与卡片 4 个 id 一致"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "python3 + PyYAML 6.x"
+    parallel_group: P1-manifest
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-006
+    required_role: desktop_implementer
+    objective: "产出 DOC-040 证据三件套 + 平台行为矩阵 + AC-04 ADR 草案（均在本任务 write scope 内），并让本任务范围内的证据校验脚本 exit 0。"
+    scope:
+      - "README.md（如何从零复现：corepack enable -> install -> build -> install.sh -> 验证）"
+      - "evidence/summary.md、evidence/environment.json、evidence/result.json"
+      - "adr/ADR-SPIKE-001-desktop-shell-platform.md（草案）+ adr/platform-behavior-matrix.yaml"
+      - "UI『Platform & Limitations』页读取 platform-behavior-matrix.yaml 渲染（供场景 04 核对）"
+      - "scripts/validate_evidence.py（只校验本任务 evidence，避免依赖 002-007 存在）"
+    non_goals:
+      - "不修改 docs/17_ADR…（共享 ADR 由迭代负责人/008 统一写入，docs/40 第49、72行）"
+      - "不在 docs/ 其他位置新增文件"
+      - "不把未实测项写成 PASS（未测即 NOT_TESTED/UNSUPPORTED）"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-001/
+    depends_on: [WP-001, WP-002, WP-003, WP-004, WP-005]
+    input_refs:
+      - docs/40_I0.1_技术Spike执行与证据规范.md  # 第33-49行 目录与 result/environment 契约
+      - tests/test_i0_1_evidence.py  # 第9-21行：三文件、task_id、status 枚举
+      - docs/17_ADR架构决策与待决事项.md  # 第50-52行 ADR 必备字段
+      - docs/15_测试策略与验收计划.md  # TC-043/105/106/108/109（第72、192、193、195、197行）
+    output_contract:
+      - "evidence/result.json 含 task_id=TASK-I0.1-001, status∈{PASS,FAIL,UNSUPPORTED,NOT_TESTED,BLOCKED}, tested_at_utc, environment_ref, test_cases[], evidence_refs[], limitations[]"
+      - "evidence/environment.json 区分 OS 名称/版本、arch、Node/Rust/Python/Tauri 版本、签名方式；无密钥/无完整环境变量"
+      - "result.json 中 status 反映真实实测（若客户端门禁未跑则 NOT_TESTED，不得 PASS）"
+      - "adr 草案含背景/约束/候选/决策/后果/状态/验证证据/日期/参与角色，并明确 Intel-only、ad-hoc 未公证、单 OS、无自动更新、Accessibility 自动化未验证"
+      - "scripts/validate_evidence.py exit 0，且对缺字段/非法 status 返回非 0"
+    acceptance_criteria:
+      - "AC-04: 目标 OS 与限制写入 ADR 草案，并由客户端场景 04 在真实窗口内核对"
+      - "AC-01/AC-02/AC-03: 证据包完整承载对应场景证据"
+    test_commands:
+      - "python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py  # 期望：exit 0"
+      - "python3 -c \"import json;d=json.load(open('spikes/i0.1/TASK-I0.1-001/evidence/result.json'));assert d['task_id']=='TASK-I0.1-001';assert d['status'] in {'PASS','FAIL','UNSUPPORTED','NOT_TESTED','BLOCKED'};print(d['status'])\"  # 期望：打印合法 status"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 test"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 lint"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck"
+      - "pnpm --dir spikes/i0.1/TASK-I0.1-001 build"
+    test_environment:
+      - "cwd=/Users/xuesh/www/Maestro/docs"
+      - "macOS 26.6.2 x86_64"
+      - "注意：tests/test_i0_1_evidence.py 覆盖全部 7 个任务，25001 单任务阶段必然失败，不得作为本任务 Gate（见 plan-review）"
+    parallel_group: P3-evidence
+    decision_level: D1
+    human_approval_required: false
+
+verification_matrix:
+  - gate_id: G-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: "本任务含 Rust/Tauri、TS 与脚本代码，且决定 I0.1 其余任务的 Harness 基线，必须由非作者独立审查 PR Head SHA。"
+    evidence_requirements:
+      - "review_id"
+      - "reviewed_head_sha"
+      - "findings"
+      - "decision"
+
+  - gate_id: G-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: "卡片固定 test_commands（pnpm test/lint/typecheck）加上 cargo build/test 构成本任务自动化基线；QA 需独立复核退出码而非采信 Implementer 自述。"
+    evidence_requirements:
+      - "commands"
+      - "exit_codes"
+      - "reports"
+      - "tested_head_sha"
+
+  - gate_id: G-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: "本任务产出 client-scenario.yaml 与 result.json，二者受 .maestro/schemas 契约约束；需负向验证非法 manifest 被拒、证据结构不合规返回非 0，并回归 docs 契约测试未被打断。"
+    evidence_requirements:
+      - "test_ids"
+      - "commands"
+      - "results"
+      - "negative_case_outputs"
+
+  - gate_id: G-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: "卡片第33-45行强制 required；AC-01..04 全部是真实 OS 窗口内的安装/操作/诊断/核对声明，Mock、CLI、截图审阅与 Implementer 自测均不构成证据。"
+    evidence_requirements:
+      - "tested_commit_sha"
+      - "client_build_id"
+      - "scenario_results"
+      - "screenshots_or_recording"
+      - "sanitized_logs"
+      - "os_version_architecture_runtime_profile"
+      - "tester_session_id_and_timestamp"
+
+  - gate_id: G-E2E
+    method: e2e_os_host
+    applicability: required
+    required_role: e2e_device_tester
+    rationale: "AC-01 本身即『目标 OS 上真实安装并启动』：这是安装包/OS 集成声明，而非纯代码声明。把它判为 not_applicable 会与卡片 AC-01 直接矛盾，且框架里 e2e_os_host 明确覆盖『安装包』维度。因此 required，但范围窄化为：单一首发 OS（macOS 26.6.2 / x86_64）上的安装→首启→卸载往返，含 Gatekeeper/ad-hoc 签名行为；不做多 OS 矩阵。"
+    evidence_requirements:
+      - "install_and_uninstall_log"
+      - "codesign_and_spctl_output"
+      - "first_launch_gatekeeper_observation"
+      - "os_version_and_arch"
+      - "artifact_sha256"
+
+  - gate_id: G-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: "并非全量安全/性能评估，但本任务确有可审计的安全与可访问性接触面：① DoD 第51行要求日志脱敏且带 correlation_id，② 应用会自动 spawn 子进程（进程启动边界），③ AC-02 要求仅用鼠标/键盘完成窗口/托盘操作（键盘可达性）。故 required 且窄化：日志脱敏检查 + 子进程启动 allowlist 检查 + 键盘可操作性检查；明确不含性能压测与正式产品级无障碍认证。"
+    evidence_requirements:
+      - "log_redaction_check"
+      - "spawn_boundary_review"
+      - "keyboard_only_operability_check"
+      - "risk_review_note"
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: "spikes/i0.1/TASK-I0.1-001/client-harness/"
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+
+    - scenario_id: CLIENT-TASK-I0.1-001-01
+      operation: "从真实客户端界面操作并验证：目标 OS 上真实安装并启动 Harness（验收引用：AC-01）"
+      acceptance_ref: AC-01
+      scenario_mode: feature_path
+      preconditions:
+        - "验证者为独立 client_operation_verifier session，未参与实现"
+        - "PR Head SHA = Hn 已在 macOS 26.6.2 x86_64 上由 `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` 构出 Maestro Spike Harness I0.1-001.app"
+        - "该 .app 的 CFBundleIdentifier 为 com.maestro.spike.i0.1-001（不是 com.maestro.desktop）"
+        - "~/Applications/ 下不存在同名 App；/Applications/Maestro.app 保持不动（不得覆盖、不得删除）"
+        - "未给本 App 授予任何 Accessibility / Full Disk Access 权限"
+      ui_steps:
+        - "打开 Finder，用 ⌘⇧G 输入 <repo>/docs/spikes/i0.1/TASK-I0.1-001/src-tauri/target/release/bundle/macos/ 并回车"
+        - "用鼠标拖动 Maestro Spike Harness I0.1-001.app 到 Finder 侧边栏『应用程序』下方的 ~/Applications（⌘⇧G 输入 ~/Applications 打开该目录）"
+        - "在 ~/Applications 中用鼠标双击该 .app；若弹出『无法打开，因为 Apple 无法验证』，改为右键→打开→在二次确认中点『打开』"
+        - "等待主窗口出现；用鼠标点顶部菜单『Maestro Spike Harness』→『About Maestro Spike Harness』"
+        - "在窗口顶部状态条与 About 面板中记录 Build 版本号、git short sha、bundle identifier"
+        - "用 Finder 选中该 .app，按 ⌘I 打开『显示简介』，核对『种类』与『版本』"
+      expected_result: "主窗口标题为『Maestro Spike Harness — TASK-I0.1-001』；状态条显示 Build: 0.1.0 (<git sha>)，其中 <git sha> 前 7 位等于 PR Head SHA 前 7 位；About 面板显示 bundle id com.maestro.spike.i0.1-001；应用出现在 Dock 或菜单栏，窗口可见且可交互；未出现『已损坏』或崩溃弹窗。"
+      failure_or_recovery: "若 Gatekeeper 报『App 已损坏/无法打开』：不要用命令行绕过；在终端执行 xattr -l 与 spctl -a -vvv 记录原始输出，判 BLOCKED 并交回 Fix Implementer；不得改用 `cargo run` 或 `open -a` 直接运行源码来替代安装验证。若版本 sha 与 Head SHA 不一致，判 FAIL（证据绑定错误）。"
+      cleanup_steps:
+        - "点击菜单栏托盘图标→Quit 退出应用（若场景 02 已启用 Active task 保护，选择 Stop task and quit）"
+        - "把 ~/Applications/Maestro Spike Harness I0.1-001.app 拖入废纸篓"
+        - "确认 /Applications/Maestro.app 仍存在且未被修改（ls -l 记录时间戳）"
+        - "保留 ~/Library/Application Support/com.maestro.spike.i0.1-001/ 作为证据，验证结束后再删除"
+        - "截图/录屏与日志引用写入 evidence_artifact_refs"
+
+    - scenario_id: CLIENT-TASK-I0.1-001-02
+      operation: "从真实客户端界面操作并验证：通过鼠标/键盘在真实窗口中完成窗口/托盘/Daemon 状态操作（验收引用：AC-02）"
+      acceptance_ref: AC-02
+      scenario_mode: feature_path
+      preconditions:
+        - "场景 01 已 PASS，应用正在运行且窗口可见"
+        - "Daemon 状态条显示 RUNNING 且 pid 为具体数字"
+        - "Diagnostics 页『Active task (simulate)』开关默认为 OFF"
+      ui_steps:
+        - "用鼠标点击窗口左上角红色关闭按钮（或按 ⌘W）→ 观察窗口消失"
+        - "用鼠标点击菜单栏中的 Maestro 托盘图标（若图标被菜单栏溢出隐藏，先用系统设置→控制中心→菜单栏调整，或关闭其他菜单栏项后重试）"
+        - "确认托盘菜单含三项：Show Window / Daemon Status / Quit；点击 Show Window"
+        - "在窗口 Diagnostics 页点击『Kill Daemon』按钮 → 观察状态条变化"
+        - "点击『Start Daemon』按钮 → 观察状态条恢复 RUNNING 且 pid 与之前不同"
+        - "打开『Active task (simulate)』开关（点击一次，变为 ON）"
+        - "通过菜单栏托盘图标点击 Quit → 观察模态确认框"
+        - "在模态框中点击『Cancel』→ 观察应用仍在运行"
+        - "再次通过托盘 Quit → 点击『Keep running in background』→ 观察窗口隐藏但托盘图标仍在；点击托盘→Daemon Status 确认 RUNNING"
+        - "最后通过托盘 Quit → 点击『Stop task and quit』→ 观察应用与 Daemon 均退出"
+      expected_result: "① ⌘W/红色按钮只隐藏窗口，进程与 Daemon 存活（托盘图标仍在）；② 托盘菜单恰为 Show Window / Daemon Status / Quit；③ Kill Daemon 后状态条由 RUNNING 变 STOPPED，显示最后心跳时间与 STOPPED 原因；④ Start Daemon 后 pid 变化（证明是真实新进程，而非 UI 假刷新）；⑤ Active task=ON 时 Quit 必弹三按钮模态框，标题含『Active task is running』；⑥ Cancel 后应用与 Daemon 均存活；⑦ Keep running in background 后窗口隐藏、Daemon pid 不变；⑧ Stop task and quit 后窗口、托盘图标、Daemon 进程全部消失（ps 辅助核对无残留）。"
+      failure_or_recovery: "若托盘图标不出现：记录菜单栏实际宽度与其他项，判 FAIL（AC-02 要求托盘可操作）。若 ⌘W 直接退出进程：判 FAIL 并引用 ADR-0016（关窗口应隐藏到托盘）。若 Quit 无确认框直接退出：判 FAIL（活动任务保护缺失）。若 Kill Daemon 后应用崩溃：判 FAIL，记录崩溃报告路径。若 Start Daemon 后 pid 未变：判 FAIL（伪造状态）。所有 FAIL 均交 Fix Implementer 并产生新 Head SHA 后全量重验。"
+      cleanup_steps:
+        - "确认 Active task 开关已关闭（如被 Stop task and quit 终止则进程已无形）"
+        - "若仍有残留 Daemon 进程，用托盘 Quit→Stop task and quit 退出"
+        - "删除 ~/Library/Application Support/com.maestro.spike.i0.1-001/heartbeat.json 之外的临时日志（保留一份脱敏副本作证据）"
+        - "把场景 01 安装的 .app 保留至全部场景完成后再卸载"
+
+    - scenario_id: CLIENT-TASK-I0.1-001-03
+      operation: "从真实客户端界面操作并验证：可以加载后续任务 Scenario Manifest 并展示实际调用结果、错误和脱敏日志（验收引用：AC-03）"
+      acceptance_ref: AC-03
+      scenario_mode: diagnostics_path
+      preconditions:
+        - "应用运行中，Daemon 为 RUNNING"
+        - "存在 spikes/i0.1/TASK-I0.1-001/client-scenario.yaml（4 个场景）"
+        - "存在 spikes/i0.1/TASK-I0.1-001/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml（他任务 manifest 样本）"
+        - "存在一个故意不合法的样本 fixtures/manifests/invalid-missing-ui-steps.yaml"
+      ui_steps:
+        - "用鼠标点击左侧导航『Scenario Loader』（或在菜单 Harness→Load Scenario Manifest）"
+        - "点击『Choose manifest…』按钮 → 在原生文件选择框中导航到 spikes/i0.1/TASK-I0.1-001/ → 选中 client-scenario.yaml → 点击『打开』"
+        - "观察场景表格出现 4 行，逐行记录 scenario_id 与 acceptance_ref"
+        - "选中 CLIENT-TASK-I0.1-001-01，点击『Run』→ 读取结果面板的 expected / actual / 结论徽标"
+        - "再次点击『Choose manifest…』→ 选择 fixtures/manifests/TASK-I0.1-002.client-scenario.yaml → 选中其中一个场景 → 点击『Run』"
+        - "再次点击『Choose manifest…』→ 在文件框地址栏输入 …/TASK-I0.1-099/client-scenario.yaml（不存在）→ 打开"
+        - "点击『Choose manifest…』→ 选择 fixtures/manifests/invalid-missing-ui-steps.yaml"
+        - "点击『Open logs』按钮 → 滚动日志面板，检查每行是否含 correlation_id= 以及是否已脱敏"
+      expected_result: "① 加载 001 manifest 后表格恰 4 行，scenario_id 为 CLIENT-TASK-I0.1-001-01..04，acceptance_ref 为 AC-01..04（一一对应）；② Run 场景 01 后结果面板显示 expected/actual 两栏与 PASS 徽标，actual 中出现真实 build sha；③ 加载 002 manifest 后表格显示其场景，Run 后结果面板显示 ADAPTER_UNAVAILABLE: TASK-I0.1-002（这是真实『未注册适配器』错误，不是伪造 PASS）；④ 加载不存在路径显示红色错误条 MANIFEST_NOT_FOUND: <完整路径>，应用不崩溃；⑤ 加载非法 manifest 显示 MANIFEST_INVALID 并指出缺失字段 ui_steps；⑥ 日志面板每行含 correlation_id=，且脱敏后不出现 token/secret/密码或完整 /Users/<name> 路径（替换为 <redacted>）。"
+      failure_or_recovery: "若 002 manifest 的 Run 显示 PASS 而非 ADAPTER_UNAVAILABLE：判 FAIL（伪造结果）。若加载不存在的文件导致崩溃或静默无反应：判 FAIL。若日志出现明文 token 或完整 home 路径：判 FAIL 并交回 Fix（DoD 第51行）。若文件选择框无法打开（无 GUI 会话）：判 BLOCKED 并注明需图形会话。"
+      cleanup_steps:
+        - "点击『Clear loaded manifest』恢复初始态"
+        - "关闭日志面板"
+        - "把本次加载路径与错误码记入 scenario_steps_expected_actual"
+        - "导出脱敏日志片段到 evidence/ 引用"
+
+    - scenario_id: CLIENT-TASK-I0.1-001-04
+      operation: "从真实客户端界面操作并验证：目标 OS 与限制写入 ADR（验收引用：AC-04）"
+      acceptance_ref: AC-04
+      scenario_mode: diagnostics_path
+      preconditions:
+        - "存在 spikes/i0.1/TASK-I0.1-001/adr/ADR-SPIKE-001-desktop-shell-platform.md（草案）"
+        - "存在 spikes/i0.1/TASK-I0.1-001/adr/platform-behavior-matrix.yaml"
+        - "应用运行中，Daemon 为 RUNNING"
+      ui_steps:
+        - "用鼠标点击左侧导航『Platform & Limitations』"
+        - "点击『Refresh from ADR』按钮，读取页面上的 Environment 表格与 Known Limitations 列表"
+        - "点击『Open ADR』按钮（若系统无 Markdown 默认应用则改用 Finder 双击同一文件）"
+        - "把页面显示的 OS 名称/版本、CPU 架构、签名方式、notarized、多 OS 状态、自动更新状态逐项与 ADR 的 Environment 与 Known Limitations 两节对齐"
+        - "确认 ADR 文末含背景/约束/候选方案/决策/后果/状态/验证证据/日期/参与角色字段"
+        - "截图页面与 ADR 对应两节"
+      expected_result: "页面 Environment 显示：OS=macOS 26.6.2 (25G83)、Arch=x86_64、Signing=ad-hoc、Notarized=No、Multi-OS=NOT_TESTED、Auto-update=Not verified；Known Limitations 至少列出 ①仅 Intel x86_64 实测、无 Apple Silicon 证据 ②ad-hoc 签名未公证、Gatekeeper 首启需右键打开 ③仅单 OS、未做多 OS/设备矩阵 ④未接入自动更新 ⑤托盘/Quit 自动化依赖 Accessibility 未启用、以人工鼠标/键盘验证；页面值与 ADR 文件逐项一致，且 ADR 状态明确标注 Draft（正式 ADR 由 TASK-I0.1-008 汇总写入 docs/17）。"
+      failure_or_recovery: "若页面与 ADR 文件不一致：判 FAIL（AC-04 要求的是两者一致的可见事实）。若 ADR 缺少任一必备字段：判 FAIL。若 ADR 把未测能力写成 PASS/已验证：判 FAIL 并引用 docs/40 第45行『不得把未实测伪装成 PASS』。若页面无法读取 platform-behavior-matrix.yaml：记录 MANIFEST_NOT_FOUND 类错误并判 BLOCKED。"
+      cleanup_steps:
+        - "关闭 ADR 文档窗口与 Platform 页"
+        - "把页面截图与 ADR 两节截图作为 AC-04 证据归档"
+        - "确认未修改 docs/17_ADR…（git status 应显示仅 spikes/i0.1/TASK-I0.1-001/ 下变更）"
+
+  evidence_required:
+    - "tested_commit_sha_equal_pr_head_sha"
+    - "client_build_id_and_version"
+    - "os_version_architecture_and_runtime_profile"
+    - "tester_session_id_and_timestamp"
+    - "scenario_steps_expected_actual_and_pass_fail"
+    - "screenshots_or_screen_recording"
+    - "sanitized_client_daemon_host_logs"
+    - "evidence_artifact_refs"
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+risks:
+  - "R-01 bundle-id 冲突：既有 /Applications/Maestro.app 已占用 com.maestro.desktop（实测 PlistBuddy 输出确认）。触发=spike 复用该 bundle id 或安装到同名路径；影响=覆盖/混淆真实应用，LaunchServices 注册错乱，证据无法区分是哪个 App；缓解=强制 spike bundle id 为 com.maestro.spike.i0.1-001、产品名 Maestro Spike Harness I0.1-001、只装到 ~/Applications；安装前后用 ls -l /Applications/Maestro.app 记录时间戳，场景 01 cleanup 再核对一次。"
+  - "R-02 ad-hoc 签名 + Gatekeeper（macOS 26.x）：本机无 codesigning identity，只能 codesign -s - ad-hoc 签名且未公证。触发=首启触发 Gatekeeper 拦截或报『已损坏』；影响=AC-01 安装/启动被判 BLOCKED；缓解=在 install.sh 中不使用 xattr -d com.apple.quarantine 之类的静默绕过（会污染证据），改为在 VERIFY.md 记录标准右键→打开路径；若仍被拦，记录 spctl -a -vvv 与 xattr -l 原始输出并判 BLOCKED 上报，不得伪造 PASS。"
+  - "R-03 仅 Intel 产物：rustup target 仅 x86_64-apple-darwin（实测），无 aarch64。触发=审阅者把单机结果当成全平台支持；影响=I1.1 以偏概全；缓解=result.json limitations 与 ADR 明确写『仅 macOS x86_64 实测，Apple Silicon 为 NOT_TESTED』，platform_scope 固定 macos_x86_64，禁止写 universal/双架构结论。"
+  - "R-04 pnpm 不在 PATH vs 固定 test_commands：卡片三条命令写死 `pnpm --dir`，不能改文本；环境必须适配。触发=shell 无 pnpm；影响=三条 Gate 全红，Implementer 误判任务失败；缓解=执行 corepack enable pnpm（写入 node bin 目录，已实测该目录 test -w 为真，无需 sudo；当前该 shim 已存在且 pnpm 12.5.1 可解析）；备选 export PATH=\"$(dirname $(which node)):$PATH\"。corepack enable 是幂等且可逆（删除同名 shim 即回退）。"
+  - "R-05 Tauri CLI 获取成本：本机无 tauri-cli（实测），cargo install tauri-cli 需编译数百 crate 且可能引入 cmake/pkg-config 依赖（本机均缺失）。触发=Implementer 走 cargo 安装路径导致长时失败；影响=工期与构建阻塞；缓解=强制使用 npm 包 @tauri-apps/cli@^2 预编译 x86_64-apple-darwin 二进制，经 `pnpm --dir … exec tauri build` 调用；Cargo.lock 与 pnpm-lock.yaml 双锁定，版本 pin 在 2.x。"
+  - "R-06 托盘/Quit 无法在不授权 Accessibility 的情况下被 UI 自动化驱动：System Events 点击菜单栏项需辅助功能权限，本机未授予且授予需用户可见授权。触发=计划若依赖脚本自动化跑 AC-02；影响=客户端 Gate 卡死或被迫跳过；缓解=AC-02 定义为人工鼠标/键盘执行（DOC-044 明确允许人类验证者在真实窗口操作），自动化仅作可选加分；若维护者要求自动化，按 D-04 决策升级处理。"
+  - "R-07 证据脚本范围错配：tests/test_i0_1_evidence.py 第9行遍历全部 7 个任务，001 单任务完成时必然报 Missing evidence。触发=Implementer 把该脚本当本任务 Gate，误判失败或为让它绿而伪造 002-007 目录（越权写入）；缓解=本任务只用 scripts/validate_evidence.py 做单任务校验；全局脚本留待 007 完成后的迭代 Exit，任何情况下不得创建 002-007 目录。"
+  - "R-08 构建产物无法入库：docs/.gitignore 第10-12行忽略 node_modules/、target/、dist/，.app 与 .dmg 均无法提交。触发=评审期待仓库里直接有可双击的 .app；影响=契约误解或被要求提交二进制；缓解=交付源码 + install.sh + pnpm-lock.yaml + Cargo.lock；可安装产物按绝对路径 + SHA-256 记入 evidence_artifact_refs，复现命令写进 README。"
+
+decision_briefs:
+  - "D-01 | D1（可逆） | bundle identifier：采用 com.maestro.spike.i0.1-001（推荐），而非 com.maestro.desktop。证据：/usr/libexec/PlistBuddy 读出既有 /Applications/Maestro.app = com.maestro.desktop（实测）。影响：与真实客户端互不干扰、LaunchServices 可区分、证据 build id 唯一；可逆性：改 tauri.conf.json 的 identifier 一行并重打包即可回退。若维护者希望 spike 沿用正式 id 以测试升级路径，则升级为 D2（涉及安装/升级基线），需 Tech Lead 批准。"
+  - "D-02 | D1（可逆） | 安装位置：装到 ~/Applications（推荐），不写 /Applications。理由：本机 /Applications 虽可写（test -w=真），但与既有 Maestro.app 同目录增加误覆盖与用户混淆风险，且 ~/Applications 无需提权、卸载即删目录。影响：LaunchServices 仍能注册、Dock/菜单栏正常；可逆性：复制到 /Applications 即可，无状态残留。若验收方要求验证『系统级安装/卸载』，则需 D2 审批（改变安装基线）。"
+  - "D-03 | D1（可逆） | Tauri CLI 获取路径：采用 npm devDependency @tauri-apps/cli@^2 的预编译二进制（推荐），不使用 cargo install tauri-cli。理由：本机无 tauri-cli 且缺 cmake/pkg-config/Homebrew，cargo 编译链风险与耗时高；npm 二进制为官方预编译，配合 pnpm-lock 可复现。影响：构建入口统一为 `pnpm --dir … exec tauri build`，CI 与本地一致；可逆性：改为 cargo 安装只需换命令，产物不变。副作用：新增一个 npm 依赖（非付费、非商业许可），不触发 D3。"
+  - "D-04 | D2（触及强制客户端 Gate 的执行方式） | AC-02 的托盘/Quit 验证是否必须依赖 Accessibility 授权的 UI 自动化：推荐『人工鼠标/键盘验证为主，UI 自动化仅可选』。理由：DOC-044 §1（第16行）与 §3.3（第71行）明确允许独立人类验证者在真实窗口操作，并要求真实鼠标/键盘；System Events 驱动菜单栏需辅助功能授权，本机未授予且授权是用户可见动作。影响：客户端报告由人录制/截图，证据仍满足 tested SHA/build/scenario/screenshots/logs 五要件；若改为强制自动化，需新增授权步骤与工具，等于变更验证基线。可逆性：后续可加自动化而不推翻人工结论。请 Tech Lead 确认；若要求自动化则转为 D2 正式 CR。"
+  - "D-05 | D1（可逆） | ADR 落点：AC-04 的 ADR 以草案形式写在 spikes/i0.1/TASK-I0.1-001/adr/ 内（推荐），正式 docs/17_ADR… 由 TASK-I0.1-008 汇总时写入。依据：docs/40 第49行（008 汇总输出 ADR 决策）与第72行（共享 ADR 由迭代负责人统一修改），且卡片 write scope 仅本目录。影响：001 可独立验收 AC-04，又不越权改共享基线；可逆性：草案即文件，迁移由 008 完成。若维护者要求 001 直接写 docs/17，则越权，需 D2 审批并扩大 write scope。"
+
+# 决策等级说明（D0 实现细节 / D1 专业技术选择 / D2 计划或契约变更 / D3 用户·安全·不可逆），见 docs/42 第64-67行。
+# WP-001..WP-006 均为 D1：均为在已批准架构（ADR-0003 Tauri / ADR-0016 退出策略）内的可逆实现选择，不上抛用户。
+# 上升为 D2 的触发器已写入对应 risk 与 decision brief。

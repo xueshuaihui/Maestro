@@ -1,0 +1,74 @@
+# Platform behaviour matrix — TASK-I0.1-001
+#
+# Rendered by the Harness "Platform & Limitations" page (Refresh from ADR) and
+# mirrored by adr/ADR-SPIKE-001-desktop-shell-platform.md.
+#
+# HONESTY RULE: every value below is either measured on this host or explicitly
+# NOT_TESTED / not_verified. Nothing here may claim a PASS that a client gate
+# has not produced; status_verified_by reflects that.
+
+schema_version: 1
+task_id: TASK-I0.1-001
+generated_at_utc: "2026-12-05"
+producer: desktop_implementer
+
+environment:
+  os_name: macOS
+  os_version: 26.6.2
+  os_build: 25G83
+  arch: x86_64
+  cpu_family: Intel
+  apple_silicon: NOT_TESTED
+  rust: 1.98.1
+  cargo: 1.98.1
+  node: 22.23.4
+  pnpm: 12.5.1
+  tauri: 2.13.0
+  xcode: 26.5
+
+distribution:
+  artifact: "Maestro Spike Harness I0.1-001.app"
+  bundle_id: com.maestro.spike.i0.1-001
+  install_target: "~/Applications"
+  signing: ad-hoc
+  signing_identity: "-"
+  notarized: false
+  # Measured on BOTH artifacts (build output and the ditto-installed bundle):
+  # `codesign -dvvv` reports
+  #   CodeDirectory v=20500 size=39419 flags=0x10002(adhoc,runtime) ... Runtime Version=26.5.0
+  # i.e. ad-hoc WITH the runtime flag. These are the same bytes because install.sh
+  # copies with ditto and no longer re-signs; it fails if the two ever diverge.
+  # History: round 1 quoted this token while measuring an installed bundle that
+  # install.sh had re-signed down to flags=0x2(adhoc) (CodeDirectory v=20400).
+  hardened_runtime: true
+  codesign_flags: "0x10002(adhoc,runtime)"
+  auto_update: not_verified
+  gatekeeper_first_launch: "spctl -a -vvv -t exec: rejected, real exit code 3 (ad-hoc, not notarized; the runtime flag does not change an ad-hoc verdict); the verifier must allow it manually via 系统设置 → 隐私与安全性 → 仍要打开 or right-click → 打开"
+
+lifecycle:
+  window_close: hide_to_tray
+  tray_menu:
+    - Show Window
+    - Daemon Status
+    - Quit
+  explicit_quit_required: true
+  active_task_protection: implemented_three_button_modal
+  daemon_model: "same binary with --daemon, spawned on app start"
+  daemon_heartbeat_file: "~/Library/Application Support/com.maestro.spike.i0.1-001/heartbeat.json"
+
+verification_status:
+  implementer_smoke: "see evidence/summary.md"
+  automated_tests: "pnpm test (JS) + cargo test (Rust), see evidence/result.json"
+  client_operation_gate: NOT_TESTED
+  e2e_os_host_gate: NOT_TESTED
+  apple_silicon_evidence: NOT_TESTED
+  multi_os_matrix: NOT_TESTED
+
+known_limitations:
+  - "只有 Intel x86_64 实测；Apple Silicon 为 NOT_TESTED（本机未安装 aarch64 target）"
+  - "ad-hoc 签名且未公证（构建产物与安装产物实测均为 flags=0x10002(adhoc,runtime)、CodeDirectory v=20500）；ad-hoc 身份下 spctl 仍判定 rejected（退出码 3），Gatekeeper 首启必须由用户手动允许（系统设置 → 隐私与安全性，或右键 → 打开），不允许用 xattr 静默绕过"
+  - "仅单一 OS（macOS 26.6.2）验证；未做多 OS/多设备矩阵"
+  - "未接入自动更新（Tauri updater 未配置）"
+  - "托盘/Quit 的 UI 自动化依赖 Accessibility 授权（本机未授予），因此客户端 Gate 以人工鼠标/键盘执行为准"
+  - "Daemon 为同一二进制的 --daemon 子进程，无 IPC 鉴权（IPC 属 TASK-I0.1-002）"
+  - "本 .app 仅安装到 ~/Applications，不写 /Applications，不与 com.maestro.desktop 冲突"

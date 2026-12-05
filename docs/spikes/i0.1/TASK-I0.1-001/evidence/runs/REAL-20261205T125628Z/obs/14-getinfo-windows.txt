@@ -1,0 +1,5 @@
+# at 2026-12-05T12:57:20Z
+[0] role=axwindow/axstandardwindow title="“Maestro Spike Harness I0.1-001”简介" desc="" 519,40 265x521 actions=[AXRaise]
+[1] role=axwindow/axstandardwindow title="应用程序" desc="" 436,175 920x436 actions=[AXRaise]
+[2] role=axwindow/axstandardwindow title="adr" desc="" 465,204 920x436 actions=[AXRaise]
+[3] role=axwindow/axstandardwindow title="“i0.1”简介" desc="" 234,40 265x541 actions=[AXRaise]
