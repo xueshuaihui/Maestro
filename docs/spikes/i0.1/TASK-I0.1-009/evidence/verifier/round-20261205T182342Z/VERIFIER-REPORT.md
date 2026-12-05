@@ -6,6 +6,14 @@
 - 主机：Windows 11 家庭版 10.0.26200 x64（AMD64），WebView2 158.0.4370.61
 - 证据目录：`docs/spikes/i0.1/TASK-I0.1-009/evidence/verifier/round-20261205T182342Z/`
 
+
+> Screenshots are committed as base64 **text** (`<name>.png.b64`) because
+> `docs/tests/test_doc_encoding.py` strict-decodes every file under `docs/`.
+> `evidence/verifier/screenshots-manifest.json` records the byte length and
+> SHA-256 of each original PNG, and `client-harness/scripts/decode_screenshots.py`
+> rebuilds them byte-identically (verified: 42/42). Any `screenshots/x.png`
+> reference below therefore names a file committed as `screenshots/x.png.b64`.
+
 ## 结论总览
 
 | 场景 | AC | 结论 | 一句话 |
@@ -40,8 +48,8 @@ macOS 端到端回归：**UNSUPPORTED**（本机无 macOS，机 A 未派发；`e
 - 真实安装：`install.ps1` exit 0；打印 `sha256(installer)=5c78d1fdc6d0fe966cb209cda2dcf1dd0d72da3cd2e96361a87c83a5ef1bdd22`，`bundle_id: com.maestro.spike.i0.1-009`，`build_fingerprint.git_sha=fd13cc93a3381b4abdab53bd023f243d7a4f46e0`（`logs/install.log`）。
 - **SmartScreen：NOT_TRIGGERED**。`install.ps1` 用 NSIS `/S` 静默安装，未出现“Windows 已保护你的电脑”对话框，因此**未记录为“已允许”**。
 - 安装后 exe：`installed_exe_sha256 = 1cdfa74c…`；`--print-build-info` 实测 `git_sha=fd13cc9`、`built_at_utc=2026-12-06T02:21:00+08:00`。
-- 窗口标题：`Maestro Spike Harness — TASK-I0.1-009`；状态栏标题同文；`Build: 0.1.0 (fd13cc9)`；bundle id `com.maestro.spike.i0.1-009`（`screenshots/01-01-main-window.png`）。
-- About：`git_sha: fd13cc93a3381b4abdab53bd023f243d7a4f46e0`、`bundle_id: com.maestro.spike.i0.1-009`、`version: 0.1.0`、`executable_path: C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe`、`data_dir: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009`（`screenshots/01-02-about-panel.png`）。
+- 窗口标题：`Maestro Spike Harness — TASK-I0.1-009`；状态栏标题同文；`Build: 0.1.0 (fd13cc9)`；bundle id `com.maestro.spike.i0.1-009`（`screenshots/01-01-main-window.png.b64`）。
+- About：`git_sha: fd13cc93a3381b4abdab53bd023f243d7a4f46e0`、`bundle_id: com.maestro.spike.i0.1-009`、`version: 0.1.0`、`executable_path: C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe`、`data_dir: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009`（`screenshots/01-02-about-panel.png.b64`）。
 - 设置 → 应用：**BLOCKED**——本会话 `ms-settings:appsfeatures` 未出现可附着窗口；改用注册表（设置读取的同一数据源）：当时存在 `HKCU\...\Uninstall\Maestro Spike Harness I0.1-009`，`DisplayVersion=0.1.0`、`InstallLocation="C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009"`、`Publisher=maestro`（与 YAML 预期“未知/空”不同，据实记录）。
 
 安装包/产物哈希对账见下节。
@@ -49,9 +57,9 @@ macOS 端到端回归：**UNSUPPORTED**（本机无 macOS，机 A 未派发；`e
 ## 场景 02 — manifest 加载与场景运行（AC-02）— **FAIL**
 
 - Spike root：`\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-009\docs\spikes\i0.1`，resolution source `env (MAESTRO_SPIKE_ROOT)`。
-- `Choose manifest…` 走真实文件对话框，加载 `…\client-harness\client-scenario.yaml` 成功：`loaded TASK-I0.1-009 · 4 scenario(s)`，表格恰 4 行且 `AC-01..04` 一一对应（`screenshots/02-05-manifest-loaded.png`）。
+- `Choose manifest…` 走真实文件对话框，加载 `…\client-harness\client-scenario.yaml` 成功：`loaded TASK-I0.1-009 · 4 scenario(s)`，表格恰 4 行且 `AC-01..04` 一一对应（`screenshots/02-05-manifest-loaded.png.b64`）。
 - **关键缺陷**：页面红条 `…TASK-I0.1-009\adapter.json: TASK-I0.1-009: operations[1].executable: NOT_ALLOWED_FOR_READ`，`Registered adapters: TASK-I0.1-001`（009 未注册）。根因：`adapter.json` 的 `manifest_snapshot`（read_text_file）写了 `"executable": null`，而 `src/lib/discovery.ts:183` 对 read_text_file 只要 `executable !== undefined` 即抛 `NOT_ALLOWED_FOR_READ`。→ 009 场景不可运行。
-- Run 场景 02：`ADAPTER_UNAVAILABLE: TASK-I0.1-009 — no scenario adapter is registered…`，`error=ADAPTER_UNAVAILABLE: TASK-I0.1-009`，resolution 非 PASS（`screenshots/02-07-result-panel.png`）。**未得到**要求的真实 `--print-build-info` + `exit_code=0` + `HARNESS_OBSERVED`。
+- Run 场景 02：`ADAPTER_UNAVAILABLE: TASK-I0.1-009 — no scenario adapter is registered…`，`error=ADAPTER_UNAVAILABLE: TASK-I0.1-009`，resolution 非 PASS（`screenshots/02-07-result-panel.png.b64`）。**未得到**要求的真实 `--print-build-info` + `exit_code=0` + `HARNESS_OBSERVED`。
 - Daemon：`Kill Daemon` → `STOPPED`、reason=`process 28880 is not alive; last heartbeat at 2026-12-05T18:39:08Z`（`02-01`）。`Start Daemon` → 日志连拉 pid 22376、40768 后即退出，UI 仍 `STOPPED`、pid 仍 28880（`02-02`）。**重启失败**。
 - 002 fixture：Run 后 `ADAPTER_UNAVAILABLE: TASK-I0.1-002 …`（正确，未伪造 PASS）（`02-08`）。
 - 非法 manifest：`MANIFEST_INVALID at scenarios[0].ui_steps` + `scenarios[0].ui_steps must be an array with at least 1 item(s)`（`02-09`）。

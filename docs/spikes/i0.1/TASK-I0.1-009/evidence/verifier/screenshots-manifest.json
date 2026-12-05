@@ -1,0 +1,431 @@
+{
+  "task_id": "TASK-I0.1-009",
+  "note": "PNG bytes are stored as base64 text because docs/tests/test_doc_encoding.py strict-decodes every file under docs/ and binary PNGs cannot be committed. client-harness/scripts/decode_screenshots.py rebuilds byte-identical PNGs and verifies these sha256 values.",
+  "decode_script": "client-harness/scripts/decode_screenshots.py",
+  "rounds": [
+    "round-20261205T182342Z",
+    "round-20261205T191642Z"
+  ],
+  "screenshots": [
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "01-01-main-window.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/01-01-main-window.png.b64",
+      "bytes": 58833,
+      "sha256": "24086aa10987788a89f4c5622f4e80ceb32b1eec30cf886bc55d9e67c7f4233c",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\01-01-main-window.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "01-02-about-panel.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/01-02-about-panel.png.b64",
+      "bytes": 80605,
+      "sha256": "057cf354889cf07e27f02e5decf079f7aa5fca90c22ea5d98c0874c2c5b2dcd1",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\01-02-about-panel.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-01-daemon-stopped.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-01-daemon-stopped.png.b64",
+      "bytes": 60062,
+      "sha256": "624d87f956dbf4b24600a4136d0f4a54afef520327ca5a531672b2d5bded5cb5",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-01-daemon-stopped.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-02-daemon-restarted.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-02-daemon-restarted.png.b64",
+      "bytes": 60052,
+      "sha256": "2785d0adacb82fb7741a7460d7174996986f8b7272ba54768359373060856efa",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-02-daemon-restarted.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-03-scenario-loader-rejection.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-03-scenario-loader-rejection.png.b64",
+      "bytes": 100224,
+      "sha256": "f2d1a3fd179245253b0647247fbf833e7164c843b7d2ed295000a5fb87b91151",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-03-scenario-loader-rejection.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-04-manifest-dialog-typed.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-04-manifest-dialog-typed.png.b64",
+      "bytes": 291246,
+      "sha256": "9d090727499f0bced89f207868576f6952be2f59d7428ae186c22bf0553676c9",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-04-manifest-dialog-typed.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-05-manifest-loaded.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-05-manifest-loaded.png.b64",
+      "bytes": 99237,
+      "sha256": "aff3403e9fabb9cfc499423a9778617da53e5f336cad5ca7ce26d1726ac14e1d",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-05-manifest-loaded.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-06-run-scenario-02.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-06-run-scenario-02.png.b64",
+      "bytes": 98913,
+      "sha256": "062d90edc8e3f31779115d5b9d270473ed160639ba6f6830ff892cf061489ecd",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-06-run-scenario-02.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-07-result-panel.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-07-result-panel.png.b64",
+      "bytes": 99990,
+      "sha256": "57265aa47ca6a6b64d9050c4727ab7975ba3f6e4b648907933290c657e999dbc",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-07-result-panel.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-08-002-fixture-run.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-08-002-fixture-run.png.b64",
+      "bytes": 97462,
+      "sha256": "b28bc7b32de93532103570fabc89afbbe31ff546a64c21a2716c9293e6fc4fff",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-08-002-fixture-run.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-09-invalid-manifest.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-09-invalid-manifest.png.b64",
+      "bytes": 101664,
+      "sha256": "4126a3b2563cd5cb8a6074b1a7ba4f010201d7951a01ad9c8d3106e7c8801228",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-09-invalid-manifest.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-10-manifest-not-found.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-10-manifest-not-found.png.b64",
+      "bytes": 118089,
+      "sha256": "fa099cd6e6ec7ed17a6f471ffa4f7f3d75b4db57a815672a9835544ac816bffe",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-10-manifest-not-found.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-10a-missing-path-typed.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-10a-missing-path-typed.png.b64",
+      "bytes": 305022,
+      "sha256": "591ba26567c388ab2fb6f5460c849b3788d7b52812a2a96ea7e44687e48d15b9",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-10a-missing-path-typed.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-11-logs-redacted.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-11-logs-redacted.png.b64",
+      "bytes": 101664,
+      "sha256": "4126a3b2563cd5cb8a6074b1a7ba4f010201d7951a01ad9c8d3106e7c8801228",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-11-logs-redacted.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "02-12-cleared.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/02-12-cleared.png.b64",
+      "bytes": 97769,
+      "sha256": "f51aaf0ca9d3501131f9bfe14b54e3b7ba1375ce35a2ec56d6864cb6a5dd6ec8",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\02-12-cleared.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "03-01-platform-page.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/03-01-platform-page.png.b64",
+      "bytes": 90742,
+      "sha256": "80b7263a2d4e18c1c40fc8244b58d56f9973e1c1655fddae4b14afee0530f3d9",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\03-01-platform-page.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "03-02-self-test.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/03-02-self-test.png.b64",
+      "bytes": 99131,
+      "sha256": "4fc3ac63082e773cb873f24c0a6722b99ca85d6eb3a19c0750ca2ed3e4294083",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\03-02-self-test.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "03-03-provenance.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/03-03-provenance.png.b64",
+      "bytes": 97100,
+      "sha256": "1b719be42b7d582f359ee0ac5754ba869fb0c1b8e9d0c13f27cb86050e283e40",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\03-03-provenance.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "03-04-regression-refresh.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/03-04-regression-refresh.png.b64",
+      "bytes": 97531,
+      "sha256": "9aa3a813a74a403064d9c3a557201d781eba1e84ecf87ee0d08817cb2dc7be72",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\03-04-regression-refresh.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T182342Z",
+      "name": "03-05-client-gate-binding.png",
+      "b64_file": "evidence/verifier/round-20261205T182342Z/screenshots/03-05-client-gate-binding.png.b64",
+      "bytes": 96832,
+      "sha256": "d3bf0934e31880b8f7ab1d7c3339078bb337cc1fa5fec304530937703dec57b2",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T182342Z\\screenshots\\03-05-client-gate-binding.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "01-01-main-window.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/01-01-main-window.png.b64",
+      "bytes": 55954,
+      "sha256": "2a8a7a5000c59d0848c6777675085d96456aa73b1888150c6675daa893b4d3ec",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\01-01-main-window.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "01-02-about-panel.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/01-02-about-panel.png.b64",
+      "bytes": 81810,
+      "sha256": "14b9ee80327ce17f20ac2e9de4dc3c93875e76b7a300136edb115322b8f6a73f",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\01-02-about-panel.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "01-04-default-launch-blank.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/01-04-default-launch-blank.png.b64",
+      "bytes": 7343,
+      "sha256": "61800a11ec83f6ea6d7dfc06b11ac38b5de01b593362d9a8552c48435d41c501",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\01-04-default-launch-blank.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-01-daemon-stopped.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-01-daemon-stopped.png.b64",
+      "bytes": 56766,
+      "sha256": "201e8ec026ce9f3c5d9f442b2dbaf8a97bfb87cbb3feaaa3f00102883848ce51",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-01-daemon-stopped.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-02-daemon-restarted.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-02-daemon-restarted.png.b64",
+      "bytes": 56073,
+      "sha256": "b901afbf358b66b5a1d084cd806826c255dac5f46deda59e5cfc9ce41dd4a770",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-02-daemon-restarted.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-03-loader-initial.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-03-loader-initial.png.b64",
+      "bytes": 157097,
+      "sha256": "45d1c1e57059aa1bd65660e9b1b0f32b2db458b9568ed76a88b2c7b412fb31fd",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-03-loader-initial.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-04-spike-root-set.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-04-spike-root-set.png.b64",
+      "bytes": 113580,
+      "sha256": "37881d2c50c068eb0bd708e9eca2e60dc009b1571eb75fce7d739dad8a8e5e13",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-04-spike-root-set.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-05-manifest-loaded.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-05-manifest-loaded.png.b64",
+      "bytes": 521038,
+      "sha256": "24385881c19912ccb79fc4c231748b6739121438acfbeaa567a3f7668df4d964",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-05-manifest-loaded.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-06-run-scenario-02.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-06-run-scenario-02.png.b64",
+      "bytes": 617980,
+      "sha256": "515cd014b5258bebc7f6b3e6945df973c1767b705a2d054ca46efab91083c1d4",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-06-run-scenario-02.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-08-002-fixture-run.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-08-002-fixture-run.png.b64",
+      "bytes": 261478,
+      "sha256": "eefec99b00392cfe1b9d13978f8247678144eed2ae16a46de5221c6993c7c236",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-08-002-fixture-run.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-09-invalid-manifest.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-09-invalid-manifest.png.b64",
+      "bytes": 169931,
+      "sha256": "2d65b71c2608465eaa36ec77dd9e84134184637442a47c6978b2cdf4f00ff5fa",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-09-invalid-manifest.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-10-manifest-not-found.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-10-manifest-not-found.png.b64",
+      "bytes": 112814,
+      "sha256": "8744c92cea040ff99eb3bfbc35d6b608547ddc0f5df39af72a4f9b55c2b10d54",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-10-manifest-not-found.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-10a-missing-path-typed.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-10a-missing-path-typed.png.b64",
+      "bytes": 34723,
+      "sha256": "c9bf144f320965c377b015e42058719322bd0c2cbb8247a0a766ac54374f8618",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-10a-missing-path-typed.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-10b-os-refuses-nonexistent-file.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-10b-os-refuses-nonexistent-file.png.b64",
+      "bytes": 5490,
+      "sha256": "875b73401f4d40bbb02bbb7b9fdfa5c778d0ea558e328f7b4a893d9fec353103",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-10b-os-refuses-nonexistent-file.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-11-logs-redacted.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-11-logs-redacted.png.b64",
+      "bytes": 170458,
+      "sha256": "5f7512d26be02eeb9ba8c88806a2bf6385b1cca6ed9b10ddf648da568a608b5a",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-11-logs-redacted.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "02-12-cleared.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/02-12-cleared.png.b64",
+      "bytes": 102512,
+      "sha256": "90cf57f318b36d24b37a7c8f2c77737a088565abefe3f03ba5bcbb4588ba33c8",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\02-12-cleared.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-01-platform-page.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-01-platform-page.png.b64",
+      "bytes": 180460,
+      "sha256": "44cedecaaacca654dbf0074b61fc2872b46346d8b9864382efa37778876a67b4",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-01-platform-page.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-02-self-test.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-02-self-test.png.b64",
+      "bytes": 194699,
+      "sha256": "b127f5b5fffbfec0bd75281e993042a94a6fb23d0773f9cecc4e42cb15cc2759",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-02-self-test.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-03-provenance.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-03-provenance.png.b64",
+      "bytes": 201379,
+      "sha256": "ce1b3133b49de70c26bf359378d465290c0500d5ed0316622ecbd1e220327d4f",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-03-provenance.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-04-regression-refresh.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-04-regression-refresh.png.b64",
+      "bytes": 201379,
+      "sha256": "ce1b3133b49de70c26bf359378d465290c0500d5ed0316622ecbd1e220327d4f",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-04-regression-refresh.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-05-client-gate-binding.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-05-client-gate-binding.png.b64",
+      "bytes": 213033,
+      "sha256": "a8cebb7c5c343211ccb44b72a82a5ef16971e39e3c1c9a5e7c5274c316e44186",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-05-client-gate-binding.png"
+      ]
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "name": "03-06-platform-full.png",
+      "b64_file": "evidence/verifier/round-20261205T191642Z/screenshots/03-06-platform-full.png.b64",
+      "bytes": 213033,
+      "sha256": "a8cebb7c5c343211ccb44b72a82a5ef16971e39e3c1c9a5e7c5274c316e44186",
+      "sources": [
+        "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\evidence\\verifier\\round-20261205T191642Z\\screenshots\\03-06-platform-full.png"
+      ]
+    }
+  ]
+}
