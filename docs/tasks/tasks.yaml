@@ -36,8 +36,8 @@ tasks:
     owner_controller: project_orchestrator
     agent_runtime: native_subagent
     claimed_at_utc: "2026-12-05T06:53:04Z"
-    heartbeat_at_utc: "2026-12-05T06:53:04Z"
-    lease_expires_at_utc: "2026-12-05T07:03:04Z"
+    heartbeat_at_utc: "2026-12-05T08:16:52Z"
+    lease_expires_at_utc: "2026-12-05T08:26:52Z"
     base_sha: 6b146f04c14ab6d3c73a5d6b94bed50aceaecc21
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-001.md (DOC-045 §2.3 "<sha256 of frozen task spec>" does not specify a finer granularity)
     # 2026-12-05 D-9: the card's `| 状态 |` row changed ready -> claimed (state mirror only), so the hash is refreshed to the post-D-9 card bytes.
