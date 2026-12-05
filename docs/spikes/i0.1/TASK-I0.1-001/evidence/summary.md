@@ -192,6 +192,44 @@ mouse/keyboard):
 - `osascript … quit` was blocked by macOS Automation permission (-10004), so no
   clean tray-driven quit was performed by the implementer.
 
+### 4.1 Automation proxy run — REAL-20261205T125628Z (user-authorized 代跑)
+
+After the user granted Accessibility/Automation permission and explicitly
+authorized automation on behalf of the human verifier (decision recorded
+2026-12-05: 自动化代跑), the four client scenarios were executed by an
+AXUIElement/CGEvent driver in a single full run. The complete run —
+chronological driver log, 82 textual observations, and 15 screenshots — is
+archived under `evidence/runs/REAL-20261205T125628Z/` (screenshots as `.b64`
+under `evidence/screenshots/`, names `05-…` through `19-…`). **This proxy run
+is implementer-driven: per DOC-044 §7-8 it does not turn any scenario into
+PASS; every scenario status stays NOT_TESTED with the observations recorded as
+HARNESS_OBSERVED.** It does replace the "no real window interaction happened at
+all" gap listed above.
+
+What the run actually showed (all quoted from the archived observations):
+
+- S01 (AC-01): reset → install.sh → fingerprint chain byte-identical
+  (eb417ab3…47f6, `flags=0x10002(adhoc,runtime)`, spctl exit 3); Finder-driven
+  launch; About panel version/git_sha/bundle_id/built_at_utc; Finder ⌘I 0.1.0.
+- S02 (AC-02): red close button hides the window (process + daemon survive);
+  tray menu exactly Show Window / Daemon Status / Quit; Kill Daemon → STOPPED
+  with last heartbeat + reason; Start Daemon → new pid; active-task ON + Quit →
+  the three-button modal "Active task is running"; Cancel / Keep running in
+  background / Stop task and quit each behave as specified; final `pgrep` rc=1.
+- S03 (AC-03): spike root `/private/tmp/maestro-001/docs/spikes/i0.1`
+  (persisted); 001 manifest → exactly 4 rows CLIENT-…-01..04 ↔ AC-01..04;
+  Run 01 → expected/actual incl. `Build: 0.1.0 (b542feb)`, resolution
+  HARNESS_OBSERVED; 002 fixture Run → `ADAPTER_UNAVAILABLE: TASK-I0.1-002`
+  (no fabricated PASS); invalid fixture → `MANIFEST_INVALID`; log lines carry
+  `correlation_id=` and no token/secret/home-path inside log lines.
+- S04 (AC-04): Platform page macOS 26.6.2 (25G83) / x86_64 / ad-hoc /
+  NOT_TESTED markers, consistent with the ADR files on disk.
+
+Honest caveats (also in `RUN-NOTE.md`): the "nonexistent path" ui_step cannot
+trigger `MANIFEST_NOT_FOUND` through the macOS native panel (recorded as-is);
+the Logs panel "Source:" label prints the absolute harness.log path while the
+log *lines* themselves are redacted; no screen recording was captured.
+
 ## 5. Failures and recoveries recorded during implementation
 
 | Symptom | Command / evidence | Action |

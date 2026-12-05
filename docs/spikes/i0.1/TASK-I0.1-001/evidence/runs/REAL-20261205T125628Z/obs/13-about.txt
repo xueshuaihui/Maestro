@@ -1,0 +1,6 @@
+# at 2026-12-05T12:57:12Z
+AXStaticText: About Maestro Spike Harness
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: product: Maestro Spike Harness I0.1-001 ⏎ version: 0.1.0 ⏎ git_sha: b542febc3869b78a6cf71fd62b5d52d2b0b98bf3 ⏎ bundle_id: com.maestro.spike.i0.1-001 ⏎ built_at_utc: 2026-12-05T10:48:30Z ⏎ app_path: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app ⏎ executable_path: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness ⏎ data_dir: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001
+AXStaticText: Spike build. Ad-hoc signed, not notarized. Production Maestro.app (com.maestro.desktop) is never touched.
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

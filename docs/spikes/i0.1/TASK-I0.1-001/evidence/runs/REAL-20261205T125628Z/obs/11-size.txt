@@ -1,0 +1,4 @@
+# at 2026-12-05T12:57:04Z
+$ du -sk /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+5068	/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+(rc=0)

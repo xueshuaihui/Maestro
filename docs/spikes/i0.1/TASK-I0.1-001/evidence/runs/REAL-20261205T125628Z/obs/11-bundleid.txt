@@ -1,0 +1,4 @@
+# at 2026-12-05T12:57:04Z
+$ /usr/libexec/PlistBuddy -c Print :CFBundleIdentifier /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/Info.plist
+com.maestro.spike.i0.1-001
+(rc=0)

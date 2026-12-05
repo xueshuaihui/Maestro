@@ -1,0 +1,99 @@
+# at 2026-12-05T12:57:22Z
+AXStaticText: Maestro Spike Harness I0.1-001
+AXStaticText: 5.2 MB
+AXStaticText: 修改时间：
+AXStaticText: 今天 18:50
+AXStaticText: 通用：
+AXStaticText: 种类：
+AXStaticText: 应用程序(Intel)
+AXStaticText: 大小：
+AXStaticText: 5,171,707 字节（磁盘上的5.2 MB）
+AXStaticText: 位置：
+AXStaticText: ‎⁨Macintosh HD⁩ ▸ ⁨用户⁩ ▸ ⁨xuesh⁩ ▸ ⁨应用程序⁩
+AXStaticText: 创建时间：
+AXStaticText: 2026年12月5日 星期六 18:50
+AXStaticText: 修改时间：
+AXStaticText: 2026年12月5日 星期六 18:50
+AXStaticText: 版本：
+AXStaticText: 0.1.0
+AXStaticText: 更多信息：
+AXStaticText: 正在抓取…
+AXStaticText: 名称与扩展名：
+AXStaticText: 注释：
+AXStaticText: 预览：
+AXStaticText: 共享与权限：
+AXStaticText: “Maestro Spike Harness I0.1-001”简介
+AXStaticText: 最近使用
+AXStaticText: 共享
+AXStaticText: 个人收藏
+AXStaticText: 应用程序
+AXStaticText: 桌面
+AXStaticText: 文稿
+AXStaticText: 下载
+AXStaticText: 位置
+AXStaticText: iCloud云盘
+AXStaticText: OPPO 互联
+AXStaticText: xuesh
+AXStaticText: Macintosh HD
+AXStaticText: 隔空投送
+AXStaticText: 网络
+AXStaticText: 废纸篓
+AXStaticText: 标签
+AXStaticText: 红色
+AXStaticText: 橙色
+AXStaticText: 黄色
+AXStaticText: 绿色
+AXStaticText: 蓝色
+AXStaticText: 紫色
+AXStaticText: 灰色
+AXStaticText: 所有标签…
+AXStaticText: 选择了1项（共4项），302.85 GB可用
+AXStaticText: 应用程序
+AXStaticText: 最近使用
+AXStaticText: 共享
+AXStaticText: 个人收藏
+AXStaticText: 应用程序
+AXStaticText: 桌面
+AXStaticText: 文稿
+AXStaticText: 下载
+AXStaticText: 位置
+AXStaticText: iCloud云盘
+AXStaticText: OPPO 互联
+AXStaticText: xuesh
+AXStaticText: Macintosh HD
+AXStaticText: 隔空投送
+AXStaticText: 网络
+AXStaticText: 废纸篓
+AXStaticText: 标签
+AXStaticText: 红色
+AXStaticText: 橙色
+AXStaticText: 黄色
+AXStaticText: 绿色
+AXStaticText: 蓝色
+AXStaticText: 紫色
+AXStaticText: 灰色
+AXStaticText: 所有标签…
+AXStaticText: 选择了1项（共2项），302.85 GB可用
+AXStaticText: adr
+AXStaticText: i0.1
+AXStaticText: 4.32 GB
+AXStaticText: 修改时间：
+AXStaticText: 今天 20:57
+AXStaticText: 通用：
+AXStaticText: 种类：
+AXStaticText: 文件夹
+AXStaticText: 大小：
+AXStaticText: 4,324,734,049 字节（磁盘上的4.4 GB），共11,724个项目
+AXStaticText: 位置：
+AXStaticText: ‎⁨Macintosh HD⁩ ▸ ⁨private⁩ ▸ ⁨tmp⁩ ▸ ⁨maestro-001⁩ ▸ ⁨docs⁩ ▸ ⁨spikes⁩
+AXStaticText: 创建时间：
+AXStaticText: 2026年12月5日 星期六 16:15
+AXStaticText: 修改时间：
+AXStaticText: 2026年12月5日 星期六 20:57
+AXStaticText: 更多信息：
+AXStaticText: 正在抓取…
+AXStaticText: 名称与扩展名：
+AXStaticText: 注释：
+AXStaticText: 预览：
+AXStaticText: 共享与权限：
+AXStaticText: “i0.1”简介

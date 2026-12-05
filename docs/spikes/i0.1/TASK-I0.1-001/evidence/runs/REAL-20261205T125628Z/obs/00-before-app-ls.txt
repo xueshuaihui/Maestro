@@ -1,0 +1,4 @@
+# at 2026-12-05T12:56:28Z
+$ ls -ld /Applications/Maestro.app
+drwxr-xr-x 3 xuesh staff 96 2026-11-26 23:45 /Applications/Maestro.app
+(rc=0)

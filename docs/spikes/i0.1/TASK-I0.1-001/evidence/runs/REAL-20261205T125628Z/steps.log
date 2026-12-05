@@ -1,0 +1,206 @@
+
+=== environment  [2026-12-05T12:56:28Z]
+
+=== reset: quit + uninstall + purge data dir  [2026-12-05T12:56:28Z]
+ENSURE_UI_FAILED [2026-12-05T12:56:43Z]
+TRAY_OPEN_FAILED
+NOT_FOUND
+$ bash /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/client-harness/uninstall.sh --purge-data
+removed: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+removed: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001
+production app untouched: drwxr-xr-x 3 xuesh staff 96 2026-11-26 23:45 /Applications/Maestro.app
+(rc=0)
+
+=== S01.1 install.sh  [2026-12-05T12:57:01Z]
+installed: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+bundle_id: com.maestro.spike.i0.1-001
+executable: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness
+sha256(binary, build output):    eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6
+sha256(binary, installed bundle): eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6
+signature(build output):     code_directory=v=20500 flags=0x10002(adhoc,runtime)
+signature(installed bundle): code_directory=v=20500 flags=0x10002(adhoc,runtime)
+codesign -dvvv (installed bundle):
+Identifier=com.maestro.spike.i0.1-001
+Format=app bundle with Mach-O thin (x86_64)
+CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3 location=embedded
+Signature=adhoc
+TeamIdentifier=not set
+Runtime Version=26.5.0
+Sealed Resources version=2 rules=13 files=6
+codesign_flags: CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3 location=embedded
+spctl -a -vvv -t exec (installed bundle) via /usr/sbin/spctl, exit=3:
+/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+spctl_verdict: /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+spctl_exit_code_recheck: 3 (matches the printed code)
+gatekeeper_first_launch_requirement: this bundle is ad-hoc signed and NOT notarized;
+  Gatekeeper rejects it (see spctl_verdict above). The verifier must either
+  系统设置 → 隐私与安全性 → 仍要打开, or right-click the app → 打开 → 打开.
+  No xattr/quarantine bypass is used anywhere in this repository.
+build_fingerprint:
+{"built_at_utc":"2026-12-05T10:48:30Z","git_sha":"b542febc3869b78a6cf71fd62b5d52d2b0b98bf3","git_sha_short":"b542feb","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
+next: open "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app"   # or double-click in Finder
+(rc=0)
+
+=== S01.2 signature / gatekeeper facts on the installed bundle  [2026-12-05T12:57:04Z]
+
+=== S01.3 launch from Finder (reveal + Finder open action = the double-click path)  [2026-12-05T12:57:04Z]
+action[0] AXOpen result=-25205
+window appeared [2026-12-05T12:57:08Z]
+ensure_ui ok after 1 tries [2026-12-05T12:57:09Z]
+screenshot 12-launched.png [2026-12-05T12:57:10Z]
+
+=== S01.4 About panel (menu bar item) -> version / git_sha / bundle_id / built_at_utc  [2026-12-05T12:57:10Z]
+press[0] result=0
+screenshot 13-about.png [2026-12-05T12:57:13Z]
+press[0] result=0
+
+=== S01.5 Finder Get Info (version 0.1.0)  [2026-12-05T12:57:14Z]
+action[0] AXShowMenu result=-25204
+screenshot 14-getinfo.png [2026-12-05T12:57:23Z]
+
+=== S02.0 baseline diagnostics  [2026-12-05T12:57:24Z]
+ensure_ui ok after 1 tries [2026-12-05T12:57:24Z]
+screenshot 20-baseline.png [2026-12-05T12:57:25Z]
+daemon_pid_before=79863 [2026-12-05T12:57:26Z]
+
+=== S02.1 red close button -> window hides, process survives  [2026-12-05T12:57:26Z]
+press[0] result=0
+screenshot 21-after-close.png [2026-12-05T12:57:28Z]
+
+=== S02.2 tray menu (must be exactly Show Window / Daemon Status / Quit)  [2026-12-05T12:57:31Z]
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+screenshot 22-tray-menu.png [2026-12-05T12:57:43Z]
+
+=== S02.3 Show Window  [2026-12-05T12:57:43Z]
+traypress "Show Window" result=0
+screenshot 23-window-shown.png [2026-12-05T12:57:45Z]
+ensure_ui ok after 1 tries [2026-12-05T12:57:46Z]
+
+=== S02.4 Kill Daemon  [2026-12-05T12:57:46Z]
+press[0] result=0
+screenshot 24-after-kill.png [2026-12-05T12:57:49Z]
+
+=== S02.5 Start Daemon (pid must change)  [2026-12-05T12:57:49Z]
+press[0] result=0
+screenshot 25-after-start.png [2026-12-05T12:57:53Z]
+daemon_pid_after=80743 [2026-12-05T12:57:53Z]
+
+=== S02.6 Active task ON -> tray Quit -> three-button modal  [2026-12-05T12:57:53Z]
+press[0] result=0
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+traypress "Quit" result=0
+screenshot 27-modal.png [2026-12-05T12:57:58Z]
+
+=== S02.7 Cancel -> app and daemon survive  [2026-12-05T12:57:58Z]
+press[0] result=0
+screenshot 28-after-cancel.png [2026-12-05T12:58:00Z]
+
+=== S02.8 Quit -> Keep running in background -> window hidden, daemon pid unchanged  [2026-12-05T12:58:00Z]
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+traypress "Quit" result=0
+press[0] result=0
+daemon_pid_background= [2026-12-05T12:58:05Z]
+screenshot 29-after-background.png [2026-12-05T12:58:06Z]
+
+=== S02.9 tray -> Daemon Status -> window returns, pid unchanged  [2026-12-05T12:58:06Z]
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+traypress "Daemon Status" result=0
+ensure_ui ok after 1 tries [2026-12-05T12:58:09Z]
+screenshot 30-after-status.png [2026-12-05T12:58:10Z]
+
+=== S02.10 Quit -> Stop task and quit -> everything gone  [2026-12-05T12:58:10Z]
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+traypress "Quit" result=0
+press[0] result=0
+screenshot 31-after-stop.png [2026-12-05T12:58:17Z]
+
+=== S03.0 relaunch for the loader scenarios  [2026-12-05T12:58:17Z]
+ensure_ui ok after 2 tries [2026-12-05T12:58:20Z]
+press[0] result=0
+screenshot 40-loader-initial.png [2026-12-05T12:58:23Z]
+
+=== S03.1 spike root (saved from the previous session, else pick it)  [2026-12-05T12:58:23Z]
+press[0] result=0
+# at 2026-12-05T12:58:26Z
+where=i0.1 (want i0.1)
+pressid=0
+screenshot 41-spike-root.png [2026-12-05T12:58:29Z]
+
+=== S03.2 Choose manifest... (native open panel) -> 4 rows  [2026-12-05T12:58:29Z]
+press[0] result=0
+# at 2026-12-05T12:58:32Z
+where=i0.1 (want TASK-I0.1-001)
+pick double TASK-I0.1-001 at 683,461
+# at 2026-12-05T12:58:35Z
+where=TASK-I0.1-001 (want TASK-I0.1-001)
+pick client-scenario.yaml at 1037,461
+pressid=0
+screenshot 42-manifest-loaded.png [2026-12-05T12:58:41Z]
+
+=== S03.3 Run CLIENT-TASK-I0.1-001-01  [2026-12-05T12:58:41Z]
+press[1] result=0
+screenshot 43-run-01.png [2026-12-05T12:58:46Z]
+
+=== S03.4 other task manifest (fixture 002) -> ADAPTER_UNAVAILABLE  [2026-12-05T12:58:46Z]
+press[0] result=0
+# at 2026-12-05T12:58:49Z
+where=TASK-I0.1-001 (want TASK-I0.1-001)
+pick double fixtures at 804,591
+pick double manifests at 797,461
+pick TASK-I0.1-002.client-scenario.yaml at 797,461
+pressid=0
+screenshot 44-manifest-002.png [2026-12-05T12:59:00Z]
+press[1] result=0
+screenshot 45-run-002.png [2026-12-05T12:59:04Z]
+
+=== S03.5 nonexistent path via the native panel (recorded as-is)  [2026-12-05T12:59:04Z]
+press[0] result=0
+wheremenu i0.1 result=0
+goto typed bad(0): value=
+goto focus-fail(1)
+goto focus-fail(2)
+goto return(1) posted
+goto navigated(attempt 0)
+screenshot 46-nonexistent.png [2026-12-05T12:59:23Z]
+NOT_FOUND
+
+=== S03.6 Load invalid fixture button  [2026-12-05T12:59:26Z]
+press[0] result=0
+screenshot 47-invalid.png [2026-12-05T12:59:30Z]
+
+=== S03.7 Open logs (correlation_id + redaction)  [2026-12-05T12:59:30Z]
+press[0] result=0
+screenshot 48-logs.png [2026-12-05T12:59:32Z]
+
+=== S03.8 Clear loaded manifest  [2026-12-05T12:59:32Z]
+press[0] result=0
+screenshot 49-cleared.png [2026-12-05T12:59:35Z]
+
+=== S04.1 Platform & Limitations  [2026-12-05T12:59:35Z]
+press[0] result=0
+press[0] result=0
+screenshot 50-platform.png [2026-12-05T12:59:41Z]
+
+=== S04.2 ADR file on disk (for the page-vs-file comparison)  [2026-12-05T12:59:41Z]
+screenshot 52-platform-again.png [2026-12-05T12:59:43Z]
+
+=== cleanup  [2026-12-05T12:59:43Z]
+ensure_ui ok after 1 tries [2026-12-05T12:59:44Z]
+ITEM: Show Window
+ITEM: Daemon Status
+ITEM: Quit
+traypress "Quit" result=0
+NOT_FOUND
+NOT_FOUND
+
+DONE 2026-12-05T12:59:52Z

@@ -1,0 +1,5 @@
+# at 2026-12-05T12:57:04Z
+$ bash -c spctl -a -vvv -t exec "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app" 2>&1; echo spctl_exit=$?
+/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+spctl_exit=3
+(rc=0)

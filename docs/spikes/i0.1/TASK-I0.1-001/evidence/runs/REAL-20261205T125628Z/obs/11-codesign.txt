@@ -1,0 +1,20 @@
+# at 2026-12-05T12:57:04Z
+$ codesign -dvvv /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+Executable=/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness
+Identifier=com.maestro.spike.i0.1-001
+Format=app bundle with Mach-O thin (x86_64)
+CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=b3106983e981b0decd541699aaa1c58a372bbb28
+CandidateCDHashFull sha256=b3106983e981b0decd541699aaa1c58a372bbb28f806f69bb42d6d19c9fa7832
+Hash choices=sha256
+CMSDigest=b3106983e981b0decd541699aaa1c58a372bbb28f806f69bb42d6d19c9fa7832
+CMSDigestType=2
+CDHash=b3106983e981b0decd541699aaa1c58a372bbb28
+Signature=adhoc
+Info.plist entries=15
+TeamIdentifier=not set
+Runtime Version=26.5.0
+Sealed Resources version=2 rules=13 files=6
+Internal requirements count=0 size=12
+(rc=0)
