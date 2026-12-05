@@ -7,6 +7,7 @@
 mod build_info;
 mod daemon;
 mod discovery;
+mod evidence;
 mod files;
 mod lifecycle;
 mod redact;

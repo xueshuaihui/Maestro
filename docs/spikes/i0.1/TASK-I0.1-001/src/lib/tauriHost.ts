@@ -14,6 +14,8 @@ import type {
   BuiltinOperationResult,
   DaemonStatus,
   DiscoveryListing,
+  ExportEvidenceRequest,
+  ExportReport,
   HostBridge,
   LogBundle,
   QuitMode,
@@ -59,6 +61,29 @@ export const tauriHost: HostBridge = {
       multiple: false,
       directory: true,
       title: "Choose a spike root (contains TASK-I0.1-*/adapter.json)",
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+  recordRunMetadata: (payload: string) => invoke<string>("record_run_metadata", { payload }),
+  exportEvidenceBundle: (request: ExportEvidenceRequest) =>
+    invoke<ExportReport>("export_evidence_bundle", { request }),
+  async pickEvidenceFiles(): Promise<string[]> {
+    const selected = await open({
+      multiple: true,
+      directory: false,
+      title: "Choose screenshots / recordings captured by the verifier",
+      filters: [
+        { name: "Evidence", extensions: ["png", "jpg", "jpeg", "gif", "heic", "mov", "mp4", "m4v", "txt", "log"] },
+      ],
+    });
+    if (selected === null) return [];
+    return Array.isArray(selected) ? selected : [selected];
+  },
+  async pickExportDirectory(): Promise<string | null> {
+    const selected = await open({
+      multiple: false,
+      directory: true,
+      title: "Choose a folder for the evidence bundle",
     });
     return typeof selected === "string" ? selected : null;
   },

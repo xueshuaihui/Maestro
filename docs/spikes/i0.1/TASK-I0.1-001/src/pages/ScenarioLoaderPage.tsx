@@ -13,7 +13,8 @@ import {
   discoverSpikeAdapters,
   type DiscoveryOutcome,
 } from "../lib/discovery";
-import type { HostBridge } from "../lib/host";
+import type { BuildInfo } from "../lib/buildInfo";
+import type { DaemonStatus, ExportReport, HostBridge } from "../lib/host";
 import {
   acceptanceRefs,
   describeManifest,
@@ -22,6 +23,7 @@ import {
   type ManifestScenario,
   type ScenarioManifest,
 } from "../lib/manifest";
+import { buildExportRequest, buildRunRecord, type RunRecord } from "../lib/runRecord";
 import { findRedactionViolation, formatLogLines } from "../lib/sanitize";
 
 const FIXTURE_002 = "fixtures/manifests/TASK-I0.1-002.client-scenario.yaml";
@@ -74,6 +76,12 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
 
   const [adapters, setAdapters] = useState<string[]>(() => registeredTaskIds());
   const [discovery, setDiscovery] = useState<DiscoveryOutcome | null>(null);
+  const [build, setBuild] = useState<BuildInfo | null>(null);
+  const [daemon, setDaemon] = useState<DaemonStatus | null>(null);
+  const [records, setRecords] = useState<RunRecord[]>([]);
+  const [savedPaths, setSavedPaths] = useState<string[]>([]);
+  const [artifactPaths, setArtifactPaths] = useState<string[]>([]);
+  const [exportReport, setExportReport] = useState<ExportReport | null>(null);
 
   // DOC-044 §9: adapters of 002..007 are found in their own spike directories,
   // so no source edit is needed here to add a task.
@@ -111,6 +119,86 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
   useEffect(() => {
     void rescan(null);
   }, [rescan]);
+
+  // The record has to carry the real build fingerprint and daemon evidence.
+  useEffect(() => {
+    let alive = true;
+    void host
+      .buildInfo()
+      .then((info) => {
+        if (alive) setBuild(info);
+      })
+      .catch(() => undefined);
+    void host
+      .daemonStatus()
+      .then((status) => {
+        if (alive) setDaemon(status);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [host]);
+
+  const persistRun = useCallback(
+    async (scenario: ManifestScenario, result: DispatchResult, startedAt: Date, finishedAt: Date) => {
+      if (manifest === null) return;
+      const record = buildRunRecord({
+        manifestTaskId: manifest.task_id,
+        scenario,
+        actual: result.actual,
+        error: result.error,
+        status: result.status,
+        adapter: result.adapter,
+        human_checks: result.human_checks,
+        build,
+        daemon,
+        startedAt,
+        finishedAt,
+      });
+      setRecords((previous) => [...previous, record]);
+      try {
+        const path = await host.recordRunMetadata(JSON.stringify(record, null, 2));
+        setSavedPaths((previous) => [...previous, path]);
+        setNotice(`run metadata persisted: ${path}`);
+      } catch (cause) {
+        // A failed write must be visible, never swallowed.
+        setNotice(`run metadata NOT persisted: ${errorText(cause)}`);
+      }
+    },
+    [build, daemon, host, manifest],
+  );
+
+  const chooseArtifacts = useCallback(async () => {
+    try {
+      const selected = await host.pickEvidenceFiles();
+      setArtifactPaths(selected);
+      setExportReport(null);
+      setNotice(
+        selected.length === 0
+          ? "no screenshots/recordings selected — the harness never captures them itself"
+          : `verifier supplied ${selected.length} file(s); they will be copied, not captured`,
+      );
+    } catch (cause) {
+      setNotice(`evidence file picker failed: ${errorText(cause)}`);
+    }
+  }, [host]);
+
+  const exportEvidence = useCallback(async () => {
+    try {
+      const destination = await host.pickExportDirectory();
+      if (destination === null) return;
+      setBusy(true);
+      const request = buildExportRequest(records, destination, artifactPaths, new Date());
+      const report = await host.exportEvidenceBundle(request);
+      setExportReport(report);
+      setNotice(`evidence bundle written: ${report.metadata_path}`);
+    } catch (cause) {
+      setNotice(`evidence export failed: ${errorText(cause)}`);
+    } finally {
+      setBusy(false);
+    }
+  }, [artifactPaths, host, records]);
 
   const openPath = useCallback(
     async (path: string) => {
@@ -166,17 +254,21 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
       if (manifest === null) return;
       setBusy(true);
       try {
+        const startedAt = new Date();
         const result = await dispatchScenario(host, manifest.task_id, scenario);
+        const finishedAt = new Date();
         setResults((previous) => ({ ...previous, [scenario.scenario_id]: result }));
         setSelected(scenario.scenario_id);
         void host
           .logEvent(`scenario ${scenario.scenario_id} -> ${result.status} (${result.error ?? "no error"})`)
           .catch(() => undefined);
+        void host.daemonStatus().then(setDaemon).catch(() => undefined);
+        await persistRun(scenario, result, startedAt, finishedAt);
       } finally {
         setBusy(false);
       }
     },
-    [host, manifest],
+    [host, manifest, persistRun],
   );
 
   const runAll = useCallback(async () => {
@@ -184,13 +276,17 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
     setBusy(true);
     try {
       for (const scenario of manifest.scenarios) {
+        const startedAt = new Date();
         const result = await dispatchScenario(host, manifest.task_id, scenario);
+        const finishedAt = new Date();
         setResults((previous) => ({ ...previous, [scenario.scenario_id]: result }));
+        await persistRun(scenario, result, startedAt, finishedAt);
       }
+      void host.daemonStatus().then(setDaemon).catch(() => undefined);
     } finally {
       setBusy(false);
     }
-  }, [host, manifest]);
+  }, [host, manifest, persistRun]);
 
   const openLogs = useCallback(async () => {
     try {
@@ -425,6 +521,54 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
           ) : null}
         </>
       ) : null}
+
+      <div className="card" data-testid="evidence-panel">
+        <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
+          <h2 style={{ margin: 0 }}>Evidence bundle</h2>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => void chooseArtifacts()} disabled={busy}>
+              Choose screenshots / recordings…
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => void exportEvidence()} disabled={busy}>
+              Export evidence bundle…
+            </button>
+          </div>
+        </div>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Runs persisted this session: {records.length}. The Harness cannot capture screenshots or recordings itself —
+          it copies the files you select verbatim into <code>&lt;folder&gt;/evidence/</code> next to{" "}
+          <code>run-metadata.json</code>.
+        </p>
+        {savedPaths.length > 0 ? (
+          <p className="muted small" data-testid="saved-paths">
+            Run metadata on disk: {savedPaths.join(", ")}
+          </p>
+        ) : (
+          <p className="muted small">No run metadata written yet — run a scenario first.</p>
+        )}
+        <p className="muted small" data-testid="artifact-paths">
+          Verifier-supplied files: {artifactPaths.length === 0 ? "none selected" : artifactPaths.join(", ")}
+        </p>
+        {exportReport !== null ? (
+          <div data-testid="export-report">
+            <dl className="kv">
+              <dt>folder</dt>
+              <dd>{exportReport.destination}</dd>
+              <dt>metadata</dt>
+              <dd>{exportReport.metadata_path}</dd>
+              <dt>copied</dt>
+              <dd>
+                {exportReport.copied.length === 0
+                  ? "no files copied"
+                  : exportReport.copied.map((item) => `${item.source} -> ${item.target}`).join(" · ")}
+              </dd>
+              <dt>skipped</dt>
+              <dd>{exportReport.skipped.length === 0 ? "—" : exportReport.skipped.join(" · ")}</dd>
+            </dl>
+            <p className="muted small">{exportReport.note}</p>
+          </div>
+        ) : null}
+      </div>
 
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>

@@ -60,6 +60,29 @@ export interface BuiltinOperationRequest {
   relative_path?: string | null;
 }
 
+/** Evidence bundle export request (DOC-044 §9 item 6). */
+export interface ExportEvidenceRequest {
+  metadata_json: string;
+  artifacts: string[];
+  destination: string;
+}
+
+export interface CopiedArtifact {
+  source: string;
+  target: string;
+  bytes: number;
+}
+
+export interface ExportReport {
+  destination: string;
+  metadata_path: string;
+  metadata_bytes: number;
+  copied: CopiedArtifact[];
+  /** Files that were not copied, with the reason. Never silent. */
+  skipped: string[];
+  note: string;
+}
+
 export interface BuiltinOperationResult {
   kind: string;
   command_display: string;
@@ -97,6 +120,14 @@ export interface HostBridge {
   ): Promise<BuiltinOperationResult>;
   /** Native directory picker; null when the user cancels. */
   pickSpikeRoot(): Promise<string | null>;
+  /** Persist one run record as JSON under the app data dir; returns its path. */
+  recordRunMetadata(payload: string): Promise<string>;
+  /** Write run-metadata.json + copy the verifier-selected files into `destination`. */
+  exportEvidenceBundle(request: ExportEvidenceRequest): Promise<ExportReport>;
+  /** Multi-select picker for screenshots/recordings supplied by the verifier. */
+  pickEvidenceFiles(): Promise<string[]>;
+  /** Native directory picker for the evidence bundle destination. */
+  pickExportDirectory(): Promise<string | null>;
 }
 
 /** Fake host used by unit tests; records calls instead of touching the OS. */
@@ -112,6 +143,11 @@ export class RecordingHost implements HostBridge {
   descriptorSources: DescriptorSource[] = [];
   skippedEntries: string[] = [];
   operationHandler: ((request: BuiltinOperationRequest) => BuiltinOperationResult) | null = null;
+  recordedRuns: string[] = [];
+  exportedRequests: ExportEvidenceRequest[] = [];
+  evidenceFiles: string[] = [];
+  exportDirectory: string | null = "/fake-export";
+  recordFailure: string | null = null;
 
   constructor() {
     this.buildInfoValue = {
@@ -253,5 +289,39 @@ export class RecordingHost implements HostBridge {
   async pickSpikeRoot(): Promise<string | null> {
     this.calls.push("pickSpikeRoot");
     return null;
+  }
+
+  async recordRunMetadata(payload: string): Promise<string> {
+    this.calls.push("recordRunMetadata");
+    if (this.recordFailure !== null) throw new Error(this.recordFailure);
+    this.recordedRuns.push(payload);
+    return `/fake-data/runs/run-${this.recordedRuns.length}.json`;
+  }
+
+  async exportEvidenceBundle(request: ExportEvidenceRequest): Promise<ExportReport> {
+    this.calls.push(`exportEvidenceBundle:${request.destination}`);
+    this.exportedRequests.push(request);
+    return {
+      destination: request.destination,
+      metadata_path: `${request.destination}/run-metadata.json`,
+      metadata_bytes: request.metadata_json.length,
+      copied: request.artifacts.map((source) => ({
+        source,
+        target: `${request.destination}/evidence/${source.split("/").pop() ?? "artifact"}`,
+        bytes: 1,
+      })),
+      skipped: [],
+      note: "the harness did not capture these files; they were supplied by the verifier",
+    };
+  }
+
+  async pickEvidenceFiles(): Promise<string[]> {
+    this.calls.push("pickEvidenceFiles");
+    return [...this.evidenceFiles];
+  }
+
+  async pickExportDirectory(): Promise<string | null> {
+    this.calls.push("pickExportDirectory");
+    return this.exportDirectory;
   }
 }

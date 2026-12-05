@@ -239,7 +239,9 @@ pub fn run() {
             crate::files::read_logs,
             crate::files::log_ui_event,
             crate::discovery::spike_root,
-            crate::discovery::run_builtin_operation
+            crate::discovery::run_builtin_operation,
+            crate::evidence::record_run_metadata,
+            crate::evidence::export_evidence_bundle
         ])
         .setup(|app| {
             build_menu(app.handle())?;
