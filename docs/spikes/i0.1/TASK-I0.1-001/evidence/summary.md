@@ -3,7 +3,8 @@
 - Task: `TASK-I0.1-001` (Tauri v2 desktop shell + real-client Scenario Harness)
 - Author of this package: **Fix Implementer** (round 2); original package by the Desktop Implementer
 - Machine: macOS 26.6.2 (25G83), x86_64, Intel; no Apple Silicon evidence
-- Build under test: `97df127` (`git_sha_short=97df127`, built_at_utc `2026-12-05T10:10:12Z`); the evidence commits sit on top and touch no application source
+- Build under test: `b542feb` (`git_sha_short=b542feb`, built_at_utc `2026-12-05T10:48:30Z`); the evidence commits sit on top and touch no file under `src/` or `src-tauri/src/`
+  (check from the repository root: `git diff --stat b542feb..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` → empty).
 - Overall `status` in `result.json`: **NOT_TESTED** — the independent
   `client_operation_verifier` has still not executed `CLIENT-TASK-I0.1-001-01..04`.
 
@@ -36,15 +37,15 @@ close them.
 
 | # | Command (cwd = `<repo>/docs`) | Exit | Observed |
 |---|---|---|---|
-| 1 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test` | **0** | 9 files, 78 tests passed (vitest) |
+| 1 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test` | **0** | 9 files, 82 tests passed (vitest) |
 | 2 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 lint` | **0** | eslint, 0 errors / 0 warnings |
 | 3 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck` | **0** | tsc --noEmit, strict |
-| 4 | `CARGO_NET_OFFLINE=true cargo test --offline --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml` | **0** | 43 Rust tests passed |
-| 5 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test:rust` (fresh path: `git archive HEAD` → /tmp/clean-001, icons absent) | **0** | icons regenerated first, then 43 tests pass |
-| 6 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` (release, `pnpm icons && tauri build`) | **0** | 2 m 24 s; `.app` 4.92 MiB, ad-hoc signed with the runtime flag |
-| 7 | `bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh` | **0** | installed to `~/Applications`; prints both artifacts' signature lines, `codesign_flags`, `spctl_verdict`, spctl's real exit code (3) and a matching re-check |
+| 4 | `CARGO_NET_OFFLINE=true cargo test --offline --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml` | **0** | 53 Rust tests passed |
+| 5 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test:rust` (fresh path: `git archive HEAD` → /tmp/clean-001b, icons absent) | **0** | icons regenerated first, then 53 tests pass (10:53:47Z → 10:54:00Z) |
+| 6 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` (release, `pnpm icons && tauri build`) | **0** | 2 m 16 s (10:48:25Z → 10:50:41Z); `.app` 4.93 MiB, ad-hoc signed with the runtime flag |
+| 7 | `bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh` | **0** | installed to `~/Applications` (10:50:56Z); prints both artifacts' signature lines, `codesign_flags`, `spctl_verdict`, spctl's real exit code (3) and a matching re-check |
 | 8 | `python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py` | **0** | this package only (includes the host block and the base64 screenshot hashes) |
-| 9 | `git diff --stat 97df127..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (cwd = `<repo>`) | **0** | empty output: the evidence commits change no application source. The paths are the real ones; the previous `-- src src-tauri/src` form matches nothing in this layout and exits 0 without output whatever the tree contains (CR N-5) |
+| 9 | `git diff --stat b542feb..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (cwd = `<repo>`) | **0** | empty output: the evidence commits change no application source. Non-vacuity check on the same paths: `git diff --stat 97df127..b542feb -- …` lists 8 files / +768 −63, while the old `-- src src-tauri/src` form prints nothing for either range (CR N-5) |
 
 Artifact identity — measured on **both** artifacts (the `pnpm build` output and the
 `ditto`-installed bundle); they are identical because `install.sh` no longer
@@ -56,13 +57,13 @@ installed:     /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
 bundle:        com.maestro.spike.i0.1-001        (production app: com.maestro.desktop, untouched)
 version:       0.1.0                             (CFBundleShortVersionString)
 architecture:  Mach-O thin x86_64
-size:          5056 KiB bundle / 5073152 bytes executable / 4.92 MiB Tauri bundle
-binary sha256: 8fb688922680c38ecc304d0feb93d3b5d6dc9cd51c70fc034ffaa38d402825f0   (same in both)
+size:          5068 KiB bundle / 5085552 bytes executable / 4.93 MiB Tauri bundle
+binary sha256: eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6   (same in both)
 
 codesign -dvvv (build output AND installed bundle — same token):
   Identifier=com.maestro.spike.i0.1-001
   Format=app bundle with Mach-O thin (x86_64)
-  CodeDirectory v=20500 size=39419 flags=0x10002(adhoc,runtime) hashes=1225+3 location=embedded
+  CodeDirectory v=20500 size=39515 flags=0x10002(adhoc,runtime) hashes=1228+3 location=embedded
   Signature=adhoc
   TeamIdentifier=not set
   Runtime Version=26.5.0
@@ -76,8 +77,14 @@ gatekeeper_first_launch_requirement: ad-hoc signed, NOT notarized, WITH the runt
   the verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开, or
   right-click the app → 打开 → 打开. No xattr/quarantine bypass is used anywhere.
 
-fingerprint:   {"built_at_utc":"2026-12-05T10:10:12Z","git_sha":"97df127e2361ba11cbc35c1c3976939ce092fe74","git_sha_short":"97df127","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
+fingerprint:   {"built_at_utc":"2026-12-05T10:48:30Z","git_sha":"b542febc3869b78a6cf71fd62b5d52d2b0b98bf3","git_sha_short":"b542feb","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
 ```
+
+No build-machine path is embedded any more (QA N-5). `strings -a` on the
+installed executable reports **0** hits for `maestro-001` and **0** hits for
+`/private/tmp`; the previous build contained
+`/private/tmp/maestro-001/docs/spikes/i0.1`, which was also the default spike
+root of the installed app.
 
 The `.app` is **not** committed (`docs/.gitignore` ignores `target/`, and
 `tests/test_doc_encoding.py` forbids binaries under `docs/`); the reproduction
@@ -85,33 +92,38 @@ path is source + lockfile + `scripts/`.
 
 ## 4. What was actually observed in the real window (implementer smoke)
 
-### 4.0 Re-measured on the final build `97df127` (N-3, 2026-12-05T10:12–10:14Z)
+### 4.0 Re-measured on the build under test `b542feb` (2026-12-05T10:51Z)
 
-The three daemon capabilities used to rest on a pre-F-5 binary. They were re-run
-on the build recorded above, with the process table as the witness (`ps` itself
-is denied in the implementer's sandbox, so liveness is `kill -0` + `pgrep`):
-
-| Step | Time (UTC) | Observation |
-|---|---|---|
-| launch | 10:12:46 | `open <installed .app>` exit 0; app pid **25061** |
-| autostart | 10:12:47 | daemon pid **25067** (`--daemon --data-dir … --parent-pid 25061`), `harness.log`: "app spawned daemon pid=25067", "daemon started pid=25067 parent=Some(25061)" |
-| heartbeat | 10:12:52 → 10:12:54 → 10:13:01 | `heartbeat.json` seq **6 → 8 → 15**, `updated_at` advancing, `correlation_id=sess-25061-…` |
-| kill daemon | 10:13:02 | `kill -TERM 25067` exit 0 |
-| recovery | 10:13:05 / 10:13:10 | heartbeat frozen at **seq 15 / 10:13:01Z** (still frozen 2 s later); `kill -0 25067` → "no such process" (the child was **reaped**, not a zombie — it is gone from the process table); app pid 25061 **still alive**; Diagnostics showed `STOPPED`, pid 25067, reason "process 25067 is not alive; last heartbeat at 2026-12-05T10:13:01Z" (screenshot 04) |
-| kill app | 10:14:01 | `kill -TERM 25061` exit 0; `kill -0 25061` → "no such process" |
-
-Second session for the parent-death path:
+One launch of the installed bundle, with `harness.log` and `heartbeat.json` as
+the witnesses (`ps` is denied in the implementer's sandbox, so liveness is
+`pgrep` / `kill -0`):
 
 | Step | Time (UTC) | Observation |
 |---|---|---|
-| relaunch | 10:14:09 | app pid **26128**; daemon pid **26133** at 10:14:10 |
-| heartbeat | 10:14:15 → 10:14:17 | seq **6 → 8** |
-| kill app | 10:14:17 | `kill -TERM 26128` exit 0 |
-| daemon self-exit | 10:14:18 | `harness.log`: "daemon exiting: parent 26128 is gone (now 1) correlation_id=sess-26128-…"; `kill -0 26133` → "no such process" |
+| launch | 10:51:04 | `open <installed .app>` exit 0; app pid **70237**; log: "app started pid=70237 build=0.1.0 sha=b542feb" |
+| autostart | 10:51:04 | daemon pid **70242** (`--daemon --data-dir … --correlation-id sess-70237-1796467864331 --parent-pid 70237`), log: "app spawned daemon pid=70242", "daemon started pid=70242 parent=Some(70237)" |
+| heartbeat | 10:51:04 → 10:51:24 | `heartbeat.json` seq **1 → 6 → 11 → 16 → 21**, `updated_at` advancing, `correlation_id=sess-70237-…` |
+| stop | 10:51:26 | `kill -TERM 70237` exit 0 (the AppleScript `quit` AppleEvent is blocked by the macOS Automation permission, -10004; SIGTERM, never SIGKILL) |
+| daemon self-exit | 10:51:26 | log: "daemon exiting: parent 70237 is gone (now 1) correlation_id=sess-70237-…" |
+| clean state | 10:51:29 | `pgrep -fl maestro-spike-harness` → nothing; the app remains installed in `~/Applications` |
 
-The app was left installed and **not running** (both pids absent at 10:14:21Z).
+The app started on the Diagnostics page, so the Scenario Loader's spike-root
+panel was not mounted during this smoke and the "not set" state is not claimed as
+a visual observation; it is covered by the unit tests
+(`describeSpikeRoot`, Rust `resolve_root_from`) and by the `strings` check above.
 
-Verified — process/OS level:
+Earlier session for comparison (build `97df127`, kept as history — the
+daemon/kill visual rows still rest on it, see `daemon_kill_recovery` in
+`result.json`): app pid 25061 / daemon pid 25067 from 10:12:47Z, seq 1→6→8→15,
+`kill -TERM 25067` at 10:13:02Z left the app alive and the Diagnostics page
+showed `STOPPED` (screenshot 04); second session app 26128 / daemon 26133
+exited on parent death at 10:14:18Z. The daemon and lifecycle source is
+identical between `97df127` and `b542feb`
+(`git diff --stat 97df127..b542feb -- docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src/daemon.rs docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src/lifecycle.rs`
+is empty), but the killed-daemon screen was not re-observed on `b542feb`.
+
+Verified — process/OS level (across the sessions listed here; each bullet names
+the build it belongs to, and the `b542feb` facts are the ones in §4.0):
 
 - The menu-bar tray icon and the main window were visible on screen
   (screenshots 01 and 02, see the provenance note below).
@@ -126,7 +138,8 @@ Verified — process/OS level:
   page showed `UNKNOWN`. Fixed in `dbaaff7` by `try_wait`-ing the child; the
   screenshot above is from that fixed build.*
 - Killing the app made the daemon exit by itself and log
-  `daemon exiting: parent 45695 is gone (now 1) correlation_id=…`.
+  `daemon exiting: parent 45695 is gone (now 1) correlation_id=…` (the same
+  path re-measured on `b542feb` as `parent 70237 is gone`, §4.0).
 
 **Screenshot provenance correction** (the first version of this file mis-bound
 the pixels to a sha/pid pair; corrected after reading the images themselves):
@@ -136,7 +149,7 @@ the pixels to a sha/pid pair; corrected after reading the images themselves):
 | `01-window-diagnostics-running.png` | `Build: 0.1.0 (3b289f0)` | `pid 40847` (RUNNING, heartbeat age 438 ms) | `3b289f0` |
 | `02-menubar-tray-icon.png` | no badge visible (menu bar only) | — | unlabelled |
 | `03-daemon-stopped-after-kill.png` | `Build: 0.1.0 (dbaaff7)` | `pid 45718` (STOPPED, last heartbeat `2026-12-05T09:03:05Z`) | `dbaaff7` |
-| `04-daemon-stopped-final-build.png` | `Build: 0.1.0 (97df127)` | `pid 25067` (STOPPED, reason "process 25067 is not alive; last heartbeat at 2026-12-05T10:13:01Z") | `97df127` (this build) |
+| `04-daemon-stopped-final-build.png` | `Build: 0.1.0 (97df127)` | `pid 25067` (STOPPED, reason "process 25067 is not alive; last heartbeat at 2026-12-05T10:13:01Z") | `97df127` (previous build; unchanged by the `b542feb` fix, which only touches the spike-root resolution) |
 
 So the earlier claim that screenshot 01 showed `dbaaff7` with pid 45718 was
 wrong: 01 is from `3b289f0` with pid 40847, and 45718 belongs to the `dbaaff7`
@@ -273,4 +286,12 @@ from the artifact again.
 
 | Finding | Severity | Fix |
 |---|---|---|
-| CR N-5 the evidence told readers to verify the build with `git diff --stat <sha>..HEAD -- src src-tauri/src`, paths that do not exist in this layout, so the command succeeded vacuously | MINOR | both notes and the summary now use `-- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` from the repository root; verified empty for the evidence range and non-empty (8 files) over `97df127..b542feb`, which proves the paths are real |
+| N-5 the shipped app hard-coded a compile-time temp path as its default spike root (`/private/tmp/maestro-001/docs/spikes/i0.1`), so the installed artifact pointed into a worktree that will be deleted and scenario 03 then blocked with `AC_SET_UNVERIFIED` behind an undocumented picker | MEDIUM | documented resolution order (explicit picker → `MAESTRO_SPIKE_ROOT` → persisted choice in `~/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json` → `spikes/i0.1` next to the bundle → explicit `not_set`); the Scenario Loader shows the resolved root, the source label and the order, and persists the picker choice (`src/lib/discovery.ts` `describeSpikeRoot`, `src/pages/ScenarioLoaderPage.tsx`, `src-tauri/src/spike_config.rs`); scenario 03 states the precondition and README documents the order. `files.rs` had the same defect (its `MANIFEST_NOT_FOUND` message printed the build tree) and now derives its dev fallback from the executable. `strings` on the installed binary: 0 hits for `maestro-001`, 0 for `/private/tmp` |
+| CR N-5 the evidence told readers to verify with `git diff --stat <sha>..HEAD -- src src-tauri/src`, paths that do not exist here, so the command proved nothing | MINOR | both occurrences now use the real paths from the repository root (`-- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src`); verified non-vacuous (the same paths over `97df127..b542feb` list 8 files, +768 −63) and verified empty for `b542feb..HEAD` after the evidence commits |
+| CR N-6 `tested_at_utc` (10:15Z) was earlier than the debug-build event recorded in the same file (10:22Z) | MINOR | the whole chain was re-measured: release build 10:48:25→10:50:41Z, install 10:50:56Z, launch 10:51:04Z, stop 10:51:26Z, debug build 10:51:36→10:52:10Z, fresh-clone Rust suite 10:53:47→10:54:00Z, final gate run 10:57:29Z, `tested_at_utc` = 10:57:29Z (the last measurement) |
+
+The same rebuild invalidated every older build-identity number, so they were
+re-measured rather than carried over: `build_git_sha`/`built_at_utc`, binary
+sha256, bundle size, `CodeDirectory` size/hashes, both test counts, and the
+launch/daemon session pids. `daemon_kill_recovery` was **downgraded** to
+`NOT_TESTED` because its visible half was not re-observed on this build.
