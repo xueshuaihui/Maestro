@@ -102,40 +102,95 @@ assert 'force-with-lease' in doc
 # Check all backlog Task IDs remain unique and no baseline task is silently opened or claimed.
 # ORIGINAL PROTECTIVE INTENT (kept, verbatim):
 #   'fresh project must not silently open or claim tasks'
-# The "not silently claimed" half stays absolute. The blanket freeze (every task
-# must still be ready_for_refinement) is replaced (D-8) by the tie
-#     opened <=> assigned to a pool
+# D-8 replaced the blanket freeze (every task must still be ready_for_refinement)
+# with the tie     opened <=> assigned to a pool
 # i.e. a task may be status: ready ONLY when it belongs to the currently assigned
-# task_pool union in docs/.maestro/bootstrap-assignments.yaml. Opening a task that
-# no authorized machine may claim is therefore still rejected, exactly as the
-# freeze intended, without forbidding the maintainer-approved I0.1 go-live.
+# task_pool union in docs/.maestro/bootstrap-assignments.yaml.
+#
+# D-9 then made `claimed`/`completed` representable. The old rule
+#   assert status not in {'claimed','completed','in_progress'}
+# was a *blanket* rejection: it forbade the very states DOC-045 defines, so no
+# machine could ever hold a legitimate claim. It is replaced by a *validating*
+# rule that keeps the "must not be silently claimed or completed" intent intact:
+#   a task may be `claimed` ONLY if it is inside a machine pool, its `claim`
+#   object validates against task-claim.schema.json, claim_id is a non-empty
+#   string, claim_epoch is an int >= 1, owner_machine equals the machine whose
+#   pool contains the task, and at most one task per machine is `claimed`
+#   (DOC-045 "one uncompleted parent task per controller");
+#   a task may be `completed` ONLY if it additionally carries a `completion`
+#   object validating against the same schema for status: completed.
+# Everything else keeps its teeth: non-claimed/completed tasks must carry no
+# claim/claim_id/claim_epoch/completion keys, `ready` must stay inside a pool,
+# and statuses outside the D-9 vocabulary are still rejected (in_progress/done
+# are NOT authorised here — task-claim.schema.json has no such states).
 assign=yaml.safe_load(txt('.maestro/bootstrap-assignments.yaml'))['assignments']
 authorized_pools={tid for record in assign for tid in (record.get('task_pool') or [record['task_id']])}
+machine_of={tid: record['machine_alias'] for record in assign for tid in (record.get('task_pool') or [record['task_id']])}
 
-def check_no_silent_open(task_list, pools):
-    """Fresh/unauthorized tasks must not be opened or claimed.
+# Lifecycle states this protocol accepts. `claimed`/`completed` are DOC-045
+# canonical (D-9); `ready_for_refinement`/`ready` are pre-claim states.
+ALLOWED_STATUSES={'ready_for_refinement','ready','claimed','completed'}
 
-    Forbidden: claimed/completed/in_progress status, any claim/claim_id/
-    claim_epoch/completion payload, status outside {ready_for_refinement, ready},
-    and status: ready for a task that no machine pool authorizes."""
+def check_no_silent_open(task_list, pools, owners=None):
+    """Fresh/unauthorized tasks must not be opened, claimed or completed.
+
+    Validating form of the original blanket guard (D-9). Rejected:
+      - status outside ALLOWED_STATUSES (incl. in_progress/done, which DOC-045
+        does not define and task-claim.schema.json does not allow);
+      - `ready` for a task no machine pool authorizes;
+      - `claimed`/`completed` outside every pool;
+      - `claimed`/`completed` whose payload fails task-claim.schema.json;
+      - `claimed` with a bad claim_id / claim_epoch / owner_machine;
+      - more than one `claimed` task per machine;
+      - `completed` without a `completion` object;
+      - claim/claim_id/claim_epoch/completion keys on any other status.
+    """
+    owners=machine_of if owners is None else owners
+    claimed_by={}
     for t in task_list:
         tid=t.get('task_id')
-        assert t.get('status') not in {'claimed','completed','in_progress'}, \
-            f'task {tid} must not be silently claimed or completed'
-        for key in ('claim','claim_id','claim_epoch','completion'):
-            assert key not in t, f'task {tid} must not carry a pre-seeded {key}'
-        assert t.get('status') in {'ready_for_refinement','ready'}, \
-            f'task {tid} has an unexpected status: {t.get("status")!r}'
-        if t.get('status')=='ready':
+        status=t.get('status')
+        assert status in ALLOWED_STATUSES, \
+            f'task {tid} has a status outside the D-9 vocabulary: {status!r}'
+        if status in {'claimed','completed'}:
             assert tid in pools, \
-                f'task {tid} is opened (status: ready) but assigned to no machine pool'
+                f'task {tid} is {status} but assigned to no machine pool'
+            errors=list(Draft202012Validator(claim_schema).iter_errors(t))
+            assert not errors, \
+                f'task {tid}: {status} payload fails task-claim.schema.json -> {errors[0].message}'
+            claim=t.get('claim') or {}
+            claim_id=claim.get('claim_id')
+            assert isinstance(claim_id,str) and claim_id.strip(), \
+                f'task {tid}: claim.claim_id must be a non-empty string'
+            epoch=claim.get('claim_epoch')
+            assert isinstance(epoch,int) and not isinstance(epoch,bool) and epoch>=1, \
+                f'task {tid}: claim.claim_epoch must be an int >= 1'
+            assert claim.get('owner_machine')==owners.get(tid), \
+                f'task {tid}: claim.owner_machine {claim.get("owner_machine")!r} is not the machine whose pool holds it ({owners.get(tid)!r})'
+            if status=='claimed':
+                claimed_by.setdefault(claim['owner_machine'], []).append(tid)
+            else:
+                assert isinstance(t.get('completion'),dict), \
+                    f'task {tid} is completed but carries no completion object'
+        else:
+            for key in ('claim','claim_id','claim_epoch','completion'):
+                assert key not in t, f'task {tid} must not carry a pre-seeded {key}'
+            if status=='ready':
+                assert tid in pools, \
+                    f'task {tid} is opened (status: ready) but assigned to no machine pool'
+    for machine, tids in claimed_by.items():
+        assert len(tids)==1, \
+            f'machine {machine} holds {len(tids)} claimed tasks {tids}: DOC-045 allows one uncompleted parent task per controller'
 
 tasks=yaml.safe_load(txt('tasks/tasks.yaml'))['tasks']
 ids=[x['task_id'] for x in tasks]
 assert len(ids)==len(set(ids))
-check_no_silent_open(tasks, authorized_pools)
+check_no_silent_open(tasks, authorized_pools, machine_of)
 opened=[t['task_id'] for t in tasks if t.get('status')=='ready']
+claimed=[t['task_id'] for t in tasks if t.get('status')=='claimed']
+completed=[t['task_id'] for t in tasks if t.get('status')=='completed']
 print(f'opened(ready)={len(opened)} all_in_a_pool={all(t in authorized_pools for t in opened)}')
+print(f'claimed={len(claimed)} completed={len(completed)} claimed_owners={sorted({t["claim"]["owner_machine"] for t in tasks if t.get("status")=="claimed"})}')
 
 # Negative cases: the rewritten guards must still bite.
 def _expect_reject(label, fn):
@@ -146,12 +201,32 @@ def _expect_reject(label, fn):
     else:
         raise AssertionError(f'guard did not reject: {label}')
 
+_good_claim={'claim_id':'claim-i0.1-001-a-1','claim_epoch':1,'owner_machine':'dev-machine-a','owner_controller':'project_orchestrator','agent_runtime':'native_subagent','claimed_at_utc':'2026-12-05T06:47:52Z','heartbeat_at_utc':'2026-12-05T06:47:52Z','lease_expires_at_utc':'2026-12-05T06:57:52Z','base_sha':'6b146f04c14ab6d3c73a5d6b94bed50aceaecc21','task_spec_sha256':'4f073e3e03e7c70e9c2973b40c164c278ea4a58146ebdcaac03115e7868c214f'}
+_good_completion={'pull_request_url':'https://example.invalid/pr/7','merge_commit_sha':'c'*40,'verified_head_sha':'d'*40,'completed_at_utc':'2026-12-05T12:00:00Z','evidence_refs':['cr-report','qa-report','client-report']}
+
+_expect_reject('(a) claimed task outside every pool',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-999','status':'claimed','claim':_good_claim}], authorized_pools, machine_of))
+_bad_claim=copy.deepcopy(_good_claim); _bad_claim.pop('base_sha')
+_expect_reject('(b) claimed task whose claim fails task-claim.schema.json',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim':_bad_claim}], authorized_pools, machine_of))
+_two_same_machine=[{'task_id':'TASK-I0.1-001','status':'claimed','claim':_good_claim},
+                   {'task_id':'TASK-I0.1-004','status':'claimed','claim':{**_good_claim,'claim_id':'claim-i0.1-004-a-1'}}]
+_expect_reject('(c) two claimed tasks on the same machine',
+               lambda: check_no_silent_open(_two_same_machine, authorized_pools, machine_of))
+_expect_reject('(d) completed task without a completion object',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'completed','claim':_good_claim}], authorized_pools, machine_of))
+_expect_reject('claimed task owned by a machine whose pool does not hold it',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim':{**_good_claim,'owner_machine':'dev-machine-b'}}], authorized_pools, machine_of))
 _expect_reject('ready task outside every pool',
-               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-999','status':'ready'}], authorized_pools))
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-999','status':'ready'}], authorized_pools, machine_of))
 _expect_reject('task carrying claim_id in a non-claimed status',
-               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'ready','claim_id':'claim-x'}], authorized_pools))
-_expect_reject('task already claimed',
-               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim_id':'claim-x'}], authorized_pools))
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'ready','claim_id':'claim-x'}], authorized_pools, machine_of))
+_expect_reject('legacy in_progress status (not a DOC-045 state)',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'in_progress'}], authorized_pools, machine_of))
+# Positive control: the exact payload shape that must be accepted.
+check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim':_good_claim}], authorized_pools, machine_of)
+check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'completed','claim':_good_claim,'completion':_good_completion}], authorized_pools, machine_of)
+print('POSITIVE-OK accepted: claimed with a schema-valid claim, and completed with claim+completion')
 _serialized_cas=copy.deepcopy(cfg); _serialized_cas['claim_mode']=SERIALIZED_MODE
 _serialized_cas['hosting_profile']={**cfg['hosting_profile'],'state_write_path':SERIALIZED_MODE,'cas_verified':True}
 _expect_reject('serialized mode with cas_verified: true',
