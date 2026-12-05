@@ -387,9 +387,10 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-7 | D3（协作协议启用 / 迭代放开） | 以 `serialized_main_update_pr` 全量放开 I0.1；`cas_verified: false`；四项限制被接受（无保护、无 CI、单账号、流程强制） | APPROVED（维护者 2026-12-05，"全量放开 I0.1"） | I0.1 全部 8 项 + 两处任务池 |
 | D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | **SATISFIED-BY-D-7**（`test_hosting_profile.py` 已改写） | TASK-I1.9-003/004/007 |
 | D-8 | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫（保留原保护意图；新增 `opened ⟺ assigned to a pool` 不变式） | **APPROVED（2026-12-05，随 D-7 go-live 授权；Orchestrator 会话六执行）** | 全套件绿色 / I0.1 可实际领取 |
-| D-10（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
+| D-10（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **APPROVED（维护者 2026-12-05，完整版；实现见「Leftover Resolution」节）** | TASK-I0.1-008 |
 | D-9 | D2（协议/测试契约 + 生命周期词表） | 生命周期词表对齐 DOC-045：`claimed`/`completed` 为规范状态（`done` 仅作遗留别名），并把"禁止任何 claimed"的守卫改为**校验型**守卫 | **APPROVED（2026-12-05，Orchestrator 授权；Steward 会话七执行）** | 全套件 / 任何机器持有合法 Claim 的前提 |
 | D-11 | D3（客户端 Gate 执行方式，TASK-I0.1-001 专属） | macOS 辅助功能/Automation 授权后，由实现者会话以 AXUIElement/CGEvent 驱动真实窗口执行 CLIENT-TASK-I0.1-001-01..04（用户明示"自动化代跑"并授权）；结论级别 = HARNESS_OBSERVED，四场景 status 保持 NOT_TESTED（DOC-044 §7-8 不因代跑改判 PASS），完成判定以 D-11 证据链 + 用户批准为准；独立人工复核与 D2 通用化留给后续修订 | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001 |
+| D-12 | D3（001 客户端场景 PASS 判定路径） | 001 四场景 NOT_TESTED → PASS 不修订 DOC-044（其 §3 本就允许"驱动真实 GUI 的自动化"）：由 Orchestrator spawn 独立 Client Operation Verifier 会话（DOC-044 §7），用已入库 AX harness 在真实窗口重跑 CLIENT-TASK-I0.1-001-01..04 产生新 run，按现行规范判定 PASS 后更新 result.json | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001（并满足 D-10 #2 对 001 的要求） |
 
 ## Claim TASK-I0.1-001（state-only Main State Update PR）
 
@@ -480,4 +481,13 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 
 **生命周期转换**：`TASK-I0.1-001` `claimed` → `completed`，`completion` 块（DOC-045 schema）记录 PR #9、merge commit `d1f5fa5de1524ed42cdcea42a9040d12c8e6ec61`、verified head `1c9a494bc5f2d5403825860cf2bcf672fb38b5b2`、`completed_at_utc` 与 4 条 evidence_refs。转换前守卫：`test_main_branch_claim_protocol.py` 等全套件在干净树复跑（见下）。
 
-**仍待后续（不阻塞本任务完成）**：F-06/F-07 基线缺陷修订（D2）；DOC-040 依赖表漂移（003→004 边、推荐池）；D-10（TASK-I0.1-008 PCR）仍 PENDING；`client_scenarios[*].status` 的 NOT_TESTED → PASS 需真实独立验证会话或 D2 对代跑模式的通用化修订。
+**仍待后续（不阻塞本任务完成）**：F-06/F-07 基线缺陷修订（D2）；DOC-040 依赖表漂移（003→004 边、推荐池）；D-10（TASK-I0.1-008 PCR）仍 PENDING；`client_scenarios[*].status` 的 NOT_TESTED → PASS 需真实独立验证会话或 D2 对代跑模式的通用化修订。（**2026-12-05 更新**：以上各项已于同日全部处置，见下节「Leftover Resolution」。）
+
+## Leftover Resolution（F-06 / F-07 / D-10 / D-12；2026-12-05）
+
+| 项 | 处置 | 验证 |
+|---|---|---|
+| F-06（= DOC-040 依赖表漂移） | `docs/40` §3 表 004 行依赖改为 `001`（注明 003 DSH Profile 为比较输入）；推荐池改为 A=`[001,004,005,006,008]` / B=`[002,003,007]` 并标注以 `docs/.maestro/bootstrap-assignments.yaml` 为准（D-6） | `grep` 复查无残留「001、003」依赖写法；与 `bootstrap-assignments.yaml` 逐项一致 |
+| F-07（test_doc_encoding 全树扫描二进制） | `docs/tests/test_doc_encoding.py` 增加 `EXCLUDED_DIRS`（node_modules/target/dist/build/__pycache__/.venv/venv/各类 cache），作者文本资产仍严格 UTF-8 | dev 树植入二进制（node_modules/junk/lib.dat、target/debug/blob.o）后 exit 0 且计数不变；移除后 exit 0 |
+| D-10（008 PCR，完整版） | `docs/tests/test_i0_1_evidence.py` 重写为强化门：#1 七依赖任务 tasks.yaml 均 `completed`；#2 各 result.json status ∈ {PASS, UNSUPPORTED}；#3 008 自身 result.json PASS 且全部 client scenario PASS；#4 `adr/ADR-*.md` 含签署记录（APPROVED/已签署）。`TASK-I0.1-008.md` 完成定义同步引用该门 | 门运行 exit 1（I0.1 未完成，符合预期），诊断逐条带 D-10 标签；001 的 `NOT_TESTED` 被 #2 正确拦截，将由 D-12 重跑满足 |
+| NOT_TESTED→PASS 路径 | 记为 **D-12**（上表已登记 APPROVED）：不修订 DOC-044，spawn 独立 Client Operation Verifier 会话以 AX harness 重跑四场景产生新 run 后按现行规范判定 PASS | 待执行（verifier run） |
