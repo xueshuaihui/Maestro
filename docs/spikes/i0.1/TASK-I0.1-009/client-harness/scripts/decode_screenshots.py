@@ -27,14 +27,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "evidence" / "screenshots" / "manifest.json"
+ROOT = Path(__file__).resolve().parents[2]  # product root: <product>/client-harness/scripts/..
+MANIFESTS = [
+    ROOT / "evidence" / "screenshots" / "manifest.json",
+    ROOT / "evidence" / "verifier" / "screenshots-manifest.json",
+]
 
 
 def main() -> int:
-    if not MANIFEST.is_file():
-        print(f"FAIL: missing {MANIFEST}", file=sys.stderr)
+    manifest_path = next((path for path in MANIFESTS if path.is_file()), None)
+    if manifest_path is None:
+        print(f"FAIL: no screenshot manifest at {[str(p) for p in MANIFESTS]}", file=sys.stderr)
         return 1
+    MANIFEST = manifest_path
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="maestro-shots-"))
     target.mkdir(parents=True, exist_ok=True)

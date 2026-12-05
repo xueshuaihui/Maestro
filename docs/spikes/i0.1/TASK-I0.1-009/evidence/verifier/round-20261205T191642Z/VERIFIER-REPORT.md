@@ -7,6 +7,14 @@
 - 安装包: `…\client-harness\src-tauri\target\release\bundle\nsis\Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`，sha256 `59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4`，3 373 720 B
 - 证据目录: `docs/spikes/i0.1/TASK-I0.1-009/evidence/verifier/round-20261205T191642Z/`
 
+
+> Screenshots are committed as base64 **text** (`<name>.png.b64`) because
+> `docs/tests/test_doc_encoding.py` strict-decodes every file under `docs/`.
+> `evidence/verifier/screenshots-manifest.json` records the byte length and
+> SHA-256 of each original PNG, and `client-harness/scripts/decode_screenshots.py`
+> rebuilds them byte-identically (verified: 42/42). Any `screenshots/x.png`
+> reference below therefore names a file committed as `screenshots/x.png.b64`.
+
 ## 结论总览
 
 | 场景 | AC | 结论 | 关键观察 |
@@ -20,7 +28,7 @@ macOS 端到端回归：**UNSUPPORTED**（本机无 macOS；`evidence/macos-regr
 
 ## 环境 caveat（必须先声明）
 
-本机默认启动（不加任何 WebView2 参数）窗口内容区为**纯白**：WebView2 进程树只有 `crashpad-handler / gpu-process / utility`，**没有 `--type=renderer`**（`screenshots/01-04-default-launch-blank.png`，`logs/default-launch-chrome-debug.log`）。以宿主级环境变量
+本机默认启动（不加任何 WebView2 参数）窗口内容区为**纯白**：WebView2 进程树只有 `crashpad-handler / gpu-process / utility`，**没有 `--type=renderer`**（`screenshots/01-04-default-launch-blank.png.b64`，`logs/default-launch-chrome-debug.log`）。以宿主级环境变量
 
 ```
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--no-sandbox --remote-debugging-port=9222"
@@ -35,8 +43,8 @@ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--no-sandbox --remote-debugging-port=92
 - 真实安装：`install.ps1` exit 0；打印 `sha256(installer)=59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4`、`bundle_id: com.maestro.spike.i0.1-009`、`build_fingerprint.git_sha=cb7779298a6942fe4c9fb4893aea5b214cf06b14`（`logs/install.log`；复装一次 `logs/install-run2.log` 结果一致）。
 - **SmartScreen：NOT_TRIGGERED**——`install.ps1` 用 NSIS `/S` 静默安装，未出现"Windows 已保护你的电脑"，故**不记为"已允许"**。
 - 窗口标题：`Maestro Spike Harness — TASK-I0.1-009`（`Get-Process MainWindowTitle` 与状态条同文）。
-- Build 徽标：`Build: 0.1.0 (cb77792)`；bundle id `com.maestro.spike.i0.1-009`（`screenshots/01-01-main-window.png`）。
-- About：`version 0.1.0` / `git_sha cb7779298a6942fe4c9fb4893aea5b214cf06b14` / `bundle_id com.maestro.spike.i0.1-009` / `built_at_utc 2026-12-06T03:09:43+08:00` / `executable_path …\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe` / `data_dir …\Roaming\com.maestro.spike.i0.1-009`（`screenshots/01-02-about-panel.png`，`logs/about-panel.txt`）。
+- Build 徽标：`Build: 0.1.0 (cb77792)`；bundle id `com.maestro.spike.i0.1-009`（`screenshots/01-01-main-window.png.b64`）。
+- About：`version 0.1.0` / `git_sha cb7779298a6942fe4c9fb4893aea5b214cf06b14` / `bundle_id com.maestro.spike.i0.1-009` / `built_at_utc 2026-12-06T03:09:43+08:00` / `executable_path …\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe` / `data_dir …\Roaming\com.maestro.spike.i0.1-009`（`screenshots/01-02-about-panel.png.b64`，`logs/about-panel.txt`）。
 - 安装目录 exe 版本信息：`ProductName=Maestro Spike Harness I0.1-009`、`FileVersion=0.1.0`、`ProductVersion=0.1.0`、`CompanyName=maestro`。
 - 开始菜单：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Maestro Spike Harness I0.1-009.lnk` 存在（卸载后消失）。
 - 设置 → 应用：**PARTIAL/BLOCKED**——`设置` 窗口能打开（ApplicationFrameHost，标题"设置"），但其内容在本会话无法程序化读取；以设置读取的同一数据源（HKCU Uninstall 项 + 开始菜单快捷方式）确认存在/消失。`Publisher=maestro`（YAML 期望"未知/空"，据实记录，非 FAIL 依据）。
@@ -45,36 +53,36 @@ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--no-sandbox --remote-debugging-port=92
 ## 场景 02 — Manifest 加载与场景运行（AC-02）
 
 - Daemon（Diagnostics 五字段）：`state=RUNNING`、`pid=17020`、`started_at_utc=2026-12-05T19:33:49Z`、`heartbeat age=964 ms`、`reason=heartbeat fresh (964 ms old)`、`heartbeat.json=%APPDATA%\com.maestro.spike.i0.1-009\heartbeat.json`（`logs/daemon-before-kill.txt`）。
-- `Kill Daemon` → `STOPPED`，保留最后心跳与 `reason=process 17020 is not alive; last heartbeat at …`（`screenshots/02-01-daemon-stopped.png`）。
+- `Kill Daemon` → `STOPPED`，保留最后心跳与 `reason=process 17020 is not alive; last heartbeat at …`（`screenshots/02-01-daemon-stopped.png.b64`）。
 - `Start Daemon` → `RUNNING`，**新 pid**（pass A `27876→36328`，pass B `17020→6004`），心跳持续前进（日志 `heartbeat seq=581…606`）。→ **Start 不再"拉起即死"**。
-- Spike root：pass A 经真实文件夹对话框选择 `\\?\C:\…\docs\spikes\i0.1`，`resolution source: explicit (chosen now, saved for the next start)`（`screenshots/02-04-spike-root-set.png`）；pass B 自动 `saved (last choice, app config dir)`（`screenshots/02-03-loader-initial.png`）。
-- `Choose manifest…` 走真实文件对话框加载 `…\client-harness\client-scenario.yaml`：`loaded TASK-I0.1-009 · 4 scenario(s)`，表格恰 4 行 `AC-01..AC-04` 一一对应（`screenshots/02-05-manifest-loaded.png`）。
+- Spike root：pass A 经真实文件夹对话框选择 `\\?\C:\…\docs\spikes\i0.1`，`resolution source: explicit (chosen now, saved for the next start)`（`screenshots/02-04-spike-root-set.png.b64`）；pass B 自动 `saved (last choice, app config dir)`（`screenshots/02-03-loader-initial.png.b64`）。
+- `Choose manifest…` 走真实文件对话框加载 `…\client-harness\client-scenario.yaml`：`loaded TASK-I0.1-009 · 4 scenario(s)`，表格恰 4 行 `AC-01..AC-04` 一一对应（`screenshots/02-05-manifest-loaded.png.b64`）。
 - 适配器注册：`Registered adapters: TASK-I0.1-001, TASK-I0.1-009`、`Discovery: TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1`，**无红色拒绝条**。
 - **Run 场景 02**：状态 `HARNESS_OBSERVED+HUMAN`，Result 面板四段齐全
   - `actual`: `kind=binary_fingerprint | command=\\?\C:\…\client-harness\src-tauri\target\release\maestro-spike-harness.exe --print-build-info | exit=0 | bytes=185 | truncated=false | stdout={"built_at_utc":"2026-12-06T03:09:43+08:00","git_sha":"cb7779298a6942fe4c9fb4893aea5b214cf06b14","git_sha_short":"cb77792","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}`
   - `error: —`；`resolution: HARNESS_OBSERVED — not a client PASS; the client report owns PASS.`（非绿色徽标）
-  - （`screenshots/02-06-run-scenario-02.png`，`logs/ui-08-run-02.txt`）
-- 002 fixture Run：`ADAPTER_UNAVAILABLE — … TASK-I0.1-002 … The scenario was not executed.`（`screenshots/02-08-002-fixture-run.png`）。
-- 非法 manifest：`MANIFEST_INVALID at scenarios[0].ui_steps: scenarios[0].ui_steps must be an array with at least 1 item(s)`，红色错误条（`screenshots/02-09-invalid-manifest.png`）。
-- **MANIFEST_NOT_FOUND：BLOCKED**。按修复说明在**已存在目录** `…\TASK-I0.1-009\client-harness` 的文件名框输入 `no-such-manifest.yaml` 并点"打开"，**Windows 文件对话框自己**弹出：`no-such-manifest.yaml 找不到文件。请检查文件名是否正确，然后重试。`（`screenshots/02-10a-missing-path-typed.png`、`02-10b-os-refuses-nonexistent-file.png`）。路径从未进入应用，应用未崩溃；该步在本机无法经 GUI picker 触发（OS 层限制，非产品缺陷 —— 但修复点 4 声明的行为**未实现**）。
-- 日志：200 行，**200 行全含 `correlation_id=`**，`C:\Users\` 明文 0 处，`<redacted>` 6 处，无 token/password/api_key，无 "redaction violation" 红条（`screenshots/02-11-logs-redacted.png`，`logs/02-logs-panel.txt`）。
-- `Hide logs` → `Log panel hidden.`；`Clear loaded manifest` → 表格/结果清空（`screenshots/02-12-cleared.png`）。
+  - （`screenshots/02-06-run-scenario-02.png.b64`，`logs/ui-08-run-02.txt`）
+- 002 fixture Run：`ADAPTER_UNAVAILABLE — … TASK-I0.1-002 … The scenario was not executed.`（`screenshots/02-08-002-fixture-run.png.b64`）。
+- 非法 manifest：`MANIFEST_INVALID at scenarios[0].ui_steps: scenarios[0].ui_steps must be an array with at least 1 item(s)`，红色错误条（`screenshots/02-09-invalid-manifest.png.b64`）。
+- **MANIFEST_NOT_FOUND：BLOCKED**。按修复说明在**已存在目录** `…\TASK-I0.1-009\client-harness` 的文件名框输入 `no-such-manifest.yaml` 并点"打开"，**Windows 文件对话框自己**弹出：`no-such-manifest.yaml 找不到文件。请检查文件名是否正确，然后重试。`（`screenshots/02-10a-missing-path-typed.png.b64`、`02-10b-os-refuses-nonexistent-file.png`）。路径从未进入应用，应用未崩溃；该步在本机无法经 GUI picker 触发（OS 层限制，非产品缺陷 —— 但修复点 4 声明的行为**未实现**）。
+- 日志：200 行，**200 行全含 `correlation_id=`**，`C:\Users\` 明文 0 处，`<redacted>` 6 处，无 token/password/api_key，无 "redaction violation" 红条（`screenshots/02-11-logs-redacted.png.b64`，`logs/02-logs-panel.txt`）。
+- `Hide logs` → `Log panel hidden.`；`Clear loaded manifest` → 表格/结果清空（`screenshots/02-12-cleared.png.b64`）。
 
 ## 场景 03 — 单测/平台抽象与 macOS 回归（AC-03）
 
-- `Run platform self-test`（`screenshots/03-02-self-test.png`）：
+- `Run platform self-test`（`screenshots/03-02-self-test.png.b64`）：
   - `process_liveness: PASS` — `alive_pid=41832 alive=true; dead_pid=10356 alive=false`（含拒绝路径；pass A：28920 / 36736）
   - `parent_watchdog: PASS` — `parent_pid=8752 alive=true state=PARENT_ALIVE`（pass A：`20656 PARENT_ALIVE`）
   - `data_dir: PASS` — `C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009`
   - `atomic_replace: PASS` — `seqs=[1, 2] final={"seq":2}`
-- `Refresh provenance`（`screenshots/03-03-provenance.png`）：
+- `Refresh provenance`（`screenshots/03-03-provenance.png.b64`）：
   - `baseline = e48b655d0e1896ac1a230d44e3c332c6b0d24a1d`
   - `001 git diff exit = 0 (files: 0)`
   - `001 tree sha = f1042d8e387456b3e3201bcb265101594e527333`
   - `attestation = docs/spikes/i0.1/TASK-I0.1-009/evidence/zero-diff-attestation.txt`
   - 无 `PROVENANCE_NOT_FOUND` 红条 → 前后端命令名已一致
-- `Refresh regression status`（`screenshots/03-04-regression-refresh.png`）：仍为 `UNSUPPORTED — machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03)`，并带 `Dispatcher: machine A Orchestrator → … evidence/macos-regression/<run-id>/index.json`；该文案为**后端**返回（旧前端兜底为 "independent verifier on this PR head SHA"），重复刷新无红条、未变 PASS。
-- `Client Gate binding`：输入 `cb7779298a6942fe4c9fb4893aea5b214cf06b14` → `Check binding` = **MATCH — build cb7779… vs expected cb7779…**（`screenshots/03-05-client-gate-binding.png`）。
+- `Refresh regression status`（`screenshots/03-04-regression-refresh.png.b64`）：仍为 `UNSUPPORTED — machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03)`，并带 `Dispatcher: machine A Orchestrator → … evidence/macos-regression/<run-id>/index.json`；该文案为**后端**返回（旧前端兜底为 "independent verifier on this PR head SHA"），重复刷新无红条、未变 PASS。
+- `Client Gate binding`：输入 `cb7779298a6942fe4c9fb4893aea5b214cf06b14` → `Check binding` = **MATCH — build cb7779… vs expected cb7779…**（`screenshots/03-05-client-gate-binding.png.b64`）。
 - `Open ADR`：成功，`opened: \\?\C:\…\Local\Maestro Spike Harness I0.1-009\adr\ADR-009-cross-platform-harness.md`，无红条（上一轮的 `explorer.exe exit 5` 未复现）。
 - ADR 磁盘一致：`ADR-009 Status: Draft`；矩阵 `adr/platform-behavior-matrix-windows.yaml` 的 `parent_watchdog_pid_reuse / argv_identity / code_signing / machine_level_install / macos_e2e_regression` 均为 `UNSUPPORTED`，与页面一致；`evidence/macos-regression/` 为空。
 - 辅助证据：`git diff --name-only e48b655d0e1896ac1a230d44e3c332c6b0d24a1d -- docs/spikes/i0.1/TASK-I0.1-001` 输出 0 个文件、退出码 0，与 UI 的 `diff exit 0 (files: 0)` 吻合。
@@ -105,7 +113,7 @@ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--no-sandbox --remote-debugging-port=92
 
 | # | 修复内容 | 判定 | 证据 |
 |---|---|---|---|
-| 1 | `adapter.json` 的 `manifest_snapshot` `executable:null` 视为省略；**AC-02 改绑 `harness_fingerprint`** | **已验证生效** | `Registered adapters: TASK-I0.1-001, TASK-I0.1-009`、`rejected: 0`；Run 02 → `HARNESS_OBSERVED` + 真实 `--print-build-info` JSON + `exit=0`（`screenshots/02-06-run-scenario-02.png`、`logs/ui-08-run-02.txt`） |
+| 1 | `adapter.json` 的 `manifest_snapshot` `executable:null` 视为省略；**AC-02 改绑 `harness_fingerprint`** | **已验证生效** | `Registered adapters: TASK-I0.1-001, TASK-I0.1-009`、`rejected: 0`；Run 02 → `HARNESS_OBSERVED` + 真实 `--print-build-info` JSON + `exit=0`（`screenshots/02-06-run-scenario-02.png.b64`、`logs/ui-08-run-02.txt`） |
 | 2 | 前端 `porting_provenance` / `macos_regression_status` 与 Rust 注册名对齐 | **已验证生效** | `Refresh provenance` 显示 `baseline e48b655…`、`diff exit 0 (files: 0)`、`tree sha f1042d8e…`、attestation 路径；`Refresh regression status` 返回后端 `UNSUPPORTED` 文案；二者均无红条（`screenshots/03-03/03-04`、`logs/ui-16/17`） |
 | 3 | `Start Daemon` 拉起即死 | **已验证生效** | Kill→STOPPED 保留心跳/reason；Start→RUNNING 且 **pid 变化**（27876→36328、17020→6004），心跳持续（`screenshots/02-01/02-02`） |
 | 4 | `MANIFEST_NOT_FOUND` 改为"已存在目录 + 不存在文件名" | **未生效（本机 OS 层限制）** | 文件对话框自行拒绝：`no-such-manifest.yaml 找不到文件。…`，路径未进入应用（`screenshots/02-10a`、`02-10b`）→ 该步仍 **BLOCKED** |
