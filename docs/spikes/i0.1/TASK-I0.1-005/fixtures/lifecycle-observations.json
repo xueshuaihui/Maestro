@@ -1,0 +1,200 @@
+{
+  "schema": "lifecycle-observations/1",
+  "task_id": "TASK-I0.1-005",
+  "claim_id": "claim-i0.1-005-a-6efa37b5",
+  "honesty_rule": "Every entry below is a verbatim observation from a real host process. Auth failures (-32000), parameter-schema rejections (-32602), internal errors (-32603), method-not-found (-32601) and NOT_OBSERVED are recorded as-is and must never be promoted to capability success or Supported.",
+  "probe": {
+    "host": {
+      "product": "WorkBuddy Code CLI",
+      "cli_version": "2.189.0",
+      "binary_sha256": "97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227",
+      "binary_path": "~/.local/bin/codebuddy",
+      "install_channel": "official `codebuddy install latest`",
+      "transport": "stdio NDJSON",
+      "acp_version_negotiated": 1
+    },
+    "probe_cwd": "/tmp/acp-005-probe",
+    "client_info_sent": "maestro-spike-i0.1-005-dor/0.1.0",
+    "permission_policy": "auto_deny_never_triggered",
+    "permission_policy_note": "The probe endpoint auto-denies any session/request_permission request, but no permission request ever arrived during the probe; therefore permission behavior is NOT_OBSERVED, not denied-and-verified.",
+    "redaction": "No tokens, credentials or secrets recorded. authMethods are listed only as ids returned by the host; listing them does not mean the probe logged in. Paths are limited to /tmp/acp-005-probe (a disposable temp directory) and ~/.local/bin/codebuddy.",
+    "runs": [
+      {
+        "run_id": "run-1",
+        "observed_at_utc": "2026-12-05T19:10Z (minute-level approximation; exact timestamps not archived at freeze time)",
+        "note": "fresh `codebuddy --acp` process; initialize succeeded; session/new errored -32000"
+      },
+      {
+        "run_id": "run-2",
+        "observed_at_utc": "2026-12-05T19:10Z (minute-level approximation; exact timestamps not archived at freeze time)",
+        "note": "second fresh `codebuddy --acp` process; initialize succeeded again, confirming restart handshake reproducibility"
+      }
+    ]
+  },
+  "initialize": {
+    "request": {
+      "method": "initialize",
+      "protocol_version_requested": 1
+    },
+    "result_summary": {
+      "protocol_version": 1,
+      "agent_capabilities": {
+        "promptCapabilities.image": true,
+        "promptCapabilities.embeddedContext": true,
+        "mcpCapabilities.http": true,
+        "mcpCapabilities.sse": true,
+        "loadSession": true,
+        "delegateToolsSupport": true,
+        "mainAgentSupport": false,
+        "multitaskSupport": true,
+        "toolModeSupport": false,
+        "codeModeSupport": false,
+        "metaPromptSupport": true
+      },
+      "auth_methods_ids": ["iOA", "external", "internal", "selfhosted"],
+      "auth_methods_note": "The host returned four authMethods, each carrying only id+name with description=null; only the id list is archived verbatim. Listing auth methods does not mean the probe authenticated."
+    },
+    "observations": [
+      {
+        "key": "initialize_run1",
+        "outcome": "SUCCESS",
+        "note": "initialize with protocolVersion=1 returned protocolVersion=1 in a fresh host process (run-1)."
+      },
+      {
+        "key": "initialize_run2",
+        "outcome": "SUCCESS",
+        "note": "the same handshake succeeded again in an independent fresh host process (run-2), supporting the restart-handshake Supported entry only."
+      }
+    ]
+  },
+  "observations": [
+    {
+      "key": "session_new",
+      "method": "session/new",
+      "params_digest": "cwd=/tmp/acp-005-probe, mcpServers=[]",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32000,
+        "message": "Authentication required",
+        "data_category": "auth"
+      },
+      "note": "Authentication blocks session creation; no real sessionId was ever obtained. Cannot infer that session/new works."
+    },
+    {
+      "key": "session_new_missing_mcp_servers",
+      "method": "session/new",
+      "params_digest": "mcpServers omitted",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32602,
+        "message": "Invalid params (mcpServers expected array, received undefined)"
+      },
+      "note": "Schema-level rejection proves the method exists and validates params; it does not prove capability."
+    },
+    {
+      "key": "session_list",
+      "method": "session/list",
+      "params_digest": "{}",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32601,
+        "message": "\"Method not found\": session/list"
+      },
+      "note": "Method does not exist on this host."
+    },
+    {
+      "key": "session_list_no_params",
+      "method": "session/list",
+      "params_digest": "params omitted entirely",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32601,
+        "message": "\"Method not found\": session/list"
+      },
+      "note": "Both call shapes ({} and no params) returned -32601; Unsupported is a direct observation."
+    },
+    {
+      "key": "session_load",
+      "method": "session/load",
+      "params_digest": "sessionId=probe-missing-session, cwd=/tmp/acp-005-probe, mcpServers=[]",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32000,
+        "message": "Authentication required",
+        "data_category": "auth"
+      },
+      "note": "Auth blocks real load; advertised loadSession=true stays host_advertised only, never verified."
+    },
+    {
+      "key": "session_resume_missing_cwd",
+      "method": "session/resume",
+      "params_digest": "sessionId=probe-missing-session (cwd omitted)",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32602,
+        "message": "Invalid params (cwd expected string, received undefined)"
+      },
+      "note": "Schema rejection proves method existence and params schema only."
+    },
+    {
+      "key": "session_resume_with_cwd",
+      "method": "session/resume",
+      "params_digest": "sessionId=probe-missing-session, cwd=/tmp/acp-005-probe",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32000,
+        "message": "Authentication required",
+        "data_category": "auth"
+      },
+      "note": "Even with cwd supplied, auth blocks resume; no session was resumed."
+    },
+    {
+      "key": "session_prompt",
+      "method": "session/prompt",
+      "params_digest": "sessionId=probe-missing-session, prompt=[1 text block]",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32603,
+        "message": "Internal error",
+        "data_details": "Session not found: probe-missing-session"
+      },
+      "note": "Response only proves the method exists; the sessionId was deliberately invalid (probe-missing-session), no real prompt was ever sent to a model."
+    },
+    {
+      "key": "session_cancel",
+      "method": "session/cancel",
+      "params_digest": "sessionId=probe-missing-session",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32601,
+        "message": "\"Method not found\": session/cancel"
+      },
+      "note": "Method does not exist; a cancel request was never delivered, so no cancel/completion semantics were exercised."
+    },
+    {
+      "key": "session_close",
+      "method": "session/close",
+      "params_digest": "sessionId=probe-missing-session",
+      "outcome": "ERROR",
+      "error": {
+        "code": -32601,
+        "message": "\"Method not found\": session/close"
+      },
+      "note": "Method does not exist on this host."
+    },
+    {
+      "key": "session_update_notification",
+      "method": "session/update (notification)",
+      "outcome": "NOT_OBSERVED",
+      "error": null,
+      "note": "No session/update notification and no stopReason value was ever received during the entire probe. Nothing was fabricated."
+    },
+    {
+      "key": "request_permission_request",
+      "method": "session/request_permission (host request)",
+      "outcome": "NOT_OBSERVED",
+      "error": null,
+      "note": "The auto-deny policy was armed but never triggered: no permission request reached the probe, so no grant/deny event exists to reference."
+    }
+  ]
+}
