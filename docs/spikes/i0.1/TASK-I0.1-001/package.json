@@ -27,7 +27,7 @@
   "description": "Maestro I0.1 TASK-I0.1-001 Spike Client Harness (Tauri v2 desktop shell + scenario loader)",
   "scripts": {
     "test": "vitest run",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:rust": "pnpm icons && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "build:web": "vite build",
