@@ -1,0 +1,28 @@
+# at 2026-12-05T14:00:31Z
+$ tail -25 /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+2026-12-05T13:59:03Z daemon heartbeat seq=6 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:05Z ui adapter discovery root=/private/tmp/maestro-001/docs/spikes/i0.1 registered=none rejected=0 skipped=1 correlation_id=ui-27556-1796479145876
+2026-12-05T13:59:08Z daemon heartbeat seq=11 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:13Z daemon heartbeat seq=16 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:17Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml correlation_id=ui-27556-1796479157000
+2026-12-05T13:59:18Z daemon heartbeat seq=21 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:20Z ui scenario CLIENT-TASK-I0.1-001-01 -> HARNESS_OBSERVED (no error) correlation_id=ui-27556-1796479160501
+2026-12-05T13:59:23Z daemon heartbeat seq=26 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:28Z daemon heartbeat seq=31 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:33Z daemon heartbeat seq=36 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:36Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml correlation_id=ui-27556-1796479176489
+2026-12-05T13:59:38Z daemon heartbeat seq=41 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:39Z ui scenario CLIENT-TASK-I0.1-002-01 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-27556-1796479179514
+2026-12-05T13:59:43Z daemon heartbeat seq=46 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:48Z daemon heartbeat seq=51 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:53Z daemon heartbeat seq=56 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T13:59:58Z daemon heartbeat seq=61 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:03Z daemon heartbeat seq=66 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:08Z daemon heartbeat seq=71 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:13Z daemon heartbeat seq=76 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:18Z daemon heartbeat seq=81 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:23Z daemon heartbeat seq=86 pid=27577 correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:24Z app stopped daemon pid=Some(27577) correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:24Z app stopped daemon pid=None correlation_id=sess-27556-1796479138023
+2026-12-05T14:00:24Z app stopped daemon pid=None correlation_id=sess-27556-1796479138023
+(rc=0)

@@ -1,0 +1,4 @@
+# at 2026-12-05T13:57:41Z
+$ shasum -a 256 /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness
+eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6  /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness
+(rc=0)

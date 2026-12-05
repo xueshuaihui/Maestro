@@ -1,0 +1,4 @@
+# at 2026-12-05T13:57:03Z
+$ sysctl -n hw.model
+MacBookPro16,1
+(rc=0)

@@ -1,0 +1,10 @@
+# at 2026-12-05T14:00:31Z
+$ ls -la /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001
+total 16
+drwxr-xr-x  6 xuesh staff  192 2026-12-05 22:00 .
+drwx------ 77 xuesh staff 2464 2026-12-05 21:57 ..
+-rw-r--r--  1 xuesh staff 5301 2026-12-05 22:00 harness.log
+-rw-r--r--  1 xuesh staff  206 2026-12-05 22:00 heartbeat.json
+drwxr-xr-x  4 xuesh staff  128 2026-12-05 21:59 runs
+-rw-r--r--  1 xuesh staff  100 2026-12-05 21:59 spike-root.json
+(rc=0)

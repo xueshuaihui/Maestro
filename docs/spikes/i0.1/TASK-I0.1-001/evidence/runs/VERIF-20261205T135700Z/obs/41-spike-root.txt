@@ -1,0 +1,38 @@
+# at 2026-12-05T13:59:07Z
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=27577
+AXStaticText: Scenario Loader
+AXStaticText: Spike root
+AXStaticText: /private/tmp/maestro-001/docs/spikes/i0.1
+AXStaticText: resolution source: 
+AXStaticText: explicit (chosen now, saved for the next start)
+AXStaticText:  · order: 
+AXStaticText: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+AXStaticText: choice persisted: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json
+AXStaticText: Registered adapters: 
+AXStaticText: TASK-I0.1-001
+AXStaticText: . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+AXStaticText: HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+AXStaticText: Discovery: none registered · rejected: 0 · skipped dirs: 1
+AXStaticText: Evidence bundle
+AXStaticText: Runs persisted this session: 
+AXStaticText: 0
+AXStaticText: . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+AXStaticText: <folder>/evidence/
+AXStaticText:  next to
+AXStaticText: run-metadata.json
+AXStaticText: .
+AXStaticText: No run metadata written yet — run a scenario first.
+AXStaticText: Verifier-supplied files: 
+AXStaticText: none selected
+AXStaticText: Logs
+AXStaticText: Source: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+AXStaticText:  (redacted twice: Rust before IPC, UI before render)
+AXStaticText: 2026-12-05T13:57:45Z app started pid=26031 build=0.1.0 sha=b542feb correlation_id=sess-26031-1796479065023 ⏎ 2026-12-05T13:57:45Z app spawned daemon pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon started pid=26066 parent=Some(26031) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon heartbeat seq=1 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:50Z daemon heartbeat seq=6 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:55Z daemon heartbeat seq=11 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:00Z daemon heartbeat seq=16 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:05Z daemon heartbeat seq=21 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:10Z daemon heartbeat seq=26 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:15Z daemon heartbeat seq=31 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:20Z daemon heartbeat seq=36 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:25Z daemon heartbeat seq=41 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:26Z app stopped daemon pid=Some(26066) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:29Z app spawned daemon pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon started pid=26981 parent=Some(26031) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon heartbeat seq=1 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:34Z daemon heartbeat seq=6 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:39Z daemon heartbeat seq=11 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:44Z daemon heartbeat seq=16 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:49Z daemon heartbeat seq=21 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=Some(26981) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=None correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:58Z app started pid=27556 build=0.1.0 sha=b542feb correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z app spawned daemon pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon started pid=27577 parent=Some(27556) correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon heartbeat seq=1 pid=27577 correlation_id=sess-27556-1796479138023
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

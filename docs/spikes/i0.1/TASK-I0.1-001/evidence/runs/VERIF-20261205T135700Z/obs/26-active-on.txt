@@ -1,0 +1,31 @@
+# at 2026-12-05T13:58:34Z
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=26981
+AXStaticText: Diagnostics
+AXStaticText: Daemon
+AXStaticText: RUNNING
+AXStaticText: state
+AXStaticText: RUNNING
+AXStaticText: pid
+AXStaticText: 26981
+AXStaticText: started_at_utc
+AXStaticText: 2026-12-05T13:58:29Z
+AXStaticText: last heartbeat
+AXStaticText: 2026-12-05T13:58:32Z
+AXStaticText: heartbeat age
+AXStaticText: 506 ms
+AXStaticText: reason
+AXStaticText: heartbeat fresh (506 ms old)
+AXStaticText: heartbeat.json
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/heartbeat.json
+AXStaticText: harness.log
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+AXStaticText: Active task protection
+AXStaticText: Active task (simulate)
+AXStaticText: When this is ON, Quit from the tray or Cmd+Q opens the three-button confirmation instead of exiting directly. The switch only exercises the protection path; it does not start real work.
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

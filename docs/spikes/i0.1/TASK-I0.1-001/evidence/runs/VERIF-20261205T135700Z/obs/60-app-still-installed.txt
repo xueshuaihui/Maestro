@@ -1,0 +1,4 @@
+# at 2026-12-05T14:00:31Z
+$ ls -ld /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+drwxr-xr-x 3 xuesh staff 96 2026-12-05 18:50 /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+(rc=0)

@@ -1,0 +1,64 @@
+# at 2026-12-05T14:00:18Z
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=27577
+AXStaticText: Platform & Limitations
+AXStaticText: Source: adr/platform-behavior-matrix.yaml · matrix date 
+AXStaticText: 2026-12-05
+AXStaticText:  · ADR status Draft
+AXStaticText: Environment
+AXStaticText: OS
+AXStaticText: macOS 26.6.2 (25G83)
+AXStaticText: Arch
+AXStaticText: x86_64
+AXStaticText: CPU family
+AXStaticText: Intel
+AXStaticText: Apple Silicon
+AXStaticText: NOT_TESTED
+AXStaticText: Signing
+AXStaticText: ad-hoc
+AXStaticText: Notarized
+AXStaticText: No
+AXStaticText: Hardened runtime
+AXStaticText: Yes
+AXStaticText: Gatekeeper first launch
+AXStaticText: spctl -a -vvv -t exec: rejected, real exit code 3 (ad-hoc, not notarized; the runtime flag does not change an ad-hoc verdict); the verifier must allow it manually via 系统设置 → 隐私与安全性 → 仍要打开 or right-click → 打开
+AXStaticText: Multi-OS
+AXStaticText: NOT_TESTED
+AXStaticText: Auto-update
+AXStaticText: not_verified
+AXStaticText: Bundle id
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Install target
+AXStaticText: ~/Applications
+AXStaticText: Window close
+AXStaticText: hide_to_tray
+AXStaticText: Daemon model
+AXStaticText: same binary with --daemon, spawned on app start
+AXStaticText: Verification status
+AXStaticText: implementer_smoke
+AXStaticText: see evidence/summary.md
+AXStaticText: automated_tests
+AXStaticText: pnpm test (JS) + cargo test (Rust), see evidence/result.json
+AXStaticText: client_operation_gate
+AXStaticText: NOT_TESTED
+AXStaticText: e2e_os_host_gate
+AXStaticText: NOT_TESTED
+AXStaticText: apple_silicon_evidence
+AXStaticText: NOT_TESTED
+AXStaticText: multi_os_matrix
+AXStaticText: NOT_TESTED
+AXStaticText: Known Limitations
+AXStaticText: 只有 Intel x86_64 实测；Apple Silicon 为 NOT_TESTED（本机未安装 aarch64 target）
+AXStaticText: ad-hoc 签名且未公证（构建产物与安装产物实测均为 flags=0x10002(adhoc,runtime)、CodeDirectory v=20500）；ad-hoc 身份下 spctl 仍判定 rejected（退出码 3），Gatekeeper 首启必须由用户手动允许（系统设置 → 隐私与安全性，或右键 → 打开），不允许用 xattr 静默绕过
+AXStaticText: 仅单一 OS（macOS 26.6.2）验证；未做多 OS/多设备矩阵
+AXStaticText: 未接入自动更新（Tauri updater 未配置）
+AXStaticText: 托盘/Quit 的 UI 自动化依赖 Accessibility 授权（本机未授予），因此客户端 Gate 以人工鼠标/键盘执行为准
+AXStaticText: Daemon 为同一二进制的 --daemon 子进程，无 IPC 鉴权（IPC 属 TASK-I0.1-002）
+AXStaticText: 本 .app 仅安装到 ~/Applications，不写 /Applications，不与 com.maestro.desktop 冲突
+AXStaticText: ADR: adr/ADR-SPIKE-001-desktop-shell-platform.md (Draft). The formal ADR is written by TASK-I0.1-008.
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
