@@ -155,8 +155,22 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready
+  status: claimed
   readiness: ready
+  claim:
+    claim_id: claim-i0.1-002-2036f7bf-f642-4062-b0b6-ad7e48e99d3e
+    claim_epoch: 1
+    owner_machine: dev-machine-b
+    owner_controller: project_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-05T20:20:46Z"
+    heartbeat_at_utc: "2026-12-05T20:20:46Z"
+    lease_expires_at_utc: "2026-12-05T22:20:46Z"
+    base_sha: 515cb60e19afdf29385f0852ed4b278f3e9a5c9d
+    # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-002.md
+    # Claimed at the same time as the card state mirror (ready -> claimed, state row only), so
+    # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
+    task_spec_sha256: 74d931839853f760f8976b2926d752b3d1fb48e53049df3edb897c582cb6a03f
   write_scopes:
   - spikes/i0.1/TASK-I0.1-002/
   test_commands:
