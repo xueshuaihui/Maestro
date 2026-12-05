@@ -471,7 +471,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-005-a-6efa37b5
@@ -484,6 +484,17 @@ tasks:
     lease_expires_at_utc: "2026-12-05T19:52:55Z"
     base_sha: 7dbd19e1196120b76412abed22bcf13498f3f4d1
     task_spec_sha256: 8067f247ba3a82d24cb92bcd5e85224f3b43e345e8934ec73a332dc5e7f80bc2
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/27"
+    merge_commit_sha: "b974337addaf68c6a4a4e3f1a8d6afab1d74bbe2"
+    verified_head_sha: "b974337addaf68c6a4a4e3f1a8d6afab1d74bbe2"
+    completed_at_utc: "2026-12-05T20:27:35Z"
+    evidence_refs:
+      - "docs/spikes/i0.1/TASK-I0.1-005/evidence/summary.md"
+      - "docs/spikes/i0.1/TASK-I0.1-005/evidence/result.json"
+      - "docs/spikes/i0.1/TASK-I0.1-005/evidence/runs/VERIF005-20261205T195706Z/VERIFIER-REPORT.md"
+      - "docs/spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json"
+      - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-005/
   test_commands:
@@ -876,6 +887,11 @@ tasks:
     merge_commit_sha: "a68b5b60787702a3d8b48484eb7da1898ead96a9"
     verified_head_sha: "cb7779298a6942fe4c9fb4893aea5b214cf06b14"
     completed_at_utc: "2026-12-05T19:44:03Z"
+    evidence_refs:
+      - "docs/spikes/i0.1/TASK-I0.1-009/evidence/SUMMARY.md"
+      - "docs/spikes/i0.1/TASK-I0.1-009/evidence/result.json"
+      - "docs/spikes/i0.1/TASK-I0.1-009/evidence/verifier/screenshots-manifest.json"
+      - "docs/spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-009/
   test_commands:

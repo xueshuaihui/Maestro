@@ -576,3 +576,14 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 **DoR 前置已满足**：Planner 子代理在本 Claim 之前产出 `spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml`（Schema V2，AC-01 拆为 SC-01..SC-10 十条可独立子准则）、`client-scenario.yaml`（10 场景一一对应）与 `adapter.json`（AC-01 绑定 `capability-matrix`）。三件工件通过 `task-execution-plan.schema.json` 与 10 场景连续性校验；本 Claim PR 不包含它们，待实现 PR 一并提交。
 
 **依赖与并发核对**：001 合并 `d1f5fa5…`、004 合并 `7dbd19e…` 均在 `origin/main` 可达；`dev-machine-a` 当前无其他 `claimed` 任务。`TASK-I0.1-009` 仍为 `dev-machine-b` 的过期 Claim（租约 2026-12-05T16:56:29Z 到期，按 DOC-045 §9 不自动释放），不占用机 A 的 claim 名额，也不构成 005 的依赖。心跳仍按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。
+
+## Claim TASK-I0.1-005 — Completion
+
+- **Claim**: `claim-i0.1-005-a-6efa37b5` epoch 1，dev-machine-a，base `7dbd19e…`；租约过期后按阶段边界续写一次（PR #24，heartbeat `2026-12-05T19:42:55Z`）。
+- **DoR**: Planner 先产出 Schema V2 计划（AC-01 → SC-01..SC-10 十条可独立子准则）+ 10 条 client 场景 + adapter 描述符；真实探索探测先行（`codebuddy --acp` 2.189.0），据此冻结 Supported=1 / Unsupported=3 / Unknown=7 的诚实矩阵。
+- **Implementation**: PR #27 merged `b974337…`（head `a5a4410…`）；`acp-lifecycle-probe --print-evidence` 确定性指纹（两次逐字节一致）；cargo test 7 passed、clippy -D warnings exit 0；scope 越界检查零匹配（001/共享文件零 diff）。
+- **CR / QA**: 独立 CR/QA 子代理 APPROVE（9/9 PASS）：计划 schema 0 错误、adapter 描述符符合 discovery allow-list、矩阵/观测逐条与真实探测基准一致、result.json 整体 NOT_TESTED + TC 仅 HARNESS_OBSERVED、干净 worktree 内 10 个文档守卫 exit 0。
+- **Client gate**: 独立 client_operation_verifier run `VERIF005-20261205T195706Z` — 10/10 场景 PASS（`VERIFIER VERDICT: PASS`），经 001 Harness descriptor discovery 执行，tested_commit_sha = `b974337…`；32/32 截图 sha256/bytes 复核一致；`result.json` 由本次 state PR 置 PASS 并携带 `client_gate_verifier_run` 溯源。
+- **诚实结论**: initialize/重启握手 Supported；cancel/close/list Unsupported（-32601）；new/prompt/completion/permission/resume/load/restart_continuity Unknown（auth 阻断或 NOT_OBSERVED，未升格）；无录屏、AX 模拟输入、验证者 honest_gaps 原样入档。
+- **解锁**: TASK-I0.1-006（依赖 001+005）在机 A 池内解锁；机 A 池剩余 006、008（008 另须等待 002/003/007/009 全部完成）。
+- **同 PR 状态修复（跨机先例 60e9fed）**: 机 B 的 TASK-I0.1-009 completion（PR #26 合入）缺 schema 必填的 `evidence_refs`，导致 `test_main_branch_claim_protocol` 在 main 上 FAIL。本 state PR 仅补齐该字段的 4 条真实证据路径（009 的 SUMMARY/result/screenshots-manifest/ADR-009），不改 009 的 status/claim/merge 字段，也不触碰其任务内容。
