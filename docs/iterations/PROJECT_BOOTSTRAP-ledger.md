@@ -90,12 +90,12 @@
 | M-2 | CI + `workflow` scope（`gh auth refresh -s workflow`） | **DEFERRED**（D-3，"暂不做"） | 不建 CI，token 仍无 `workflow` scope，required-check 类门禁无机器证据 | Gate 2/5/9 等 required-check 类门禁 |
 | M-3 | 分支保护策略（PR 必需 + enforce_admins + 0 approvals） | **DEFERRED**（D-3，"暂不做"） | main 仍无任何保护（`rulesets=[]`），claim 前置条件不变 | 协议 §10、Gate 1/6 |
 | M-4 | 机 B 的 machine_alias（预期领 TASK-I0.1-002/007） | **PENDING**（D-5） | 仍未提供，任务池保持空，计划分区未获批准 | 双机 assignment 完整性与池互斥 |
-| M-5 | Agent CLI / ACP 目标 host 与凭据 | **RESOLVED-BY-MAINTAINER**（D-4） | 目标 host 定为 WorkBuddy Code CLI（`codebuddy`）；本机尚未安装，I0.1-003 须先做 D2 卡修订 | 独立 CLI 进程模式的 I0.1 ACP Spike |
+| M-5 | Agent CLI / ACP 目标 host 与凭据 | **RESOLVED-BY-MAINTAINER**（D-4，经 D-6 修订） | 目标 host 定为 WorkBuddy Code CLI（`codebuddy`）；D-6 修订为 003 保持 DSH 且在机 B 执行、004 在机 A 使用 `codebuddy --acp`，不再需要改写 003 的标题/AC | 独立 CLI 进程模式的 I0.1 ACP Spike |
 | M-6 | D2：`test_hosting_profile.py` 的 `cas_verified` 语义（改为仅在 `main_branch_fast_forward_cas` 时强制）vs 保持现状 | **PENDING** | 本会话未决议，`serialized_main_update_pr` 仍不能诚实启用 | `serialized_main_update_pr` 能否诚实启用 |
 
 ## Maintainer Decisions (2026-12-05)
 
-维护者在本会话就上述矩阵作出的正式决策，编号 D-1～D-5。以下内容为本阶段的权威记录；与旧表述冲突时以本节为准。
+维护者在本会话就上述矩阵作出的正式决策，编号 D-1～D-6。以下内容为本阶段的权威记录；与旧表述冲突时以本节为准。
 
 ### D-1 合并 PR #4 并继续（已批准）
 
@@ -125,11 +125,26 @@
 - 影响：TASK-I0.1-003 现有表述（"DSH CLI 安装与启动命令探测" + "DSH Host Profile"）已与所选 host 不匹配，**须先完成 D2 卡修订**（标题、交付物、AC 措辞）才可执行。
 - 建议修订意图：标题 "WorkBuddy Code CLI（`codebuddy`）安装与 ACP 启动命令探测"；交付物 "WorkBuddy Host Profile 原始脱敏记录（binary 路径/版本/`--acp` stdio 约定/退出码/fingerprint）"。
 - 本轮**未**修改任务卡与 `tasks/tasks.yaml`；修订待 D2 审批后由对应任务执行。
+- **D-6（2026-12-05）取代本条的建议修订意图**：003 的标题、交付物与 AC 保持 DSH 不变，改为在机 B 执行；机 A 的 ACP 验证由 004 使用 `codebuddy --acp` 完成。详见 D-6。
 
 ### D-5 机 B machine_alias 仍未提供（PENDING）
 
-- 结果：`bootstrap-assignments.yaml` 的 `assignments` 保持 `[]`，任务池为空；计划分区（A=001,003,004,005,006,008 / B=002,007）**仍未获批准**。
+- 结果：`bootstrap-assignments.yaml` 的 `assignments` 保持 `[]`，任务池为空；计划分区（A=001,003,004,005,006,008 / B=002,007）**仍未获批准**（该临时分区已由 D-6 取代，见下）。
 - 既有跨池依赖继续成立：001(A) → 002/007(B)，002/007(B) → 008(A)；分区一旦批准须保证这些跨池顺序。
+
+### D-6 I0.1 按机器拆分 Host 验证（D2 基线变更，维护者 2026-12-05 批准）
+
+- 维护者指令（2026-12-05）：DSH 安装在**另一台机器（机 B）**；WorkBuddy Code CLI 属于**本机（机 A）**。I0.1 必须"在真正装有该 host 的机器上"分别验证，不得跨机器代跑或代记证据。
+- 由此产生的拆分：
+  - **TASK-I0.1-003** 在**机 B** 执行，title / 验收条件 / test_ids / client 场景 ID / 交付物名称均保持原样（仍为 DSH CLI 与 DSH Host Profile）。机 A 没有 DSH，不得执行或编造该证据；交付物必须是机 B 上记录的 DSH Host Profile。该任务**不探测 WorkBuddy Code CLI**（已写入 `implementation_steps`）。
+  - **TASK-I0.1-004** 在**机 A** 执行，参考 host 为 **WorkBuddy Code CLI**，以 `codebuddy --acp` 启动（ACP over stdio NDJSON 为默认；备选 `--acp-transport streamable-http`，另有 `codebuddy agents --json`、`codebuddy daemon start|stop|status` 可作佐证）。
+- **依赖图增量**：删除边 `003 → 004`；TASK-I0.1-004 的 `depends_on` 由 `["TASK-I0.1-001", "TASK-I0.1-003"]` 改为 `["TASK-I0.1-001"]`。TASK-I0.1-003 的 DSH Host Profile 降级为 004 的**比较输入**：执行时若尚未产出，只把"缺失的比较"记为 deferred 结论，不阻塞协商 Spike。
+- 理由：两台机器可并行推进；机 A 的协商 Spike 只需一个**真实** host（WorkBuddy Code CLI）即可完成 initialize 与能力探测，没有必要等待机 B 的 DSH 探测。原依赖把"等待另一台机器的结果"误设为前置，反而制造了一个跨机器串行瓶颈。
+- **任务池建议（取代 D-5 的临时分区）**：机 A `["TASK-I0.1-001", "TASK-I0.1-004", "TASK-I0.1-005", "TASK-I0.1-006", "TASK-I0.1-008"]`；机 B `["TASK-I0.1-002", "TASK-I0.1-003", "TASK-I0.1-007"]`。
+- 该建议**仍不得写入** `bootstrap-assignments.yaml`：基线套件 `tests/test_bootstrap_assignments.py`（`assignments == []`）与 `tests/test_agent_orchestration_contracts.py` 在 Kickoff/DoR 批准前强制空池。这正是上一会话试图为临时池放宽、随后被回退的**同一契约**（见下方"修正轮"与 F-03）——本轮继续按原样遵守，不因"已有新分区"而放松。
+- `bootstrap-assignments.yaml` 顶部注释里的旧分区（A=001,003,004,005,006,008 / B=002,007）随之过时；本轮授权范围为"不得修改该文件"，故仅在此记录，待池可写入时一并修正。
+- 跨池顺序在新分区下依然成立：001(A) → 002/007(B)；002/007(B) → 008(A)；003(B) 与 004(A) 各自只依赖 001(A)，可并行。
+
 
 ## Next Steps
 
@@ -137,7 +152,7 @@
 
 1. **(a)** 维护者启用 CI 与 main 分支保护（需先 `gh auth refresh -h github.com -s workflow`）→ 完成后**重新审计 Git Hosting**，再评估 `collaboration_enabled`。
 2. **(b)** 维护者提供机 B 的 `machine_alias` → 才可写入任务池（含池互斥与 D-5 的跨池依赖）。
-3. **(c)** 对 TASK-I0.1-003 做 D2 卡修订，目标 host 改为 WorkBuddy Code CLI（见 D-4）。
+3. **(c)** ~~对 TASK-I0.1-003 做 D2 卡修订，目标 host 改为 WorkBuddy Code CLI（见 D-4）~~ → 已由 D-6 取代：003 保持 DSH 并在机 B 执行，004 在机 A 以 `codebuddy --acp` 验证。
 4. **(d)** 补齐 Planner 评审指出的 I0.1 DoR 缺口。
 5. **(e)** 以上全部完成后，才可开 I0.1-001（置 `status: ready`、`active_iteration: I0.1`），并开 `iterations/I0.1-orchestration-session.md`。
 
@@ -216,13 +231,37 @@
 | 13 | 同上，临时移开 `local-worker.yaml` | 0 | PASS（对照；文件已即时还原，`cmp` 校验一致） |
 | 14 | 两个已改 YAML 的 jsonschema 校验（`project-bootstrap`、`collaboration`） | 0 | PASS |
 
+## 测试结果（Steward 会话四，D-6 host 拆分基线变更；cwd=`docs/`，worktree `/tmp/maestro-hostsplit`）
+
+本轮改动文件：`tasks/tasks.yaml`（仅 TASK-I0.1-003/004 的 scope、deliverables、implementation_steps 与 004 的 depends_on）、`tasks/cards/TASK-I0.1-003.md`、`tasks/cards/TASK-I0.1-004.md`、`iterations/PROJECT_BOOTSTRAP-ledger.md`、`.maestro/project-bootstrap.yaml`（notes 追加 1 条）。未触碰 `contracts/`、`tests/`、`docs/17_*`、`docs/18_*`、`bootstrap-assignments.yaml`（仍为 `assignments: []`）、`collaboration.yaml`（字段值不变）。任务总数仍为 128。
+
+| # | Suite | Exit | Verdict |
+|---|---|---|---|
+| 1 | `python3 tests/test_task_readiness.py` | 0 | PASS（total=128，spec_ready=128） |
+| 2 | `python3 tests/test_document_contracts.py` | 0 | PASS（tasks=128，cards=128） |
+| 3 | `python3 tests/test_doc_encoding.py` | 0 | PASS（296 files） |
+| 4 | `python3 tests/test_i2_contracts.py` | 0 | PASS |
+| 5 | `python3 tests/test_agent_orchestration_contracts.py` | 0 | PASS |
+| 6 | `python3 tests/test_bootstrap_assignments.py` | 0 | PASS（`assignments==[]` 契约未放宽） |
+| 7 | `python3 tests/test_schema_invariants.py` | 0 | PASS |
+| 8 | `python3 tests/test_client_validation_contracts.py` | 0 | PASS（tasks=128，acceptance_criteria=360，scenarios=360） |
+| 9 | `python3 tests/test_git_collaboration_contract.py` | 0 | PASS |
+| 10 | `python3 tests/test_main_branch_claim_protocol.py` | 0 | PASS |
+| 11 | `python3 tests/test_hosting_profile.py` | 0 | PASS |
+| 12 | `python3 tests/test_project_launch_gates.py` | 0 | PASS（本 worktree 无 `local-worker.yaml`，F-01 未触发） |
+| 13 | `python3 tests/test_i0_1_evidence.py` | 1 | **FAIL（预期）**：I0.1 证据尚未产出 |
+| 14 | `.maestro/project-bootstrap.yaml` jsonschema（`notes` 允许字符串，已补 1 条 D-6） | 0 | PASS（bootstrap_status 仍为 in_progress） |
+
+TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务均 `acceptance_criteria_items=3`、`test_ids=6`、场景 ID 仍为 `CLIENT-TASK-I0.1-003-01..03` / `CLIENT-TASK-I0.1-004-01..03`。
+
 ## Decisions / Approvals
 
 | Decision ID | Level | Recommendation | Approval State | Affected Tasks |
 |---|---|---|---|---|
 | M-3 | 维护者 | main 保护 0 approvals + enforce_admins | DEFERRED（D-3，2026-12-05） | 全部 |
 | M-4 | 维护者 | 提供机 B machine_alias | PENDING（D-5，2026-12-05） | TASK-I0.1-002/007 领取前置 |
-| D2-I0.1-003 | D2（任务卡修订） | 目标 host 由 DSH 改为 WorkBuddy Code CLI（D-4） | PENDING（维护者） | TASK-I0.1-003 |
+| D2-I0.1-003 | D2（任务卡修订） | 目标 host 由 DSH 改为 WorkBuddy Code CLI（D-4） | SUPERSEDED（D-6，2026-12-05） | TASK-I0.1-003 |
+| D-6 | D2（任务卡/依赖基线变更） | 003 在机 B 执行并保持 DSH；004 在机 A 用 WorkBuddy Code CLI；004 只依赖 001，003 的 Profile 降为比较输入 | APPROVED（维护者 2026-12-05） | TASK-I0.1-003 / TASK-I0.1-004 |
 | D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | PENDING（维护者） | TASK-I1.9-003/004/007 |
 
 ## Iteration Exit Evidence

@@ -9,14 +9,15 @@
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
 | 状态 | ready_for_refinement |
-| 依赖 | TASK-I0.1-001、TASK-I0.1-003 |
+| 依赖 | TASK-I0.1-001 |
+| 执行机器 | 机 A（WorkBuddy Code CLI） |
 | 测试 | TC-015、TC-027、TC-105、TC-106、TC-109、TC-108 |
 
 ## 目标
-ACP v1/v2 协商与能力探测 Spike 的目标是为 Maestro V1.0 提供可验收的端到端能力，不以单纯提交代码作为完成标准。
+ACP v1/v2 协商与能力探测 Spike 的目标是为 Maestro V1.0 提供可验收的端到端能力，不以单纯提交代码作为完成标准。本任务在机 A 执行，参考 host 为 WorkBuddy Code CLI（`codebuddy --acp`）。
 
 ## 实现范围
-实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。
+实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。参考 host 为在机 A 上以 codebuddy --acp 启动的 WorkBuddy Code CLI（默认 ACP over stdio NDJSON；备选 --acp-transport streamable-http，另可用 codebuddy agents --json 与 codebuddy daemon start|stop|status 佐证）。TASK-I0.1-003 的 DSH Host Profile 仅作比较输入，不是硬依赖；执行时若其缺失，只把缺失的比较记为 deferred 结论，不得因此阻塞本协商 Spike。
 
 ## 交付物
 ACP negotiation fixtures 和 Host Profile。
@@ -95,12 +96,13 @@ cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets 
 
 
 ### Implementation Steps
-1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。
-2. 在声明的写入路径内实现：ACP negotiation fixtures 和 Host Profile。
-3. 按验收条件逐条实现和自检：v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
-4. 为测试 ID TC-015, TC-027 增加成功、失败、边界和恢复测试
-5. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
-6. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。参考 host 为机 A 上的 WorkBuddy Code CLI（以 codebuddy --acp 启动）；TASK-I0.1-003 的 DSH Host Profile 是比较输入而非硬依赖，缺失时只记录为 deferred 结论。
+2. 本任务以 TASK-I0.1-003 的真实 DSH Host Profile 作为比较输入（D-6 起不再阻塞依赖）；若执行时该 Profile 尚不存在，在证据中记录 deferred 结论后继续，不得以其缺失为由中止协商 Spike。
+3. 在声明的写入路径内实现：ACP negotiation fixtures 和 Host Profile。
+4. 按验收条件逐条实现和自检：v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
+5. 为测试 ID TC-015, TC-027 增加成功、失败、边界和恢复测试
+6. 若涉及 Schema/IPC/Event/Artifact，先更新契约和 migration，再实现 Repository/Service/Handler/UI
+7. 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
 
 ### Failure Cases
 - 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
