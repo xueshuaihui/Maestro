@@ -1,0 +1,47 @@
+{
+  "git_sha": "16e9add720e382448367094b1643a57a3907d7f0",
+  "measured_at_utc": "2026-12-05T20:56:20Z",
+  "method": "sequential request/response ping on one authenticated connection; each sample is one full NDJSON frame round-trip including client-side JSON encode/decode; 200 rounds per transport",
+  "task_id": "TASK-I0.1-002",
+  "transports": [
+    {
+      "available": true,
+      "max_us": 282,
+      "mean_us": 67,
+      "min_us": 43,
+      "p50_us": 56,
+      "p95_us": 136,
+      "p99_us": 170,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "pipe"
+    },
+    {
+      "available": true,
+      "max_us": 505,
+      "mean_us": 79,
+      "min_us": 64,
+      "p50_us": 67,
+      "p95_us": 152,
+      "p99_us": 345,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "tcp"
+    },
+    {
+      "available": true,
+      "max_us": 449,
+      "mean_us": 128,
+      "min_us": 64,
+      "p50_us": 102,
+      "p95_us": 235,
+      "p99_us": 355,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "unix"
+    }
+  ]
+}

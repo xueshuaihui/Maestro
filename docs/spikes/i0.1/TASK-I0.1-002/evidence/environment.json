@@ -1,0 +1,56 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "claim_id": "claim-i0.1-002-2036f7bf-f642-4062-b0b6-ad7e48e99d3e",
+  "base_commit": "16e9add720e382448367094b1643a57a3907d7f0",
+  "captured_at_utc": "2026-12-05T20:54:19Z",
+  "captured_by": "implementer (dev-machine-b) — self-run, not client verification",
+  "host_os": "windows",
+  "os_caption": "Microsoft Windows 11 家庭版 (Windows 10.0.26200 kernel family)",
+  "os_version": "10.0.26200",
+  "os_build": "26200",
+  "arch": "x86_64",
+  "privilege": "non-administrator interactive user",
+  "os_user": "XUESH\\xuesh",
+  "os_user_sid": "S-1-5-21-4053245183-438292912-633722948-1001",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rustup_toolchain": "stable-x86_64-pc-windows-msvc",
+  "target": "x86_64-pc-windows-msvc",
+  "crate": {
+    "name": "ipc-spike",
+    "version": "0.1.0",
+    "binary": "docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike.exe",
+    "dependencies": ["serde 1", "serde_json 1", "sha2 0.10", "windows-sys 0.59 (windows only)"]
+  },
+  "transport_probe": [
+    {
+      "transport": "pipe",
+      "mechanism": "Win32 Named Pipe (CreateNamedPipeW + SECURITY_ATTRIBUTES + SDDL DACL)",
+      "available": true,
+      "acl_enforceable": true,
+      "peer_identity": "GetNamedPipeClientProcessId",
+      "evidence": "verify --scenario auth-reject / transport-decision, fixtures/auth-matrix.json"
+    },
+    {
+      "transport": "tcp",
+      "mechanism": "std::net::TcpListener bound to 127.0.0.1:0 (never 0.0.0.0)",
+      "available": true,
+      "acl_enforceable": false,
+      "peer_identity": null,
+      "evidence": "transport-decision sets acl_enforceable=false with a written reason"
+    },
+    {
+      "transport": "unix",
+      "mechanism": "WinSock AF_UNIX via windows-sys (socket/bind/listen/accept/connect) + NTFS DACL on the socket file",
+      "available": true,
+      "acl_enforceable": true,
+      "peer_identity": null,
+      "evidence": "socket file DACL reads back as D:PAI(A;;FA;;;SY)(A;;FA;;;S-1-5-21-...-1001); no SO_PEERCRED on Windows"
+    }
+  ],
+  "environment_notes": [
+    "The I0.1 harness launches descriptors with env_clear(), so TEMP/TMP/USERPROFILE are absent; util::temp_root() falls back to SHGetKnownFolderPath(FOLDERID_LocalAppData)\\Temp. Verified by running every verify scenario under `env -i` (all three still pass, residual_processes=0).",
+    "No administrator rights: SetSecurityInfo on the pipe kernel object returns ACCESS_DENIED(5), so a host-injected third ACE cannot be removed and is reported as a deviation instead of being hidden.",
+    "No network listener is created outside 127.0.0.1; no registry writes; all %TEMP% artefacts (maestro-ipc-spike-<session> dir, m<session>.sock) are removed at daemon shutdown."
+  ]
+}

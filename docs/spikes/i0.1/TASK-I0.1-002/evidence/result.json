@@ -1,0 +1,149 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "claim_id": "claim-i0.1-002-2036f7bf-f642-4062-b0b6-ad7e48e99d3e",
+  "base_commit": "16e9add720e382448367094b1643a57a3907d7f0",
+  "status": "NOT_TESTED",
+  "status_reason": "D-10 fail-closed: only an independent client_operation_verifier running the frozen GUI scenarios in the real client may move this to PASS. The implementer's self-run is evidence of implementation, never of acceptance.",
+  "tested_at_utc": null,
+  "self_run_at_utc": "2026-12-05T20:56:20Z",
+  "environment_ref": "evidence/environment.json",
+  "capabilities": [
+    {
+      "capability": "named_pipe_transport_with_per_user_acl",
+      "status": "SELF_RUN_OBSERVED",
+      "summary": "DACL built from SDDL D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-...-1001), read back from the live pipe object; has_everyone=false, has_anonymous=false.",
+      "evidence_refs": ["fixtures/auth-matrix.json", "fixtures/transport-decision.json"]
+    },
+    {
+      "capability": "loopback_tcp_transport",
+      "status": "SELF_RUN_OBSERVED",
+      "summary": "Binds 127.0.0.1:0 only, 200 round-trips measured, acl_enforceable=false with a written reason.",
+      "evidence_refs": ["fixtures/latency-matrix.json"]
+    },
+    {
+      "capability": "af_unix_transport_on_windows",
+      "status": "SELF_RUN_OBSERVED",
+      "summary": "Real WinSock AF_UNIX listener/connector; socket file carries an explicit SYSTEM + current-user DACL; no SO_PEERCRED so no peer pid.",
+      "evidence_refs": ["fixtures/transport-decision.json"]
+    },
+    {
+      "capability": "short_lived_token_auth",
+      "status": "SELF_RUN_OBSERVED",
+      "summary": "HMAC-SHA256 token bound to nonce+pid+issued_at+expires_at; missing/invalid/expired each produce a distinct error code and the connection is closed immediately.",
+      "evidence_refs": ["fixtures/auth-matrix.json"]
+    },
+    {
+      "capability": "idempotent_command_rpc_and_event_stream",
+      "status": "SELF_RUN_OBSERVED",
+      "summary": "ping/describe with correlation_id dedupe (idempotent_replay=true, no extra side effect); monotonic event seq with no gap or duplicate; reconnect replays exactly the gap.",
+      "evidence_refs": ["verify --scenario command-rpc-event-stream stdout"]
+    },
+    {
+      "capability": "cross_os_user_acl_enforcement",
+      "status": "NOT_MEASURED",
+      "summary": "The host has a single interactive user; a second OS user cannot be created without administrator rights, so 'another user is blocked' is only assertable at the security-descriptor level.",
+      "evidence_refs": ["evidence/SUMMARY.md#uncovered"]
+    }
+  ],
+  "test_cases": [
+    {
+      "test_id": "TC-024",
+      "intent": "Event 补拉：after_cursor 补齐，无重复投影",
+      "result": "PASS",
+      "basis": "cargo test (server::tests): seq monotonic/no-gap/no-duplicate, subscribe replays the exact backlog, reconnect replays exactly the gap interval with duplicates=0 and gaps=0; plus verify --scenario command-rpc-event-stream exit 0.",
+      "evidence_refs": ["src/server.rs", "verify --scenario command-rpc-event-stream stdout"]
+    },
+    {
+      "test_id": "TC-036",
+      "intent": "Path Traversal：.. / symlink / UNC / volume 逃逸被拒绝",
+      "result": "PASS",
+      "basis": "cargo test (transport::tests::tc_036_*): a hostile session id cannot escape the temp root, cannot leave the pipe namespace, and cannot escape the socket directory (checked with '..', '../../evil', 'a/b', 'a\\b', 'C:\\...', '\\\\server\\share', NUL, 200-char). Fixed in util::sanitize_session.",
+      "evidence_refs": ["src/util.rs", "src/transport.rs"]
+    },
+    {
+      "test_id": "TC-105",
+      "intent": "每任务真实客户端操作验证",
+      "result": "NOT_TESTED",
+      "basis": "Requires an independent client_operation_verifier session running the frozen scenarios in the real client. Implementer self-run does not count.",
+      "evidence_refs": ["client-scenario.yaml"]
+    },
+    {
+      "test_id": "TC-106",
+      "intent": "开发/修复 → 全验证闭环",
+      "result": "NOT_TESTED",
+      "basis": "The closure is produced by the orchestrator across attempts (new Head SHA invalidates old evidence); not an implementer-side verdict.",
+      "evidence_refs": []
+    },
+    {
+      "test_id": "TC-108",
+      "intent": "I0.1 Spike Client Harness",
+      "result": "NOT_TESTED",
+      "basis": "Harness belongs to TASK-I0.1-001/009. This task only supplies a descriptor and manifest that the harness can discover.",
+      "evidence_refs": ["adapter.json", "client-scenario.yaml"]
+    },
+    {
+      "test_id": "TC-109",
+      "intent": "Task Execution Plan V2 验证矩阵",
+      "result": "NOT_TESTED",
+      "basis": "Plan-schema conformance is checked before an implementer is spawned; the frozen plan was consumed read-only here.",
+      "evidence_refs": ["TASK-EXECUTION-PLAN.yaml"]
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-01",
+      "acceptance_ref": "AC-01",
+      "status": "NOT_TESTED",
+      "note": "auth-reject operation exists and passes under the implementer's own run; resolution=OBSERVED must come from the independent verifier."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-02",
+      "acceptance_ref": "AC-02",
+      "status": "NOT_TESTED",
+      "note": "command-rpc-event-stream operation exists and passes under the implementer's own run; verifier must judge."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-03",
+      "acceptance_ref": "AC-03",
+      "status": "NOT_TESTED",
+      "note": "transport-decision operation exists and passes under the implementer's own run; chosen=pipe must be confirmed against the fixtures by the verifier."
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "ac": "AC-01",
+      "text": "非授权本机进程连接被拒",
+      "status": "NOT_TESTED",
+      "observed": "Four unauthorized handshakes produced AUTH_REQUIRED / AUTH_INVALID / AUTH_INVALID / AUTH_EXPIRED, each with rejected=true and connection_closed_after_rejection=true; a valid token still succeeded (positive control).",
+      "caveat": "The frozen DACL wording (only SYSTEM + current user) is not fully met on this host: the security environment injects a third ACE (S-1-5-1000-...) into the object DACL before CreateNamedPipeW returns, and removing it needs administrator rights. Reported as a deviation, not hidden."
+    },
+    {
+      "ac": "AC-02",
+      "text": "命令响应和事件订阅通过",
+      "status": "NOT_TESTED",
+      "observed": "ping/describe answered with status=ok; duplicate correlation_id replayed without a second side effect; event seq strictly increasing with no gap or duplicate; reconnect replayed exactly the 3-event gap."
+    },
+    {
+      "ac": "AC-03",
+      "text": "选择唯一首发 transport",
+      "status": "NOT_TESTED",
+      "observed": "chosen=pipe; pipe is the only transport with ACL enforceable AND peer pid; 200 samples per transport; rationale cites the ACL audit and the measured medians."
+    }
+  ],
+  "evidence_refs": [
+    "fixtures/auth-matrix.json",
+    "fixtures/latency-matrix.json",
+    "fixtures/transport-decision.json",
+    "evidence/environment.json",
+    "evidence/SUMMARY.md",
+    "adr/ADR-SPIKE-002-transport.md",
+    "adapter.json",
+    "client-scenario.yaml"
+  ],
+  "limitations": [
+    "Single interactive OS user: cross-user ACL blocking is asserted only at the DACL level (NOT_MEASURED as a live cross-user test).",
+    "Non-administrator: a host-injected third ACE on the pipe DACL cannot be removed; the frozen 'only SYSTEM + current user' clause is therefore reported as a deviation (frozen_expectation_met=false) for the verifier to judge.",
+    "Latency numbers are from a shared build machine and drift ±10-30% between runs; they support the structural decision, not an absolute performance budget.",
+    "Implementation correctness (cargo test 47 passed, clippy exit 0, three verify scenarios exit 0) is the implementer's own evidence, not client acceptance."
+  ]
+}

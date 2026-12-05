@@ -1,0 +1,54 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "label": "Daemon IPC transport, ACL and short-lived-token spike",
+  "description": "DOC-044 section 9 descriptor. The I0.1 harness discovers this file from the spike root with no source edit. Each AC binding runs the local ipc-spike binary in one self-contained verify scenario: it spawns a real daemon, measures one property, reclaims the child, and prints one NDJSON line (exit 0 = all assertions passed). Two read_text_file operations expose the auth and latency fixtures.",
+  "operations": [
+    {
+      "name": "auth-reject",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/ipc-spike.exe",
+      "argv": ["verify", "--scenario", "auth-reject"],
+      "description": "AC-01: four unauthorized handshakes (missing / bad signature / foreign key / expired) plus a positive control and a read-back DACL audit."
+    },
+    {
+      "name": "command-rpc-event-stream",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/ipc-spike.exe",
+      "argv": ["verify", "--scenario", "command-rpc-event-stream"],
+      "description": "AC-02: ping/describe with correlation_id idempotency, monotonic event seq, and a reconnect that replays exactly the gap."
+    },
+    {
+      "name": "transport-decision",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/ipc-spike.exe",
+      "argv": ["verify", "--scenario", "transport-decision"],
+      "description": "AC-03: measures pipe / loopback tcp / AF_UNIX (availability, ACL enforceability, peer identity, 200 round-trips each) and decides one first transport."
+    },
+    {
+      "name": "auth-matrix",
+      "kind": "read_text_file",
+      "executable": null,
+      "relative_path": "fixtures/auth-matrix.json",
+      "description": "AC-01 evidence: the rejection matrix, the DACL principals read back from the live pipe, and the handshake-file DACL."
+    },
+    {
+      "name": "latency-matrix",
+      "kind": "read_text_file",
+      "executable": null,
+      "relative_path": "fixtures/latency-matrix.json",
+      "description": "AC-03 evidence: p50/p95/p99/min/max and sample counts per transport, written by the transport-decision run."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "auth-reject",
+    "AC-02": "command-rpc-event-stream",
+    "AC-03": "transport-decision"
+  },
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Compare the actual DACL principals against the committed auth-matrix fixture: has_everyone and has_anonymous must both be false.",
+    "Cross-check the transport-decision actual p50/p95/samples against fixtures/latency-matrix.json by opening it with the latency-matrix operation; any drift is FAIL.",
+    "Confirm chosen is a single value, that its acl_enforceable is true, and that the rationale cites both the ACL audit and the measured latency.",
+    "Confirm residual_processes is 0 in every scenario actual; a surviving daemon means the scenario leaked a child process."
+  ]
+}

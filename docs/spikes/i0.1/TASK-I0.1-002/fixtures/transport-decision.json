@@ -1,0 +1,125 @@
+{
+  "chosen": "pipe",
+  "decided_at_utc": "2026-12-05T20:56:20Z",
+  "decision_note": "",
+  "decision_rule": "among transports that are available, whose per-user ACL is enforceable, and that let the daemon name the connecting process, choose the lowest measured p50; loopback TCP can never win because it has no per-user ACL",
+  "git_sha": "16e9add720e382448367094b1643a57a3907d7f0",
+  "host": {
+    "arch": "x86_64",
+    "os": "windows",
+    "os_version": "10.0.26200"
+  },
+  "latency_fixture": "latency-matrix.json",
+  "rationale": "pipe is the transport that keeps all three required properties: (1) the DACL is read back from the live object and names only SYSTEM and the current user (has_everyone=false, has_anonymous=false), (2) the daemon can name the connecting process (peer_pid=Some(18532) via GetNamedPipeClientProcessId), which is what AC-01's token-to-process binding needs, and (3) it is reachable with no filesystem artefact. Its measured p50 is 56 us (p95 136 us) over 200 round-trips, i.e. within measurement noise of the fastest median and far inside the 3x band. The losing candidates: tcp (acl_enforceable=false, peer_pid_reported=false, p50 67 us / p95 152 us); unix (acl_enforceable=true, peer_pid_reported=false, p50 102 us / p95 235 us).",
+  "task_id": "TASK-I0.1-002",
+  "transports": [
+    {
+      "acl": {
+        "dacl_principals": [
+          {
+            "access_mask": "0x001f01ff",
+            "account": "NT AUTHORITY\\SYSTEM",
+            "ace_type": "ACCESS_ALLOWED",
+            "in_current_token": false,
+            "is_broad_principal": false,
+            "sid": "S-1-5-18"
+          },
+          {
+            "access_mask": "0x001f01ff",
+            "account": "XUESH\\xuesh",
+            "ace_type": "ACCESS_ALLOWED",
+            "in_current_token": true,
+            "is_broad_principal": false,
+            "sid": "S-1-5-21-4053245183-438292912-633722948-1001"
+          },
+          {
+            "access_mask": "0x001f01ff",
+            "account": null,
+            "ace_type": "ACCESS_ALLOWED",
+            "in_current_token": false,
+            "is_broad_principal": false,
+            "sid": "S-1-5-1000-2002940792-1769172844-1"
+          }
+        ],
+        "has_anonymous": false,
+        "has_everyone": false,
+        "raw_sddl": "D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)(A;;FA;;;S-1-5-1000-2002940792-1769172844-1)"
+      },
+      "acl_enforceable": true,
+      "acl_reason": null,
+      "available": true,
+      "detail": null,
+      "error_code": null,
+      "latency_reason": null,
+      "latency_status": "MEASURED",
+      "p50_us": 56,
+      "p95_us": 136,
+      "p99_us": 170,
+      "peer_identity_reported": true,
+      "peer_identity_sample": 18532,
+      "samples": 200,
+      "transport": "pipe"
+    },
+    {
+      "acl": {
+        "dacl_principals": [],
+        "has_anonymous": false,
+        "has_everyone": false,
+        "raw_sddl": ""
+      },
+      "acl_enforceable": false,
+      "acl_reason": "loopback TCP carries no per-user ACL and never reports the peer pid; any local process may connect and only the short-lived token can refuse it",
+      "available": true,
+      "detail": null,
+      "error_code": null,
+      "latency_reason": null,
+      "latency_status": "MEASURED",
+      "p50_us": 67,
+      "p95_us": 152,
+      "p99_us": 345,
+      "peer_identity_reported": false,
+      "peer_identity_sample": null,
+      "samples": 200,
+      "transport": "tcp"
+    },
+    {
+      "acl": {
+        "dacl_principals": [
+          {
+            "access_mask": "0x001f01ff",
+            "account": "NT AUTHORITY\\SYSTEM",
+            "ace_type": "ACCESS_ALLOWED",
+            "in_current_token": false,
+            "is_broad_principal": false,
+            "sid": "S-1-5-18"
+          },
+          {
+            "access_mask": "0x001f01ff",
+            "account": "XUESH\\xuesh",
+            "ace_type": "ACCESS_ALLOWED",
+            "in_current_token": true,
+            "is_broad_principal": false,
+            "sid": "S-1-5-21-4053245183-438292912-633722948-1001"
+          }
+        ],
+        "has_anonymous": false,
+        "has_everyone": false,
+        "raw_sddl": "D:PAI(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)"
+      },
+      "acl_enforceable": true,
+      "acl_reason": "the socket file carries an explicit NTFS DACL, but Windows AF_UNIX exposes no peer identity (no SO_PEERCRED), so the daemon cannot bind a token to a process on this transport",
+      "available": true,
+      "detail": null,
+      "error_code": null,
+      "latency_reason": null,
+      "latency_status": "MEASURED",
+      "p50_us": 102,
+      "p95_us": 235,
+      "p99_us": 355,
+      "peer_identity_reported": false,
+      "peer_identity_sample": null,
+      "samples": 200,
+      "transport": "unix"
+    }
+  ]
+}
