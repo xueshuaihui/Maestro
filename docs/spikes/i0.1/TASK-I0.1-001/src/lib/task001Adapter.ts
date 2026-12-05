@@ -1,9 +1,17 @@
 /**
- * The only adapter this Harness build owns: TASK-I0.1-001.
+ * The built-in adapter for TASK-I0.1-001 (the Harness Foundation itself).
  *
  * Every handler touches a real component through the host bridge — the build
  * identity of the running `.app`, the live daemon child process, the bundled
  * manifests, the ADR/platform matrix on disk. Nothing is stubbed.
+ *
+ * Provenance rules (DOC-044 §7-8, finding F-2):
+ *  - a handler returns `HARNESS_OBSERVED` only for a side effect it actually
+ *    read from the OS/filesystem (bundle present at a resolved path, daemon pid
+ *    alive with an advancing heartbeat, manifest parsed, files compared);
+ *  - every GUI-only claim of the same scenario is listed in `human_checks`, so
+ *    no result can be mistaken for a client PASS;
+ *  - `PASS` is not in the vocabulary at all.
  */
 
 import type { AdapterContext, AdapterOutcome, ScenarioAdapter } from "./adapters";
@@ -14,16 +22,29 @@ import { loadManifest, type ManifestScenario } from "./manifest";
 export const TASK_001_ID = "TASK-I0.1-001";
 export const EXPECTED_BUNDLE_ID = "com.maestro.spike.i0.1-001";
 
-function pass(actual: string, artifacts: string[] = []): AdapterOutcome {
-  return { status: "PASS", actual, error: null, artifacts };
+/** How long the adapter waits to prove the heartbeat actually advances. */
+export const HEARTBEAT_PROBE_MS = 1_200;
+
+function observed(
+  actual: string,
+  artifacts: string[],
+  humanChecks: string[],
+): AdapterOutcome {
+  return {
+    status: "HARNESS_OBSERVED",
+    actual,
+    error: null,
+    artifacts,
+    human_checks: humanChecks,
+  };
 }
 
 function fail(actual: string, error: string): AdapterOutcome {
-  return { status: "FAIL", actual, error, artifacts: [] };
+  return { status: "FAIL", actual, error, artifacts: [], human_checks: [] };
 }
 
 function block(actual: string, error: string): AdapterOutcome {
-  return { status: "BLOCKED", actual, error, artifacts: [] };
+  return { status: "BLOCKED", actual, error, artifacts: [], human_checks: [] };
 }
 
 function describeDaemon(status: DaemonStatus): string {
@@ -32,6 +53,13 @@ function describeDaemon(status: DaemonStatus): string {
   const beat = status.last_heartbeat_utc ?? "none";
   return `state=${status.state} ${pid} ${age} last_heartbeat=${beat} reason="${status.reason}"`;
 }
+
+const INSTALL_HUMAN_CHECKS = [
+  "double-click the installed .app in Finder and pass the Gatekeeper first-launch prompt (see evidence/summary.md; the ad-hoc build is rejected by spctl)",
+  "read the main window title and the Build badge in the real window",
+  "open About from the app menu and compare version / git_sha / bundle_id / built_at_utc on screen",
+  "confirm Finder 显示简介 shows version 0.1.0",
+];
 
 async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
   const info = await context.host.buildInfo();
@@ -48,9 +76,28 @@ async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
 
   if (!shaOk) return fail(actual, `git_sha is not resolvable (${info.git_sha})`);
   if (!idOk) return fail(actual, `bundle_id ${info.bundle_id} != ${EXPECTED_BUNDLE_ID}`);
-  const artifacts = info.app_path ? [`app=${info.app_path}`] : [];
-  return pass(`${actual} | installation path resolvable=${info.app_path !== null}`, artifacts);
+  // AC-01 is an install/launch claim: without a resolved .app on disk there is
+  // nothing installed to launch, and the honest outcome is FAIL, not observed.
+  if (info.app_path === null) {
+    return fail(
+      `${actual} | installation path resolvable=false`,
+      "no .app bundle could be resolved from the running executable (not an installed app)",
+    );
+  }
+  return observed(
+    `${actual} | installation path resolvable=true | bundle_exists_on_disk=true`,
+    [`app=${info.app_path}`],
+    INSTALL_HUMAN_CHECKS,
+  );
 }
+
+const DAEMON_HUMAN_CHECKS = [
+  "red close button / ⌘W hides the window and leaves the process + daemon alive",
+  "tray menu contains exactly Show Window / Daemon Status / Quit",
+  "Kill Daemon turns the badge to STOPPED with the last heartbeat and reason",
+  "Start Daemon produces a different pid",
+  "the three-button active-task modal (Cancel / Keep running in background / Stop task and quit)",
+];
 
 async function runScenario02(context: AdapterContext): Promise<AdapterOutcome> {
   let status = await context.host.daemonStatus();
@@ -59,14 +106,39 @@ async function runScenario02(context: AdapterContext): Promise<AdapterOutcome> {
     status = await context.host.startDaemon();
     actions.push(`startDaemon -> ${describeDaemon(status)}`);
   }
+  if (status.state !== "RUNNING" || status.pid === null) {
+    await context.host.showWindow();
+    actions.push("showWindow dispatched");
+    return fail(actions.join(" | "), `daemon is ${status.state} (${status.reason})`);
+  }
+
+  // A single status read only proves "a daemon answers once". Prove liveness by
+  // re-reading after a beat: the pid must stay and the heartbeat must advance.
+  await context.sleep(HEARTBEAT_PROBE_MS);
+  const later = await context.host.daemonStatus();
+  actions.push(`after ${HEARTBEAT_PROBE_MS}ms ${describeDaemon(later)}`);
   await context.host.showWindow();
   actions.push("showWindow dispatched");
-  const actual = actions.join(" | ");
-  if (status.state !== "RUNNING" || status.pid === null) {
-    return fail(actual, `daemon is ${status.state} (${status.reason})`);
+
+  if (later.state !== "RUNNING" || later.pid !== status.pid) {
+    return fail(actions.join(" | "), `daemon changed state/pid: ${status.pid} -> ${later.pid} (${later.state})`);
   }
-  return pass(actual, [status.heartbeat_path, status.log_path]);
+  if (later.last_heartbeat_utc === null || later.last_heartbeat_utc === status.last_heartbeat_utc) {
+    return fail(
+      actions.join(" | "),
+      `heartbeat did not advance (${status.last_heartbeat_utc} -> ${later.last_heartbeat_utc})`,
+    );
+  }
+  return observed(actions.join(" | "), [status.heartbeat_path, status.log_path], DAEMON_HUMAN_CHECKS);
 }
+
+const MANIFEST_HUMAN_CHECKS = [
+  "Choose manifest… through the native file picker on the repo path",
+  "read the 4-row scenario table and the result panel in the real window",
+  "load the TASK-I0.1-002 fixture and confirm the UI shows ADAPTER_UNAVAILABLE, not PASS",
+  "load the invalid fixture and the missing path, and read the red error bars",
+  "scroll the Open logs panel and confirm no secret and no full home path is shown",
+];
 
 async function runScenario03(context: AdapterContext): Promise<AdapterOutcome> {
   const path = await context.host.bundledManifestPath("client-scenario.yaml");
@@ -78,14 +150,16 @@ async function runScenario03(context: AdapterContext): Promise<AdapterOutcome> {
   const actual = `loaded ${manifest.task_id} from ${manifest.source_path} | rows=${manifest.scenarios.length} | scenario_ids=[${ids}] | acceptance_refs=[${refs}]`;
   if (manifest.task_id !== TASK_001_ID) return fail(actual, `manifest task_id ${manifest.task_id} != ${TASK_001_ID}`);
   if (manifest.scenarios.length !== 4) return fail(actual, `expected 4 scenarios, got ${manifest.scenarios.length}`);
-  return pass(actual, [manifest.source_path]);
+  return observed(actual, [manifest.source_path], MANIFEST_HUMAN_CHECKS);
 }
 
+const ADR_HUMAN_CHECKS = [
+  "Platform & Limitations page vs the ADR file, item by item, in the real window",
+  "Open ADR from the page and compare the Environment and Known Limitations sections",
+];
+
 async function runScenario04(context: AdapterContext): Promise<AdapterOutcome> {
-  const [matrix, adr] = await Promise.all([
-    context.host.readPlatformMatrix(),
-    context.host.readAdr(),
-  ]);
+  const [matrix, adr] = await Promise.all([context.host.readPlatformMatrix(), context.host.readAdr()]);
   const checks: Array<[string, boolean]> = [
     ["matrix:macos", /os_name:\s*macOS/i.test(matrix)],
     ["matrix:26.6.2", matrix.includes("26.6.2")],
@@ -101,7 +175,11 @@ async function runScenario04(context: AdapterContext): Promise<AdapterOutcome> {
     .map(([name, ok]) => `${name}:${ok ? "ok" : "missing"}`)
     .join(",")}`;
   if (missing.length > 0) return fail(actual, `ADR/platform matrix missing: ${missing.join(",")}`);
-  return pass(actual, ["adr/ADR-SPIKE-001-desktop-shell-platform.md", "adr/platform-behavior-matrix.yaml"]);
+  return observed(
+    actual,
+    ["adr/ADR-SPIKE-001-desktop-shell-platform.md", "adr/platform-behavior-matrix.yaml"],
+    ADR_HUMAN_CHECKS,
+  );
 }
 
 const handlers: Record<string, (context: AdapterContext) => Promise<AdapterOutcome>> = {

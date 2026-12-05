@@ -382,17 +382,36 @@ table.grid-table tbody tr {
   background: rgba(52, 199, 89, 0.12);
 }
 
+/* Harness outcomes are deliberately not green (DOC-044 §7-8): green would read
+   as the client report's PASS, which only the independent verifier may emit. */
+.tag-observed {
+  color: var(--accent);
+  border-color: rgba(90, 200, 250, 0.55);
+  background: rgba(90, 200, 250, 0.12);
+}
+
+.tag-needs-human {
+  color: var(--warn);
+  border-style: dashed;
+  border-color: rgba(255, 159, 10, 0.65);
+  background: transparent;
+}
+
 .tag-fail {
   color: var(--bad);
   border-color: rgba(255, 69, 58, 0.5);
   background: rgba(255, 69, 58, 0.12);
 }
 
-.tag-blocked,
+.tag-blocked {
+  color: var(--muted);
+  border-color: rgba(147, 161, 181, 0.55);
+  background: rgba(147, 161, 181, 0.10);
+}
+
 .tag-unavailable {
-  color: var(--warn);
-  border-color: rgba(255, 159, 10, 0.5);
-  background: rgba(255, 159, 10, 0.12);
+  color: var(--muted);
+  border-style: dotted;
 }
 
 .tag-not-tested,

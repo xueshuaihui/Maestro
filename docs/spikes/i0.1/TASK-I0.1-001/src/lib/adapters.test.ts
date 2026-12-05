@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  OUTCOME_LEGEND,
   registerAdapter,
   registeredTaskIds,
   resetAdapterRegistry,
   dispatchScenario,
+  type DispatchResult,
   type ScenarioAdapter,
 } from "./adapters";
 import { registerDefaultAdapters } from "./defaultAdapters";
@@ -42,6 +44,25 @@ const SELF_MANIFEST = (() => {
   return `task_id: TASK-I0.1-001\nmanifest_version: 1\nscenarios:\n${rows.join("\n")}\n`;
 })();
 
+/** Sleep hook that advances the fake daemon heartbeat, so "advancing" is real. */
+function tickingSleep(host: RecordingHost): (ms: number) => Promise<void> {
+  return async (ms: number): Promise<void> => {
+    host.statusValue = {
+      ...host.statusValue,
+      last_heartbeat_utc: `${host.statusValue.last_heartbeat_utc}+${ms}`,
+      heartbeat_age_ms: 100,
+    };
+  };
+}
+
+const HARNESS_STATUSES = ["HARNESS_OBSERVED", "NEEDS_HUMAN", "FAIL", "BLOCKED"];
+const HARNESS_ADDRESSABLE = HARNESS_STATUSES.concat(["ADAPTER_UNAVAILABLE", "NOT_TESTED"]);
+
+function expectNoPass(result: DispatchResult): void {
+  expect(HARNESS_ADDRESSABLE).toContain(result.status);
+  expect(result.actual).not.toContain("status=PASS");
+}
+
 describe("scenario adapter dispatch", () => {
   beforeEach(() => {
     resetAdapterRegistry();
@@ -52,6 +73,11 @@ describe("scenario adapter dispatch", () => {
     expect(registeredTaskIds()).toEqual(["TASK-I0.1-001"]);
   });
 
+  it("keeps PASS out of the harness vocabulary on purpose", () => {
+    expect(HARNESS_STATUSES).not.toContain("PASS");
+    expect(OUTCOME_LEGEND).toContain("Only the client report may say PASS");
+  });
+
   it("returns ADAPTER_UNAVAILABLE for a task whose adapter does not exist", async () => {
     const host = new RecordingHost();
     const foreign = scenario("AC-01", "CLIENT-TASK-I0.1-002-01");
@@ -59,16 +85,29 @@ describe("scenario adapter dispatch", () => {
     expect(result.status).toBe("ADAPTER_UNAVAILABLE");
     expect(result.error).toBe("ADAPTER_UNAVAILABLE: TASK-I0.1-002");
     expect(result.actual).toContain("was not executed");
+    expect(result.human_checks).toEqual([]);
     expect(host.calls).toEqual([]);
   });
 
-  it("runs the real build identity path for AC-01", async () => {
+  it("observes a real bundle path for AC-01 and still reports NEEDS_HUMAN", async () => {
     const host = new RecordingHost();
     const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
-    expect(result.status).toBe("PASS");
+    expect(result.status).toBe("HARNESS_OBSERVED");
+    expectNoPass(result);
     expect(result.actual).toContain("Build: 0.1.0 (0123456)");
     expect(result.actual).toContain("bundle_id=com.maestro.spike.i0.1-001");
+    expect(result.actual).toContain("installation path resolvable=true");
+    expect(result.human_checks.length).toBeGreaterThan(0);
     expect(host.calls).toEqual(["buildInfo"]);
+  });
+
+  it("fails AC-01 when the app is not installed (no resolvable .app bundle)", async () => {
+    const host = new RecordingHost();
+    host.buildInfoValue = { ...host.buildInfoValue, app_path: null };
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("not an installed app");
+    expect(result.actual).toContain("installation path resolvable=false");
   });
 
   it("fails AC-01 when the bundle identifier belongs to another app", async () => {
@@ -79,17 +118,30 @@ describe("scenario adapter dispatch", () => {
     expect(result.error).toContain("com.maestro.desktop");
   });
 
-  it("starts a stopped daemon and shows the window for AC-02", async () => {
+  it("proves the daemon heartbeat advances for AC-02 instead of trusting one read", async () => {
     const host = new RecordingHost();
     host.statusValue = { ...host.statusValue, state: "STOPPED", pid: null, reason: "daemon exited" };
-    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-02"));
-    expect(result.status).toBe("PASS");
-    expect(host.calls).toEqual(["daemonStatus", "startDaemon", "showWindow"]);
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-02"), {
+      sleep: tickingSleep(host),
+    });
+    expect(result.status).toBe("HARNESS_OBSERVED");
+    expectNoPass(result);
+    expect(host.calls).toEqual(["daemonStatus", "startDaemon", "daemonStatus", "showWindow"]);
     expect(result.actual).toContain("state=RUNNING");
     expect(result.actual).toContain("pid=5001");
+    expect(result.human_checks.length).toBeGreaterThan(0);
   });
 
-  it("reports a daemon that refuses to start as FAIL, never as PASS", async () => {
+  it("fails AC-02 when the heartbeat is frozen although the pid answers", async () => {
+    const host = new RecordingHost();
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-02"), {
+      sleep: async () => undefined,
+    });
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("heartbeat did not advance");
+  });
+
+  it("reports a daemon that refuses to start as FAIL, never as an observation", async () => {
     const host = new RecordingHost();
     host.statusValue = { ...host.statusValue, state: "STOPPED", pid: null };
     host.startDaemon = async (): Promise<typeof host.statusValue> => ({
@@ -97,7 +149,9 @@ describe("scenario adapter dispatch", () => {
       state: "STOPPED",
       reason: "spawn failed",
     });
-    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-02"));
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-02"), {
+      sleep: tickingSleep(host),
+    });
     expect(result.status).toBe("FAIL");
     expect(result.actual).toContain('reason="spawn failed"');
   });
@@ -106,9 +160,11 @@ describe("scenario adapter dispatch", () => {
     const host = new RecordingHost();
     host.manifestText.set("/bundled/client-scenario.yaml", SELF_MANIFEST);
     const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-03"));
-    expect(result.status).toBe("PASS");
+    expect(result.status).toBe("HARNESS_OBSERVED");
+    expectNoPass(result);
     expect(result.actual).toContain("rows=4");
     expect(result.actual).toContain("CLIENT-TASK-I0.1-001-04");
+    expect(result.human_checks.length).toBeGreaterThan(0);
   });
 
   it("compares the ADR against the platform matrix for AC-04", async () => {
@@ -117,7 +173,9 @@ describe("scenario adapter dispatch", () => {
       "os_name: macOS\nos_version: 26.6.2\narch: x86_64\nsigning: ad-hoc\nnotarized: false\n";
     host.adr = "status: Draft\nsigning: ad-hoc\nApple Silicon: NOT_TESTED\n";
     const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-04"));
-    expect(result.status).toBe("PASS");
+    expect(result.status).toBe("HARNESS_OBSERVED");
+    expectNoPass(result);
+    expect(result.human_checks.length).toBeGreaterThan(0);
 
     host.platforms = "os_name: macOS\n";
     host.adr = "status: Draft\n";

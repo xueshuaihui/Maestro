@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import {
   dispatchScenario,
   getAdapter,
+  OUTCOME_LEGEND,
   registeredTaskIds,
   type DispatchResult,
   type DispatchStatus,
@@ -23,17 +24,24 @@ const FIXTURE_002 = "fixtures/manifests/TASK-I0.1-002.client-scenario.yaml";
 const FIXTURE_INVALID = "fixtures/manifests/invalid-missing-ui-steps.yaml";
 
 const RESOLUTION_LABEL: Record<DispatchStatus, string> = {
-  PASS: "PASS",
+  HARNESS_OBSERVED: "HARNESS_OBSERVED",
+  NEEDS_HUMAN: "NEEDS_HUMAN",
   FAIL: "FAIL",
   BLOCKED: "BLOCKED",
   NOT_TESTED: "NOT_TESTED",
   ADAPTER_UNAVAILABLE: "ADAPTER_UNAVAILABLE",
 };
 
+/**
+ * Visual separation matters here (DOC-044 §7-8): the harness outcomes are
+ * deliberately NOT green, because green would read as a client PASS.
+ */
 function statusClass(status: DispatchStatus | "IDLE"): string {
   switch (status) {
-    case "PASS":
-      return "tag tag-pass";
+    case "HARNESS_OBSERVED":
+      return "tag tag-observed";
+    case "NEEDS_HUMAN":
+      return "tag tag-needs-human";
     case "FAIL":
       return "tag tag-fail";
     case "BLOCKED":
@@ -197,6 +205,9 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
           Registered adapters: {adapters.length === 0 ? "none" : adapters.join(", ")}. Any other task resolves to
           ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
         </p>
+        <p className="muted small" data-testid="outcome-legend" style={{ marginBottom: 0 }}>
+          {OUTCOME_LEGEND}
+        </p>
       </div>
 
       {manifestError !== null ? (
@@ -252,6 +263,11 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
                         <span className={statusClass(result?.status ?? "IDLE")}>
                           {result ? RESOLUTION_LABEL[result.status] : "IDLE"}
                         </span>
+                        {result !== undefined && result.human_checks.length > 0 ? (
+                          <span className="tag tag-needs-human" style={{ marginLeft: 6 }}>
+                            +HUMAN
+                          </span>
+                        ) : null}
                       </td>
                       <td>
                         <button
@@ -310,17 +326,34 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
                     <div className="row" style={{ marginBottom: 10 }}>
                       <span className={statusClass(selectedResult.status)}>{RESOLUTION_LABEL[selectedResult.status]}</span>
                       <span className="tag">{selectedResult.adapter ?? "no adapter"}</span>
+                      {selectedResult.human_checks.length > 0 ? (
+                        <span className="tag tag-needs-human" data-testid="needs-human-chip">
+                          NEEDS_HUMAN × {selectedResult.human_checks.length}
+                        </span>
+                      ) : null}
                     </div>
                     <dl className="kv">
                       <dt>expected</dt>
                       <dd>{selectedResult.expected}</dd>
                       <dt>actual</dt>
-                      <dd>{selectedResult.actual}</dd>
+                      <dd data-testid="result-actual">{selectedResult.actual}</dd>
                       <dt>error</dt>
                       <dd>{selectedResult.error ?? "—"}</dd>
                       <dt>resolution</dt>
-                      <dd>{RESOLUTION_LABEL[selectedResult.status]}</dd>
+                      <dd>
+                        {RESOLUTION_LABEL[selectedResult.status]} — not a client PASS; the client report owns PASS.
+                      </dd>
                     </dl>
+                    {selectedResult.human_checks.length > 0 ? (
+                      <div data-testid="human-checks">
+                        <h3 className="section-title">Still needs a human in the real window</h3>
+                        <ul className="steps">
+                          {selectedResult.human_checks.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </>
                 )}
                 <div className="row" style={{ marginTop: 12 }}>
