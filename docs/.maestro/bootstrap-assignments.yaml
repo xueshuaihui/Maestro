@@ -1,5 +1,6 @@
 schema_version: 1
 assignments: []
+# 2026-12-05: task pools intentionally left empty — I0.1 DoR not approved, machine B alias not yet supplied by maintainer, and baseline tests enforce empty pools until Kickoff. Planned partition (unapproved): A=[TASK-I0.1-001,003,004,005,006,008], B=[TASK-I0.1-002,007].
 # 每台机器由一个主 Agent 充当 Orchestrator；它可以拥有一个 task_pool，而不是只领一个 task_id。
 # task_id 保留为兼容字段，必须等于 task_pool[0]；task_pool 内任务由该机器的主 Agent 持续调度。
 # 示例（仅 Kickoff/DoR 通过后写入，不是当前已开放任务）：

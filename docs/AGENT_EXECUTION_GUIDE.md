@@ -1,6 +1,6 @@
 # AGENT_EXECUTION_GUIDE.md — Maestro 唯一研发执行入口
 
-**文档版本：** V1.9.2  
+**文档版本：** V1.10.0  
 **适用对象：** Agent 1 / Agent 2 主 Agent Orchestrator、所有 Subagent、人工 Reviewer  
 **权威原则：** 远程默认分支最新已合并 Commit 是公共研发基线；主 Agent 只负责协调，具体工作必须委派给 Subagent。
 
