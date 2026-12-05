@@ -1,0 +1,7 @@
+# 2026-12-05T18:17:40Z RUN scenario 03
+$ axctl at 630 882 (select row 03)
+clicked left at 630.0,882.0
+rc=0
+$ axctl press button Run 3
+press[3] result=0
+rc=0

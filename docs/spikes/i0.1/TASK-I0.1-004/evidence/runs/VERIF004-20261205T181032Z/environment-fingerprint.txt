@@ -1,0 +1,11 @@
+# environment fingerprint
+## git HEAD
+12448fe5b030417fdc45eaf9b2f63bd2f5c5a960
+## acp-probe sha256
+fe54cd5ca0342d9d332c40b9a4f7a11de8b901f8ad8dddf2bab8e8347989458f  /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/target/debug/acp-probe
+## sw_vers
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+## uname -m
+x86_64

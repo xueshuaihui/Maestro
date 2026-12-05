@@ -1,0 +1,12 @@
+# CLIENT-TASK-I0.1-004-01 — result panel as observed in Harness GUI
+# raw full dump: obs/CLIENT-TASK-I0.1-004-01.txt
+# screenshot: screenshots/22-run-01.png / 23-run-02.png / 24-run-03.png respectively
+AXStaticText: expected
+AXStaticText: 结果面板显示 resolution=OBSERVED（非 PASS 自判），actual 含 semantics-index.json 内容：v1 与 v2 各自独立文件、sha256 与请求版本 1/2 均可见；v1 completion_signal=final response carries stopReason、session_update_state_update=false；v2 completion_signal=session/update state_update、session_update_state_update=true；两份 initialize fixture 的响应 protocolVersion 都是 1，v2 被真实 host 降级。三个字段两两不同，说明语义差异有独立 fixture 且未被合并成单一声明。
+AXStaticText: actual
+AXStaticText: kind=read_text_file | command=read /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/fixtures/semantics-index.json | exit=0 | bytes=829 | truncated=false | stdout="{\n \"task_id\": \"TASK-I0.1-004\",\n \"purpose\": \"AC-01: independent v1/v2 fixtures\",\n \"v1\": {\n \"path\": \"fixtures/v1-prompt-semantics.json\",\n \"sha256\": \"ee78be00828b27e1783547306a5271754b4878345f17e040b4e1e7cb3261fa56\"\n },\n \"v2\": {\n \"path\": \"fixtures/v2-prompt-semantics.json\",\n \"sha256\": \"bd6e5c595bbb5bfce1382e53c2461a0e2cef92ab73005e546c33d686837af622\"\n },\n \"negotiation_v1\": {\n \"path\": \"fixtures/initialize-v1-request-response.json\",\n \"sha256\": \"edb6f8ed7dfe400b9980765851f0f9a02c59d546bf364e1519ce7afebd9087d2\",\n \"requested\": 1,\n \"negotiated\": 1\n },\n \"negotiation_v2\": {\n \"path\": \"fixtures/initialize-v2-request-response.json\",\n \"sha256\": \"a3e3fa70f9440452afbdb8f73cd9af5f047ae14879258ddc843e2227bd9c2300\",\n \"requested\": 2,\n \"negotiated\": 1\n },\n \"v2_downgraded_by_real_host\": true\n}\n"
+AXStaticText: error
+AXStaticText: —
+AXStaticText: resolution
+AXStaticText: HARNESS_OBSERVED
+AXStaticText:  — not a client PASS; the client report owns PASS.

@@ -1,0 +1,9 @@
+# 2026-12-05T18:15:00Z keyboard navigation to spikes folder
+$ axctl key 53 (close menus)
+key 53 flags=0
+$ axctl at 1250 600 (focus icon area)
+clicked left at 1250.0,600.0
+$ axctl type spikes
+typed 6 chars
+rc=0
+where=NO_WHERE

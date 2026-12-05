@@ -342,7 +342,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-004-a-c648dee5
@@ -354,7 +354,17 @@ tasks:
     heartbeat_at_utc: "2026-12-05T18:09:48Z"
     lease_expires_at_utc: "2026-12-05T18:29:48Z"
     base_sha: e48b655d0e1896ac1a230d44e3c332c6b0d24a1d
-    task_spec_sha256: 2fda5cf9b79926de6c9d86badcaf8f7b5a835e6801e72501f818d655561d39be
+    task_spec_sha256: 841e5ec6885a3278d132a38f6c232dd276f4e8bf143785f1189910fb4c2378de
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/20"
+    merge_commit_sha: "46ec14feba1558f941c6f098d6ff857fabe8a2a5"
+    verified_head_sha: "12448fe5b030417fdc45eaf9b2f63bd2f5c5a960"
+    completed_at_utc: "2026-12-05T18:22:09Z"
+    evidence_refs:
+      - "docs/spikes/i0.1/TASK-I0.1-004/evidence/summary.md"
+      - "docs/spikes/i0.1/TASK-I0.1-004/evidence/result.json"
+      - "evidence/runs/VERIF004-20261205T181032Z/VERIFIER-REPORT.md"
+      - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-004/
   test_commands:

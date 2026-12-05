@@ -1,0 +1,77 @@
+{
+  "run_id": "VERIF004-20261205T181032Z",
+  "screenshots": [
+    {
+      "file": "screenshots/18-root-saved.jpg.b64",
+      "bytes": 150791,
+      "sha256": "5f5676a4f671c532c10addd73bdbd764a07750054d2b6da1e85c7f1732f0ef9e",
+      "source": "VERIF004-20261205T181032Z/18-root-saved-small.png"
+    },
+    {
+      "file": "screenshots/21-manifest-loaded.jpg.b64",
+      "bytes": 131054,
+      "sha256": "900711a70550972f812e9056831bf97cf2f1535c5caae0689952cb3e2708fbcf",
+      "source": "VERIF004-20261205T181032Z/21-manifest-loaded-small.png"
+    },
+    {
+      "file": "screenshots/22-run-01.jpg.b64",
+      "bytes": 132176,
+      "sha256": "7b7cce46b9a2e3fd433b646488b6b14980bb5991849e635e1f9736b083f8a628",
+      "source": "VERIF004-20261205T181032Z/22-run-01-small.png"
+    },
+    {
+      "file": "screenshots/23-run-02.jpg.b64",
+      "bytes": 132827,
+      "sha256": "1d89d8c0c418a662c65e22a569428f045a3bbb7626639de84c73d55cc78660d3",
+      "source": "VERIF004-20261205T181032Z/23-run-02-small.png"
+    },
+    {
+      "file": "screenshots/24-run-03.jpg.b64",
+      "bytes": 133625,
+      "sha256": "323cdf56fd5708ebe44ff8f1f35b0a9ba80aebbc29da82f9780fc3b2ff171007",
+      "source": "VERIF004-20261205T181032Z/24-run-03-small.png"
+    },
+    {
+      "file": "screenshots/25-fixtures-semantics.jpg.b64",
+      "bytes": 110940,
+      "sha256": "78525fbe4787af68bf08f5a73960a498bda3501fb28f711308bdcef9208f82c0",
+      "source": "VERIF004-20261205T181032Z/25-fixtures-semantics-small.png"
+    },
+    {
+      "file": "screenshots/26-fixtures-v1-front.jpg.b64",
+      "bytes": 107433,
+      "sha256": "077847cb10687b9000f9820d51123023cdfb176e7ed68a29cdda16c11c942c2d",
+      "source": "VERIF004-20261205T181032Z/26-fixtures-v1-front-small.png"
+    },
+    {
+      "file": "screenshots/30-evidence-host-profile.jpg.b64",
+      "bytes": 125014,
+      "sha256": "e5228ae1db757db3939864f067f4b14af43eb19aec1e7e315e40c358045496c7",
+      "source": "VERIF004-20261205T181032Z/30-evidence-host-profile-small.png"
+    },
+    {
+      "file": "screenshots/30-evidence-result.jpg.b64",
+      "bytes": 125610,
+      "sha256": "861f8d9648c086c4b27d1005d50c1d045f60b0d5723d896ec6eb00c397f11eb2",
+      "source": "VERIF004-20261205T181032Z/30-evidence-result-small.png"
+    },
+    {
+      "file": "screenshots/32-environment-front2.jpg.b64",
+      "bytes": 121447,
+      "sha256": "30b6125cad9def4bb438f5e2d5ebbb5a7100d52edd8e486cfb0227915a6eaea9",
+      "source": "VERIF004-20261205T181032Z/32-environment-front2-small.png"
+    },
+    {
+      "file": "screenshots/33-initialize-v2-front.jpg.b64",
+      "bytes": 115705,
+      "sha256": "a04166e88eb1ac07660be7a167f9b833fbaee9c145e29eb15982a0a19667a25e",
+      "source": "VERIF004-20261205T181032Z/33-initialize-v2-front-small.png"
+    },
+    {
+      "file": "screenshots/34-final-harness.jpg.b64",
+      "bytes": 133609,
+      "sha256": "14c4bccde4eafb5ada5a0183ead93e72570bbb8a6c7aefeb7a7f205e691d359f",
+      "source": "VERIF004-20261205T181032Z/34-final-harness-small.png"
+    }
+  ]
+}

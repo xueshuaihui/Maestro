@@ -1,0 +1,124 @@
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=11961
+AXStaticText: Scenario Loader
+AXStaticText: Spike root
+AXStaticText: /Users/xuesh/www/Maestro/docs/spikes/i0.1
+AXStaticText: resolution source: 
+AXStaticText: saved (last choice, app config dir)
+AXStaticText:  · order: 
+AXStaticText: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+AXStaticText: Registered adapters: 
+AXStaticText: TASK-I0.1-001, TASK-I0.1-004
+AXStaticText: . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+AXStaticText: HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+AXStaticText: Discovery: TASK-I0.1-004 registered · rejected: 0 · skipped dirs: 1
+AXStaticText: run metadata persisted: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796494627695-11925.json
+AXStaticText: TASK-I0.1-004
+AXStaticText: /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/client-scenario.yaml
+AXStaticText:  · acceptance refs 
+AXStaticText: AC-01, AC-02, AC-03
+AXStaticText:  · adapter
+AXStaticText: ACP initialize negotiation probe
+AXStaticText: scenario_id
+AXStaticText: acceptance_ref
+AXStaticText: scenario_mode
+AXStaticText: status
+AXStaticText: CLIENT-TASK-I0.1-004-01
+AXStaticText: AC-01
+AXStaticText: diagnostics_path
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: +HUMAN
+AXStaticText: CLIENT-TASK-I0.1-004-02
+AXStaticText: AC-02
+AXStaticText: diagnostics_path
+AXStaticText: IDLE
+AXStaticText: CLIENT-TASK-I0.1-004-03
+AXStaticText: AC-03
+AXStaticText: diagnostics_path
+AXStaticText: IDLE
+AXStaticText: scenario_id
+AXStaticText: CLIENT-TASK-I0.1-004-01
+AXStaticText: CLIENT-TASK-I0.1-004-02
+AXStaticText: CLIENT-TASK-I0.1-004-03
+AXStaticText: acceptance_ref
+AXStaticText: AC-01
+AXStaticText: AC-02
+AXStaticText: AC-03
+AXStaticText: scenario_mode
+AXStaticText: diagnostics_path
+AXStaticText: diagnostics_path
+AXStaticText: diagnostics_path
+AXStaticText: status
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: +HUMAN
+AXStaticText: IDLE
+AXStaticText: IDLE
+AXStaticText: scenario_id
+AXStaticText: acceptance_ref
+AXStaticText: scenario_mode
+AXStaticText: status
+AXStaticText: Checklist — 
+AXStaticText: CLIENT-TASK-I0.1-004-01
+AXStaticText: 在真实客户端界面操作并验证：v1/v2 语义差异有独立 fixture（验收引用：AC-01）
+AXStaticText: PRECONDITIONS
+AXStaticText: 独立 client_operation_verifier 会话，未参与本任务实现
+AXStaticText: Harness 已指向 <repo>/docs/spikes/i0.1 作为 spike root，且能发现 TASK-I0.1-004/adapter.json
+AXStaticText: cargo test 与 cargo clippy 已在本任务目录通过，target/debug/acp-probe 存在
+AXStaticText: fixtures/v1-prompt-semantics.json 与 fixtures/v2-prompt-semantics.json 均已提交
+AXStaticText: UI STEPS
+AXStaticText: 点击 Harness 左侧导航『Scenario Loader』
+AXStaticText: 点击『Choose manifest…』，在原生文件选择框中导航到 <repo>/docs/spikes/i0.1/TASK-I0.1-004/，选中 client-scenario.yaml 并点击『打开』
+AXStaticText: 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-004-01..03，acceptance_ref 为 AC-01..03
+AXStaticText: 选中 CLIENT-TASK-I0.1-004-01 并点击『Run』，读取结果面板的 expected / actual 与结论徽标
+AXStaticText: 用 Finder / 文本编辑器分别打开结果中列出的 v1 与 v2 fixture，逐项比对 prompt_request、completion_signal、session_update_state_update 三个字段
+AXStaticText: 用 Finder 打开 fixtures/initialize-v1-request-response.json 与 fixtures/initialize-v2-request-response.json，核对请求版本 1/2 与响应版本均为 1
+AXStaticText: EXPECTED RESULT
+AXStaticText: 结果面板显示 resolution=OBSERVED（非 PASS 自判），actual 含 semantics-index.json 内容：v1 与 v2 各自独立文件、sha256 与请求版本 1/2 均可见；v1 completion_signal=final response carries stopReason、session_update_state_update=false；v2 completion_signal=session/update state_update、session_update_state_update=true；两份 initialize fixture 的响应 protocolVersion 都是 1，v2 被真实 host 降级。三个字段两两不同，说明语义差异有独立 fixture 且未被合并成单一声明。
+AXStaticText: FAILURE / RECOVERY
+AXStaticText: 若任一场景 Run 后显示 ADAPTER_UNAVAILABLE：判 BLOCKED（spike root 未指向 docs/spikes/i0.1 或 adapter.json 未被发现），先修正前置条件再重跑，不得以 CLI 输出替代。若 v1/v2 fixture 三个字段相同：判 FAIL（语义差异未落地）。若响应版本写 2：判 FAIL（伪造协商结果，真实 host 实测为 1）。所有 FAIL 回交 Fix Implementer，产生新 Head SHA 后全量重验。
+AXStaticText: CLEANUP
+AXStaticText: 点击『Clear loaded manifest』恢复初始态
+AXStaticText: 关闭打开的 fixture 文本窗口
+AXStaticText: 把结果面板截图与两份 fixture 对照截图写入 evidence_artifact_refs
+AXStaticText: Result
+AXStaticText: HARNESS_OBSERVED
+AXStaticText: TASK-I0.1-004 (ACP initialize negotiation probe)
+AXStaticText: NEEDS_HUMAN × 
+AXStaticText: 4
+AXStaticText: expected
+AXStaticText: 结果面板显示 resolution=OBSERVED（非 PASS 自判），actual 含 semantics-index.json 内容：v1 与 v2 各自独立文件、sha256 与请求版本 1/2 均可见；v1 completion_signal=final response carries stopReason、session_update_state_update=false；v2 completion_signal=session/update state_update、session_update_state_update=true；两份 initialize fixture 的响应 protocolVersion 都是 1，v2 被真实 host 降级。三个字段两两不同，说明语义差异有独立 fixture 且未被合并成单一声明。
+AXStaticText: actual
+AXStaticText: kind=read_text_file | command=read /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/fixtures/semantics-index.json | exit=0 | bytes=829 | truncated=false | stdout="{\n \"task_id\": \"TASK-I0.1-004\",\n \"purpose\": \"AC-01: independent v1/v2 fixtures\",\n \"v1\": {\n \"path\": \"fixtures/v1-prompt-semantics.json\",\n \"sha256\": \"ee78be00828b27e1783547306a5271754b4878345f17e040b4e1e7cb3261fa56\"\n },\n \"v2\": {\n \"path\": \"fixtures/v2-prompt-semantics.json\",\n \"sha256\": \"bd6e5c595bbb5bfce1382e53c2461a0e2cef92ab73005e546c33d686837af622\"\n },\n \"negotiation_v1\": {\n \"path\": \"fixtures/initialize-v1-request-response.json\",\n \"sha256\": \"edb6f8ed7dfe400b9980765851f0f9a02c59d546bf364e1519ce7afebd9087d2\",\n \"requested\": 1,\n \"negotiated\": 1\n },\n \"negotiation_v2\": {\n \"path\": \"fixtures/initialize-v2-request-response.json\",\n \"sha256\": \"a3e3fa70f9440452afbdb8f73cd9af5f047ae14879258ddc843e2227bd9c2300\",\n \"requested\": 2,\n \"negotiated\": 1\n },\n \"v2_downgraded_by_real_host\": true\n}\n"
+AXStaticText: error
+AXStaticText: —
+AXStaticText: resolution
+AXStaticText: HARNESS_OBSERVED
+AXStaticText:  — not a client PASS; the client report owns PASS.
+AXStaticText: STILL NEEDS A HUMAN IN THE REAL WINDOW
+AXStaticText: verifier must be an independent client_operation_verifier session, not the implementer
+AXStaticText: compare the two fixture files themselves, not only the index, before judging AC-01
+AXStaticText: confirm no capability is displayed as verified or enabled in the Harness result panel
+AXStaticText: the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier
+AXStaticText: Evidence bundle
+AXStaticText: Runs persisted this session: 
+AXStaticText: 1
+AXStaticText: . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+AXStaticText: <folder>/evidence/
+AXStaticText:  next to
+AXStaticText: run-metadata.json
+AXStaticText: .
+AXStaticText: Run metadata on disk: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796494627695-11925.json
+AXStaticText: Verifier-supplied files: 
+AXStaticText: none selected
+AXStaticText: Logs
+AXStaticText: Source: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+AXStaticText:  (redacted twice: Rust before IPC, UI before render)
+AXStaticText: 2026-12-05T13:57:45Z app started pid=26031 build=0.1.0 sha=b542feb correlation_id=sess-26031-1796479065023 ⏎ 2026-12-05T13:57:45Z app spawned daemon pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon started pid=26066 parent=Some(26031) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon heartbeat seq=1 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:50Z daemon heartbeat seq=6 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:55Z daemon heartbeat seq=11 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:00Z daemon heartbeat seq=16 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:05Z daemon heartbeat seq=21 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:10Z daemon heartbeat seq=26 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:15Z daemon heartbeat seq=31 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:20Z daemon heartbeat seq=36 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:25Z daemon heartbeat seq=41 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:26Z app stopped daemon pid=Some(26066) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:29Z app spawned daemon pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon started pid=26981 parent=Some(26031) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon heartbeat seq=1 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:34Z daemon heartbeat seq=6 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:39Z daemon heartbeat seq=11 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:44Z daemon heartbeat seq=16 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:49Z daemon heartbeat seq=21 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=Some(26981) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=None correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:58Z app started pid=27556 build=0.1.0 sha=b542feb correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z app spawned daemon pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon started pid=27577 parent=Some(27556) correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon heartbeat seq=1 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:59Z ui adapter discovery root= registered=none rejected=0 skipped=0 correlation_id=ui-27556-1796479139981 ⏎ 2026-12-05T13:59:03Z daemon heartbeat seq=6 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:05Z ui adapter discovery root=/private/tmp/maestro-001/docs/spikes/i0.1 registered=none rejected=0 skipped=1 correlation_id=ui-27556-1796479145876 ⏎ 2026-12-05T13:59:08Z daemon heartbeat seq=11 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:13Z daemon heartbeat seq=16 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:17Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml correlation_id=ui-27556-1796479157000 ⏎ 2026-12-05T13:59:18Z daemon heartbeat seq=21 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:20Z ui scenario CLIENT-TASK-I0.1-001-01 -> HARNESS_OBSERVED (no error) correlation_id=ui-27556-1796479160501 ⏎ 2026-12-05T13:59:23Z daemon heartbeat seq=26 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:28Z daemon heartbeat seq=31 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:33Z daemon heartbeat seq=36 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:36Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml correlation_id=ui-27556-1796479176489 ⏎ 2026-12-05T13:59:38Z daemon heartbeat seq=41 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:39Z ui scenario CLIENT-TASK-I0.1-002-01 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-27556-1796479179514 ⏎ 2026-12-05T13:59:43Z daemon heartbeat seq=46 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:48Z daemon heartbeat seq=51 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:53Z daemon heartbeat seq=56 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:58Z daemon heartbeat seq=61 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:03Z daemon heartbeat seq=66 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:08Z daemon heartbeat seq=71 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:13Z daemon heartbeat seq=76 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:18Z daemon heartbeat seq=81 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:23Z daemon heartbeat seq=86 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:24Z app stopped daemon pid=Some(27577) correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:24Z app stopped daemon pid=None correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:24Z app stopped daemon pid=None correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T18:11:05Z app started pid=7227 build=0.1.0 sha=b542feb correlation_id=sess-7227-1796494265211 ⏎ 2026-12-05T18:11:05Z app spawned daemon pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:05Z daemon started pid=7262 parent=Some(7227) correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:05Z daemon heartbeat seq=1 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:10Z daemon heartbeat seq=6 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:15Z daemon heartbeat seq=11 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:15Z ui adapter discovery root= registered=none rejected=0 skipped=0 correlation_id=ui-7227-1796494275811 ⏎ 2026-12-05T18:11:20Z daemon heartbeat seq=16 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:25Z daemon heartbeat seq=21 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:30Z daemon heartbeat seq=26 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:35Z daemon heartbeat seq=31 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:40Z daemon heartbeat seq=36 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:45Z daemon heartbeat seq=41 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:50Z daemon heartbeat seq=46 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:11:55Z daemon heartbeat seq=51 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:00Z daemon heartbeat seq=56 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:05Z daemon heartbeat seq=61 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:10Z daemon heartbeat seq=66 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:15Z daemon heartbeat seq=71 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:20Z daemon heartbeat seq=76 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:25Z daemon heartbeat seq=81 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:30Z daemon heartbeat seq=86 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:35Z daemon heartbeat seq=91 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:40Z daemon heartbeat seq=96 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:45Z daemon heartbeat seq=101 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:50Z daemon heartbeat seq=106 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:12:55Z daemon heartbeat seq=111 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:00Z daemon heartbeat seq=116 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:05Z daemon heartbeat seq=121 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:10Z daemon heartbeat seq=126 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:15Z daemon heartbeat seq=131 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:20Z daemon heartbeat seq=136 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:25Z daemon heartbeat seq=141 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:30Z daemon heartbeat seq=146 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:35Z daemon heartbeat seq=151 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:40Z daemon heartbeat seq=156 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:45Z daemon heartbeat seq=161 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:50Z daemon heartbeat seq=166 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:13:55Z daemon heartbeat seq=171 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:00Z daemon heartbeat seq=176 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:05Z daemon heartbeat seq=181 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:11Z daemon heartbeat seq=186 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:16Z daemon heartbeat seq=191 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:21Z daemon heartbeat seq=196 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:26Z daemon heartbeat seq=201 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:31Z daemon heartbeat seq=206 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:36Z daemon heartbeat seq=211 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:41Z daemon heartbeat seq=216 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:46Z daemon heartbeat seq=221 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:51Z daemon heartbeat seq=226 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:14:56Z daemon heartbeat seq=231 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:01Z daemon heartbeat seq=236 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:06Z daemon heartbeat seq=241 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:11Z daemon heartbeat seq=246 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:16Z daemon heartbeat seq=251 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:21Z daemon heartbeat seq=256 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:26Z daemon heartbeat seq=261 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:31Z daemon heartbeat seq=266 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:36Z daemon heartbeat seq=271 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:41Z daemon heartbeat seq=276 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:42Z ui adapter discovery root=<redacted>/www/Maestro/docs/spikes/i0.1 registered=TASK-I0.1-004 rejected=0 skipped=1 correlation_id=ui-7227-1796494542928 ⏎ 2026-12-05T18:15:46Z daemon heartbeat seq=281 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:51Z daemon heartbeat seq=286 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:56Z daemon heartbeat seq=291 pid=7262 correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:56Z app stopped daemon pid=Some(7262) correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:56Z app stopped daemon pid=None correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:15:56Z app stopped daemon pid=None correlation_id=sess-7227-1796494265212 ⏎ 2026-12-05T18:16:11Z app started pid=11925 build=0.1.0 sha=b542feb correlation_id=sess-11925-1796494571141 ⏎ 2026-12-05T18:16:11Z app spawned daemon pid=11961 correlation_id=sess-11925-1796494571142 ⏎ 2026-12-05T18:16:11Z daemon started pid=11961 parent=Some(11925) correlation_id=sess-11925-1796494571142 ⏎ 2026-12-05T18:16:11Z daemon heartbeat seq=1 pid=11961 correlation_id=sess-11925-1796494571142 ⏎ 2026-12-05T18:16:16Z daemon heartbeat seq=6 pid=11961 correlation_id=sess-11925-1796494571142 ⏎ 2026-12-05T18:16:21Z daemon heartbeat seq=11 pid=11961 correlation_id=sess-11925-1796494571142
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

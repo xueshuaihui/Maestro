@@ -1,0 +1,16 @@
+# 2026-12-05T18:13:26Z reopen spike root chooser + Go to Folder
+$ axctl press 7227 button "Choose spike root…"
+press[0] result=0
+rc=0
+where=docs
+$ axctl key 5 cmd+shift
+key 5 flags=1179648
+rc=0
+$ axctl goto 7227 /Users/xuesh/www/Maestro/docs/spikes/i0.1
+goto typed bad(0): value=
+goto focus-fail(1)
+goto focus-fail(2)
+goto return(1) posted
+goto navigated(attempt 0)
+rc=0
+where=docs

@@ -1,0 +1,5 @@
+# 2026-12-05T18:14:11Z AXOpen spikes image
+$ axctl action 7227 image "spikes, 1 item" AXOpen
+action[0] AXOpen result=-25205
+rc=0
+where=docs

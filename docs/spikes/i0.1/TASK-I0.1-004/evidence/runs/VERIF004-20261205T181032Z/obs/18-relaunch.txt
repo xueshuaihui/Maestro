@@ -1,0 +1,21 @@
+# 2026-12-05T18:15:56Z quit + Finder relaunch to verify saved source
+old_pid=7227
+$ axctl focus 7227; axctl key 12 cmd
+focused
+key 12 flags=1048576
+after_quit_pid=1
+[0] role=aximage/ title="Maestro Spike Harness I0.1-001" desc="Maestro Spike Harness I0.1-001" 867,251 64x64 actions=[AXOpen,AXShowMenu]
+clicked double at 899.0,283.0
+new_pid=11925
+NOT_FOUND
+                AXStaticText title="" desc="" id="" value="Spike root" 557,282 69x17 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,305 661x14 actions=[AXShowMenu,AXScrollToVisible]
+                AXGroup/AXCodeStyleGroup title="" desc="" id="" 557,306 272x13 actions=[AXShowMenu,AXScrollToVisible]
+                  AXStaticText title="" desc="" id="" value="/Users/xuesh/www/Maestro/docs/spikes/i0.1" 557,306 272x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,323 661x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="resolution source: " 557,323 98x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="saved (last choice, app config dir)" 654,323 179x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=" · order: " 832,323 45x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set" 876,323 342x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXButton title="Choose spike root…" desc="" id="" 1301,282 145x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Choose manifest…" desc="" id="" 557,382 136x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]

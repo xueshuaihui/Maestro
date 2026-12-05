@@ -1,0 +1,19 @@
+# 2026-12-05T18:15:08Z panel search for spikes
+$ axctl press button "Choose spike root…"
+press[0] result=0
+where=docs
+$ axctl at 1180 372 (search field)
+clicked left at 1180.0,372.0
+$ axctl type spikes
+typed 6 chars
+where=Searching “This Mac”
+# 2026-12-05T18:15:22Z double-click search result spikes
+$ axctl pick 7227 spikes double
+pick double spikes at 683,515
+rc=0
+where=spikes
+# 2026-12-05T18:15:32Z double-click i0.1 folder
+$ axctl pick 7227 i0.1 double
+pick double i0.1 at 683,461
+rc=0
+where=i0.1

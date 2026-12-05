@@ -43,3 +43,11 @@ Response capabilities include `promptCapabilities.image`,
 - `TASK-I0.1-003` DSH Host Profile was absent; comparison deferred per D-6.
 - client scenarios in `result.json` are `NOT_TESTED` until the independent
   verifier runs them in the real Harness GUI.
+
+## 4. Independent client verification (D-15)
+
+Run `VERIF004-20261205T181032Z`: an independent `client_operation_verifier` session set the spike root through the real Harness GUI, loaded `client-scenario.yaml`, and ran all three scenarios. Each result panel reported `HARNESS_OBSERVED — not a client PASS`; the verifier itself issued **PASS / PASS / PASS** and `VERIFIER VERDICT: PASS`.
+
+- Evidence: `evidence/runs/VERIF004-20261205T181032Z/VERIFIER-REPORT.md`, `obs/result-01..03.txt`, `12 resized screenshots with sha256 manifest.
+- Binary fingerprint `fe54cd5c…589458f`, verified head `12448fe5…5c5a960`, macOS 26.6.2 x86_64.
+- Gaps: AX-emulated clicks, no screen recording, GUI `goto` failure followed by a cancelled accidental New Folder dialog, overlapping TextEdit windows compensated with read-only file-line checks.

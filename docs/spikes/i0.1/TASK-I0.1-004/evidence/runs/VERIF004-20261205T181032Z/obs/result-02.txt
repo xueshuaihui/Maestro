@@ -1,0 +1,12 @@
+# CLIENT-TASK-I0.1-004-02 — result panel as observed in Harness GUI
+# raw full dump: obs/CLIENT-TASK-I0.1-004-02.txt
+# screenshot: screenshots/22-run-01.png / 23-run-02.png / 24-run-03.png respectively
+AXStaticText: expected
+AXStaticText: 结果面板 actual 中 capabilities 的每一项均为 host_advertised=true、host_verified=false、maestro_enabled=false、status=host_advertised；host_verified_capabilities=[]、maestro_enabled_capabilities=[]；verification_rule 明确写 initialize only; no prompt/session operation exercised。authMethods 仅作为 host 返回的登录方式列出，不代表已登录或已获授权。
+AXStaticText: actual
+AXStaticText: kind=read_text_file | command=read /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/fixtures/host-profile.json | exit=0 | bytes=1339 | truncated=false | stdout="{\n \"task_id\": \"TASK-I0.1-004\",\n \"purpose\": \"AC-02: never declare untested capabilities\",\n \"host\": {\n \"product\": \"WorkBuddy Code CLI\",\n \"cli_version\": \"2.189.0\",\n \"binary_sha256\": \"97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227\",\n \"transport\": \"stdio NDJSON\"\n },\n \"negotiated_protocol_version\": 1,\n \"v2_request_outcome\": \"downgraded to 1 by host\",\n \"agent_capabilities\": {\n \"loadSession\": {\n \"host_advertised\": true,\n \"host_verified\": false,\n \"maestro_enabled\": false,\n \"status\": \"host_advertised\"\n },\n \"delegateToolsSupport\": {\n \"host_advertised\": true,\n \"host_verified\": false,\n \"maestro_enabled\": false,\n \"status\": \"host_advertised\"\n },\n \"multitaskSupport\": {\n \"host_advertised\": true,\n \"host_verified\": false,\n \"maestro_enabled\": false,\n \"status\": \"host_advertised\"\n },\n \"metaPromptSupport\": {\n \"host_advertised\": true,\n \"host_verified\": false,\n \"maestro_enabled\": false,\n \"status\": \"host_advertised\"\n }\n },\n \"auth_methods\": [\n \"iOA\",\n \"external\",\n \"internal\",\n \"selfhosted\"\n ],\n \"host_verified_capabilities\": [],\n \"maestro_enabled_capabilities\": [],\n \"verification_rule\": \"initialize only; no prompt/session operation exercised, so host_verified=false for every capability\"\n}\n"
+AXStaticText: error
+AXStaticText: —
+AXStaticText: resolution
+AXStaticText: HARNESS_OBSERVED
+AXStaticText:  — not a client PASS; the client report owns PASS.

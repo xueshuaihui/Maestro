@@ -1,0 +1,10 @@
+# 2026-12-05T18:15:42Z confirm OK on spike root panel
+$ axctl pressid 7227 OKButton
+pressid=0
+rc=0
+AXStaticText: Spike root
+AXStaticText: resolution source: 
+AXStaticText: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+AXStaticText: Registered adapters: 
+AXStaticText: TASK-I0.1-001, TASK-I0.1-004
+AXStaticText: Discovery: TASK-I0.1-004 registered · rejected: 0 · skipped dirs: 1

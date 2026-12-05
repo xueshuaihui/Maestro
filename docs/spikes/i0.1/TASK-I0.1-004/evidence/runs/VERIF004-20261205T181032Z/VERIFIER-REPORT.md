@@ -1,0 +1,33 @@
+# VERIFIER-REPORT — TASK-I0.1-004 独立客户端操作验证
+
+- Run dir: `/tmp/maestro-gate/runs/VERIF004-20261205T181032Z`
+- 验证者身份：由 Orchestrator 按 DOC-044 §7 与 ledger D-12 先例派生的独立 `client_operation_verifier` 会话；未参与本任务实现，未沿用实现者自测或既往 run 的结论。所有结论仅来自本 run 的 GUI 观察、截图与axctl 抓取，以及只读的权威输入文件。实现者自述的 `result.json` 状态 `NOT_TESTED` 未被我改动。
+
+## Environment fingerprint（见 `environment-fingerprint.txt`）
+- `git -C /Users/xuesh/www/Maestro rev-parse HEAD` = `12448fe5b030417fdc45eaf9b2f63bd2f5c5a960`
+- `shasum -a 256 .../target/debug/acp-probe` = `fe54cd5ca0342d9d332c40b9a4f7a11de8b901f8ad8dddf2bab8e8347989458f`（运行后复算一致）
+- macOS 26.6.2 (25G83)，`uname -m` = `x86_64`
+- Harness: `/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app`，bundle `com.maestro.spike.i0.1-001`，Build `0.1.0 (b542feb)`。通过 Finder 中 app 图标的真实双击（axctl `at 899 283 double`）启动，未用 `cargo run`。
+- Spike root 通过 GUI 的 `Choose spike root…` 设为 `/Users/xuesh/www/Maestro/docs/spikes/i0.1`；当场 UI 显示 `explicit (chosen now, saved for the next start)`，随后用 Finder 双击重启 Harness，UI 显示 `resolution source: saved (last choice, app config dir)`、根路径同上，且 `Discovery: TASK-I0.1-004 registered · rejected: 0 · skipped dirs: 1`。证据：`obs/18-relaunch.txt`、`obs/19-saved-root-tree.txt`、`screenshots/18-root-saved.png`。
+- Manifest 通过 GUI `Choose manifest…` 选取；UI：`loaded TASK-I0.1-004 · 3 scenario(s) · /Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/client-scenario.yaml`；表格恰 3 行 `CLIENT-TASK-I0.1-004-01/02/03` 对应 `AC-01/02/03`。证据：`obs/21-manifest-loaded.txt`、`obs/21-manifest-tree.txt`、`screenshots/21-manifest-loaded.png`。
+- 运行后 `git -C /Users/xuesh/www/Maestro status --porcelain` 为空；未在仓库内写入任何文件。
+
+## Per-scenario verdicts
+
+| scenario | expected（权威 manifest） | actual observed（本次 GUI） | verdict | evidence files |
+|---|---|---|---|---|
+| CLIENT-TASK-I0.1-004-01 / AC-01 | resolution=OBSERVED；actual 含独立 v1/v2 fixture 的路径、sha256、请求版本 1/2；v1 `completion_signal=final response carries stopReason` + `session_update_state_update=false`，v2 `session/update state_update` + `true`；两份 initialize 响应 protocolVersion 均为 1，v2 被降级 | 结果面板 `resolution=HARNESS_OBSERVED — not a client PASS`；stdout 逐字含 `\"v1\": {\"path\": \"fixtures/v1-prompt-semantics.json\", \"sha256\": \"ee78be00…1fa56\"}`、`\"v2\": {\"path\": \"fixtures/v2-prompt-semantics.json\", \"sha256\": \"bd6e5c59…af622\"}`、`\"requested\": 1`、`\"requested\": 2`、`\"negotiated\": 1` 两处、`\"v2_downgraded_by_real_host\": true`，`exit=0 bytes=829 truncated=false`。GUI 打开 v1/v2 fixture 后：v2 窗口可见 `\"completion_signal\": \"session/update state_update\"`、`\"session_update_state_update\": true`；v1 窗口部分可见 `\"completion_signal\": \"final response carries stopReason\"`（有路径浮层遮挡，见 gap 4）；只读核对两文件还显示 v1 `session_update_state_update=false`、v2 `=true`，两份 initialize fixture 的 response `\"protocolVersion\": 1`（请求分别为 1、2）。三字段两两不同，无合并为单一声明。 | **PASS** | `obs/result-01.txt`、`obs/CLIENT-TASK-I0.1-004-01.txt`、`screenshots/22-run-01.png`、`screenshots/25-fixtures-semantics.png`、`screenshots/26-fixtures-v1-front.png`、`fixtures/v1-prompt-semantics.json`、`fixtures/v2-prompt-semantics.json`、`fixtures/initialize-v1-request-response.json:25`、`fixtures/initialize-v2-request-response.json:25` |
+| CLIENT-TASK-I0.1-004-02 / AC-02 | 每项 `host_advertised=true, host_verified=false, maestro_enabled=false, status=host_advertised`；两个能力数组为空；verification_rule 为 initialize only；authMethods 不代表已登录 | 结果面板 `resolution=HARNESS_OBSERVED`，`kind=read_text_file | exit=0 | bytes=1339 | truncated=false`；stdout 中 `loadSession`、`delegateToolsSupport`、`multitaskSupport`、`metaPromptSupport` 四项均逐字为 `\"host_advertised\": true, \"host_verified\": false, \"maestro_enabled\": false, \"status\": \"host_advertised\"`；`\"host_verified_capabilities\": []`、`\"maestro_enabled_capabilities\": []`、`\"verification_rule\": \"initialize only; no prompt/session operation exercised, so host_verified=false for every capability\"`；`auth_methods` 仅列出 4 个 id。无任何 `host_verified=true` 或 `maestro_enabled=true`。 | **PASS** | `obs/result-02.txt`、`obs/CLIENT-TASK-I0.1-004-02.txt`、`screenshots/23-run-02.png`、`screenshots/30-evidence-environment-small.png`（host-profile 窗口在前）、`fixtures/host-profile.json:12-46` |
+| CLIENT-TASK-I0.1-004-03 / AC-03 | `kind=binary_fingerprint`、`exit=0`；stdout 含 `negotiated=1`、`requested_v1=1`、`requested_v2=2`、`v2_downgraded=true`、`host_verified_capabilities=0` 与两份 fixture sha256；`result.json` 的 `protocol_version=1`、`protocol_version_source=initialize_response`；`environment.json` 的 `acp_version=1`、`cli_version=2.189.0` 一致；stdout 无敏感信息/完整路径 | 结果面板 `resolution=HARNESS_OBSERVED`；stdout 逐字为 `acp-probe 0.1.0 | fixture_v1_sha256=edb6f8ed… | fixture_v2_sha256=a3e3fa70… | requested_v1=1 | requested_v2=2 | negotiated=1 | v2_downgraded=true | host_verified_capabilities=0`，`exit=0 bytes=287 truncated=false`。GUI 打开 `evidence/result.json` 可见 `\"status\": \"NOT_TESTED\"`、`\"protocol_version\": 1`、`\"protocol_version_source\": \"initialize_response\"`；`evidence/environment.json` 可见 `\"acp_version\": \"1\"`、`\"cli_version\": \"2.189.0\"`。stdout 中无 `token/secret/password`，也无 `/Users/<name>` 路径（路径仅出现在 `command=` 字段，不属于 stdout）。 | **PASS** | `obs/result-03.txt`、`obs/CLIENT-TASK-I0.1-004-03.txt`、`screenshots/24-run-03.png`、`screenshots/30-evidence-result-small.png`、`screenshots/32-environment-front2-small.png`、`evidence/result.json:3,6-7`、`evidence/environment.json:10-14` |
+
+三个场景均未出现 `ADAPTER_UNAVAILABLE`、`AC_SET_UNVERIFIED`、`OPERATION_REFUSED` 或 `FAIL`，均为 `HARNESS_OBSERVED` 且明确写 `not a client PASS`；PASS 由本独立验证者按上述证据自行判定。
+
+## Honesty gaps / deviations
+1. AX 驱动的点击（`axctl press/pick/at`）是辅助功能模拟的真实 GUI 事件，不是人工鼠标；App 启动与重启使用 Finder 图标双击坐标事件。无屏幕录像，只有静态 `screencapture` 截图。
+2. Spike root 面板的 `Where` 菜单中有 `Maestro` 最近位置，可进入 `docs`；`cmd+shift+G` 的 `goto` 在此面板返回 `goto typed bad(0): value=` / `goto focus-fail`，未导航。随后 `axctl pick docs double` 与 `pick spikes double` 因图标与 `New Folder` 按钮坐标重叠，误打开 `New Folder` 对话框；已点 Cancel 取消，未创建目录（仓库 `git status` 为空）。最终通过面板搜索框输入 `spikes` 并双击搜索结果进入 `spikes → i0.1`，逐步记录 `where=spikes`、`where=i0.1` 后按 Open。
+3. 初次 UI 的 spike root 显示为 `not set`，尽管 `spike-root.json` 中存在旧路径；我没有直接改偏好文件，而是全由 GUI 选择并由 App 自身持久化，重启后确认 `saved`。
+4. TextEdit 窗口为叠放而非并排；部分 fixture 窗口被后开窗口遮挡，AXTextArea 值被省略号截断。v2 语义字段与 `result.json`/`environment.json`/`host-profile.json` 的关键值以截图可见行确认；v1 的 `session_update_state_update=false` 与两份 initialize 响应版本另以只读文件行核对（非 GUI 点击证据）。`Window` 菜单提升 initialize-v2 窗口返回 `MENU_PATH_MISSING`，未继续强求。
+5. `evidence/result.json` 的 `status` 仍为 `NOT_TESTED`，三场景 `client_scenarios[*].status` 亦未改；按卡片要求，状态归验证报告，不由实现者或我篡改持久化证据。
+6. 本次未做 `cargo test` / `cargo clippy` 复核（不在客户操作任务范围）；仅记录 acp-probe 的 sha256 与 GUI 运行结果。
+
+VERIFIER VERDICT: PASS
