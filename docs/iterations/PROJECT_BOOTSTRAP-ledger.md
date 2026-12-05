@@ -391,6 +391,7 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-9 | D2（协议/测试契约 + 生命周期词表） | 生命周期词表对齐 DOC-045：`claimed`/`completed` 为规范状态（`done` 仅作遗留别名），并把"禁止任何 claimed"的守卫改为**校验型**守卫 | **APPROVED（2026-12-05，Orchestrator 授权；Steward 会话七执行）** | 全套件 / 任何机器持有合法 Claim 的前提 |
 | D-11 | D3（客户端 Gate 执行方式，TASK-I0.1-001 专属） | macOS 辅助功能/Automation 授权后，由实现者会话以 AXUIElement/CGEvent 驱动真实窗口执行 CLIENT-TASK-I0.1-001-01..04（用户明示"自动化代跑"并授权）；结论级别 = HARNESS_OBSERVED，四场景 status 保持 NOT_TESTED（DOC-044 §7-8 不因代跑改判 PASS），完成判定以 D-11 证据链 + 用户批准为准；独立人工复核与 D2 通用化留给后续修订 | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001 |
 | D-12 | D3（001 客户端场景 PASS 判定路径） | 001 四场景 NOT_TESTED → PASS 不修订 DOC-044（其 §3 本就允许"驱动真实 GUI 的自动化"）：由 Orchestrator spawn 独立 Client Operation Verifier 会话（DOC-044 §7），用已入库 AX harness 在真实窗口重跑 CLIENT-TASK-I0.1-001-01..04 产生新 run，按现行规范判定 PASS 后更新 result.json | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001（并满足 D-10 #2 对 001 的要求） |
+| D-14 | D2（任务卡/依赖基线变更） | 新增 `TASK-I0.1-009`（跨平台 Windows 可用 Spike Client Harness），并把 002/003/007 的 `client_validation.entrypoint` 改指 009（Option 1），`platform_scope` 以 Windows 为主；008 增加对 009 的依赖 | **APPROVED（维护者 2026-12-05）** | TASK-I0.1-009（新增）、002/003/007/008 |
 
 ## Claim TASK-I0.1-001（state-only Main State Update PR）
 
@@ -510,3 +511,27 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 **终态校验**：`gh api repos/xueshuaihui/Maestro/branches` 仅返回 `main`；`git branch -vv` 仅保留 `main`；`git worktree list` 仅主工作区；主工作区 clean。未删除任何未合并分支，未 force push。
 
 **已知限制**：仓库 `delete_branch_on_merge=false`（D-7 审计已记录，未改），因此本次为合并后手动清理；若要杜绝复发需维护者决策开启该仓库设置（超出本次清理范围）。
+
+## D-14 — TASK-I0.1-009 跨平台 Spike Client Harness（APPROVED，2026-12-05）
+
+**触发事实**：I0.1 唯一合法真实客户端入口 `spikes/i0.1/TASK-I0.1-001/client-harness/` 是 macOS 专用
+（`src-tauri/src/daemon.rs` 用 `libc::kill/getppid/SIGTERM`、`src-tauri/src/files.rs:205` 硬编码
+`/usr/bin/open`、`tauri.conf.json` `bundle.targets=['app']`、`install.sh` 只装 `.app`，ADR-SPIKE-001 限定
+macOS 26.6.2/x86_64）。机 B 是 Windows 10.0.26200 / `x86_64-pc-windows-gnu`，无 MSVC/Windows SDK
+（WebView2 运行时 158.0.4370.61 已存在），因此 DOC-044 要求的客户端 Gate 在机 B 上无法执行，
+002/003/007 不可合并。
+
+**决策（维护者 2026-12-05 批准）**：新建 `TASK-I0.1-009`（iteration I0.1，`ready`，P0，
+Adapter/Desktop，`write_scopes=[spikes/i0.1/TASK-I0.1-009/]`，`depends_on=[TASK-I0.1-001]`），
+交付跨平台 Harness（Tauri v2 + Windows WebView2 主用，macOS 路径保留）。接线选 **Option 1**：
+002/003/007 的 `client_validation.entrypoint` 改指 009，`platform_scope` 以 Windows 为主，
+`must_depend_on_harness_foundation` 改指 009，`depends_on` 追加 009；008 追加对 009 的依赖。
+Option 2（并列第二 entrypoint）被排除，因为 `client-validation.schema.json` 是
+`additionalProperties: false` 且 `entrypoint` 为单值字符串，实现它必须扩宽 schema。
+
+**DoR 前置（未满足即不得 Claim）**：机 B 需先安装并验证 MSVC Build Tools + Windows SDK（Tauri v2 Windows 目标要求）；
+未实测的 Windows 平台行为只能记为 `UNSUPPORTED`/`NOT_TESTED`，禁止编造或复制 macOS 结果冒充 Windows 实测。
+
+**守卫改动（保留原保护意图，只加新不变式）**：`test_client_validation_contracts.py` 任务总数 128→129；
+`test_agent_orchestration_contracts.py` pool_b 加入 009，并新增"008/002/003/007 依赖 009、002/003/007 入口指向 009、
+009 写入范围限于自身 spike 目录"的不变式；`test_i0_1_evidence.py` 的 D-10 依赖集由七个扩为八个（含 009）。

@@ -9,7 +9,7 @@
 | 验收角色 | Product |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
 | 状态 | ready |
-| 依赖 | TASK-I0.1-001、TASK-I0.1-002、TASK-I0.1-004、TASK-I0.1-005、TASK-I0.1-007、TASK-I0.1-003、TASK-I0.1-006 |
+| 依赖 | TASK-I0.1-001、TASK-I0.1-002、TASK-I0.1-004、TASK-I0.1-005、TASK-I0.1-007、TASK-I0.1-003、TASK-I0.1-006、TASK-I0.1-009 |
 | 测试 | TC-015、TC-035、TC-105、TC-106、TC-109、TC-108 |
 
 ## 目标
@@ -42,7 +42,7 @@
 - **修复闭环：** 任一验证方式发现问题均回交 Fix Implementer；每次修复产生新 Head SHA 后，旧证据全部失效，必须在新 SHA 上重跑完整必需验证矩阵直至全部 PASS。
 
 ## 完成定义
-- `python tests/test_i0_1_evidence.py`（D-10 强化门）exit 0：TASK-I0.1-001..007 在 tasks.yaml 均为 `completed` 且各自 result.json status ∈ {PASS, UNSUPPORTED}；008 自身 result.json status = PASS 且全部 client scenario PASS；`adr/ADR-*.md` 含签署记录（APPROVED/已签署）。
+- `python tests/test_i0_1_evidence.py`（D-10 强化门，D-14 起依赖集含 009）exit 0：TASK-I0.1-001..007 与 TASK-I0.1-009 在 tasks.yaml 均为 `completed` 且各自 result.json status ∈ {PASS, UNSUPPORTED}；008 自身 result.json status = PASS 且全部 client scenario PASS；`adr/ADR-*.md` 含签署记录（APPROVED/已签署）。
 - 真实客户端操作验证报告 PASS，且 tested_commit_sha、client_build_id 对应本次 PR Head SHA。
 - CR、QA、客户端真实操作验证及适用的 E2E/安全/性能/可访问性验证全部通过。
 - 修复产生新 Head SHA 后，本任务完整必需验证矩阵已重跑并全部通过。

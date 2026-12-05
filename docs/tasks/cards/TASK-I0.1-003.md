@@ -9,7 +9,7 @@
 | 验收角色 | Tech Lead |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
 | 状态 | ready |
-| 依赖 | TASK-I0.1-001 |
+| 依赖 | TASK-I0.1-001、TASK-I0.1-009 |
 | 执行机器 | 机 B（装有 DSH） |
 | 测试 | TC-001、TC-015、TC-105、TC-106、TC-109、TC-108 |
 
@@ -32,7 +32,8 @@ DSH Host Profile 原始脱敏记录（由装有 DSH 的机 B 产出；机 A 不�
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-001/client-harness/`
+- **入口：** `spikes/i0.1/TASK-I0.1-009/client-harness/`
+- **平台范围：** `windows_primary`（机 B Windows 10.0.26200 / x86_64；D-14 起 001 的 macOS 专用 Harness 不再是本任务入口）。
 - **场景清单：** `spikes/i0.1/TASK-I0.1-003/client-scenario.yaml`
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**

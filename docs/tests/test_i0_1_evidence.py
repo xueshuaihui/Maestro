@@ -10,12 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 # D-10 (TASK-I0.1-008 PCR, APPROVED 2026-12-05): the original test only asserted
 # that evidence packages EXIST, which made TASK-I0.1-008's "done" undecidable.
 # Strengthened completion gate:
-#   (1) TASK-I0.1-001..007 are all `completed` in tasks.yaml;
+#   (1) TASK-I0.1-001..007 and TASK-I0.1-009 are all `completed` in tasks.yaml;
 #   (2) every dependency result.json status is PASS or UNSUPPORTED;
 #   (3) TASK-I0.1-008's own evidence reports PASS with every client scenario PASS;
 #   (4) TASK-I0.1-008 has an ADR carrying a sign-off record.
-SPIKE_IDS = [f"TASK-I0.1-{i:03d}" for i in range(1, 8)]
-DEP_IDS = [f"TASK-I0.1-{i:03d}" for i in range(1, 8)]
+# D-14 (2026-12-05): TASK-I0.1-009 (cross-platform Spike Client Harness) is a new
+# dependency of 008, so the strengthened gate covers eight dependency packages;
+# 008 must not be closable before the Windows-capable harness exists.
+SPIKE_IDS = [f"TASK-I0.1-{i:03d}" for i in range(1, 8)] + ["TASK-I0.1-009"]
+DEP_IDS = [f"TASK-I0.1-{i:03d}" for i in range(1, 8)] + ["TASK-I0.1-009"]
 SUMMARY_ID = "TASK-I0.1-008"
 
 missing = []
@@ -87,5 +90,5 @@ if missing or invalid:
         print("Invalid evidence (D-10 strengthened gate):")
         for item in invalid: print(" -", item)
     sys.exit(1)
-print("PASS I0.1 evidence gate (D-10): seven dependency packages PASS/UNSUPPORTED, "
+print("PASS I0.1 evidence gate (D-10/D-14): eight dependency packages PASS/UNSUPPORTED, "
       f"{SUMMARY_ID} PASS with all client scenarios PASS, ADR sign-off present")

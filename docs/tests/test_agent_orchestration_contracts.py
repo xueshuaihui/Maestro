@@ -127,7 +127,7 @@ assert "新 Head SHA" in doc41
 registry = yaml.safe_load((ROOT / "tasks/tasks.yaml").read_text(encoding="utf-8"))
 tasks = {t["task_id"]: t for t in registry["tasks"]}
 pool_a = ["TASK-I0.1-001", "TASK-I0.1-003", "TASK-I0.1-004", "TASK-I0.1-005", "TASK-I0.1-006", "TASK-I0.1-008"]
-pool_b = ["TASK-I0.1-002", "TASK-I0.1-007"]
+pool_b = ["TASK-I0.1-002", "TASK-I0.1-007", "TASK-I0.1-009"]
 assert not (set(pool_a) & set(pool_b))
 for task_id in pool_a + pool_b:
     assert task_id in tasks, task_id
@@ -139,4 +139,12 @@ for t in tasks.values():
 
 assert "TASK-I0.1-001" in tasks["TASK-I0.1-002"]["depends_on"]
 assert "TASK-I0.1-001" in tasks["TASK-I0.1-007"]["depends_on"]
+# D-14 (2026-12-05): the Windows-capable harness (009) is a hard prerequisite for the
+# machine-B client gates and for the I0.1 summary task; 009 stays inside its own spike dir.
+assert "TASK-I0.1-009" in tasks, "TASK-I0.1-009 missing"
+assert "TASK-I0.1-009" in tasks["TASK-I0.1-008"]["depends_on"], "008 must not be closable before the Windows harness exists"
+for tid in ("TASK-I0.1-002", "TASK-I0.1-003", "TASK-I0.1-007"):
+    assert "TASK-I0.1-009" in tasks[tid]["depends_on"], (tid, "must depend on the cross-platform harness")
+    assert tasks[tid]["client_validation"]["entrypoint"] == "spikes/i0.1/TASK-I0.1-009/client-harness/", tid
+assert all(s.startswith("spikes/i0.1/TASK-I0.1-009/") for s in tasks["TASK-I0.1-009"]["write_scopes"])
 print(f"PASS Agent orchestration contracts; required_files={len(required_files)}; roles={len(role_templates)}; tasks={len(tasks)}; pool_a={len(pool_a)}; pool_b={len(pool_b)}")
