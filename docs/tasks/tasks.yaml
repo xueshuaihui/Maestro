@@ -466,8 +466,8 @@ tasks:
     owner_controller: project_orchestrator
     agent_runtime: native_subagent
     claimed_at_utc: "2026-12-05T19:28:24Z"
-    heartbeat_at_utc: "2026-12-05T19:28:24Z"
-    lease_expires_at_utc: "2026-12-05T19:38:24Z"
+    heartbeat_at_utc: "2026-12-05T19:42:55Z"
+    lease_expires_at_utc: "2026-12-05T19:52:55Z"
     base_sha: 7dbd19e1196120b76412abed22bcf13498f3f4d1
     task_spec_sha256: 8067f247ba3a82d24cb92bcd5e85224f3b43e345e8934ec73a332dc5e7f80bc2
   write_scopes:
