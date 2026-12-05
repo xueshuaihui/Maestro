@@ -26,7 +26,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-001/
@@ -128,7 +128,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-002/
@@ -218,7 +218,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-003/
@@ -312,7 +312,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-004/
@@ -406,7 +406,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-005/
@@ -492,7 +492,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-006/
@@ -584,7 +584,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-007/
@@ -682,7 +682,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready_for_refinement
+  status: ready
   readiness: ready
   write_scopes:
   - spikes/i0.1/TASK-I0.1-008/

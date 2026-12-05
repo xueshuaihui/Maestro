@@ -146,6 +146,68 @@
 - 跨池顺序在新分区下依然成立：001(A) → 002/007(B)；002/007(B) → 008(A)；003(B) 与 004(A) 各自只依赖 001(A)，可并行。
 
 
+### D-7 I0.1 全量放开（serialized_main_update_pr；维护者 2026-12-05 批准）
+
+- 决定：维护者明确指示"全量放开 I0.1"。`docs/.maestro/collaboration.yaml` 由 `collaboration_enabled: false` / `claim_mode: disabled` 翻为 **`collaboration_enabled: true` / `claim_mode: serialized_main_update_pr`**，并写入 `hosting_profile`（`provider: github`、`repository: xueshuaihui/Maestro`、`default_branch: main`、`state_write_path: serialized_main_update_pr`、`cas_verified: false`、`maintainer_approval_ref: "2026-12-05 maintainer go-live decision (I0.1, serialized mode)"`）。
+- 该决定**取代** D-3 中"`collaboration_enabled` 保持 false、任何任务不得领取"的那一段；D-3 关于 **CI 与 main 分支保护 DEFERRED** 的结论**不变**（仍未搭建，仍无 required checks）。
+- 被接受、未被解决的四项限制（写进 `hosting_profile.limitations`）：
+  1. main 未受保护（`rulesets=[]`）；
+  2. 仓库内无 CI / required status checks；
+  3. 单一人类账号拥有仓库，不存在独立审批人，writer ≡ reviewer ≡ merger；
+  4. 因此任务状态写入是**流程强制**（serialized Main State Update PR + 在 `origin/main` 上复核结果），**不是权限强制**。任何"协议已被服务端强制隔离"的表述均为错误。
+- `main_branch_fast_forward_cas` 在单账号托管下仍不可实现，故 `hosting_profile.cas_verified` 必须为 `false`（fail-closed）。守卫已改为"仅在 CAS 模式下要求 `cas_verified: true`，serialized 模式下**必须为 false**"。
+
+### Go-Live（2026-12-05，D-7）：三处守卫更新 + 两处新发现
+
+原"三处守卫硬编码 disabled 状态"（会话二记为 D2 待决策）已按 D-7 改写。改写保留原意图（**绝不允许未验证/未定义的启用**），不再放宽为"只要是 false 就过"：
+
+| # | 文件:行 | 改前 | 改后（新意图） |
+|---|---|---|---|
+| 1 | `docs/tests/test_hosting_profile.py:14`（`check_hosting_gate`） | `:9` 无条件 `assert cfg['collaboration_enabled'] is False and cfg['claim_mode']=='disabled'`；`:13` 只要有 profile 就要求 `cas_verified is True` | 改为**模式感知**的统一检查函数：禁用时仍要求 `claim_mode=='disabled'` 且 `hosting_profile is None`；启用时要求 `claim_mode ∈ {main_branch_fast_forward_cas, serialized_main_update_pr}`、profile 为 dict 且 `provider/default_branch/maintainer_approval_ref` 非空、`state_write_path == claim_mode`；CAS 模式要求 `cas_verified is True`，serialized 模式要求 `cas_verified is False`（fail-closed） |
+| 2 | `docs/tests/test_bootstrap_assignments.py:29` | `:11` `assert assign['assignments']==[]` | 禁用时池必须为空；启用时必须有池，且**仍须**通过 `validate_global`（machine_alias 唯一、`task_id == task_pool[0]`、池内无重复、跨池 Task ID 全局唯一），并断言 `len(owners)==Σlen(pool)`。原有 3 条负例（重复 Task / 重复 alias / legacy pointer）**一字未改** |
+| 3 | `docs/tests/test_agent_orchestration_contracts.py:53` | `:52` `assert assign["assignments"] == []` | 同上分流；启用分支就地校验 machine_alias 唯一、`task_id == task_pool[0]`、池内无重复、跨池 Task ID 唯一 |
+
+守卫"是否仍然咬人"的证据（由同一 `check_hosting_gate` 评估，见测试输出）：
+
+```
+NEGATIVE-OK rejected: state_write_path != claim_mode -> hosting_profile.state_write_path must equal claim_mode
+NEGATIVE-OK rejected: main_branch_fast_forward_cas with cas_verified: false -> CAS mode must be verified by a real provider test
+NEGATIVE-OK rejected: blank maintainer_approval_ref -> hosting_profile.maintainer_approval_ref must be a non-empty string
+```
+
+**新发现（第 4 处守卫，本轮未获授权修改，构成未决门禁）**：`docs/tests/test_main_branch_claim_protocol.py` 同样硬编码了禁用状态，但不在此前认定的"三处"之内：
+
+- `:16` `assert cfg['collaboration_enabled'] is False, 'real target Git Hosting concurrency validation has not been run in this document-only baseline'` → 启用后 **FAIL（exit 1）**；
+- `:45` `assert all(t.get('status')=='ready_for_refinement' for t in tasks), 'fresh project must not silently open or claim tasks'` → 8 条 I0.1 置 `ready` 后同样会 **FAIL**。
+
+本会话的授权范围**只**包含上述三处改写（"the guard rewrites above are the exception and were explicitly ordered"），故**未**修改第 4 处。它需要一次独立的 D2（建议编号 D-8）才能改写为同样的模式感知形式。在此之前：**Ledger 头部 `Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED` 仍然成立**，只是阻塞原因由"CI 暂缓"变为"第 4 道守卫未更新"。头部 Status / Task Pool 两行本轮未改（授权仅为追加 D-7），以本节的记录为准。
+
+### 任务池（按 D-7 写入 `docs/.maestro/bootstrap-assignments.yaml`，2 条）
+
+- **机 A `dev-machine-a`**（`project_orchestrator`，`max_parallel_subagents: 4`）：`[TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]`
+- **机 B `dev-machine-b`**（`workstream_orchestrator`，`max_parallel_subagents: 3`）：`[TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007]`
+- 两池互斥（8 个任务恰好覆盖 I0.1 全部 8 项），`validate_global` 通过。
+- **机 B 别名对账（必须执行）**：机 B 首次接触时须以其本地 `.maestro/local-worker.yaml` 的 `machine_alias` 与 `dev-machine-b` 对账；若 B 选了别的别名，**由维护者通过 state PR 更新本文件**，B 在此之前不得领取任何任务，也不得自行改写该文件。（M-4 在形式上被 `dev-machine-b` 这一取值"占位解决"，但**未经机 B 现场确认**，故仍属未闭环。）
+
+### 打开状态（`tasks/tasks.yaml` 与 8 张卡）
+
+- 恰好 8 条任务 `status: ready`，全部属于 I0.1（001～008）；其余 120 条保持 `ready_for_refinement`。
+- 只改了 `status` 值；**未**写入 `claim_id` / `claim_epoch` / `owner` / `lease` / 任何完成字段，**未**触碰 `readiness`、`depends_on`、AC、test_ids、write_scopes、test_commands。
+- 8 张卡只改 `| 状态 |` 行为 `ready`，其余一字未改（`test_task_readiness.py` 的卡片状态/就绪度行匹配因此保持绿）。
+- 已知遗留（未修，超出本轮授权）：`tasks/tasks.yaml:1` 头部注释仍写"all 128 baseline tasks remain ready_for_refinement"，与现状（8 条 ready）不符，需后续 wording 修正。
+
+### 两个 DoR CONDITION（维护者明确指示下打开，条件即缓解措施）
+
+维护者指示"全量放开 I0.1"，因此 005 与 008 在 **Planner 的 DoR 结论为 FAIL** 的情况下仍被置为 `ready`。**打开 ≠ 授权绕过条件**；下列条件是领取的前置，不满足则 Orchestrator **不得** claim：
+
+1. **TASK-I0.1-005**：其单一 AC-01 目前覆盖**九项能力**，不可独立验证。任何 Implementer 被 spawn 之前，Planner 必须先产出 **Schema V2 执行计划**，把 AC-01 拆成 **≥7 条可独立验证的子准则**并各自配上对应的 client 场景；该计划不存在时不得领取。
+2. **TASK-I0.1-008**：其唯一测试命令 `python tests/test_i0_1_evidence.py` **只断言证据文件存在**，因此"完成"目前不可判定。领取前必须提交 **Plan Change Request** 强化其完成定义；该 PCR 记为**未决 D2**。
+
+### 残余风险（D-7）
+
+- 状态写入无服务端强制：没有分支保护、没有 required checks、没有第二身份。任何"serially correct"的状态推进，都只由**流程**（一次只用一个 state PR、合并后在 `origin/main` 复核、功能分支禁改状态字段）与 Agent 自律保证；一次误操作即可直接改写 main。
+- `docs/tests/README.md:65` 仍写"未实测不得将 `collaboration_enabled` 打开"，与 D-7 的"以 serialized 模式先行"表述不一致；本轮未改（非授权文件），记录为文档措辞待修。
+
 ## Next Steps
 
 解锁路径严格按序，前一步未完成不得进入下一步：
@@ -262,7 +324,10 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | M-4 | 维护者 | 提供机 B machine_alias | PENDING（D-5，2026-12-05） | TASK-I0.1-002/007 领取前置 |
 | D2-I0.1-003 | D2（任务卡修订） | 目标 host 由 DSH 改为 WorkBuddy Code CLI（D-4） | SUPERSEDED（D-6，2026-12-05） | TASK-I0.1-003 |
 | D-6 | D2（任务卡/依赖基线变更） | 003 在机 B 执行并保持 DSH；004 在机 A 用 WorkBuddy Code CLI；004 只依赖 001，003 的 Profile 降为比较输入 | APPROVED（维护者 2026-12-05） | TASK-I0.1-003 / TASK-I0.1-004 |
-| D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | PENDING（维护者） | TASK-I1.9-003/004/007 |
+| D-7 | D3（协作协议启用 / 迭代放开） | 以 `serialized_main_update_pr` 全量放开 I0.1；`cas_verified: false`；四项限制被接受（无保护、无 CI、单账号、流程强制） | APPROVED（维护者 2026-12-05，"全量放开 I0.1"） | I0.1 全部 8 项 + 两处任务池 |
+| D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | **SATISFIED-BY-D-7**（`test_hosting_profile.py` 已改写） | TASK-I1.9-003/004/007 |
+| D-8（待批） | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫 | **PENDING（未授权修改，PR 阻塞项）** | 全套件绿色 / I0.1 可实际领取 |
+| D-9（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
 
 ## Iteration Exit Evidence
 

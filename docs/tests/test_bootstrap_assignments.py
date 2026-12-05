@@ -6,9 +6,7 @@ cfg=yaml.safe_load((ROOT/'.maestro/collaboration.yaml').read_text(encoding='utf-
 assign=yaml.safe_load((ROOT/'.maestro/bootstrap-assignments.yaml').read_text(encoding='utf-8'))
 schema=json.loads((ROOT/'.maestro/schemas/bootstrap-assignments.schema.json').read_text(encoding='utf-8'))
 Draft202012Validator(schema).validate(assign)
-assert cfg['collaboration_enabled'] is False
 assert cfg['state_ref']=='refs/heads/main' and cfg['task_state_path']=='tasks/tasks.yaml'
-assert assign['assignments']==[], 'fresh baseline keeps task pools empty until human Kickoff/DoR'
 
 def validate_global(records):
     machines=set(); task_owners={}
@@ -24,6 +22,19 @@ def validate_global(records):
             task_owners[tid]=m
     return task_owners
 
+# Collaboration gate: while the protocol is disabled, no pools may exist at all.
+# Once enabled (D-7 serialized go-live), pools are allowed but must still satisfy
+# every global uniqueness / legacy-pointer invariant below.
+records=assign['assignments']
+if cfg['collaboration_enabled'] is False:
+    assert records==[], 'fresh baseline keeps task pools empty until human Kickoff/DoR'
+else:
+    assert records, 'enabled collaboration must declare at least one machine assignment'
+    owners=validate_global(records)
+    for x in records:
+        assert x['task_pool'] and x['task_id']==x['task_pool'][0], f'legacy task_id must equal task_pool[0]: {x["machine_alias"]}'
+    assert len(owners)==sum(len(x['task_pool']) for x in records)
+
 example=[
  {'machine_alias':'dev-a','task_id':'TASK-A','task_pool':['TASK-A','TASK-C'],'controller_role':'project_orchestrator','max_parallel_subagents':4,'assigned_by':'maintainer','assigned_at_utc':'2026-12-04T00:00:00Z'},
  {'machine_alias':'dev-b','task_id':'TASK-B','task_pool':['TASK-B'],'controller_role':'workstream_orchestrator','max_parallel_subagents':2,'assigned_by':'maintainer','assigned_at_utc':'2026-12-04T00:00:00Z'}]
@@ -36,4 +47,4 @@ for bad in [
     try: validate_global(bad)
     except AssertionError: pass
     else: raise AssertionError('global assignment uniqueness/legacy pointer violation was not rejected')
-print('PASS bootstrap assignment schema + global machine/task uniqueness validator')
+print(f'PASS bootstrap assignment schema + global machine/task uniqueness validator; enabled={cfg["collaboration_enabled"]}; assignments={len(records)}')
