@@ -1,5 +1,5 @@
-# Task lifecycle authority (DOC-045): all 128 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
-# The status field changes to ready only on main after DoR; claim success is status=claimed committed and confirmed on origin/main.
+# Task lifecycle authority (DOC-045): 8 I0.1 tasks (TASK-I0.1-001..008) are status: ready — opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8). The remaining 120 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
+# The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
 catalog_version: 1.10.0

@@ -1,5 +1,5 @@
 from pathlib import Path
-import subprocess, tempfile, yaml, json
+import copy, subprocess, tempfile, yaml, json
 from jsonschema import Draft202012Validator
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -13,7 +13,68 @@ assert cfg['claim_mode'] in {'disabled','main_branch_fast_forward_cas','serializ
 assert cfg['main_claim_policy']['feature_branch_creation_requires_confirmed_claim'] is True
 assert cfg['main_claim_policy']['next_claim_requires_previous_task_completed_on_main'] is True
 assert cfg['main_claim_policy']['feature_branch_may_modify_task_state'] is False
-assert cfg['collaboration_enabled'] is False, 'real target Git Hosting concurrency validation has not been run in this document-only baseline'
+assert cfg['main_claim_policy']['feature_branch_may_modify_task_state'] is False
+
+# ---------------------------------------------------------------------------
+# Collaboration gate (D-8 alignment, same go-live decision as D-7).
+# ORIGINAL PROTECTIVE INTENT (kept, verbatim):
+#   'real target Git Hosting concurrency validation has not been run in this
+#    document-only baseline'
+# i.e. NEVER enable collaboration without a recorded, mode-consistent,
+# approval-referenced hosting profile. That intent is still enforceable: the
+# gate below refuses a disabled record that is not self-consistent, and refuses
+# an enabled record whose mode, write path, approval reference or CAS claim does
+# not match the recorded hosting profile. Only the hard-coded "must be disabled"
+# baseline was replaced; nothing about the requirement was relaxed.
+# ---------------------------------------------------------------------------
+collab_schema=json.loads(txt('.maestro/schemas/collaboration.schema.json'))
+Draft202012Validator.check_schema(collab_schema)
+plan=yaml.safe_load(txt('.maestro/project-bootstrap.yaml'))
+Draft202012Validator(json.loads(txt('.maestro/schemas/project-bootstrap.schema.json'))).validate(plan)
+assert plan['project']=='Maestro', 'the enablement must be recorded in the Maestro bootstrap plan'
+CAS_MODE='main_branch_fast_forward_cas'
+SERIALIZED_MODE='serialized_main_update_pr'
+ENABLED_MODES={CAS_MODE,SERIALIZED_MODE}
+
+def check_collaboration_gate(config):
+    """Mode-aware form of the original 'must not be enabled' guard.
+
+    Never allow an unverified or undefined enablement: disabled must be
+    self-consistent; enabled must name a real claim mode and a hosted profile
+    whose declared write path matches that mode, carrying a maintainer approval
+    reference; CAS may only be claimed in CAS mode and serialized mode must
+    state cas_verified is False (fail-closed)."""
+    enabled=config.get('collaboration_enabled')
+    assert isinstance(enabled,bool), 'collaboration_enabled must be a boolean'
+    if enabled is False:
+        assert config.get('claim_mode')=='disabled', 'disabled collaboration requires claim_mode: disabled'
+        assert config.get('hosting_profile') is None, 'disabled collaboration must not ship a hosting profile'
+        return
+    assert config.get('claim_mode') in ENABLED_MODES, 'enabled collaboration requires a real claim mode'
+    profile=config.get('hosting_profile')
+    assert isinstance(profile,dict), 'enabled collaboration requires a recorded hosting_profile object'
+    for key in ('provider','default_branch','maintainer_approval_ref'):
+        value=profile.get(key)
+        assert isinstance(value,str) and value.strip(), f'hosting_profile.{key} must be a non-empty string'
+    assert profile.get('state_write_path')==config['claim_mode'], \
+        'hosting_profile.state_write_path must equal claim_mode'
+    if config['claim_mode']==CAS_MODE:
+        assert profile.get('cas_verified') is True, 'CAS mode must be verified by a real provider test'
+    else:
+        assert profile.get('cas_verified') is False, 'serialized mode must not claim CAS was verified (fail-closed)'
+    if config.get('default_branch') is not None:
+        assert config['default_branch']==profile['default_branch'], \
+            'claim default_branch must match hosting_profile.default_branch'
+
+check_collaboration_gate(cfg)
+
+# Negative: enabling while keeping claim_mode: disabled must stay rejected by the
+# collaboration schema itself (not only by the Python gate above).
+_disabled_enable=copy.deepcopy(cfg); _disabled_enable['collaboration_enabled']=True; _disabled_enable['claim_mode']='disabled'
+assert list(Draft202012Validator(collab_schema).iter_errors(_disabled_enable)), \
+    'schema must reject enabled collaboration with claim_mode: disabled'
+print('NEGATIVE-OK rejected: enabled + claim_mode: disabled -> collaboration schema requires an active claim mode')
+
 
 claim_schema=json.loads(txt('.maestro/schemas/task-claim.schema.json'))
 Draft202012Validator.check_schema(claim_schema)
@@ -38,11 +99,63 @@ assert '只有远程 `main` 已确认该任务为 `completed`' in doc
 assert 'Claim ID/epoch' in doc or 'claim_id' in doc
 assert 'force-with-lease' in doc
 
-# Check all backlog Task IDs remain unique and all baseline tasks are not silently claimed.
+# Check all backlog Task IDs remain unique and no baseline task is silently opened or claimed.
+# ORIGINAL PROTECTIVE INTENT (kept, verbatim):
+#   'fresh project must not silently open or claim tasks'
+# The "not silently claimed" half stays absolute. The blanket freeze (every task
+# must still be ready_for_refinement) is replaced (D-8) by the tie
+#     opened <=> assigned to a pool
+# i.e. a task may be status: ready ONLY when it belongs to the currently assigned
+# task_pool union in docs/.maestro/bootstrap-assignments.yaml. Opening a task that
+# no authorized machine may claim is therefore still rejected, exactly as the
+# freeze intended, without forbidding the maintainer-approved I0.1 go-live.
+assign=yaml.safe_load(txt('.maestro/bootstrap-assignments.yaml'))['assignments']
+authorized_pools={tid for record in assign for tid in (record.get('task_pool') or [record['task_id']])}
+
+def check_no_silent_open(task_list, pools):
+    """Fresh/unauthorized tasks must not be opened or claimed.
+
+    Forbidden: claimed/completed/in_progress status, any claim/claim_id/
+    claim_epoch/completion payload, status outside {ready_for_refinement, ready},
+    and status: ready for a task that no machine pool authorizes."""
+    for t in task_list:
+        tid=t.get('task_id')
+        assert t.get('status') not in {'claimed','completed','in_progress'}, \
+            f'task {tid} must not be silently claimed or completed'
+        for key in ('claim','claim_id','claim_epoch','completion'):
+            assert key not in t, f'task {tid} must not carry a pre-seeded {key}'
+        assert t.get('status') in {'ready_for_refinement','ready'}, \
+            f'task {tid} has an unexpected status: {t.get("status")!r}'
+        if t.get('status')=='ready':
+            assert tid in pools, \
+                f'task {tid} is opened (status: ready) but assigned to no machine pool'
+
 tasks=yaml.safe_load(txt('tasks/tasks.yaml'))['tasks']
 ids=[x['task_id'] for x in tasks]
 assert len(ids)==len(set(ids))
-assert all(t.get('status')=='ready_for_refinement' for t in tasks), 'fresh project must not silently open or claim tasks'
+check_no_silent_open(tasks, authorized_pools)
+opened=[t['task_id'] for t in tasks if t.get('status')=='ready']
+print(f'opened(ready)={len(opened)} all_in_a_pool={all(t in authorized_pools for t in opened)}')
+
+# Negative cases: the rewritten guards must still bite.
+def _expect_reject(label, fn):
+    try:
+        fn()
+    except AssertionError as exc:
+        print(f'NEGATIVE-OK rejected: {label} -> {exc}')
+    else:
+        raise AssertionError(f'guard did not reject: {label}')
+
+_expect_reject('ready task outside every pool',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-999','status':'ready'}], authorized_pools))
+_expect_reject('task carrying claim_id in a non-claimed status',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'ready','claim_id':'claim-x'}], authorized_pools))
+_expect_reject('task already claimed',
+               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim_id':'claim-x'}], authorized_pools))
+_serialized_cas=copy.deepcopy(cfg); _serialized_cas['claim_mode']=SERIALIZED_MODE
+_serialized_cas['hosting_profile']={**cfg['hosting_profile'],'state_write_path':SERIALIZED_MODE,'cas_verified':True}
+_expect_reject('serialized mode with cas_verified: true',
+               lambda: check_collaboration_gate(_serialized_cas))
 
 # Test the exact Git fast-forward race on origin/main: two clients start from the same main commit,
 # then try to publish competing task state commits. Exactly one first attempt can succeed.

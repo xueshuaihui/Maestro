@@ -180,7 +180,33 @@ NEGATIVE-OK rejected: blank maintainer_approval_ref -> hosting_profile.maintaine
 - `:16` `assert cfg['collaboration_enabled'] is False, 'real target Git Hosting concurrency validation has not been run in this document-only baseline'` → 启用后 **FAIL（exit 1）**；
 - `:45` `assert all(t.get('status')=='ready_for_refinement' for t in tasks), 'fresh project must not silently open or claim tasks'` → 8 条 I0.1 置 `ready` 后同样会 **FAIL**。
 
-本会话的授权范围**只**包含上述三处改写（"the guard rewrites above are the exception and were explicitly ordered"），故**未**修改第 4 处。它需要一次独立的 D2（建议编号 D-8）才能改写为同样的模式感知形式。在此之前：**Ledger 头部 `Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED` 仍然成立**，只是阻塞原因由"CI 暂缓"变为"第 4 道守卫未更新"。头部 Status / Task Pool 两行本轮未改（授权仅为追加 D-7），以本节的记录为准。
+本会话（会话五）的授权范围**只**包含上述三处改写（"the guard rewrites above are the exception and were explicitly ordered"），故当时**未**修改第 4 处；它被记为需一次独立 D2 的**未决门禁（D-8）**。**会话六已由维护者/Orchestrator 授权 D-8 并完成对齐，见下一节。**
+
+### D-8 第 4 道守卫对齐（模式感知；2026-12-05 批准，属 D-7 go-live 同一决定的组成部分）
+
+- 授权来源：Orchestrator 明确将 D-8 纳入同一 go-live 决定，并要求"每道守卫保留其原有保护意图"（each guard keeps its original protective intent）。
+- 变更范围**仅**为 `docs/tests/test_main_branch_claim_protocol.py` 的两处守卫（外加 `docs/tasks/tasks.yaml` 头部注释与本节），未触碰 schema、配置、工作流或其它测试。
+
+| # | 位置 | 改前 | 改后 |
+|---|---|---|---|
+| 1 | `docs/tests/test_main_branch_claim_protocol.py:16` | `assert cfg['collaboration_enabled'] is False, 'real target Git Hosting concurrency validation has not been run in this document-only baseline'` | 模式感知 `check_collaboration_gate()`：先读取并校验 `docs/.maestro/project-bootstrap.yaml`（plan 记录必须存在且合法），再按 `hosting_profile` 分流——禁用时要求 `claim_mode=='disabled'` 且 `hosting_profile is None`；启用时要求 `claim_mode ∈ {main_branch_fast_forward_cas, serialized_main_update_pr}`、profile 为 dict 且 `provider/default_branch/maintainer_approval_ref` 非空、`state_write_path == claim_mode`、CAS 模式 `cas_verified is True` / serialized 模式 `cas_verified is False`（fail-closed）。另保留 schema 负例：`collaboration_enabled: true` + `claim_mode: disabled` 必须被 collaboration schema 拒绝 |
+| 2 | `docs/tests/test_main_branch_claim_protocol.py:45` | `assert all(t.get('status')=='ready_for_refinement' for t in tasks), 'fresh project must not silently open or claim tasks'` | 模式无关的 `check_no_silent_open()`：任何任务不得为 `claimed`/`completed`/`in_progress`；不得携带 `claim`/`claim_id`/`claim_epoch`/`completion` 键；状态必须 ⊆ `{ready_for_refinement, ready}`；**且每条 `status: ready` 的任务必须属于 `bootstrap-assignments.yaml` 当前被分配池的并集**。`:44` 的任务 ID 唯一性断言原样保留 |
+
+- 为何仍保留原意图（原文引用）：
+  - 守卫 1 原文 `'real target Git Hosting concurrency validation has not been run in this document-only baseline'` → 新语义仍是"**绝不允许未记录、模式不一致、无审批引用的启用**"：启用路径上 `claim_mode`、`state_write_path`、`cas_verified`、`maintainer_approval_ref` 逐项校验，serialized 模式必须显式否认 CAS（fail-closed），禁用路径仍要求自洽。放宽的只是"必须是 false"这一硬编码基线，**要求本身没有被削弱**。
+  - 守卫 2 原文 `'fresh project must not silently open or claim tasks'` → "不得静默领取"的一半**保持绝对**；"不得开启"由**全量冻结**改为 **"开启 ⟺ 被分配到池"** 的硬绑定。一个无人被授权领取的任务被置 `ready` 依旧会被拒绝（负例 a 已证），因此原意图可执行。
+- **新不变式（取代全量冻结）**：`task.status == 'ready'` ⟺ `task_id ∈ ⋃ task_pool`（当前 `bootstrap-assignments.yaml` 全部 `task_pool` 的并集，A=[001,004,005,006,008]，B=[002,003,007]，恰好覆盖 I0.1 全部 8 项）。含义：任何"被打开"的任务必然有唯一被授权的机器可以领取；反之池内任务在 DoR 放行前仍为 `ready_for_refinement`，池 ≠ 已打开、更 ≠ 已领取。
+- 断言证明（负例，测试输出原文）：
+  ```
+  NEGATIVE-OK rejected: enabled + claim_mode: disabled -> collaboration schema requires an active claim mode
+  NEGATIVE-OK rejected: ready task outside every pool -> task TASK-I0.1-999 is opened (status: ready) but assigned to no machine pool
+  NEGATIVE-OK rejected: task carrying claim_id in a non-claimed status -> task TASK-I0.1-001 must not carry a pre-seeded claim_id
+  NEGATIVE-OK rejected: task already claimed -> task TASK-I0.1-001 must not be silently claimed or completed
+  NEGATIVE-OK rejected: serialized mode with cas_verified: true -> serialized mode must not claim CAS was verified (fail-closed)
+  opened(ready)=8 all_in_a_pool=True
+  ```
+- 现状：`docs/tests/test_main_branch_claim_protocol.py` **exit 0**；全套件除 `test_i0_1_evidence.py`（预期 exit 1，008 证据尚未产出）外全部 exit 0。
+- 未改（超出本轮授权，记录待修）：Ledger 头部 `Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED` 与 `Task Pool: 空` 两行仍为 D-3/D-4 时期取值，`## Next Steps` 的 (a)(b)(e) 亦为 D-7 之前的解锁路径；三者均已被 D-7/D-8 取代，以本节为准。`docs/tests/README.md:65` 的措辞待修亦未改。
 
 ### 任务池（按 D-7 写入 `docs/.maestro/bootstrap-assignments.yaml`，2 条）
 
@@ -326,7 +352,7 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-6 | D2（任务卡/依赖基线变更） | 003 在机 B 执行并保持 DSH；004 在机 A 用 WorkBuddy Code CLI；004 只依赖 001，003 的 Profile 降为比较输入 | APPROVED（维护者 2026-12-05） | TASK-I0.1-003 / TASK-I0.1-004 |
 | D-7 | D3（协作协议启用 / 迭代放开） | 以 `serialized_main_update_pr` 全量放开 I0.1；`cas_verified: false`；四项限制被接受（无保护、无 CI、单账号、流程强制） | APPROVED（维护者 2026-12-05，"全量放开 I0.1"） | I0.1 全部 8 项 + 两处任务池 |
 | D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | **SATISFIED-BY-D-7**（`test_hosting_profile.py` 已改写） | TASK-I1.9-003/004/007 |
-| D-8（待批） | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫 | **PENDING（未授权修改，PR 阻塞项）** | 全套件绿色 / I0.1 可实际领取 |
+| D-8 | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫（保留原保护意图；新增 `opened ⟺ assigned to a pool` 不变式） | **APPROVED（2026-12-05，随 D-7 go-live 授权；Orchestrator 会话六执行）** | 全套件绿色 / I0.1 可实际领取 |
 | D-9（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
 
 ## Iteration Exit Evidence
