@@ -23,12 +23,18 @@ use tauri::{AppHandle, Manager};
 pub const HEARTBEAT_FILE: &str = "heartbeat.json";
 pub const LOG_FILE: &str = "harness.log";
 pub const STALE_AFTER_MS: i64 = 5_000;
+pub const LOCK_FILE: &str = "daemon.lock";
+/// Tolerance when comparing `ps -o etime=` (1 s resolution) to the heartbeat.
+pub const IDENTITY_TOLERANCE_MS: i64 = 5_000;
 pub const BUNDLE_ID: &str = "com.maestro.spike.i0.1-001";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Heartbeat {
     pub pid: u32,
     pub started_at_utc: String,
+    /// Epoch ms of this daemon's own start; used for pid-identity checks.
+    #[serde(default)]
+    pub started_at_ms: i64,
     pub updated_at_utc: String,
     pub updated_at_ms: i64,
     pub seq: u64,
@@ -237,6 +243,7 @@ pub fn run_daemon(args: &[String]) {
         let heartbeat = Heartbeat {
             pid,
             started_at_utc: rfc3339_from_ms(started_ms),
+            started_at_ms: started_ms,
             updated_at_utc: rfc3339_from_ms(timestamp_ms),
             updated_at_ms: timestamp_ms,
             seq,
@@ -294,9 +301,196 @@ pub fn status(app: &AppHandle, state: &DaemonState) -> DaemonStatus {
     evaluate_status(heartbeat, alive, now_ms(), &data_dir)
 }
 
+/// Identity of a process as reported by `ps`, used before anything is signalled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessIdentity {
+    pub command: String,
+    pub start_epoch_ms: i64,
+}
+
+/// Parse a BSD `etime` value: `[[dd-]hh:]mm:ss`.
+pub fn parse_etime(raw: &str) -> Option<i64> {
+    let text = raw.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let (days, rest) = match text.split_once('-') {
+        Some((days, rest)) => (days.parse::<i64>().ok()?, rest),
+        None => (0, text),
+    };
+    let parts: Vec<i64> = rest
+        .split(':')
+        .map(|part| part.parse::<i64>().unwrap_or(-1))
+        .collect();
+    if parts.iter().any(|value| *value < 0) {
+        return None;
+    }
+    let seconds = match parts.as_slice() {
+        [minutes, seconds] => minutes * 60 + seconds,
+        [hours, minutes, seconds] => hours * 3600 + minutes * 60 + seconds,
+        _ => return None,
+    };
+    Some(days * 86_400 + seconds)
+}
+
+pub fn probe_process(pid: u32) -> Option<ProcessIdentity> {
+    let output = Command::new("/bin/ps")
+        .args(["-p", &pid.to_string(), "-o", "etime=,command="])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().next()?.trim_start();
+    let (etime, command) = line.split_once(char::is_whitespace)?;
+    let elapsed_secs = parse_etime(etime)?;
+    Some(ProcessIdentity {
+        command: command.trim().to_string(),
+        start_epoch_ms: now_ms() - elapsed_secs * 1000,
+    })
+}
+
+/// A pid read from a file is only "ours" when liveness, process start time and
+/// argv all agree with what our own daemon would have produced. Signalling or
+/// adopting anything else could hit a reused pid (i.e. an unrelated process).
+pub fn is_our_daemon(identity: &ProcessIdentity, started_at_ms: i64, exe: &Path, data_dir: &Path) -> bool {
+    let start_matches = (identity.start_epoch_ms - started_at_ms).abs() <= IDENTITY_TOLERANCE_MS;
+    let exe_name = exe
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let exe_matches = !exe_name.is_empty() && identity.command.contains(&exe_name);
+    let daemon_flag = identity.command.split_whitespace().any(|arg| arg == "--daemon");
+    let data_dir_matches = identity.command.contains(&data_dir.to_string_lossy().to_string());
+    start_matches && exe_matches && daemon_flag && data_dir_matches
+}
+
+/// Lock content: who holds the spawn lock, and since when.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LockRecord {
+    pub pid: u32,
+    pub started_at_ms: i64,
+}
+
+/// A lock is stale when its holder is gone, or when the pid now belongs to a
+/// process that started *before* the lock was written (pid reuse).
+pub fn lock_is_stale(record: &LockRecord, holder_alive: bool, holder_start_epoch_ms: Option<i64>) -> bool {
+    // A lock written by this very process is not stale: it is being held right now.
+    if record.pid == std::process::id() {
+        return false;
+    }
+    if !holder_alive {
+        return true;
+    }
+    match holder_start_epoch_ms {
+        Some(started) => started + IDENTITY_TOLERANCE_MS < record.started_at_ms,
+        // Identity unreadable: never steal a lock we cannot disprove.
+        None => false,
+    }
+}
+
+/// Exclusive spawn lock. Held for the whole check-then-spawn window so two
+/// concurrent starts cannot each spawn a daemon.
+#[derive(Debug)]
+pub struct StartLock {
+    path: PathBuf,
+}
+
+impl StartLock {
+    pub fn acquire(data_dir: &Path) -> Result<StartLock, String> {
+        let path = data_dir.join(LOCK_FILE);
+        for attempt in 0..2 {
+            match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(mut file) => {
+                    let record = LockRecord {
+                        pid: std::process::id(),
+                        started_at_ms: now_ms(),
+                    };
+                    let _ = writeln!(file, "{}", serde_json::to_string(&record).unwrap_or_default());
+                    return Ok(StartLock { path });
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let record = fs::read_to_string(&path)
+                        .ok()
+                        .and_then(|text| serde_json::from_str::<LockRecord>(&text).ok());
+                    let stale = match record.as_ref() {
+                        Some(record) => lock_is_stale(
+                            record,
+                            is_pid_alive(record.pid),
+                            probe_process(record.pid).map(|identity| identity.start_epoch_ms),
+                        ),
+                        // Unparseable lock content cannot be trusted either.
+                        None => true,
+                    };
+                    if stale && attempt == 0 {
+                        let _ = fs::remove_file(&path);
+                        continue;
+                    }
+                    return Err(match record {
+                        Some(record) => format!(
+                            "DAEMON_START_LOCKED: pid {} holds {} (started {})",
+                            record.pid,
+                            path.display(),
+                            rfc3339_from_ms(record.started_at_ms)
+                        ),
+                        None => format!("DAEMON_START_LOCKED: {}", path.display()),
+                    });
+                }
+                Err(error) => return Err(format!("DAEMON_LOCK_FAILED: {} ({error})", path.display())),
+            }
+        }
+        Err(format!("DAEMON_LOCK_FAILED: could not take {}", path.display()))
+    }
+}
+
+impl Drop for StartLock {
+    fn drop(&mut self) {
+        // Only remove the lock if it is still ours; another process may have
+        // legitimately recovered it after we were declared stale.
+        let ours = fs::read_to_string(&self.path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<LockRecord>(&text).ok())
+            .map(|record| record.pid == std::process::id())
+            .unwrap_or(true);
+        if ours {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
+}
+
+/// The only place that may signal a pid that is not our managed child handle.
+/// It refuses unless pid + start time + argv prove the process is our daemon.
+pub fn stop_unmanaged(data_dir: &Path, heartbeat: &Heartbeat) -> Result<u32, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("cannot resolve own executable: {e}"))?;
+    let identity = probe_process(heartbeat.pid)
+        .ok_or_else(|| format!("REFUSED_TO_SIGNAL: pid {} identity is unreadable; nothing was signalled", heartbeat.pid))?;
+    if !is_our_daemon(&identity, heartbeat.started_at_ms, &exe, data_dir) {
+        return Err(format!(
+            "REFUSED_TO_SIGNAL: pid {} does not match this harness (argv='{}', started~{} vs heartbeat {}); nothing was signalled",
+            heartbeat.pid, identity.command, identity.start_epoch_ms, heartbeat.started_at_ms
+        ));
+    }
+    // SAFETY: identity (pid, start time, argv) was verified immediately above.
+    unsafe {
+        libc::kill(heartbeat.pid as libc::pid_t, libc::SIGTERM);
+    }
+    for _ in 0..20 {
+        std::thread::sleep(Duration::from_millis(50));
+        if !is_pid_alive(heartbeat.pid) {
+            break;
+        }
+    }
+    Ok(heartbeat.pid)
+}
+
 pub fn start(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, String> {
     let data_dir = crate::build_info::data_dir(app);
     ensure_dir(&data_dir).map_err(|e| format!("cannot create data dir: {e}"))?;
+
+    // The lock covers the whole check-then-spawn window, so concurrent starts
+    // cannot both spawn a daemon.
+    let _lock = StartLock::acquire(&data_dir)?;
 
     {
         let mut child_slot = state.child.lock().map_err(|_| "daemon mutex poisoned".to_string())?;
@@ -308,19 +502,46 @@ pub fn start(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, Strin
         *child_slot = None;
     }
 
-    // A stale heartbeat from an orphan is killed before a new daemon starts so
-    // that a "new pid" is always a genuinely new process.
-    if let Some(hb) = read_heartbeat(&data_dir) {
-        if is_pid_alive(hb.pid) {
-            // SAFETY: we verified the pid came from our own heartbeat file.
-            unsafe {
-                libc::kill(hb.pid as libc::pid_t, libc::SIGTERM);
+    let exe = std::env::current_exe().map_err(|e| format!("cannot resolve own executable: {e}"))?;
+
+    // A pid is never signalled because it appears in heartbeat.json. If a
+    // pre-existing daemon is alive, it is adopted only when pid + start time +
+    // argv all prove it is ours; otherwise we refuse instead of killing an
+    // unrelated process or double-spawning.
+    if let Some(heartbeat) = read_heartbeat(&data_dir) {
+        if is_pid_alive(heartbeat.pid) {
+            let identity = probe_process(heartbeat.pid);
+            let verified = identity
+                .as_ref()
+                .map(|identity| is_our_daemon(identity, heartbeat.started_at_ms, &exe, &data_dir))
+                .unwrap_or(false);
+            if verified {
+                append_log(
+                    &data_dir,
+                    &format!(
+                        "{} app adopted pre-existing daemon pid={} (identity verified: pid, start time, argv); nothing was signalled",
+                        rfc3339_from_ms(now_ms()),
+                        heartbeat.pid
+                    ),
+                );
+                return Ok(status(app, state));
             }
-            std::thread::sleep(Duration::from_millis(150));
+            append_log(
+                &data_dir,
+                &format!(
+                    "{} app refused to signal pid={} (identity not verified: argv={:?}) and will not double-spawn",
+                    rfc3339_from_ms(now_ms()),
+                    heartbeat.pid,
+                    identity.as_ref().map(|i| i.command.clone())
+                ),
+            );
+            return Err(format!(
+                "PRE_EXISTING_DAEMON_UNVERIFIED: pid {} does not match this harness (argv/start time); nothing was signalled and no second daemon was spawned",
+                heartbeat.pid
+            ));
         }
     }
 
-    let exe = std::env::current_exe().map_err(|e| format!("cannot resolve own executable: {e}"))?;
     let correlation_id = format!("sess-{}-{}", std::process::id(), now_ms());
     let child = Command::new(&exe)
         .arg("--daemon")
@@ -373,14 +594,23 @@ pub fn stop(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, String
             let _ = child.wait();
         }
     }
-    if let Some(hb) = read_heartbeat(&data_dir) {
-        if is_pid_alive(hb.pid) {
-            // SAFETY: pid comes from our own heartbeat file.
-            unsafe {
-                libc::kill(hb.pid as libc::pid_t, libc::SIGTERM);
+    if stopped_pid.is_none() {
+        if let Some(heartbeat) = read_heartbeat(&data_dir) {
+            if is_pid_alive(heartbeat.pid) {
+                match stop_unmanaged(&data_dir, &heartbeat) {
+                    Ok(pid) => stopped_pid = Some(pid),
+                    Err(refusal) => {
+                        // Not ours: keep it running and say so in the UI.
+                        append_log(
+                            &data_dir,
+                            &format!("{} app stop refused: {refusal}", rfc3339_from_ms(now_ms())),
+                        );
+                        let mut current = status(app, state);
+                        current.reason = refusal;
+                        return Ok(current);
+                    }
+                }
             }
-            std::thread::sleep(Duration::from_millis(200));
-            stopped_pid = Some(hb.pid);
         }
     }
     append_log(
@@ -419,6 +649,7 @@ mod tests {
         Heartbeat {
             pid,
             started_at_utc: rfc3339_from_ms(updated_at_ms - 10_000),
+            started_at_ms: updated_at_ms - 10_000,
             updated_at_utc: rfc3339_from_ms(updated_at_ms),
             updated_at_ms,
             seq: 7,
@@ -474,6 +705,138 @@ mod tests {
         let parsed: Heartbeat = serde_json::from_str(&text).unwrap();
         assert_eq!(parsed.pid, 7);
         assert_eq!(parsed.seq, 7);
+        assert_eq!(parsed.started_at_ms, 1_767_225_600_000 - 10_000);
         assert!(text.contains("correlation_id"));
+    }
+
+    fn temp_daemon_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("maestro-daemon-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn etime_parsing_covers_all_bsd_forms() {
+        assert_eq!(parse_etime("00:05"), Some(5));
+        assert_eq!(parse_etime("01:23"), Some(83));
+        assert_eq!(parse_etime("02:03:04"), Some(7_384));
+        assert_eq!(parse_etime("1-02:03:04"), Some(93_784));
+        assert_eq!(parse_etime(""), None);
+        assert_eq!(parse_etime("garbage"), None);
+        assert_eq!(parse_etime("aa:bb"), None);
+    }
+
+    #[test]
+    fn pid_identity_requires_matching_argv_start_time_and_data_dir() {
+        let exe = std::env::current_exe().unwrap();
+        let data_dir = temp_daemon_dir("identity");
+        let started = 1_000_000_i64;
+
+        // Baseline: exactly the argv/start time/data dir our daemon would have.
+        let forged = ProcessIdentity {
+            command: format!("{} --daemon --data-dir {}", exe.display(), data_dir.display()),
+            start_epoch_ms: started,
+        };
+        assert!(is_our_daemon(&forged, started, &exe, &data_dir));
+
+        // Start time off by a minute ⇒ refused (pid reuse protection).
+        assert!(!is_our_daemon(&forged, started + 60_000, &exe, &data_dir));
+
+        // Right start time but another instance's data dir ⇒ refused.
+        assert!(!is_our_daemon(&forged, started, &exe, Path::new("/tmp/somewhere-else")));
+
+        // Right start time and data dir but no --daemon flag ⇒ not a daemon.
+        let not_a_daemon = ProcessIdentity {
+            command: format!("{} --data-dir {}", exe.display(), data_dir.display()),
+            start_epoch_ms: started,
+        };
+        assert!(!is_our_daemon(&not_a_daemon, started, &exe, &data_dir));
+
+        // Another binary entirely ⇒ refused.
+        let other_binary = ProcessIdentity {
+            command: format!("/usr/bin/other --daemon --data-dir {}", data_dir.display()),
+            start_epoch_ms: started,
+        };
+        assert!(!is_our_daemon(&other_binary, started, &exe, &data_dir));
+
+        // A real probe (if `ps` is available in this environment) of this test
+        // process must never be mistaken for the daemon.
+        if let Some(own) = probe_process(std::process::id()) {
+            assert!(!is_our_daemon(&own, own.start_epoch_ms, &exe, &data_dir));
+        }
+        let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn refuses_to_signal_a_pid_whose_identity_does_not_match() {
+        let data_dir = temp_daemon_dir("refuse-signal");
+        let me = std::process::id();
+        let forged = Heartbeat {
+            pid: me,
+            started_at_utc: rfc3339_from_ms(1_000),
+            started_at_ms: 1_000,
+            updated_at_utc: rfc3339_from_ms(now_ms()),
+            updated_at_ms: now_ms(),
+            seq: 1,
+            correlation_id: "test".to_string(),
+        };
+        let refusal = stop_unmanaged(&data_dir, &forged).unwrap_err();
+        assert!(refusal.starts_with("REFUSED_TO_SIGNAL"), "{refusal}");
+        assert!(refusal.contains("nothing was signalled"), "{refusal}");
+        // The process (this test) is obviously still alive.
+        assert!(is_pid_alive(me));
+        let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn a_second_spawn_is_refused_while_the_lock_is_held() {
+        let data_dir = temp_daemon_dir("lock-held");
+        let first = StartLock::acquire(&data_dir).expect("first acquire");
+        assert!(data_dir.join(LOCK_FILE).is_file());
+        let second = StartLock::acquire(&data_dir).unwrap_err();
+        assert!(second.starts_with("DAEMON_START_LOCKED"), "{second}");
+        drop(first);
+        assert!(!data_dir.join(LOCK_FILE).exists());
+        // …and it can be taken again afterwards.
+        let third = StartLock::acquire(&data_dir).expect("re-acquire after release");
+        drop(third);
+        let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn lock_is_recovered_after_the_holder_died() {
+        let data_dir = temp_daemon_dir("lock-stale");
+        let dead = LockRecord {
+            pid: 999_999,
+            started_at_ms: now_ms() - 60_000,
+        };
+        fs::write(
+            data_dir.join(LOCK_FILE),
+            serde_json::to_string(&dead).unwrap(),
+        )
+        .unwrap();
+        let recovered = StartLock::acquire(&data_dir).expect("stale lock must be recovered");
+        let text = fs::read_to_string(data_dir.join(LOCK_FILE)).unwrap();
+        let now: LockRecord = serde_json::from_str(&text).unwrap();
+        assert_eq!(now.pid, std::process::id());
+        drop(recovered);
+        let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn lock_staleness_is_a_pure_decision() {
+        let record = LockRecord {
+            pid: 42,
+            started_at_ms: 1_000_000,
+        };
+        // Holder gone ⇒ stale.
+        assert!(lock_is_stale(&record, false, None));
+        // Holder alive and started after the lock was written ⇒ held.
+        assert!(!lock_is_stale(&record, true, Some(1_000_400)));
+        // pid reuse: the pid now belongs to a process that predates the lock.
+        assert!(lock_is_stale(&record, true, Some(1_000_000 - 60_000)));
+        // Identity unreadable ⇒ never steal.
+        assert!(!lock_is_stale(&record, true, None));
     }
 }

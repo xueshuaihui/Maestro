@@ -19,7 +19,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 pub const RUNS_DIR: &str = "runs";
 pub const METADATA_FILE: &str = "run-metadata.json";
