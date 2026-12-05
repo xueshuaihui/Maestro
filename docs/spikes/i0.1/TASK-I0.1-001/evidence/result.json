@@ -39,7 +39,7 @@
     },
     "build_debug_app": {
       "status": "PASS",
-      "detail": "pnpm tauri build --debug exit 0; signed with identity -"
+      "detail": "`pnpm tauri build --debug` exit 0 on the same source (2026-12-05T10:22Z); target/debug/bundle/macos/…app is 37.20 MiB, ad-hoc signed; the installed artifact remains the release bundle"
     },
     "build_release_app": {
       "status": "PASS",
