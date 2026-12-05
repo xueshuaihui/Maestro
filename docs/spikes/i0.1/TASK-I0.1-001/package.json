@@ -33,6 +33,7 @@
     "build:web": "vite build",
     "dev": "vite",
     "tauri": "tauri",
-    "build": "tauri build"
+    "build": "pnpm icons && tauri build",
+    "icons": "python3 scripts/generate-icons.py"
   }
 }

@@ -75,7 +75,7 @@ echo "installed: $DEST"
 echo "bundle_id: $BUNDLE_ID"
 echo "executable: $BIN"
 echo "codesign: $(/usr/bin/codesign -dv --verbose=2 "$DEST" 2>&1 | grep -E 'Signature|Identifier' | tr '\n' ' ')"
-echo "sha256(binary): $(/usr/sbin/shasum -a 256 "$BIN" | awk '{print $1}')"
+echo "sha256(binary): $(/usr/bin/shasum -a 256 "$BIN" | awk '{print $1}')"
 
 # The build fingerprint is emitted by the built binary itself, which is also
 # what the app displays in its status bar and About panel.
