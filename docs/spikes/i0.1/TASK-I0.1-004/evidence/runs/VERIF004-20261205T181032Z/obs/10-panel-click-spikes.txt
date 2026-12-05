@@ -1,0 +1,5 @@
+# 2026-12-05T18:14:02Z click image spikes via AX
+$ axctl click 7227 image "spikes, 1 item"
+clicked at 687,721
+rc=0
+where=docs

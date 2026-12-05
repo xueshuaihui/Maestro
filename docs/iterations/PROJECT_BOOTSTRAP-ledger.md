@@ -392,6 +392,7 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-11 | D3（客户端 Gate 执行方式，TASK-I0.1-001 专属） | macOS 辅助功能/Automation 授权后，由实现者会话以 AXUIElement/CGEvent 驱动真实窗口执行 CLIENT-TASK-I0.1-001-01..04（用户明示"自动化代跑"并授权）；结论级别 = HARNESS_OBSERVED，四场景 status 保持 NOT_TESTED（DOC-044 §7-8 不因代跑改判 PASS），完成判定以 D-11 证据链 + 用户批准为准；独立人工复核与 D2 通用化留给后续修订 | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001 |
 | D-12 | D3（001 客户端场景 PASS 判定路径） | 001 四场景 NOT_TESTED → PASS 不修订 DOC-044（其 §3 本就允许"驱动真实 GUI 的自动化"）：由 Orchestrator spawn 独立 Client Operation Verifier 会话（DOC-044 §7），用已入库 AX harness 在真实窗口重跑 CLIENT-TASK-I0.1-001-01..04 产生新 run，按现行规范判定 PASS 后更新 result.json | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001（并满足 D-10 #2 对 001 的要求） |
 | D-14 | D2（任务卡/依赖基线变更） | 新增 `TASK-I0.1-009`（跨平台 Windows 可用 Spike Client Harness），并把 002/003/007 的 `client_validation.entrypoint` 改指 009（Option 1），`platform_scope` 以 Windows 为主；008 增加对 009 的依赖 | **APPROVED（维护者 2026-12-05）** | TASK-I0.1-009（新增）、002/003/007/008 |
+| D-15 | D1（客户端验证执行路径，TASK-I0.1-004 专属） | 004 三场景由独立 client_operation_verifier 会话经 001 Harness 的 adapter.json 发现机制在真实 GUI 重跑，按现行 DOC-044 判 PASS；不改规范、不改 001 目录 | **APPROVED（维护者 2026-12-05）** | TASK-I0.1-004 |
 
 ## Claim TASK-I0.1-001（state-only Main State Update PR）
 
@@ -547,3 +548,11 @@ macOS 端到端回归由机 A 独立 verifier 执行，未执行即记 `UNSUPPOR
 
 **nit-5（记录，本轮不新增行）**：`contracts/traceability.csv` 以 requirement_id 为主键，现有行全部锚定 PRD/NFR/FR 需求；
 I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 单独编造 requirement_id 会伪造溯源，故不加行。
+
+## Claim TASK-I0.1-004 — Completion
+
+- **Claim**: `claim-i0.1-004-a-c648dee5` epoch 1, dev-machine-a, base `e48b655d…`, lease renewed by same worker (PR #19/#21).
+- **Implementation**: PR #20 merged `46ec14f…`; real ACP initialize v1/v2 negotiation against official full CLI `~/.local/bin/codebuddy` 2.189.0; host downgraded v2 to protocolVersion 1.
+- **Client gate**: independent verifier run `VERIF004-20261205T181032Z` — 3/3 scenarios PASS (`VERIFIER VERDICT: PASS`), via 001 Harness descriptor discovery; no 001 source change.
+- **CR / QA**: APPROVE / PASS — cargo test 5 passed, clippy -D warnings exit 0, 10 docs guard suites exit 0, execution plan schema 0 errors.
+- **Honest gaps**: v2 lifecycle documentation-derived; no prompt/session capability verified; DSH comparison deferred per D-6; no screen recording; AX-emulated GUI input.

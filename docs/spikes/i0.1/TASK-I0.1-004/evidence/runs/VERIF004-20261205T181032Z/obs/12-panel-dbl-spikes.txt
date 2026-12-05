@@ -1,0 +1,5 @@
+# 2026-12-05T18:14:19Z real double-click upper part of spikes icon
+$ axctl at 670 698 double
+clicked double at 670.0,698.0
+rc=0
+where=docs

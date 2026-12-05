@@ -8,7 +8,7 @@
 | 负责角色 | Adapter |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I0.1-001 |
 | 执行机器 | 机 A（WorkBuddy Code CLI） |
 | 测试 | TC-015、TC-027、TC-105、TC-106、TC-109、TC-108 |

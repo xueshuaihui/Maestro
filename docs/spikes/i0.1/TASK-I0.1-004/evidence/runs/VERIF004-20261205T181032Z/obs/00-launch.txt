@@ -1,0 +1,6 @@
+$ axctl at 899 283 double
+clicked double at 899.0,283.0
+rc=0
+pid=7227
+--- windows ---
+window id=3771 name="Maestro Spike Harness — TASK-I0.1-001" bounds=["Y": 138, "Width": 1180, "Height": 801, "X": 306]

@@ -1,0 +1,317 @@
+AXApplication title="Maestro Spike Harness I0.1-001" desc="" id=""
+  AXWindow/AXStandardWindow title="Maestro Spike Harness — TASK-I0.1-001" desc="" id="" 306,138 1180x801 actions=[AXRaise]
+    AXGroup title="" desc="" id="" 306,138 1180x801
+      AXGroup title="" desc="" id="" 306,138 1180x801
+        AXScrollArea title="" desc="" id="" 306,170 1180x769 actions=[AXShowMenu,AXScrollToVisible]
+          AXWebArea title="" desc="Maestro Spike Harness — TASK-I0.1-001" id="" 306,170 1180x769 actions=[AXShowMenu,AXScrollToVisible]
+            AXGroup/AXLandmarkBanner title="" desc="" id="" 306,170 1180x40 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 322,181 261x17 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Maestro Spike Harness — TASK-I0.1-001" 322,181 261x17 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value="Build: 0.1.0 (b542feb)" 601,183 150x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value="com.maestro.spike.i0.1-001" 1085,183 178x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value="Daemon: " 1292,183 52x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value="RUNNING" 1343,183 54x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value=" · " 1396,183 11x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXStaticText title="" desc="" id="" value="pid=7262" 1406,183 53x13 actions=[AXShowMenu,AXScrollToVisible]
+            AXGroup/AXLandmarkNavigation title="Pages" desc="Pages" id="" 306,210 210x729 actions=[AXShowMenu,AXScrollToVisible]
+              AXButton title="Diagnostics" desc="" id="" 318,222 185x34 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Scenario Loader" desc="" id="" 318,260 185x34 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Platform & Limitations" desc="" id="" 318,298 185x34 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 318,893 185x34 actions=[AXShowMenu,AXScrollToVisible]
+                AXButton title="About" desc="" id="" 318,893 59x34 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+            AXGroup/AXLandmarkMain title="" desc="" id="" 516,210 970x729 actions=[AXShowMenu,AXScrollToVisible]
+              AXHeading title="Scenario Loader" desc="" id="" 540,230 922x21 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Scenario Loader" 540,230 137x21 actions=[AXShowMenu,AXScrollToVisible]
+              AXHeading title="Spike root" desc="" id="" 557,282 888x17 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Spike root" 557,282 69x17 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,305 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="not set" 557,305 39x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,322 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="resolution source: " 557,322 98x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="not set" 654,322 37x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=" · order: " 690,322 45x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set" 734,322 342x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,339 888x39 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Choose the folder that contains the TASK-I0.1-### directories (in this repo: <repo>/docs/spikes/i0.1). The choice is sav…" 557,339 880x39 actions=[AXShowMenu,AXScrollToVisible]
+              AXButton title="Choose spike root…" desc="" id="" 557,388 144x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Choose manifest…" desc="" id="" 557,463 136x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Load bundled TASK-I0.1-001 manifest" desc="" id="" 703,463 239x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Load bundled TASK-I0.1-002 fixture" desc="" id="" 951,463 228x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Load invalid fixture" desc="" id="" 1189,463 133x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Rescan adapters" desc="" id="" 557,502 121x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Clear loaded manifest" desc="" id="" 687,502 150x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,542 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Registered adapters: " 557,542 113x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="TASK-I0.1-001" 669,542 75x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=". Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute." 743,542 561x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,566 888x26 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click b…" 557,566 870x26 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,603 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Discovery: none registered · rejected: 0 · skipped dirs: 0" 557,603 295x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXHeading title="Evidence bundle" desc="" id="" 557,668 112x17 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Evidence bundle" 557,668 112x17 actions=[AXShowMenu,AXScrollToVisible]
+              AXButton title="Choose screenshots / recordings…" desc="" id="" 1037,662 223x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Export evidence bundle…" desc="" id="" 1269,662 177x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,699 888x28 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Runs persisted this session: " 557,699 150x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="0" 706,699 8x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=". The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into " 713,699 563x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXGroup/AXCodeStyleGroup title="" desc="" id="" 1275,700 120x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=" next to" 1394,699 41x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXGroup/AXCodeStyleGroup title="" desc="" id="" 557,714 113x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="." 669,713 4x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,738 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="No run metadata written yet — run a scenario first." 557,738 265x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,762 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Verifier-supplied files: " 557,762 119x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="none selected" 675,762 75x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXHeading title="Logs" desc="" id="" 557,838 33x17 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Logs" 557,838 33x17 actions=[AXShowMenu,AXScrollToVisible]
+              AXButton title="Open logs" desc="" id="" 1272,832 84x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXButton title="Hide logs" desc="" id="" 1365,832 80x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+              AXGroup title="" desc="" id="" 557,869 888x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="Source: " 557,869 44x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="/Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log" 600,869 428x13 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value=" (redacted twice: Rust before IPC, UI before render)" 1027,869 271x13 actions=[AXShowMenu,AXScrollToVisible]
+              AXGroup/AXPreformattedStyleGroup title="" desc="" id="" 557,893 888x280 actions=[AXShowMenu,AXScrollToVisible]
+                AXStaticText title="" desc="" id="" value="2026-12-05T13:57:45Z app started pid=26031 build=0.1.0 sha=b542feb correlation_id=sess-26031-1796479065023
+2026-12-05T13…" 568,904 857x806 actions=[AXShowMenu,AXScrollToVisible]
+    AXButton/AXCloseButton title="" desc="" id="" 314,146 16x16 actions=[AXPress]
+    AXButton/AXZoomButton title="" desc="" id="" 360,146 16x16 actions=[AXPress,AXShowMenu]
+      AXGroup title="" desc="" id="" 361,147 14x14
+        AXGroup title="" desc="" id="" 361,147 14x14
+    AXButton/AXMinimizeButton title="" desc="" id="" 337,146 16x16 actions=[AXPress]
+    AXStaticText title="" desc="" id="" value="Maestro Spike Harness — TASK-I0.1-001" 388,146 265x16
+    AXSheet title="" desc="open" id="open-panel" 456,314 880x448 actions=[AXRaise]
+      AXSplitGroup title="" desc="" id="" 456,314 880x448
+        AXScrollArea title="" desc="" id="_NS:61" 464,322 159x432 actions=[AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage]
+          AXOutline title="" desc="sidebar" id="_NS:8" 463,321 161x726
+            AXRow/AXOutlineRow title="" desc="" id="" 464,332 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,332 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Recents" 509,339 97x18
+                AXImage title="" desc="clock" id="" 482,343 22x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,364 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,364 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Shared" 509,371 97x18
+                AXImage title="" desc="Shared Folder" id="" 479,375 25x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,409 159x19 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,409 139x19
+                AXStaticText title="" desc="" id="xSidebarHeader" value="Favorites" 479,408 141x21
+            AXRow/AXOutlineRow title="" desc="" id="" 464,428 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,428 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Applications" 509,435 97x18
+                AXImage title="" desc="" id="" 482,439 22x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,460 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,460 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Desktop" 509,467 97x18
+                AXImage title="" desc="" id="" 480,471 26x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,492 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,492 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Documents" 509,499 97x18
+                AXImage title="" desc="document" id="" 483,503 20x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,524 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,524 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Downloads" 509,531 97x18
+                AXImage title="" desc="Arrow Down Circle" id="" 482,535 22x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,569 159x19 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,569 139x19
+                AXStaticText title="" desc="" id="xSidebarHeader" value="Locations" 479,568 141x21
+            AXRow/AXOutlineRow title="" desc="" id="" 464,588 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,588 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="iCloud云盘" 509,595 97x18
+                AXImage title="" desc="iCloud" id="" 480,599 26x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,620 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,620 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="OPPO 互联" 509,627 97x18
+                AXImage title="" desc="move" id="" 480,631 25x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,652 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,652 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="xuesh" 509,659 97x18
+                AXImage title="" desc="home" id="" 480,663 26x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,684 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,684 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Macintosh HD" 509,691 97x18
+                AXImage title="" desc="" id="" 480,695 26x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,716 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,716 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="Network" 509,723 97x18
+                AXImage title="" desc="" id="" 482,727 22x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,761 159x19 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,761 139x19
+                AXStaticText title="" desc="" id="xSidebarHeader" value="Tags" 479,760 141x21
+            AXRow/AXOutlineRow title="" desc="" id="" 464,780 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,780 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="红色" 509,787 97x18
+                AXImage title="" desc="" id="" 484,791 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,812 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,812 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="橙色" 509,819 97x18
+                AXImage title="" desc="" id="" 484,823 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,844 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,844 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="黄色" 509,851 97x18
+                AXImage title="" desc="" id="" 484,855 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,876 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,876 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="绿色" 509,883 97x18
+                AXImage title="" desc="" id="" 484,887 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,908 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,908 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="蓝色" 509,915 97x18
+                AXImage title="" desc="" id="" 484,919 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,940 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,940 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="紫色" 509,947 97x18
+                AXImage title="" desc="" id="" 484,951 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,972 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,972 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="灰色" 509,979 97x18
+                AXImage title="" desc="" id="" 484,983 18x11
+            AXRow/AXOutlineRow title="" desc="" id="" 464,1004 159x32 actions=[AXShowDefaultUI,AXShowAlternateUI]
+              AXCell title="" desc="" id="" 474,1004 139x32 actions=[AXOpen]
+                AXStaticText title="" desc="" id="" value="All Tags…" 509,1011 97x18
+                AXImage title="" desc="" id="" 482,1015 22x11
+            AXColumn title="" desc="" id="AutomaticTableColumnIdentifier.0" 474,322 139x724
+          AXScrollBar title="" desc="" id="_NS:70" 605,321 19x434
+            AXValueIndicator title="" desc="" id="" 614,325 6x254
+            AXButton/AXIncrementArrow title="" desc="" id="" 606,322 0x0 actions=[AXPress]
+            AXButton/AXDecrementArrow title="" desc="" id="" 606,322 0x0 actions=[AXPress]
+            AXButton/AXIncrementPage title="" desc="" id="" 614,580 6x172 actions=[AXPress]
+            AXButton/AXDecrementPage title="" desc="" id="" 614,325 6x0 actions=[AXPress]
+        AXSplitter title="" desc="" id="" 623,314 0x448
+        AXSplitGroup title="" desc="" id="" 456,405 880x292
+          AXScrollArea title="" desc="" id="_NS:23" 623,405 713x292 actions=[AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage]
+            AXList/AXCollectionList title="" desc="icon view" id="IconView" 623,405 713x408 actions=[AXShowMenu]
+              AXList/AXSectionList title="" desc="" id="" 631,425 696x386 actions=[AXScrollToVisible]
+                AXGroup title="" desc="" id="android-sdk-env" 655,429 64x64
+                AXGroup title="" desc="" id="Applications" 772,429 64x64
+                AXGroup title="" desc="" id="Desktop" 889,429 64x64
+                AXGroup title="" desc="" id="docs" 1005,429 64x64
+                AXGroup title="" desc="" id="Documents" 1122,429 64x64
+                AXGroup title="" desc="" id="Doubao" 1239,429 64x64
+                AXGroup title="" desc="" id="Downloads" 655,559 64x64
+                AXGroup title="" desc="" id="go" 772,559 64x64
+                AXGroup title="" desc="" id="go-toolchain" 889,559 64x64
+                AXGroup title="" desc="" id="hc-rt1-work" 1005,559 64x64
+                AXGroup title="" desc="" id="Movies" 1122,559 64x64
+                AXGroup title="" desc="" id="Music" 1239,559 64x64
+                AXGroup title="" desc="" id="Pictures" 655,689 64x64
+                AXGroup title="" desc="" id="Public" 772,689 64x64
+                AXGroup title="" desc="" id="sdk" 889,689 64x64
+                AXGroup title="" desc="" id="tmp" 1005,689 64x64
+                AXGroup title="" desc="" id="WorkBuddy" 1122,689 64x64
+                AXGroup title="" desc="" id="www" 1239,689 64x64
+            AXScrollBar title="" desc="" id="_NS:32" 1318,404 19x294
+              AXValueIndicator title="" desc="" id="" 1327,408 6x204
+              AXButton/AXIncrementArrow title="" desc="" id="" 1319,405 0x0 actions=[AXPress]
+              AXButton/AXDecrementArrow title="" desc="" id="" 1319,405 0x0 actions=[AXPress]
+              AXButton/AXIncrementPage title="" desc="" id="" 1327,613 6x81 actions=[AXPress]
+              AXButton/AXDecrementPage title="" desc="" id="" 1327,408 6x0 actions=[AXPress]
+        AXGroup title="" desc="" id="_NS:16" 642,359 49x26
+          AXButton/AXSegment title="" desc="back" id="" 643,360 23x24 actions=[AXPress]
+          AXButton/AXSegment title="" desc="forward" id="" 667,360 23x24 actions=[AXPress]
+        AXMenuButton title="" desc="Grid view" id="View Options" 697,359 69x26 actions=[AXShowMenu,AXPress]
+        AXMenuButton title="" desc="" id="Group or Sort By" 772,359 66x26 actions=[AXShowMenu,AXPress]
+        AXPopUpButton title="Where:" desc="" id="where popup" value="xuesh" 864,359 232x26 actions=[AXShowMenu,AXPress]
+        AXTextField/AXSearchField title="" desc="" id="Search" 1120,359 196x26 actions=[AXShowMenu,AXConfirm]
+          AXButton title="" desc="search" id="" 1128,368 16x9 actions=[AXPress]
+        AXStaticText title="" desc="" id="_messageTextField" value="Choose a spike root (contains TASK-I0.1-*/adapter.json)" 642,323 339x18 actions=[AXShowMenu]
+        AXButton title="New Folder" desc="" id="NewFolderButton" 642,717 95x26 actions=[AXPress]
+        AXButton title="Cancel" desc="" id="CancelButton" 1159,717 76x26 actions=[AXPress]
+        AXButton title="Open" desc="" id="OKButton" 1241,717 76x26 actions=[AXPress]
+  AXMenuBar title="" desc="" id="" 0,0 1792x30 actions=[AXCancel]
+    AXMenuBarItem title="Apple" desc="" id="" 10,0 34x30 actions=[AXCancel,AXPress,AXPick]
+      AXMenu title="" desc="" id="" 0,1120 0x0 actions=[AXCancel]
+        AXMenuItem title="关于本机" desc="" id="_aboutThisMacRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="系统信息" desc="" id="_systemInformationRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="系统设置…, 1项更新" desc="" id="_systemSettingsRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="App Store" desc="" id="_appStoreRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="最近使用的项目" desc="" id="_recentsRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+          AXMenu title="" desc="" id="" 0,1120 0x0 actions=[AXCancel]
+            AXMenuItem title="应用程序" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="访达" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“访达”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="归档实用工具" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“归档实用工具”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="系统设置" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“系统设置”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Google Chrome" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Google Chrome”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Maestro Spike Harness I0.1-001" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Maestro Spike Harness I0.1-001”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Microsoft Edge" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Microsoft Edge”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Sourcetree" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Sourcetree”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Telegram" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Telegram”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="WorkBuddy" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“WorkBuddy”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Xcode" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Xcode”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="文稿" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="agent-task-board" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“agent-task-board”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="config" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“config”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="docs" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“docs”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="family-ledger" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“family-ledger”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="HomeCube" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“HomeCube”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Jarvis" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Jarvis”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="jarvis-site" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“jarvis-site”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Maestro" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Maestro”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Maestro_DOC045_%E4%B8%BB%E5%88%86%E6%94%AF%E4%BB%BB%E5%8A%A1%E9%A2%86%E5%8F%96%E4%B8%8E%E5%AE%8C%E6%88%90%E7%8A%B6%E6%80%81%E9%97%AD%E7%8E%AF%E8%A7%84%E8%8C%83_V1.10.0.md" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“Maestro_DOC045_%E4%B8%BB%E5%88%86%E6%94%AF%E4%BB%BB%E5%8A%A1%E9%A2%86%E5%8F%96%E4%B8%8E%E5%AE%8C%E6%88%90%E7%8A%B6%E6%80%81%E9%97%AD%E7%8E%AF%E8%A7%84%E8%8C%83_V1.10.0.md”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="study-plans" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="在访达中显示“study-plans”" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="服务器" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Macintosh HD" desc="" id="_recentItemRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="清除菜单" desc="" id="_clearRecentItemsRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="强制退出…" desc="" id="_forceQuitPanelRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="强制退出“Maestro Spike Harness I0.1-001”" desc="" id="_forceQuitRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="睡眠" desc="" id="_sleepRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="重新启动…" desc="" id="_restartRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="重新启动" desc="" id="_restartNowRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="关机…" desc="" id="_shutDownRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="关机" desc="" id="_shutDownNowRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="锁定屏幕" desc="" id="_lockScreenRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="退出登录“xuesh”…" desc="" id="_logOutRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="退出登录“xuesh”" desc="" id="_logOutNowRequested:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+    AXMenuBarItem title="Maestro Spike Harness I0.1-001" desc="" id="" 44,0 226x30 actions=[AXCancel,AXPress,AXPick]
+      AXMenu title="" desc="" id="" 0,1120 0x0 actions=[AXCancel]
+        AXMenuItem title="About Maestro Spike Harness" desc="" id="customAction:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Quit Maestro Spike Harness" desc="" id="customAction:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+    AXMenuBarItem title="Edit" desc="" id="" 270,0 44x30 actions=[AXCancel,AXPress,AXPick]
+      AXMenu title="" desc="" id="" 0,1120 0x0 actions=[AXCancel]
+        AXMenuItem title="Undo" desc="" id="undo:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Redo" desc="" id="redo:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Cut" desc="" id="cut:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Copy" desc="" id="copy:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Paste" desc="" id="paste:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Select All" desc="" id="selectAll:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="" desc="" id="" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="AutoFill" desc="" id="_NSMenuItemAutoFillIdentifier" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+          AXMenu title="" desc="" id="" 0,1120 0x0 actions=[AXCancel]
+            AXMenuItem title="Contact…" desc="" id="_handleInsertFromContactsCommand:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Passwords…" desc="" id="_handleInsertFromPasswordsCommand:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+            AXMenuItem title="Credit Card…" desc="" id="_handleInsertFromCreditCardsCommand:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Start Dictation…" desc="" id="startDictation:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+        AXMenuItem title="Emoji & Symbols" desc="" id="orderFrontCharacterPalette:" 0,1120 0x0 actions=[AXCancel,AXPress,AXPick]
+  AXMenuBar title="" desc="" id="" 1280,3 40x24
+    AXMenuBarItem/AXMenuExtra title="" desc="" id="" 1280,3 40x24 actions=[AXPress]

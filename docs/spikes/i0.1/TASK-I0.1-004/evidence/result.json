@@ -1,12 +1,15 @@
 {
   "task_id": "TASK-I0.1-004",
-  "status": "NOT_TESTED",
-  "tested_at_utc": "2026-12-05T18:01:00Z",
+  "status": "PASS",
+  "tested_at_utc": "2026-12-05T18:22:09Z",
   "environment_ref": "evidence/environment.json",
   "protocol_version": 1,
   "protocol_version_source": "initialize_response",
   "negotiation": {
-    "requested_versions": [1, 2],
+    "requested_versions": [
+      1,
+      2
+    ],
     "negotiated_version": 1,
     "v2_downgraded_by_host": true,
     "transport": "stdio NDJSON",
@@ -51,21 +54,27 @@
   "client_scenarios": [
     {
       "scenario_id": "CLIENT-TASK-I0.1-004-01",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "acceptance_ref": "AC-01",
-      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+      "reason": "independent client_operation_verifier run evidence/runs/VERIF004-20261205T181032Z: AC-01 PASS — 3-row manifest, independent v1/v2 fixture sha256 + requested 1/2 + negotiated 1/1, three differing lifecycle fields (VERIFIER-REPORT.md scenario 01; obs/result-01.txt).",
+      "verifier_run": "evidence/runs/VERIF004-20261205T181032Z",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-004-02",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "acceptance_ref": "AC-02",
-      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+      "reason": "independent client_operation_verifier run evidence/runs/VERIF004-20261205T181032Z: AC-02 PASS — every capability host_advertised only, host_verified/maestro_enabled arrays empty, no verified=true (VERIFIER-REPORT.md scenario 02; obs/result-02.txt).",
+      "verifier_run": "evidence/runs/VERIF004-20261205T181032Z",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-004-03",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "acceptance_ref": "AC-03",
-      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+      "reason": "independent client_operation_verifier run evidence/runs/VERIF004-20261205T181032Z: AC-03 PASS — binary_fingerprint exit=0 with negotiated=1, requested_v1=1, requested_v2=2, v2_downgraded=true, two fixture sha256; result.json/environment.json versions agree (VERIFIER-REPORT.md scenario 03; obs/result-03.txt).",
+      "verifier_run": "evidence/runs/VERIF004-20261205T181032Z",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     }
   ],
   "evidence_refs": [
@@ -77,13 +86,39 @@
     "fixtures/host-profile.json",
     "TASK-EXECUTION-PLAN.yaml",
     "client-scenario.yaml",
-    "adapter.json"
+    "adapter.json",
+    "evidence/runs/VERIF004-20261205T181032Z/VERIFIER-REPORT.md",
+    "evidence/runs/VERIF004-20261205T181032Z/screenshots/manifest.json"
   ],
   "limitations": [
     "ACP v2 semantics are documentation-derived from docs/06 §7 and explicitly not host-verified: the real host downgraded a v2 initialize request to protocolVersion 1.",
     "Only initialize was exercised; no prompt, session, cancel, resume, permissions or file-event operation was sent, so no capability is host_verified or maestro_enabled.",
     "TASK-I0.1-003 DSH Host Profile was not present in the repository at execution time; cross-host comparison is deferred per D-6 and does not block this spike.",
     "A full native CLI was installed to ~/.local/bin via official `codebuddy install latest`; no credential, token or account state was copied or recorded.",
-    "Client scenarios remain NOT_TESTED until an independent client_operation_verifier executes them in the real Harness GUI (DOC-044 §7-8)."
-  ]
+    "Client scenarios remain NOT_TESTED until an independent client_operation_verifier executes them in the real Harness GUI (DOC-044 §7-8).",
+    "Independent verifier run VERIF004-20261205T181032Z judged all three client scenarios PASS; gaps above are recorded verbatim in VERIFIER-REPORT.md."
+  ],
+  "client_gate_verifier_run": {
+    "run_id": "VERIF004-20261205T181032Z",
+    "run_dir_archived": "evidence/runs/VERIF004-20261205T181032Z",
+    "executed_at_utc": "2026-12-05T18:10:32Z",
+    "verifier_identity": "independent client_operation_verifier session spawned by the Orchestrator per DOC-044 §7 (D-12 precedent); did not reuse implementer verdicts",
+    "verdict": "PASS",
+    "per_scenario_verdicts": {
+      "CLIENT-TASK-I0.1-004-01": "PASS",
+      "CLIENT-TASK-I0.1-004-02": "PASS",
+      "CLIENT-TASK-I0.1-004-03": "PASS"
+    },
+    "base_sha": "12448fe5b030417fdc45eaf9b2f63bd2f5c5a960",
+    "probe_binary_sha256": "fe54cd5ca0342d9d332c40b9a4f7a11de8b901f8ad8dddf2bab8e8347989458f",
+    "screenshot_integrity": "12/12 archived screenshots pass sha256 re-check",
+    "report": "evidence/runs/VERIF004-20261205T181032Z/VERIFIER-REPORT.md",
+    "honest_gaps": [
+      "AX-emulated GUI clicks, no human manual input",
+      "static screenshots only, no screen recording",
+      "spike root set through GUI after goto failure; accidental New Folder dialog cancelled with no repo change",
+      "some fixture windows overlapped; v1 false flag and initialize versions additionally checked as read-only file lines",
+      "no cargo test/clippy re-run inside verifier session (out of client-operation scope)"
+    ]
+  }
 }

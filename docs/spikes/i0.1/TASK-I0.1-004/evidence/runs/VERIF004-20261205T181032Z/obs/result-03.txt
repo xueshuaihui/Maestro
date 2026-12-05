@@ -1,0 +1,12 @@
+# CLIENT-TASK-I0.1-004-03 — result panel as observed in Harness GUI
+# raw full dump: obs/CLIENT-TASK-I0.1-004-03.txt
+# screenshot: screenshots/22-run-01.png / 23-run-02.png / 24-run-03.png respectively
+AXStaticText: expected
+AXStaticText: 结果面板显示 kind=binary_fingerprint、exit=0，stdout 含 negotiated=1、requested_v1=1、requested_v2=2、v2_downgraded=true、host_verified_capabilities=0，并给出两份 fixture 的 sha256；evidence/result.json 的 protocol_version=1 且 protocol_version_source=initialize_response；environment.json 的 host.acp_version=1、cli_version=2.189.0。三者逐字一致，协议版本被写入持久化证据而非只存在内存。
+AXStaticText: actual
+AXStaticText: kind=binary_fingerprint | command=/Users/xuesh/www/Maestro/docs/spikes/i0.1/TASK-I0.1-004/target/debug/acp-probe --print-build-info | exit=0 | bytes=287 | truncated=false | stdout="acp-probe 0.1.0 | fixture_v1_sha256=edb6f8ed7dfe400b9980765851f0f9a02c59d546bf364e1519ce7afebd9087d2 | fixture_v2_sha256=a3e3fa70f9440452afbdb8f73cd9af5f047ae14879258ddc843e2227bd9c2300 | requested_v1=1 | requested_v2=2 | negotiated=1 | v2_downgraded=true | host_verified_capabilities=0\n"
+AXStaticText: error
+AXStaticText: —
+AXStaticText: resolution
+AXStaticText: HARNESS_OBSERVED
+AXStaticText:  — not a client PASS; the client report owns PASS.

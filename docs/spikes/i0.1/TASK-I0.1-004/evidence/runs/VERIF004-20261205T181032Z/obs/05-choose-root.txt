@@ -1,0 +1,37 @@
+# 2026-12-05T18:11:28Z choose spike root
+$ axctl press 7227 button "Choose spike root…"
+press[0] result=0
+rc=0
+where=xuesh
+# 2026-12-05T18:11:38Z wheremenu i0.1
+$ axctl wheremenu 7227 i0.1
+NO_MENU_ITEM
+rc=6
+where=xuesh
+# 2026-12-05T18:11:50Z Where menu -> Maestro (Recent Places)
+$ axctl press 7227 menuitem Maestro
+press[0] result=0
+rc=0
+where=Maestro
+# 2026-12-05T18:12:04Z pick double docs
+$ axctl pick 7227 docs double
+pick double docs at 683,461
+rc=0
+where=docs
+# 2026-12-05T18:12:08Z pick double spikes
+$ axctl pick 7227 spikes double
+pick double spikes at 687,721
+rc=0
+where=docs
+# 2026-12-05T18:12:12Z pick double i0.1
+$ axctl pick 7227 i0.1 double
+NO_ITEM
+rc=4
+where=docs
+# 2026-12-05T18:12:43Z retry double-click spikes icon directly
+$ axctl focus 7227
+focused
+$ axctl at 687 721 double
+clicked double at 687.0,721.0
+rc=0
+where=docs
