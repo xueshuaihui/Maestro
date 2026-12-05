@@ -389,6 +389,7 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-8 | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫（保留原保护意图；新增 `opened ⟺ assigned to a pool` 不变式） | **APPROVED（2026-12-05，随 D-7 go-live 授权；Orchestrator 会话六执行）** | 全套件绿色 / I0.1 可实际领取 |
 | D-10（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
 | D-9 | D2（协议/测试契约 + 生命周期词表） | 生命周期词表对齐 DOC-045：`claimed`/`completed` 为规范状态（`done` 仅作遗留别名），并把"禁止任何 claimed"的守卫改为**校验型**守卫 | **APPROVED（2026-12-05，Orchestrator 授权；Steward 会话七执行）** | 全套件 / 任何机器持有合法 Claim 的前提 |
+| D-11 | D3（客户端 Gate 执行方式，TASK-I0.1-001 专属） | macOS 辅助功能/Automation 授权后，由实现者会话以 AXUIElement/CGEvent 驱动真实窗口执行 CLIENT-TASK-I0.1-001-01..04（用户明示"自动化代跑"并授权）；结论级别 = HARNESS_OBSERVED，四场景 status 保持 NOT_TESTED（DOC-044 §7-8 不因代跑改判 PASS），完成判定以 D-11 证据链 + 用户批准为准；独立人工复核与 D2 通用化留给后续修订 | **APPROVED（用户/维护者 2026-12-05）** | TASK-I0.1-001 |
 
 ## Claim TASK-I0.1-001（state-only Main State Update PR）
 
@@ -470,3 +471,13 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 - [ ] Feature branches cleaned or cleanup_pending explicitly listed
 - [ ] Risks and ADRs updated
 - [ ] Iteration Exit Criteria verified
+
+## Claim TASK-I0.1-001 — Completion（D-11 证据链 + 生命周期转换；2026-12-05）
+
+**客户端 Gate（D-11 自动化代跑）**：run `REAL-20261205T125628Z` 已全量执行并入库存档（PR #9，merge `d1f5fa5d`）。四场景的关键观测全部来自真实窗口：安装指纹链逐位一致（`eb417ab3…47f6`，`flags=0x10002(adhoc,runtime)`，spctl exit 3）；关窗隐藏进程存活、托盘恰三项、Kill→STOPPED、Start→新 pid、三按钮模态框三路行为、终态 pgrep rc=1；spike root=`…/spikes/i0.1` 持久化、001 manifest 恰 4 行、Run 01 = HARNESS_OBSERVED（expected/actual 齐全）、002 = `ADAPTER_UNAVAILABLE`（不伪造 PASS）、invalid = `MANIFEST_INVALID`、日志行含 `correlation_id=` 且无明文 secret/home 路径；Platform 页与 ADR 一致。诚实缺口已在 `RUN-NOTE.md` 记录：`MANIFEST_NOT_FOUND` 无法经原生面板触发（ui_step 按原样记录）；Logs 面板 `Source:` 标签打印绝对路径（日志行本身已脱敏）；无录屏。
+
+**CR / QA（证据提交轮）**：scope 检查 = 102 个文件全部位于 `TASK-I0.1-001/evidence/`（claim 范围内）；secret 扫描 = 归档文本无真实凭据（两处 `token` 字样均为正文引用）；`validate_evidence.py` PASS；`decode_screenshots.py` 19/19 字节一致；干净树 `test_doc_encoding.py` exit 0（本 dev 树 node_modules/target 导致的全树类失败为已知 dev-tree 现象，见 §6 表）。QA 结论：PASS-WITH-CAVEATS（caveats 已全部记录在案）。CR 结论：APPROVE。
+
+**生命周期转换**：`TASK-I0.1-001` `claimed` → `completed`，`completion` 块（DOC-045 schema）记录 PR #9、merge commit `d1f5fa5de1524ed42cdcea42a9040d12c8e6ec61`、verified head `1c9a494bc5f2d5403825860cf2bcf672fb38b5b2`、`completed_at_utc` 与 4 条 evidence_refs。转换前守卫：`test_main_branch_claim_protocol.py` 等全套件在干净树复跑（见下）。
+
+**仍待后续（不阻塞本任务完成）**：F-06/F-07 基线缺陷修订（D2）；DOC-040 依赖表漂移（003→004 边、推荐池）；D-10（TASK-I0.1-008 PCR）仍 PENDING；`client_scenarios[*].status` 的 NOT_TESTED → PASS 需真实独立验证会话或 D2 对代跑模式的通用化修订。
