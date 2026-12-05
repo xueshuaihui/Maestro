@@ -1,8 +1,7 @@
 # TASK-I0.1-005 实现者证据摘要
 
 - claim: `claim-i0.1-005-a-6efa37b5`（epoch 1）
-- 结论先行：**整体 NOT_TESTED**。本摘要只固化真实探测观测与实现者自测（HARNESS_OBSERVED）；client Gate（独立 client_operation_verifier 的真实客户端操作，DOC-044 §7-8）尚未执行，因此没有任何条目被写成 PASS。
-- capability matrix 聚合：**Supported=1 / Unsupported=3 / Unknown=7**（共 11 条）。
+- 结论先行：**client Gate PASS（VERIF005-20261205T195706Z，10/10 场景）**；实现侧矩阵结论保持 Supported=1 / Unsupported=3 / Unknown=7，auth 阻断路径未被升格。本摘要先固化真实探测观测与实现者自测（HARNESS_OBSERVED），文末补记独立验证结果（DOC-044 §7-8）。
 
 ## 问题
 
@@ -30,6 +29,14 @@
 2. **-32601 三方法**：cancel/close/list 实测方法不存在，这是 Unsupported 的直接证据，不得降级为 Unknown，也不得补造成功路径。
 3. **NOT_OBSERVED**：session/update（含 stopReason）与 session/request_permission 整个探测期间均未到达；auto-deny 策略就绪但从未触发。未伪造任何事件。
 4. **实现者自测仅 HARNESS_OBSERVED**：不构成 PASS；整体 status 保持 NOT_TESTED。
-5. **client gate 状态：NOT_TESTED**——10 条 CLIENT-TASK-I0.1-005-01..10 全部待独立 client_operation_verifier 在 001 Harness 上执行并归档证据（evidence/runs/<verifier>/）。Mock/API-only/CLI-only/截图审阅/实现者自测均不构成 client 操作证据。
+5. **client gate 状态：PASS**——由独立 client_operation_verifier 在 001 Harness 真实 GUI 执行 10 条场景并归档证据（见文末"独立验证结果"与 evidence/runs/VERIF005-20261205T195706Z/）；实现者自测仅 HARNESS_OBSERVED，不构成 PASS 依据。Mock/API-only/CLI-only/截图审阅/实现者自测均不构成 client 操作证据。
 6. authMethods 仅为 host 返回 id 列表（[iOA, external, internal, selfhosted]），不代表已登录或已授权。
 7. 无录屏计划：本 spike 的实现者侧证据是机器指纹（--print-evidence）与 fixture 文件，不替代 GUI 观察；截图/日志归档属于验证者 run。
+
+## 独立验证结果（DOC-044 §7，本节由独立 verifier run 后补记）
+
+- Run：`evidence/runs/VERIF005-20261205T195706Z/`（VERIFIER-REPORT.md + 32 张截图 + manifest.json 全部 sha256/bytes 复核一致 + obs/result-01..10.txt）。
+- tested_commit_sha：`b974337addaf68c6a4a4e3f1a8d6afab1d74bbe2`（PR #27 合并后的 main HEAD）；probe sha256 `787ae351…ea30c`；`--print-evidence` 两次逐字节一致（digest `f772cbbc…`）。
+- 客户端：001 Harness Build `0.1.0 (b542feb)`，daemon RUNNING；macOS 26.6.2 x86_64；spike root 指向 `docs/spikes/i0.1`，TASK-I0.1-005 adapter 注册成功（无 ADAPTER_UNAVAILABLE）。
+- 逐场景：CLIENT-TASK-I0.1-005-01..10 全部 HARNESS_OBSERVED、exit=0、actual 与 fixture 语义等价；`VERIFIER VERDICT: PASS`（10/10）。
+- verifier honest_gaps：AX 模拟输入（无人工点击）、静态截图无录屏、AX 桥接数次瞬时异常（重试恢复）、长 actual 分两张截图归档。

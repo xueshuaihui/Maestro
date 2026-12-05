@@ -8,7 +8,7 @@
 | 负责角色 | Adapter |
 | 验收角色 | QA |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I0.1-001、TASK-I0.1-004 |
 | 测试 | TC-013、TC-027、TC-034、TC-105、TC-106、TC-109、TC-108 |
 
