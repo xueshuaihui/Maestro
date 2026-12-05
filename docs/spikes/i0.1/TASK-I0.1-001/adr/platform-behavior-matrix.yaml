@@ -35,7 +35,7 @@ distribution:
   notarized: false
   # Measured on BOTH artifacts (build output and the ditto-installed bundle):
   # `codesign -dvvv` reports
-  #   CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) ... Runtime Version=26.5.0
+  #   CodeDirectory v=20500 size=39419 flags=0x10002(adhoc,runtime) ... Runtime Version=26.5.0
   # i.e. ad-hoc WITH the runtime flag. These are the same bytes because install.sh
   # copies with ditto and no longer re-signs; it fails if the two ever diverge.
   # History: round 1 quoted this token while measuring an installed bundle that

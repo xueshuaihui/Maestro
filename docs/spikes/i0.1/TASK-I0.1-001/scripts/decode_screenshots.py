@@ -53,11 +53,14 @@ def main() -> int:
             failures.append(f"{name}: base64 decode failed ({exc})")
             continue
         digest = hashlib.sha256(decoded).hexdigest()
+        ok = True
         if len(decoded) != entry["bytes"]:
             failures.append(f"{name}: {len(decoded)} bytes != {entry['bytes']} recorded")
+            ok = False
         if digest != entry["sha256"]:
             failures.append(f"{name}: sha256 {digest} != {entry['sha256']} recorded")
-        if not failures:
+            ok = False
+        if ok:
             (target / name).write_bytes(decoded)
         print(f"{name}: {len(decoded)} bytes sha256={digest}")
 

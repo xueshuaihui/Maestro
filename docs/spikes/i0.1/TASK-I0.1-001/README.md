@@ -10,9 +10,11 @@ does not exist.
 
 - Bundle id: `com.maestro.spike.i0.1-001` (never `com.maestro.desktop`)
 - Install target: `~/Applications` (never `/Applications`)
-- Signing: ad-hoc, **not notarized, no hardened runtime** — `codesign -dvvv` on
-  the installed bundle reports `flags=0x2(adhoc)` and `spctl -a -vvv -t exec`
-  reports `rejected`; the first launch therefore needs an explicit user allow
+- Signing: ad-hoc, **not notarized, with the runtime flag** — `codesign -dvvv`
+  reports `CodeDirectory v=20500 flags=0x10002(adhoc,runtime)` on **both** the
+  build output and the installed bundle (the installer copies with `ditto` and
+  does not re-sign), and `spctl -a -vvv -t exec` reports `rejected` with exit
+  code 3; the first launch therefore needs an explicit user allow
   (系统设置 → 隐私与安全性 → 仍要打开, or right-click → 打开). See
   `adr/ADR-SPIKE-001-desktop-shell-platform.md` §4.
 
@@ -93,7 +95,7 @@ pnpm --dir spikes/i0.1/TASK-I0.1-001 install
 pnpm --dir spikes/i0.1/TASK-I0.1-001 icons     # generate the icon set (git-ignored)
 
 # 2) the three frozen gate commands from the task card
-pnpm --dir spikes/i0.1/TASK-I0.1-001 test        # vitest, 55 assertions, no cargo
+pnpm --dir spikes/i0.1/TASK-I0.1-001 test        # vitest, 78 assertions, no cargo
 pnpm --dir spikes/i0.1/TASK-I0.1-001 lint        # eslint, 0 warnings
 pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck   # tsc --noEmit, strict
 
@@ -134,6 +136,6 @@ in `evidence/result.json` (DOC-044 §7-8). Start at
 
 See `adr/platform-behavior-matrix.yaml` (rendered in the app's
 "Platform & Limitations" page) and `adr/ADR-SPIKE-001-desktop-shell-platform.md`.
-Headline: Intel x86_64 only, ad-hoc un-notarized signing without hardened runtime
-(Gatekeeper rejects it until the user allows it), single OS, no auto-update, no
-Accessibility-driven UI automation.
+Headline: Intel x86_64 only, ad-hoc un-notarized signing with the runtime flag
+(Gatekeeper still rejects it until the user allows it), single OS, no auto-update,
+no Accessibility-driven UI automation.

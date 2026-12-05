@@ -58,7 +58,7 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 
    ```
    $ codesign -dvvv <build output .app>   # 与 <installed .app> 结果相同
-   CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) hashes=1223+3 location=embedded
+   CodeDirectory v=20500 size=39419 flags=0x10002(adhoc,runtime) hashes=1225+3 location=embedded
    Signature=adhoc
    TeamIdentifier=not set
    Runtime Version=26.5.0

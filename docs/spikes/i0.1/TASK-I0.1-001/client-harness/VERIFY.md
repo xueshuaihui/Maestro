@@ -28,9 +28,11 @@ The implementer running these steps produces `NOT_TESTED`, not `PASS`
   export CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY="sparse+https://rsproxy.cn/index/"
   ```
 
-- The app is ad-hoc signed (`codesign -s -`), **not notarized and without
-  hardened runtime** (`flags=0x2(adhoc)`), and `spctl -a -vvv -t exec` returns
-  `rejected`. The first launch therefore **must** be allowed by hand
+- The app is ad-hoc signed (`codesign -s -`), **not notarized and with the
+  runtime flag** (`CodeDirectory v=20500 flags=0x10002(adhoc,runtime)`, identical
+  on the build output and the installed bundle because the installer no longer
+  re-signs), and `spctl -a -vvv -t exec` returns `rejected` (exit code 3). The
+  first launch therefore **must** be allowed by hand
   (系统设置 → 隐私与安全性 → 仍要打开, or right-click → Open). Record the exact
   dialog text; never bypass it with `xattr -d com.apple.quarantine`.
 

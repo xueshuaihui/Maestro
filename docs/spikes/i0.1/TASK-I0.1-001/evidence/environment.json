@@ -1,6 +1,6 @@
 {
   "task_id": "TASK-I0.1-001",
-  "collected_at_utc": "2026-12-05T09:38:40Z",
+  "collected_at_utc": "2026-12-05T10:16:00Z",
   "collected_by": "fix_implementer",
   "arch": "x86_64",
   "os": {
@@ -34,15 +34,15 @@
     "team_identifier": null,
     "notarized": false,
     "hardened_runtime": true,
-    "hardened_runtime_evidence": "build output AND installed bundle, both measured at 2026-12-05: CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) hashes=1223+3 location=embedded; Runtime Version=26.5.0",
+    "hardened_runtime_evidence": "build output AND installed bundle, both measured 2026-12-05: CodeDirectory v=20500 size=39419 flags=0x10002(adhoc,runtime) hashes=1225+3 location=embedded; Runtime Version=26.5.0",
     "codesign_flags_raw": "flags=0x10002(adhoc,runtime)",
     "codesign_command": "codesign -dvvv \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
     "codesign_measured_on": "both artifacts: the pnpm build output under src-tauri/target/release/bundle/macos/ and the ditto-installed bundle in ~/Applications (install.sh fails if they diverge)",
-    "codesign_measured_at_utc": "2026-12-05T09:38:40Z",
+    "codesign_measured_at_utc": "2026-12-05T10:12:40Z",
     "spctl_command": "spctl -a -vvv -t exec \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
     "spctl_verdict_raw": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected",
     "spctl_exit_code": 3,
-    "spctl_measured_at_utc": "2026-12-05T09:38:40Z",
+    "spctl_measured_at_utc": "2026-12-05T10:12:40Z",
     "gatekeeper_first_launch": "REJECTED_BY_SPCTL: ad-hoc signed and not notarized (the runtime flag does not change Gatekeeper's verdict for an ad-hoc identity). The verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开 (or right-click the app → 打开 → 打开). No xattr/quarantine bypass is used.",
     "gatekeeper_first_launch_observed_in_gui": false,
     "signature_history": "measured history, not a guess: `pnpm build` signs the .app ad-hoc WITH the runtime flag (CodeDirectory v=20500, flags=0x10002(adhoc,runtime)). Round 1 quoted exactly that token, but install.sh then ran `codesign --force --deep --sign -` on the copied bundle, which rewrote the CodeDirectory (v=20500 -> v=20400) and stripped the runtime bit, so the INSTALLED bundle really was flags=0x2(adhoc). The two artifacts therefore differed and the evidence described the build output while claiming to describe what runs. Fix N-2: the copy is made with ditto and is no longer re-signed, so build output and installed bundle now report the same CodeDirectory version and the same flags token, and the installer aborts if they ever differ."
@@ -74,11 +74,11 @@
     "product_name": "Maestro Spike Harness I0.1-001",
     "version": "0.1.0",
     "installed_path": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app",
-    "installed_size_kb": 5044,
-    "binary_sha256": "feb2bc1a0fc81d52a0da70caaa0440b82927af18f08d927ba538c68769f5df6e",
-    "build_git_sha": "c3e73f7acba9d559d52e77c56cd422abbf8a5a49",
-    "build_git_sha_short": "c3e73f7",
-    "built_at_utc": "2026-12-05T09:35:52Z"
+    "installed_size_kb": 5056,
+    "binary_sha256": "8fb688922680c38ecc304d0feb93d3b5d6dc9cd51c70fc034ffaa38d402825f0",
+    "build_git_sha": "97df127e2361ba11cbc35c1c3976939ce092fe74",
+    "build_git_sha_short": "97df127",
+    "built_at_utc": "2026-12-05T10:10:12Z"
   },
   "notes": [
     "no environment variable dump, no tokens or cookies are recorded in this file",

@@ -29,6 +29,15 @@
       "sources": [
         "/tmp/maestro-evidence-i0.1-001/03-daemon-stopped-after-kill.png"
       ]
+    },
+    {
+      "name": "04-daemon-stopped-final-build.png",
+      "b64_file": "evidence/screenshots/04-daemon-stopped-final-build.png.b64",
+      "bytes": 736074,
+      "sha256": "75cb03952bf53e7c7c21c28c48fe00e9e29fb1c317927fcb2eed74f12468b88c",
+      "sources": [
+        "/tmp/maestro-evidence-final-04-daemon-stopped.png"
+      ]
     }
   ]
 }
