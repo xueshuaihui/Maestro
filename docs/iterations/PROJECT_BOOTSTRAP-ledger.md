@@ -556,3 +556,23 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **Client gate**: independent verifier run `VERIF004-20261205T181032Z` — 3/3 scenarios PASS (`VERIFIER VERDICT: PASS`), via 001 Harness descriptor discovery; no 001 source change.
 - **CR / QA**: APPROVE / PASS — cargo test 5 passed, clippy -D warnings exit 0, 10 docs guard suites exit 0, execution plan schema 0 errors.
 - **Honest gaps**: v2 lifecycle documentation-derived; no prompt/session capability verified; DSH comparison deferred per D-6; no screen recording; AX-emulated GUI input.
+
+## Claim TASK-I0.1-005（state-only Main State Update PR）
+
+| 字段 | 值 |
+|---|---|
+| Operation | `claim`（serialized Main State Update PR，非功能分支） |
+| Task ID | TASK-I0.1-005 |
+| `claim_id` | `claim-i0.1-005-a-6efa37b5` |
+| `claim_epoch` | `1`（改动前 005 无 `claim` 键） |
+| `owner_machine` / `owner_controller` | `dev-machine-a` / `project_orchestrator` |
+| `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测） |
+| `base_sha` | `7dbd19e1196120b76412abed22bcf13498f3f4d1`（`origin/main` 全 40 位） |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-05T19:28:24Z`（`date -u` 实测） |
+| `lease_expires_at_utc` | `2026-12-05T19:38:24Z`（claimed_at + `lease_ttl_seconds: 600`，`date -u -v+600S` 计算） |
+| `task_spec_sha256` | `8067f247ba3a82d24cb92bcd5e85224f3b43e345e8934ec73a332dc5e7f80bc2`（D-9 约定：对状态镜像后的任务卡原始字节做 sha256） |
+| 状态 | `ready` → `claimed`（`readiness`、AC、write_scopes、依赖均未改；卡片仅 `\| 状态 \|` 行镜像） |
+
+**DoR 前置已满足**：Planner 子代理在本 Claim 之前产出 `spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml`（Schema V2，AC-01 拆为 SC-01..SC-10 十条可独立子准则）、`client-scenario.yaml`（10 场景一一对应）与 `adapter.json`（AC-01 绑定 `capability-matrix`）。三件工件通过 `task-execution-plan.schema.json` 与 10 场景连续性校验；本 Claim PR 不包含它们，待实现 PR 一并提交。
+
+**依赖与并发核对**：001 合并 `d1f5fa5…`、004 合并 `7dbd19e…` 均在 `origin/main` 可达；`dev-machine-a` 当前无其他 `claimed` 任务。`TASK-I0.1-009` 仍为 `dev-machine-b` 的过期 Claim（租约 2026-12-05T16:56:29Z 到期，按 DOC-045 §9 不自动释放），不占用机 A 的 claim 名额，也不构成 005 的依赖。心跳仍按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。
