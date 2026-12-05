@@ -1,0 +1,32 @@
+# Windows-specific porting matrix (TASK-I0.1-009)
+# HONESTY: measured values are implementation/host measurements only; client
+# operation claims stay NOT_TESTED until the independent verifier signs them.
+schema_version: 1
+task_id: TASK-I0.1-009
+platform: windows_10_x64
+producer: desktop_implementer
+
+process_abstraction:
+  liveness: "Win32 OpenProcess(SYNCHRONIZE)+WaitForSingleObject(0) — unit tested"
+  parent_watchdog: "ToolHelp parent id + liveness probe — unit tested"
+  identity: "GetProcessTimes + QueryFullProcessImageNameW — unit tested"
+  terminate: "TerminateProcess(PROCESS_TERMINATE) after identity check — unit tested"
+  argv_identity: UNSUPPORTED
+  atomic_replace: "MoveFileExW(MOVEFILE_REPLACE_EXISTING|WRITE_THROUGH) — unit tested"
+  file_reveal: "explorer.exe /select,<path> (no shell) — NOT_TESTED in real GUI"
+  app_data_dir: "%APPDATA%\\com.maestro.spike.i0.1-009 — measured in unit test"
+
+packaging:
+  target: "nsis per-user (HKCU) — configured"
+  webview_install_mode: "embedBootstrapper — configured"
+  code_signing: UNSUPPORTED
+  smartscreen_manual_allow: NOT_TESTED
+  machine_level_install: UNSUPPORTED
+  install_uninstall_roundtrip: NOT_TESTED
+
+client_gate:
+  CLIENT-TASK-I0.1-009-01: NOT_TESTED
+  CLIENT-TASK-I0.1-009-02: NOT_TESTED
+  CLIENT-TASK-I0.1-009-03: NOT_TESTED
+  CLIENT-TASK-I0.1-009-04: NOT_TESTED
+  macos_e2e_regression: UNSUPPORTED

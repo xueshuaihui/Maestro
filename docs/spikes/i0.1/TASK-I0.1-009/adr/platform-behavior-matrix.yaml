@@ -1,0 +1,64 @@
+# Platform behaviour matrix — TASK-I0.1-009 (Windows primary / macOS preserved)
+#
+# Rendered by the Harness "Platform & Limitations" page. Values are measured on
+# machine B or explicitly UNSUPPORTED / NOT_TESTED. Client gate claims are never
+# written as PASS by the implementer.
+
+schema_version: 1
+task_id: TASK-I0.1-009
+generated_at_utc: "2026-12-06"
+producer: desktop_implementer
+
+environment:
+  os_name: Windows
+  os_version: 10.0.26200
+  os_build: "26200"
+  arch: x86_64
+  cpu_family: Intel/AMD64
+  apple_silicon: UNSUPPORTED
+  rust: 1.100.1
+  cargo: 1.100.1
+  node: 22.23.4
+  pnpm: 12.26.0
+  tauri: 2.x (pnpm @tauri-apps/cli ^2.13.0)
+  webview2_runtime: 158.0.4370.61 (installed, measured)
+
+distribution:
+  artifact: "Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe (NSIS)"
+  bundle_id: com.maestro.spike.i0.1-009
+  install_target: "%LOCALAPPDATA%\\Programs\\Maestro Spike Harness I0.1-009 (per-user, HKCU)"
+  signing: unsigned
+  signing_identity: none
+  notarized: not_applicable
+  hardened_runtime: not_applicable
+  auto_update: not_verified
+  gatekeeper_first_launch: "SmartScreen (unsigned) — manual 更多信息 → 仍要运行; no registry/MOTW/Defender bypass"
+
+lifecycle:
+  window_close: hide_to_tray
+  tray_menu:
+    - Show Window
+    - Daemon Status
+    - Quit
+  explicit_quit_required: true
+  active_task_protection: implemented_three_button_modal
+  daemon_model: "same binary with --daemon; Win32 parent watchdog + TerminateProcess"
+  daemon_heartbeat_file: "%APPDATA%\\com.maestro.spike.i0.1-009\\heartbeat.json"
+
+verification_status:
+  platform_unit_tests: "cargo test --target x86_64-pc-windows-msvc (see evidence/SUMMARY.md)"
+  implementer_smoke: NOT_TESTED
+  automated_tests: NOT_TESTED
+  client_operation_gate: NOT_TESTED
+  e2e_os_host_gate: NOT_TESTED
+  macos_e2e_regression: UNSUPPORTED
+  multi_os_matrix: UNSUPPORTED
+
+known_limitations:
+  - "macOS 端到端回归在机 B 无法执行：UNSUPPORTED，需机 A Orchestrator 在本 PR Head SHA 上派发独立 verifier 并归档 evidence/macos-regression/<run-id>/index.json"
+  - "Windows 进程身份只校验 exe 路径 + 进程启动时间；argv 在无 WMI 时不可读（D-15），签名边界需 G-SEC 评审"
+  - "安装包未签名：SmartScreen 首次运行需用户手动放行，禁止改注册表/MOTW/Defender 排除项"
+  - "仅 Windows 10.0.26200 x64 为待验证主平台；其它 Windows 版本、Apple Silicon、多 OS 矩阵为 NOT_TESTED"
+  - "未接入自动更新；系统级（HKLM/Program Files）安装未实现、NOT_TESTED"
+  - "Harness 不自行截屏/录屏：证据文件由独立 verifier 通过原生文件选择器提供"
+  - "复制自 001 的基线 e48b655；001 目录零改动，任何 001 后续修复需对 009 另提独立 CR/依赖任务"

@@ -1,0 +1,15 @@
+{
+  "name": "maestro-spike-i0-1-009-root",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Thin task-root wrapper so frozen card commands run against client-harness/",
+  "scripts": {
+    "test": "pnpm --dir client-harness test",
+    "lint": "pnpm --dir client-harness lint",
+    "typecheck": "pnpm --dir client-harness typecheck",
+    "build:web": "pnpm --dir client-harness build:web",
+    "build:win": "pnpm --dir client-harness build:win",
+    "build:mac": "pnpm --dir client-harness build:mac",
+    "tauri": "pnpm --dir client-harness tauri"
+  }
+}

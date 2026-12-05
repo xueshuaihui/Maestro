@@ -1,0 +1,33 @@
+{
+  "task_id": "TASK-I0.1-009",
+  "label": "cross-platform harness self-fingerprint",
+  "description": "Runs the real harness executable with --print-build-info and reads this manifest; GUI-only claims stay NEEDS_HUMAN.",
+  "operations": [
+    {
+      "name": "harness_fingerprint",
+      "kind": "binary_fingerprint",
+      "executable": "client-harness/src-tauri/target/release/maestro-spike-harness.exe",
+      "argv": [
+        "--print-build-info"
+      ],
+      "relative_path": null
+    },
+    {
+      "name": "manifest_snapshot",
+      "kind": "read_text_file",
+      "executable": null,
+      "argv": [],
+      "relative_path": "client-scenario.yaml"
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "harness_fingerprint",
+    "AC-02": "manifest_snapshot",
+    "AC-04": "harness_fingerprint"
+  },
+  "human_checks": [
+    "Windows install / SmartScreen manual allow / About panel comparison",
+    "macOS regression stays UNSUPPORTED until machine A dispatches a verifier",
+    "PR head SHA binding must MATCH before exporting evidence"
+  ]
+}

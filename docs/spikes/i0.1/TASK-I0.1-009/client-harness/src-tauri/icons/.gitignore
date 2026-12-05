@@ -1,0 +1,5 @@
+# Icons are generated, never committed: tests/test_doc_encoding.py requires every
+# file under docs/ to be strict UTF-8, and PNG/ICNS/ICO are binary.
+#   pnpm icons        # or: python3 scripts/generate-icons.py
+*
+!.gitignore

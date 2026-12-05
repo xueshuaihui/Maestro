@@ -1,0 +1,100 @@
+{
+  "task_id": "TASK-I0.1-009",
+  "status": "NOT_TESTED",
+  "tested_at_utc": "2026-12-05T17:05:00Z",
+  "status_note": "Implementer evidence only: unit/contract checks passed; real client gate and macOS e2e regression are not executed by this role (DOC-044 §7-8)",
+  "environment_ref": "evidence/environment.json",
+  "capabilities": {
+    "platform_abstraction_windows": {
+      "status": "PASS",
+      "evidence": "cargo test --target x86_64-pc-windows-msvc (62 tests), evidence/SUMMARY.md"
+    },
+    "source_harness_zero_diff": {
+      "status": "PASS",
+      "evidence": "evidence/zero-diff-attestation.txt"
+    },
+    "windows_build_and_install": {
+      "status": "NOT_TESTED",
+      "reason": "NSIS bundling blocked by nsis-3.13.zip TLS download; installer/GUI run must be verified independently"
+    },
+    "scenario_manifest_four_scenarios": {
+      "status": "PASS",
+      "evidence": "src/lib/clientScenario.test.ts, scripts/validate_evidence.py"
+    },
+    "macos_e2e_regression": {
+      "status": "UNSUPPORTED",
+      "reason": "machine B cannot run macOS; machine A Orchestrator must dispatch on the PR head SHA and archive evidence/macos-regression/<run-id>/index.json; maintainer approval required"
+    },
+    "windows_release_binary_build": {
+      "status": "PASS",
+      "evidence": "target/release/maestro-spike-harness.exe --print-build-info; evidence/SUMMARY.md rows 14-15"
+    }
+  },
+  "test_cases": [
+    {
+      "id": "TC-101",
+      "command": "cargo +stable-x86_64-pc-windows-msvc test --target x86_64-pc-windows-msvc",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "id": "TC-043",
+      "command": "pnpm --dir spikes/i0.1/TASK-I0.1-009 test && pnpm --dir spikes/i0.1/TASK-I0.1-009 typecheck",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "id": "DOC-040/044 contracts",
+      "command": "python tests/test_task_readiness.py; test_document_contracts.py; test_doc_encoding.py; test_client_validation_contracts.py",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "id": "TC-101 (NSIS bundle)",
+      "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
+      "status": "BLOCKED",
+      "exit_code": 1,
+      "reason": "GitHub NSIS download TLS close_notify; release exe built"
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-01",
+      "acceptance_ref": "AC-01",
+      "status": "NOT_TESTED",
+      "reason": "independent client_operation_verifier only"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-02",
+      "acceptance_ref": "AC-02",
+      "status": "NOT_TESTED",
+      "reason": "independent client_operation_verifier only"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-03",
+      "acceptance_ref": "AC-03",
+      "status": "NOT_TESTED",
+      "reason": "independent verifier; macOS regression UNSUPPORTED pending machine A"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-04",
+      "acceptance_ref": "AC-04",
+      "status": "NOT_TESTED",
+      "reason": "independent verifier must bind PR head SHA"
+    }
+  ],
+  "evidence_refs": [
+    "evidence/SUMMARY.md",
+    "evidence/environment.json",
+    "evidence/zero-diff-attestation.txt",
+    "adr/platform-behavior-matrix.yaml",
+    "client-scenario.yaml"
+  ],
+  "limitations": [
+    "macOS e2e regression UNSUPPORTED on machine B — do not claim PASS",
+    "Windows argv process identity UNSUPPORTED (no WMI)",
+    "Installer unsigned — SmartScreen manual allow required; no bypass used",
+    "No automatic screenshot/video capture; verifier supplies artifacts",
+    "Client gate PASS requires independent verifier on the final PR head SHA"
+  ]
+}
