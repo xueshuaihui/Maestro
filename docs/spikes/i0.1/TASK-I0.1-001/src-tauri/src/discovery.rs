@@ -12,11 +12,23 @@
 //! and the frontend (`src/lib/discovery.ts`) validates the descriptor against a
 //! strict allow-list before registering a generic adapter.
 //!
-//! Two layers defend the same rules:
-//!  - the descriptor gate in TypeScript (what may be registered), and
-//!  - this module (what may actually run). Unknown operation kinds, path
-//!    traversal, shell shims and argv with shell metacharacters are refused
-//!    here, so a hand-crafted IPC call cannot bypass the gate either.
+//! Two layers defend the same rules, but they do **not** enforce the same set:
+//!  - the descriptor gate in TypeScript (`src/lib/discovery.ts`) is what decides
+//!    whether a task may be *registered*: it requires an `adapter.json`
+//!    descriptor, rejects the reserved `TASK-I0.1-001` id and validates every
+//!    field the descriptor may declare;
+//!  - this module validates what a *single operation request* may do: an
+//!    allow-listed operation kind, a task id of the `TASK-I0.1-###` shape, a
+//!    path that stays inside that task's directory, no shell shims and argv
+//!    without shell metacharacters.
+//!
+//! It is deliberately stateless: `run_builtin_operation` does not require a
+//! descriptor file to exist and does not reserve `TASK-I0.1-001`, so a
+//! hand-crafted frontend call can run an allow-listed operation inside a task
+//! directory without going through the TypeScript registration gate. That is
+//! the residue this comment used to deny; the reachable surface is bounded by
+//! the rules above (no shell, no traversal, allow-listed kinds only) and the
+//! registration/AC-set semantics live in TypeScript.
 //!
 //! Nothing here ever invokes a shell: `Command::new(<resolved path>)` with an
 //! argv vector, no `sh -c`.

@@ -164,7 +164,7 @@ export async function dispatchScenario(
 export const OUTCOME_LEGEND =
   "HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.";
 
-/** Adapters are appended in `registerDefaultAdapters()` (src/lib/defaultAdapters.ts). */
+/** Adapters are appended in `registerBuiltinAdapters()` (src/lib/defaultAdapters.ts). */
 export function readinessSummary(): string {
   const ids = registeredTaskIds();
   return ids.length === 0
