@@ -38,7 +38,11 @@ REQUIRED_RESULT_KEYS = [
     "evidence_refs",
     "limitations",
 ]
-REQUIRED_ENV_KEYS = ["os", "arch", "versions", "signing"]
+REQUIRED_ENV_KEYS = ["os", "arch", "versions", "signing", "host"]
+# DOC-040 §2: a host-aware task must name the host product + CLI version, the
+# install channel and the ACP version it negotiated; a host-agnostic task must
+# SAY it has no host and why ACP is N/A instead of leaving the fields out.
+REQUIRED_HOST_KEYS = ["product", "cli_version", "install_channel", "acp_version"]
 SECRET_WORDS = ("token", "secret", "password", "cookie", "api_key", "apikey")
 
 
@@ -73,6 +77,19 @@ def check_environment(problems: Problems) -> None:
             problems.add(f"environment.json: secret-like key {word} present")
     if not isinstance(data.get("versions"), dict) or not data.get("versions"):
         problems.add("environment.json: versions must be a non-empty object")
+
+    host = data.get("host")
+    if not isinstance(host, dict) or not host:
+        problems.add("environment.json: host must be a non-empty object")
+        return
+    for key in REQUIRED_HOST_KEYS:
+        value = host.get(key)
+        if not isinstance(value, str) or value.strip() == "":
+            problems.add(f"environment.json: host.{key} must be a non-empty string")
+    if host.get("acp_version") == "not_applicable":
+        reason = host.get("not_applicable_reason")
+        if not isinstance(reason, str) or reason.strip() == "":
+            problems.add("environment.json: host.not_applicable_reason is required when acp_version is not_applicable")
 
 
 def check_result(problems: Problems) -> dict | None:

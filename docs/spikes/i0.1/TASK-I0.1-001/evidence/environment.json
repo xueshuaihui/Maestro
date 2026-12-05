@@ -49,6 +49,11 @@
   },
   "host": {
     "machine": "dev-machine-a",
+    "product": "none (harness foundation)",
+    "cli_version": "n/a",
+    "install_channel": "n/a",
+    "acp_version": "not_applicable",
+    "not_applicable_reason": "TASK-I0.1-001 is the Client Harness foundation; no ACP host is launched or negotiated in this task — real host probing is TASK-I0.1-003 (machine B, DSH) and negotiation is TASK-I0.1-004 (codebuddy --acp)",
     "install_target": "~/Applications",
     "production_app": {
       "path": "/Applications/Maestro.app",
