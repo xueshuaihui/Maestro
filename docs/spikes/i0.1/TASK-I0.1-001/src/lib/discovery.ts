@@ -377,9 +377,66 @@ export function createDescriptorAdapter(descriptor: AdapterDescriptor, root: str
 export interface DiscoveryOutcome {
   root: string;
   source: string;
+  /** Present when a candidate was skipped or when no root is configured. */
+  note: string | null;
   registered: string[];
   rejected: Array<{ task_id: string; path: string; error: string }>;
   skipped: string[];
+}
+
+/** How a root was resolved, in the documented order (QA N-5). */
+export const SPIKE_ROOT_SOURCE_LABEL: Record<string, string> = {
+  explicit: "explicit (chosen now, saved for the next start)",
+  env: "env (MAESTRO_SPIKE_ROOT)",
+  saved: "saved (last choice, app config dir)",
+  "bundle-relative": "bundle-relative (spikes/i0.1 next to the app)",
+  not_set: "not set",
+};
+
+export const SPIKE_ROOT_ORDER = "MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set";
+
+export interface SpikeRootStatus {
+  /** True when the user must pick a folder before scenario 03 can run. */
+  notSet: boolean;
+  /** The resolved root, or the words "not set" — never a guessed path. */
+  text: string;
+  /** Human label for the resolution source. */
+  sourceLabel: string;
+  /** What to do about it; empty when a root is resolved. */
+  hint: string;
+}
+
+/**
+ * The Scenario Loader renders exactly this, so the "nothing configured" state is
+ * a first-class, visible state instead of an absolute path baked in at build
+ * time (QA N-5).
+ */
+export function describeSpikeRoot(outcome: DiscoveryOutcome | null): SpikeRootStatus {
+  if (outcome === null) {
+    return {
+      notSet: false,
+      text: "not scanned yet",
+      sourceLabel: "unknown",
+      hint: "",
+    };
+  }
+  if (outcome.source === "not_set" || outcome.root === "") {
+    return {
+      notSet: true,
+      text: "not set",
+      sourceLabel: SPIKE_ROOT_SOURCE_LABEL.not_set ?? "not set",
+      hint:
+        "Choose the folder that contains the TASK-I0.1-### directories (in this repo: " +
+        "<repo>/docs/spikes/i0.1). The choice is saved and reused on the next start." +
+        (outcome.note === null ? "" : ` Harness said: ${outcome.note}`),
+    };
+  }
+  return {
+    notSet: false,
+    text: outcome.root,
+    sourceLabel: SPIKE_ROOT_SOURCE_LABEL[outcome.source] ?? outcome.source,
+    hint: outcome.note ?? "",
+  };
 }
 
 /**
@@ -413,5 +470,12 @@ export async function discoverSpikeAdapters(
     registered.push(validation.descriptor.task_id);
   }
 
-  return { root: listing.root, source: listing.source, registered, rejected, skipped: listing.skipped };
+  return {
+    root: listing.root,
+    source: listing.source,
+    note: listing.note ?? null,
+    registered,
+    rejected,
+    skipped: listing.skipped,
+  };
 }

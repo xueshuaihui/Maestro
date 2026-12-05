@@ -38,9 +38,15 @@ export interface DescriptorSource {
 
 /** Result of scanning the spike root (Rust side; no validation happens there). */
 export interface DiscoveryListing {
+  /** Resolved root; empty only when `source` is `not_set`. */
   root: string;
-  /** How the root was chosen: "explicit" | "env" | "default". */
+  /**
+   * How the root was resolved, in the documented order:
+   * "explicit" | "env" | "saved" | "bundle-relative" | "not_set".
+   */
   source: string;
+  /** Why a candidate was skipped / why nothing is set. Never silent. */
+  note: string | null;
   descriptors: DescriptorSource[];
   skipped: string[];
 }
@@ -126,7 +132,7 @@ export interface HostBridge {
   logEvent(message: string): Promise<void>;
   onQuitRequested(handler: () => void): Promise<() => void>;
   onNavigate(handler: (page: string) => void): Promise<() => void>;
-  /** DOC-044 §9: scan `<spike-root>/<TASK-ID>/adapter.json`, root=null → default. */
+  /** DOC-044 §9: scan `<spike-root>/<TASK-ID>/adapter.json`; root=null → resolve. */
   discoveryListing(root: string | null): Promise<DiscoveryListing>;
   /** Run one allow-listed built-in operation for a discovered descriptor. */
   runBuiltinOperation(
@@ -161,7 +167,17 @@ export class RecordingHost implements HostBridge {
   manifestText = new Map<string, string>();
   platforms = "";
   adr = "";
-  discoveryRoot = "/fake/spikes/i0.1";
+  /**
+   * Bundle-relative candidate the fake exposes as its default; `null` means the
+   * fake bundle contains no `spikes/i0.1` tree (the shipped bundle's situation).
+   */
+  discoveryRoot: string | null = "/fake/spikes/i0.1";
+  /** Simulated `MAESTRO_SPIKE_ROOT` (wins over a saved choice). */
+  envSpikeRoot: string | null = null;
+  /** Simulated persisted choice from the app config dir. */
+  savedSpikeRoot: string | null = null;
+  /** What a simulated "Choose spike root…" pick returns. */
+  pickedSpikeRoot: string | null = null;
   descriptorSources: DescriptorSource[] = [];
   skippedEntries: string[] = [];
   operationHandler: ((request: BuiltinOperationRequest) => BuiltinOperationResult) | null = null;
@@ -299,11 +315,51 @@ export class RecordingHost implements HostBridge {
   }
 
   async discoveryListing(root: string | null): Promise<DiscoveryListing> {
-    this.calls.push(`discoveryListing:${root ?? "default"}`);
+    this.calls.push(`discoveryListing:${root ?? "auto"}`);
+    if (root !== null && root !== "") {
+      return {
+        root,
+        source: "explicit",
+        note: null,
+        descriptors: this.descriptorSources,
+        skipped: this.skippedEntries,
+      };
+    }
+    // Mirrors the Rust order (QA N-5): env → saved → bundle-relative → not set.
+    if (this.envSpikeRoot !== null) {
+      return {
+        root: this.envSpikeRoot,
+        source: "env",
+        note: null,
+        descriptors: this.descriptorSources,
+        skipped: this.skippedEntries,
+      };
+    }
+    if (this.savedSpikeRoot !== null) {
+      return {
+        root: this.savedSpikeRoot,
+        source: "saved",
+        note: null,
+        descriptors: this.descriptorSources,
+        skipped: this.skippedEntries,
+      };
+    }
+    if (this.discoveryRoot !== null) {
+      return {
+        root: this.discoveryRoot,
+        source: "bundle-relative",
+        note: null,
+        descriptors: this.descriptorSources,
+        skipped: this.skippedEntries,
+      };
+    }
     return {
-      root: root ?? this.discoveryRoot,
-      source: root === null ? "default" : "explicit",
-      descriptors: this.descriptorSources,
+      root: "",
+      source: "not_set",
+      note:
+        "SPIKE_ROOT_NOT_SET: no spike root is configured — set MAESTRO_SPIKE_ROOT, or use " +
+        '"Choose spike root…" in the Scenario Loader (the choice is saved and reused next start)',
+      descriptors: [],
       skipped: this.skippedEntries,
     };
   }
@@ -321,7 +377,7 @@ export class RecordingHost implements HostBridge {
 
   async pickSpikeRoot(): Promise<string | null> {
     this.calls.push("pickSpikeRoot");
-    return null;
+    return this.pickedSpikeRoot;
   }
 
   async statPath(path: string): Promise<PathStat> {

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { dispatchScenario, getAdapter, registeredTaskIds, resetAdapterRegistry, unregisterAdapter } from "./adapters";
 import { registerBuiltinAdapters } from "./defaultAdapters";
-import { discoverSpikeAdapters, validateDescriptor } from "./discovery";
+import { describeSpikeRoot, discoverSpikeAdapters, validateDescriptor } from "./discovery";
 import { RecordingHost, type BuiltinOperationRequest, type BuiltinOperationResult, type DiscoveryListing } from "./host";
 import type { ManifestScenario } from "./manifest";
 
@@ -41,7 +41,13 @@ class FsDiscoveryHost extends RecordingHost {
         skipped.push(`${name}: no adapter.json`);
       }
     }
-    return { root, source: explicitRoot === null ? "default" : "explicit", descriptors, skipped };
+    return {
+      root,
+      source: explicitRoot === null ? "bundle-relative" : "explicit",
+      note: null,
+      descriptors,
+      skipped,
+    };
   }
 }
 
@@ -251,5 +257,73 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
     });
     expect(result.status).toBe("BLOCKED");
     expect(result.error).toContain("OPERATION_REFUSED");
+  });
+});
+
+/**
+ * QA N-5: the shipped loader must resolve the spike root in a documented order
+ * and show an explicit "not set" state — never a compile-time absolute path
+ * (the previous build pointed the installed .app at the build worktree).
+ */
+describe("spike root resolution shown by the loader (QA N-5)", () => {
+  const outcome = (root: string, source: string, note: string | null = null) => ({
+    root,
+    source,
+    note,
+    registered: [],
+    rejected: [],
+    skipped: [],
+  });
+
+  it("reports an explicit 'spike root not set' state with no absolute path at all", () => {
+    const status = describeSpikeRoot(
+      outcome("", "not_set", "SPIKE_ROOT_NOT_SET: no spike root is configured"),
+    );
+    expect(status.notSet).toBe(true);
+    expect(status.text).toBe("not set");
+    expect(status.sourceLabel).toBe("not set");
+    expect(status.hint).toContain("Choose the folder");
+    expect(status.hint).toContain("SPIKE_ROOT_NOT_SET");
+    expect(status.text).not.toContain("/tmp");
+    expect(status.text).not.toContain("maestro-001");
+  });
+
+  it("labels every resolution source in the documented order", () => {
+    expect(describeSpikeRoot(outcome("/repo/docs/spikes/i0.1", "env")).sourceLabel).toContain("MAESTRO_SPIKE_ROOT");
+    expect(describeSpikeRoot(outcome("/repo/docs/spikes/i0.1", "saved")).sourceLabel).toContain("saved");
+    expect(describeSpikeRoot(outcome("/repo/docs/spikes/i0.1", "bundle-relative")).sourceLabel).toContain("bundle-relative");
+    expect(describeSpikeRoot(outcome("/repo/docs/spikes/i0.1", "explicit")).sourceLabel).toContain("explicit");
+    expect(describeSpikeRoot(null).text).toBe("not scanned yet");
+  });
+
+  it("prefers the env var over the saved choice, and the saved choice over the bundle", async () => {
+    const host = new RecordingHost();
+    host.envSpikeRoot = "/from/env";
+    host.savedSpikeRoot = "/from/config";
+    expect((await discoverSpikeAdapters(host)).source).toBe("env");
+
+    host.envSpikeRoot = null;
+    expect((await discoverSpikeAdapters(host)).root).toBe("/from/config");
+    expect((await discoverSpikeAdapters(host)).source).toBe("saved");
+
+    host.savedSpikeRoot = null;
+    const bundle = await discoverSpikeAdapters(host);
+    expect(bundle.root).toBe("/fake/spikes/i0.1");
+    expect(bundle.source).toBe("bundle-relative");
+
+    host.discoveryRoot = null;
+    const none = await discoverSpikeAdapters(host);
+    expect(none.root).toBe("");
+    expect(none.source).toBe("not_set");
+    expect(describeSpikeRoot(none).notSet).toBe(true);
+  });
+
+  it("never lets the adapter registry keep a stale root after a rescan", async () => {
+    const root = makeRoot(NEW_DESCRIPTOR);
+    const host = new FsDiscoveryHost(root);
+    await discoverSpikeAdapters(host, root);
+    expect(registeredTaskIds()).toEqual(["TASK-I0.1-001", "TASK-I0.1-999"]);
+    unregisterAdapter("TASK-I0.1-999");
+    expect(registeredTaskIds()).toEqual(["TASK-I0.1-001"]);
   });
 });

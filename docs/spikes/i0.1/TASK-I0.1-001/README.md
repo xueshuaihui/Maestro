@@ -26,11 +26,37 @@ Drop a descriptor into your own spike directory; nothing in this task changes:
 spikes/i0.1/<TASK-ID>/adapter.json      # format: fixtures/adapter-descriptor.example.json
 ```
 
-The Harness scans the spike root (default `docs/spikes/i0.1`, or `MAESTRO_SPIKE_ROOT`,
-or the "Choose spike root…" picker), validates the descriptor against a strict
+The Harness scans the spike root, validates the descriptor against a strict
 allow-list (`binary_fingerprint` / `read_text_file` operations, relative paths
 only, no shell shims, no argv metacharacters) and registers a generic adapter.
 An invalid or missing descriptor keeps that task at `ADAPTER_UNAVAILABLE`.
+
+### Spike root resolution order (QA N-5)
+
+The `spike root` is the directory that contains `TASK-I0.1-###/` directories —
+normally `<repo>/docs/spikes/i0.1`. **The app never assumes a path that only
+existed on the build machine**: earlier builds embedded the compile-time
+worktree path, so an installed `.app` pointed into a `/tmp` tree that could be
+deleted, and every scenario needing `<root>/../../tasks/tasks.yaml` then blocked
+with `AC_SET_UNVERIFIED`. The shipped app resolves in this order, first hit wins:
+
+| # | Source | Where it comes from |
+|---|---|---|
+| 1 | `env` | `MAESTRO_SPIKE_ROOT` (absolute) — dev shells / CI |
+| 2 | `saved` | the last root chosen with **Choose spike root…**, persisted in `~/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json` (survives restarts) |
+| 3 | `bundle-relative` | `spikes/i0.1` next to the running app: `<.app>/Contents/Resources/spikes/i0.1`, then `<exe-dir>/Resources/spikes/i0.1`, then `<exe-dir>/spikes/i0.1` |
+| 4 | `not_set` | nothing above exists: the Scenario Loader shows **not set** with this instruction instead of a path |
+
+The Scenario Loader shows the resolved root, the source label (`env` / `saved` /
+`bundle-relative` / `not set`) and the order itself at the top of the page. A
+3xx env var that cannot be resolved, or a relative one, is reported as
+`SPIKE_ROOT_INVALID` rather than silently ignored; a remembered root that has
+been moved or deleted is skipped, reported in the panel note, and resolution
+continues with step 3. The stock bundle ships **no** `spikes/i0.1` tree, so a
+fresh install starts at `not_set` and the verifier picks the folder once.
+
+`MAESTRO_CONFIG_DIR` overrides the config directory (only used by tests and by
+anyone running several harnesses side by side).
 
 Harness outcomes are `HARNESS_OBSERVED` (a machine-checked side effect this
 build saw) and `NEEDS_HUMAN` (still needs a real click by the client verifier);

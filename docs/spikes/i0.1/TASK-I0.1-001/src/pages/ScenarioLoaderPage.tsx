@@ -10,7 +10,9 @@ import {
   type DispatchStatus,
 } from "../lib/adapters";
 import {
+  describeSpikeRoot,
   discoverSpikeAdapters,
+  SPIKE_ROOT_ORDER,
   type DiscoveryOutcome,
 } from "../lib/discovery";
 import type { BuildInfo } from "../lib/buildInfo";
@@ -96,7 +98,9 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
       try {
         const outcome = await discoverSpikeAdapters(host, root);
         setDiscovery(outcome);
-        setSpikeRoot(outcome.root);
+        // "not set" is a real state, not an empty string that later code would
+        // pass off as a directory (QA N-5).
+        setSpikeRoot(outcome.root === "" ? null : outcome.root);
         setAdapters(registeredTaskIds());
         void host
           .logEvent(
@@ -125,6 +129,8 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
   useEffect(() => {
     void rescan(null);
   }, [rescan]);
+
+  const spikeStatus = describeSpikeRoot(discovery);
 
   // The record has to carry the real build fingerprint and daemon evidence.
   useEffect(() => {
@@ -318,6 +324,37 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
     <section className="page">
       <h1>Scenario Loader</h1>
 
+      {/*
+        QA N-5: the resolved root (and *how* it was resolved) is the first thing
+        on this page. The app no longer ships a compile-time path, so "not set"
+        has to be a visible state with the fix right next to it.
+      */}
+      <div className="card" data-testid="spike-root-panel">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Spike root</h2>
+            <p className="small" style={{ margin: "6px 0 0" }}>
+              {spikeStatus.notSet ? (
+                <strong data-testid="spike-root-status">not set</strong>
+              ) : (
+                <code data-testid="spike-root-status">{spikeStatus.text}</code>
+              )}
+            </p>
+            <p className="muted small" data-testid="spike-root-source" style={{ margin: "4px 0 0" }}>
+              resolution source: {spikeStatus.sourceLabel} · order: {SPIKE_ROOT_ORDER}
+            </p>
+            {spikeStatus.hint !== "" ? (
+              <p className="muted small" data-testid="spike-root-hint" style={{ margin: "4px 0 0" }}>
+                {spikeStatus.hint}
+              </p>
+            ) : null}
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => void chooseSpikeRoot()} disabled={busy}>
+            Choose spike root…
+          </button>
+        </div>
+      </div>
+
       <div className="card">
         <div className="row">
           <button type="button" className="btn btn-primary" onClick={() => void chooseManifest()} disabled={busy}>
@@ -331,9 +368,6 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
           </button>
           <button type="button" className="btn" onClick={() => void openBundled(FIXTURE_INVALID)} disabled={busy}>
             Load invalid fixture
-          </button>
-          <button type="button" className="btn" onClick={() => void chooseSpikeRoot()} disabled={busy}>
-            Choose spike root…
           </button>
           <button type="button" className="btn" onClick={() => void rescan(null)} disabled={busy}>
             Rescan adapters
@@ -361,10 +395,9 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
           {OUTCOME_LEGEND}
         </p>
         <p className="muted small" data-testid="discovery-status" style={{ marginBottom: 0 }}>
-          Spike root: {discovery === null ? "not scanned yet" : `${discovery.root} (${discovery.source})`}
-          {discovery !== null
-            ? ` · discovered: ${discovery.registered.join(", ") || "none"} · rejected: ${discovery.rejected.length} · skipped dirs: ${discovery.skipped.length}`
-            : ""}
+          {discovery === null
+            ? "Discovery: not scanned yet"
+            : `Discovery: ${discovery.registered.join(", ") || "none"} registered · rejected: ${discovery.rejected.length} · skipped dirs: ${discovery.skipped.length}`}
         </p>
         {discovery !== null && discovery.rejected.length > 0 ? (
           <div className="error-bar" data-testid="discovery-rejected">

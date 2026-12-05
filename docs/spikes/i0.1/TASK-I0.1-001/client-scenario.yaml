@@ -73,12 +73,14 @@ scenarios:
     scenario_mode: diagnostics_path
     preconditions:
       - "应用运行中，Daemon 为 RUNNING"
+      - "Scenario Loader 顶部『Spike root』面板必须已解析出 root（source 为 env / saved / bundle-relative 之一）；若显示『not set』，先点击该面板右侧『Choose spike root…』选择 <repo>/docs/spikes/i0.1 并确认面板变为该路径（该选择写入 ~/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json，重启后仍生效）。未选择时本场景会因 <spike-root>/../../tasks/tasks.yaml 不可读而得到 AC_SET_UNVERIFIED — 这是缺少前置条件，不是产品缺陷"
       - "存在 spikes/i0.1/TASK-I0.1-001/client-scenario.yaml（4 个场景）"
       - "存在 fixtures/manifests/TASK-I0.1-002.client-scenario.yaml（他任务样本，2 个场景）"
       - "存在 fixtures/manifests/invalid-missing-ui-steps.yaml（故意缺少 ui_steps 的非法样本）"
       - "本 Harness 只注册了 TASK-I0.1-001 的 adapter"
     ui_steps:
       - "点击左侧导航『Scenario Loader』"
+      - "读取顶部『Spike root』面板：记录解析出的路径与 resolution source（env / saved / bundle-relative / not set）；若为 not set，点击『Choose spike root…』选择 <repo>/docs/spikes/i0.1 后重新读取"
       - "点击『Choose manifest…』，在原生文件选择框中导航到 <repo>/docs/spikes/i0.1/TASK-I0.1-001/，选中 client-scenario.yaml 并点击『打开』"
       - "观察场景表格恰好 4 行，逐行记录 scenario_id 与 acceptance_ref"
       - "选中 CLIENT-TASK-I0.1-001-01 并点击『Run』，读取结果面板的 expected / actual / resolution 徽标"

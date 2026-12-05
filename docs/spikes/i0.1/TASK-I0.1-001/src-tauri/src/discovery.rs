@@ -65,10 +65,14 @@ pub struct DescriptorSource {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct DiscoveryListing {
-    /// Directory that was scanned (canonical when possible).
+    /// Directory that was scanned (canonical). Empty only when `source` is
+    /// `not_set`, i.e. when the user has not chosen a root at all.
     pub root: String,
-    /// How the root was chosen: "explicit" | "env" | "default".
+    /// How the root was chosen: "explicit" | "env" | "saved" |
+    /// "bundle-relative" | "not_set".
     pub source: String,
+    /// Why a candidate was skipped, or why nothing is set. Never silent.
+    pub note: Option<String>,
     pub descriptors: Vec<DescriptorSource>,
     /// Directories that were skipped, with the reason. Never silent.
     pub skipped: Vec<String>,
@@ -96,36 +100,174 @@ pub struct BuiltinOperationResult {
     pub truncated: bool,
 }
 
-/// `docs/spikes/i0.1` captured at compile time, so the dev/default run works
-/// without configuration. The installed `.app` keeps the same path (the spike
-/// lives in the repository, not in the bundle).
-pub fn compiled_default_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
+/// Root resolution (QA N-5). The order is deliberately explicit and is the
+/// only place that decides where adapters come from:
+///
+/// 1. the root the caller passed (the Scenario Loader's "Choose spike root…");
+/// 2. `MAESTRO_SPIKE_ROOT`, for dev shell / CI runs;
+/// 3. the last root the user chose, persisted by [`crate::spike_config`];
+/// 4. `<app bundle>/Contents/Resources/spikes/i0.1`, when the harness was
+///    shipped with a spike tree next to it;
+/// 5. otherwise **nothing** — an explicit `SPIKE_ROOT_NOT_SET` state. The app
+///    used to fall back to `docs/spikes/i0.1` captured at *compile* time, which
+///    sent an installed `.app` into the build machine's worktree (normally a
+///    deletable `/tmp` path) and blocked every scenario needing
+///    `<root>/../../tasks/tasks.yaml` once that worktree was gone.
+pub const SPIKE_ROOT_INVALID: &str = "SPIKE_ROOT_INVALID";
+pub const SPIKE_ROOT_NOT_SET: &str = "SPIKE_ROOT_NOT_SET";
+/// `source` value reported when no root is configured (never a temp path).
+pub const NOT_SET_LABEL: &str = "not_set";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RootSource {
+    Explicit,
+    Env,
+    Saved,
+    BundleRelative,
 }
 
-pub fn resolve_root(explicit: Option<&str>) -> Result<(PathBuf, String), String> {
-    let (raw, source) = match explicit {
-        Some(value) if !value.trim().is_empty() => (PathBuf::from(value.trim()), "explicit"),
-        _ => match std::env::var(SPIKE_ROOT_ENV) {
-            Ok(value) if !value.trim().is_empty() => (PathBuf::from(value.trim()), "env"),
-            _ => (compiled_default_root(), "default"),
-        },
-    };
+impl RootSource {
+    pub fn label(self) -> &'static str {
+        match self {
+            RootSource::Explicit => "explicit",
+            RootSource::Env => "env",
+            RootSource::Saved => "saved",
+            RootSource::BundleRelative => "bundle-relative",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RootResolution {
+    pub root: PathBuf,
+    pub source: RootSource,
+    /// Non-fatal remarks (a stale saved root that was skipped, …). Never silent.
+    pub notes: Vec<String>,
+}
+
+fn non_empty(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| !value.is_empty())
+}
+
+fn canonical_dir(raw: &Path, source: &str) -> Result<PathBuf, String> {
     if !raw.is_absolute() {
         return Err(format!(
-            "SPIKE_ROOT_INVALID: {source} root '{}' must be an absolute directory",
+            "{SPIKE_ROOT_INVALID}: {source} root '{}' must be an absolute directory",
             raw.display()
         ));
     }
     let canonical = raw
         .canonicalize()
-        .map_err(|e| format!("SPIKE_ROOT_INVALID: {} ({e})", raw.display()))?;
+        .map_err(|e| format!("{SPIKE_ROOT_INVALID}: {} ({e})", raw.display()))?;
     if !canonical.is_dir() {
-        return Err(format!("SPIKE_ROOT_INVALID: {} is not a directory", canonical.display()));
+        return Err(format!(
+            "{SPIKE_ROOT_INVALID}: {} is not a directory",
+            canonical.display()
+        ));
     }
-    Ok((canonical, source.to_string()))
+    Ok(canonical)
 }
 
+/// Where a bundled spike tree would live, most specific first: inside a macOS
+/// `.app` (`Contents/Resources/spikes/i0.1`), then `Resources/spikes/i0.1` and
+/// `spikes/i0.1` next to the executable.
+pub fn bundle_relative_candidates(exe: &Path) -> Vec<PathBuf> {
+    let Some(exe_dir) = exe.parent() else {
+        return Vec::new();
+    };
+    let mut candidates = Vec::new();
+    if let Some(contents) = exe_dir.parent() {
+        candidates.push(contents.join("Resources").join("spikes").join("i0.1"));
+    }
+    candidates.push(exe_dir.join("Resources").join("spikes").join("i0.1"));
+    candidates.push(exe_dir.join("spikes").join("i0.1"));
+    candidates
+}
+
+/// First existing bundle-relative candidate, canonicalised. `None` when the
+/// app was not shipped with a spike tree — the honest answer, not a guess.
+pub fn bundle_relative_root(exe: &Path) -> Option<PathBuf> {
+    bundle_relative_candidates(exe)
+        .into_iter()
+        .find(|candidate| candidate.is_dir())
+        .and_then(|candidate| candidate.canonicalize().ok())
+}
+
+/// Pure resolution over already-gathered inputs, so the order above is unit
+/// tested without touching the process environment or a real app bundle.
+pub fn resolve_root_from(
+    explicit: Option<&str>,
+    env: Option<&str>,
+    saved: Option<&str>,
+    bundle: Option<&Path>,
+) -> Result<RootResolution, String> {
+    if let Some(value) = non_empty(explicit) {
+        return Ok(RootResolution {
+            root: canonical_dir(Path::new(value), RootSource::Explicit.label())?,
+            source: RootSource::Explicit,
+            notes: Vec::new(),
+        });
+    }
+    // A set-but-broken env var is reported, never silently ignored.
+    if let Some(value) = non_empty(env) {
+        return Ok(RootResolution {
+            root: canonical_dir(Path::new(value), RootSource::Env.label())?,
+            source: RootSource::Env,
+            notes: Vec::new(),
+        });
+    }
+
+    let mut notes = Vec::new();
+    if let Some(value) = non_empty(saved) {
+        match canonical_dir(Path::new(value), RootSource::Saved.label()) {
+            Ok(root) => {
+                return Ok(RootResolution {
+                    root,
+                    source: RootSource::Saved,
+                    notes,
+                })
+            }
+            // A remembered root that the user moved/deleted must not brick the
+            // app: fall through to the bundle and say what was skipped.
+            Err(err) => notes.push(format!("saved root ignored: {err}")),
+        }
+    }
+    if let Some(path) = bundle {
+        if let Ok(root) = canonical_dir(path, RootSource::BundleRelative.label()) {
+            return Ok(RootResolution {
+                root,
+                source: RootSource::BundleRelative,
+                notes,
+            });
+        }
+    }
+
+    Err(format!(
+        "{SPIKE_ROOT_NOT_SET}: no spike root is configured — set {SPIKE_ROOT_ENV}, or use \
+         \"Choose spike root…\" in the Scenario Loader (the choice is saved and reused next start)"
+    ))
+}
+
+/// Live resolution: the four inputs above come from the caller, the process
+/// environment, the persisted config and the running executable's bundle.
+pub fn resolve_root(
+    explicit: Option<&str>,
+    config_dir: Option<&Path>,
+) -> Result<RootResolution, String> {
+    let env = std::env::var(SPIKE_ROOT_ENV).ok();
+    let saved = config_dir
+        .and_then(crate::spike_config::read)
+        .map(|saved| saved.spike_root);
+    let bundle = std::env::current_exe()
+        .ok()
+        .and_then(|exe| bundle_relative_root(&exe));
+    resolve_root_from(
+        explicit,
+        env.as_deref(),
+        saved.as_deref(),
+        bundle.as_deref(),
+    )
+}
 pub fn is_task_dir_name(name: &str) -> bool {
     let Some(rest) = name.strip_prefix("TASK-I0.1-") else {
         return false;
@@ -185,6 +327,7 @@ pub fn scan(root: &Path) -> Result<DiscoveryListing, String> {
     Ok(DiscoveryListing {
         root: root.to_string_lossy().to_string(),
         source: "scan".to_string(),
+        note: None,
         descriptors,
         skipped,
     })
@@ -388,12 +531,46 @@ pub fn run_operation(
     }
 }
 
+/// Scan the resolved spike root and report *how* it was resolved.
+///
+/// When nothing is configured this is **not** an error: it returns a listing
+/// with an empty `root`, `source = "not_set"` and a note telling the user to
+/// pick a folder, so the Scenario Loader can show an explicit empty state
+/// instead of pointing at a path that only existed on the build machine.
 #[tauri::command]
 pub fn spike_root(root: Option<String>) -> Result<DiscoveryListing, String> {
-    let (path, source) = resolve_root(root.as_deref())?;
-    let mut listing = scan(&path)?;
-    listing.source = source;
-    Ok(listing)
+    let config_dir = crate::spike_config::default_dir();
+    let explicit = root.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    match resolve_root(explicit, config_dir.as_deref()) {
+        Ok(resolution) => {
+            let mut notes = resolution.notes;
+            if explicit.is_some() {
+                // Persist the user's choice so the next start resolves to it.
+                match config_dir.as_deref() {
+                    Some(dir) => match crate::spike_config::write(dir, &resolution.root) {
+                        Ok(path) => notes.push(format!("choice persisted: {}", path.display())),
+                        Err(err) => notes.push(format!("choice NOT persisted: {err}")),
+                    },
+                    None => notes
+                        .push("choice NOT persisted: no config directory (HOME unset)".to_string()),
+                }
+            }
+            let mut listing = scan(&resolution.root)?;
+            listing.source = resolution.source.label().to_string();
+            if !notes.is_empty() {
+                listing.note = Some(notes.join("; "));
+            }
+            Ok(listing)
+        }
+        Err(err) if err.starts_with(SPIKE_ROOT_NOT_SET) => Ok(DiscoveryListing {
+            root: String::new(),
+            source: NOT_SET_LABEL.to_string(),
+            note: Some(err),
+            descriptors: Vec::new(),
+            skipped: Vec::new(),
+        }),
+        Err(err) => Err(err),
+    }
 }
 
 #[tauri::command]
@@ -401,8 +578,9 @@ pub fn run_builtin_operation(
     root: Option<String>,
     request: BuiltinOperationRequest,
 ) -> Result<BuiltinOperationResult, String> {
-    let (path, _source) = resolve_root(root.as_deref())?;
-    run_operation(&path, &request)
+    let config_dir = crate::spike_config::default_dir();
+    let resolution = resolve_root(root.as_deref(), config_dir.as_deref())?;
+    run_operation(&resolution.root, &request)
 }
 
 /// Repo task registry, resolved relative to the *live* spike root:
@@ -414,8 +592,10 @@ pub const TASK_REGISTRY_MAX_BYTES: u64 = 8 * 1024 * 1024;
 
 #[tauri::command]
 pub fn read_task_registry(root: Option<String>) -> Result<String, String> {
-    let (path, _source) = resolve_root(root.as_deref())
+    let config_dir = crate::spike_config::default_dir();
+    let resolution = resolve_root(root.as_deref(), config_dir.as_deref())
         .map_err(|err| format!("TASK_REGISTRY_UNVERIFIED: {err}"))?;
+    let path = resolution.root;
     let candidate = path.join(TASK_REGISTRY_RELATIVE);
     let resolved = candidate
         .canonicalize()
@@ -601,26 +781,122 @@ mod tests {
         let error = read_task_registry(Some(empty_root.to_string_lossy().to_string())).unwrap_err();
         assert!(error.starts_with("TASK_REGISTRY_UNVERIFIED"), "{error}");
         assert!(
-            resolve_root(Some("relative/path")).is_err(),
+            resolve_root(Some("relative/path"), None).is_err(),
             "a relative spike root must never be accepted"
         );
         let _ = fs::remove_dir_all(&base);
         let _ = fs::remove_dir_all(&empty_root);
     }
 
+    /// QA N-5: the shipped app must never invent a root. Earlier builds embedded
+    /// `docs/spikes/i0.1` at compile time, which pointed an installed `.app` at
+    /// the build machine's (deletable) worktree.
     #[test]
-    fn default_root_is_the_spike_tree_and_env_wins() {
-        let default = compiled_default_root();
-        assert!(default.to_string_lossy().contains("TASK-I0.1-001/src-tauri"));
-        std::env::set_var(SPIKE_ROOT_ENV, "/tmp");
-        let (resolved, source) = resolve_root(None).unwrap();
-        assert_eq!(source, "env");
-        assert!(resolved.ends_with("tmp"), "{}", resolved.display());
-        std::env::remove_var(SPIKE_ROOT_ENV);
-        let (resolved, source) = resolve_root(None).unwrap();
-        assert_eq!(source, "default");
-        assert!(resolved.ends_with(Path::new("spikes/i0.1")), "{}", resolved.display());
-        assert!(resolved.is_dir());
-        assert!(resolve_root(Some("relative/path")).is_err());
+    fn nothing_configured_reports_not_set_instead_of_a_compiled_path() {
+        let error = resolve_root_from(None, None, None, None).unwrap_err();
+        assert!(error.starts_with(SPIKE_ROOT_NOT_SET), "{error}");
+        assert!(
+            error.contains(SPIKE_ROOT_ENV) && error.contains("Choose spike root"),
+            "the empty state must tell the user how to fix it: {error}"
+        );
+        assert!(
+            !error.contains(env!("CARGO_MANIFEST_DIR")),
+            "the build-time path must never leak into the message: {error}"
+        );
+        assert!(!error.contains("/private/tmp"), "{error}");
+    }
+
+    #[test]
+    fn env_wins_over_the_saved_root() {
+        let saved = temp_dir("env-order-saved");
+        let env = temp_dir("env-order-env");
+        let bundle = temp_dir("env-order-bundle");
+        let resolution =
+            resolve_root_from(None, Some(&env.to_string_lossy()), Some(&saved.to_string_lossy()), Some(&bundle))
+                .unwrap();
+        assert_eq!(resolution.source, RootSource::Env);
+        assert_eq!(resolution.root, env.canonicalize().unwrap());
+        for dir in [saved, env, bundle] {
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn saved_root_wins_over_the_bundle_relative_default() {
+        let saved = temp_dir("saved-order-saved");
+        let bundle = temp_dir("saved-order-bundle");
+        let resolution =
+            resolve_root_from(None, None, Some(&saved.to_string_lossy()), Some(&bundle)).unwrap();
+        assert_eq!(resolution.source, RootSource::Saved);
+        assert_eq!(resolution.root, saved.canonicalize().unwrap());
+        assert!(resolution.notes.is_empty());
+        let _ = fs::remove_dir_all(&saved);
+        let _ = fs::remove_dir_all(&bundle);
+    }
+
+    #[test]
+    fn bundle_relative_is_used_only_when_nothing_else_is_set_and_a_stale_saved_root_is_reported() {
+        let bundle = temp_dir("bundle-order");
+        let resolution = resolve_root_from(None, None, None, Some(&bundle)).unwrap();
+        assert_eq!(resolution.source, RootSource::BundleRelative);
+        assert_eq!(resolution.root, bundle.canonicalize().unwrap());
+
+        // A remembered root that no longer exists must fall through *and* say so.
+        let gone = temp_dir("bundle-order-gone").join("removed");
+        let resolution = resolve_root_from(
+            None,
+            None,
+            Some(&gone.to_string_lossy()),
+            Some(&bundle),
+        )
+        .unwrap();
+        assert_eq!(resolution.source, RootSource::BundleRelative);
+        assert_eq!(resolution.notes.len(), 1, "{:?}", resolution.notes);
+        assert!(resolution.notes[0].contains("saved root ignored"), "{:?}", resolution.notes);
+        let _ = fs::remove_dir_all(&bundle);
+    }
+
+    #[test]
+    fn a_persisted_choice_is_reused_by_the_next_resolution() {
+        let config_dir = temp_dir("persisted-config");
+        let chosen = temp_dir("persisted-choice");
+        crate::spike_config::write(&config_dir, &chosen).unwrap();
+        let saved = crate::spike_config::read(&config_dir).unwrap();
+        let resolution = resolve_root_from(None, None, Some(&saved.spike_root), None).unwrap();
+        assert_eq!(resolution.source, RootSource::Saved);
+        assert_eq!(resolution.root, chosen.canonicalize().unwrap());
+        let _ = fs::remove_dir_all(&config_dir);
+        let _ = fs::remove_dir_all(&chosen);
+    }
+
+    #[test]
+    fn bundle_candidates_prefer_contents_resources() {
+        let exe = Path::new("/Users/someone/Applications/Harness.app/Contents/MacOS/harness");
+        let candidates = bundle_relative_candidates(exe);
+        assert_eq!(
+            candidates[0],
+            Path::new("/Users/someone/Applications/Harness.app/Contents/Resources/spikes/i0.1")
+        );
+        assert!(candidates.contains(&Path::new("/Users/someone/Applications/Harness.app/Contents/MacOS/spikes/i0.1").to_path_buf()));
+    }
+
+    #[test]
+    fn explicit_root_wins_and_must_be_absolute() {
+        let chosen = temp_dir("explicit-chosen");
+        let env = temp_dir("explicit-env");
+        let resolution = resolve_root_from(
+            Some(&chosen.to_string_lossy()),
+            Some(&env.to_string_lossy()),
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(resolution.source, RootSource::Explicit);
+        assert_eq!(resolution.root, chosen.canonicalize().unwrap());
+
+        let error = resolve_root_from(Some("relative/path"), None, None, None).unwrap_err();
+        assert!(error.starts_with(SPIKE_ROOT_INVALID), "{error}");
+        let _ = fs::remove_dir_all(&chosen);
+        let _ = fs::remove_dir_all(&env);
     }
 }

@@ -2,12 +2,19 @@
 //!
 //! Resolution order:
 //!  1. the app resource directory (bundle: `Contents/Resources/...`);
-//!  2. the spike directory captured at compile time (dev / `cargo run`).
+//!  2. the spike tree the executable sits in, found by walking up from the
+//!     executable and anchored on `adr/platform-behavior-matrix.yaml` (dev /
+//!     `cargo run` / `cargo test`).
+//!
+//! Both are derived at runtime. Nothing here embeds the build machine's path:
+//! an installed `.app` used to fall back to `env!("CARGO_MANIFEST_DIR")`, which
+//! printed a deletable `/tmp` worktree in every `MANIFEST_NOT_FOUND` message
+//! (QA N-5, same class as the spike-root default).
 //!
 //! Nothing else on disk is probed, and every miss is an explicit
 //! `MANIFEST_NOT_FOUND` error rather than an empty string.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
@@ -21,13 +28,38 @@ pub struct LogBundle {
     pub lines: Vec<String>,
 }
 
+/// Walk up from the running executable (at most six levels) until a directory
+/// that really contains the platform matrix is found. `cargo run` yields
+/// `src-tauri/target/debug/<bin>`, `cargo test` one level deeper; an installed
+/// `.app` stops at `Contents/Resources`. `None` when nothing matches — the
+/// honest answer instead of a remembered build path.
+pub fn dev_spike_dir_from_exe(exe: &Path) -> Option<PathBuf> {
+    let mut current = exe.parent()?.to_path_buf();
+    for _ in 0..6 {
+        if current.join(PLATFORM_MATRIX).is_file() {
+            return current.canonicalize().ok().or(Some(current));
+        }
+        current = current.parent()?.to_path_buf();
+    }
+    None
+}
+
+fn dev_spike_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    dev_spike_dir_from_exe(&exe)
+}
+
 fn candidates(app: &AppHandle, rel: &str) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     if let Ok(dir) = app.path().resource_dir() {
         paths.push(dir.join(rel));
     }
-    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(rel);
-    paths.push(dev);
+    if let Some(dev) = dev_spike_dir() {
+        let candidate = dev.join(rel);
+        if !paths.contains(&candidate) {
+            paths.push(candidate);
+        }
+    }
     paths
 }
 
@@ -234,6 +266,26 @@ mod tests {
     fn constants_point_at_the_bundled_adr() {
         assert!(ADR_PATH.ends_with(".md"));
         assert!(PLATFORM_MATRIX.ends_with("platform-behavior-matrix.yaml"));
+    }
+
+    /// QA N-5: the dev fallback is derived from the running executable, so the
+    /// release binary contains no build-machine path at all.
+    #[test]
+    fn the_dev_fallback_is_derived_from_the_executable_not_from_the_build_tree() {
+        let dir = std::env::temp_dir().join(format!("maestro-files-anchor-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("adr")).unwrap();
+        std::fs::write(dir.join(PLATFORM_MATRIX), "platforms: []\n").unwrap();
+
+        // Three levels below the anchor, like `src-tauri/target/debug/<bin>`.
+        let exe = dir.join("a/b/harness");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        assert_eq!(
+            dev_spike_dir_from_exe(&exe).and_then(|p| p.canonicalize().ok()),
+            dir.canonicalize().ok()
+        );
+        // A path that cannot contain the anchor is reported as None, never guessed.
+        assert_eq!(dev_spike_dir_from_exe(Path::new("/nonexistent/bin/harness")), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
