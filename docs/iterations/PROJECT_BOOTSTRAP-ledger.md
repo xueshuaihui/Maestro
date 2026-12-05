@@ -355,6 +355,56 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-8 | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫（保留原保护意图；新增 `opened ⟺ assigned to a pool` 不变式） | **APPROVED（2026-12-05，随 D-7 go-live 授权；Orchestrator 会话六执行）** | 全套件绿色 / I0.1 可实际领取 |
 | D-9（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
 
+## Claim TASK-I0.1-001（state-only Main State Update PR）
+
+> 记录位置说明：DOC-045 §2.1 指定的迭代会话文件 `iterations/I0.1-orchestration-session.md` 尚不存在（`iterations/I0.1-session.md` 仍是模板），故按规范回退把本次领取写入本 Ledger。本节之前各节的 `Status: BLOCKED_...` / `Last Sync SHA` / `Task Pool: 空` 头部字段是历史值，已由 D-7 go-live 与本节取代。
+
+| 字段 | 值 |
+|---|---|
+| Operation | `claim`（serialized Main State Update PR，非功能分支） |
+| Task ID | TASK-I0.1-001 |
+| `claim_id` | `claim-i0.1-001-a-1` |
+| `claim_epoch` | `1`（该任务首次领取；改动前对 `tasks/tasks.yaml` 全文件 grep 无任何 `claim` 键） |
+| `owner_machine` | `dev-machine-a` |
+| `owner_controller` | `project_orchestrator` |
+| `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测启动模式） |
+| `base_sha` | `6b146f04c14ab6d3c73a5d6b94bed50aceaecc21`（`git rev-parse origin/main`，全 40 位） |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-05T06:47:52Z`（`date -u +%Y-%m-%dT%H:%M:%SZ` 实测，非推测） |
+| `lease_expires_at_utc` | `2026-12-05T06:57:52Z`（claimed_at + `lease_ttl_seconds: 600`，由 `date` 计算并回验差值 = 600s） |
+| `task_spec_sha256` | `4f073e3e03e7c70e9c2973b40c164c278ea4a58146ebdcaac03115e7868c214f` |
+| `task_spec_sha256` 约定 | DOC-045 §2.3 只写 `"<sha256 of frozen task spec>"`，未规定粒度。本仓库采用：**对冻结任务卡 `tasks/cards/TASK-I0.1-001.md` 的原始字节做 sha256**（`shasum -a 256`，无换行/编码归一化）。该约定已同时以单行注释写在 `tasks/tasks.yaml` 的该字段旁。 |
+| Claim Commit SHA | 写入本节所在 PR（claim commit 无法自引用自身 SHA，按 DOC-045 §2.3） |
+| 状态 | `ready` → `claimed`（`readiness` 保持 `ready`；卡片、AC、write_scopes、依赖均未改动） |
+
+**租约与接管（DOC-045 §9）**：`lease_expires_at_utc` 到期**不会自动释放**任务、不会自动改回 `ready`、不会自动授予新 Owner。到期只允许发起人工接管检查；接管必须先确认旧主 Agent/子 Agent/CLI 进程/PR 均已停止，并在 main 记录旧 Claim `superseded`、`claim_epoch` 递增、批准人、原因与旧分支处置，且**必须经维护者批准**（`lease_policy.takeover_requires_maintainer_approval: true`）。若无法证明旧 Worker 已停止，则应标记 Blocked 并保留旧 Claim。
+
+**心跳节奏偏离（已知并记录）**：`lease_policy.heartbeat_interval_seconds: 120`。在 `serialized_main_update_pr` 模式下，每次心跳都是一次仅改任务状态的串行 PR，严格 120s 节奏不可行且无意义。因此本会话的记录约定为：**心跳在阶段边界续写**（planner → implementer → CR/QA/client），即在每个阶段转换时用一个状态更新 PR 同时推进 `heartbeat_at_utc` 与 `lease_expires_at_utc`（= 心跳时间 + 600s）。这是对 120s 节奏的**显式偏离**，不是被忽略的规则；在阶段内（单阶段耗时可能超过 TTL）Claim 处于"过期但未释放"状态，按 §9 不触发自动释放，接管仍需维护者批准。
+
+**同一会话验证（cwd=`docs/`，worktree `/tmp/maestro-claim`）**
+
+| # | Suite | 改动前 exit | 改动后 exit | 结论 |
+|---|---|---|---|---|
+| 1 | `test_task_readiness.py` | 0 | **1** | 守卫过时：`:13` 生命周期枚举缺 `claimed`；即使补枚举，`:23` 仍要求卡片 `\| 状态 \| ready \|` 与任务状态相等 → 需 D 编号对齐（见下） |
+| 2 | `test_document_contracts.py` | 0 | 0 | PASS |
+| 3 | `test_doc_encoding.py` | 0 | 0 | PASS |
+| 4 | `test_i2_contracts.py` | 0 | 0 | PASS |
+| 5 | `test_agent_orchestration_contracts.py` | 0 | 0 | PASS |
+| 6 | `test_bootstrap_assignments.py` | 0 | 0 | PASS |
+| 7 | `test_schema_invariants.py` | 0 | 0 | PASS |
+| 8 | `test_client_validation_contracts.py` | 0 | 0 | PASS |
+| 9 | `test_git_collaboration_contract.py` | 0 | 0 | PASS |
+| 10 | `test_main_branch_claim_protocol.py` | 0 | **1** | 守卫过时：`check_no_silent_open` 的 `:123` 禁止任何 `claimed` → 需对齐 |
+| 11 | `test_hosting_profile.py` | 0 | 0 | PASS |
+| 12 | `test_project_launch_gates.py` | 0 | 0 | PASS |
+| 13 | `test_i0_1_evidence.py` | 1 | 1 | FAIL（预期：I0.1 证据尚未产出） |
+
+两条失败**仅**由 TASK-I0.1-001 的合法 `claimed` 触发，且本次 PR 未修改任何测试文件：
+
+- `test_main_branch_claim_protocol.py:123` → `AssertionError: task TASK-I0.1-001 must not be silently claimed or completed`
+- `test_task_readiness.py:13` → `AssertionError`（`claimed` 不在 `{'ready_for_refinement','ready','in_progress','blocked','done'}` 内）；在临时副本上仅补该枚举后，下一条失败为 `test_task_readiness.py:23` → `AssertionError: task/card lifecycle status mismatch: TASK-I0.1-001`。
+
+注意：Ledger 中 `D-9` 已被 TASK-I0.1-008 的 Plan Change Request 占用，故本节的守卫对齐需求**需另编一个 Decision ID**（未自行占用编号）。对齐须满足：当 `claim` 块通过 `task-claim.schema.json` 且 `claim_id`/`claim_epoch` 与其机器唯一活动 Claim 一致时，`claimed` 必须被允许；同时"不得静默领取"的一半保持绝对（仍拒无 claim 的 claimed、拒 `ready` 却带 `claim_id`、拒池外 `ready`）；任务卡状态行不应被要求实时等于生命周期状态（卡片是冻结规格，`tasks/tasks.yaml` 才是状态权威，DOC-045 §2.1）。
+
 ## Iteration Exit Evidence
 
 - [ ] All required parent tasks merged
