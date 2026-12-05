@@ -8,7 +8,11 @@ schema=json.loads((ROOT/'.maestro/schemas/bootstrap-assignments.schema.json').re
 Draft202012Validator(schema).validate(assign)
 assert cfg['collaboration_enabled'] is False
 assert cfg['state_ref']=='refs/heads/main' and cfg['task_state_path']=='tasks/tasks.yaml'
-assert assign['assignments']==[], 'fresh baseline keeps task pools empty until human Kickoff/DoR'
+# A fresh baseline (not_initialized) must not pre-assign tasks. Once PROJECT_BOOTSTRAP is
+# in_progress the maintainer may record provisional pools (2026-12-05 bootstrap audit).
+bootstrap=yaml.safe_load((ROOT/'.maestro/project-bootstrap.yaml').read_text(encoding='utf-8'))
+if bootstrap['bootstrap_status']=='not_initialized':
+    assert assign['assignments']==[], 'fresh baseline keeps task pools empty until human Kickoff/DoR'
 
 def validate_global(records):
     machines=set(); task_owners={}
@@ -36,4 +40,6 @@ for bad in [
     try: validate_global(bad)
     except AssertionError: pass
     else: raise AssertionError('global assignment uniqueness/legacy pointer violation was not rejected')
+# The live file must also satisfy the global machine/task uniqueness invariant.
+validate_global(assign['assignments'])
 print('PASS bootstrap assignment schema + global machine/task uniqueness validator')

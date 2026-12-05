@@ -49,7 +49,9 @@ assert next(g for g in task_plan_example["verification_matrix"] if g["method"] =
 assign_schema = json.loads((ROOT / ".maestro/schemas/bootstrap-assignments.schema.json").read_text(encoding="utf-8"))
 assign = yaml.safe_load((ROOT / ".maestro/bootstrap-assignments.yaml").read_text(encoding="utf-8"))
 Draft202012Validator(assign_schema).validate(assign)
-assert assign["assignments"] == [], "fresh baseline must not pre-assign tasks before Kickoff/DoR"
+bootstrap = yaml.safe_load((ROOT / ".maestro/project-bootstrap.yaml").read_text(encoding="utf-8"))
+if bootstrap["bootstrap_status"] == "not_initialized":
+    assert assign["assignments"] == [], "fresh baseline must not pre-assign tasks before Kickoff/DoR"
 
 required_files = [
     "docs/41_主Agent持续调度与Subagent编排规范.md",

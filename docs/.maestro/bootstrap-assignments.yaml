@@ -1,5 +1,15 @@
 schema_version: 1
-assignments: []
+assignments:
+  # 本机（dev-machine-a）分配；task_pool 在 I0.1 DoR 批准前为暂定值。
+  - machine_alias: dev-machine-a
+    task_id: TASK-I0.1-001
+    task_pool: [TASK-I0.1-001, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
+    controller_role: project_orchestrator
+    max_parallel_subagents: 4
+    assigned_by: project-maintainer
+    assigned_at_utc: "2026-12-05T00:00:00Z"
+  # 暂定：task_pool 待 I0.1 DoR 批准后方为正式授权；机 B 分配待维护者提供 machine_alias 后写入。
+  # 机 B 预期领取 TASK-I0.1-002 与 TASK-I0.1-007（workstream_orchestrator）。
 # 每台机器由一个主 Agent 充当 Orchestrator；它可以拥有一个 task_pool，而不是只领一个 task_id。
 # task_id 保留为兼容字段，必须等于 task_pool[0]；task_pool 内任务由该机器的主 Agent 持续调度。
 # 示例（仅 Kickoff/DoR 通过后写入，不是当前已开放任务）：

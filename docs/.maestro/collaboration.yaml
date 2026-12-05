@@ -1,3 +1,26 @@
+# ---------------------------------------------------------------------------
+# 2026-12-05 Git Hosting 审计结论（字段值未改动，仅记录事实与待办）
+# 审计：/tmp/maestro-audit/git-hosting-audit-report.md
+# 现状：repo PUBLIC；main 未保护（rulesets=[]，classic protection 404）；
+#       0 个 workflow（Actions 已启用）；delete_branch_on_merge=false；
+#       仅 1 个人类账号、无 bot/deploy key；token 缺 workflow scope。
+# 结论：BLOCKED —— 在维护者完成下列动作前不得把 collaboration_enabled 翻为 true。
+#
+# 维护者需按序执行：
+#   1. 决定仓库可见性（当前 PUBLIC，含全部 PRD/架构/任务/风险文档）。
+#   2. gh auth refresh -h github.com -s workflow（补齐 workflow scope）。
+#   3. 新增 CI workflow，以 working-directory: docs 运行 docs 测试套件。
+#   4. 开启 delete_branch_on_merge。
+#   5. 开启 main 保护：PR 必需 + 禁 force push + 禁删除 + enforce_admins
+#      + required_approving_review_count=0 + 暂不设 required checks。
+#   6. 完成后重新审计（re-audit），再评估启用 collaboration。
+#
+# 为何 fast-forward CAS 不可能：CAS 模式要求"专用 task-state-writer 身份"且
+#   服务端保证只写 tasks/tasks.yaml。当前只有单一人类账号，无 bot/fine-grained
+#   PAT/GitHub App，deploy key 仅能授到仓库级、不能授到路径级；单账号下
+#   writer ≡ reviewer ≡ merger，身份隔离形同虚设。故 main_branch_fast_forward_cas
+#   在现有托管状态下不可实现；唯一可行回退是 serialized_main_update_pr（D2）。
+# ---------------------------------------------------------------------------
 schema_version: 2
 collaboration_enabled: false
 # 目标协议为 main 分支任务状态 CAS；未完成真实 Git Hosting 双机实测前保持禁用。
