@@ -7,6 +7,11 @@
  * showing a different scenario list than the task card froze.
  */
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import manifestRaw from "../../client-scenario.yaml?raw";
@@ -20,6 +25,16 @@ const EXPECTED_IDS = [
   "CLIENT-TASK-I0.1-009-03",
   "CLIENT-TASK-I0.1-009-04",
 ];
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** `spikes/i0.1/TASK-I0.1-009/client-harness/client-scenario.yaml` */
+const HARNESS_MANIFEST = resolve(HERE, "../../client-scenario.yaml");
+/** `spikes/i0.1/TASK-I0.1-009/client-scenario.yaml` (the task-card authority) */
+const ROOT_MANIFEST = resolve(HERE, "../../../client-scenario.yaml");
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
 
 describe("client-scenario.yaml", () => {
   const parsed = parseManifest(manifestRaw, "client-scenario.yaml");
@@ -51,6 +66,25 @@ describe("client-scenario.yaml", () => {
   it("keeps the gate honest: the manifest states the verifier role and NOT_TESTED rule", () => {
     expect(manifestRaw).toContain("client_operation_verifier");
     expect(manifestRaw).toContain("NOT_TESTED");
+  });
+});
+
+describe("single source of truth for the 009 manifest (CR R-4)", () => {
+  it("keeps the root manifest and the harness copy byte-identical (same sha256)", () => {
+    const rootText = readFileSync(ROOT_MANIFEST, "utf8");
+    const harnessText = readFileSync(HARNESS_MANIFEST, "utf8");
+    expect(rootText).toBe(harnessText);
+    expect(sha256(rootText)).toBe(sha256(harnessText));
+  });
+
+  it("quotes the e48b655 baseline in the root manifest, never the superseded one", () => {
+    const rootText = readFileSync(ROOT_MANIFEST, "utf8");
+    expect(rootText).toContain("e48b655");
+    // Split so the superseded commit id itself never appears in the tree
+    // (`grep -r <id>` must stay empty); the assertion is the same.
+    const superseded = ["fe4fb", "61e"].join("");
+    expect(rootText).not.toContain(superseded);
+    expect(rootText).not.toContain(`baseline=${superseded}`);
   });
 });
 

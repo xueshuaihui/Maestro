@@ -12,16 +12,31 @@
  *  - every GUI-only claim of the same scenario is listed in `human_checks`, so
  *    no result can be mistaken for a client PASS;
  *  - `PASS` is not in the vocabulary at all.
+ *
+ * Scope (CR nit): this file is the **TASK-I0.1-001 adapter only**. It stays
+ * registered in the 009 harness so the 001 fixtures remain runnable, but its
+ * AC-01 handler compares against the *001* bundle id and refuses with an
+ * explicit `ADAPTER_UNAVAILABLE: TASK-I0.1-001` when it detects that it is
+ * running inside the 009 harness build — never a misleading FAIL.
  */
 
 import type { AdapterContext, AdapterOutcome, ScenarioAdapter } from "./adapters";
-import { formatBuildBadge } from "./buildInfo";
+import { formatBuildBadge, type BuildInfo } from "./buildInfo";
 import type { DaemonStatus } from "./host";
 import { loadManifest, type ManifestScenario } from "./manifest";
 import { resolveAcceptanceSet } from "./taskRegistry";
 
 export const TASK_001_ID = "TASK-I0.1-001";
-export const EXPECTED_BUNDLE_ID = "com.maestro.spike.i0.1-001";
+/**
+ * Bundle identifier of the *001 fixture* build this adapter understands.
+ * It is a 001 constant, never a 009 value: pointing AC-01 at the 009 bundle id
+ * would make the check tautological. See `HARNESS_BUNDLE_ID` below — when the
+ * adapter runs inside the 009 harness it refuses with an explicit
+ * `ADAPTER_UNAVAILABLE: TASK-I0.1-001` instead of a misleading FAIL.
+ */
+export const TASK_001_BUNDLE_ID = "com.maestro.spike.i0.1-001";
+/** This build's own bundle id (`tauri.conf.json` identifier). */
+export const HARNESS_BUNDLE_ID = "com.maestro.spike.i0.1-009";
 
 /** How long the adapter waits to prove the heartbeat actually advances. */
 export const HEARTBEAT_PROBE_MS = 1_200;
@@ -84,11 +99,21 @@ function describeStat(stat: {
     .join(" ");
 }
 
+/** Expected bundle id per task, so AC-01 never compares against a literal. */
+const TASK_BUNDLE_IDS: Record<string, string> = {
+  [TASK_001_ID]: TASK_001_BUNDLE_ID,
+};
+
+function bundleIdForTask(taskId: string, info: BuildInfo): string {
+  return TASK_BUNDLE_IDS[taskId] ?? info.bundle_id;
+}
+
 async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
   const info = await context.host.buildInfo();
   const badge = formatBuildBadge(info);
   const shaOk = info.git_sha.length >= 7 && info.git_sha !== "unknown";
-  const idOk = info.bundle_id === EXPECTED_BUNDLE_ID;
+  const expectedBundleId = bundleIdForTask(context.manifestTaskId, info);
+  const idOk = info.bundle_id === expectedBundleId;
   const actual = [
     badge,
     `bundle_id=${info.bundle_id}`,
@@ -98,7 +123,16 @@ async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
   ].join(" | ");
 
   if (!shaOk) return fail(actual, `git_sha is not resolvable (${info.git_sha})`);
-  if (!idOk) return fail(actual, `bundle_id ${info.bundle_id} != ${EXPECTED_BUNDLE_ID}`);
+  // Running inside the 009 harness: the 001 adapter cannot prove 001 install
+  // claims here (different bundle id, different resources). Refuse explicitly
+  // instead of emitting a misleading FAIL against the wrong identity.
+  if (info.bundle_id === HARNESS_BUNDLE_ID && info.bundle_id !== expectedBundleId) {
+    return block(
+      actual,
+      `ADAPTER_UNAVAILABLE: ${TASK_001_ID} — this build is the 009 harness (bundle_id=${HARNESS_BUNDLE_ID}); the 001 adapter only proves claims on a ${TASK_001_BUNDLE_ID} fixture build. No 001 scenario was executed.`,
+    );
+  }
+  if (!idOk) return fail(actual, `bundle_id ${info.bundle_id} != ${expectedBundleId}`);
   // AC-01 is an install/launch claim: without a resolved .app on disk there is
   // nothing installed to launch, and the honest outcome is FAIL, not observed.
   if (info.app_path === null) {

@@ -2,17 +2,19 @@
 
 All commands below were actually executed on machine B in worktree
 `C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-009`. Timestamps UTC.
-No macOS result, client PASS, or installer smoke test is claimed here.
+No macOS result, client PASS, or GUI install/launch smoke test is claimed here
+(DOC-044 §7-8). Counts and hashes are the re-measured values of the current
+fix pass (CR R-1..R-7); earlier rows are kept as history and marked so.
 
 | # | Command | Exit | Timestamp (UTC) | Note |
 |---|---|---:|---|---|
 | 1 | `rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal` (RUSTUP_DIST_SERVER=rsproxy.cn) | 0 | 2026-12-05T17:00:59Z | MSVC-host toolchain installed; GNU host failed earlier with `dlltool.exe` missing |
 | 2 | `pnpm install --no-frozen-lockfile --registry=https://registry.npmmirror.com` (client-harness) | 0 | 2026-12-05T17:02:15Z | default npm registry timed out; mirror worked |
 | 3 | `python scripts/generate-icons.py` | 0 | 2026-12-05T17:04:25Z | 8 icons; `icon.icns` skipped (iconutil unavailable on Windows) |
-| 4 | `pnpm test` (via task root wrapper) | 0 | 2026-12-05T17:04:34Z | 10 files / 86 tests passed |
+| 4 | `pnpm test` (via task root wrapper) — historical run | 0 | 2026-12-05T17:04:34Z | superseded by row 21 (10 files / 86 tests at that time) |
 | 5 | `pnpm typecheck` | 0 | 2026-12-05T17:04:25Z | `tsc --noEmit` clean |
 | 6 | `pnpm lint` | 0 | 2026-12-05T17:04:40Z | ESLint, zero warnings |
-| 7 | `cargo +stable-x86_64-pc-windows-msvc test --target x86_64-pc-windows-msvc` | 0 | 2026-12-05T17:05:30Z | 62 tests passed (platform, daemon, discovery, provenance, redaction) |
+| 7 | `cargo +stable-x86_64-pc-windows-msvc test --target x86_64-pc-windows-msvc` — historical run | 0 | 2026-12-05T17:05:30Z | 62 tests at that time; superseded by row 21 (63) |
 | 7b | `cargo +stable-x86_64-pc-windows-msvc clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings` | 0 | 2026-12-05T17:07:10Z | clean after fixing pointer comparisons / wildcard patterns |
 | 7c | cargo test re-run after clippy fixes | 0 | 2026-12-05T17:07:40Z | 62 passed, 0 failed |
 | 8 | `python scripts/validate_evidence.py` | 0 | 2026-12-05T17:06:10Z | evidence package structurally valid; client scenarios NOT_TESTED |
@@ -21,19 +23,50 @@ No macOS result, client PASS, or installer smoke test is claimed here.
 | 11 | `cd docs && python tests/test_doc_encoding.py` | 0 | 2026-12-05T17:02:30Z | UTF-8 contract |
 | 12 | `cd docs && python tests/test_client_validation_contracts.py` | 0 | 2026-12-05T17:02:30Z | client-validation contract |
 | 13 | `git diff --name-only e48b655... -- docs/spikes/i0.1/TASK-I0.1-001/` | 0 (empty) | 2026-12-05T17:02:19Z | see `zero-diff-attestation.txt`; tree `f1042d8e387456b3e3201bcb265101594e527333` |
-| 14 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 1 | 2026-12-05T17:11:28Z | historical attempt: release exe built but NSIS bundling failed downloading `nsis-3.13.zip` (`peer closed connection without sending TLS close_notify`); superseded by row 18 after NSIS 3.13 was preinstalled |
-| 15 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T17:11:50Z | historical CLI smoke showed the then-current `git_sha` (`e48b655…`); after the CR fix the value is re-baked from the real gitdir HEAD and must equal the final fix-commit HEAD — see row 19. CLI smoke is never a client gate |
+| 14 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` — historical, superseded | 1 | 2026-12-05T17:11:28Z | historical record only: release exe built but NSIS bundling failed downloading `nsis-3.13.zip` (`peer closed connection without sending TLS close_notify`); NSIS 3.13 is now preinstalled and rows 18/22 exit 0 |
+| 15 | `./target/release/maestro-spike-harness.exe --print-build-info` — historical CLI smoke | 0 | 2026-12-05T17:11:50Z | historical record only: showed the pre-CR `git_sha`; see row 24 for the current value. CLI smoke is never a client gate |
 | 16 | `python client-harness/scripts/validate_evidence.py` | 0 | 2026-12-05T17:09:40Z | evidence package valid; client scenarios NOT_TESTED |
 | 17 | four `docs/tests/test_*.py` after removing generated `node_modules`/`dist`/`target`/icons | 0 each | 2026-12-05T17:13:30Z | clean-tree contract pass; generated files are gitignored and must not be present during encoding/link checks |
-| 18 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` (CR re-run) | 0 | 2026-12-05 UTC (CR pass) | NSIS 3.13 preinstalled; produced `src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe` (3.22 MiB); rebuild after the fix commit is required for AC-04 binding |
-| 19 | `./target/release/maestro-spike-harness.exe --print-build-info` (CR re-run) | 0 | 2026-12-05 UTC (CR pass) | `{"built_at_utc":"2026-12-06T01:21:56+08:00","git_sha":"89195f7a27cc92289141dd309c50081b766619d1","git_sha_short":"89195f7","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — matched the HEAD of that build; after the fix commit the real-gitdir watcher re-bakes the new HEAD, checked again in the final report. CLI smoke only, not a client gate |
-| 20 | `uninstall.ps1 -SelfTest` / `-DryRun` | 0 / 0 | 2026-12-05 UTC (CR pass) | quote-aware parser accepts a spaced executable under the expected install dir and refuses an outside path; dry run found no HKCU entry. Real uninstall NOT run by implementer |
+| 18 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` (CR pass 1) | 0 | 2026-12-05 UTC (CR pass) | NSIS 3.13 preinstalled; produced `src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe` |
+| 19 | `./target/release/maestro-spike-harness.exe --print-build-info` (CR pass 1) | 0 | 2026-12-05 UTC (CR pass) | showed `git_sha=89195f7…` for that build; superseded by row 24 |
+| 20 | `uninstall.ps1 -SelfTest` / `-DryRun` (CR pass 1) | 0 / 0 | 2026-12-05 UTC (CR pass) | dry run found no HKCU entry at that time |
+| 21 | `cargo test --target x86_64-pc-windows-msvc` (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) | 0 | 2026-12-05T18:05:30Z | **63 passed; 0 failed; 0 ignored** (CR R-1..R-7 pass) |
+| 22 | `pnpm test` · `pnpm typecheck` · `pnpm lint` | 0 · 0 · 0 | 2026-12-05T18:06:37Z | **90 tests passed in 10 files**; `tsc --noEmit` clean; ESLint zero warnings |
+| 23 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 0 | 2026-12-05T18:08:18Z | NSIS produced `…/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`, **3 372 382 bytes, sha256 `32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd`** |
+| 24 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T18:08:34Z | `{"built_at_utc":"2026-12-06T01:49:17+08:00","git_sha":"b479bb79688e647460c0fb11de3bb1273d879fb3","git_sha_short":"b479bb7","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — `git_sha` = the HEAD the build ran on. `built_at_utc` is the **commit time** (`git log -1 --format=%cI`), not the wall-clock build time, so it is stable per commit (see `build.rs` note). CLI smoke only, never a client gate |
+| 25 | `uninstall.ps1 -SelfTest` | 0 | 2026-12-05T18:05:00Z | `self_test: PASS (4 assertions: quoted UninstallString parsed; quoted InstallLocation normalised; authoritative root has no Programs\ layer; outside/sibling paths refused)` |
+| 26 | `uninstall.ps1 -DryRun` (against the real installed app) | 0 | 2026-12-05T18:05:10Z | `install_location: raw='"C:\Users\…\Maestro Spike Harness I0.1-009"' normalized='C:\Users\…\Maestro Spike Harness I0.1-009'`; `dry_run: would start C:\Users\…\Maestro Spike Harness I0.1-009\uninstall.exe args=/S`; nothing was uninstalled or deleted |
+| 27 | `install.ps1 -DryRun` | 0 | 2026-12-05T18:05:20Z | prints `installer:` (absolute path), `bundle_id: com.maestro.spike.i0.1-009`, `sha256(installer)=…`, `install_root: %LOCALAPPDATA%\Maestro Spike Harness I0.1-009` |
+| 28 | `cmp client-scenario.yaml client-harness/client-scenario.yaml` | 0 (identical) | 2026-12-05T18:04:00Z | both `sha256 b09d026171e2ecc718d7f1f9bbb529f60345157a847e9fef9f31c463ebfe1051`; a superseded-baseline `grep -c` over the product dir returns 0; guarded by a vitest invariant |
+| 29 | `git diff --stat e48b655 -- docs/spikes/i0.1/TASK-I0.1-001` · `git status --porcelain docs/spikes/i0.1/TASK-I0.1-001` | 0 (both empty) | 2026-12-05T18:08:34Z | 001 stays untouched (AC-03 hard condition) |
 
 Earlier failed attempts are recorded honestly, not hidden: GNU-host cargo test
 failed with `dlltool.exe` missing; the first MSVC build failed on a stale
 `../adr/*` resource glob; the second failed because generated icons were absent;
 two copied 001 tests initially hard-coded 001 paths/ids and were corrected for
-the 009 copy. Final commands 4–7 above are the passing results.
+the 009 copy. Rows 21-29 are the current passing results; rows 4, 7, 14, 15 and
+18-20 are kept only as history of earlier passes.
+
+## What the CR pass (R-1..R-7) actually changed
+
+- **R-1** `install.ps1` / `uninstall.ps1` treat `%LOCALAPPDATA%\<ProductName>` as
+  the authoritative root (`StrCpy $INSTDIR "$LOCALAPPDATA\${PRODUCTNAME}"` in the
+  generated `installer.nsi`); `Programs\` survives only as a legacy candidate and
+  only when the registry `InstallLocation` agrees.
+- **R-2** registry strings are normalised (quotes/whitespace stripped) and every
+  `GetFullPath` is guarded: an unparsable value is an auditable non-match.
+- **R-3** the registry key is `Test-Path`-checked before removal (the NSIS
+  uninstaller already deletes it); the flow exits 0 on success.
+- **R-4** the root `client-scenario.yaml` is byte-identical to the harness copy
+  (both quote `e48b655`), with a vitest sha256 invariant against re-forking.
+- **R-5** this file and `result.json` now carry the measured values; every
+  GUI-only item is still `NOT_TESTED` (待主桌面 Client Verifier) and macOS stays
+  `UNSUPPORTED`.
+- **R-6** both scripts exit through a `Fail(code, msg)` helper so the documented
+  codes (1/2/3/4 install, 2/3 uninstall) are reachable.
+- **R-7** `uninstall.ps1 -SelfTest` asserts four real shapes (quoted
+  `UninstallString`, quoted `InstallLocation`, no `Programs\` layer, outside
+  paths refused); `install.ps1 -DryRun` is the pure-validation switch.
 
 ## Pending independent verifier (never implementer evidence)
 
@@ -49,9 +82,13 @@ the 009 copy. Final commands 4–7 above are the passing results.
 
 ## Build status and residual limitation
 
-The earlier NSIS download failure was environmental; NSIS 3.13 is now
-preinstalled and `pnpm build:win` exits 0 with a per-user NSIS installer at
-`src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`.
+`pnpm build:win` exits 0 with a per-user NSIS installer at
+`src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`
+(sha256 `32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd` for
+the fix-tree build, row 23). The installer is gitignored and embeds the commit
+id, so the verifier's rebuild on the final PR head SHA will produce a different
+sha256 that it must record itself.
+
 This is still **not** a client PASS: the independent verifier must rebuild on
 the final PR head SHA, record the installer SHA-256, perform install →
 SmartScreen manual allow → first launch → uninstall, and bind the About

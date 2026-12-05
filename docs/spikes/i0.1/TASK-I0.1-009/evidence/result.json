@@ -1,25 +1,44 @@
 {
   "task_id": "TASK-I0.1-009",
   "status": "NOT_TESTED",
-  "tested_at_utc": "2026-12-05T17:05:00Z",
-  "status_note": "Implementer evidence only: unit/contract checks passed; real client gate and macOS e2e regression are not executed by this role (DOC-044 §7-8)",
+  "tested_at_utc": "2026-12-05T18:08:34Z",
+  "status_note": "Implementer evidence only (DOC-044 §7-8). Unit/contract checks and the Windows NSIS build really ran; every GUI-only claim (install dialog, SmartScreen, first launch, uninstall through the real UI) and the macOS e2e regression stay NOT_TESTED / UNSUPPORTED until the independent client_operation_verifier runs on the main desktop.",
   "environment_ref": "evidence/environment.json",
+  "build": {
+    "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
+    "exit_code": 0,
+    "installer_path": "client-harness/src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe",
+    "installer_sha256": "32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd",
+    "installer_bytes": 3372382,
+    "release_exe_sha256_note": "the installer is gitignored; the verifier must rebuild on the final PR head SHA and record its own sha256",
+    "print_build_info": "{\"built_at_utc\":\"2026-12-06T01:49:17+08:00\",\"git_sha\":\"b479bb79688e647460c0fb11de3bb1273d879fb3\",\"git_sha_short\":\"b479bb7\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
+    "print_build_info_note": "git_sha equals the HEAD the build ran on (pre-commit HEAD b479bb7); built_at_utc is the commit time (%cI), not the wall-clock build time, so it is stable per commit. Committing the fix re-bakes the new HEAD — see evidence/SUMMARY.md rows 18-26 and the Fix Implementer report for the post-commit re-check",
+    "install_root": "%LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 (no Programs\\ layer; NSIS installer.nsi line: StrCpy $INSTDIR \"$LOCALAPPDATA\\${PRODUCTNAME}\")"
+  },
   "capabilities": {
     "platform_abstraction_windows": {
       "status": "PASS",
-      "evidence": "cargo test --target x86_64-pc-windows-msvc (62 tests), evidence/SUMMARY.md"
+      "evidence": "cargo test --target x86_64-pc-windows-msvc (63 tests passed, exit 0), evidence/SUMMARY.md row 21"
     },
     "source_harness_zero_diff": {
       "status": "PASS",
-      "evidence": "evidence/zero-diff-attestation.txt"
+      "evidence": "evidence/zero-diff-attestation.txt; git diff --stat e48b655 -- docs/spikes/i0.1/TASK-I0.1-001 is empty and git status --porcelain on that path is empty"
     },
-    "windows_build_and_install": {
+    "windows_nsis_build": {
+      "status": "PASS",
+      "evidence": "pnpm build:win exit 0; installer sha256 32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd; evidence/SUMMARY.md rows 22-23"
+    },
+    "windows_install_and_launch": {
       "status": "NOT_TESTED",
-      "reason": "NSIS bundling blocked by nsis-3.13.zip TLS download; installer/GUI run must be verified independently"
+      "reason": "GUI-only: NSIS install through install.ps1, SmartScreen manual allow, window/title/About comparison and uninstall closure are 待主桌面 Client Verifier. Only the read-only checks were run by the implementer: install.ps1 -DryRun exit 0 (installer path + sha256 + install_root printed) and uninstall.ps1 -DryRun exit 0 against the real per-user install"
+    },
+    "windows_uninstall_scripts": {
+      "status": "PASS",
+      "evidence": "uninstall.ps1 -SelfTest exit 0 (4 assertions) and uninstall.ps1 -DryRun exit 0 on the real HKCU entry with quoted InstallLocation; evidence/SUMMARY.md rows 27-28"
     },
     "scenario_manifest_four_scenarios": {
       "status": "PASS",
-      "evidence": "src/lib/clientScenario.test.ts, scripts/validate_evidence.py"
+      "evidence": "src/lib/clientScenario.test.ts (root + client-harness/client-scenario.yaml sha256 identical, superseded baseline absent), scripts/validate_evidence.py"
     },
     "macos_e2e_regression": {
       "status": "UNSUPPORTED",
@@ -27,21 +46,23 @@
     },
     "windows_release_binary_build": {
       "status": "PASS",
-      "evidence": "target/release/maestro-spike-harness.exe --print-build-info; evidence/SUMMARY.md rows 14-15"
+      "evidence": "target/release/maestro-spike-harness.exe --print-build-info exit 0; evidence/SUMMARY.md rows 23-24"
     }
   },
   "test_cases": [
     {
       "id": "TC-101",
-      "command": "cargo +stable-x86_64-pc-windows-msvc test --target x86_64-pc-windows-msvc",
+      "command": "cargo test --target x86_64-pc-windows-msvc (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc)",
       "status": "PASS",
-      "exit_code": 0
+      "exit_code": 0,
+      "detail": "63 passed; 0 failed"
     },
     {
       "id": "TC-043",
-      "command": "pnpm --dir spikes/i0.1/TASK-I0.1-009 test && pnpm --dir spikes/i0.1/TASK-I0.1-009 typecheck",
+      "command": "pnpm test && pnpm typecheck && pnpm lint",
       "status": "PASS",
-      "exit_code": 0
+      "exit_code": 0,
+      "detail": "90 tests passed in 10 files; tsc --noEmit clean; eslint --max-warnings 0 clean"
     },
     {
       "id": "DOC-040/044 contracts",
@@ -52,9 +73,23 @@
     {
       "id": "TC-101 (NSIS bundle)",
       "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
-      "status": "BLOCKED",
-      "exit_code": 1,
-      "reason": "GitHub NSIS download TLS close_notify; release exe built"
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "NSIS 3.13 preinstalled under %LOCALAPPDATA%\\tauri\\NSIS; installer produced, sha256 32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd"
+    },
+    {
+      "id": "CR-R1/R2/R3 install+uninstall scripts",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File client-harness/install.ps1 -DryRun; ... uninstall.ps1 -SelfTest; ... uninstall.ps1 -DryRun",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "authoritative root %LOCALAPPDATA%\\<ProductName>; quoted InstallLocation normalised; 4 SelfTest assertions; dry run prints 'dry_run: would start ...\\uninstall.exe args=/S'"
+    },
+    {
+      "id": "CR-R4 manifest single source of truth",
+      "command": "cmp client-scenario.yaml client-harness/client-scenario.yaml; vitest clientScenario.test.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "byte-identical (sha256 b09d026171e2ecc718d7f1f9bbb529f60345157a847e9fef9f31c463ebfe1051); both manifest copies hash-equal assertion and no older-baseline assertion pass"
     }
   ],
   "client_scenarios": [
@@ -62,39 +97,41 @@
       "scenario_id": "CLIENT-TASK-I0.1-009-01",
       "acceptance_ref": "AC-01",
       "status": "NOT_TESTED",
-      "reason": "independent client_operation_verifier only"
+      "reason": "independent client_operation_verifier only (待主桌面 Client Verifier); installer built and script dry-runs pass, install/launch UI not executed by the implementer"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-009-02",
       "acceptance_ref": "AC-02",
       "status": "NOT_TESTED",
-      "reason": "independent client_operation_verifier only"
+      "reason": "independent client_operation_verifier only (待主桌面 Client Verifier)"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-009-03",
       "acceptance_ref": "AC-03",
       "status": "NOT_TESTED",
-      "reason": "independent verifier; macOS regression UNSUPPORTED pending machine A"
+      "reason": "independent client_operation_verifier only; macOS regression UNSUPPORTED pending machine A"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-009-04",
       "acceptance_ref": "AC-04",
       "status": "NOT_TESTED",
-      "reason": "independent verifier must bind PR head SHA"
+      "reason": "independent verifier must bind the PR head SHA on the main desktop"
     }
   ],
   "evidence_refs": [
     "evidence/SUMMARY.md",
     "evidence/environment.json",
     "evidence/zero-diff-attestation.txt",
-    "adr/platform-behavior-matrix.yaml",
-    "client-scenario.yaml"
+    "client-scenario.yaml",
+    "client-harness/client-scenario.yaml",
+    "client-harness/adapter.json"
   ],
   "limitations": [
     "macOS e2e regression UNSUPPORTED on machine B — do not claim PASS",
     "Windows argv process identity UNSUPPORTED (no WMI)",
     "Installer unsigned — SmartScreen manual allow required; no bypass used",
     "No automatic screenshot/video capture; verifier supplies artifacts",
-    "Client gate PASS requires independent verifier on the final PR head SHA"
+    "Client gate PASS requires independent verifier on the final PR head SHA",
+    "installer sha256 was measured for the fix-tree build; because the commit id is baked into the binary, the verifier's rebuild produces a different sha256 that it must record itself"
   ]
 }

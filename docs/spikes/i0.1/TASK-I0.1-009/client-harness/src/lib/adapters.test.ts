@@ -12,7 +12,7 @@ import {
 import { registerBuiltinAdapters } from "./defaultAdapters";
 import { RecordingHost } from "./host";
 import type { ManifestScenario } from "./manifest";
-import { createTask001Adapter } from "./task001Adapter";
+import { createTask001Adapter, HARNESS_BUNDLE_ID, TASK_001_BUNDLE_ID } from "./task001Adapter";
 
 function scenario(acceptanceRef: string, id = `CLIENT-TASK-I0.1-001-${acceptanceRef.slice(3)}`): ManifestScenario {
   return {
@@ -140,6 +140,19 @@ describe("scenario adapter dispatch", () => {
     const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
     expect(result.status).toBe("FAIL");
     expect(result.error).toContain("com.maestro.desktop");
+  });
+
+  it("refuses AC-01 with ADAPTER_UNAVAILABLE when running inside the 009 harness build", async () => {
+    const host = new RecordingHost();
+    host.buildInfoValue = { ...host.buildInfoValue, bundle_id: HARNESS_BUNDLE_ID };
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
+    // Not a misleading FAIL: the 001 adapter cannot prove 001 claims on this build.
+    expect(result.status).toBe("BLOCKED");
+    expect(result.error).toContain(`ADAPTER_UNAVAILABLE: TASK-I0.1-001`);
+    expect(result.error).toContain(HARNESS_BUNDLE_ID);
+    expect(result.error).toContain(TASK_001_BUNDLE_ID);
+    expect(host.calls).toEqual(["buildInfo"]);
+    expectNoPass(result);
   });
 
   it("proves the daemon heartbeat advances for AC-02 instead of trusting one read", async () => {

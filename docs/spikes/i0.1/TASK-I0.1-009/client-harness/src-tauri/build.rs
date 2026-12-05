@@ -179,6 +179,10 @@ fn main() {
         .to_ascii_lowercase();
     println!("cargo:rustc-env=MAESTRO_GIT_SHA={sha}");
 
+    // NOTE (nit, not a semantic change): `MAESTRO_BUILD_TIME` — surfaced to the
+    // UI/evidence as `built_at_utc` — is the *commit* time (%cI of HEAD), not
+    // the wall-clock time of this build. It is deterministic per commit, which
+    // is why `--print-build-info` stays stable across rebuilds of the same HEAD.
     let built_at = cmd(&repo_root.to_string_lossy(), "git", &["log", "-1", "--format=%cI"])
         .or_else(|| cmd(&repo_root.to_string_lossy(), "date", &["-u", "+%Y-%m-%dT%H:%M:%SZ"]))
         .unwrap_or_else(utc_now);

@@ -49,15 +49,31 @@ The NSIS installer is **unsigned**: first launch may show SmartScreen
 instead. Tauri is configured with `webviewInstallMode: embedBootstrapper`;
 WebView2 158.0.4370.61 is already installed on machine B.
 
+The NSIS per-user root is `%LOCALAPPDATA%\Maestro Spike Harness I0.1-009`
+(**no** `Programs\` layer): Tauri's generated `installer.nsi` runs
+`StrCpy $INSTDIR "$LOCALAPPDATA\${PRODUCTNAME}"` for
+`bundle.windows.nsis.installMode=currentUser`. `install.ps1` treats that path as
+authoritative and cross-checks it against the HKCU `InstallLocation`;
+`%LOCALAPPDATA%\Programs\<ProductName>` stays only as a legacy *candidate*, and
+every candidate is built by joining a fixed base with the product name — never
+from argv — so no arbitrary directory can become a deletion target.
+
 `uninstall.ps1` only removes the HKCU Uninstall entry whose `DisplayName` is
-`Maestro Spike Harness I0.1-009` and `%LOCALAPPDATA%\Programs\Maestro Spike
-Harness I0.1-009`; a mismatched entry makes it exit 3 without deleting.
-`UninstallString` is parsed with a quote-aware regex (the `"([^"]+\.exe)"`
-group), so the executable path containing spaces is never truncated at
-`...\Maestro`; the parsed executable and the registry `InstallLocation` are
-both required to resolve inside the expected install directory before anything
-is started or removed. `-DryRun` prints the parsed command and planned removals,
-and `-SelfTest` exercises the parser and safety guards without touching the
+`Maestro Spike Harness I0.1-009` and whose `InstallLocation` resolves to one of
+those whitelisted roots; a mismatched entry makes it exit 3 without deleting.
+NSIS writes registry strings quoted (`"$INSTDIR"`), so `InstallLocation` and
+`UninstallString` are normalised (surrounding double quotes/whitespace stripped)
+and every `GetFullPath` call is guarded — an unparsable value is a logged
+non-match, never a crash. `UninstallString` is parsed with a quote-aware regex
+(the `"([^"]+\.exe)"` group), so the executable path containing spaces is never
+truncated at `...\Maestro`. The NSIS uninstaller deletes its own registry key,
+so the key is re-checked before removal and the whole flow still exits 0.
+Exit codes are emitted through a `Fail` helper, so the documented codes
+(1/2/3/4 for install, 2/3 for uninstall) are really reachable.
+`-DryRun` prints the parsed command and planned removals;
+`-SelfTest` asserts four guards (quoted `UninstallString` parsed intact, quoted
+`InstallLocation` normalised to the real root, authoritative root has no
+`Programs\` layer, outside/sibling paths refused) without touching the
 registry, the filesystem or process list. The real uninstall was **not** run
 by the implementer; it stays in the independent verifier's scenario 01/04
 cleanup.
@@ -68,10 +84,13 @@ The single authoritative baseline is
 `e48b655d0e1896ac1a230d44e3c332c6b0d24a1d`, returned at runtime by
 `porting.rs::BASELINE_COMMIT`. It is the pre-harness `main` HEAD: the merge
 commit of PR #16, which finalizes the claim/spec state of the TASK-I0.1-009
-cross-platform task introduced by D-14 (PR #14, `fe4fb61e`). The provenance
-card compares *this* commit's `TASK-I0.1-001/` tree with the current tree, so
-`client-harness/client-scenario.yaml` scenario 03, the Rust test and this
-document all quote the runtime value rather than the earlier D-14 merge.
+cross-platform task introduced by D-14. The provenance card compares *this*
+commit's `TASK-I0.1-001/` tree with the current tree, so
+`spikes/i0.1/TASK-I0.1-009/client-scenario.yaml` (byte-identical to
+`client-harness/client-scenario.yaml`), the Rust test and this document all
+quote the runtime value. A unit test asserts both manifests hash to the same
+SHA-256 and that the root manifest never mentions an older baseline, so the two
+copies cannot silently diverge again.
 
 ## Platform notes (CR nits)
 
