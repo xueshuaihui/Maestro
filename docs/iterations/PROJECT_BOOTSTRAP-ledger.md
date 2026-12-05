@@ -469,9 +469,11 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 - [ ] All required parent tasks merged
 - [ ] Required CR/QA/E2E reports attached
 - [ ] Merge commits verified on default branch
-- [ ] Feature branches cleaned or cleanup_pending explicitly listed
+- [x] Feature branches cleaned or cleanup_pending explicitly listed（2026-12-05 已清理，见下节「Merge & Cleanup Report」）
 - [ ] Risks and ADRs updated
 - [ ] Iteration Exit Criteria verified
+
+> 注：以上 6 项针对**整个 I0.1 迭代**退出，本轮仅勾选「Feature branches cleaned」一项——它已由本节证据满足。其余 5 项仍为未勾选，因为 I0.1 的 002–008 任务尚未完成（001 已完成），不得因 001 收尾而虚报迭代退出。
 
 ## Claim TASK-I0.1-001 — Completion（D-11 证据链 + 生命周期转换；2026-12-05）
 
@@ -491,3 +493,20 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | F-07（test_doc_encoding 全树扫描二进制） | `docs/tests/test_doc_encoding.py` 增加 `EXCLUDED_DIRS`（node_modules/target/dist/build/__pycache__/.venv/venv/各类 cache），作者文本资产仍严格 UTF-8 | dev 树植入二进制（node_modules/junk/lib.dat、target/debug/blob.o）后 exit 0 且计数不变；移除后 exit 0 |
 | D-10（008 PCR，完整版） | `docs/tests/test_i0_1_evidence.py` 重写为强化门：#1 七依赖任务 tasks.yaml 均 `completed`；#2 各 result.json status ∈ {PASS, UNSUPPORTED}；#3 008 自身 result.json PASS 且全部 client scenario PASS；#4 `adr/ADR-*.md` 含签署记录（APPROVED/已签署）。`TASK-I0.1-008.md` 完成定义同步引用该门 | 门运行 exit 1（I0.1 未完成，符合预期），诊断逐条带 D-10 标签；001 的 `NOT_TESTED` 被 #2 正确拦截，将由 D-12 重跑满足 |
 | NOT_TESTED→PASS 路径 | 记为 **D-12**（上表已登记 APPROVED）：不修订 DOC-044，spawn 独立 Client Operation Verifier 会话以 AX harness 重跑四场景产生新 run 后按现行规范判定 PASS | **已执行（2026-12-05）**：verifier run `VERIF-20261205T135700Z`（驱动 13:57:00Z→14:00:31Z），4/4 场景独立判定 PASS，总体 `VERIFIER VERDICT: PASS`；证据与报告入库 `docs/spikes/i0.1/TASK-I0.1-001/evidence/runs/VERIF-20261205T135700Z/`（15/15 截图 bytes+sha256 校验通过）。诚实缺口随 run 记录：`MANIFEST_NOT_FOUND` 变体仍 NOT_DEMONSTRATED（原生 NSOpenPanel 无法选中不存在的文件）、S01.3 为 AX 模拟启动、无录屏。`result.json` status → PASS、四场景 status → PASS |
+
+## Merge & Cleanup Report（2026-12-05，PR #9–#12 已合并分支收尾）
+
+合并链已在 `origin/main` 复核：`d1f5fa5`（PR #9，001 实现）→ `2ab2198`（PR #10，001 completed）→ `37c7497`（PR #11，F-06/F-07/D-10/D-12）→ `0de6d16`（PR #12，独立 verifier 重跑 PASS）→ `462a34c`。四个源分支的源提交分别为 `1c9a494` / `66d5158` / `75fb694` / `734403e`，合并前已逐个验证 (a) 直系祖先或 (b) squash 内容等价。
+
+| 源分支 | PR / 落地 SHA | 合并验证 | 远端删除 | 本地清理 |
+|---|---|---|---|---|
+| `feature/TASK-I0.1-001/claim-i0.1-001-a-1` | #9 / `d1f5fa5` | `merge-base --is-ancestor 1c9a494 origin/main` = true | 已删 | 本地分支已删（`git branch -d`） |
+| `state/task-i0.1-001-completed` | #10 / `2ab2198` | `ancestor 66d5158` = true | 已删 | 本地分支已删；`/private/tmp/maestro-001` worktree 已移除 |
+| `fix/i0.1-leftovers-f06-f07-d10` | #11 / `37c7497` | squash 合并：`git diff 37c7497 75fb694` 为空 → 内容完全等价；`-d` 因非直系祖先拒绝，改用 `-D` 并先完成上述等价校验 | 已删 | 本地分支已删（`git branch -D`） |
+| `state/task-i0.1-001-verifier-pass` | #12 / `0de6d16` | `ancestor 734403e` = true | 已删 | 本地分支已删 |
+
+**Worktree 清理**：`clean-verify`、`verify-001`、`verify2-001`、`verify3-001`（均 detached HEAD 且干净）经 `git worktree remove` 移除；`maestro-001` 因残留 `.DS_Store`/`.workbuddy` 使 `git worktree remove` 报 `Directory not empty`，git 元数据已清除后以 `trash /private/tmp/maestro-001` 移入废纸篓（可恢复，未用 `rm -rf`）。主工作区 `/Users/xuesh/www/Maestro` 保留在 `main`。
+
+**终态校验**：`gh api repos/xueshuaihui/Maestro/branches` 仅返回 `main`；`git branch -vv` 仅保留 `main`；`git worktree list` 仅主工作区；主工作区 clean。未删除任何未合并分支，未 force push。
+
+**已知限制**：仓库 `delete_branch_on_merge=false`（D-7 审计已记录，未改），因此本次为合并后手动清理；若要杜绝复发需维护者决策开启该仓库设置（超出本次清理范围）。
