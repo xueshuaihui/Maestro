@@ -197,6 +197,7 @@ tasks:
     platform_scope:
     - primary_supported_os
     - windows_10_x64
+    - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-002-01
       operation: 从真实客户端界面操作并验证：非授权本机进程连接被拒
@@ -291,6 +292,7 @@ tasks:
     platform_scope:
     - primary_supported_os
     - windows_10_x64
+    - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-003-01
       operation: 从真实客户端界面操作并验证：在指定测试机可重复启动
@@ -658,6 +660,7 @@ tasks:
     platform_scope:
     - primary_supported_os
     - windows_10_x64
+    - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-007-01
       operation: 从真实客户端界面操作并验证：并行工作区路径互异
@@ -796,9 +799,9 @@ tasks:
   scope: 把 TASK-I0.1-001 的 macOS 专用 Spike Client Harness 演进为跨平台可运行版本（Tauri v2 + Windows WebView2 主用、既有 macOS
     路径保留），提供 Windows 构建/安装脚本、Scenario Manifest 加载、真实组件调用、结果与脱敏日志展示，使机 B（Windows）能在本机执行自己的客户端 Gate。
     决策 D-14（维护者 2026-12-05 批准）；DOC-044 §9 要求扩展 Harness 公共 API 必须走独立依赖任务，本任务即该独立依赖任务。复用方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/`，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空）。
-  deliverables: 跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制 ADR 增补，以及 `ADR-009`（记录 DOC-044 §6 "统一迭代候选客户端" 与按平台 Harness 的张力，由 009 自行签署）。
+  deliverables: 跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制 ADR 增补，以及 `ADR-009`（记录 DOC-044 §6 "统一迭代候选客户端" 与按平台 Harness 的张力；由 Tech Lead 签署、以 TASK-I0.1-008 为汇总归集点，遵循独立验证与 ADR-SPIKE-001 先例，009 不自签）。
   acceptance_criteria: Windows 10 x64 上可构建、安装并真实启动 Harness；同一 Scenario Manifest 在 Windows 上可加载并通过 GUI 触发真实组件、展示实际结果/错误/脱敏日志；
-    共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A（macOS）上的独立 verifier 执行，若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS；平台差异与限制写入 ADR，且不得把未实测平台写成已支持。
+    共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS；平台差异与限制写入 ADR，且不得把未实测平台写成已支持。
   test_ids:
   - TC-001
   - TC-015
@@ -860,7 +863,7 @@ tasks:
       operation: 从真实客户端界面操作并验证：Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
       acceptance_ref: AC-02
     - scenario_id: CLIENT-TASK-I0.1-009-03
-      operation: 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、TASK-I0.1-001 目录 diff 为空，并展示 ADR-009 中 macOS 端到端回归的执行状态（机 A 独立 verifier 执行；未执行即 UNSUPPORTED）
+      operation: 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、TASK-I0.1-001 目录 diff 为空，并展示机 A Orchestrator 在 009 PR Head SHA 上派发的 macOS 端到端回归状态与 `evidence/macos-regression/<run-id>/` 归档（未执行即 UNSUPPORTED）
       acceptance_ref: AC-03
     - scenario_id: CLIENT-TASK-I0.1-009-04
       operation: 从真实客户端界面操作并验证：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
@@ -889,7 +892,7 @@ tasks:
   acceptance_criteria_items:
   - Windows 10 x64 上构建、安装并真实启动 Harness
   - Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
-  - 共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A（macOS）上的独立 verifier 执行，若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
+  - 共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
   - 机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
 - task_id: TASK-I1.1-001
   iteration: I1.1

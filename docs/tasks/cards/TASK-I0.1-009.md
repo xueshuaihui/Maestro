@@ -22,12 +22,12 @@
 **接线选择（D-14，选 Option 1 并说明理由）**：TASK-I0.1-002/003/007 的 `client_validation.entrypoint` 改指 `spikes/i0.1/TASK-I0.1-009/client-harness/`，`platform_scope` 以 Windows 为主。理由：这三个任务在机 B（Windows）执行，而 001 的 Harness 只支持 macOS（`daemon.rs` 用 `libc::kill/getppid/SIGTERM`、`files.rs:205` 硬编码 `/usr/bin/open`、`tauri.conf.json` 只产出 `app`、`install.sh` 只装 `.app`），在 Windows 上根本无法产出客户端证据；`client-validation.schema.json` 是 `additionalProperties: false` 且 `entrypoint` 为单值字符串，Option 2（并列第二个 entrypoint）必须扩宽 schema，因此被排除。002/003/007 保留对 001 的依赖（Harness 能力与场景语义来源），并新增对 009 的硬依赖（可运行的 Windows 入口）。
 
 ## 交付物
-跨平台 Harness 源码与 Windows 构建/安装脚本、Windows 真实运行证据（环境、截图/录屏、脱敏日志）、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制与差异的 ADR 增补，以及 `ADR-009`：记录 DOC-044 §6 "统一迭代候选客户端" 与"按执行平台选择 Harness"之间的张力与取舍，由 009 自身签署。
+跨平台 Harness 源码与 Windows 构建/安装脚本、Windows 真实运行证据（环境、截图/录屏、脱敏日志）、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制与差异的 ADR 增补，以及 `ADR-009`：记录 DOC-044 §6 "统一迭代候选客户端" 与"按执行平台选择 Harness"之间的张力与取舍；由 Tech Lead 签署、以 TASK-I0.1-008 为汇总归集点（独立验证原则与 ADR-SPIKE-001 先例），009 不自签。
 
 ## 验收标准
 - [ ] AC-01：Windows 10 x64 上构建、安装并真实启动 Harness
 - [ ] AC-02：Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
-- [ ] AC-03：共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A（macOS）上的独立 verifier 执行，若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
+- [ ] AC-03：共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
 - [ ] AC-04：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
 
 ## 测试要求
@@ -42,7 +42,7 @@
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I0.1-009-01` — 从真实客户端界面操作并验证：Windows 10 x64 上构建、安装并真实启动 Harness（验收引用：AC-01）
 - `CLIENT-TASK-I0.1-009-02` — 从真实客户端界面操作并验证：Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志（验收引用：AC-02）
-- `CLIENT-TASK-I0.1-009-03` — 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、TASK-I0.1-001 目录 diff 为空，并展示 ADR-009 中 macOS 端到端回归的执行状态（机 A 独立 verifier 执行；未执行即 UNSUPPORTED）（验收引用：AC-03）
+- `CLIENT-TASK-I0.1-009-03` — 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、TASK-I0.1-001 目录 diff 为空，并展示机 A Orchestrator 在 009 PR Head SHA 上派发的 macOS 端到端回归状态与 `evidence/macos-regression/<run-id>/` 归档（未执行即 UNSUPPORTED）（验收引用：AC-03）
 - `CLIENT-TASK-I0.1-009-04` — 从真实客户端界面操作并验证：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定（验收引用：AC-04）
 - **证据：** `tested_commit_sha_equal_pr_head_sha`、`client_build_id_and_version`、`os_version_architecture_and_runtime_profile`、`tester_session_id_and_timestamp`、`scenario_steps_expected_actual_and_pass_fail`、`screenshots_or_screen_recording`、`sanitized_client_daemon_host_logs`、`evidence_artifact_refs`。
 - **修复闭环：** 任一验证方式发现问题均回交 Fix Implementer；每次修复产生新 Head SHA 后，旧证据全部失效，必须在新 SHA 上重跑完整必需验证矩阵直至全部 PASS。
@@ -67,7 +67,7 @@
 - `docs/40_I0.1_技术Spike执行与证据规范.md`
 
 - `docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md`（每任务验证矩阵和真实客户端闭环；§9 要求扩展 Harness 公共 API 走独立依赖任务，本任务即该任务）
-- `spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md`（待本任务创建；记录 §6 统一迭代候选客户端张力与平台限制，由 009 签署）
+- `spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md`（待本任务创建；记录 §6 统一迭代候选客户端张力与平台限制；Tech Lead 签署、008 汇总）
 
 ## 关联机器契约
 - `contracts/traceability.csv`

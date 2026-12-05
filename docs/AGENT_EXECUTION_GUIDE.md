@@ -134,7 +134,7 @@ python tests/test_agent_orchestration_contracts.py
 
 ## 11. I0.1 当前机器分池建议
 
-以下分区已由维护者在 D-7（2026-12-05）批准并写入 `.maestro/bootstrap-assignments.yaml`，本节必须与该文件一致：
+以下分区已由维护者在 D-7/D-14（2026-12-05）批准并写入 `.maestro/bootstrap-assignments.yaml`，本节必须与该文件一致：
 - Agent 1 / A：`TASK-I0.1-001, 004, 005, 006, 008`
 - Agent 2 / B：`TASK-I0.1-002, 003, 007, 009`
 

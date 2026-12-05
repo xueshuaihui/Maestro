@@ -539,7 +539,7 @@ Option 2（并列第二 entrypoint）被排除，因为 `client-validation.schem
 **D-14 评审修复（N-1..N-4 + nit-1/3/4/5）**：`platform_scope` 由 `windows_primary`（断言"首发 OS"，但 ADR-SPIKE-001 只实测 macOS）
 改为 `primary_supported_os` + `windows_10_x64`（002/003/007；009 另保留 `macos_preserved`）；DOC-044 §3.1/§9/§10 改为双 Harness Foundation
 （001 macOS + 009 跨平台）且卡数为 129；009 明确**复制** 001 到 `spikes/i0.1/TASK-I0.1-009/client-harness/`、001 目录 diff 必须为空，
-并把 DOC-044 §6 "统一迭代候选客户端" 的张力记为 `ADR-009` 由 009 自行签署；AC-03 改为机 B 可机器验证（Windows 单测 + 001 目录零改动），
+并把 DOC-044 §6 "统一迭代候选客户端" 的张力记为 `ADR-009`（Tech Lead 签署、008 汇总，009 不自签）；AC-03 改为机 B 可机器验证（Windows 单测 + 001 目录零改动），
 macOS 端到端回归由机 A 独立 verifier 执行，未执行即记 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS。
 
 **nit-2（记录，本轮不实现）**：不新增任何守卫。`platform_scope` 新词表与"复制而非修改 001"目前只由文档与评审约束；若需机器校验，
