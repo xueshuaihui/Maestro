@@ -1,0 +1,102 @@
+{
+  "run_id": "VERIFIER-20261205T182342Z",
+  "task_id": "TASK-I0.1-009",
+  "verifier_role": "independent_client_operation_verifier",
+  "tested_commit_sha": "fd13cc93a3381b4abdab53bd023f243d7a4f46e0",
+  "tested_commit_short": "fd13cc9",
+  "installer_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\src-tauri\\target\\release\\bundle\\nsis\\Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe",
+  "installer_sha256": "5c78d1fdc6d0fe966cb209cda2dcf1dd0d72da3cd2e96361a87c83a5ef1bdd22",
+  "installer_bytes": 3372339,
+  "build_release_exe_sha256": "e3128504de4e8c99b5ea18d820318d6ac5ca63424b3182ff77bad561fef0a505",
+  "installed_exe_sha256": "1cdfa74c08d30234d1ab1e6388df1542d053f69ab78f03c78f08663d7fd86fad",
+  "installed_exe_sha256_differs_from_build": true,
+  "installed_exe_diff_explanation": "Only 3 bytes differ at offsets 4432524-4432526: the Tauri bundler marker '__TAURI_BUNDLE_TYPE_VAR_UNK' inside the build exe is rewritten to '_NSS' (NSIS) in the installed copy. Byte length identical (4704256). This is the bundler's own marker substitution, not a content/build-identity mismatch; identity is proven by --print-build-info git_sha = fd13cc9.",
+  "installed_git_sha": "fd13cc93a3381b4abdab53bd023f243d7a4f46e0",
+  "installed_git_sha_source": "installed_maestro-spike-harness.exe --print-build-info (captured in logs/install.log build_fingerprint)",
+  "build_git_sha_matches_head": true,
+  "started_at_utc": "2026-12-05T18:30:14Z",
+  "finished_at_utc": "2026-12-05T18:46:45Z",
+  "host_os": "Microsoft Windows 11 家庭版 (10.0.26200, build 26200, x64)",
+  "host_arch": "AMD64",
+  "hostname": "XUESH",
+  "user": "xuesh",
+  "webview2_version": "158.0.4370.61",
+  "environment_caveat": "First/any launch of the release WebView2 window on THIS host shows a white window unless WebView2 renderer sandbox is disabled: default launch had NO --type=renderer process and chrome_debug.log showed 'DidFinishNavigation uncommitted initial navigation'. Launching with env WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--no-sandbox' produced a working, fully interactive UI. All interactive UI verification was done under that host-level workaround; the product itself was not modified.",
+  "spike_root_used": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009 (resolved via MAESTRO_SPIKE_ROOT env; D:\\WWW\\Maestro copy has no built client-harness exe)",
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-01",
+      "acceptance_ref": "AC-01",
+      "status": "PASS_WITH_ENV_CAVEAT",
+      "observations": {
+        "install_exit_code": 0,
+        "installer_sha256_printed": "5c78d1fdc6d0fe966cb209cda2dcf1dd0d72da3cd2e96361a87c83a5ef1bdd22",
+        "window_title": "Maestro Spike Harness — TASK-I0.1-009",
+        "statusbar_title": "Maestro Spike Harness — TASK-I0.1-009",
+        "build_badge": "Build: 0.1.0 (fd13cc9)",
+        "bundle_id": "com.maestro.spike.i0.1-009",
+        "about_git_sha": "fd13cc93a3381b4abdab53bd023f243d7a4f46e0",
+        "smartscreen": "NOT_TRIGGERED (install.ps1 uses silent NSIS /S; the MSI-style per-user installer produced no 'Windows protected your PC' dialog. Not recorded as 'allowed'.)",
+        "settings_apps_list": "BLOCKED (ms-settings:appsfeatures did not surface an attachable window in this session); HKCU Uninstall entry was present and later removed, which is the exact source Settings reads."
+      },
+      "evidence": ["screenshots/01-01-main-window.png", "screenshots/01-02-about-panel.png", "logs/install.log", "logs/preclean-uninstall-old-b479bb7.log"]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-02",
+      "acceptance_ref": "AC-02",
+      "status": "FAIL",
+      "fail_reason": "TASK-I0.1-009's own adapter descriptor is rejected by the loader: adapter.json operations[1] (read_text_file manifest_snapshot) sets \"executable\": null, and discovery.ts:183 throws NOT_ALLOWED_FOR_READ whenever executable is present for read_text_file. Result: 'Registered adapters: TASK-I0.1-001' only; running CLIENT-TASK-I0.1-009-02 yields ADAPTER_UNAVAILABLE instead of the required HARNESS_OBSERVED real --print-build-info output.",
+      "observations": {
+        "manifest_loaded_via_dialog": "TASK-I0.1-009 · 4 scenario(s) · ...\\client-harness\\client-scenario.yaml",
+        "table_rows": ["CLIENT-TASK-I0.1-009-01/AC-01", "CLIENT-TASK-I0.1-009-02/AC-02", "CLIENT-TASK-I0.1-009-03/AC-03", "CLIENT-TASK-I0.1-009-04/AC-04"],
+        "run_02_result": "ADAPTER_UNAVAILABLE: TASK-I0.1-009 — no scenario adapter is registered in this Harness build for TASK-I0.1-009. The scenario was not executed.",
+        "daemon_kill": "STOPPED; reason='process 28880 is not alive; last heartbeat at 2026-12-05T18:39:08Z'",
+        "daemon_start": "FAIL: Start Daemon spawned pids 22376 and 40768 (harness.log) but both exited; UI stayed STOPPED with old pid=28880.",
+        "fixture_002_run": "ADAPTER_UNAVAILABLE: TASK-I0.1-002 — no scenario adapter ... (PASS, not a fabricated PASS)",
+        "invalid_manifest": "MANIFEST_INVALID at scenarios[0].ui_steps — 'scenarios[0].ui_steps must be an array with at least 1 item(s)'",
+        "missing_path": "BLOCKED — Windows file dialog refuses a non-existent path ('路径不存在。请检查路径是否正确，然后重试'), so TASK-I0.1-099 file is never passed to the app; MANIFEST_NOT_FOUND could not be triggered through the GUI picker.",
+        "logs": "log panel 4016 chars, 38x correlation_id=, contains <redacted>, no 'C:\\Users\\' plaintext, no token/password/api_key, no redaction-violation bar",
+        "clear_and_hide": "Clear loaded manifest and Hide logs executed"
+      },
+      "evidence": ["screenshots/02-01-daemon-stopped.png", "screenshots/02-02-daemon-restarted.png", "screenshots/02-03-scenario-loader-rejection.png", "screenshots/02-04-manifest-dialog-typed.png", "screenshots/02-05-manifest-loaded.png", "screenshots/02-07-result-panel.png", "screenshots/02-08-002-fixture-run.png", "screenshots/02-09-invalid-manifest.png", "screenshots/02-10a-missing-path-typed.png", "screenshots/02-11-logs-redacted.png", "screenshots/02-12-cleared.png"]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-03",
+      "acceptance_ref": "AC-03",
+      "status": "FAIL",
+      "fail_reason": "Provenance is unavailable: 'Refresh provenance' returns 'PROVENANCE_NOT_FOUND: Command porting_provenance not found' and 'Refresh regression status' returns 'REGRESSION_STATUS_NOT_FOUND: Command macos_regression_status not found'. Rust registers the functions as porting_provenance_command / macos_regression_status_command (src-tauri/src/porting.rs:157,162) while the frontend invokes 'porting_provenance' / 'macos_regression_status' (src/lib/tauriHost.ts:97-98). The macOS line and reason shown are the PlatformPage hard-coded fallback, not a backend result.",
+      "observations": {
+        "platform_self_test": {
+          "process_liveness": "PASS — alive_pid=20880 alive=true; dead_pid=1272 alive=false",
+          "parent_watchdog": "FAIL — parent_pid=40240 alive=false (ENV: app was launched from a transient PowerShell parent that already exited; a Start-menu/explorer launch would give a live parent)",
+          "data_dir": "PASS — C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009",
+          "atomic_replace": "PASS — seqs=[1, 2] final={\"seq\":2}"
+        },
+        "provenance": "PROVENANCE_NOT_FOUND (command missing) — baseline/diff_exit/tree_sha/attestation NOT displayed",
+        "macos_regression": "UNSUPPORTED (fallback text: 'machine A has not dispatched an independent verifier on this PR head SHA'); repeated refresh stayed UNSUPPORTED — no fabricated PASS",
+        "client_gate_binding": "MATCH — build fd13cc93a3381b4abdab53bd023f243d7a4f46e0 vs expected fd13cc93a3381b4abdab53bd023f243d7a4f46e0",
+        "open_adr": "FAIL — 'open_adr failed: explorer.exe exited with ExitStatus(5)' for ...\\adr\\ADR-009-cross-platform-harness.md (host shell refusal)",
+        "adr_on_disk": "ADR-009 Status: Draft; macOS e2e UNSUPPORTED; evidence/macos-regression/ empty",
+        "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+        "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009",
+        "webview_cache_dir": "C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView"
+      },
+      "evidence": ["screenshots/03-01-platform-page.png", "screenshots/03-02-self-test.png", "screenshots/03-03-provenance.png", "screenshots/03-04-regression-refresh.png", "screenshots/03-05-client-gate-binding.png"]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-04",
+      "acceptance_ref": "AC-04",
+      "status": "PASS",
+      "scope_note": "Per orchestrator instruction this AC-04 client scenario was executed as the uninstall-closure check (real uninstall + idempotency). The YAML's Scenario-Loader 'Export evidence bundle' export flow was NOT executed (NOT_TESTED); Client Gate binding MATCH was verified under scenario 03.",
+      "observations": {
+        "uninstall_run1_exit": 0,
+        "install_dir_removed": true,
+        "hkcu_uninstall_key_removed": true,
+        "residual_processes": 0,
+        "uninstall_run2": "'not installed (no HKCU Uninstall entry for Maestro Spike Harness I0.1-009)' exit 0 (idempotent)"
+      },
+      "evidence": ["logs/uninstall.log", "logs/uninstall-idempotent.log"]
+    }
+  ],
+  "overall": "AC-01 PASS_WITH_ENV_CAVEAT; AC-02 FAIL; AC-03 FAIL; AC-04 PASS (uninstall closure). macOS e2e regression: UNSUPPORTED (no macOS host; machine A dispatch required)."
+}

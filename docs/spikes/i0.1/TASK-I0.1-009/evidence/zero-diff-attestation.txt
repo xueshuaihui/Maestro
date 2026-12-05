@@ -1,0 +1,18 @@
+TASK-I0.1-009 — TASK-I0.1-001 zero-diff attestation
+measured_at_utc: 2026-12-05T17:02:19Z
+worktree: C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-009
+baseline: e48b655d0e1896ac1a230d44e3c332c6b0d24a1d
+
+$ git diff --name-only e48b655d0e1896ac1a230d44e3c332c6b0d24a1d -- docs/spikes/i0.1/TASK-I0.1-001/
+<no output>
+exit_code: 0
+
+$ git rev-parse e48b655d0e1896ac1a230d44e3c332c6b0d24a1d:docs/spikes/i0.1/TASK-I0.1-001/
+f1042d8e387456b3e3201bcb265101594e527333
+
+$ git status --short docs/spikes/i0.1/TASK-I0.1-001/
+<no output>
+
+Interpretation: no committed, staged or working-tree change under TASK-I0.1-001
+relative to the pinned baseline. This is a real measurement, not a client gate
+result. The same command is re-run by the Harness "Refresh provenance" button.

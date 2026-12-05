@@ -1,0 +1,4 @@
+﻿uninstall_entry: Maestro Spike Harness I0.1-009 display=Maestro Spike Harness I0.1-009 version=0.1.0
+install_location: raw='"C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009"' normalized='C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009' root=C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009
+registry_key: Maestro Spike Harness I0.1-009 already removed by the NSIS uninstaller
+bundle_id: com.maestro.spike.i0.1-009

@@ -1,0 +1,52 @@
+process_liveness: PASS
+alive_pid=28920 alive=true; dead_pid=36736 alive=false — dead pid is a spawned+waited child, not a guessed number
+parent_watchdog: PASS
+parent_pid=20656 alive=true state=PARENT_ALIVE — Win32 ToolHelp parent id + SYNCHRONIZE liveness probe
+data_dir: PASS
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009 — MAESTRO_CONFIG_DIR may override this in spike_config
+atomic_replace: PASS
+seqs=[1, 2] final={"seq":2} — MoveFileExW(MOVEFILE_REPLACE_EXISTING) beats Windows rename-over-existing
+---
+OS
+Windows 10.0.26200 (26200)
+Arch
+x86_64
+CPU family
+Intel/AMD64
+Apple Silicon
+UNSUPPORTED
+Signing
+unsigned
+Notarized
+not_applicable
+Hardened runtime
+not_applicable
+Gatekeeper first launch
+SmartScreen (unsigned) — manual 更多信息 → 仍要运行; no registry/MOTW/Defender bypass
+Multi-OS
+UNSUPPORTED
+Auto-update
+not_verified
+Bundle id
+com.maestro.spike.i0.1-009
+Install target
+%LOCALAPPDATA%\Maestro Spike Harness I0.1-009 (per-user, HKCU; NSIS installMode=currentUser, no Programs\ layer)
+Window close
+hide_to_tray
+Daemon model
+same binary with --daemon; Win32 parent watchdog + TerminateProcess
+---
+platform_unit_tests
+cargo test --target x86_64-pc-windows-msvc (see evidence/SUMMARY.md)
+implementer_smoke
+NOT_TESTED
+automated_tests
+NOT_TESTED
+client_operation_gate
+NOT_TESTED
+e2e_os_host_gate
+NOT_TESTED
+macos_e2e_regression
+UNSUPPORTED
+multi_os_matrix
+UNSUPPORTED

@@ -1,0 +1,8 @@
+build_release_exe: C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-009/docs/spikes/i0.1/TASK-I0.1-009/client-harness/src-tauri/target/release/maestro-spike-harness.exe
+e3128504de4e8c99b5ea18d820318d6ac5ca63424b3182ff77bad561fef0a505 *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-009/docs/spikes/i0.1/TASK-I0.1-009/client-harness/src-tauri/target/release/maestro-spike-harness.exe
+---build_exe --print-build-info---
+{"built_at_utc":"2026-12-06T02:21:00+08:00","git_sha":"fd13cc93a3381b4abdab53bd023f243d7a4f46e0","git_sha_short":"fd13cc9","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}
+
+---installed_exe sha256 observed during scenario (from earlier run)---
+1cdfa74c08d30234d1ab1e6388df1542d053f69ab78f03c78f08663d7fd86fad  installed maestro-spike-harness.exe
+diff vs build: 3 bytes at offset 4432524-4432526 (TAURI_BUNDLE_TYPE_VAR_UNK -> _NSS)

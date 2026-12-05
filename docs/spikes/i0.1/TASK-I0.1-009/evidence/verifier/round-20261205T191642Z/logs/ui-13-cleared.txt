@@ -1,0 +1,46 @@
+Maestro Spike Harness — TASK-I0.1-009
+Build: 0.1.0 (cb77792)
+com.maestro.spike.i0.1-009
+Daemon: RUNNING · pid=6004
+Diagnostics
+Scenario Loader
+Platform & Limitations
+About
+Scenario Loader
+Spike root
+
+\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-009\docs\spikes\i0.1
+
+resolution source: saved (last choice, app config dir) · order: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+
+Choose spike root…
+Choose manifest…
+Load bundled TASK-I0.1-009 manifest
+Load bundled TASK-I0.1-002 fixture
+Load invalid fixture
+Rescan adapters
+Clear loaded manifest
+
+Registered adapters: TASK-I0.1-001, TASK-I0.1-009. Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+
+HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+
+Discovery: TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+
+Evidence bundle
+Choose screenshots / recordings…
+Export evidence bundle…
+
+Runs persisted this session: 2. The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into <folder>/evidence/ next to run-metadata.json.
+
+Run metadata on disk: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796499433895-41832.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796499475747-41832.json
+
+Verifier-supplied files: none selected
+
+Logs
+Open logs
+Hide logs
+
+Source: — (redacted twice: Rust before IPC, UI before render)
+
+Log panel hidden.

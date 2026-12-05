@@ -1,0 +1,39 @@
+# Fixture: a Scenario Manifest owned by ANOTHER task (TASK-I0.1-002).
+#
+# Purpose: prove on a real window that the Harness can load a foreign manifest
+# and that running it reports ADAPTER_UNAVAILABLE instead of inventing a PASS.
+# It lives in this task's write scope; TASK-I0.1-002 owns the real file in its
+# own directory (DOC-044 §9).
+
+task_id: TASK-I0.1-002
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-002-01
+    operation: "通过 Harness GUI 触发 IPC/鉴权真实路径并观察拒绝结果（fixture 占位）"
+    acceptance_ref: AC-01
+    scenario_mode: feature_path
+    preconditions:
+      - "fixture only — the real adapter ships with TASK-I0.1-002"
+    ui_steps:
+      - "Open the Scenario Loader"
+      - "Load this fixture"
+      - "Press Run on CLIENT-TASK-I0.1-002-01"
+    expected_result: "resolution=ADAPTER_UNAVAILABLE with error ADAPTER_UNAVAILABLE: TASK-I0.1-002"
+    failure_or_recovery: "Any PASS here means the Harness fabricated a result and must be fixed."
+    cleanup_steps:
+      - "Press Clear loaded manifest"
+
+  - scenario_id: CLIENT-TASK-I0.1-002-02
+    operation: "通过 Harness GUI 触发鉴权拒绝并确认无副作用（fixture 占位）"
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "fixture only — the real adapter ships with TASK-I0.1-002"
+    ui_steps:
+      - "Load this fixture"
+      - "Press Run on CLIENT-TASK-I0.1-002-02"
+    expected_result: "resolution=ADAPTER_UNAVAILABLE, application stays alive"
+    failure_or_recovery: "A crash would indicate a loader defect; record the crash report path."
+    cleanup_steps:
+      - "Press Clear loaded manifest"

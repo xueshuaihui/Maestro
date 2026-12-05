@@ -1,0 +1,157 @@
+# Client Scenario Manifest — TASK-I0.1-009 (Windows primary / macOS preserved)
+#
+# Frozen from the machine-B Task Execution Plan V2 client_validation block.
+# Loadable by the Harness Scenario Loader and by an independent
+# client_operation_verifier. Implementer self-test is NEVER a PASS (DOC-044 §7-8).
+
+task_id: TASK-I0.1-009
+manifest_version: 1
+scenarios:
+- scenario_id: CLIENT-TASK-I0.1-009-01
+  operation: 从真实客户端界面操作并验证：Windows 10 x64 上构建、安装并真实启动 Harness（验收引用：AC-01）
+  acceptance_ref: AC-01
+  scenario_mode: feature_path
+  preconditions:
+  - 验证者为独立 client_operation_verifier Session，未参与实现；Implementer 自测一律 NOT_TESTED
+  - PR Head SHA = Hn 已在本机用 pnpm --dir spikes/i0.1/TASK-I0.1-009 build:win 构出 NSIS 安装器；install.ps1 打印其 sha256 与 build_fingerprint
+  - MSVC C++ 工具链 + Windows SDK 已就位（vswhere 非空），rust target=x86_64-pc-windows-msvc
+  - install.ps1 首次运行后 %LOCALAPPDATA%\Maestro Spike Harness I0.1-009 不存在同名残留；bundle id 必须是 com.maestro.spike.i0.1-009
+  - WebView2 运行时 158.0.4370.61 已安装；未给本应用任何特殊权限或 Defender 排除项
+  ui_steps:
+  - 点击任务栏开始按钮，输入 "Windows PowerShell"，点击结果项打开普通（非管理员）PowerShell 窗口
+  - '在 PowerShell 中执行 cd D:\WWW\Maestro\docs，再执行 powershell -ExecutionPolicy Bypass -File spikes\i0.1\TASK-I0.1-009\client-harness\install.ps1；用鼠标选中输出并记录
+    installed: / bundle_id: / sha256(installer)= / build_fingerprint 四段'
+  - 若 install.ps1 以非 0 退出或打印 INSTALLER_NOT_FOUND / BUNDLE_ID_MISMATCH：判 BLOCKED 并原样保留 stdout 全文，不得改用 cargo run 或 target\debug
+    直接启动替代安装验证
+  - 点击开始按钮，输入 "Maestro Spike Harness I0.1-009"，点击结果中的同名应用项（开始菜单快捷方式）
+  - 若出现蓝色对话框 "Windows 已保护你的电脑"，点击 "更多信息"，再点击 "仍要运行"；对该对话框与按钮各截一张图（不得关闭 SmartScreen、不得改注册表或加 MOTW 豁免）
+  - 等待标题为 "Maestro Spike Harness — TASK-I0.1-009" 的窗口出现；读取顶部状态条左侧的 Build 徽标（应为 0.1.0 (<7 位 sha>)）
+  - 点击左侧导航 "About"，记录 version / git_sha / bundle_id / built_at_utc；点击 "Copy git_sha"（或手工选中复制）保存 40 位 sha
+  - 用文件资源管理器打开 install.ps1 打印的安装目录，右键 maestro-spike-harness.exe → 属性 → 详细信息，核对产品名与文件版本 0.1.0
+  - 打开 设置 → 应用 → 已安装的应用，搜索 "Maestro Spike Harness I0.1-009"，确认存在且发布者显示为未知/空（未签名）
+  - 把 About 的 git_sha 前 7 位与 install.ps1 输出的 build_fingerprint.git_sha_short 逐字比对
+  expected_result: '窗口标题为 "Maestro Spike Harness — TASK-I0.1-009"；状态条 Build: 0.1.0 (<7 位 sha>)，该 sha 等于安装器指纹的 git_sha（即 PR
+    Head SHA）；About 面板 bundle_id=com.maestro.spike.i0.1-009；安装目录与开始菜单项存在、设置→应用中可卸载；仅出现一次 SmartScreen 未签名提示且经手动放行后窗口可交互；无崩溃弹窗、无
+    WebView2 缺失提示。'
+  failure_or_recovery: 构建失败（缺 MSVC/SDK、link.exe 找不到）：判 BLOCKED，附 vswhere 空输出与 cargo 完整 stderr，不得把 macOS 结果当 Windows 结果。SmartScreen
+    被组策略锁定无法放行：判 BLOCKED，记录策略名与对话框原文。安装器退出非 0：保留 stdout/stderr，判 BLOCKED。sha 与安装器指纹不一致或 bundle id 不是 …-009：判 FAIL（证据绑定错误）。窗口空白/白屏：记录
+    WebView2 版本与 devtools 控制台错误，判 FAIL。
+  cleanup_steps:
+  - 点击托盘图标 → Quit（若弹出 "Active task is running" 三按钮框，选择 "Stop task and quit"）
+  - 执行 powershell -ExecutionPolicy Bypass -File spikes\i0.1\TASK-I0.1-009\client-harness\uninstall.ps1
+  - 在 设置 → 应用 中确认 "Maestro Spike Harness I0.1-009" 已消失，且 %LOCALAPPDATA% 下无同名目录
+  - 执行 Get-Process -Name maestro-spike-harness -ErrorAction SilentlyContinue，确认无残留进程
+  - 把 %APPDATA%\com.maestro.spike.i0.1-009 下的 harness.log/heartbeat.json 脱敏副本复制到证据目录后再删除该目录
+- scenario_id: CLIENT-TASK-I0.1-009-02
+  operation: 从真实客户端界面操作并验证：Windows 上加载 Scenario Manifest、触发真实组件、展示实际结果/错误与脱敏日志（验收引用：AC-02）
+  acceptance_ref: AC-02
+  scenario_mode: diagnostics_path
+  preconditions:
+  - 场景 01 已 PASS，应用运行中，窗口可见
+  - Diagnostics 页 Daemon 徽标为 RUNNING，pid 为具体数字，heartbeat age < 5000 ms
+  - '存在 spikes/i0.1/TASK-I0.1-009/client-harness/client-scenario.yaml（4 个场景）与 adapter.json（operations: harness_fingerprint
+    / read_text_file）'
+  - 存在 spikes/i0.1/TASK-I0.1-009/client-harness/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml 与 invalid-missing-ui-steps.yaml
+  - 构建产物 ...\client-harness\src-tauri\target\release\maestro-spike-harness.exe 存在（供 harness_fingerprint 真实调用）；日志中不得含真实密钥，测试用假
+    token 由 fixture 注入
+  ui_steps:
+  - 在 Diagnostics 页记录 Daemon 的 state / pid / started_at_utc / heartbeat age / reason 五个字段与心跳文件路径（应为 %APPDATA%\com.maestro.spike.i0.1-009\heartbeat.json）
+  - 点击 "Kill Daemon"，观察徽标由 RUNNING 变 STOPPED 且显示最后心跳时间与 reason；点击 "Start Daemon"，观察恢复 RUNNING 且 pid 与记录值不同
+  - 点击左侧导航 "Scenario Loader"；读取顶部 "Spike root" 面板：若显示 "not set"，点击右侧 "Choose spike root…"，在文件对话框中进入 D:\WWW\Maestro\docs\spikes\i0.1
+    并确认选择；确认面板显示该路径且 resolution source 为 explicit 或 saved
+  - 点击 "Choose manifest…"，在文件对话框中选择 D:\WWW\Maestro\docs\spikes\i0.1\TASK-I0.1-009\client-harness\client-scenario.yaml，点击 "打开"
+  - 观察场景表格恰 4 行，逐行记录 scenario_id（CLIENT-TASK-I0.1-009-01..04）与 acceptance_ref（AC-01..04）
+  - 选中 02 行，点击该行右侧 "Run"：等待结果面板出现 expected / actual / error / resolution 四段
+  - 在 Result 面板核对 actual 中是否出现真实进程输出（--print-build-info 的 JSON：product、version、git_sha、built_at_utc）与 exit_code=0；resolution
+    徽标不得为绿色 PASS
+  - '点击 "Choose manifest…" 选择 fixtures\manifests\TASK-I0.1-002.client-scenario.yaml，选中任一场景点击 "Run"，确认显示 ADAPTER_UNAVAILABLE:
+    TASK-I0.1-002'
+  - 点击 "Load invalid fixture"，确认出现红色错误条 MANIFEST_INVALID at scenarios[0].ui_steps
+  - '点击 "Choose manifest…"，在文件对话框中先进入已存在的目录 <repo>\docs\spikes\i0.1\TASK-I0.1-009\client-harness，
+    再在文件名框输入不存在的文件名 no-such-manifest.yaml 并打开（目录必须已存在，否则 Windows 文件对话框会直接拒绝该路径，
+    应用收不到任何事件），确认出现 MANIFEST_NOT_FOUND: <该绝对路径> 且应用不崩溃'
+  - 点击 "Open logs"，逐行滚动日志面板，确认每行含 correlation_id=、行内 C:\Users\<你的用户名> 已变为 <redacted>、无 token/password/api_key 明文
+  - 点击 "Hide logs"，再点击 "Clear loaded manifest"
+  expected_result: ① Kill Daemon 后 STOPPED 并保留最后心跳与 reason，Start Daemon 后 pid 变化（真实新进程）；② 加载 009 manifest 后表格恰 4 行且 AC-01..04
+    一一对应；③ Run 场景 02 的结果面板同时给出 expected 与 actual，actual 含真实 --print-build-info 输出（git_sha 与 About 一致、exit_code=0），resolution
+    为 HARNESS_OBSERVED 类非绿色徽标；④ 002 fixture Run 后为 ADAPTER_UNAVAILABLE，不是 PASS；⑤ 非法 manifest 为 MANIFEST_INVALID at scenarios[0].ui_steps；⑥
+    在已存在目录下输入不存在的文件名得 MANIFEST_NOT_FOUND 且不崩溃；⑦ 日志每行有 correlation_id=，Windows home 路径与密钥均已替换为 <redacted>，界面未出现 "redaction violation"
+    红条。
+  failure_or_recovery: 若 002 fixture 的 Run 显示 PASS 或绿色：判 FAIL（伪造结果）。若日志出现 C:\Users\<name> 明文或 token 明文：判 FAIL，引用 redact.rs:29
+    / sanitize.ts:21 的缺失模式并交 Fix Implementer。若 Run 场景 02 时 adapter 报 OPERATION_SPAWN_FAILED：先确认 target\release 下 exe 存在，再判
+    BLOCKED（构建产物缺失）或 FAIL（路径解析错误）。若文件选择对话框打不开（无交互桌面会话）：判 BLOCKED 并注明需真实 GUI 会话。任何 FAIL 产生新 Head SHA 后须重跑全部 required Gate。
+  cleanup_steps:
+  - 点击 "Clear loaded manifest"，确认表格与结果面板清空
+  - 点击 "Hide logs" 关闭日志面板
+  - 把本次加载路径、错误码、resolution 与 pid 变化写入 scenario_steps_expected_actual
+  - 导出脱敏日志片段（含 correlation_id 与 <redacted> 行）到 evidence_artifact_refs
+  - 保持应用运行，供场景 03/04 使用
+- scenario_id: CLIENT-TASK-I0.1-009-03
+  operation: 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、spikes/i0.1/TASK-I0.1-001/ 零改动，且 macOS 端到端回归状态按机 A 派发结果如实展示（未执行即 UNSUPPORTED）（验收引用：AC-03）
+  acceptance_ref: AC-03
+  scenario_mode: diagnostics_path
+  preconditions:
+  - 应用运行中，Daemon 为 RUNNING
+  - Platform & Limitations 页已含 "Porting & Regression" 卡片（按钮 "Run platform self-test"、"Refresh provenance"、"Refresh regression
+    status"）
+  - spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md 与 adr/platform-behavior-matrix-windows.yaml 存在
+  - spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/ 在本机预期为空目录（机 A 尚未派发时不得伪造）
+  - 基座提交固定为 e48b655（D-14 引入 009 跨平台任务规格后的 main HEAD，即 PR #16 的 merge commit；porting.rs 的 BASELINE_COMMIT 与之一致）
+  ui_steps:
+  - 点击左侧导航 "Platform & Limitations"
+  - 在 "Porting & Regression" 卡片中点击 "Run platform self-test"，读取四行结果（process_liveness / parent_watchdog / data_dir / atomic_replace），逐行记录实测值：本进程
+    pid 与 alive=true、当前父进程 pid 与 alive=true、解析出的 data dir（应为 %APPDATA%\com.maestro.spike.i0.1-009）、同一心跳文件连续两次替换的 seq/耗时
+  - 在 process_liveness 行内核对负向值：该行必须同时显示 alive_pid=<本进程 pid> alive=true 与 dead_pid=<已 wait 回收的子进程 pid> alive=false；只有 true
+    没有 false 时判 FAIL（说明自检未覆盖拒绝路径）
+  - 点击 "Refresh provenance"，记录 baseline commit、git diff 退出码、001 目录树 sha、attestation 文件路径四项；退出码必须为 0
+  - 读取 "macOS regression" 行：默认应显示 UNSUPPORTED 与原因（机 A Orchestrator 尚未在 009 PR Head SHA 上派发），并标注「需维护者批准」
+  - 点击 "Refresh regression status"；在 evidence/macos-regression/ 为空的情况下，该行必须仍为 UNSUPPORTED（若变为 PASS 或 NOT_TESTED→PASS，判 FAIL：伪造）
+  - 点击 "Open ADR"，核对 ADR-009 的 Status 字段（Draft 或 Signed）、UNSUPPORTED 清单与窗口内矩阵行是否一致
+  - 把 Platform 页整屏与 ADR-009 的 UNSUPPORTED/平台矩阵两节各截一张图
+  expected_result: ① 自检四行全部 PASS 且带真实测量值（不是写死的 true），atomic_replace 连续两次替换同一文件均成功（证明 Windows 心跳不再因 rename 失败而中断）；② Refresh
+    provenance 显示 baseline=e48b655、git diff 退出码 0、001 树 sha 与 attestation 路径；③ macOS regression 行显示 UNSUPPORTED + 原因 + 需维护者批准，且在
+    evidence/macos-regression/ 为空时 Repeated refresh 仍保持 UNSUPPORTED；④ 页面矩阵与 ADR-009 逐项一致，未实测项没有写成 PASS。辅助证据（不作为客户端 PASS 替代）：独立执行
+    cargo test --target x86_64-pc-windows-msvc 的退出码 0 与 git diff --stat e48b655 -- spikes/i0.1/TASK-I0.1-001 的空输出，附到 evidence_artifact_refs。
+  failure_or_recovery: 任一自检行为 FAIL：判 FAIL 并把该行实测值与原因交 Fix Implementer（不得只截图不看值）。Refresh provenance 显示非 0 退出码或 001 树 sha 缺失：判
+    FAIL（AC-03 硬条件「001 目录 diff 必须为空」）。macOS regression 在无机 A 证据时显示 PASS/已支持：判 FAIL（伪造），并引用 docs/44 §8 UNSUPPORTED 行与卡片第 30
+    行。自检按钮无响应或抛异常：记录 application error 与 harness.log，判 FAIL。attestation 文件缺失：判 BLOCKED，交回补齐。
+  cleanup_steps:
+  - 把 Platform 页截图、cargo test 输出与 git diff 输出（脱敏后）归入 evidence_artifact_refs
+  - 保留 evidence/macos-regression/ 目录原状（空或含机 A run），不得手工创建 run-id 目录
+  - 关闭 ADR 文档窗口，返回 Diagnostics 页
+  - 不修改 001 目录，也不在机 B 上运行 macOS 二进制
+- scenario_id: CLIENT-TASK-I0.1-009-04
+  operation: 从真实客户端界面操作并验证：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定（验收引用：AC-04）
+  acceptance_ref: AC-04
+  scenario_mode: diagnostics_path
+  preconditions:
+  - 场景 01/02/03 已在同一 verifier Session 内执行，结果仍在应用内存中（Runs persisted this session > 0）
+  - PR Head SHA 已由 Orchestrator 书面给出（40 位十六进制），用于与 build.git_sha 比对
+  - Platform 页含 "Client Gate binding" 卡片（输入框 "Expected PR Head SHA" + 按钮 "Check binding"）
+  - 目标证据目录 spikes/i0.1/TASK-I0.1-009/evidence/windows/<run-id>/ 尚不存在或为空
+  ui_steps:
+  - 点击左侧导航 "About"，点击 "Copy git_sha"（或手工选中复制）得到 40 位 build sha；随后关闭 About 面板
+  - 点击左侧导航 "Platform & Limitations"，在 "Client Gate binding" 卡片把上一步的 sha 粘贴到 "Expected PR Head SHA" 输入框，点击 "Check binding"
+  - 读取绑定结论行：应为 MATCH 并同时显示 build 版本 0.1.0、build sha、expected sha 与比较结果；若为 MISMATCH，立即停止并判 FAIL（证据绑定错误）
+  - 回到 Diagnostics 页确认 Daemon 仍为 RUNNING（完整 Gate 的客户端存活前提）
+  - 依次重跑场景 01/02/03 的关键可见动作：启动/停止 Daemon 一次、Scenario Loader 加载 009 manifest 并 Run 场景 02、Platform 页 Run platform self-test
+  - '点击 "Scenario Loader" → "Evidence bundle" 卡片 → "Choose screenshots / recordings…"，在文件对话框多选本次 4 张截图/1 段录屏，确认 "Verifier-supplied
+    files: 4"'
+  - 点击 "Export evidence bundle…"，在目录选择框中选择 D:\WWW\Maestro\docs\spikes\i0.1\TASK-I0.1-009\evidence\windows\<run-id>\（run-id
+    用 UTC 时间戳，形如 WIN-20261205T143000Z）
+  - 在文件资源管理器中打开该目录，确认存在 run-metadata.json 与 evidence\ 子目录及被复制的 4 个文件
+  - 用记事本打开 run-metadata.json，逐项核对 tested_commit_sha == PR Head SHA、client_build_id/version、os_version=10.0.26200 + x86_64、tester_session_id
+    与时间戳、四个场景的 expected/actual/status
+  - 把 run-metadata.json 与 harness.log 脱敏副本一并放入该目录，确认日志无 C:\Users\<name> 明文
+  expected_result: Check binding 显示 MATCH（build sha 与 PR Head SHA 逐字相同）；run-metadata.json 存在且 tested_commit_sha 等于 PR Head
+    SHA、client 版本 0.1.0、os 版本 10.0.26200 x86_64、包含 01..04 四条场景结果与 PASS/FAIL/BLOCKED/NOT_TESTED 判定；evidence\ 下 4 个截图/录屏文件与
+    metadata 引用一致；日志已脱敏且每行含 correlation_id；本场景结束时 App 仍在运行（未崩溃），随后由 Quit 正常退出。
+  failure_or_recovery: Check binding 为 MISMATCH：判 FAIL 并停止导出，要求 Implementer 重建使 build.git_sha == PR Head SHA（不得手工改 metadata）。导出失败（导出报告
+    skipped 非空或写盘权限不足）：判 BLOCKED，记录 ExportReport 的 folder/metadata/copied/skipped 四段原文。metadata 中 tested_commit_sha 与 PR Head
+    SHA 不一致：判 FAIL（DOC-044 §4 证据失效规则）。若截图被 verifier 选成含明文用户名/密钥的图：判 FAIL，要求重拍窗口区域截图。任何 FAIL 后新 Head SHA 必须重跑完整 required 矩阵，不得只补场景
+    04。
+  cleanup_steps:
+  - 保留 evidence/windows/<run-id>/ 全目录（不放 .gitignore，不放二进制安装器；安装器仅记 sha256 与绝对路径）
+  - 点击托盘图标 → Quit → "Stop task and quit"，确认进程与托盘图标消失
+  - 执行 uninstall.ps1 卸载，确认 %LOCALAPPDATA%\Maestro Spike Harness I0.1-009 目录与 HKCU Uninstall 项均已清理
+  - 把本次 4 个场景的截图/录屏与 metadata 路径写入 Client Operation Report 的 evidence_artifact_refs

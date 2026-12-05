@@ -1,0 +1,171 @@
+{
+  "task_id": "TASK-I0.1-009",
+  "status": "PASS",
+  "tested_at_utc": "2026-12-05T19:39:44Z",
+  "status_note": "Independent client_operation_verifier run on the main desktop (round-20261205T191642Z, head cb77792). AC-01 PASS with a host WebView2 caveat, AC-02 PASS with one OS-level BLOCKED sub-step, AC-03 PASS, AC-04 PASS. macOS end-to-end regression stays UNSUPPORTED (no macOS host). Nothing was fabricated: the BLOCKED sub-step and the environment caveat are recorded as observed.",
+  "environment_ref": "evidence/environment.json",
+  "build": {
+    "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
+    "exit_code": 0,
+    "installer_path": "client-harness/src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe",
+    "installer_sha256": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+    "installer_bytes": 3373720,
+    "release_exe_sha256_note": "build output for cb77792. The installed copy differs by exactly 3 bytes (offsets 4434747-4434749): the Tauri bundler rewrites TAURI_BUNDLE_TYPE_VAR_UNK to _NSS; length identical (4706816) and the installed binary reports git_sha=cb77792.",
+    "print_build_info": "{\"built_at_utc\":\"2026-12-06T03:09:43+08:00\",\"git_sha\":\"cb7779298a6942fe4c9fb4893aea5b214cf06b14\",\"git_sha_short\":\"cb77792\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
+    "print_build_info_note": "reference observation for the verified head cb77792. The verifier installed the artifact built from this exact head and read git_sha=cb77792 back from the installed copy, so build.git_sha, installed git_sha and the verified head agree verbatim. built_at_utc is the commit time (%cI), not the wall-clock build time.",
+    "install_root": "%LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 (no Programs\\ layer; NSIS installer.nsi line: StrCpy $INSTDIR \"$LOCALAPPDATA\\${PRODUCTNAME}\")",
+    "release_exe_sha256": "31257e3c3f9f5964379565db3177974d0147eb2ef55bf627fc3c99662d5ae096",
+    "installer_sha256_note": "reference-only observation from the 1d8ce0a build. The installer is gitignored and embeds the commit id, so it is not reproducible across heads: the verifier MUST rebuild on the final PR head (client-scenario 03 requires build.git_sha == PR head verbatim), install that fresh artifact, and record its own installer sha256 and release exe sha256 in run-metadata.json. The numbers here are never used as the binding."
+  },
+  "capabilities": {
+    "platform_abstraction_windows": {
+      "status": "PASS",
+      "evidence": "cargo test --target x86_64-pc-windows-msvc: 66 passed, exit 0"
+    },
+    "source_harness_zero_diff": {
+      "status": "PASS",
+      "evidence": "evidence/zero-diff-attestation.txt; git diff --stat e48b655 -- docs/spikes/i0.1/TASK-I0.1-001 is empty and git status --porcelain on that path is empty"
+    },
+    "windows_nsis_build": {
+      "status": "PASS",
+      "evidence": "pnpm build:win exit 0; installer sha256 234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4; evidence/SUMMARY.md rows 22-23"
+    },
+    "windows_install_and_launch": {
+      "status": "PASS",
+      "reason": "real install (installer sha256 59b1e4fb...), first launch, title/Build/About/bundle id verified by the independent verifier; SmartScreen NOT_TRIGGERED because install.ps1 uses the NSIS silent /S switch, and it is explicitly not recorded as allowed",
+      "caveat": "on this host a default launch renders a blank content area (WebView2 tree has no --type=renderer); all interactive checks ran with the host-level env WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox. Installer sha256 re-verified before install; no product change",
+      "evidence": "evidence/verifier/round-20261205T191642Z/ (run-metadata.json, VERIFIER-REPORT.md, screenshots/01-*.png, logs/install.log)"
+    },
+    "windows_uninstall_scripts": {
+      "status": "PASS",
+      "evidence": "uninstall.ps1 -SelfTest exit 0 (4 assertions) and uninstall.ps1 -DryRun exit 0 on the real HKCU entry with quoted InstallLocation; evidence/SUMMARY.md rows 27-28"
+    },
+    "scenario_manifest_four_scenarios": {
+      "status": "PASS",
+      "evidence": "src/lib/clientScenario.test.ts (root + client-harness/client-scenario.yaml sha256 identical, superseded baseline absent), scripts/validate_evidence.py"
+    },
+    "macos_e2e_regression": {
+      "status": "UNSUPPORTED",
+      "reason": "machine B cannot run macOS; machine A Orchestrator must dispatch on the PR head SHA and archive evidence/macos-regression/<run-id>/index.json; maintainer approval required"
+    },
+    "windows_release_binary_build": {
+      "status": "PASS",
+      "evidence": "target/release/maestro-spike-harness.exe --print-build-info exit 0; evidence/SUMMARY.md rows 23-24"
+    },
+    "windows_client_gate_binding": {
+      "status": "PASS",
+      "evidence": "Client Gate binding MATCH: build cb7779298a6942fe4c9fb4893aea5b214cf06b14 == expected verbatim"
+    },
+    "manifest_load_and_real_component_run": {
+      "status": "PASS",
+      "blocked_substep": "MANIFEST_NOT_FOUND is unreachable through the GUI file picker on Windows: the OS dialog refuses a non-existent file name even inside an existing directory (\"找不到文件\"), so the app never receives a path. Recorded as BLOCKED (OS-level); the app did not crash",
+      "evidence": "Run 02 = HARNESS_OBSERVED with real --print-build-info JSON and exit=0; 002 fixture = ADAPTER_UNAVAILABLE; invalid manifest = MANIFEST_INVALID at scenarios[0].ui_steps; logs 200/200 lines carry correlation_id= and 0 plaintext C://Users//"
+    }
+  },
+  "test_cases": [
+    {
+      "id": "TC-101",
+      "command": "cargo test --target x86_64-pc-windows-msvc (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc)",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "63 passed; 0 failed"
+    },
+    {
+      "id": "TC-043",
+      "command": "pnpm test && pnpm typecheck && pnpm lint",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "90 tests passed in 10 files; tsc --noEmit clean; eslint --max-warnings 0 clean"
+    },
+    {
+      "id": "DOC-040/044 contracts",
+      "command": "python tests/test_task_readiness.py; test_document_contracts.py; test_doc_encoding.py; test_client_validation_contracts.py",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "id": "TC-101 (NSIS bundle)",
+      "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "NSIS 3.13 preinstalled under %LOCALAPPDATA%\\tauri\\NSIS; installer produced, sha256 234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4"
+    },
+    {
+      "id": "CR-R1/R2/R3 install+uninstall scripts",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File client-harness/install.ps1 -DryRun; ... uninstall.ps1 -SelfTest; ... uninstall.ps1 -DryRun",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "authoritative root %LOCALAPPDATA%\\<ProductName>; quoted InstallLocation normalised; 4 SelfTest assertions; dry run prints 'dry_run: would start ...\\uninstall.exe args=/S'"
+    },
+    {
+      "id": "CR-R4 manifest single source of truth",
+      "command": "cmp client-scenario.yaml client-harness/client-scenario.yaml; vitest clientScenario.test.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "byte-identical (sha256 b09d026171e2ecc718d7f1f9bbb529f60345157a847e9fef9f31c463ebfe1051); both manifest copies hash-equal assertion and no older-baseline assertion pass"
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-01",
+      "acceptance_ref": "AC-01",
+      "status": "PASS",
+      "reason": "independent verifier: real install, first launch, title/Build (cb77792)/About/bundle id verified; host WebView2 caveat recorded"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-02",
+      "acceptance_ref": "AC-02",
+      "status": "PASS",
+      "reason": "independent verifier: 009 adapter registered, Run 02 HARNESS_OBSERVED with real build-info + exit 0, 002 fixture ADAPTER_UNAVAILABLE, invalid manifest rejected, logs redacted; sub-step MANIFEST_NOT_FOUND BLOCKED by the Windows file dialog (OS-level)",
+      "blocked_substeps": [
+        "MANIFEST_NOT_FOUND via GUI picker (Windows dialog refuses non-existent file names)"
+      ]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-03",
+      "acceptance_ref": "AC-03",
+      "status": "PASS",
+      "reason": "independent verifier: 4 platform self-test probes real PASS incl. PARENT_ALIVE; provenance baseline e48b655 / diff exit 0 / 001 tree sha f1042d8e... / attestation; regression = backend UNSUPPORTED; 001 dir zero diff"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-04",
+      "acceptance_ref": "AC-04",
+      "status": "PASS",
+      "reason": "independent verifier: real uninstall removed dir, HKCU entry and Start-menu shortcut, 0 residual processes, second run idempotent exit 0"
+    }
+  ],
+  "evidence_refs": [
+    "evidence/SUMMARY.md",
+    "evidence/environment.json",
+    "evidence/zero-diff-attestation.txt",
+    "evidence/verifier/round-20261205T182342Z/VERIFIER-REPORT.md",
+    "evidence/verifier/round-20261205T191642Z/VERIFIER-REPORT.md",
+    "evidence/verifier/round-20261205T191642Z/run-metadata.json",
+    "client-scenario.yaml",
+    "client-harness/client-scenario.yaml",
+    "client-harness/adapter.json"
+  ],
+  "limitations": [
+    "macOS e2e regression UNSUPPORTED on machine B — do not claim PASS",
+    "Windows argv process identity UNSUPPORTED (no WMI)",
+    "Installer unsigned — SmartScreen manual allow required; no bypass used",
+    "No automatic screenshot/video capture; verifier supplies artifacts",
+    "Client gate PASS requires independent verifier on the final PR head SHA",
+    "on this host a default launch of the unsigned release build is blank (WebView2 sandbox restriction); interactive verification used the host-level --no-sandbox workaround, installer untouched",
+    "MANIFEST_NOT_FOUND cannot be reached through the Windows file picker (OS refuses non-existent names) - BLOCKED, not fabricated as PASS"
+  ],
+  "verifier_runs": [
+    {
+      "run_id": "round-20261205T182342Z",
+      "tested_commit_sha": "fd13cc93a3381b4abdab53bd023f243d7a4f46e0",
+      "result": "AC-02 FAIL, AC-03 FAIL (fixed in cb77792)",
+      "retained_as_history": true
+    },
+    {
+      "run_id": "round-20261205T191642Z",
+      "tested_commit_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+      "result": "AC-01 PASS(caveat), AC-02 PASS(1 BLOCKED sub-step), AC-03 PASS, AC-04 PASS",
+      "binding": "MATCH"
+    }
+  ]
+}

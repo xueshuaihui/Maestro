@@ -1,0 +1,9 @@
+﻿installer: C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-009\docs\spikes\i0.1\TASK-I0.1-009\client-harness\src-tauri\target\release\bundle\nsis\Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe
+bundle_id: com.maestro.spike.i0.1-009
+sha256(installer)=59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4
+installer_version=0.1.0
+install_root: C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009
+install_location: raw='"C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009"' normalized='C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009'
+installed: C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe
+build_fingerprint: {"built_at_utc":"2026-12-06T03:09:43+08:00","git_sha":"cb7779298a6942fe4c9fb4893aea5b214cf06b14","git_sha_short":"cb77792","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}
+next: start 'Maestro Spike Harness I0.1-009' from the Start menu; SmartScreen (unsigned) requires 鏇村淇℃伅 鈫?浠嶈杩愯
