@@ -84,6 +84,11 @@ export function registerAdapter(adapter: ScenarioAdapter): void {
   registry.set(adapter.taskId, adapter);
 }
 
+/** Drops a previously discovered adapter (re-scan of the spike root). */
+export function unregisterAdapter(taskId: string): void {
+  registry.delete(taskId);
+}
+
 export function getAdapter(taskId: string): ScenarioAdapter | undefined {
   return registry.get(taskId);
 }

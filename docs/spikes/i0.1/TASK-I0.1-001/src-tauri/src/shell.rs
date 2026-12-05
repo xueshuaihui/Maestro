@@ -237,7 +237,9 @@ pub fn run() {
             crate::files::read_adr,
             crate::files::open_adr,
             crate::files::read_logs,
-            crate::files::log_ui_event
+            crate::files::log_ui_event,
+            crate::discovery::spike_root,
+            crate::discovery::run_builtin_operation
         ])
         .setup(|app| {
             build_menu(app.handle())?;

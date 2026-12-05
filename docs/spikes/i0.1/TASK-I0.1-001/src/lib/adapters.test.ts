@@ -9,7 +9,7 @@ import {
   type DispatchResult,
   type ScenarioAdapter,
 } from "./adapters";
-import { registerDefaultAdapters } from "./defaultAdapters";
+import { registerBuiltinAdapters } from "./defaultAdapters";
 import { RecordingHost } from "./host";
 import type { ManifestScenario } from "./manifest";
 import { createTask001Adapter } from "./task001Adapter";
@@ -66,7 +66,7 @@ function expectNoPass(result: DispatchResult): void {
 describe("scenario adapter dispatch", () => {
   beforeEach(() => {
     resetAdapterRegistry();
-    registerDefaultAdapters();
+    registerBuiltinAdapters();
   });
 
   it("registers exactly the harness foundation adapter", () => {

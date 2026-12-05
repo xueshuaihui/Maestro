@@ -9,7 +9,15 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import type { BuildInfo } from "./buildInfo";
-import type { DaemonStatus, HostBridge, LogBundle, QuitMode } from "./host";
+import type {
+  BuiltinOperationRequest,
+  BuiltinOperationResult,
+  DaemonStatus,
+  DiscoveryListing,
+  HostBridge,
+  LogBundle,
+  QuitMode,
+} from "./host";
 
 export const tauriHost: HostBridge = {
   buildInfo: () => invoke<BuildInfo>("build_info"),
@@ -42,5 +50,16 @@ export const tauriHost: HostBridge = {
   async onNavigate(handler: (page: string) => void): Promise<() => void> {
     const unlisten = await listen<string>("navigate", (event) => handler(event.payload));
     return unlisten;
+  },
+  discoveryListing: (root: string | null) => invoke<DiscoveryListing>("spike_root", { root }),
+  runBuiltinOperation: (root: string | null, request: BuiltinOperationRequest) =>
+    invoke<BuiltinOperationResult>("run_builtin_operation", { root, request }),
+  async pickSpikeRoot(): Promise<string | null> {
+    const selected = await open({
+      multiple: false,
+      directory: true,
+      title: "Choose a spike root (contains TASK-I0.1-*/adapter.json)",
+    });
+    return typeof selected === "string" ? selected : null;
   },
 };

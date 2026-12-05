@@ -29,6 +29,47 @@ export interface LogBundle {
   lines: string[];
 }
 
+/** One `<spike-root>/<TASK-ID>/adapter.json` file, read verbatim. */
+export interface DescriptorSource {
+  task_id: string;
+  path: string;
+  text: string;
+}
+
+/** Result of scanning the spike root (Rust side; no validation happens there). */
+export interface DiscoveryListing {
+  root: string;
+  /** How the root was chosen: "explicit" | "env" | "default". */
+  source: string;
+  descriptors: DescriptorSource[];
+  skipped: string[];
+}
+
+/**
+ * Only the built-in operation kinds the Harness actually implements may be
+ * requested; the Rust side re-validates every field (defence in depth).
+ */
+export type BuiltinOperationKind = "binary_fingerprint" | "read_text_file";
+
+export interface BuiltinOperationRequest {
+  task_id: string;
+  operation: string;
+  kind: BuiltinOperationKind;
+  executable?: string | null;
+  argv: string[];
+  relative_path?: string | null;
+}
+
+export interface BuiltinOperationResult {
+  kind: string;
+  command_display: string;
+  exit_code: number | null;
+  stdout: string;
+  stderr: string;
+  bytes: number;
+  truncated: boolean;
+}
+
 export interface HostBridge {
   buildInfo(): Promise<BuildInfo>;
   daemonStatus(): Promise<DaemonStatus>;
@@ -47,6 +88,15 @@ export interface HostBridge {
   logEvent(message: string): Promise<void>;
   onQuitRequested(handler: () => void): Promise<() => void>;
   onNavigate(handler: (page: string) => void): Promise<() => void>;
+  /** DOC-044 §9: scan `<spike-root>/<TASK-ID>/adapter.json`, root=null → default. */
+  discoveryListing(root: string | null): Promise<DiscoveryListing>;
+  /** Run one allow-listed built-in operation for a discovered descriptor. */
+  runBuiltinOperation(
+    root: string | null,
+    request: BuiltinOperationRequest,
+  ): Promise<BuiltinOperationResult>;
+  /** Native directory picker; null when the user cancels. */
+  pickSpikeRoot(): Promise<string | null>;
 }
 
 /** Fake host used by unit tests; records calls instead of touching the OS. */
@@ -58,6 +108,10 @@ export class RecordingHost implements HostBridge {
   manifestText = new Map<string, string>();
   platforms = "";
   adr = "";
+  discoveryRoot = "/fake/spikes/i0.1";
+  descriptorSources: DescriptorSource[] = [];
+  skippedEntries: string[] = [];
+  operationHandler: ((request: BuiltinOperationRequest) => BuiltinOperationResult) | null = null;
 
   constructor() {
     this.buildInfoValue = {
@@ -173,5 +227,31 @@ export class RecordingHost implements HostBridge {
   async onNavigate(): Promise<() => void> {
     this.calls.push("onNavigate");
     return () => undefined;
+  }
+
+  async discoveryListing(root: string | null): Promise<DiscoveryListing> {
+    this.calls.push(`discoveryListing:${root ?? "default"}`);
+    return {
+      root: root ?? this.discoveryRoot,
+      source: root === null ? "default" : "explicit",
+      descriptors: this.descriptorSources,
+      skipped: this.skippedEntries,
+    };
+  }
+
+  async runBuiltinOperation(
+    root: string | null,
+    request: BuiltinOperationRequest,
+  ): Promise<BuiltinOperationResult> {
+    this.calls.push(`runBuiltinOperation:${root ?? "default"}:${request.task_id}:${request.operation}`);
+    if (this.operationHandler === null) {
+      throw new Error(`OPERATION_NOT_ALLOWED: ${request.task_id}/${request.operation}`);
+    }
+    return this.operationHandler(request);
+  }
+
+  async pickSpikeRoot(): Promise<string | null> {
+    this.calls.push("pickSpikeRoot");
+    return null;
   }
 }

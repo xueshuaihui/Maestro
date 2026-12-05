@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import {
@@ -9,6 +9,10 @@ import {
   type DispatchResult,
   type DispatchStatus,
 } from "../lib/adapters";
+import {
+  discoverSpikeAdapters,
+  type DiscoveryOutcome,
+} from "../lib/discovery";
 import type { HostBridge } from "../lib/host";
 import {
   acceptanceRefs,
@@ -68,7 +72,45 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
   const [logLines, setLogLines] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const adapters = useMemo(() => registeredTaskIds(), []);
+  const [adapters, setAdapters] = useState<string[]>(() => registeredTaskIds());
+  const [discovery, setDiscovery] = useState<DiscoveryOutcome | null>(null);
+
+  // DOC-044 §9: adapters of 002..007 are found in their own spike directories,
+  // so no source edit is needed here to add a task.
+  const rescan = useCallback(
+    async (root: string | null) => {
+      setBusy(true);
+      try {
+        const outcome = await discoverSpikeAdapters(host, root);
+        setDiscovery(outcome);
+        setAdapters(registeredTaskIds());
+        void host
+          .logEvent(
+            `adapter discovery root=${outcome.root} registered=${outcome.registered.join(",") || "none"} rejected=${outcome.rejected.length} skipped=${outcome.skipped.length}`,
+          )
+          .catch(() => undefined);
+      } catch (cause) {
+        setDiscovery(null);
+        setNotice(`adapter discovery failed: ${errorText(cause)}`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [host],
+  );
+
+  const chooseSpikeRoot = useCallback(async () => {
+    try {
+      const root = await host.pickSpikeRoot();
+      if (root !== null) await rescan(root);
+    } catch (cause) {
+      setNotice(`spike root picker failed: ${errorText(cause)}`);
+    }
+  }, [host, rescan]);
+
+  useEffect(() => {
+    void rescan(null);
+  }, [rescan]);
 
   const openPath = useCallback(
     async (path: string) => {
@@ -186,6 +228,12 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
           <button type="button" className="btn" onClick={() => void openBundled(FIXTURE_INVALID)} disabled={busy}>
             Load invalid fixture
           </button>
+          <button type="button" className="btn" onClick={() => void chooseSpikeRoot()} disabled={busy}>
+            Choose spike root…
+          </button>
+          <button type="button" className="btn" onClick={() => void rescan(null)} disabled={busy}>
+            Rescan adapters
+          </button>
           <button
             type="button"
             className="btn"
@@ -208,6 +256,17 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
         <p className="muted small" data-testid="outcome-legend" style={{ marginBottom: 0 }}>
           {OUTCOME_LEGEND}
         </p>
+        <p className="muted small" data-testid="discovery-status" style={{ marginBottom: 0 }}>
+          Spike root: {discovery === null ? "not scanned yet" : `${discovery.root} (${discovery.source})`}
+          {discovery !== null
+            ? ` · discovered: ${discovery.registered.join(", ") || "none"} · rejected: ${discovery.rejected.length} · skipped dirs: ${discovery.skipped.length}`
+            : ""}
+        </p>
+        {discovery !== null && discovery.rejected.length > 0 ? (
+          <div className="error-bar" data-testid="discovery-rejected">
+            {discovery.rejected.map((item) => `${item.path}: ${item.error}`).join(" · ")}
+          </div>
+        ) : null}
       </div>
 
       {manifestError !== null ? (
