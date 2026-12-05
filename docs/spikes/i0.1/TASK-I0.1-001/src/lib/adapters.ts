@@ -46,6 +46,11 @@ export interface AdapterContext {
   manifestTaskId: string;
   /** Injectable wait, so tests do not sleep in real time. */
   sleep: (ms: number) => Promise<void>;
+  /**
+   * The spike root the adapter discovery resolved (null when the UI has none).
+   * Used to reach `<spike-root>/../../tasks/tasks.yaml` for the AC-set check.
+   */
+  spikeRoot: string | null;
 }
 
 export interface ScenarioAdapter {
@@ -71,6 +76,7 @@ export interface DispatchResult {
 
 export interface DispatchOptions {
   sleep?: (ms: number) => Promise<void>;
+  spikeRoot?: string | null;
 }
 
 const realSleep = (ms: number): Promise<void> =>
@@ -131,6 +137,7 @@ export async function dispatchScenario(
     host,
     manifestTaskId: taskId,
     sleep: options.sleep ?? realSleep,
+    spikeRoot: options.spikeRoot ?? null,
   };
 
   try {

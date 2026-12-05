@@ -45,6 +45,7 @@ import type {
   HostBridge,
 } from "./host";
 import type { ManifestScenario } from "./manifest";
+import { checkAcceptanceRef, resolveAcceptanceSet } from "./taskRegistry";
 
 export const BUILTIN_ADAPTER_TASK_ID = "TASK-I0.1-001";
 export const BUILTIN_KINDS: readonly BuiltinOperationKind[] = ["binary_fingerprint", "read_text_file"];
@@ -303,6 +304,22 @@ export function createDescriptorAdapter(descriptor: AdapterDescriptor, root: str
         return block(
           `scenario ${scenario.scenario_id} is not owned by ${descriptor.task_id}`,
           `ADAPTER_SCOPE_VIOLATION: ${scenario.scenario_id}`,
+        );
+      }
+      // QA-4: a binding key is only meaningful if the task really owns that AC.
+      // Shape-valid but unknown refs (AC-99) and unverifiable registries block.
+      const acSet = await resolveAcceptanceSet(
+        context.host,
+        context.spikeRoot ?? root,
+        descriptor.task_id,
+      );
+      const verdict = checkAcceptanceRef(scenario.acceptance_ref, acSet);
+      if (!verdict.ok) {
+        return block(
+          `${descriptor.task_id}: ${verdict.message}`,
+          verdict.code === "AC_SET_UNVERIFIED"
+            ? `AC_SET_UNVERIFIED: ${descriptor.task_id} (${acSet.state === "unverified" ? acSet.reason : "unknown"})`
+            : `AC_REF_NOT_IN_TASK: ${descriptor.task_id}/${scenario.acceptance_ref}`,
         );
       }
       const operationName = descriptor.scenario_bindings[scenario.acceptance_ref];

@@ -137,6 +137,11 @@ export interface HostBridge {
   pickSpikeRoot(): Promise<string | null>;
   /** `stat` + SHA-256 of one absolute path; never throws for a missing path. */
   statPath(path: string): Promise<PathStat>;
+  /**
+   * `docs/tasks/tasks.yaml` resolved from `<spike-root>/../../tasks/tasks.yaml`.
+   * Throws `TASK_REGISTRY_UNVERIFIED: …` when it cannot be read.
+   */
+  readTaskRegistry(root: string | null): Promise<string>;
   /** Persist one run record as JSON under the app data dir; returns its path. */
   recordRunMetadata(payload: string): Promise<string>;
   /** Write run-metadata.json + copy the verifier-selected files into `destination`. */
@@ -167,6 +172,14 @@ export class RecordingHost implements HostBridge {
   recordFailure: string | null = null;
   /** Paths the fake filesystem reports as absent (everything else exists). */
   missingPaths = new Set<string>();
+  registryFailure: string | null = null;
+  /** Minimal stand-in for docs/tasks/tasks.yaml; tests may override it. */
+  registryText =
+    "tasks:\n" +
+    "- task_id: TASK-I0.1-001\n" +
+    "  acceptance_criteria_items: [a, b, c, d]\n" +
+    "- task_id: TASK-I0.1-002\n" +
+    "  acceptance_criteria_items: [a, b, c]\n";
 
   constructor() {
     this.buildInfoValue = {
@@ -342,6 +355,11 @@ export class RecordingHost implements HostBridge {
     };
   }
 
+  async readTaskRegistry(root: string | null): Promise<string> {
+    this.calls.push(`readTaskRegistry:${root ?? "default"}`);
+    if (this.registryFailure !== null) throw new Error(this.registryFailure);
+    return this.registryText;
+  }
 
   async recordRunMetadata(payload: string): Promise<string> {
     this.calls.push("recordRunMetadata");

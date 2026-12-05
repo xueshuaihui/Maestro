@@ -241,6 +241,7 @@ pub fn run() {
             crate::files::log_ui_event,
             crate::discovery::spike_root,
             crate::discovery::run_builtin_operation,
+            crate::discovery::read_task_registry,
             crate::evidence::record_run_metadata,
             crate::evidence::export_evidence_bundle
         ])

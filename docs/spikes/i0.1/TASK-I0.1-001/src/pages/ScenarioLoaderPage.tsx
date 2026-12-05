@@ -24,6 +24,7 @@ import {
   type ScenarioManifest,
 } from "../lib/manifest";
 import { buildExportRequest, buildRunRecord, type RunRecord } from "../lib/runRecord";
+import { resolveAcceptanceSet } from "../lib/taskRegistry";
 import { findRedactionViolation, formatLogLines } from "../lib/sanitize";
 
 const FIXTURE_002 = "fixtures/manifests/TASK-I0.1-002.client-scenario.yaml";
@@ -76,6 +77,10 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
 
   const [adapters, setAdapters] = useState<string[]>(() => registeredTaskIds());
   const [discovery, setDiscovery] = useState<DiscoveryOutcome | null>(null);
+  // The live spike root is what makes <spike-root>/../../tasks/tasks.yaml
+  // resolvable, i.e. what lets the loader check acceptance_ref against the
+  // task's real AC set instead of only its shape.
+  const [spikeRoot, setSpikeRoot] = useState<string | null>(null);
   const [build, setBuild] = useState<BuildInfo | null>(null);
   const [daemon, setDaemon] = useState<DaemonStatus | null>(null);
   const [records, setRecords] = useState<RunRecord[]>([]);
@@ -91,6 +96,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
       try {
         const outcome = await discoverSpikeAdapters(host, root);
         setDiscovery(outcome);
+        setSpikeRoot(outcome.root);
         setAdapters(registeredTaskIds());
         void host
           .logEvent(
@@ -205,7 +211,9 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
       setBusy(true);
       setNotice(null);
       try {
-        const loaded = await loadManifest(host, path);
+        const loaded = await loadManifest(host, path, {
+          resolveAcceptanceSet: (taskId: string) => resolveAcceptanceSet(host, spikeRoot, taskId),
+        });
         if (!loaded.ok) {
           setManifest(null);
           setSelected(null);
@@ -225,7 +233,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
         setBusy(false);
       }
     },
-    [host],
+    [host, spikeRoot],
   );
 
   const chooseManifest = useCallback(async () => {
@@ -255,7 +263,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
       setBusy(true);
       try {
         const startedAt = new Date();
-        const result = await dispatchScenario(host, manifest.task_id, scenario);
+        const result = await dispatchScenario(host, manifest.task_id, scenario, { spikeRoot });
         const finishedAt = new Date();
         setResults((previous) => ({ ...previous, [scenario.scenario_id]: result }));
         setSelected(scenario.scenario_id);
@@ -268,7 +276,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
         setBusy(false);
       }
     },
-    [host, manifest, persistRun],
+    [host, manifest, persistRun, spikeRoot],
   );
 
   const runAll = useCallback(async () => {
@@ -277,7 +285,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
     try {
       for (const scenario of manifest.scenarios) {
         const startedAt = new Date();
-        const result = await dispatchScenario(host, manifest.task_id, scenario);
+        const result = await dispatchScenario(host, manifest.task_id, scenario, { spikeRoot });
         const finishedAt = new Date();
         setResults((previous) => ({ ...previous, [scenario.scenario_id]: result }));
         await persistRun(scenario, result, startedAt, finishedAt);
@@ -286,7 +294,7 @@ export function ScenarioLoaderPage({ host }: { host: HostBridge }): ReactElement
     } finally {
       setBusy(false);
     }
-  }, [host, manifest, persistRun]);
+  }, [host, manifest, persistRun, spikeRoot]);
 
   const openLogs = useCallback(async () => {
     try {

@@ -18,6 +18,7 @@ import type { AdapterContext, AdapterOutcome, ScenarioAdapter } from "./adapters
 import { formatBuildBadge } from "./buildInfo";
 import type { DaemonStatus } from "./host";
 import { loadManifest, type ManifestScenario } from "./manifest";
+import { resolveAcceptanceSet } from "./taskRegistry";
 
 export const TASK_001_ID = "TASK-I0.1-001";
 export const EXPECTED_BUNDLE_ID = "com.maestro.spike.i0.1-001";
@@ -186,7 +187,10 @@ const MANIFEST_HUMAN_CHECKS = [
 
 async function runScenario03(context: AdapterContext): Promise<AdapterOutcome> {
   const path = await context.host.bundledManifestPath("client-scenario.yaml");
-  const loaded = await loadManifest(context.host, path);
+  const loaded = await loadManifest(context.host, path, {
+    resolveAcceptanceSet: (taskId: string) =>
+      resolveAcceptanceSet(context.host, context.spikeRoot, taskId),
+  });
   if (!loaded.ok) return fail(`load ${path} failed`, `${loaded.error.code}: ${loaded.error.message}`);
   const manifest = loaded.manifest;
   const ids = manifest.scenarios.map((scenario) => scenario.scenario_id).join(", ");

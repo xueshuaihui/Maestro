@@ -14,6 +14,8 @@
 
 import { load as parseYaml } from "js-yaml";
 
+import { checkAcceptanceRef, type AcceptanceSetState } from "./taskRegistry";
+
 export type ScenarioMode = "feature_path" | "diagnostics_path" | "client_regression_smoke";
 
 export const SCENARIO_MODES: readonly ScenarioMode[] = [
@@ -42,7 +44,11 @@ export interface ScenarioManifest {
   source_path: string;
 }
 
-export type ManifestErrorCode = "MANIFEST_INVALID" | "MANIFEST_NOT_FOUND" | "MANIFEST_READ_ERROR";
+export type ManifestErrorCode =
+  | "MANIFEST_INVALID"
+  | "MANIFEST_NOT_FOUND"
+  | "MANIFEST_READ_ERROR"
+  | "AC_SET_UNVERIFIED";
 
 export interface ManifestError {
   code: ManifestErrorCode;
@@ -207,10 +213,21 @@ export interface ManifestTextSource {
   readManifestText(path: string): Promise<string>;
 }
 
+/**
+ * Semantic acceptance-set resolution (QA-4). `parseManifest` above is the
+ * format layer and only knows `^AC-[0-9]{2}$`; this layer asks the repo task
+ * registry what the task's real AC set is, so `AC-99` and `AC-05` (for a
+ * four-AC task) are rejected instead of being shaped-valid and accepted.
+ */
+export interface ManifestAcceptanceResolver {
+  resolveAcceptanceSet(taskId: string): Promise<AcceptanceSetState>;
+}
+
 /** Read + verify a manifest. Never throws: every failure becomes a codified error. */
 export async function loadManifest(
   source: ManifestTextSource,
   path: string,
+  acceptance?: ManifestAcceptanceResolver,
 ): Promise<ManifestLoadResult> {
   let text: string;
   try {
@@ -228,7 +245,33 @@ export async function loadManifest(
       error: { code: "MANIFEST_READ_ERROR", field: null, message: `MANIFEST_READ_ERROR: ${cause}` },
     };
   }
-  return parseManifest(text, path);
+  const parsed = parseManifest(text, path);
+  if (!parsed.ok) return parsed;
+
+  const state: AcceptanceSetState =
+    acceptance === undefined
+      ? {
+          state: "unverified",
+          task_id: parsed.manifest.task_id,
+          reason: "no task registry resolver was configured for this caller",
+          path: "<none>",
+        }
+      : await acceptance.resolveAcceptanceSet(parsed.manifest.task_id);
+
+  for (const [index, scenario] of parsed.manifest.scenarios.entries()) {
+    const verdict = checkAcceptanceRef(scenario.acceptance_ref, state);
+    if (!verdict.ok) {
+      return {
+        ok: false,
+        error: {
+          code: verdict.code === "AC_SET_UNVERIFIED" ? "AC_SET_UNVERIFIED" : "MANIFEST_INVALID",
+          field: `scenarios[${index}].acceptance_ref`,
+          message: verdict.message,
+        },
+      };
+    }
+  }
+  return parsed;
 }
 
 /** Distribution of acceptance refs, used to prove the 1:1 AC mapping in the UI. */

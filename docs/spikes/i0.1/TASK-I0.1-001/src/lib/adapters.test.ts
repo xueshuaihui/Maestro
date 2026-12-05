@@ -183,12 +183,38 @@ describe("scenario adapter dispatch", () => {
   it("validates the bundled manifest for AC-03", async () => {
     const host = new RecordingHost();
     host.manifestText.set("/bundled/client-scenario.yaml", SELF_MANIFEST);
-    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-03"));
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-03"), {
+      spikeRoot: "/fake/spikes/i0.1",
+    });
     expect(result.status).toBe("HARNESS_OBSERVED");
     expectNoPass(result);
     expect(result.actual).toContain("rows=4");
     expect(result.actual).toContain("CLIENT-TASK-I0.1-001-04");
     expect(result.human_checks.length).toBeGreaterThan(0);
+  });
+
+  it("fails AC-03 when the task registry cannot verify the acceptance set", async () => {
+    const host = new RecordingHost();
+    host.manifestText.set("/bundled/client-scenario.yaml", SELF_MANIFEST);
+    host.registryFailure = "TASK_REGISTRY_UNVERIFIED: /nope/../../tasks/tasks.yaml (No such file)";
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-03"), {
+      spikeRoot: "/nope",
+    });
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("AC_SET_UNVERIFIED");
+  });
+
+  it("fails AC-03 when the manifest claims an AC the task does not own", async () => {
+    const host = new RecordingHost();
+    host.manifestText.set(
+      "/bundled/client-scenario.yaml",
+      SELF_MANIFEST.replace("acceptance_ref: AC-03", "acceptance_ref: AC-99"),
+    );
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-03"), {
+      spikeRoot: "/fake/spikes/i0.1",
+    });
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("AC_REF_NOT_IN_TASK");
   });
 
   it("compares the ADR against the platform matrix for AC-04", async () => {

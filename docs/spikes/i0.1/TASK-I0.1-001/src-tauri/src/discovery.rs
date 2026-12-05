@@ -405,6 +405,40 @@ pub fn run_builtin_operation(
     run_operation(&path, &request)
 }
 
+/// Repo task registry, resolved relative to the *live* spike root:
+/// `<spike-root>/../../tasks/tasks.yaml`. The task's real acceptance set is the
+/// authority for `acceptance_ref`, so the frontend can reject `AC-99` instead of
+/// accepting anything that merely matches `^AC-[0-9]{2}$`.
+pub const TASK_REGISTRY_RELATIVE: &str = "../../tasks/tasks.yaml";
+pub const TASK_REGISTRY_MAX_BYTES: u64 = 8 * 1024 * 1024;
+
+#[tauri::command]
+pub fn read_task_registry(root: Option<String>) -> Result<String, String> {
+    let (path, _source) = resolve_root(root.as_deref())
+        .map_err(|err| format!("TASK_REGISTRY_UNVERIFIED: {err}"))?;
+    let candidate = path.join(TASK_REGISTRY_RELATIVE);
+    let resolved = candidate
+        .canonicalize()
+        .map_err(|err| format!("TASK_REGISTRY_UNVERIFIED: {} ({err})", candidate.display()))?;
+    if !resolved.is_file() {
+        return Err(format!(
+            "TASK_REGISTRY_UNVERIFIED: {} is not a file",
+            resolved.display()
+        ));
+    }
+    let meta = fs::metadata(&resolved)
+        .map_err(|err| format!("TASK_REGISTRY_UNVERIFIED: {} ({err})", resolved.display()))?;
+    if meta.len() > TASK_REGISTRY_MAX_BYTES {
+        return Err(format!(
+            "TASK_REGISTRY_UNVERIFIED: {} is {} bytes (limit {TASK_REGISTRY_MAX_BYTES})",
+            resolved.display(),
+            meta.len()
+        ));
+    }
+    fs::read_to_string(&resolved)
+        .map_err(|err| format!("TASK_REGISTRY_UNVERIFIED: {} ({err})", resolved.display()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -548,6 +582,30 @@ mod tests {
         let text = run_operation(&root, &read).unwrap();
         assert_eq!(text.stdout, "{}");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn task_registry_is_resolved_relative_to_the_spike_root() {
+        let base = temp_dir("registry");
+        let spike_root = base.join("spikes/i0.1");
+        fs::create_dir_all(&spike_root).unwrap();
+        write(
+            &base.join("tasks/tasks.yaml"),
+            "tasks:\n- task_id: TASK-I0.1-001\n  acceptance_criteria_items: [a, b, c, d]\n",
+        );
+        let text = read_task_registry(Some(spike_root.to_string_lossy().to_string())).unwrap();
+        assert!(text.contains("TASK-I0.1-001"), "{text}");
+
+        // No registry at <root>/../../tasks/tasks.yaml ⇒ explicit, never empty.
+        let empty_root = temp_dir("registry-missing");
+        let error = read_task_registry(Some(empty_root.to_string_lossy().to_string())).unwrap_err();
+        assert!(error.starts_with("TASK_REGISTRY_UNVERIFIED"), "{error}");
+        assert!(
+            resolve_root(Some("relative/path")).is_err(),
+            "a relative spike root must never be accepted"
+        );
+        let _ = fs::remove_dir_all(&base);
+        let _ = fs::remove_dir_all(&empty_root);
     }
 
     #[test]

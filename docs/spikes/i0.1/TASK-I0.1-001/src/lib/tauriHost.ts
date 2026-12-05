@@ -58,6 +58,7 @@ export const tauriHost: HostBridge = {
   runBuiltinOperation: (root: string | null, request: BuiltinOperationRequest) =>
     invoke<BuiltinOperationResult>("run_builtin_operation", { root, request }),
   statPath: (path: string) => invoke<PathStat>("stat_path", { path }),
+  readTaskRegistry: (root: string | null) => invoke<string>("read_task_registry", { root }),
   async pickSpikeRoot(): Promise<string | null> {
     const selected = await open({
       multiple: false,

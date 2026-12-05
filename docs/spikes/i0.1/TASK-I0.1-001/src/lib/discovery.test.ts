@@ -18,6 +18,9 @@ import type { ManifestScenario } from "./manifest";
 class FsDiscoveryHost extends RecordingHost {
   constructor(readonly root: string) {
     super();
+    // The fake task 999 must exist in the registry, otherwise the semantic
+    // acceptance-set check fails closed (QA-4) and nothing would be dispatched.
+    this.registryText += "- task_id: TASK-I0.1-999\n  acceptance_criteria_items: [a, b, c]\n";
   }
 
   override async discoveryListing(explicitRoot: string | null): Promise<DiscoveryListing> {
@@ -119,7 +122,9 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
     host.operationHandler = okOperation;
     await discoverSpikeAdapters(host);
 
-    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-01"));
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-01"), {
+      spikeRoot: root,
+    });
     expect(result.status).toBe("HARNESS_OBSERVED");
     expect(result.actual).toContain("kind=binary_fingerprint");
     expect(result.actual).toContain("exit=0");
@@ -134,7 +139,9 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
     host.operationHandler = okOperation;
     await discoverSpikeAdapters(host);
 
-    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-03"));
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-03"), {
+      spikeRoot: root,
+    });
     expect(result.status).toBe("NEEDS_HUMAN");
     expect(result.actual).toContain("nothing was executed");
     expect(result.human_checks.length).toBeGreaterThan(0);
@@ -200,6 +207,38 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
     expect(registeredTaskIds()).toEqual(["TASK-I0.1-001", "TASK-I0.1-999"]);
   });
 
+  it("blocks a shape-valid AC the task does not own, even when it is bound (AC-99)", async () => {
+    const root = makeRoot({ ...NEW_DESCRIPTOR, scenario_bindings: { "AC-99": "fingerprint" } });
+    const host = new FsDiscoveryHost(root);
+    host.operationHandler = okOperation;
+    const outcome = await discoverSpikeAdapters(host);
+    expect(outcome.registered).toEqual(["TASK-I0.1-999"]);
+
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-99"), {
+      spikeRoot: root,
+    });
+    expect(result.status).toBe("BLOCKED");
+    expect(result.error).toContain("AC_REF_NOT_IN_TASK");
+    expect(result.actual).toContain("not one of them");
+    expect(host.calls.filter((call) => call.startsWith("runBuiltinOperation"))).toEqual([]);
+  });
+
+  it("blocks when the task registry cannot be read, instead of trusting the shape (QA-4)", async () => {
+    const root = makeRoot(NEW_DESCRIPTOR);
+    const host = new FsDiscoveryHost(root);
+    host.operationHandler = okOperation;
+    host.registryFailure = "TASK_REGISTRY_UNVERIFIED: /nope/../../tasks/tasks.yaml (No such file)";
+    await discoverSpikeAdapters(host);
+
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-01"), {
+      spikeRoot: root,
+    });
+    expect(result.status).toBe("BLOCKED");
+    expect(result.error).toContain("AC_SET_UNVERIFIED");
+    expect(result.error).toContain("TASK_REGISTRY_UNVERIFIED");
+    expect(host.calls.filter((call) => call.startsWith("runBuiltinOperation"))).toEqual([]);
+  });
+
   it("turns a refused operation into BLOCKED instead of a fake observation", async () => {
     const root = makeRoot(NEW_DESCRIPTOR);
     const host = new FsDiscoveryHost(root);
@@ -207,7 +246,9 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
       throw new Error("OPERATION_NOT_ALLOWED: kind=exec_anything");
     };
     await discoverSpikeAdapters(host);
-    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-01"));
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-01"), {
+      spikeRoot: root,
+    });
     expect(result.status).toBe("BLOCKED");
     expect(result.error).toContain("OPERATION_REFUSED");
   });
