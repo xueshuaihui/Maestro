@@ -44,6 +44,7 @@ close them.
 | 6 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` (release, `pnpm icons && tauri build`) | **0** | 2 m 24 s; `.app` 4.92 MiB, ad-hoc signed with the runtime flag |
 | 7 | `bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh` | **0** | installed to `~/Applications`; prints both artifacts' signature lines, `codesign_flags`, `spctl_verdict`, spctl's real exit code (3) and a matching re-check |
 | 8 | `python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py` | **0** | this package only (includes the host block and the base64 screenshot hashes) |
+| 9 | `git diff --stat 97df127..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (cwd = `<repo>`) | **0** | empty output: the evidence commits change no application source. The paths are the real ones; the previous `-- src src-tauri/src` form matches nothing in this layout and exits 0 without output whatever the tree contains (CR N-5) |
 
 Artifact identity — measured on **both** artifacts (the `pnpm build` output and the
 `ditto`-installed bundle); they are identical because `install.sh` no longer
@@ -267,3 +268,9 @@ from the artifact again.
 | QA-5 environment.json had no Host/ACP fields | MAJOR | explicit host block (`product: none (harness foundation)`, `acp_version: not_applicable` + reason naming TASK-I0.1-003/004); the validator requires it |
 | QA-6 `evidence_refs` pointed at ephemeral `/tmp` PNGs | MAJOR | screenshots committed as base64 text + `screenshots/manifest.json` (bytes/sha256/source) + `scripts/decode_screenshots.py`; summary states why and that the decoded bytes are sha256-identical |
 | QA-7 stale comment (`registerDefaultAdapters`) and an over-claiming discovery.rs header | MAJOR | both corrected; the Rust layer's real (stateless, non-reserving) behaviour is now described instead of the rule being silently dropped |
+
+## 11. Changes since `ba50f11` (fix round 4)
+
+| Finding | Severity | Fix |
+|---|---|---|
+| CR N-5 the evidence told readers to verify the build with `git diff --stat <sha>..HEAD -- src src-tauri/src`, paths that do not exist in this layout, so the command succeeded vacuously | MINOR | both notes and the summary now use `-- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` from the repository root; verified empty for the evidence range and non-empty (8 files) over `97df127..b542feb`, which proves the paths are real |

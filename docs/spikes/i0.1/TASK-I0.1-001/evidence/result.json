@@ -6,7 +6,7 @@
   "head_commit_at_package_time": "97df127e2361ba11cbc35c1c3976939ce092fe74",
   "build_git_sha": "97df127e2361ba11cbc35c1c3976939ce092fe74",
   "build_built_at_utc": "2026-12-05T10:10:12Z",
-  "build_commit_note": "the artifact was built from the commit whose `git rev-parse HEAD` is quoted above (QA-6, the last source-touching commit); the evidence commits sit on top and touch only evidence/, adr/ and README text — verify with `git diff --stat 97df127..HEAD -- src src-tauri/src`",
+  "build_commit_note": "the artifact was built from the commit whose `git rev-parse HEAD` is quoted above (QA-6, the last source-touching commit); the evidence commits sit on top and touch only evidence/, adr/ and README text — verify with `git diff --stat 97df127..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (run from the repository root, <repo>, not `docs/`)",
   "client_build_id": "com.maestro.spike.i0.1-001",
   "client_build_version": "0.1.0",
   "artifact": {
@@ -251,5 +251,5 @@
     "daemon identity probing uses ps -o etime=,command=; where ps is unavailable the harness refuses to adopt or signal an unmanaged pid instead of guessing",
     "screenshots 01/02/03 were captured from earlier builds (3b289f0 / dbaaff7); screenshot 04 is the only one from the final build 97df127"
   ],
-  "head_commit_note": "head_commit_at_package_time is the code HEAD the artifact was built and measured at (97df127); the evidence commits sit on top of it and change no file under src/ or src-tauri/src/ (check with `git diff --stat 97df127..HEAD -- src src-tauri/src`). This package's own commit cannot contain its own sha, which is why the field names the measured HEAD rather than the evidence commit."
+  "head_commit_note": "head_commit_at_package_time is the code HEAD the artifact was built and measured at (97df127); the evidence commits sit on top of it and change no file under src/ or src-tauri/src/ (check with `git diff --stat 97df127..HEAD -- docs/spikes/i0.1/TASK-I0.1-001/src docs/spikes/i0.1/TASK-I0.1-001/src-tauri/src` (run from the repository root, <repo>, not `docs/`)). This package's own commit cannot contain its own sha, which is why the field names the measured HEAD rather than the evidence commit."
 }
