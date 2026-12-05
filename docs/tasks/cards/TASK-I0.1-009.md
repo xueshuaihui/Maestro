@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed |
 | 执行机器 | 机 B（Windows） |
 | 依赖 | TASK-I0.1-001 |
 | 测试 | TC-001、TC-015、TC-101、TC-105、TC-106、TC-108、TC-109 |

@@ -822,7 +822,7 @@ tasks:
     heartbeat_at_utc: "2026-12-05T16:46:29Z"
     lease_expires_at_utc: "2026-12-05T16:56:29Z"
     base_sha: fe4fb61e73b1121732f402f287ed826c87a87a64
-    task_spec_sha256: 87a2644beae488c3b1a5438f3ad666dec43a9690a9f31c57d3bfc86b51a353a0
+    task_spec_sha256: 73dcb848322798d0742ecd057df0ce05c2870e89a1893412e3265510bca6a2a0
   write_scopes:
   - spikes/i0.1/TASK-I0.1-009/
   test_commands:
