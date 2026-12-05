@@ -28,9 +28,11 @@ The implementer running these steps produces `NOT_TESTED`, not `PASS`
   export CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY="sparse+https://rsproxy.cn/index/"
   ```
 
-- The app is ad-hoc signed (`codesign -s -`) and **not notarized**, so the first
-  launch may require right-click → Open. This is expected and must be recorded,
-  never bypassed with `xattr -d com.apple.quarantine`.
+- The app is ad-hoc signed (`codesign -s -`), **not notarized and without
+  hardened runtime** (`flags=0x2(adhoc)`), and `spctl -a -vvv -t exec` returns
+  `rejected`. The first launch therefore **must** be allowed by hand
+  (系统设置 → 隐私与安全性 → 仍要打开, or right-click → Open). Record the exact
+  dialog text; never bypass it with `xattr -d com.apple.quarantine`.
 
 ## Install
 
@@ -41,7 +43,8 @@ pnpm --dir spikes/i0.1/TASK-I0.1-001 icons   # generated, git-ignored (repo-wide
 bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh
 ```
 
-The script prints the resolved `.app` path, the bundle id
+The script prints the resolved `.app` path, the installed bundle's
+`codesign -dvvv` flags line and `spctl` verdict, the bundle id
 (`com.maestro.spike.i0.1-001`), the codesign summary, the binary SHA-256 and the
 build fingerprint reported by the binary itself. Those are the values the
 verifier compares against the app's status bar and About panel.

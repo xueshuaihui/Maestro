@@ -50,8 +50,26 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 3. **安装位置**：`~/Applications`，安装/卸载脚本在动目标前校验 bundle id，
    且永不写入 `/Applications`。
 4. **签名与分发**：ad-hoc 签名（`codesign -s -` / `signingIdentity: "-"`），
-   **不公证**，不接自动更新（Tauri 默认给 ad-hoc 产物带 hardened runtime，实测 codesign flags=0x10002(adhoc,runtime)，本 ADR 如实记录）；Gatekeeper 首启走标准
-   "右键 → 打开"，脚本中不使用 `xattr -d com.apple.quarantine` 之类静默绕过。
+   **不公证、无 hardened runtime**，不接自动更新。为免证据与产物再次脱节，
+   签名状态一律在**已安装的 bundle** 上实测（`scripts/install.sh` 每次安装后都会打印）：
+
+   ```
+   $ codesign -dvvv "$HOME/Applications/Maestro Spike Harness I0.1-001.app"
+   ...
+   CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded
+   Signature=adhoc
+   TeamIdentifier=not set
+
+   $ spctl -a -vvv -t exec "$HOME/Applications/Maestro Spike Harness I0.1-001.app"
+   /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+   ```
+
+   即：`flags=0x2(adhoc)` —— **没有 runtime 位**（早先版本的 ADR 与
+   `environment.json` 写成 `flags=0x10002(adhoc,runtime)` 是事实错误，已更正），
+   Gatekeeper 判定为 **rejected**。因此首次启动**必须由用户手动放行**：
+   双击被拦后进入 系统设置 → 隐私与安全性 → "仍要打开"，或右键 → 打开；
+   脚本与仓库中不使用 `xattr -d com.apple.quarantine` 之类静默绕过。
+   GUI 中实际点击"仍要打开"的路径属客户端验证者（AC-01），本 ADR 记为 NOT_TESTED。
 5. **平台范围**：仅声明 macOS 26.6.2 / x86_64 实测；Apple Silicon 与其它 OS
    一律 `NOT_TESTED`，不得外推。
 6. **生命周期**（与 ADR-0016 / G-LIFECYCLE-01 一致）：关闭窗口 = 隐藏到托盘；
@@ -71,7 +89,8 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 - 生命周期行为（关窗即隐藏 / 显式退出 / 活动任务保护）成为后续任务可复用的 Harness 基线。
 
 负面 / 风险：
-- ad-hoc 未公证：Gatekeeper 可能拦截首启，AC-01 存在被判定 BLOCKED 的真实风险。
+- ad-hoc 未公证、无 hardened runtime：`spctl` 实测 **rejected**，首启必须人工放行，
+  AC-01 存在被判定 BLOCKED 的真实风险（已实测，不再是"可能"）。
 - 只覆盖 Intel + 单 OS，结论不可外推到 Apple Silicon。
 - `~/Applications` 不是系统级安装，若后续要求验证"系统级安装/升级"，需升级为 D2 决策。
 - 无自动更新：升级路径未验证。
@@ -87,7 +106,7 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 | 关窗隐藏 / 托盘三项 / 显式 Quit / 活动任务保护 | `client-scenario.yaml` 场景 02（人工执行） | NOT_TESTED（待独立验证者） |
 | Manifest 加载 + ADAPTER_UNAVAILABLE + 脱敏日志 | 场景 03 + `src/lib/*.test.ts`、`src-tauri/src/redact.rs` 单测 | 自动化：PASS；客户端：NOT_TESTED |
 | 本 ADR 与平台矩阵在真实窗口中一致 | 场景 04 | NOT_TESTED |
-| Gatekeeper / 签名 | `codesign -dv`、`spctl -a -vvv` 原始输出 | 见 result.json capabilities |
+| Gatekeeper / 签名 | `codesign -dvvv`、`spctl -a -vvv -t exec` 在**已安装 bundle** 上的原始输出（`flags=0x2(adhoc)`、`rejected`） | 实测，见 environment.json signing 与 install.sh 输出；GUI 首启放行动作 NOT_TESTED |
 
 ## 7. 复现前置条件 (Reproduction preconditions)
 
@@ -99,6 +118,8 @@ cd docs
 pnpm --dir spikes/i0.1/TASK-I0.1-001 install
 pnpm --dir spikes/i0.1/TASK-I0.1-001 build        # tauri build，产出 .app
 bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh
+# 安装脚本最后会打印 codesign_flags / spctl_verdict / gatekeeper_first_launch_requirement，
+# 这些值必须与 evidence/environment.json 的 signing 段逐字一致。
 ```
 
 ## 8. 参与角色 (Participants)

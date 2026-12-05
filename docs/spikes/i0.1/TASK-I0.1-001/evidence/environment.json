@@ -1,7 +1,7 @@
 {
   "task_id": "TASK-I0.1-001",
-  "collected_at_utc": "2026-12-05T08:52:12Z",
-  "collected_by": "desktop_implementer",
+  "collected_at_utc": "2026-12-05T09:33:04Z",
+  "collected_by": "fix_implementer",
   "arch": "x86_64",
   "os": {
     "name": "macOS",
@@ -33,8 +33,18 @@
     "identity": "-",
     "team_identifier": null,
     "notarized": false,
-    "hardened_runtime": true,
-    "gatekeeper_first_launch": "NOT_TESTED"
+    "hardened_runtime": false,
+    "hardened_runtime_evidence": "CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded",
+    "codesign_flags_raw": "flags=0x2(adhoc)",
+    "codesign_command": "codesign -dvvv \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
+    "codesign_measured_on": "installed bundle, not the build output",
+    "codesign_measured_at_utc": "2026-12-05T09:33:04Z",
+    "spctl_command": "spctl -a -vvv -t exec \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
+    "spctl_verdict_raw": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected",
+    "spctl_exit_code": 0,
+    "spctl_measured_at_utc": "2026-12-05T09:33:04Z",
+    "gatekeeper_first_launch": "REJECTED_BY_SPCTL: ad-hoc signed, not notarized, no hardened runtime. The verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开 (or right-click the app → 打开 → 打开). No xattr/quarantine bypass is used.",
+    "gatekeeper_first_launch_observed_in_gui": false
   },
   "host": {
     "machine": "dev-machine-a",
@@ -56,10 +66,18 @@
     "offline_build_supported": true,
     "bundle_id": "com.maestro.spike.i0.1-001",
     "product_name": "Maestro Spike Harness I0.1-001",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "installed_path": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app",
+    "installed_size_kb": 5044,
+    "binary_sha256": "2cb35f42a24d0ba59d0703949a8949be027981940d2dbd7706d352ed74b9dafe",
+    "build_git_sha": "15372982f4d8b40b2b338179cb8ff19267774b89",
+    "build_git_sha_short": "1537298",
+    "built_at_utc": "2026-12-05T09:30:29Z"
   },
   "notes": [
     "no environment variable dump, no tokens or cookies are recorded in this file",
-    "only x86_64-apple-darwin is installed; Apple Silicon evidence is NOT_TESTED"
+    "only x86_64-apple-darwin is installed; Apple Silicon evidence is NOT_TESTED",
+    "the signature/Gatekeeper values above were measured on the installed bundle with codesign -dvvv and spctl -a -vvv -t exec, and install.sh now prints both after every install",
+    "an earlier version of this file claimed hardened_runtime=true from flags=0x10002(adhoc,runtime); that was wrong for the installed artifact and is corrected here"
   ]
 }

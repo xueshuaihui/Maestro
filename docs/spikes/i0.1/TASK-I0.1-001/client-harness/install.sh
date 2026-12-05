@@ -74,8 +74,39 @@ BIN="$DEST/Contents/MacOS/$EXECUTABLE"
 echo "installed: $DEST"
 echo "bundle_id: $BUNDLE_ID"
 echo "executable: $BIN"
-echo "codesign: $(/usr/bin/codesign -dv --verbose=2 "$DEST" 2>&1 | grep -E 'Signature|Identifier' | tr '\n' ' ')"
 echo "sha256(binary): $(/usr/bin/shasum -a 256 "$BIN" | awk '{print $1}')"
+
+# Signature and Gatekeeper state are measured on the INSTALLED bundle, not on the
+# build output: the two can differ (ditto copies, re-signing), and the evidence
+# package must describe the artifact the verifier will actually launch.
+CODESIGN_OUT="$(/usr/bin/codesign -dvvv "$DEST" 2>&1 || true)"
+echo "codesign -dvvv (installed bundle):"
+echo "$CODESIGN_OUT" | grep -E 'Identifier=|Format=|Signature=|TeamIdentifier=|Runtime Version|flags=|Sealed Resources' || echo "<no parsed lines>"
+CODESIGN_FLAGS="$(echo "$CODESIGN_OUT" | grep -E '^CodeDirectory .*flags=' | head -1)"
+echo "codesign_flags: ${CODESIGN_FLAGS:-<none>}"
+
+# spctl lives in /usr/sbin on current macOS, /usr/bin on older ones.
+SPCTL="$(command -v spctl 2>/dev/null || true)"
+if [ -z "$SPCTL" ] && [ -x /usr/sbin/spctl ]; then SPCTL=/usr/sbin/spctl; fi
+if [ -z "$SPCTL" ] && [ -x /usr/bin/spctl ]; then SPCTL=/usr/bin/spctl; fi
+set +e
+if [ -n "$SPCTL" ]; then
+  SPCTL_OUT="$("$SPCTL" -a -vvv -t exec "$DEST" 2>&1)"
+  SPCTL_RC=$?
+else
+  SPCTL_OUT="<spctl not found on this host>"
+  SPCTL_RC=127
+fi
+SPCTL_RC=$?
+set -e
+echo "spctl -a -vvv -t exec (installed bundle) via ${SPCTL:-<none>}, exit=$SPCTL_RC:"
+echo "${SPCTL_OUT:-<no output>}"
+echo "spctl_verdict: $(echo "$SPCTL_OUT" | head -1)"
+
+echo "gatekeeper_first_launch_requirement: this bundle is ad-hoc signed and NOT notarized;"
+echo "  Gatekeeper rejects it (see spctl_verdict above). The verifier must either"
+echo "  系统设置 → 隐私与安全性 → 仍要打开, or right-click the app → 打开 → 打开."
+echo "  No xattr/quarantine bypass is used anywhere in this repository."
 
 # The build fingerprint is emitted by the built binary itself, which is also
 # what the app displays in its status bar and About panel.

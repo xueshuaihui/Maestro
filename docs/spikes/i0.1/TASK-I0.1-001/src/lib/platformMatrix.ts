@@ -51,6 +51,8 @@ export function parsePlatformMatrix(source: string): PlatformView {
     { label: "Apple Silicon", value: text(env["apple_silicon"]) },
     { label: "Signing", value: text(dist["signing"]) },
     { label: "Notarized", value: text(dist["notarized"], "No") },
+    { label: "Hardened runtime", value: text(dist["hardened_runtime"]) },
+    { label: "Gatekeeper first launch", value: text(dist["gatekeeper_first_launch"]) },
     { label: "Multi-OS", value: text(verify["multi_os_matrix"]) },
     { label: "Auto-update", value: text(dist["auto_update"]) },
     { label: "Bundle id", value: text(dist["bundle_id"]) },

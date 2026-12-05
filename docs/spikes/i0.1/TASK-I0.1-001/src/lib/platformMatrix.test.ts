@@ -12,6 +12,10 @@ describe("platform behaviour matrix", () => {
     expect(row("Arch")).toBe("x86_64");
     expect(row("Signing")).toBe("ad-hoc");
     expect(row("Notarized")).toBe("No");
+    // Measured on the installed bundle (F-1): ad-hoc, NO hardened runtime, and
+    // Gatekeeper rejects it until the user allows it manually.
+    expect(row("Hardened runtime")).toBe("No");
+    expect(row("Gatekeeper first launch")).toContain("rejected");
     expect(row("Multi-OS")).toBe("NOT_TESTED");
     expect(row("Auto-update")).toBe("not_verified");
     expect(row("Apple Silicon")).toBe("NOT_TESTED");

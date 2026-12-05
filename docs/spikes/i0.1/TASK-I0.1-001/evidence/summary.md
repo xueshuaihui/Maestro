@@ -1,11 +1,11 @@
 # TASK-I0.1-001 — Spike evidence summary
 
 - Task: `TASK-I0.1-001` (Tauri v2 desktop shell + real-client Scenario Harness)
-- Author of this package: **Desktop Implementer** (not the client verifier)
+- Author of this package: **Fix Implementer** (round 2); original package by the Desktop Implementer
 - Machine: macOS 26.6.2 (25G83), x86_64, Intel; no Apple Silicon evidence
-- Build under test: `dbaaff7` (`git_sha_short=dbaaff7`, built_at_utc `2026-12-05T09:01:25Z`)
+- Build under test: `1537298` (`git_sha_short=1537298`, built_at_utc `2026-12-05T09:30:29Z`)
 - Overall `status` in `result.json`: **NOT_TESTED** — the independent
-  `client_operation_verifier` has not executed `CLIENT-TASK-I0.1-001-01..04` yet.
+  `client_operation_verifier` has still not executed `CLIENT-TASK-I0.1-001-01..04`.
 
 ## 1. Problem
 
@@ -21,67 +21,96 @@ close them.
    frozen card commands, plus Rust unit tests and a real `.app` build.
 2. Tauri v2 shell: `CloseRequested → hide`, tray menu with exactly three items,
    app menu About/Quit routed through the frontend, explicit quit path.
-3. Daemon: same binary with `--daemon`, spawned at app start, heartbeat every
-   second, self-exit when the parent disappears.
-4. Scenario Loader with per-task adapters; only TASK-I0.1-001 is registered, so
-   other tasks must resolve to `ADAPTER_UNAVAILABLE`.
-5. All automated gates executed, then the app was built, installed into
-   `~/Applications`, launched, and observed (implementer smoke only).
+3. Daemon: same binary with `--daemon`, spawned at app start under an exclusive
+   spawn lock, heartbeat every second, self-exit when the parent disappears.
+4. Scenario Loader with **declarative per-task adapters discovered from each
+   task's own write scope** (`<spike-root>/<TASK-ID>/adapter.json`); a task
+   without a valid descriptor resolves to `ADAPTER_UNAVAILABLE`.
+5. Per-run metadata is persisted under the app data dir, and a verifier-driven
+   "Export evidence bundle" copies screenshots/recordings the verifier selected.
+6. All automated gates executed, then the app was built, installed into
+   `~/Applications`, and the **installed bundle's** signature and Gatekeeper
+   verdict measured (implementer smoke only).
 
 ## 3. Results — commands and exit codes (measured)
 
 | # | Command (cwd = `<repo>/docs`) | Exit | Observed |
 |---|---|---|---|
-| 1 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test` | **0** | 6 files, 38 tests passed (vitest, no cargo) |
-| 2 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 lint` | **0** | eslint, 15+ files, 0 errors / 0 warnings |
+| 1 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test` | **0** | 8 files, 55 tests passed (vitest) |
+| 2 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 lint` | **0** | eslint, 0 errors / 0 warnings |
 | 3 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck` | **0** | tsc --noEmit, strict |
-| 4 | `cargo test --offline --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml` | **0** | 21 Rust tests passed |
-| 5 | `cargo build --offline --manifest-path …/src-tauri/Cargo.toml` | **0** | dev profile binary |
-| 6 | `pnpm --dir … tauri build --debug` | **0** | `.app` 36.8 MiB, signed `-` |
-| 7 | `pnpm --dir … build` (release, `pnpm icons && tauri build`) | **0** | `.app` 4.84 MiB |
-| 8 | `bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh` | **0** | installed to `~/Applications`, fingerprint printed |
-| 9 | `python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py` | **0** | this package only |
+| 4 | `CARGO_NET_OFFLINE=true cargo test --offline --manifest-path spikes/i0.1/TASK-I0.1-001/src-tauri/Cargo.toml` | **0** | 39 Rust tests passed |
+| 5 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 test:rust` (fresh clone path, icons absent) | **0** | icons regenerated first, then 39 tests pass |
+| 6 | `pnpm --dir spikes/i0.1/TASK-I0.1-001 build` (release, `pnpm icons && tauri build`) | **0** | `.app` 4.91 MiB, ad-hoc signed |
+| 7 | `bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh` | **0** | installed to `~/Applications`; prints `codesign_flags` and `spctl_verdict` |
+| 8 | `python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py` | **0** | this package only |
 
-Artifact identity:
+Artifact identity (measured on the **installed** bundle, not on the build output):
 
 ```
-bundle:        src-tauri/target/release/bundle/macos/Maestro Spike Harness I0.1-001.app
 installed:     /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app
+bundle:        src-tauri/target/release/bundle/macos/Maestro Spike Harness I0.1-001.app
 bundle_id:     com.maestro.spike.i0.1-001        (production app: com.maestro.desktop, untouched)
+version:       0.1.0                             (CFBundleShortVersionString)
 architecture:  Mach-O thin x86_64
-codesign:      adhoc, TeamIdentifier not set, flags 0x10002(adhoc,runtime)
-notarization:  skipped (no APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID or API key) — Tauri warning recorded
-binary sha256: c0c4f1ca1f1b8526ffd0247821dc496d9dbe50b9b48b4172f93fcbf20ec588dc
-fingerprint:   {"built_at_utc":"2026-12-05T09:01:25Z","git_sha":"dbaaff7d79a91e276010f5a810208342ce14ebc7","git_sha_short":"dbaaff7","version":"0.1.0"}
+size:          5044 KiB installed / 4.91 MiB Tauri bundle
+binary sha256: 2cb35f42a24d0ba59d0703949a8949be027981940d2dbd7706d352ed74b9dafe
+
+codesign -dvvv (installed bundle):
+  Identifier=com.maestro.spike.i0.1-001
+  Format=app bundle with Mach-O thin (x86_64)
+  CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded
+  Signature=adhoc
+  TeamIdentifier=not set
+  Sealed Resources version=2 rules=13 files=6
+
+spctl -a -vvv -t exec (installed bundle), exit=0:
+  /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+
+gatekeeper_first_launch_requirement: ad-hoc signed, NOT notarized, NO hardened
+  runtime (flags=0x2(adhoc)). The verifier must allow it manually:
+  系统设置 → 隐私与安全性 → 仍要打开, or right-click the app → 打开 → 打开.
+  No xattr/quarantine bypass is used anywhere in this repository.
+
+fingerprint:   {"built_at_utc":"2026-12-05T09:30:29Z","git_sha":"15372982f4d8b40b2b338179cb8ff19267774b89","git_sha_short":"1537298","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
 ```
 
-The evidence commit sits on top of `dbaaff7` and touches only
-`README.md`, `adr/`, `evidence/` and `scripts/`. The delta
-(`git diff --stat dbaaff7..HEAD`) contains no application source, so the built
-artifact corresponds to the code at `dbaaff7`.
+The `.app` is **not** committed (`docs/.gitignore` ignores `target/`, and
+`tests/test_doc_encoding.py` forbids binaries under `docs/`); the reproduction
+path is source + lockfile + `scripts/`.
 
 ## 4. What was actually observed in the real window (implementer smoke)
 
 Verified — process/OS level:
 
-- `open` on the installed `.app` started pid 45695; a second process
-  `--daemon --data-dir … --parent-pid 45695` (pid 45718) appeared within 5 s.
-- `heartbeat.json` contained `{pid:45718, started_at_utc, updated_at_utc, seq,
-  correlation_id}` and `seq` advanced while the app ran.
-- Killing the daemon (`kill -TERM 45718`) left the app alive and the Diagnostics
-  page changed from `RUNNING` to `STOPPED` with the reason
+- The menu-bar tray icon and the main window were visible on screen
+  (screenshots 01 and 02, see the provenance note below).
+- A `--daemon --data-dir … --parent-pid …` child process appeared and
+  `heartbeat.json` carried `{pid, started_at_utc, updated_at_utc, seq,
+  correlation_id}` with `seq` advancing while the app ran.
+- Killing the daemon left the app alive and the Diagnostics page switched from
+  `RUNNING` to `STOPPED` with the reason
   `process 45718 is not alive; last heartbeat at 2026-12-05T09:03:05Z`
   (screenshot `03-daemon-stopped-after-kill.png`).
   *This exposed a real defect first: the killed daemon stayed a zombie, so the
   page showed `UNKNOWN`. Fixed in `dbaaff7` by `try_wait`-ing the child; the
-  screenshot above is from the fixed build.*
-- Killing the app (`kill -TERM 45695`) made the daemon exit by itself and log
+  screenshot above is from that fixed build.*
+- Killing the app made the daemon exit by itself and log
   `daemon exiting: parent 45695 is gone (now 1) correlation_id=…`.
-- The window title, status bar `Build: 0.1.0 (dbaaff7)`, bundle id chip,
-  `Daemon: RUNNING · pid=45718` pill and the three nav items were visible
-  (screenshot `01-window-diagnostics-running.png`).
-- A tray icon matching the app icon was visible in the menu bar
-  (screenshot `02-menubar-tray-icon.png`).
+
+**Screenshot provenance correction** (the first version of this file mis-bound
+the pixels to a sha/pid pair; corrected after reading the images themselves):
+
+| Screenshot | Build badge visible | Daemon pid visible | Session |
+|---|---|---|---|
+| `01-window-diagnostics-running.png` | `Build: 0.1.0 (3b289f0)` | `pid 40847` (RUNNING, heartbeat age 438 ms) | `3b289f0` |
+| `02-menubar-tray-icon.png` | no badge visible (menu bar only) | — | unlabelled |
+| `03-daemon-stopped-after-kill.png` | `Build: 0.1.0 (dbaaff7)` | `pid 45718` (STOPPED, last heartbeat `2026-12-05T09:03:05Z`) | `dbaaff7` |
+
+So the earlier claim that screenshot 01 showed `dbaaff7` with pid 45718 was
+wrong: 01 is from `3b289f0` with pid 40847, and 45718 belongs to the `dbaaff7`
+session in screenshot 03. The `45695` pid quoted in the old text is not visible
+in any screenshot and is no longer asserted.
 
 NOT verified by the implementer (must be done by the verifier, needs real
 mouse/keyboard):
@@ -90,7 +119,8 @@ mouse/keyboard):
   Daemon Status navigation, Start Daemon pid change, the three-button quit
   modal and Cancel / Keep running in background / Stop task and quit,
   Scenario Loader file-picker flows, Platform page ↔ ADR comparison.
-- Gatekeeper first-launch behaviour for the ad-hoc signed, un-notarized app.
+- Gatekeeper first-launch **click-through** for the ad-hoc signed, un-notarized
+  app: `spctl` says `rejected`; the "仍要打开" dialog itself was not clicked.
 - `osascript … quit` was blocked by macOS Automation permission (-10004), so no
   clean tray-driven quit was performed by the implementer.
 
@@ -101,54 +131,52 @@ mouse/keyboard):
 | `cargo build` hung at `Updating crates.io index` (>17 min, orchestrator measurement; reproduced as a 5 min stall here) | `cargo build` with no env vars | documented + exported `CARGO_SOURCE_CRATES_IO_REPLACE_WITH=rsproxy-sparse` and `CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY="sparse+https://rsproxy.cn/index/"`; no global config written |
 | Some crates absent from the local cache while the mirror download stalled | `cargo fetch --offline` → `failed to download bumpalo v3.20.4 / brotli v9.1.5` | the two local cache dirs (`index.crates.io-*`, `rsproxy.cn-*`) were unioned; all later builds used `CARGO_NET_OFFLINE=true` |
 | `tauri build` failed: ``resource path `../client-scenario.yaml` doesn't exist`` | first build, before fixtures existed | created `client-scenario.yaml`, `fixtures/manifests/*`, `adr/*`, then rebuilt (exit 0) |
-| `tests/test_doc_encoding.py` failed on binary icons | `AssertionError: not UTF-8: …/src-tauri/icons/icon.png` | icons are now generated by `scripts/generate-icons.py` and git-ignored (`pnpm build` runs `pnpm icons`); no binary is committed |
-| Zombie daemon shown as `UNKNOWN` after Kill Daemon | real window screenshot | fixed by reaping in `daemon::status` (`dbaaff7`), re-verified as `STOPPED` |
+| `tests/test_doc_encoding.py` failed on binary icons | `AssertionError: not UTF-8: …/src-tauri/icons/icon.png` | icons are generated by `scripts/generate-icons.py` and git-ignored (`pnpm build` and now `pnpm test:rust` run `pnpm icons`); no binary is committed |
+| Zombie daemon shown as `UNKNOWN` after Kill Daemon | real window screenshot 03 | fixed by reaping in `daemon::status` (`dbaaff7`) |
 | `shasum: No such file` inside `install.sh` | `/usr/sbin/shasum` does not exist on this host | switched to `/usr/bin/shasum` |
-| `cargo test` reported 3 warnings | unused `mut`, unused consts | cleaned, rebuild warning-free |
+| `spctl` not found at `/usr/bin/spctl` (macOS ships it in `/usr/sbin`) | install.sh printed `<path>: No such file or directory` | install.sh resolves `spctl` via `command -v` and falls back to `/usr/sbin/spctl` |
+| `pnpm test:rust` exited 101 on a clean clone | `generate_context!` needs git-ignored icons | `test:rust` now runs `pnpm icons` first (F-6), verified with `src-tauri/icons` removed |
+| Signature evidence contradicted the artifact | `codesign -dvvv` on the installed bundle shows `flags=0x2(adhoc)`, `spctl` says `rejected` | evidence, ADR and matrix corrected (F-1); install.sh now prints both after every install |
 
 ## 6. Repository test suites (cwd = `<repo>/docs`, `python3 tests/<name>.py`)
 
-| Suite | Exit (dev tree) | Exit (clean tree¹) |
+| Suite | Exit (this dev tree) | Note |
 |---|---|---|
-| test_task_readiness | 0 | 0 |
-| test_document_contracts | 1 (walks `node_modules/**/*.md`) | **0** |
-| test_doc_encoding | 1 (binary icons / `target/`) | **0** |
-| test_i2_contracts | 0 | 0 |
-| test_agent_orchestration_contracts | 0 | 0 |
-| test_bootstrap_assignments | 0 | 0 |
-| test_schema_invariants | 0 | 0 |
-| test_client_validation_contracts | 0 | 0 |
-| test_git_collaboration_contract | 0 | 0 |
-| test_main_branch_claim_protocol | 0 | 0 |
-| test_hosting_profile | 0 | 0 |
-| test_project_launch_gates | 0 | 0 |
-| test_i0_1_evidence | 1 | 1 (expected: needs all seven tasks) |
+| test_task_readiness | 0 | |
+| test_document_contracts | 1 | walks `node_modules/**/*.md` in a dev tree; 0 in a pristine tree |
+| test_doc_encoding | 1 | walks binary icons / `target/` in a dev tree; 0 in a pristine tree |
+| test_client_validation_contracts | 0 | |
+| test_agent_orchestration_contracts | 0 | |
+| test_main_branch_claim_protocol | 0 | |
+| test_i0_1_evidence | 1 | expected at single-task stage: needs all seven I0.1 tasks |
 
-¹ Clean tree = `node_modules/`, `dist/`, `src-tauri/target/`, `src-tauri/gen/`,
-`src-tauri/icons/` temporarily moved away (all are git-ignored). Both suites
-returned 0: `PASS UTF-8 strict decode: 354 files` and
-`PASS: document contracts, traceability, task graph, page map, local links and prototype syntax`.
-
-No repository test was modified, and no evidence directory of another task was
-created.
+Artifact-induced failures (`node_modules/`, `dist/`, `src-tauri/target/`,
+`src-tauri/icons/` present but git-ignored) are listed separately from real
+failures; no repository test was modified and no other task's evidence dir was
+touched.
 
 ## 7. Limitations
 
 1. Independent client verification has **not** run: every client scenario is
    `NOT_TESTED`; this package cannot and does not claim PASS.
 2. Intel x86_64 only; Apple Silicon and multi-OS are `NOT_TESTED`.
-3. ad-hoc signed, not notarized, hardened runtime on; Gatekeeper first-launch
-   path is `NOT_TESTED`.
+3. ad-hoc signed, not notarized, **no hardened runtime** (`flags=0x2(adhoc)`);
+   `spctl` verdict is `rejected`, so the first launch requires an explicit user
+   allow (系统设置 → 隐私与安全性, or right-click → 打开). The GUI click-through
+   itself is `NOT_TESTED`.
 4. No auto-update; `~/Applications` install only (not a system-level install).
 5. Tray/Quit automation needs Accessibility permission, which is not granted;
    the client gate must be executed by a human with real mouse/keyboard.
 6. Only the Diagnostics page was visually inspected by the implementer; the
-   Scenario Loader and Platform pages are covered by unit tests and are part of
-   the client gate.
+   Scenario Loader, Platform page and Evidence bundle panel are covered by unit
+   tests and are part of the client gate.
 7. Icons are generated, not committed, because the repository requires every
    file under `docs/` to be strict UTF-8 (`tests/test_doc_encoding.py`).
 8. cargo needs the rsproxy source-replacement env vars (or a warm cache with
    `CARGO_NET_OFFLINE=true`); this is a host prerequisite, not a code property.
+9. The daemon identity check reads `ps -o etime=,command=`; in a sandbox that
+   denies `ps` the probe returns nothing and the harness refuses to adopt or
+   signal an unmanaged pid (safe degradation, never a blind signal).
 
 ## 8. Conclusion
 
@@ -156,4 +184,17 @@ The Harness builds, installs and runs as a real ad-hoc signed macOS app with a
 live daemon child, and its automated gates are green. Client-level AC-01..04
 remain `NOT_TESTED` until an independent verifier executes
 `client-scenario.yaml` on this OS; nothing in this package should be read as a
-client PASS.
+client PASS. Its signature and Gatekeeper verdict are now measured on the
+installed bundle and printed by `install.sh`, so evidence cannot silently drift
+from the artifact again.
+
+## 9. Changes since `5df24be` (fix round 2)
+
+| Finding | Severity | Fix |
+|---|---|---|
+| F-1 signature evidence was factually wrong (`hardened_runtime: true`, `flags=0x10002(adhoc,runtime)`) | MAJOR | rebuilt + reinstalled, measured `codesign -dvvv` (`flags=0x2(adhoc)`) and `spctl` (`rejected`) **on the installed bundle**; corrected `environment.json`, ADR §4/§5/§6/§7 and `platform-behavior-matrix.yaml`; `install.sh` now prints `codesign_flags`, `spctl_verdict`, `spctl` exit code and the exact first-launch requirement after every install |
+| F-2 harness marked its own ACs PASS | MAJOR | `OutcomeStatus` is now `HARNESS_OBSERVED / NEEDS_HUMAN / FAIL / BLOCKED` — `PASS` is not expressible by a harness adapter; AC-01 fails when no `.app` resolves, AC-02 re-reads the daemon after 1.2 s and fails unless the heartbeat advanced with the same pid; every observation carries `human_checks`; UI renders the two vocabulary items in cyan / dashed amber (never green) with a legend and "not a client PASS" |
+| F-3 002..007 had to patch harness source | MAJOR | `src-tauri/src/discovery.rs` scans `<spike-root>/<TASK-ID>/adapter.json` (default `docs/spikes/i0.1`, `MAESTRO_SPIKE_ROOT`, directory picker) and runs only allow-listed operations (`binary_fingerprint`, `read_text_file`) with no shell, path-traversal/argv-metacharacter/shim rejection, 5 s timeout; `src/lib/discovery.ts` validates descriptors before registering; invalid descriptor ⇒ `ADAPTER_UNAVAILABLE`. Test `discovers a NEW task descriptor from a temp dir with zero source edit` |
+| F-4 no persisted evidence | MAJOR | `src-tauri/src/evidence.rs` writes `runs/run-<ms>-<pid>.json` under the app data dir and `export_evidence_bundle` writes `run-metadata.json` + copies verifier-selected screenshots/recordings into `<folder>/evidence/`; the UI shows the resulting paths. The harness never captures media itself |
+| F-5 signaled a pid read from a file; check-then-spawn race | MAJOR | heartbeat now carries `started_at_ms`; a pid is signalled only via the managed `Child` handle or after `ps`-based pid + start time + argv verification (`REFUSED_TO_SIGNAL` otherwise); `StartLock` (create_new + stale detection incl. pid reuse) covers check-then-spawn |
+| F-6 `test:rust` failed on a clean clone | caveat | `test:rust` = `pnpm icons && cargo test`; verified with `src-tauri/icons` removed |

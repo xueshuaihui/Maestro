@@ -3,12 +3,36 @@
 Real Tauri v2 desktop harness for Maestro I0.1 real-client verification:
 main window, tray with exactly three items, close-to-tray lifecycle, a real
 daemon child process with heartbeat, active-task quit protection, and a Scenario
-Loader that dispatches manifests through registered adapters and reports
-`ADAPTER_UNAVAILABLE` for tasks whose adapter does not exist in this build.
+Loader that dispatches manifests through registered adapters (the Harness
+Foundation's own adapter plus per-task descriptors discovered from each task's
+own spike directory) and reports `ADAPTER_UNAVAILABLE` for tasks whose adapter
+does not exist.
 
 - Bundle id: `com.maestro.spike.i0.1-001` (never `com.maestro.desktop`)
 - Install target: `~/Applications` (never `/Applications`)
-- Signing: ad-hoc, not notarized (see `adr/ADR-SPIKE-001-desktop-shell-platform.md`)
+- Signing: ad-hoc, **not notarized, no hardened runtime** — `codesign -dvvv` on
+  the installed bundle reports `flags=0x2(adhoc)` and `spctl -a -vvv -t exec`
+  reports `rejected`; the first launch therefore needs an explicit user allow
+  (系统设置 → 隐私与安全性 → 仍要打开, or right-click → 打开). See
+  `adr/ADR-SPIKE-001-desktop-shell-platform.md` §4.
+
+## Adding a scenario adapter without editing Harness source (DOC-044 §9)
+
+Drop a descriptor into your own spike directory; nothing in this task changes:
+
+```
+spikes/i0.1/<TASK-ID>/adapter.json      # format: fixtures/adapter-descriptor.example.json
+```
+
+The Harness scans the spike root (default `docs/spikes/i0.1`, or `MAESTRO_SPIKE_ROOT`,
+or the "Choose spike root…" picker), validates the descriptor against a strict
+allow-list (`binary_fingerprint` / `read_text_file` operations, relative paths
+only, no shell shims, no argv metacharacters) and registers a generic adapter.
+An invalid or missing descriptor keeps that task at `ADAPTER_UNAVAILABLE`.
+
+Harness outcomes are `HARNESS_OBSERVED` (a machine-checked side effect this
+build saw) and `NEEDS_HUMAN` (still needs a real click by the client verifier);
+`PASS` belongs to the independent client report only.
 
 ## Layout
 
@@ -69,7 +93,7 @@ pnpm --dir spikes/i0.1/TASK-I0.1-001 install
 pnpm --dir spikes/i0.1/TASK-I0.1-001 icons     # generate the icon set (git-ignored)
 
 # 2) the three frozen gate commands from the task card
-pnpm --dir spikes/i0.1/TASK-I0.1-001 test        # vitest, 38 assertions, no cargo
+pnpm --dir spikes/i0.1/TASK-I0.1-001 test        # vitest, 55 assertions, no cargo
 pnpm --dir spikes/i0.1/TASK-I0.1-001 lint        # eslint, 0 warnings
 pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck   # tsc --noEmit, strict
 
@@ -87,10 +111,12 @@ bash spikes/i0.1/TASK-I0.1-001/scripts/install.sh
 python3 spikes/i0.1/TASK-I0.1-001/scripts/validate_evidence.py
 ```
 
-`scripts/install.sh` prints the resolved `.app` path, bundle id, codesign
-summary, binary SHA-256, and the `build_fingerprint` emitted by the binary itself
-(`--print-build-info`). The verifier compares that fingerprint with the app's
-status bar and About panel.
+`scripts/install.sh` prints the resolved `.app` path, bundle id, binary SHA-256,
+the **installed bundle's** `codesign -dvvv` flags line, the `spctl -a -vvv -t
+exec` verdict plus exit code, the first-launch requirement, and the
+`build_fingerprint` emitted by the binary itself (`--print-build-info`). The
+verifier compares that fingerprint with the app's status bar and About panel, and
+the printed signature values must match `evidence/environment.json` verbatim.
 
 Do **not** use `tests/test_i0_1_evidence.py` as this task's gate: it requires all
 seven I0.1 evidence packages and is red by design until TASK-I0.1-007 finishes
@@ -108,5 +134,6 @@ in `evidence/result.json` (DOC-044 §7-8). Start at
 
 See `adr/platform-behavior-matrix.yaml` (rendered in the app's
 "Platform & Limitations" page) and `adr/ADR-SPIKE-001-desktop-shell-platform.md`.
-Headline: Intel x86_64 only, ad-hoc un-notarized signing, single OS, no
-auto-update, no Accessibility-driven UI automation.
+Headline: Intel x86_64 only, ad-hoc un-notarized signing without hardened runtime
+(Gatekeeper rejects it until the user allows it), single OS, no auto-update, no
+Accessibility-driven UI automation.

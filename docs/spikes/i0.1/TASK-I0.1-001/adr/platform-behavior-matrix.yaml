@@ -33,9 +33,14 @@ distribution:
   signing: ad-hoc
   signing_identity: "-"
   notarized: false
-  hardened_runtime: true   # measured: codesign flags=0x10002(adhoc,runtime)
+  # Measured on the INSTALLED bundle: `codesign -dvvv` reports
+  #   CodeDirectory v=20400 size=39347 flags=0x2(adhoc) ...
+  # i.e. ad-hoc WITHOUT hardened runtime. An earlier revision of this file
+  # claimed flags=0x10002(adhoc,runtime); that was wrong and is corrected here.
+  hardened_runtime: false
+  codesign_flags: "0x2(adhoc)"
   auto_update: not_verified
-  gatekeeper_first_launch: "manual right-click → Open expected; NOT_TESTED until the client gate runs"
+  gatekeeper_first_launch: "spctl -a -vvv -t exec: rejected (ad-hoc, not notarized); the verifier must allow it manually via 系统设置 → 隐私与安全性 → 仍要打开 or right-click → 打开"
 
 lifecycle:
   window_close: hide_to_tray
@@ -58,7 +63,7 @@ verification_status:
 
 known_limitations:
   - "只有 Intel x86_64 实测；Apple Silicon 为 NOT_TESTED（本机未安装 aarch64 target）"
-  - "ad-hoc 签名且未公证；Gatekeeper 首启可能需要右键 → 打开，不允许用 xattr 静默绕过"
+  - "ad-hoc 签名且未公证、无 hardened runtime（实测 codesign flags=0x2(adhoc)）；spctl 判定 rejected，Gatekeeper 首启必须由用户手动允许（系统设置 → 隐私与安全性，或右键 → 打开），不允许用 xattr 静默绕过"
   - "仅单一 OS（macOS 26.6.2）验证；未做多 OS/多设备矩阵"
   - "未接入自动更新（Tauri updater 未配置）"
   - "托盘/Quit 的 UI 自动化依赖 Accessibility 授权（本机未授予），因此客户端 Gate 以人工鼠标/键盘执行为准"
