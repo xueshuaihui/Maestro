@@ -27,6 +27,16 @@ fn main() {
 }
 
 fn git_head_sha(dir: &Path) -> Option<String> {
+    // Cargo only re-runs this script when a declared path changes. Resolving the
+    // SHA through `git rev-parse` is convenient but would register nothing, so
+    // a later commit (a new HEAD) would silently leave a stale SHA inside the
+    // binary. Both the git and the manual path therefore share one
+    // "watch these paths" step below.
+    let layout = GitLayout::resolve(dir);
+    if let Some(layout) = &layout {
+        layout.declare_rerun();
+    }
+
     // Preferred: ask git itself (works for linked worktrees and packed refs).
     if let Ok(out) = Command::new("git")
         .args(["rev-parse", "HEAD"])
@@ -40,67 +50,97 @@ fn git_head_sha(dir: &Path) -> Option<String> {
             }
         }
     }
+
     // Fallback: resolve `.git` (file or directory) by hand.
-    let dot_git = find_dot_git(dir)?;
-    let git_dir = if dot_git.is_dir() {
-        dot_git
-    } else {
-        let raw = std::fs::read_to_string(&dot_git).ok()?;
-        let ptr = raw.trim().strip_prefix("gitdir:")?.trim().to_string();
-        let p = PathBuf::from(ptr);
-        if p.is_absolute() {
-            p
-        } else {
-            dot_git.parent()?.join(p)
-        }
-    };
-    if git_dir.join("HEAD").exists() {
-        println!("cargo:rerun-if-changed={}", git_dir.join("HEAD").display());
-    }
-    let head = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    let layout = layout?;
+    let head = std::fs::read_to_string(layout.git_dir.join("HEAD")).ok()?;
     let head = head.trim();
     if let Some(rest) = head.strip_prefix("ref:") {
         let refp = rest.trim();
-        // common dir holds the refs for linked worktrees
-        let direct = git_dir.join(refp);
-        if direct.exists() {
+        // A linked worktree keeps HEAD in its own git dir but the branch ref in
+        // the common dir.
+        for base in std::iter::once(&layout.git_dir).chain(layout.common.as_ref()) {
+            let direct = base.join(refp);
             if let Ok(v) = std::fs::read_to_string(&direct) {
                 return Some(v.trim().to_string());
             }
         }
-        if let Ok(commondir) = std::fs::read_to_string(git_dir.join("commondir")) {
-            let c = PathBuf::from(commondir.trim());
-            let common = if c.is_absolute() {
-                c
-            } else {
-                git_dir.join(c)
-            };
-            let direct = common.join(refp);
-            if direct.exists() {
-                println!("cargo:rerun-if-changed={}", direct.display());
-                if let Ok(v) = std::fs::read_to_string(direct) {
-                    return Some(v.trim().to_string());
-                }
-            }
+        if let Some(common) = &layout.common {
             let packed = common.join("packed-refs");
-            if packed.exists() {
-                println!("cargo:rerun-if-changed={}", packed.display());
-                if let Ok(v) = std::fs::read_to_string(packed) {
-                    for line in v.lines() {
-                        if let Some((refname, shavalue)) = line.split_once(' ') {
-                            if refname.trim() == refp {
-                                return Some(shavalue.trim().to_string());
-                            }
+            if let Ok(v) = std::fs::read_to_string(&packed) {
+                for line in v.lines() {
+                    if let Some((refname, shavalue)) = line.split_once(' ') {
+                        if refname.trim() == refp {
+                            return Some(shavalue.trim().to_string());
                         }
                     }
                 }
             }
         }
+        None
     } else if head.len() >= 7 {
         // detached HEAD
-        return Some(head.to_string());
+        Some(head.to_string())
+    } else {
+        None
     }
-    None
+}
+
+/// Where git keeps HEAD / refs / packed-refs in this checkout.
+struct GitLayout {
+    git_dir: PathBuf,
+    common: Option<PathBuf>,
+}
+
+impl GitLayout {
+    fn resolve(start: &Path) -> Option<Self> {
+        let dot_git = find_dot_git(start)?;
+        let git_dir = if dot_git.is_dir() {
+            dot_git
+        } else {
+            let raw = std::fs::read_to_string(&dot_git).ok()?;
+            let ptr = raw.trim().strip_prefix("gitdir:")?.trim().to_string();
+            let p = PathBuf::from(ptr);
+            if p.is_absolute() {
+                p
+            } else {
+                dot_git.parent()?.join(p)
+            }
+        };
+        let common = std::fs::read_to_string(git_dir.join("commondir"))
+            .ok()
+            .map(|raw| {
+                let c = PathBuf::from(raw.trim());
+                if c.is_absolute() {
+                    c
+                } else {
+                    git_dir.join(c)
+                }
+            })
+            .filter(|c| c.exists());
+        Some(Self { git_dir, common })
+    }
+
+    /// Register every path that carries HEAD so a commit forces a rebuild.
+    fn declare_rerun(&self) {
+        let mut watched: Vec<PathBuf> = vec![self.git_dir.join("HEAD")];
+        if let Ok(head) = std::fs::read_to_string(self.git_dir.join("HEAD")) {
+            if let Some(rest) = head.trim().strip_prefix("ref:") {
+                let refp = rest.trim();
+                for base in std::iter::once(&self.git_dir).chain(self.common.as_ref()) {
+                    watched.push(base.join(refp));
+                }
+                if let Some(common) = &self.common {
+                    watched.push(common.join("packed-refs"));
+                }
+            }
+        }
+        for path in watched {
+            if path.exists() {
+                println!("cargo:rerun-if-changed={}", path.display());
+            }
+        }
+    }
 }
 
 fn find_dot_git(start: &Path) -> Option<PathBuf> {
