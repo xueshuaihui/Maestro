@@ -1,0 +1,3 @@
+# at 2026-12-05T14:00:20Z
+$ open -R /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/adr/ADR-SPIKE-001-desktop-shell-platform.md
+(rc=0)

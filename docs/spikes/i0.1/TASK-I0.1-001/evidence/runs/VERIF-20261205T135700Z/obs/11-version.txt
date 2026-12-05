@@ -1,0 +1,4 @@
+# at 2026-12-05T13:57:41Z
+$ /usr/libexec/PlistBuddy -c Print :CFBundleShortVersionString /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/Info.plist
+0.1.0
+(rc=0)

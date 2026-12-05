@@ -1,0 +1,43 @@
+# at 2026-12-05T14:00:10Z
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001
+AXStaticText: Build: 0.1.0 (b542feb)
+AXStaticText: com.maestro.spike.i0.1-001
+AXStaticText: Daemon: 
+AXStaticText: RUNNING
+AXStaticText:  · 
+AXStaticText: pid=27577
+AXStaticText: Scenario Loader
+AXStaticText: Spike root
+AXStaticText: /private/tmp/maestro-001/docs/spikes/i0.1
+AXStaticText: resolution source: 
+AXStaticText: explicit (chosen now, saved for the next start)
+AXStaticText:  · order: 
+AXStaticText: MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+AXStaticText: choice persisted: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/spike-root.json
+AXStaticText: Registered adapters: 
+AXStaticText: TASK-I0.1-001
+AXStaticText: . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+AXStaticText: HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+AXStaticText: Discovery: none registered · rejected: 0 · skipped dirs: 1
+AXStaticText: MANIFEST_INVALID
+AXStaticText:  at scenarios[0].ui_steps
+AXStaticText: : 
+AXStaticText: scenarios[0].ui_steps must be an array with at least 1 item(s)
+AXStaticText: Evidence bundle
+AXStaticText: Runs persisted this session: 
+AXStaticText: 2
+AXStaticText: . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+AXStaticText: <folder>/evidence/
+AXStaticText:  next to
+AXStaticText: run-metadata.json
+AXStaticText: .
+AXStaticText: Run metadata on disk: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796479160501-27556.json, /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/runs/run-1796479179514-27556.json
+AXStaticText: Verifier-supplied files: 
+AXStaticText: none selected
+AXStaticText: Logs
+AXStaticText: Source: 
+AXStaticText: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001/harness.log
+AXStaticText:  (redacted twice: Rust before IPC, UI before render)
+AXStaticText: 2026-12-05T13:57:45Z app started pid=26031 build=0.1.0 sha=b542feb correlation_id=sess-26031-1796479065023 ⏎ 2026-12-05T13:57:45Z app spawned daemon pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon started pid=26066 parent=Some(26031) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:45Z daemon heartbeat seq=1 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:50Z daemon heartbeat seq=6 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:57:55Z daemon heartbeat seq=11 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:00Z daemon heartbeat seq=16 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:05Z daemon heartbeat seq=21 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:10Z daemon heartbeat seq=26 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:15Z daemon heartbeat seq=31 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:20Z daemon heartbeat seq=36 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:25Z daemon heartbeat seq=41 pid=26066 correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:26Z app stopped daemon pid=Some(26066) correlation_id=sess-26031-1796479065024 ⏎ 2026-12-05T13:58:29Z app spawned daemon pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon started pid=26981 parent=Some(26031) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:29Z daemon heartbeat seq=1 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:34Z daemon heartbeat seq=6 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:39Z daemon heartbeat seq=11 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:44Z daemon heartbeat seq=16 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:49Z daemon heartbeat seq=21 pid=26981 correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=Some(26981) correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:53Z app stopped daemon pid=None correlation_id=sess-26031-1796479109588 ⏎ 2026-12-05T13:58:58Z app started pid=27556 build=0.1.0 sha=b542feb correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z app spawned daemon pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon started pid=27577 parent=Some(27556) correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:58Z daemon heartbeat seq=1 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:58:59Z ui adapter discovery root= registered=none rejected=0 skipped=0 correlation_id=ui-27556-1796479139981 ⏎ 2026-12-05T13:59:03Z daemon heartbeat seq=6 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:05Z ui adapter discovery root=/private/tmp/maestro-001/docs/spikes/i0.1 registered=none rejected=0 skipped=1 correlation_id=ui-27556-1796479145876 ⏎ 2026-12-05T13:59:08Z daemon heartbeat seq=11 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:13Z daemon heartbeat seq=16 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:17Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml correlation_id=ui-27556-1796479157000 ⏎ 2026-12-05T13:59:18Z daemon heartbeat seq=21 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:20Z ui scenario CLIENT-TASK-I0.1-001-01 -> HARNESS_OBSERVED (no error) correlation_id=ui-27556-1796479160501 ⏎ 2026-12-05T13:59:23Z daemon heartbeat seq=26 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:28Z daemon heartbeat seq=31 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:33Z daemon heartbeat seq=36 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:36Z ui manifest loaded: /private/tmp/maestro-001/docs/spikes/i0.1/TASK-I0.1-001/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml correlation_id=ui-27556-1796479176489 ⏎ 2026-12-05T13:59:38Z daemon heartbeat seq=41 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:39Z ui scenario CLIENT-TASK-I0.1-002-01 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-27556-1796479179514 ⏎ 2026-12-05T13:59:43Z daemon heartbeat seq=46 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:48Z daemon heartbeat seq=51 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:53Z daemon heartbeat seq=56 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T13:59:58Z daemon heartbeat seq=61 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:03Z daemon heartbeat seq=66 pid=27577 correlation_id=sess-27556-1796479138023 ⏎ 2026-12-05T14:00:08Z daemon heartbeat seq=71 pid=27577 correlation_id=sess-27556-1796479138023
+AXStaticText: Maestro Spike Harness — TASK-I0.1-001

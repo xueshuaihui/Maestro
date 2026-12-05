@@ -1,0 +1,10 @@
+== verifier environment fingerprint ==
+date_utc: 2026-12-05T13:57:00Z
+git_HEAD: 66d5158bcd296dc54147dc5d03ce41163e984934
+expected_head: 1c9a494bc5f2d5403825860cf2bcf672fb38b5b2
+expected_is_ancestor_of_HEAD: yes (via merge d1f5fa5)
+app_binary_sha256: eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6  /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+host: MacBookPro16,1 / x86_64

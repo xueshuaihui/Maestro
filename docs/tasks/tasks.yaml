@@ -53,6 +53,7 @@ tasks:
       - "docs/spikes/i0.1/TASK-I0.1-001/evidence/runs/REAL-20261205T125628Z/RUN-NOTE.md"
       - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
       - "docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml"
+      - "docs/spikes/i0.1/TASK-I0.1-001/evidence/runs/VERIF-20261205T135700Z/VERIFIER-REPORT.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-001/
   test_commands:

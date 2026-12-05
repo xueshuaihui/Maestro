@@ -230,6 +230,36 @@ trigger `MANIFEST_NOT_FOUND` through the macOS native panel (recorded as-is);
 the Logs panel "Source:" label prints the absolute harness.log path while the
 log *lines* themselves are redacted; no screen recording was captured.
 
+### 4.2 Independent verifier re-run — VERIF-20261205T135700Z (D-12, PASS)
+
+Per ledger decision **D-12** (user/maintainer 2026-12-05: PASS is judged from an
+independent verifier re-run, no DOC-044 amendment), the Orchestrator spawned an
+independent `client_operation_verifier` session per DOC-044 §7. The verifier
+re-executed the full gate (`bash driver.sh …/VERIF-20261205T135700Z`, completed
+14:00:31Z) against a freshly reset + reinstalled harness app, read every
+observation itself, and issued its own verdicts — archived verbatim under
+`evidence/runs/VERIF-20261205T135700Z/` (steps.log, 82 textual observations,
+VERIFIER-REPORT.md, environment fingerprint, 15 screenshots with bytes+sha256
+integrity 15/15).
+
+Verifier verdict: **4/4 scenarios PASS → overall PASS** (report:
+`evidence/runs/VERIF-20261205T135700Z/VERIFIER-REPORT.md`). Binary fingerprint
+`eb417ab3…47f6` identical across pre-run shasum, install.sh output and the
+app's own About/Run-01 panels; `b542feb..HEAD` touches only docs/evidence, so
+the tested binary is code-identical to the verified head `1c9a494`.
+
+Honest gaps carried by the verifier (also recorded in
+`result.json.client_gate_verifier_run.honest_gaps`): the nonexistent-path
+`MANIFEST_NOT_FOUND` variant remains **NOT_DEMONSTRATED** (native NSOpenPanel
+cannot select a nonexistent file; app did not crash or misbehave); S01.3 launch
+was AX-emulated (`AXOpen` -25205 then window via `open -R`); no screen
+recording; AX tooling drives input per ADR limitation ⑤.
+
+With this run, the four `client_scenarios[*].status` values and the package
+`status` are **PASS** per DOC-044 §8 (all scenarios really executed by an
+independent verifier with complete evidence); the implementer proxy run of §4.1
+remains in the record as supporting observation (HARNESS_OBSERVED).
+
 ## 5. Failures and recoveries recorded during implementation
 
 | Symptom | Command / evidence | Action |

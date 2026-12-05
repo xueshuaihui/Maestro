@@ -1,0 +1,7 @@
+# at 2026-12-05T13:58:37Z
+[0] role=axbutton/ title="Cancel" desc="" 740,618 66x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+[1] role=axbutton/ title="Keep running in background" desc="" 813,618 186x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+[2] role=axbutton/ title="Stop task and quit" desc="" 1006,618 130x29 actions=[AXPress,AXShowMenu,AXScrollToVisible]
+[3] role=axbutton/axclosebutton title="" desc="" 314,146 16x16 actions=[AXPress]
+[4] role=axbutton/axfullscreenbutton title="" desc="" 360,146 16x16 actions=[AXPress,AXZoomWindow,AXShowMenu]
+[5] role=axbutton/axminimizebutton title="" desc="" 337,146 16x16 actions=[AXPress]

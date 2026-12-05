@@ -1,0 +1,2 @@
+# at 2026-12-05T13:58:49Z
+window id=3157 name="Maestro Spike Harness — TASK-I0.1-001" bounds=["Width": 1180, "Height": 801, "Y": 138, "X": 306]
