@@ -50,23 +50,34 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 3. **安装位置**：`~/Applications`，安装/卸载脚本在动目标前校验 bundle id，
    且永不写入 `/Applications`。
 4. **签名与分发**：ad-hoc 签名（`codesign -s -` / `signingIdentity: "-"`），
-   **不公证、无 hardened runtime**，不接自动更新。为免证据与产物再次脱节，
-   签名状态一律在**已安装的 bundle** 上实测（`scripts/install.sh` 每次安装后都会打印）：
+   **不公证**，不接自动更新。`pnpm build` 产出的 `.app` 由 Tauri 以 ad-hoc 签上
+   runtime 位（`CodeDirectory v=20500`、`flags=0x10002(adhoc,runtime)`）。安装用
+   `ditto` 原样复制签名、**不再二次签名**，因此构建产物与 `~/Applications` 里的
+   安装产物签名一致；`scripts/install.sh` 在每次安装后对**两个产物**都做测量并打印，
+   一旦两者不一致就以非 0 退出：
 
    ```
-   $ codesign -dvvv "$HOME/Applications/Maestro Spike Harness I0.1-001.app"
-   ...
-   CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded
+   $ codesign -dvvv <build output .app>   # 与 <installed .app> 结果相同
+   CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) hashes=1223+3 location=embedded
    Signature=adhoc
    TeamIdentifier=not set
+   Runtime Version=26.5.0
 
    $ spctl -a -vvv -t exec "$HOME/Applications/Maestro Spike Harness I0.1-001.app"
    /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
+   $ echo $?      # spctl 的真实退出码
+   3
    ```
 
-   即：`flags=0x2(adhoc)` —— **没有 runtime 位**（早先版本的 ADR 与
-   `environment.json` 写成 `flags=0x10002(adhoc,runtime)` 是事实错误，已更正），
-   Gatekeeper 判定为 **rejected**。因此首次启动**必须由用户手动放行**：
+   历史如实记录（N-2，不掩饰）：第 1 轮记录的 `flags=0x10002(adhoc,runtime)` 是
+   **构建产物**的真实测量值；但当时 `install.sh` 在 `ditto` 之后又执行了
+   `codesign --force --deep --sign -`，把安装产物的 CodeDirectory 从 v=20500 改写为
+   v=20400 并**抹掉了 runtime 位**，所以当时**安装产物**确实是 `flags=0x2(adhoc)`。
+   两个产物因此不同，证据文字描述的其实是构建产物。修复后复制不再签名，构建产物与
+   安装产物报告相同的 CodeDirectory 版本与相同的 flags 标记。
+
+   Gatekeeper 仍判定 **rejected**：ad-hoc 身份 + 未公证，runtime 位不改变这个结论，
+   `spctl -a -vvv -t exec` 的真实退出码为 **3**。首次启动**必须由用户手动放行**：
    双击被拦后进入 系统设置 → 隐私与安全性 → "仍要打开"，或右键 → 打开；
    脚本与仓库中不使用 `xattr -d com.apple.quarantine` 之类静默绕过。
    GUI 中实际点击"仍要打开"的路径属客户端验证者（AC-01），本 ADR 记为 NOT_TESTED。
@@ -89,7 +100,8 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 - 生命周期行为（关窗即隐藏 / 显式退出 / 活动任务保护）成为后续任务可复用的 Harness 基线。
 
 负面 / 风险：
-- ad-hoc 未公证、无 hardened runtime：`spctl` 实测 **rejected**，首启必须人工放行，
+- ad-hoc 未公证（构建/安装产物都带 runtime 位，但 ad-hoc 身份下 `spctl` 仍实测 **rejected**，
+  真实退出码 3）：首启必须人工放行，
   AC-01 存在被判定 BLOCKED 的真实风险（已实测，不再是"可能"）。
 - 只覆盖 Intel + 单 OS，结论不可外推到 Apple Silicon。
 - `~/Applications` 不是系统级安装，若后续要求验证"系统级安装/升级"，需升级为 D2 决策。
@@ -106,7 +118,7 @@ Developer ID 证书或公证账号，因此签名与分发策略必须在"可运
 | 关窗隐藏 / 托盘三项 / 显式 Quit / 活动任务保护 | `client-scenario.yaml` 场景 02（人工执行） | NOT_TESTED（待独立验证者） |
 | Manifest 加载 + ADAPTER_UNAVAILABLE + 脱敏日志 | 场景 03 + `src/lib/*.test.ts`、`src-tauri/src/redact.rs` 单测 | 自动化：PASS；客户端：NOT_TESTED |
 | 本 ADR 与平台矩阵在真实窗口中一致 | 场景 04 | NOT_TESTED |
-| Gatekeeper / 签名 | `codesign -dvvv`、`spctl -a -vvv -t exec` 在**已安装 bundle** 上的原始输出（`flags=0x2(adhoc)`、`rejected`） | 实测，见 environment.json signing 与 install.sh 输出；GUI 首启放行动作 NOT_TESTED |
+| Gatekeeper / 签名 | `codesign -dvvv`、`spctl -a -vvv -t exec` 在**构建产物与已安装 bundle 两者**上的原始输出（两者均为 `flags=0x10002(adhoc,runtime)`、`rejected`、spctl 退出码 3） | 实测，见 environment.json signing 与 install.sh 输出；GUI 首启放行动作 NOT_TESTED |
 
 ## 7. 复现前置条件 (Reproduction preconditions)
 
@@ -118,7 +130,8 @@ cd docs
 pnpm --dir spikes/i0.1/TASK-I0.1-001 install
 pnpm --dir spikes/i0.1/TASK-I0.1-001 build        # tauri build，产出 .app
 bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh
-# 安装脚本最后会打印 codesign_flags / spctl_verdict / gatekeeper_first_launch_requirement，
+# 安装脚本最后会打印构建产物与安装产物各自的 signature(...) 行、
+# codesign_flags / spctl_verdict / spctl 退出码与 spctl_exit_code_recheck，
 # 这些值必须与 evidence/environment.json 的 signing 段逐字一致。
 ```
 

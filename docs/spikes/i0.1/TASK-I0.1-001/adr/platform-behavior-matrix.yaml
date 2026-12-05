@@ -33,14 +33,17 @@ distribution:
   signing: ad-hoc
   signing_identity: "-"
   notarized: false
-  # Measured on the INSTALLED bundle: `codesign -dvvv` reports
-  #   CodeDirectory v=20400 size=39347 flags=0x2(adhoc) ...
-  # i.e. ad-hoc WITHOUT hardened runtime. An earlier revision of this file
-  # claimed flags=0x10002(adhoc,runtime); that was wrong and is corrected here.
-  hardened_runtime: false
-  codesign_flags: "0x2(adhoc)"
+  # Measured on BOTH artifacts (build output and the ditto-installed bundle):
+  # `codesign -dvvv` reports
+  #   CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) ... Runtime Version=26.5.0
+  # i.e. ad-hoc WITH the runtime flag. These are the same bytes because install.sh
+  # copies with ditto and no longer re-signs; it fails if the two ever diverge.
+  # History: round 1 quoted this token while measuring an installed bundle that
+  # install.sh had re-signed down to flags=0x2(adhoc) (CodeDirectory v=20400).
+  hardened_runtime: true
+  codesign_flags: "0x10002(adhoc,runtime)"
   auto_update: not_verified
-  gatekeeper_first_launch: "spctl -a -vvv -t exec: rejected (ad-hoc, not notarized); the verifier must allow it manually via 系统设置 → 隐私与安全性 → 仍要打开 or right-click → 打开"
+  gatekeeper_first_launch: "spctl -a -vvv -t exec: rejected, real exit code 3 (ad-hoc, not notarized; the runtime flag does not change an ad-hoc verdict); the verifier must allow it manually via 系统设置 → 隐私与安全性 → 仍要打开 or right-click → 打开"
 
 lifecycle:
   window_close: hide_to_tray
@@ -63,7 +66,7 @@ verification_status:
 
 known_limitations:
   - "只有 Intel x86_64 实测；Apple Silicon 为 NOT_TESTED（本机未安装 aarch64 target）"
-  - "ad-hoc 签名且未公证、无 hardened runtime（实测 codesign flags=0x2(adhoc)）；spctl 判定 rejected，Gatekeeper 首启必须由用户手动允许（系统设置 → 隐私与安全性，或右键 → 打开），不允许用 xattr 静默绕过"
+  - "ad-hoc 签名且未公证（构建产物与安装产物实测均为 flags=0x10002(adhoc,runtime)、CodeDirectory v=20500）；ad-hoc 身份下 spctl 仍判定 rejected（退出码 3），Gatekeeper 首启必须由用户手动允许（系统设置 → 隐私与安全性，或右键 → 打开），不允许用 xattr 静默绕过"
   - "仅单一 OS（macOS 26.6.2）验证；未做多 OS/多设备矩阵"
   - "未接入自动更新（Tauri updater 未配置）"
   - "托盘/Quit 的 UI 自动化依赖 Accessibility 授权（本机未授予），因此客户端 Gate 以人工鼠标/键盘执行为准"

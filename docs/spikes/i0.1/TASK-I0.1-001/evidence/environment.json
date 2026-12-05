@@ -33,18 +33,19 @@
     "identity": "-",
     "team_identifier": null,
     "notarized": false,
-    "hardened_runtime": false,
-    "hardened_runtime_evidence": "CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded",
-    "codesign_flags_raw": "flags=0x2(adhoc)",
+    "hardened_runtime": true,
+    "hardened_runtime_evidence": "build output AND installed bundle, both measured at 2026-12-05: CodeDirectory v=20500 size=39355 flags=0x10002(adhoc,runtime) hashes=1223+3 location=embedded; Runtime Version=26.5.0",
+    "codesign_flags_raw": "flags=0x10002(adhoc,runtime)",
     "codesign_command": "codesign -dvvv \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
-    "codesign_measured_on": "installed bundle, not the build output",
+    "codesign_measured_on": "both artifacts: the pnpm build output under src-tauri/target/release/bundle/macos/ and the ditto-installed bundle in ~/Applications (install.sh fails if they diverge)",
     "codesign_measured_at_utc": "2026-12-05T09:38:40Z",
     "spctl_command": "spctl -a -vvv -t exec \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
     "spctl_verdict_raw": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected",
     "spctl_exit_code": 3,
     "spctl_measured_at_utc": "2026-12-05T09:38:40Z",
-    "gatekeeper_first_launch": "REJECTED_BY_SPCTL: ad-hoc signed, not notarized, no hardened runtime. The verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开 (or right-click the app → 打开 → 打开). No xattr/quarantine bypass is used.",
-    "gatekeeper_first_launch_observed_in_gui": false
+    "gatekeeper_first_launch": "REJECTED_BY_SPCTL: ad-hoc signed and not notarized (the runtime flag does not change Gatekeeper's verdict for an ad-hoc identity). The verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开 (or right-click the app → 打开 → 打开). No xattr/quarantine bypass is used.",
+    "gatekeeper_first_launch_observed_in_gui": false,
+    "signature_history": "measured history, not a guess: `pnpm build` signs the .app ad-hoc WITH the runtime flag (CodeDirectory v=20500, flags=0x10002(adhoc,runtime)). Round 1 quoted exactly that token, but install.sh then ran `codesign --force --deep --sign -` on the copied bundle, which rewrote the CodeDirectory (v=20500 -> v=20400) and stripped the runtime bit, so the INSTALLED bundle really was flags=0x2(adhoc). The two artifacts therefore differed and the evidence described the build output while claiming to describe what runs. Fix N-2: the copy is made with ditto and is no longer re-signed, so build output and installed bundle now report the same CodeDirectory version and the same flags token, and the installer aborts if they ever differ."
   },
   "host": {
     "machine": "dev-machine-a",
@@ -77,7 +78,7 @@
   "notes": [
     "no environment variable dump, no tokens or cookies are recorded in this file",
     "only x86_64-apple-darwin is installed; Apple Silicon evidence is NOT_TESTED",
-    "the signature/Gatekeeper values above were measured on the installed bundle with codesign -dvvv and spctl -a -vvv -t exec, and install.sh now prints both after every install",
-    "an earlier version of this file claimed hardened_runtime=true from flags=0x10002(adhoc,runtime); that was wrong for the installed artifact and is corrected here"
+    "signature/Gatekeeper values were measured on BOTH the build output and the installed bundle with codesign -dvvv and spctl -a -vvv -t exec; install.sh prints both and fails when they diverge",
+    "N-2: an earlier package quoted flags=0x10002(adhoc,runtime) while measuring the installed bundle, which install.sh had re-signed down to flags=0x2(adhoc); see signing.signature_history"
   ]
 }

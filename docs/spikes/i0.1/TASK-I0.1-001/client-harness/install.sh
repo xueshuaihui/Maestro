@@ -61,24 +61,60 @@ if [ -e "$DEST" ]; then
   rm -rf "$DEST"
 fi
 
+# `ditto` copies the ad-hoc signature byte for byte (`cp -R` and most other
+# copies can invalidate it). The copied bundle is deliberately NOT re-signed:
+# `codesign --force --deep --sign -` rewrites the CodeDirectory
+# (v=20500 -> v=20400) and strips the runtime flag (0x10002 -> 0x2), which would
+# make the installed artifact differ from the one that was measured and built.
 /usr/bin/ditto "$SRC" "$DEST"
-
-# Keep the ad-hoc signature valid after the copy (no Developer ID on this host).
-/usr/bin/codesign --force --deep --sign - "$DEST" >/dev/null 2>&1 || {
-  echo "install.sh: warning — codesign --sign - failed; Gatekeeper behaviour may differ" >&2
-}
 
 EXECUTABLE="$("$PLIST_BUDDY" -c 'Print :CFBundleExecutable' "$DEST/Contents/Info.plist")"
 BIN="$DEST/Contents/MacOS/$EXECUTABLE"
+SRC_BIN="$SRC/Contents/MacOS/$EXECUTABLE"
+
+# Signature and Gatekeeper state are measured on BOTH artifacts. They must be
+# identical now that the copy preserves the signature; a divergence means the
+# evidence would describe a different artifact than the one the verifier runs,
+# so the installer fails instead of printing a misleading line.
+signature_summary() {
+  local out line version flags
+  out="$(/usr/bin/codesign -dvvv "$1" 2>&1 || true)"
+  line="$(printf '%s\n' "$out" | grep -E '^CodeDirectory ' | head -1)"
+  if [ -z "$line" ]; then
+    printf 'code_directory=<none> flags=<none>'
+    return 0
+  fi
+  version="${line#CodeDirectory }"
+  version="${version%% *}"
+  flags="${line##*flags=}"
+  flags="${flags%% *}"
+  printf 'code_directory=%s flags=%s' "$version" "$flags"
+}
+
+SRC_SIG="$(signature_summary "$SRC")"
+DEST_SIG="$(signature_summary "$DEST")"
 
 echo "installed: $DEST"
 echo "bundle_id: $BUNDLE_ID"
 echo "executable: $BIN"
-echo "sha256(binary): $(/usr/bin/shasum -a 256 "$BIN" | awk '{print $1}')"
+echo "sha256(binary, build output):    $(/usr/bin/shasum -a 256 "$SRC_BIN" | awk '{print $1}')"
+echo "sha256(binary, installed bundle): $(/usr/bin/shasum -a 256 "$BIN" | awk '{print $1}')"
+echo "signature(build output):     $SRC_SIG"
+echo "signature(installed bundle): $DEST_SIG"
 
-# Signature and Gatekeeper state are measured on the INSTALLED bundle, not on the
-# build output: the two can differ (ditto copies, re-signing), and the evidence
-# package must describe the artifact the verifier will actually launch.
+if [ "$SRC_SIG" != "$DEST_SIG" ]; then
+  echo "install.sh: ERROR — the installed bundle's signature differs from the build output" >&2
+  echo "  build output:     $SRC_SIG" >&2
+  echo "  installed bundle: $DEST_SIG" >&2
+  exit 1
+fi
+
+if [ "$(/usr/bin/shasum -a 256 "$SRC_BIN" | awk '{print $1}')" != "$(/usr/bin/shasum -a 256 "$BIN" | awk '{print $1}')" ]; then
+  echo "install.sh: ERROR — the installed executable is not byte-identical to the build output" >&2
+  exit 1
+fi
+
+# The full codesign output of the installed bundle, so the evidence can quote it.
 CODESIGN_OUT="$(/usr/bin/codesign -dvvv "$DEST" 2>&1 || true)"
 echo "codesign -dvvv (installed bundle):"
 echo "$CODESIGN_OUT" | grep -E 'Identifier=|Format=|Signature=|TeamIdentifier=|Runtime Version|flags=|Sealed Resources' || echo "<no parsed lines>"
@@ -89,9 +125,9 @@ echo "codesign_flags: ${CODESIGN_FLAGS:-<none>}"
 SPCTL="$(command -v spctl 2>/dev/null || true)"
 if [ -z "$SPCTL" ] && [ -x /usr/sbin/spctl ]; then SPCTL=/usr/sbin/spctl; fi
 if [ -z "$SPCTL" ] && [ -x /usr/bin/spctl ]; then SPCTL=/usr/bin/spctl; fi
-# Capture the status of the command that actually ran: `set +e` around the call
-# and read `$?` immediately (never again after the `if`/`fi` block, which would
-# report the status of `if` itself and always look like 0).
+
+# Capture the status of the command that actually ran. (`set +e` around the
+# call; `$?` is read immediately, never after an `if`/`fi` block.)
 if [ -n "$SPCTL" ]; then
   set +e
   SPCTL_OUT="$("$SPCTL" -a -vvv -t exec "$DEST" 2>&1)"
@@ -101,6 +137,7 @@ else
   SPCTL_OUT="<spctl not found on this host>"
   SPCTL_RC=127
 fi
+
 echo "spctl -a -vvv -t exec (installed bundle) via ${SPCTL:-<none>}, exit=$SPCTL_RC:"
 echo "${SPCTL_OUT:-<no output>}"
 echo "spctl_verdict: $(echo "$SPCTL_OUT" | head -1)"
