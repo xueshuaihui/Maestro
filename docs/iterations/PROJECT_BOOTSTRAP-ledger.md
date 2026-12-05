@@ -404,12 +404,12 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | `owner_controller` | `project_orchestrator` |
 | `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测启动模式） |
 | `base_sha` | `6b146f04c14ab6d3c73a5d6b94bed50aceaecc21`（`git rev-parse origin/main`，全 40 位） |
-| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-05T06:47:52Z`（`date -u +%Y-%m-%dT%H:%M:%SZ` 实测，非推测） |
-| `lease_expires_at_utc` | `2026-12-05T06:57:52Z`（claimed_at + `lease_ttl_seconds: 600`，由 `date` 计算并回验差值 = 600s） |
-| `task_spec_sha256` | `4f073e3e03e7c70e9c2973b40c164c278ea4a58146ebdcaac03115e7868c214f` |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-05T06:53:04Z`（会话七续写：`date -u +%Y-%m-%dT%H:%M:%SZ` 实测，非推测；原值 `06:47:52Z` 为会话六首次领取时间） |
+| `lease_expires_at_utc` | `2026-12-05T07:03:04Z`（claimed_at + `lease_ttl_seconds: 600`，由 `date -u -v+600S` 计算并回验差值 = 600s） |
+| `task_spec_sha256` | `2aa09b96217401b2fe743e82861813db77f92b499eedbdb9eaf0626359843093`（D-9 把卡片 `\| 状态 \|` 改为 `claimed` 后重新计算；原值 `4f073e3e…` 对应改前的 `ready` 卡片） |
 | `task_spec_sha256` 约定 | DOC-045 §2.3 只写 `"<sha256 of frozen task spec>"`，未规定粒度。本仓库采用：**对冻结任务卡 `tasks/cards/TASK-I0.1-001.md` 的原始字节做 sha256**（`shasum -a 256`，无换行/编码归一化）。该约定已同时以单行注释写在 `tasks/tasks.yaml` 的该字段旁。 |
 | Claim Commit SHA | 写入本节所在 PR（claim commit 无法自引用自身 SHA，按 DOC-045 §2.3） |
-| 状态 | `ready` → `claimed`（`readiness` 保持 `ready`；卡片、AC、write_scopes、依赖均未改动） |
+| 状态 | `ready` → `claimed`（`readiness` 保持 `ready`；AC、write_scopes、依赖均未改动。卡片**仅** `\| 状态 \|` 行由 `ready` 改为 `claimed`，属 D-9 要求的状态镜像，见 D-9 节） |
 
 **租约与接管（DOC-045 §9）**：`lease_expires_at_utc` 到期**不会自动释放**任务、不会自动改回 `ready`、不会自动授予新 Owner。到期只允许发起人工接管检查；接管必须先确认旧主 Agent/子 Agent/CLI 进程/PR 均已停止，并在 main 记录旧 Claim `superseded`、`claim_epoch` 递增、批准人、原因与旧分支处置，且**必须经维护者批准**（`lease_policy.takeover_requires_maintainer_approval: true`）。若无法证明旧 Worker 已停止，则应标记 Blocked 并保留旧 Claim。
 
@@ -439,6 +439,28 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 - `test_task_readiness.py:13` → `AssertionError`（`claimed` 不在 `{'ready_for_refinement','ready','in_progress','blocked','done'}` 内）；在临时副本上仅补该枚举后，下一条失败为 `test_task_readiness.py:23` → `AssertionError: task/card lifecycle status mismatch: TASK-I0.1-001`。
 
 注意：Ledger 中 `D-9` 曾被 TASK-I0.1-008 的 Plan Change Request 占用，故会话六末尾只记录了守卫对齐需求、未自行占用编号。**会话七已解决**：Orchestrator 把 `D-9` 指派给生命周期词表对齐（见 D-9 节），原 PCR 改号为 `D-10`（内容与 `PENDING` 状态不变）。D-9 已满足该需求：当 `claim` 块通过 `task-claim.schema.json` 且 `claim_id`/`claim_epoch`/`owner_machine` 与其机器唯一活动 Claim 一致时，`claimed` 被允许；"不得静默领取"的一半保持绝对（仍拒无 claim 的 claimed、拒 `ready` 却带 `claim_id`、拒池外 `ready`、拒同机第二个 claimed）。任务卡状态行**仍要求**等于生命周期值（`test_task_readiness.py:23` 未放宽，卡片已改为 `claimed`）——这一点与会话六的建议相反，以 Orchestrator 的 D-9 授权为准。
+
+**D-9 后复测（会话七，cwd=`docs/`，worktree `/tmp/maestro-claim`，HEAD=`179ecef`）**
+
+| # | Suite | Exit | 结论 |
+|---|---|---|---|
+| 1 | `test_task_readiness.py` | 0 | PASS（`total=128 spec_ready=128 lifecycle_ready=7 lifecycle_claimed=1 lifecycle_completed=0 in_refinement=120`） |
+| 2 | `test_document_contracts.py` | 0 | PASS |
+| 3 | `test_doc_encoding.py` | 0 | PASS |
+| 4 | `test_i2_contracts.py` | 0 | PASS |
+| 5 | `test_agent_orchestration_contracts.py` | 0 | PASS |
+| 6 | `test_bootstrap_assignments.py` | 0 | PASS |
+| 7 | `test_schema_invariants.py` | 0 | PASS |
+| 8 | `test_client_validation_contracts.py` | 0 | PASS |
+| 9 | `test_git_collaboration_contract.py` | 0 | PASS |
+| 10 | `test_main_branch_claim_protocol.py` | 0 | PASS（`opened(ready)=7 claimed=1 completed=0 claimed_owners=['dev-machine-a']`；负例 (a)-(d) 全部拒绝，正例通过） |
+| 11 | `test_hosting_profile.py` | 0 | PASS |
+| 12 | `test_project_launch_gates.py` | 0 | PASS |
+| 13 | `test_git_ref_cas.py` | 0 | PASS |
+| 14 | `test_i0_1_evidence.py` | 1 | FAIL（**预期**：I0.1 证据尚未产出） |
+| 15 | `test_migration_v1_1_to_v1_2.py` / `v1_2_to_v1_3` / `v1_3_to_v1_4` | 0 / 0 / 0 | PASS（非门禁套件，顺带复跑） |
+
+即：除 `test_i0_1_evidence.py`（预期 1）外**全部 exit 0**。
 
 ## Iteration Exit Evidence
 
