@@ -1,0 +1,30 @@
+{
+  "task_id": "TASK-I0.1-005",
+  "label": "Session lifecycle capability matrix",
+  "description": "DOC-044 §9 descriptor discovered by the I0.1 Harness without editing 001. AC-01 binds to the honest capability matrix; lifecycle-evidence is a deterministic local fingerprint of the real probe, not a substitute for GUI observation.",
+  "operations": [
+    {
+      "name": "capability-matrix",
+      "kind": "read_text_file",
+      "relative_path": "fixtures/capability-matrix.json",
+      "description": "AC-01: eleven capability entries with Supported/Unsupported/Unknown, error_code, failure_behavior and evidence_ref; aggregated counts 1/3/7."
+    },
+    {
+      "name": "lifecycle-evidence",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/acp-lifecycle-probe",
+      "argv": ["--print-evidence"],
+      "description": "Deterministic local evidence fingerprint for session lifecycle observations; no network, no prompt, no auth bypass."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "capability-matrix"
+  },
+  "human_checks": [
+    "independent client_operation_verifier must execute all ten scenarios CLIENT-TASK-I0.1-005-01..10 and compare each status/error_code/failure_behavior/evidence_ref against fixtures/capability-matrix.json",
+    "never treat -32000 Authentication required, -32602 Invalid params, -32603 Session not found or NOT_OBSERVED as capability success or Supported",
+    "do not invent session/update stopReason or session/request_permission tool permission events; the auto-deny policy does not mean a request was observed",
+    "restart-continuity stays Unknown because auth blocks cross-process session continuity; only initialize/restart-handshake is Supported from the real initialize responses",
+    "binding key is only AC-01; all ten scenarios share AC-01 because tasks.yaml declares exactly one acceptance criterion for this task"
+  ]
+}

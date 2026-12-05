@@ -1,0 +1,90 @@
+{
+  "schema": "capability-matrix/1",
+  "task_id": "TASK-I0.1-005",
+  "claim_id": "claim-i0.1-005-a-6efa37b5",
+  "aggregation_rule": "Aggregated from fixtures/lifecycle-observations.json only. Unknown entries must NOT be promoted to Supported: -32000 Authentication required, -32602 Invalid params, -32603 Session not found and NOT_OBSERVED events are all evidence of blocked or unobserved paths, never of capability success. Unsupported entries are direct -32601 Method not found observations and must not be downgraded to Unknown. The single Supported entry (initialize_and_restart_handshake) rests only on two successful real initialize handshakes in fresh host processes.",
+  "counts": {
+    "supported": 1,
+    "unsupported": 3,
+    "unknown": 7
+  },
+  "entries": [
+    {
+      "id": "initialize_and_restart_handshake",
+      "status": "Supported",
+      "error_code": "NONE",
+      "failure_behavior": "No failure observed: initialize (protocolVersion=1) returned protocolVersion=1 in two independent fresh host processes; this supports only the handshake, not any session capability.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#initialize.observations[initialize_run1,initialize_run2]"
+    },
+    {
+      "id": "session_new",
+      "status": "Unknown",
+      "error_code": "-32000",
+      "failure_behavior": "Auth blocks session creation (Authentication required, data.category=auth); the -32602 missing-mcpServers variant proves the params schema exists but not the capability; no real sessionId was obtained.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_new,session_new_missing_mcp_servers]"
+    },
+    {
+      "id": "session_prompt",
+      "status": "Unknown",
+      "error_code": "-32603",
+      "failure_behavior": "Internal error with data.details=\"Session not found: probe-missing-session\"; only proves method existence, real prompt path unverified because auth blocks obtaining a valid sessionId.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_prompt]"
+    },
+    {
+      "id": "completion_event_session_update",
+      "status": "Unknown",
+      "error_code": "NOT_OBSERVED",
+      "failure_behavior": "No session/update notification and no stopReason value ever arrived during the probe; completion path could not be established and was not fabricated.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_update_notification]"
+    },
+    {
+      "id": "permission_request",
+      "status": "Unknown",
+      "error_code": "NOT_OBSERVED",
+      "failure_behavior": "Auto-deny policy was armed but never triggered: no session/request_permission request reached the probe, so no grant/deny event exists.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[request_permission_request]"
+    },
+    {
+      "id": "session_cancel",
+      "status": "Unsupported",
+      "error_code": "-32601",
+      "failure_behavior": "Method not found: session/cancel; the call fails immediately and no cancel semantics were exercised. A cancel request is not a completion event.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_cancel]"
+    },
+    {
+      "id": "session_close",
+      "status": "Unsupported",
+      "error_code": "-32601",
+      "failure_behavior": "Method not found: session/close; the call fails immediately and no close semantics were exercised.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_close]"
+    },
+    {
+      "id": "session_list",
+      "status": "Unsupported",
+      "error_code": "-32601",
+      "failure_behavior": "Method not found: session/list for both call shapes ({} and params omitted), so session enumeration is impossible on this host.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_list,session_list_no_params]"
+    },
+    {
+      "id": "session_resume",
+      "status": "Unknown",
+      "error_code": "-32602",
+      "failure_behavior": "First call without cwd was rejected -32602 (cwd expected string); with cwd supplied the call then failed -32000 Authentication required, so real resume was never verified (TC-027: resume only when declared AND verified).",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_resume_missing_cwd,session_resume_with_cwd]"
+    },
+    {
+      "id": "session_load",
+      "status": "Unknown",
+      "error_code": "-32000",
+      "failure_behavior": "Auth blocks real load (Authentication required, data.category=auth); host-advertised loadSession=true remains an advertisement and is never counted as verified.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_load]"
+    },
+    {
+      "id": "restart_continuity",
+      "status": "Unknown",
+      "error_code": "-32000",
+      "failure_behavior": "Cross-process session continuity cannot be verified because auth blocks every session-identifying call after restart; only the handshake itself restarted successfully.",
+      "evidence_ref": "fixtures/lifecycle-observations.json#observations[session_load,session_resume_with_cwd,session_new]"
+    }
+  ]
+}

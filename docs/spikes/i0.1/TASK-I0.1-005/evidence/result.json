@@ -1,0 +1,127 @@
+{
+  "task_id": "TASK-I0.1-005",
+  "status": "NOT_TESTED",
+  "status_note": "Overall status stays NOT_TESTED: the client Gate (real client operation by an independent client_operation_verifier, DOC-044 §7-8) has not run. Implementer self-tests are HARNESS_OBSERVED only and never constitute PASS.",
+  "tested_at_utc": "2026-12-05T19:49:54Z",
+  "environment_ref": "evidence/environment.json",
+  "capability_matrix_ref": "fixtures/capability-matrix.json",
+  "lifecycle_observations_ref": "fixtures/lifecycle-observations.json",
+  "claim_id": "claim-i0.1-005-a-6efa37b5",
+  "negotiation": {
+    "protocol_version": 1,
+    "source": "initialize_response",
+    "transport": "stdio NDJSON",
+    "note": "Two fresh `codebuddy --acp` processes each negotiated protocolVersion=1; only the handshake is Supported."
+  },
+  "capability_matrix_counts": {
+    "supported": 1,
+    "unsupported": 3,
+    "unknown": 7
+  },
+  "test_cases": [
+    {
+      "id": "TC-013",
+      "name": "On-demand session (created/awakened only at Agent Start)",
+      "status": "HARNESS_OBSERVED",
+      "evidence": "cargo test tc_013_on_demand_session_stays_unknown",
+      "note": "Implementer self-test per DOC-044 §7-8: HARNESS_OBSERVED, not PASS. session_new stays Unknown with error_code=-32000 (Authentication required); initialize success does not promote it."
+    },
+    {
+      "id": "TC-027",
+      "name": "Same-Host resume (resume only when declared AND verified; every resume is a new Attempt)",
+      "status": "HARNESS_OBSERVED",
+      "evidence": "cargo test tc_027_resume_requires_verified_capability",
+      "note": "Implementer self-test per DOC-044 §7-8: HARNESS_OBSERVED, not PASS. resume and load stay Unknown; the only Supported entry is initialize_and_restart_handshake; host-advertised loadSession=true is never counted as verified (004 semantics carried over)."
+    },
+    {
+      "id": "TC-034",
+      "name": "Cancel (a cancel request is not an end; the Host confirms, then the Lease is released)",
+      "status": "HARNESS_OBSERVED",
+      "evidence": "cargo test tc_034_cancel_does_not_complete",
+      "note": "Implementer self-test per DOC-044 §7-8: HARNESS_OBSERVED, not PASS. session_cancel is Unsupported with -32601 Method not found; no cancel-as-completion semantics exist in the matrix."
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-01",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-02",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-03",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-04",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-05",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-06",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-07",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-08",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-09",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-005-10",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "Awaiting independent client_operation_verifier execution in the real Harness GUI; implementer self-run does not count."
+    }
+  ],
+  "limitations": [
+    "Auth blocks the session path end-to-end: session/new, session/load and session/resume (with cwd) all returned -32000 Authentication required; no real sessionId was ever obtained and no prompt was sent to any model.",
+    "session/cancel, session/close and session/list returned -32601 Method not found (two call shapes for list); these are direct Unsupported observations, not Unknown.",
+    "session/update notifications (and any stopReason value) were never received: recorded NOT_OBSERVED, nothing fabricated.",
+    "session/request_permission was never received despite the armed auto-deny policy: recorded NOT_OBSERVED; the policy never triggered, so no grant/deny event exists.",
+    "session/prompt was probed only with a deliberately invalid sessionId and returned -32603 Internal error (\"Session not found: probe-missing-session\"); this proves method existence only.",
+    "Auth blocks cross-process session continuity verification, so restart_continuity stays Unknown even though the initialize handshake succeeded in two fresh processes.",
+    "authMethods ([iOA, external, internal, selfhosted]) are listed as returned ids only; they do not imply login or authorization.",
+    "No screen recording is planned for this spike: the implementer self-run cannot replace real client operation, and screenshots/log archives belong to the independent verifier run under evidence/runs/<verifier>/.",
+    "Implementer self-tests are HARNESS_OBSERVED only (DOC-044 §7-8); the client Gate has not run, so overall status remains NOT_TESTED and no client scenario is PASS."
+  ],
+  "evidence_refs": [
+    "fixtures/lifecycle-observations.json",
+    "fixtures/capability-matrix.json",
+    "evidence/environment.json",
+    "evidence/summary.md",
+    "TASK-EXECUTION-PLAN.yaml",
+    "client-scenario.yaml",
+    "adapter.json",
+    "adapter.json#operations[lifecycle-evidence] target/debug/acp-lifecycle-probe --print-evidence"
+  ]
+}

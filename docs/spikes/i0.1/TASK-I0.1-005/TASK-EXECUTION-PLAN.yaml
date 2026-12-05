@@ -1,0 +1,495 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-005
+task_spec_sha256: 133c1a8718e2c8f65bb660b03dc7b541363b1c6a8dfe8303dae164e09b576b0b
+base_commit: 7dbd19e1196120b76412abed22bcf13498f3f4d1
+
+# 路径约定：docs 包根 = /Users/xuesh/www/Maestro/docs（tests 的 ROOT）。
+# 本文件是 TASK-I0.1-005 的 Schema V2 DoR 前置工件；不领取任务、不改任务状态、
+# 不代表实现已完成或验证已通过。AC-01 拆为 SC-01..SC-10 十条可独立验证子准则，
+# 与 client-scenario.yaml 的 10 条 scenario 一一对应。
+
+work_packages:
+  - work_package_id: WP-001
+    required_role: adapter_implementer
+    objective: '在 spikes/i0.1/TASK-I0.1-005/ 内实现 Session 生命周期探测、11 条 capability entries 的 matrix、证据落盘与 10 条 client 场景的 DoR 冻结。'
+    scope:
+      - '读取 TASK-I0.1-005 卡片、tasks.yaml 005 条目、004 fixtures 与 001 discovery/taskRegistry；实现范围限定为新建、prompt、完成事件、权限请求、cancel、close、list/resume/load 与 Host 进程重启。'
+      - '实现 acp-lifecycle-probe 并支持 --print-evidence；不得修改 001 Harness 源码。'
+      - '生成 fixtures/capability-matrix.json、fixtures/lifecycle-observations.json、evidence/result.json；11 条 capability entry 均带 status/error_code/failure_behavior/evidence_ref。'
+      - '把 AC-01 拆成 SC-01..SC-10 十个可独立验证子准则并冻结 client-scenario.yaml 与 adapter.json。'
+      - '运行卡片固定 cargo test/clippy，记录 exit code、TC-013/TC-027/TC-034 与其余 test_ids 覆盖情况。'
+    non_goals:
+      - '不实现正式 Session Manager，不改 contracts/、docs/ 共享文件或 tasks.yaml，不写 001 目录。'
+      - '不绕过认证、不伪造 sessionId、不伪造 session/update/stopReason 或 request_permission 事件。'
+      - '不把 -32000 Authentication required、-32602 Invalid params、-32603 Session not found 或未观测事件升级为 Supported。'
+      - '不以 Mock/API-only/CLI-only/截图审阅/实现者自测替代真实客户端操作。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-005/
+    depends_on:
+      - TASK-I0.1-001
+      - TASK-I0.1-004
+    input_refs:
+      - tasks/cards/TASK-I0.1-005.md
+      - tasks/tasks.yaml#TASK-I0.1-005
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+      - docs/spikes/i0.1/TASK-I0.1-004/TASK-EXECUTION-PLAN.yaml
+      - docs/spikes/i0.1/TASK-I0.1-004/client-scenario.yaml
+      - docs/spikes/i0.1/TASK-I0.1-004/adapter.json
+      - docs/spikes/i0.1/TASK-I0.1-001/src/lib/discovery.ts
+      - docs/spikes/i0.1/TASK-I0.1-001/src/lib/taskRegistry.ts
+      - docs/iterations/PROJECT_BOOTSTRAP-ledger.md#TASK-I0.1-005-DoR-CONDITION
+    output_contract:
+      - 'TASK-EXECUTION-PLAN.yaml 通过 task-execution-plan.schema.json；client-scenario.yaml 与 adapter.json 与本计划 10 场景一一对应。'
+      - 'fixtures/capability-matrix.json 聚合 11 条 entry：Supported=1（initialize/restart-handshake）、Unsupported=3（cancel/close/list）、Unknown=7（new/prompt/completion/permission/resume/load/restart-continuity）。'
+      - '每个 entry 含 failure_behavior 与 evidence_ref；后者指向 fixtures/lifecycle-observations.json、evidence/result.json、evidence/runs/<verifier>/...。'
+      - 'evidence/result.json 记录 tested_commit_sha、client_build_id、protocol_version=1 与 10 个 scenario_results；初始 NOT_TESTED，由独立验证者判定。'
+      - 'cargo test/clippy exit 0，并记录 test_ids 与至少一个关键失败/冲突路径。'
+    acceptance_criteria:
+      - 'AC-01/SC-01: session/new 标 Unknown，记录 -32000 Authentication required 与 -32602 Invalid params 对照。'
+      - 'AC-01/SC-02: session/prompt 标 Unknown，记录 -32603 Session not found。'
+      - 'AC-01/SC-03: completion/session-update/stopReason 标 Unknown，记录 NOT_OBSERVED。'
+      - 'AC-01/SC-04: session/request_permission 标 Unknown，记录 NOT_OBSERVED 且无工具权限事件。'
+      - 'AC-01/SC-05: session/cancel 标 Unsupported，记录 -32601 Method not found。'
+      - 'AC-01/SC-06: session/close 标 Unsupported，记录 -32601 Method not found。'
+      - 'AC-01/SC-07: session/list 标 Unsupported，记录 -32601 Method not found（{} 与无 params）。'
+      - 'AC-01/SC-08: session/resume 标 Unknown，记录 -32602 Invalid params 与 -32000 Authentication required。'
+      - 'AC-01/SC-09: session/load 标 Unknown，记录 -32000 Authentication required。'
+      - 'AC-01/SC-10: initialize/restart-handshake 标 Supported、restart-continuity 标 Unknown，matrix 聚合 1/3/7 且逐场景有证据。'
+    test_commands:
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
+    test_environment:
+      - cwd=/Users/xuesh/www/Maestro/docs
+      - macOS x86_64；Rust 1.98.1/cargo 1.98.1（以机 A 实际版本为准）
+      - host CLI=/Users/xuesh/.local/bin/codebuddy 2.189.0，stdio NDJSON，ACP v1，cwd=/tmp/acp-005-probe
+      - 权限请求一律自动拒绝；本次未收到 request_permission；session/update 未触发
+    parallel_group: P1-adapter-005
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-002
+    required_role: code_reviewer_and_qa_verifier
+    objective: '独立审查 PR Head SHA 的 Schema V2 计划、capability matrix、10 场景与 adapter 描述符，并复核自动化/契约/回归门禁。'
+    scope:
+      - 'CR 核对 task_spec_sha256、base_commit、write_scopes、001 目录零 diff、共享 docs/tasks.yaml 未被修改。'
+      - 'QA 把 YAML 转 dict 后用 task-execution-plan.schema.json 校验；断言 6 类 verification_matrix 各恰好一项且 real_client_operation 角色正确。'
+      - 'QA 断言 client-scenario.yaml 恰好 10 条、scenario_id 连续、全部 acceptance_ref=AC-01；adapter.json 仅用允许键与两种 operation kind。'
+      - 'QA 复核 11 条 capability entry 的 status/error_code/failure_behavior/evidence_ref 与真实探测记录一致，auth 失败未被写成能力成功。'
+      - 'QA 独立执行固定 cargo 命令与负向用例，记录 exit code、test_ids 与证据引用。'
+    non_goals:
+      - '不执行真实客户端操作，不代替 client_operation_verifier 判定。'
+      - '不把 DoR 前置工件或本机探索记录当作最终验证结论。'
+      - '不修改 001、tasks.yaml、卡片或共享 docs。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-005/evidence/
+    depends_on:
+      - WP-001
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-005/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-005/adapter.json
+      - spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json
+      - spikes/i0.1/TASK-I0.1-005/fixtures/lifecycle-observations.json
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+      - docs/spikes/i0.1/TASK-I0.1-001/src/lib/discovery.ts
+    output_contract:
+      - 'CR: review_id/reviewed_head_sha/findings/decision 写入 spikes/i0.1/TASK-I0.1-005/evidence/reviews/。'
+      - 'QA: commands/exit_codes/reports/tested_head_sha 与负向用例输出写入 evidence/qa/。'
+      - 'QA 报告明确写出 1/3/7 状态计数、10 场景 ID 连续、AC-01 单集合与 adapter 自检结果。'
+    acceptance_criteria:
+      - 'Schema V2 计划通过 JSON Schema，6 类门禁各一项且 real_client_operation 为 required role=client_operation_verifier。'
+      - '10 条 client scenario 与 10 条子准则一一对应，全部 AC-01，且 expected_result 含真实 status 与 error_code。'
+      - 'adapter.json 只用 task_id/label/description/operations/scenario_bindings/human_checks 与 read_text_file/binary_fingerprint 两种 kind。'
+      - '11 条 capability entry 均为 Supported/Unsupported/Unknown 之一，auth 失败与 NOT_OBSERVED 未被写成能力成功。'
+    test_commands:
+      - 'python3 -c "import yaml,jsonschema,pathlib; ..."  # YAML 转 dict 后按 task-execution-plan.schema.json 校验'
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
+    test_environment:
+      - cwd=/Users/xuesh/www/Maestro/docs
+      - macOS x86_64；Python 3 + PyYAML + jsonschema；Rust 1.98.1/cargo 1.98.1
+      - 只读取 001 源码作为自检依据，不修改 001 目录
+    parallel_group: P2-cr-qa
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-003
+    required_role: client_operation_verifier
+    objective: '以独立 client_operation_verifier 会话在真实 Harness 逐条执行 10 个客户端场景，归档真实 observed/actual 与证据；任何 auth 阻断或事件未触发均保持 Unknown/NOT_OBSERVED。'
+    scope:
+      - '在 Scenario Loader 选择 spikes/i0.1/TASK-I0.1-005/client-scenario.yaml，确认 10 行且全部 AC-01。'
+      - '逐条 Run CLIENT-TASK-I0.1-005-01..10，读取 capability-matrix.json、lifecycle-observations.json、evidence/result.json 并对照 expected/actual。'
+      - '归档 screenshots_or_recording、sanitized_client_daemon_host_logs、tester_session_id_and_timestamp、client_build_id 与 tested_commit_sha。'
+      - '验证 adapter binding AC-01 → capability-matrix 与 lifecycle-evidence 的 --print-evidence 输出，不把机器读取当作 GUI 观察的替代。'
+    non_goals:
+      - '不实现、不修复代码、不修改 capability matrix 以迎合结果。'
+      - '不以 Mock/API-only/CLI-only/截图审阅/实现者自测替代真实客户端操作。'
+      - '不把 -32000、-32602、-32603 或 NOT_OBSERVED 写成能力成功。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-005/evidence/
+    depends_on:
+      - WP-001
+      - WP-002
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-005/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-005/adapter.json
+      - spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json
+      - spikes/i0.1/TASK-I0.1-005/fixtures/lifecycle-observations.json
+      - spikes/i0.1/TASK-I0.1-005/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-001/client-harness/
+    output_contract:
+      - 'evidence/result.json 的 scenario_results 含 CLIENT-TASK-I0.1-005-01..10，每条有 expected/actual/pass_fail/evidence_ref。'
+      - 'screenshots_or_recording、sanitized_client_daemon_host_logs、VERIFIER-REPORT.md 写入 evidence/runs/<verifier>/...；tested_commit_sha 等于当前 PR Head SHA，client_build_id 对应 Harness build。'
+      - '未取得真实 sessionId/权限事件时保持 Unknown/NOT_OBSERVED，不写成能力成功。'
+    acceptance_criteria:
+      - 'CLIENT-TASK-I0.1-005-01..05 逐条有真实 GUI 执行与证据。'
+      - 'CLIENT-TASK-I0.1-005-06..10 逐条有真实 GUI 执行与证据。'
+      - '10 个 scenario 的 expected_result 中 status 与 error_code 与 capability matrix 一致。'
+      - 'matrix 聚合 Supported=1/Unsupported=3/Unknown=7，且 auth 失败未被升级。'
+    test_commands:
+      - 'Harness Scenario Loader → Choose manifest… → CLIENT-TASK-I0.1-005-01..10 → Run，逐条归档 expected/actual/screenshot'
+      - 'python3 -c "import yaml; ..."  # 断言 10 场景连续且全部 AC-01'
+    test_environment:
+      - cwd=/Users/xuesh/www/Maestro/docs
+      - entrypoint=spikes/i0.1/TASK-I0.1-001/client-harness/
+      - platform_scope=macos_x86_64；独立 client_operation_verifier session
+      - spike root=<repo>/docs/spikes/i0.1；host CLI codebuddy 2.189.0 stdio NDJSON ACP v1
+    parallel_group: P3-client-verifier
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-004
+    required_role: fix_implementer
+    objective: '任一验证方式发现问题后修复，并在新 Head SHA 上重跑完整必需验证矩阵，直至所有门禁通过。'
+    scope:
+      - '接收 CR/QA/client FAIL 与 BLOCKED 前置修复项，仅在 005 write scope 内改动。'
+      - '每次修复产生新 Head SHA；旧 tested_commit_sha/client_build_id/evidence 全部失效。'
+      - '在新 SHA 上重跑 code_review、automated_unit_lint_typecheck、integration_contract_regression、real_client_operation、e2e_os_host 与 security_performance_accessibility，不得只重跑失败项。'
+    non_goals:
+      - '不得复用旧 SHA 证据或只重跑失败项。'
+      - '不得通过把 auth 失败写成能力成功来消除问题。'
+      - '不修改共享文件、001 目录或任务状态。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-005/
+    depends_on:
+      - WP-002
+      - WP-003
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-005/evidence/reviews/
+      - spikes/i0.1/TASK-I0.1-005/evidence/qa/
+      - spikes/i0.1/TASK-I0.1-005/evidence/runs/
+    output_contract:
+      - 'evidence/FIX-LOG.md 记录问题来源、修复、新 Head SHA、全量重验命令与结果。'
+      - '新 evidence/runs/<verifier>/<new_sha>/... 覆盖 10 场景与全部 verification_matrix。'
+      - '修复后 6 类 verification_matrix 各一条且全部通过；tested_commit_sha 等于新 PR Head SHA。'
+    acceptance_criteria:
+      - '所有 6 类 verification_matrix 在新 Head SHA 上各一条且通过。'
+      - '测试/证据中 tested_commit_sha 等于新 PR Head SHA，client_build_id 与 Harness build 一致。'
+      - '10 个客户端场景在新 SHA 上全量重跑，状态与错误码仍与真实探测一致。'
+    test_commands:
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
+      - Harness CLIENT-TASK-I0.1-005-01..10 全量重跑并归档
+    test_environment:
+      - cwd=/Users/xuesh/www/Maestro/docs
+      - macOS x86_64；新 Head SHA 对应的 PR worktree
+      - Harness spike root=<repo>/docs/spikes/i0.1
+    parallel_group: P4-fix-loop
+    decision_level: D1
+    human_approval_required: false
+
+risks:
+  - 'R-01: 本机 auth 阻断：session/new、load、resume 返回 -32000 Authentication required；不得绕过认证，也不得把 auth 失败写成能力成功或 Supported。'
+  - 'R-02: cancel/close/list 返回 -32601 Method not found；这是实测 Unsupported，不得因希望兼容而降级为 Unknown 或伪造成功路径。'
+  - 'R-03: session/update 与 session/request_permission 本次均未触发；没有 stopReason 或工具权限事件可引用，fixture 必须写 NOT_OBSERVED。'
+  - 'R-04: session/prompt 仅用不存在 sessionId 得到 -32603 Internal error；该响应只证明方法存在，auth 下无法取得真实 sessionId，不能推断 prompt 可用。'
+  - 'R-05: Harness 只发现 <spike-root>/<TASK-ID>/adapter.json；spike root 未指向 docs/spikes/i0.1 会产生 ADAPTER_UNAVAILABLE，这是 BLOCKED 前置条件而非能力 FAIL。'
+  - 'R-06: target/debug/acp-lifecycle-probe 是构建产物；验证者需先按卡片固定命令构建，证据以 sha256 与命令输出绑定。'
+  - 'R-07: 日志可能含 home 路径或 authMethods；必须脱敏，authMethods 只作为 host 返回值列出，不代表已登录或已授权。'
+  - 'R-08: 任何修复产生新 Head SHA 后旧证据全部失效；必须在新 SHA 上重跑完整必需验证矩阵。'
+  - 'R-09: tasks.yaml 中 005 的 acceptance_criteria_items 恰好一项；任何 AC-02+ 引用都会被 taskRegistry 判 AC_REF_NOT_IN_TASK。'
+
+decision_briefs:
+  - 'D-01 | D1（可逆） | 把唯一 AC-01 拆成 SC-01..SC-10 十条可独立验证子准则，配 10 个独立 client scenario；以本 Plan 冻结 DoR 前置工件，不修改 tasks.yaml 或任务卡。'
+  - 'D-02 | D1（可逆） | initialize/restart-handshake 写 Supported（error_code=NONE，真实 initialize v1 → protocolVersion=1 与 004 v1/v2 协商）；cancel/close/list 写 Unsupported（-32601）；auth 阻断或未触发事件写 Unknown；可逆：后续真机登录后按新 SHA 重跑并更新 matrix。'
+  - 'D-03 | D1（可逆） | 通过 005/adapter.json 让 001 Harness 动态发现证据操作，不改 001 源码；binding 仅 AC-01 → capability-matrix，lifecycle-evidence 只提供 --print-evidence 指纹。'
+  - 'D-04 | D1（可逆） | evidence_ref 指向尚未生成的 fixtures/capability-matrix.json、fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/...；本 Plan 只是 DoR 前置冻结，不声称这些工件已存在。'
+  - 'D-05 | D1（可逆） | verification_loop=after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass；删除新 evidence 目录即可回退到修复前证据边界。'
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+    - scenario_id: CLIENT-TASK-I0.1-005-01
+      operation: '在真实客户端界面操作并验证 AC-01/SC-01：session/new 能力判定与请求证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '独立 client_operation_verifier 会话，未参与本任务实现'
+        - 'Harness spike root 指向 <repo>/docs/spikes/i0.1，可发现 TASK-I0.1-005/adapter.json；tasks.yaml 中本任务 AC 集合恰为 [AC-01]'
+        - 'fixtures/capability-matrix.json、fixtures/lifecycle-observations.json 与 evidence/result.json 已生成；target/debug/acp-lifecycle-probe 已用卡片命令构建'
+        - '本机真实探测环境：codebuddy 2.189.0，stdio NDJSON，ACP v1，cwd=/tmp/acp-005-probe；权限请求一律自动拒绝'
+      ui_steps:
+        - 'Harness → Scenario Loader → Choose manifest… → 选 <repo>/docs/spikes/i0.1/TASK-I0.1-005/client-scenario.yaml 并打开'
+        - '确认场景表恰有 10 行，scenario_id 为 CLIENT-TASK-I0.1-005-01..10，acceptance_ref 全部为 AC-01'
+        - '选中 CLIENT-TASK-I0.1-005-01 → Run，记录结果面板的 kind/command/exit/bytes/stdout 与结论徽标'
+        - '用 Finder/文本编辑器打开 fixtures/capability-matrix.json 与 fixtures/lifecycle-observations.json，逐字段核对 session/new 的 status/error_code/failure_behavior/evidence_ref'
+        - '对照 evidence/result.json 的 scenario_results[CLIENT-TASK-I0.1-005-01]，确认 expected/actual/evidence_ref 一致'
+      expected_result: '结果面板显示 HARNESS_OBSERVED；fixtures/capability-matrix.json 的 session/new status=Unknown，error_code=-32000（message="Authentication required", data.category=auth，params 含 cwd 与 mcpServers=[]）；省略 mcpServers 的对照调用 error_code=-32602 Invalid params，证明方法存在且参数 schema 生效；failure_behavior=auth 阻断下无法取得真实 sessionId，不能推断 new 可用；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-01/。不得把 -32000 写成能力成功或 Supported。'
+      failure_or_recovery: '若 status 写成 Supported 或把 -32000 记为能力成功 → FAIL；缺 error_code/failure_behavior/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；二进制缺失 → BLOCKED，先按卡片命令构建；任何 FAIL 回交 Fix Implementer，产生新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest 恢复初始态'
+        - '关闭打开的 fixture/result 文本窗口'
+        - '把结果面板截图与 sanitized host log 写入 evidence_artifact_refs；不修改 auth 状态'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-02
+      operation: '在真实客户端界面操作并验证 AC-01/SC-02：session/prompt 能力判定与请求证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成，Harness 仍运行中，spike root 未改变'
+        - 'probe-missing-session 对照调用的真实响应已写入 fixtures/lifecycle-observations.json'
+        - 'auth 阻断仍在；实现者未取得真实 sessionId'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-02 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/prompt 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中查找 session/prompt 的 -32603 原始请求/响应记录并逐字比对 message'
+      expected_result: 'session/prompt status=Unknown，error_code=-32603（Internal error，message="Session not found: probe-missing-session"）；该响应只证明方法存在，因 auth 阻断无法取得真实 sessionId，不能推断 prompt 成功；failure_behavior=不存在的 sessionId 被拒绝，真实 prompt 路径未验证；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-02/。不得把 -32603 或 auth 阻断升级为 Supported。'
+      failure_or_recovery: '若把 -32603 解释为 prompt 可用 → FAIL；若伪造 sessionId 或成功响应 → FAIL；缺 error_code/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED 并重设 root；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把结果面板与 -32603 响应对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-03
+      operation: '在真实客户端界面操作并验证 AC-01/SC-03：完成事件 session/update/stopReason 判定（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - '本次真实探测未收到任何 session/update 通知，observation fixture 已显式记录 NOT_OBSERVED'
+        - '未使用 mock 事件或文档推导事件替代真实通知'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-03 → Run，读取 actual 与结论徽标'
+        - '打开 capability-matrix.json，核对 completion/session-update 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中确认 session/update 与 stopReason 均为 NOT_OBSERVED，没有通知条目'
+      expected_result: 'completion/session-update status=Unknown，error_code=NOT_OBSERVED（本机未收到任何 session/update 通知，也没有 stopReason 事件；无 JSON-RPC 响应错误码，fixture 明确记 NOT_OBSERVED 而不是成功事件）；failure_behavior=事件未触发且 auth 阻断下无法建立完成路径；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-03/。不得把未收到事件写成 Supported。'
+      failure_or_recovery: '若出现伪造 session/update/stopReason 或把 NOT_OBSERVED 写成已验证 → FAIL；若把 auth 阻断写成完成事件成功 → FAIL；缺 error_code/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把结果面板与 NOT_OBSERVED 记录截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-04
+      operation: '在真实客户端界面操作并验证 AC-01/SC-04：session/request_permission 权限请求判定（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - '权限请求一律自动拒绝的策略已就绪，但本次真实探测未收到任何 request_permission 请求'
+        - 'observation fixture 已显式记录 NOT_OBSERVED，没有任何工具权限事件'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-04 → Run，读取 actual 与结论徽标'
+        - '打开 capability-matrix.json，核对 session/request_permission 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中确认不存在 request_permission、tool grant/deny 或权限事件条目'
+      expected_result: 'session/request_permission status=Unknown，error_code=NOT_OBSERVED（权限请求自动拒绝策略已就绪，但本次未收到任何 request_permission 请求；没有工具权限事件、grant 或 deny event 可引用，也没有 JSON-RPC 错误码）；failure_behavior=未触发，无法判断 host 是否发出权限请求；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-04/。不得编造工具权限事件，也不得把未观测写成 Supported。'
+      failure_or_recovery: '若出现任何编造的 tool permission/grant/deny event → FAIL；若把自动拒绝策略或 auth 阻断写成已观测权限请求 → FAIL；缺 error_code/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把结果面板与 NOT_OBSERVED 记录截图写入 evidence_artifact_refs；确认未改变拒绝策略'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-05
+      operation: '在真实客户端界面操作并验证 AC-01/SC-05：session/cancel 能力判定与方法不存在证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - 'session/cancel 的 -32601 Method not found 原始响应已写入 fixtures/lifecycle-observations.json'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-05 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/cancel 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中逐字核对 method=session/cancel 的 -32601 响应'
+      expected_result: 'session/cancel status=Unsupported，error_code=-32601（Method not found，method=session/cancel）；failure_behavior=方法不存在，调用立即失败，无法取消会话；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-05/。这是实测方法不存在，不得降级为 Unknown 或升级为 Supported。'
+      failure_or_recovery: '若 status 不是 Unsupported 或 error_code 不是 -32601 → FAIL；若补造 cancel 成功路径 → FAIL；缺 evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把 -32601 响应与结果面板对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-06
+      operation: '在真实客户端界面操作并验证 AC-01/SC-06：session/close 能力判定与方法不存在证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - 'session/close 的 -32601 Method not found 原始响应已写入 fixtures/lifecycle-observations.json'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-06 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/close 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中逐字核对 method=session/close 的 -32601 响应'
+      expected_result: 'session/close status=Unsupported，error_code=-32601（Method not found，method=session/close）；failure_behavior=方法不存在，调用立即失败，无法关闭会话；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-06/。这是实测方法不存在，不得降级为 Unknown 或升级为 Supported。'
+      failure_or_recovery: '若 status 不是 Unsupported 或 error_code 不是 -32601 → FAIL；若补造 close 成功路径 → FAIL；缺 evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把 -32601 响应与结果面板对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-07
+      operation: '在真实客户端界面操作并验证 AC-01/SC-07：session/list 能力判定与方法不存在证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - 'session/list 用 {} 与无 params 两种调用的 -32601 原始响应均已写入 fixtures/lifecycle-observations.json'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-07 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/list 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中逐字核对两次 -32601 Method not found 记录'
+      expected_result: 'session/list status=Unsupported，error_code=-32601（Method not found；{} 与无 params 两种调用均返回该方法不存在）；failure_behavior=方法不存在，两种参数形态均失败，无法枚举会话；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-07/。这是实测方法不存在，不得降级为 Unknown 或升级为 Supported。'
+      failure_or_recovery: '若 status 不是 Unsupported 或 error_code 不是 -32601 → FAIL；若只记录一种参数形态或伪造 list 结果 → FAIL；缺 evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把两次 -32601 响应与结果面板对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-08
+      operation: '在真实客户端界面操作并验证 AC-01/SC-08：session/resume 能力判定与参数/auth 证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - 'session/resume 的 -32602（缺 cwd）与 -32000（带 cwd）原始响应已写入 fixtures/lifecycle-observations.json'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-08 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/resume 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中先核对仅 sessionId 的 -32602，再核对 sessionId+cwd 的 -32000，逐字比对 message 与 data.category'
+      expected_result: 'session/resume status=Unknown；仅 sessionId 调用 error_code=-32602 Invalid params（缺 cwd），sessionId+cwd 调用 error_code=-32000 Authentication required（data.category=auth）；两次响应说明方法存在且参数 schema 生效，但 auth 阻断真实恢复；failure_behavior=补齐 cwd 后仍因认证失败无法恢复会话；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-08/。不得把 -32602 或 -32000 写成 resume 成功或 Supported。'
+      failure_or_recovery: '若把 -32602 解释为 resume 不支持，或把 -32000 写成能力成功 → FAIL；若缺任一错误码或 evidence_ref → FAIL；若伪造 sessionId → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把两次错误响应与结果面板对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-09
+      operation: '在真实客户端界面操作并验证 AC-01/SC-09：session/load 能力判定与 auth 证据（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成；Harness 与 spike root 稳定'
+        - 'session/load 的 -32000 Authentication required 原始响应已写入 fixtures/lifecycle-observations.json'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-09 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，核对 session/load 的 status/error_code/failure_behavior/evidence_ref'
+        - '在 lifecycle-observations.json 中核对 sessionId+cwd+mcpServers=[] 的 -32000 响应与 data.category=auth'
+      expected_result: 'session/load status=Unknown，error_code=-32000（Authentication required，params 含 sessionId+cwd+mcpServers=[]，data.category=auth）；failure_behavior=auth 阻断下无法完成真实 load，不能从参数被接受推断加载成功；evidence_ref 指向 fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-09/。不得把 -32000 写成能力成功或 Supported。'
+      failure_or_recovery: '若 status 写成 Supported 或把 -32000 记为能力成功 → FAIL；缺 error_code/failure_behavior/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 observation 文本窗口'
+        - '把 -32000 响应与结果面板对照截图写入 evidence_artifact_refs'
+
+    - scenario_id: CLIENT-TASK-I0.1-005-10
+      operation: '在真实客户端界面操作并验证 AC-01/SC-10：Host 进程重启握手与 capability matrix 聚合（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01..09 已完成；Harness 与 spike root 稳定'
+        - 'TASK-I0.1-004 的 initialize v1/v2 真实协商 fixture 可见；每次新起 codebuddy --acp 进程 initialize 成功的记录已归档'
+        - 'capability-matrix.json 包含 11 条 capability entries，且 10 个 client 场景各自有 status/error_code/failure_behavior/evidence_ref'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-005-10 → Run，读取 actual 的 kind/command/exit/stdout'
+        - '打开 capability-matrix.json，逐条核对 initialize/restart-handshake 与 restart-continuity 的 status/error_code/failure_behavior/evidence_ref'
+        - '对照 TASK-I0.1-004 的 initialize v1/v2 fixture 与本任务 lifecycle-observations.json，确认每次新进程 initialize 成功但跨进程 session 未连续'
+        - '在 evidence/result.json 中核对 matrix 汇总计数与 10 个 scenario_results 的 scenario_id/acceptance_ref'
+      expected_result: 'initialize/restart-handshake status=Supported，error_code=NONE（initialize v1 → protocolVersion=1；004 的真实 v1/v2 两次协商与每次新起 codebuddy --acp 进程 initialize 成功；authMethods=[iOA, external, internal, selfhosted] 仅作为列表，不代表已登录）；restart-continuity status=Unknown，error_code=-32000 Authentication required（跨进程 session 连续性因 auth 无法验证）；matrix 聚合 11 条 capability entries：Supported=1、Unsupported=3、Unknown=7，且 10 个 client 场景各自有 status、error_code、failure_behavior 与 evidence_ref，evidence_ref 指向 fixtures/capability-matrix.json、fixtures/lifecycle-observations.json、evidence/result.json 与 evidence/runs/<verifier>/CLIENT-TASK-I0.1-005-10/。不得把 auth 阻断升级为能力成功。'
+      failure_or_recovery: '若 restart-continuity 被写成 Supported，或 authMethods 被写成已登录/已授权 → FAIL；若聚合计数不是 1/3/7 或任一场景缺 status/error_code/failure_behavior/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 matrix、004 fixture 与 result 文本窗口'
+        - '把聚合结果截图、sanitized host log 与 VERIFIER-REPORT 草稿写入 evidence_artifact_refs'
+
+  evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+    - capability_matrix_status_counts
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+verification_matrix:
+  - gate_id: G-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: '单一 AC-01 被拆成 10 个子准则，必须由非作者审查 PR Head SHA、SHA/base_commit 冻结值与 001 目录零 diff。'
+    evidence_requirements:
+      - review_id
+      - reviewed_head_sha
+      - findings
+      - decision
+  - gate_id: G-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: '卡片固定两条 cargo 命令是自动化基线；QA 独立复核退出码与 test_ids 覆盖。'
+    evidence_requirements:
+      - commands
+      - exit_codes
+      - reports
+      - tested_head_sha
+  - gate_id: G-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: '计划、client scenario、adapter descriptor 与 taskRegistry 的 AC 集合必须联动校验；负向用例防止 AC-02+ 或非法路径被接受。'
+    evidence_requirements:
+      - test_ids
+      - commands
+      - results
+      - negative_case_outputs
+  - gate_id: G-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: '卡片强制真实客户端操作验证；10 个场景必须由独立 verifier 在 Harness 上执行，Mock/API-only/CLI-only/截图审阅/实现者自测均不构成结论。'
+    evidence_requirements:
+      - tested_commit_sha
+      - client_build_id
+      - scenario_results
+      - screenshots_or_recording
+      - sanitized_logs
+      - os_version_architecture_runtime_profile
+      - tester_session_id_and_timestamp
+  - gate_id: G-E2E
+    method: e2e_os_host
+    applicability: required
+    required_role: e2e_device_tester
+    rationale: '本任务包含 Host 进程重启与 macos_x86_64 本机 codebuddy --acp 进程行为；需独立确认每次新进程 initialize 成功且跨进程连续性保持 Unknown。'
+    evidence_requirements:
+      - host_process_restart_log
+      - os_version_architecture_runtime_profile
+      - initialize_observations
+      - continuity_status
+  - gate_id: G-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: '探测会 spawn host CLI 并记录 authMethods/日志；必须审计不绕过认证、不记录 token/私有推理、路径脱敏，并复核性能与可访问性无回归。'
+    evidence_requirements:
+      - spawn_boundary_review
+      - log_redaction_check
+      - auth_bypass_check
+      - performance_accessibility_note
