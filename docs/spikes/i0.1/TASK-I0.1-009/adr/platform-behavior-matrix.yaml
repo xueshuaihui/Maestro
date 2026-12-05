@@ -26,7 +26,7 @@ environment:
 distribution:
   artifact: "Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe (NSIS)"
   bundle_id: com.maestro.spike.i0.1-009
-  install_target: "%LOCALAPPDATA%\\Programs\\Maestro Spike Harness I0.1-009 (per-user, HKCU)"
+  install_target: "%LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 (per-user, HKCU; NSIS installMode=currentUser, no Programs\\ layer)"
   signing: unsigned
   signing_identity: none
   notarized: not_applicable

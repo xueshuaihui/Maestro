@@ -15,7 +15,7 @@ scenarios:
   - 验证者为独立 client_operation_verifier Session，未参与实现；Implementer 自测一律 NOT_TESTED
   - PR Head SHA = Hn 已在本机用 pnpm --dir spikes/i0.1/TASK-I0.1-009 build:win 构出 NSIS 安装器；install.ps1 打印其 sha256 与 build_fingerprint
   - MSVC C++ 工具链 + Windows SDK 已就位（vswhere 非空），rust target=x86_64-pc-windows-msvc
-  - install.ps1 首次运行后 %LOCALAPPDATA%\Programs\Maestro Spike Harness I0.1-009 不存在同名残留；bundle id 必须是 com.maestro.spike.i0.1-009
+  - install.ps1 首次运行后 %LOCALAPPDATA%\Maestro Spike Harness I0.1-009 不存在同名残留；bundle id 必须是 com.maestro.spike.i0.1-009
   - WebView2 运行时 158.0.4370.61 已安装；未给本应用任何特殊权限或 Defender 排除项
   ui_steps:
   - 点击任务栏开始按钮，输入 "Windows PowerShell"，点击结果项打开普通（非管理员）PowerShell 窗口
@@ -39,7 +39,7 @@ scenarios:
   cleanup_steps:
   - 点击托盘图标 → Quit（若弹出 "Active task is running" 三按钮框，选择 "Stop task and quit"）
   - 执行 powershell -ExecutionPolicy Bypass -File spikes\i0.1\TASK-I0.1-009\client-harness\uninstall.ps1
-  - 在 设置 → 应用 中确认 "Maestro Spike Harness I0.1-009" 已消失，且 %LOCALAPPDATA%\Programs 下无同名目录
+  - 在 设置 → 应用 中确认 "Maestro Spike Harness I0.1-009" 已消失，且 %LOCALAPPDATA% 下无同名目录
   - 执行 Get-Process -Name maestro-spike-harness -ErrorAction SilentlyContinue，确认无残留进程
   - 把 %APPDATA%\com.maestro.spike.i0.1-009 下的 harness.log/heartbeat.json 脱敏副本复制到证据目录后再删除该目录
 - scenario_id: CLIENT-TASK-I0.1-009-02
@@ -152,5 +152,5 @@ scenarios:
   cleanup_steps:
   - 保留 evidence/windows/<run-id>/ 全目录（不放 .gitignore，不放二进制安装器；安装器仅记 sha256 与绝对路径）
   - 点击托盘图标 → Quit → "Stop task and quit"，确认进程与托盘图标消失
-  - 执行 uninstall.ps1 卸载，确认 %LOCALAPPDATA%\Programs 与 HKCU Uninstall 项均已清理
+  - 执行 uninstall.ps1 卸载，确认 %LOCALAPPDATA%\Maestro Spike Harness I0.1-009 目录与 HKCU Uninstall 项均已清理
   - 把本次 4 个场景的截图/录屏与 metadata 路径写入 Client Operation Report 的 evidence_artifact_refs
