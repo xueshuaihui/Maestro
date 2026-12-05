@@ -1,0 +1,13 @@
+{
+  "protocol_version": 2,
+  "source": "docs/06_CLI扫描与ACP适配器方案.md §7",
+  "verification": "documentation_derived_not_host_verified",
+  "prompt_request": {
+    "supports_idempotency_key": true,
+    "supports_message_id": true
+  },
+  "prompt_response": "acknowledges insertion into session",
+  "completion_signal": "session/update state_update",
+  "session_update_state_update": true,
+  "host_probe_scope": "initialize only; host downgraded v2 to v1"
+}

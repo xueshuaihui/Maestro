@@ -1,0 +1,89 @@
+{
+  "task_id": "TASK-I0.1-004",
+  "status": "NOT_TESTED",
+  "tested_at_utc": "2026-12-05T18:01:00Z",
+  "environment_ref": "evidence/environment.json",
+  "protocol_version": 1,
+  "protocol_version_source": "initialize_response",
+  "negotiation": {
+    "requested_versions": [1, 2],
+    "negotiated_version": 1,
+    "v2_downgraded_by_host": true,
+    "transport": "stdio NDJSON",
+    "prompt_requests_sent": false,
+    "evidence": [
+      "fixtures/initialize-v1-request-response.json",
+      "fixtures/initialize-v2-request-response.json"
+    ]
+  },
+  "capabilities": {
+    "agent_capabilities": {
+      "promptCapabilities.image": true,
+      "promptCapabilities.embeddedContext": true,
+      "mcpCapabilities.http": true,
+      "mcpCapabilities.sse": true,
+      "loadSession": true,
+      "delegateToolsSupport": true,
+      "mainAgentSupport": false,
+      "multitaskSupport": true,
+      "toolModeSupport": false,
+      "codeModeSupport": false,
+      "metaPromptSupport": true
+    },
+    "host_verified_capabilities": [],
+    "maestro_enabled_capabilities": [],
+    "rule": "initialize-only evidence; host_verified and maestro_enabled remain false"
+  },
+  "test_cases": [
+    {
+      "id": "TC-015",
+      "name": "v1/v2 negotiation fixtures and semantic differences",
+      "status": "PASS",
+      "evidence": "cargo test tc_015_v1_and_v2_have_independent_fixtures; fixtures/semantics-index.json"
+    },
+    {
+      "id": "TC-027",
+      "name": "capability snapshot never promotes advertised to verified",
+      "status": "PASS",
+      "evidence": "cargo test tc_027_capabilities_are_advertised_but_never_verified; fixtures/host-profile.json"
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-004-01",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-01",
+      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-004-02",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-02",
+      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-004-03",
+      "status": "NOT_TESTED",
+      "acceptance_ref": "AC-03",
+      "reason": "awaiting independent client_operation_verifier run through the I0.1 Harness"
+    }
+  ],
+  "evidence_refs": [
+    "fixtures/initialize-v1-request-response.json",
+    "fixtures/initialize-v2-request-response.json",
+    "fixtures/v1-prompt-semantics.json",
+    "fixtures/v2-prompt-semantics.json",
+    "fixtures/semantics-index.json",
+    "fixtures/host-profile.json",
+    "TASK-EXECUTION-PLAN.yaml",
+    "client-scenario.yaml",
+    "adapter.json"
+  ],
+  "limitations": [
+    "ACP v2 semantics are documentation-derived from docs/06 §7 and explicitly not host-verified: the real host downgraded a v2 initialize request to protocolVersion 1.",
+    "Only initialize was exercised; no prompt, session, cancel, resume, permissions or file-event operation was sent, so no capability is host_verified or maestro_enabled.",
+    "TASK-I0.1-003 DSH Host Profile was not present in the repository at execution time; cross-host comparison is deferred per D-6 and does not block this spike.",
+    "A full native CLI was installed to ~/.local/bin via official `codebuddy install latest`; no credential, token or account state was copied or recorded.",
+    "Client scenarios remain NOT_TESTED until an independent client_operation_verifier executes them in the real Harness GUI (DOC-044 §7-8)."
+  ]
+}

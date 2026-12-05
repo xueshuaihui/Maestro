@@ -1,0 +1,19 @@
+{
+  "os": "26.6.2",
+  "arch": "x86_64",
+  "versions": {
+    "codebuddy_cli": "2.189.0",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)"
+  },
+  "host": {
+    "product": "WorkBuddy Code CLI",
+    "cli_version": "2.189.0",
+    "install_channel": "official `codebuddy install latest` (full native build; app-bundled lite-wb has no TUI and no full ACP bundle)",
+    "acp_version": "1",
+    "binary_sha256": "97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227",
+    "binary_path": "~/.local/bin/codebuddy",
+    "transport": "stdio NDJSON"
+  },
+  "observed_at_utc": "2026-12-05T18:02:13Z"
+}

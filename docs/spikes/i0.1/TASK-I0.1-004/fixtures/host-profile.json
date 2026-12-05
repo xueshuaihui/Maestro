@@ -1,0 +1,47 @@
+{
+  "task_id": "TASK-I0.1-004",
+  "purpose": "AC-02: never declare untested capabilities",
+  "host": {
+    "product": "WorkBuddy Code CLI",
+    "cli_version": "2.189.0",
+    "binary_sha256": "97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227",
+    "transport": "stdio NDJSON"
+  },
+  "negotiated_protocol_version": 1,
+  "v2_request_outcome": "downgraded to 1 by host",
+  "agent_capabilities": {
+    "loadSession": {
+      "host_advertised": true,
+      "host_verified": false,
+      "maestro_enabled": false,
+      "status": "host_advertised"
+    },
+    "delegateToolsSupport": {
+      "host_advertised": true,
+      "host_verified": false,
+      "maestro_enabled": false,
+      "status": "host_advertised"
+    },
+    "multitaskSupport": {
+      "host_advertised": true,
+      "host_verified": false,
+      "maestro_enabled": false,
+      "status": "host_advertised"
+    },
+    "metaPromptSupport": {
+      "host_advertised": true,
+      "host_verified": false,
+      "maestro_enabled": false,
+      "status": "host_advertised"
+    }
+  },
+  "auth_methods": [
+    "iOA",
+    "external",
+    "internal",
+    "selfhosted"
+  ],
+  "host_verified_capabilities": [],
+  "maestro_enabled_capabilities": [],
+  "verification_rule": "initialize only; no prompt/session operation exercised, so host_verified=false for every capability"
+}
