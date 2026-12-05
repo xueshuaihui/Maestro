@@ -61,6 +61,28 @@ const INSTALL_HUMAN_CHECKS = [
   "confirm Finder 显示简介 shows version 0.1.0",
 ];
 
+function describeStat(stat: {
+  exists: boolean;
+  is_dir: boolean;
+  is_file: boolean;
+  size_bytes: number | null;
+  modified_unix_ms: number | null;
+  sha256: string | null;
+  hash_note: string | null;
+}): string {
+  return [
+    `exists=${stat.exists}`,
+    `is_dir=${stat.is_dir}`,
+    `is_file=${stat.is_file}`,
+    `size_bytes=${stat.size_bytes ?? "n/a"}`,
+    `mtime_ms=${stat.modified_unix_ms ?? "n/a"}`,
+    `sha256=${stat.sha256 ?? "n/a"}`,
+    stat.hash_note === null ? "" : `hash_note="${stat.hash_note}"`,
+  ]
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
 async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
   const info = await context.host.buildInfo();
   const badge = formatBuildBadge(info);
@@ -84,11 +106,33 @@ async function runScenario01(context: AdapterContext): Promise<AdapterOutcome> {
       "no .app bundle could be resolved from the running executable (not an installed app)",
     );
   }
-  return observed(
-    `${actual} | installation path resolvable=true | bundle_exists_on_disk=true`,
-    [`app=${info.app_path}`],
-    INSTALL_HUMAN_CHECKS,
-  );
+
+  // N-4: "the bundle exists" must be an actual stat of the bundle directory and
+  // of the executable inside it — not a hard-coded `true`.
+  const bundleStat = await context.host.statPath(info.app_path);
+  const executablePath = info.executable_path;
+  const executableStat =
+    executablePath === null ? null : await context.host.statPath(executablePath);
+  const statDetail = [
+    `installation path resolvable=true`,
+    `bundle_stat(${bundleStat.resolved}): ${describeStat(bundleStat)}`,
+    executableStat === null || executablePath === null
+      ? "executable_stat: <executable path unresolved>"
+      : `executable_stat(${executableStat.resolved}): ${describeStat(executableStat)}`,
+  ].join(" | ");
+  const artifacts = [`app=${info.app_path}`];
+  if (executablePath !== null) artifacts.push(`executable=${executablePath}`);
+
+  if (!bundleStat.exists || !bundleStat.is_dir) {
+    return fail(`${actual} | ${statDetail}`, `the .app bundle is not a directory on disk (${info.app_path})`);
+  }
+  if (executableStat === null || !executableStat.exists || !executableStat.is_file) {
+    return fail(`${actual} | ${statDetail}`, `the executable inside the bundle is not a file on disk (${executablePath ?? "<unresolved>"})`);
+  }
+  if (executableStat.size_bytes === null || executableStat.size_bytes <= 0) {
+    return fail(`${actual} | ${statDetail}`, "the executable inside the bundle is empty");
+  }
+  return observed(`${actual} | ${statDetail}`, artifacts, INSTALL_HUMAN_CHECKS);
 }
 
 const DAEMON_HUMAN_CHECKS = [

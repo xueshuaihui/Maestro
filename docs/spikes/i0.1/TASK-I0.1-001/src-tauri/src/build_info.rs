@@ -21,6 +21,8 @@ pub struct BuildInfo {
     pub bundle_id: String,
     pub built_at_utc: String,
     pub app_path: Option<String>,
+    /// Absolute path of the running executable (`std::env::current_exe`).
+    pub executable_path: Option<String>,
     pub data_dir: String,
 }
 
@@ -53,9 +55,13 @@ pub fn data_dir(app: &AppHandle) -> PathBuf {
 }
 
 pub fn build_info(app: &AppHandle) -> BuildInfo {
-    let app_path = std::env::current_exe()
-        .ok()
-        .and_then(|exe| bundle_path_from_exe(&exe))
+    let exe = std::env::current_exe().ok();
+    let executable_path = exe
+        .as_ref()
+        .map(|path| path.to_string_lossy().to_string());
+    let app_path = exe
+        .as_ref()
+        .and_then(|path| bundle_path_from_exe(path))
         .map(|path| path.to_string_lossy().to_string());
     BuildInfo {
         version: VERSION.to_string(),
@@ -64,6 +70,7 @@ pub fn build_info(app: &AppHandle) -> BuildInfo {
         bundle_id: app.config().identifier.clone(),
         built_at_utc: BUILT_AT_UTC.to_string(),
         app_path,
+        executable_path,
         data_dir: data_dir(app).to_string_lossy().to_string(),
     }
 }

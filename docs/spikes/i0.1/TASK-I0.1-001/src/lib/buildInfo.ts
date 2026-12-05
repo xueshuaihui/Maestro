@@ -12,6 +12,8 @@ export interface BuildInfo {
   bundle_id: string;
   built_at_utc: string;
   app_path: string | null;
+  /** absolute path of the running executable (stat'ed by AC-01) */
+  executable_path: string | null;
   data_dir: string;
 }
 
@@ -37,6 +39,7 @@ export function formatBuildDetail(info: BuildInfo): string {
     `bundle_id: ${info.bundle_id}`,
     `built_at_utc: ${info.built_at_utc}`,
     `app_path: ${info.app_path ?? "<not running from an .app bundle>"}`,
+    `executable_path: ${info.executable_path ?? "<unresolved>"}`,
     `data_dir: ${info.data_dir}`,
   ];
   return lines.join("\n");

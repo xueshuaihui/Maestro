@@ -18,6 +18,7 @@ import type {
   ExportReport,
   HostBridge,
   LogBundle,
+  PathStat,
   QuitMode,
 } from "./host";
 
@@ -56,6 +57,7 @@ export const tauriHost: HostBridge = {
   discoveryListing: (root: string | null) => invoke<DiscoveryListing>("spike_root", { root }),
   runBuiltinOperation: (root: string | null, request: BuiltinOperationRequest) =>
     invoke<BuiltinOperationResult>("run_builtin_operation", { root, request }),
+  statPath: (path: string) => invoke<PathStat>("stat_path", { path }),
   async pickSpikeRoot(): Promise<string | null> {
     const selected = await open({
       multiple: false,

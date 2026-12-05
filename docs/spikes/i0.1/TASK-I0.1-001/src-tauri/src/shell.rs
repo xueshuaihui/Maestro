@@ -237,6 +237,7 @@ pub fn run() {
             crate::files::read_adr,
             crate::files::open_adr,
             crate::files::read_logs,
+            crate::files::stat_path,
             crate::files::log_ui_event,
             crate::discovery::spike_root,
             crate::discovery::run_builtin_operation,

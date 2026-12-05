@@ -78,6 +78,83 @@ pub fn read_manifest_text(path: String) -> Result<String, String> {
     std::fs::read_to_string(&candidate).map_err(|e| format!("MANIFEST_READ_ERROR: {path} ({e})"))
 }
 
+/// What an actual `stat`/hash of a path observed. AC-01 must prove that the
+/// bundle it names really exists on disk, so the adapter calls this instead of
+/// asserting a hard-coded `true`.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PathStat {
+    pub path: String,
+    /// canonical path when the path exists, otherwise the path as given.
+    pub resolved: String,
+    pub exists: bool,
+    pub is_file: bool,
+    pub is_dir: bool,
+    pub size_bytes: Option<u64>,
+    pub modified_unix_ms: Option<i64>,
+    /// SHA-256 of the file bytes (files only, up to `HASH_MAX_BYTES`).
+    pub sha256: Option<String>,
+    pub hash_note: Option<String>,
+}
+
+/// Hashing is capped so a mis-typed path cannot make the UI read a huge tree.
+pub const HASH_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+#[tauri::command]
+pub fn stat_path(path: String) -> Result<PathStat, String> {
+    let candidate = PathBuf::from(&path);
+    if !candidate.is_absolute() {
+        return Err(format!("STAT_INVALID_PATH: {path} (must be absolute)"));
+    }
+    let Ok(meta) = std::fs::symlink_metadata(&candidate) else {
+        return Ok(PathStat {
+            path: path.clone(),
+            resolved: path,
+            exists: false,
+            is_file: false,
+            is_dir: false,
+            size_bytes: None,
+            modified_unix_ms: None,
+            sha256: None,
+            hash_note: Some("path does not exist".to_string()),
+        });
+    };
+    let resolved = candidate
+        .canonicalize()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|_| path.clone());
+    let is_file = meta.is_file();
+    let is_dir = meta.is_dir();
+    let size_bytes = if is_file { Some(meta.len()) } else { None };
+    let modified_unix_ms = meta.modified().ok().and_then(|time| {
+        time.duration_since(std::time::UNIX_EPOCH)
+            .ok()
+            .map(|delta| delta.as_millis() as i64)
+    });
+    let mut sha256 = None;
+    let mut hash_note = None;
+    if is_file {
+        if meta.len() > HASH_MAX_BYTES {
+            hash_note = Some(format!("{} bytes exceeds the {HASH_MAX_BYTES} hashing limit", meta.len()));
+        } else {
+            match std::fs::read(&candidate) {
+                Ok(bytes) => sha256 = Some(crate::digest::sha256_hex(&bytes)),
+                Err(err) => hash_note = Some(format!("unreadable: {err}")),
+            }
+        }
+    }
+    Ok(PathStat {
+        path,
+        resolved,
+        exists: true,
+        is_file,
+        is_dir,
+        size_bytes,
+        modified_unix_ms,
+        sha256,
+        hash_note,
+    })
+}
+
 #[tauri::command]
 pub fn read_platform_matrix(app: AppHandle) -> Result<String, String> {
     read_resolved(&app, PLATFORM_MATRIX)
@@ -157,5 +234,35 @@ mod tests {
     fn constants_point_at_the_bundled_adr() {
         assert!(ADR_PATH.ends_with(".md"));
         assert!(PLATFORM_MATRIX.ends_with("platform-behavior-matrix.yaml"));
+    }
+
+    #[test]
+    fn stat_path_reports_size_mtime_and_sha256_of_a_real_file() {
+        let dir = std::env::temp_dir().join(format!("maestro-stat-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("probe.bin");
+        std::fs::write(&file, b"abc").unwrap();
+
+        let stat = stat_path(file.to_string_lossy().to_string()).unwrap();
+        assert!(stat.exists && stat.is_file && !stat.is_dir);
+        assert_eq!(stat.size_bytes, Some(3));
+        assert_eq!(
+            stat.sha256.as_deref(),
+            Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        );
+        assert!(stat.modified_unix_ms.unwrap_or(0) > 0);
+
+        let missing = stat_path(dir.join("absent").to_string_lossy().to_string()).unwrap();
+        assert!(!missing.exists);
+        assert_eq!(missing.size_bytes, None);
+        assert_eq!(missing.sha256, None);
+        assert!(missing.hash_note.unwrap_or_default().contains("does not exist"));
+
+        let dir_stat = stat_path(dir.to_string_lossy().to_string()).unwrap();
+        assert!(dir_stat.exists && dir_stat.is_dir && !dir_stat.is_file);
+        assert_eq!(dir_stat.size_bytes, None);
+
+        assert!(stat_path("relative".to_string()).unwrap_err().starts_with("STAT_INVALID_PATH"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

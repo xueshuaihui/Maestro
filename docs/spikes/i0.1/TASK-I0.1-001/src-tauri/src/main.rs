@@ -6,6 +6,7 @@
 
 mod build_info;
 mod daemon;
+mod digest;
 mod discovery;
 mod evidence;
 mod files;

@@ -83,6 +83,21 @@ export interface ExportReport {
   note: string;
 }
 
+/** What a real `stat`/hash of one path observed (Rust `stat_path`). */
+export interface PathStat {
+  path: string;
+  /** canonical path when it exists, otherwise the path as given */
+  resolved: string;
+  exists: boolean;
+  is_file: boolean;
+  is_dir: boolean;
+  size_bytes: number | null;
+  modified_unix_ms: number | null;
+  /** SHA-256 of the file bytes (files only, capped server-side) */
+  sha256: string | null;
+  hash_note: string | null;
+}
+
 export interface BuiltinOperationResult {
   kind: string;
   command_display: string;
@@ -120,6 +135,8 @@ export interface HostBridge {
   ): Promise<BuiltinOperationResult>;
   /** Native directory picker; null when the user cancels. */
   pickSpikeRoot(): Promise<string | null>;
+  /** `stat` + SHA-256 of one absolute path; never throws for a missing path. */
+  statPath(path: string): Promise<PathStat>;
   /** Persist one run record as JSON under the app data dir; returns its path. */
   recordRunMetadata(payload: string): Promise<string>;
   /** Write run-metadata.json + copy the verifier-selected files into `destination`. */
@@ -148,6 +165,8 @@ export class RecordingHost implements HostBridge {
   evidenceFiles: string[] = [];
   exportDirectory: string | null = "/fake-export";
   recordFailure: string | null = null;
+  /** Paths the fake filesystem reports as absent (everything else exists). */
+  missingPaths = new Set<string>();
 
   constructor() {
     this.buildInfoValue = {
@@ -157,6 +176,7 @@ export class RecordingHost implements HostBridge {
       bundle_id: "com.maestro.spike.i0.1-001",
       built_at_utc: "2026-12-05T00:00:00Z",
       app_path: "/tmp/fake.app",
+      executable_path: "/tmp/fake.app/Contents/MacOS/maestro-spike-harness",
       data_dir: "/tmp/fake-data",
     };
     this.statusValue = {
@@ -290,6 +310,38 @@ export class RecordingHost implements HostBridge {
     this.calls.push("pickSpikeRoot");
     return null;
   }
+
+  async statPath(path: string): Promise<PathStat> {
+    this.calls.push(`statPath:${path}`);
+    if (this.missingPaths.has(path)) {
+      return {
+        path,
+        resolved: path,
+        exists: false,
+        is_file: false,
+        is_dir: false,
+        size_bytes: null,
+        modified_unix_ms: null,
+        sha256: null,
+        hash_note: "path does not exist",
+      };
+    }
+    const isDir = path.endsWith(".app");
+    return {
+      path,
+      resolved: path,
+      exists: true,
+      is_file: !isDir,
+      is_dir: isDir,
+      size_bytes: isDir ? null : 5_064_880,
+      modified_unix_ms: 1_764_940_000_000,
+      sha256: isDir
+        ? null
+        : "feb2bc1a0fc81d52a0da70caaa0440b82927af18f08d927ba538c68769f5df6e",
+      hash_note: null,
+    };
+  }
+
 
   async recordRunMetadata(payload: string): Promise<string> {
     this.calls.push("recordRunMetadata");

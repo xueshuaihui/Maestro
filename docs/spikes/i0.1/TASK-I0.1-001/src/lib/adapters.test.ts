@@ -97,8 +97,15 @@ describe("scenario adapter dispatch", () => {
     expect(result.actual).toContain("Build: 0.1.0 (0123456)");
     expect(result.actual).toContain("bundle_id=com.maestro.spike.i0.1-001");
     expect(result.actual).toContain("installation path resolvable=true");
+    expect(result.actual).toContain("bundle_stat(/tmp/fake.app): exists=true is_dir=true");
+    expect(result.actual).toContain("sha256=feb2bc1a0fc81d52a0da70caaa0440b82927af18f08d927ba538c68769f5df6e");
     expect(result.human_checks.length).toBeGreaterThan(0);
-    expect(host.calls).toEqual(["buildInfo"]);
+    // N-4: AC-01 now really stats the bundle directory and the executable.
+    expect(host.calls).toEqual([
+      "buildInfo",
+      "statPath:/tmp/fake.app",
+      "statPath:/tmp/fake.app/Contents/MacOS/maestro-spike-harness",
+    ]);
   });
 
   it("fails AC-01 when the app is not installed (no resolvable .app bundle)", async () => {
@@ -108,6 +115,23 @@ describe("scenario adapter dispatch", () => {
     expect(result.status).toBe("FAIL");
     expect(result.error).toContain("not an installed app");
     expect(result.actual).toContain("installation path resolvable=false");
+  });
+
+  it("fails AC-01 when the resolved .app is no longer on disk", async () => {
+    const host = new RecordingHost();
+    host.missingPaths.add("/tmp/fake.app");
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("not a directory on disk");
+    expect(result.actual).toContain("bundle_stat(/tmp/fake.app): exists=false");
+  });
+
+  it("fails AC-01 when the executable inside the bundle is missing", async () => {
+    const host = new RecordingHost();
+    host.missingPaths.add("/tmp/fake.app/Contents/MacOS/maestro-spike-harness");
+    const result = await dispatchScenario(host, "TASK-I0.1-001", scenario("AC-01"));
+    expect(result.status).toBe("FAIL");
+    expect(result.error).toContain("executable inside the bundle is not a file");
   });
 
   it("fails AC-01 when the bundle identifier belongs to another app", async () => {

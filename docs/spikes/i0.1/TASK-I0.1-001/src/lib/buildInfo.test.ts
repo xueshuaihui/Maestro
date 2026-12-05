@@ -27,6 +27,8 @@ describe("build identity projection", () => {
       bundle_id: "com.maestro.spike.i0.1-001",
       built_at_utc: "2026-12-05T08:00:00Z",
       app_path: "/Users/test/Applications/Maestro Spike Harness I0.1-001.app",
+      executable_path:
+        "/Users/test/Applications/Maestro Spike Harness I0.1-001.app/Contents/MacOS/maestro-spike-harness",
       data_dir: "/Users/test/Library/Application Support/com.maestro.spike.i0.1-001",
     };
     const detail = formatBuildDetail(info);

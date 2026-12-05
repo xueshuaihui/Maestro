@@ -12,9 +12,11 @@ describe("platform behaviour matrix", () => {
     expect(row("Arch")).toBe("x86_64");
     expect(row("Signing")).toBe("ad-hoc");
     expect(row("Notarized")).toBe("No");
-    // Measured on the installed bundle (F-1): ad-hoc, NO hardened runtime, and
-    // Gatekeeper rejects it until the user allows it manually.
-    expect(row("Hardened runtime")).toBe("No");
+    // Measured on BOTH artifacts (N-2): the build output and the ditto-installed
+    // bundle carry the ad-hoc signature WITH the runtime flag
+    // (flags=0x10002(adhoc,runtime)); install.sh no longer re-signs the copy.
+    // Gatekeeper still rejects an ad-hoc bundle until the user allows it.
+    expect(row("Hardened runtime")).toBe("Yes");
     expect(row("Gatekeeper first launch")).toContain("rejected");
     expect(row("Multi-OS")).toBe("NOT_TESTED");
     expect(row("Auto-update")).toBe("not_verified");
