@@ -49,7 +49,25 @@ assert next(g for g in task_plan_example["verification_matrix"] if g["method"] =
 assign_schema = json.loads((ROOT / ".maestro/schemas/bootstrap-assignments.schema.json").read_text(encoding="utf-8"))
 assign = yaml.safe_load((ROOT / ".maestro/bootstrap-assignments.yaml").read_text(encoding="utf-8"))
 Draft202012Validator(assign_schema).validate(assign)
-assert assign["assignments"] == [], "fresh baseline must not pre-assign tasks before Kickoff/DoR"
+collab = yaml.safe_load((ROOT / ".maestro/collaboration.yaml").read_text(encoding="utf-8"))
+if collab["collaboration_enabled"] is False:
+    assert assign["assignments"] == [], "fresh baseline must not pre-assign tasks before Kickoff/DoR"
+else:
+    # Enabled collaboration (D-7 serialized go-live): machine pools are allowed,
+    # but the global uniqueness / legacy-pointer invariants still hold.
+    records = assign["assignments"]
+    assert records, "enabled collaboration must declare at least one machine assignment"
+    seen_machines, seen_tasks = set(), set()
+    for x in records:
+        m = x["machine_alias"]
+        assert m not in seen_machines, f"duplicate machine_alias: {m}"
+        seen_machines.add(m)
+        pool = x.get("task_pool") or [x["task_id"]]
+        assert pool and pool[0] == x["task_id"], f"legacy task_id must equal task_pool[0]: {m}"
+        assert len(pool) == len(set(pool)), f"duplicate task inside pool {m}"
+        for tid in pool:
+            assert tid not in seen_tasks, f"Task ID {tid} assigned to more than one machine"
+            seen_tasks.add(tid)
 
 required_files = [
     "docs/41_主Agent持续调度与Subagent编排规范.md",
