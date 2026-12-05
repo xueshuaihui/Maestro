@@ -1,0 +1,518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Maestro Task Execution Plan V2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "parent_task_id",
+    "task_spec_sha256",
+    "base_commit",
+    "work_packages",
+    "risks",
+    "decision_briefs",
+    "client_validation",
+    "verification_matrix"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "parent_task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_spec_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "base_commit": {
+      "type": "string",
+      "minLength": 7
+    },
+    "work_packages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "work_package_id",
+          "required_role",
+          "objective",
+          "scope",
+          "non_goals",
+          "write_scopes",
+          "depends_on",
+          "input_refs",
+          "output_contract",
+          "acceptance_criteria",
+          "test_commands",
+          "test_environment",
+          "parallel_group",
+          "decision_level",
+          "human_approval_required"
+        ],
+        "properties": {
+          "work_package_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "objective": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "non_goals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "write_scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "input_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "output_contract": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "test_commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "test_environment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parallel_group": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision_level": {
+            "enum": [
+              "D0",
+              "D1",
+              "D2",
+              "D3"
+            ]
+          },
+          "human_approval_required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decision_briefs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "client_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "verifier_role",
+        "client_kind",
+        "entrypoint",
+        "platform_scope",
+        "scenarios",
+        "evidence_required",
+        "verification_loop"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "verifier_role": {
+          "const": "client_operation_verifier"
+        },
+        "client_kind": {
+          "enum": [
+            "spike_client_harness",
+            "maestro_desktop_client"
+          ]
+        },
+        "entrypoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform_scope": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "scenario_id",
+              "operation",
+              "acceptance_ref",
+              "scenario_mode",
+              "preconditions",
+              "ui_steps",
+              "expected_result",
+              "failure_or_recovery",
+              "cleanup_steps"
+            ],
+            "properties": {
+              "scenario_id": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              },
+              "acceptance_ref": {
+                "type": "string"
+              },
+              "preconditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ui_steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "expected_result": {
+                "type": "string",
+                "minLength": 1
+              },
+              "failure_or_recovery": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cleanup_steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scenario_mode": {
+                "enum": [
+                  "feature_path",
+                  "diagnostics_path",
+                  "client_regression_smoke"
+                ]
+              },
+              "mode_rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "scenario_mode": {
+                      "const": "client_regression_smoke"
+                    }
+                  },
+                  "required": [
+                    "scenario_mode"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "mode_rationale"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "evidence_required": {
+          "type": "array",
+          "minItems": 7,
+          "items": {
+            "type": "string"
+          }
+        },
+        "verification_loop": {
+          "const": "after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass"
+        }
+      }
+    },
+    "verification_matrix": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "$ref": "#/$defs/verification_gate"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "code_review"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "automated_unit_lint_typecheck"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "integration_contract_regression"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "real_client_operation"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "e2e_os_host"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "const": "security_performance_accessibility"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ],
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "verification_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gate_id",
+        "method",
+        "applicability",
+        "required_role",
+        "rationale",
+        "evidence_requirements"
+      ],
+      "properties": {
+        "gate_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "enum": [
+            "code_review",
+            "automated_unit_lint_typecheck",
+            "integration_contract_regression",
+            "real_client_operation",
+            "e2e_os_host",
+            "security_performance_accessibility"
+          ]
+        },
+        "applicability": {
+          "enum": [
+            "required",
+            "not_applicable"
+          ]
+        },
+        "required_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "non_applicability_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "applicability": {
+                "const": "not_applicable"
+              }
+            },
+            "required": [
+              "applicability"
+            ]
+          },
+          "then": {
+            "required": [
+              "non_applicability_reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "real_client_operation"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "properties": {
+              "applicability": {
+                "const": "required"
+              },
+              "required_role": {
+                "const": "client_operation_verifier"
+              },
+              "evidence_requirements": {
+                "type": "array",
+                "minItems": 4,
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "tested_commit_sha"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "client_build_id"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "scenario_results"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "screenshots_or_recording"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

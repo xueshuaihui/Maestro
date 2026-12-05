@@ -1,0 +1,33 @@
+schema_version: 2
+collaboration_enabled: false
+# 目标协议为 main 分支任务状态 CAS；未完成真实 Git Hosting 双机实测前保持禁用。
+claim_mode: disabled # disabled | main_branch_fast_forward_cas | serialized_main_update_pr
+state_ref: refs/heads/main
+task_state_path: tasks/tasks.yaml
+default_branch: main
+hosting_profile: null
+main_claim_policy:
+  claim_status: claimed
+  completion_status: completed
+  require_remote_main_claim_confirmation: true
+  require_remote_main_completion_confirmation: true
+  feature_branch_creation_requires_confirmed_claim: true
+  next_claim_requires_previous_task_completed_on_main: true
+  max_active_claims_per_controller: 1
+  allow_different_controllers_to_claim_different_tasks: true
+  feature_branch_may_modify_task_state: false
+  only_task_state_writer_may_direct_update_main: true
+  require_path_restricted_task_state_writer: true
+  fallback_requires_serialized_main_update_pr: true
+lease_policy:
+  heartbeat_interval_seconds: 120
+  lease_ttl_seconds: 600
+  takeover_requires_maintainer_approval: true
+  offline_claim_allowed: false
+preflight:
+  require_clean_worktree: true
+  require_latest_default_branch: true
+  require_dependency_merge_reachability: true
+  require_task_spec_hash_match: true
+  require_no_active_claim_for_controller: true
+  require_claim_id_epoch_match: true

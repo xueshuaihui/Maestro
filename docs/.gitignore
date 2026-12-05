@@ -1,0 +1,11 @@
+# Per-machine Agent worker identity; never commit this file.
+.maestro/local-worker.yaml
+
+# Local tool and build outputs.
+.DS_Store
+Thumbs.db
+**/__pycache__/
+*.py[cod]
+node_modules/
+target/
+dist/

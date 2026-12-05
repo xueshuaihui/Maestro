@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Maestro Per-Task Real Client Operation Validation Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "required",
+    "verifier_role",
+    "client_kind",
+    "entrypoint",
+    "scenario_manifest",
+    "platform_scope",
+    "scenarios",
+    "evidence_required",
+    "mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence",
+    "scenario_coverage_rule"
+  ],
+  "properties": {
+    "required": {
+      "const": true
+    },
+    "verifier_role": {
+      "const": "client_operation_verifier"
+    },
+    "client_kind": {
+      "enum": [
+        "spike_client_harness",
+        "maestro_desktop_client"
+      ]
+    },
+    "entrypoint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_manifest": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform_scope": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario_id",
+          "operation",
+          "acceptance_ref"
+        ],
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^AC-[0-9]{2}$"
+          }
+        }
+      }
+    },
+    "evidence_required": {
+      "type": "array",
+      "minItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence": {
+      "const": true
+    },
+    "harness_foundation_task": {
+      "type": "boolean"
+    },
+    "harness_must_be_real_runnable_desktop_app": {
+      "type": "boolean"
+    },
+    "harness_capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "must_depend_on_harness_foundation": {
+      "type": "string"
+    },
+    "real_app_required": {
+      "type": "boolean"
+    },
+    "when_feature_has_no_production_page": {
+      "type": "string"
+    },
+    "scenario_coverage_rule": {
+      "const": "every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "client_kind": {
+            "const": "spike_client_harness"
+          },
+          "harness_foundation_task": {
+            "const": true
+          }
+        },
+        "required": [
+          "client_kind",
+          "harness_foundation_task"
+        ]
+      },
+      "then": {
+        "required": [
+          "harness_must_be_real_runnable_desktop_app",
+          "harness_capabilities"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "client_kind": {
+            "const": "spike_client_harness"
+          },
+          "harness_foundation_task": {
+            "const": false
+          }
+        },
+        "required": [
+          "client_kind",
+          "harness_foundation_task"
+        ]
+      },
+      "then": {
+        "required": [
+          "must_depend_on_harness_foundation"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "client_kind": {
+            "const": "maestro_desktop_client"
+          }
+        },
+        "required": [
+          "client_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "real_app_required",
+          "when_feature_has_no_production_page"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+schema_version: 1
+resources:
+  - key: sqlite-schema-v1_4
+    description: SQLite schema and migration contract; serialize all changes.
+  - key: ipc-contract-v1_4
+    description: IPC commands/events/schema; serialize contract edits.
+  - key: acp-sdk-dependency
+    description: ACP SDK and Cargo.lock changes.
+  - key: adapter-port-contract
+    description: Shared AgentRuntimePort contract.
+  - key: execution-journal-service
+    description: Execution Journal sequence and persistence implementation.
+  - key: project-asset-service
+    description: Artifact/Issue/Decision domain service.
+  - key: knowledge-search-index
+    description: Knowledge FTS index schema and update pipeline.
+  - key: context-pack-builder
+    description: Context Pack assembly and hash contract.

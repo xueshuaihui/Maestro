@@ -1,0 +1,27 @@
+schema_version: 1
+machine_alias: replace-with-stable-alias
+agent_runtime:
+  cli: auto-detect
+  cli_version: unknown
+  subagent_launch_mode: auto-detect
+  max_parallel_subagents: 4
+  capabilities:
+    spawn: unknown
+    wait_or_join: unknown
+    independent_session: unknown
+    pass_scoped_context: unknown
+    capture_structured_result: unknown
+    isolated_worktree: unknown
+    controller_continuation: unknown
+  runtime_probe:
+    status: pending
+    verified_at_utc: null
+    evidence_ref: null
+  cli_process:
+    executable: auto-detect
+    argv_template: []
+    prompt_transport: not-configured
+    result_transport: not-configured
+    wait_strategy: not-configured
+    session_id_capture: not-configured
+    verified: false

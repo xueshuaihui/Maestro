@@ -4942,6 +4942,774 @@
           "type": "string"
         }
       }
+    },
+    "ExecutionLogRecord": {
+      "$ref": "schemas/execution-log-record.schema.json"
+    },
+    "ProjectArtifact": {
+      "$ref": "schemas/project-artifact.schema.json"
+    },
+    "KnowledgeVersion": {
+      "$ref": "schemas/knowledge-version.schema.json"
+    },
+    "ExecutionLogAppendRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "idempotency_key"
+      ],
+      "properties": {
+        "record": {
+          "$ref": "schemas/execution-log-record.schema.json"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ExecutionLogListRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stream_id"
+      ],
+      "properties": {
+        "stream_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      }
+    },
+    "ExecutionLogList": {
+      "type": "object",
+      "required": [
+        "items",
+        "next_after_seq"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/execution-log-record.schema.json"
+          }
+        },
+        "next_after_seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "ProjectArtifactCreateRequest": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "artifact_type",
+        "title",
+        "content_hash",
+        "uri",
+        "idempotency_key"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectArtifactReviseRequest": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "expected_version",
+        "content_hash",
+        "uri",
+        "idempotency_key"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectArtifactReviewRequest": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "expected_version",
+        "decision",
+        "review_note",
+        "idempotency_key"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "needs_changes"
+          ]
+        },
+        "review_note": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectArtifactListRequest": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_type": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "ProjectArtifactList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/project-artifact.schema.json"
+          }
+        }
+      }
+    },
+    "ProjectIssueCreateRequest": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "issue_type",
+        "title",
+        "description",
+        "severity",
+        "idempotency_key"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issue_type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectIssueUpdateRequest": {
+      "type": "object",
+      "required": [
+        "issue_id",
+        "expected_version",
+        "state",
+        "idempotency_key"
+      ],
+      "properties": {
+        "issue_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "approval_reason": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectIssue": {
+      "type": "object",
+      "required": [
+        "issue_id",
+        "project_id",
+        "title",
+        "state"
+      ],
+      "properties": {
+        "issue_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectIssueListRequest": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "ProjectIssueList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectIssue"
+          }
+        }
+      }
+    },
+    "ProjectDecisionCreateRequest": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "decision_key",
+        "title",
+        "context",
+        "decision",
+        "idempotency_key"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "alternatives": {
+          "type": "array"
+        },
+        "consequences": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectDecisionReviewRequest": {
+      "type": "object",
+      "required": [
+        "decision_id",
+        "expected_version",
+        "decision",
+        "idempotency_key"
+      ],
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer"
+        },
+        "decision": {
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "review_note": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ProjectDecision": {
+      "type": "object",
+      "required": [
+        "decision_id",
+        "project_id",
+        "decision_key",
+        "status"
+      ],
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectDecisionListRequest": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "ProjectDecisionList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectDecision"
+          }
+        }
+      }
+    },
+    "KnowledgeCreateRequest": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "knowledge_key",
+        "category",
+        "title",
+        "idempotency_key"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "knowledge_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "applicability": {
+          "type": "object"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "KnowledgeCreateVersionRequest": {
+      "type": "object",
+      "required": [
+        "knowledge_entry_id",
+        "summary",
+        "evidence_refs",
+        "content_hash",
+        "idempotency_key"
+      ],
+      "properties": {
+        "knowledge_entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "KnowledgeReviewVersionRequest": {
+      "type": "object",
+      "required": [
+        "knowledge_version_id",
+        "expected_version",
+        "decision",
+        "idempotency_key"
+      ],
+      "properties": {
+        "knowledge_version_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "review_note": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "KnowledgeEntry": {
+      "type": "object",
+      "required": [
+        "knowledge_entry_id",
+        "project_id",
+        "knowledge_key",
+        "title"
+      ],
+      "properties": {
+        "knowledge_entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "knowledge_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "KnowledgeListRequest": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "KnowledgeList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KnowledgeEntry"
+          }
+        }
+      }
+    },
+    "ContextPackBuildRequest": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "node_task_id",
+        "token_budget",
+        "idempotency_key"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "node_task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assignment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "token_budget": {
+          "type": "integer",
+          "minimum": 256
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ContextPack": {
+      "type": "object",
+      "required": [
+        "context_pack_id",
+        "project_id",
+        "content_hash",
+        "items"
+      ],
+      "properties": {
+        "context_pack_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_hash": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array"
+        }
+      }
+    },
+    "ContextPackListRequest": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "ContextPackList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContextPack"
+          }
+        }
+      }
+    },
+    "ProjectActivityEvent": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "aggregate_id",
+        "occurred_at"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aggregate_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "work_item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issue_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "knowledge_entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context_pack_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

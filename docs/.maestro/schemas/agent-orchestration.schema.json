@@ -1,0 +1,491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "execution_mode",
+    "controller",
+    "continuous_execution",
+    "assignment",
+    "subagents",
+    "required_role_templates",
+    "delivery_pipeline",
+    "decision_policy",
+    "controller_runtime",
+    "verification_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "execution_mode": {
+      "const": "delegated_subagent_orchestration"
+    },
+    "controller": {
+      "type": "object",
+      "required": [
+        "role",
+        "owns_progress_and_coordination_only",
+        "may_implement_product_code",
+        "must_delegate_concrete_work"
+      ],
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "owns_progress_and_coordination_only": {
+          "const": true
+        },
+        "may_implement_product_code": {
+          "const": false
+        },
+        "may_run_acceptance_tests_as_verifier": {
+          "const": false
+        },
+        "may_review_own_implementation": {
+          "const": false
+        },
+        "may_merge_or_delete_branches_directly": {
+          "const": false
+        },
+        "must_delegate_concrete_work": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "continuous_execution": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "continue_after_each_task_merge",
+        "continue_until",
+        "never_stop_only_because_one_task_is_done"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "continue_after_each_task_merge": {
+          "const": true
+        },
+        "continue_until": {
+          "type": "array",
+          "minItems": 3
+        },
+        "max_no_progress_cycles_before_escalation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resume_from_git_and_pr_state_after_restart": {
+          "type": "boolean"
+        },
+        "never_stop_only_because_one_task_is_done": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "assignment": {
+      "type": "object",
+      "required": [
+        "mode",
+        "require_task_pool",
+        "allow_multiple_tasks_per_machine",
+        "task_must_be_owned_by_exactly_one_machine_pool"
+      ],
+      "properties": {
+        "mode": {
+          "const": "machine_scoped_task_pool"
+        },
+        "require_task_pool": {
+          "const": true
+        },
+        "task_id_is_first_task_pool_item_for_legacy_readers": {
+          "type": "boolean"
+        },
+        "allow_multiple_tasks_per_machine": {
+          "const": true
+        },
+        "task_must_be_owned_by_exactly_one_machine_pool": {
+          "const": true
+        },
+        "do_not_claim_tasks_outside_pool": {
+          "const": true
+        },
+        "task_pool_is_authorization_not_lock": {
+          "const": true
+        },
+        "max_uncompleted_parent_tasks_per_controller": {
+          "const": 1
+        },
+        "global_claim_authority": {
+          "const": "origin/main:tasks/tasks.yaml"
+        },
+        "feature_branch_requires_remote_claim_confirmation": {
+          "const": true
+        },
+        "next_claim_requires_remote_completed_confirmation": {
+          "const": true
+        },
+        "feature_branch_must_not_modify_task_state": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "subagents": {
+      "type": "object",
+      "required": [
+        "discovery_required_at_startup",
+        "preferred_launch_modes",
+        "required_runtime_capabilities",
+        "fallback_when_no_spawn_capability",
+        "max_parallel_subagents_per_controller",
+        "reviewer_must_differ_from_implementer",
+        "qa_verifier_must_differ_from_implementer"
+      ],
+      "properties": {
+        "discovery_required_at_startup": {
+          "const": true
+        },
+        "preferred_launch_modes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "required_runtime_capabilities": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true
+        },
+        "fallback_when_native_subagents_missing": {
+          "type": "string"
+        },
+        "fallback_when_no_spawn_capability": {
+          "const": "blocked_do_not_self_implement"
+        },
+        "max_parallel_subagents_per_controller": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "max_parallel_implementation_subagents": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "one_writable_agent_per_worktree": {
+          "const": true
+        },
+        "reviewer_must_differ_from_implementer": {
+          "const": true
+        },
+        "qa_verifier_must_differ_from_implementer": {
+          "const": true
+        },
+        "e2e_verifier_must_differ_from_implementer": {
+          "type": "boolean"
+        },
+        "child_agent_must_return_structured_report": {
+          "type": "boolean"
+        },
+        "client_verifier_must_differ_from_implementer": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "required_role_templates": {
+      "type": "array",
+      "minItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "delivery_pipeline": {
+      "type": "object",
+      "required": [
+        "steps",
+        "branch",
+        "merge_gates"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "branch": {
+          "type": "object",
+          "required": [
+            "feature_branch_pattern",
+            "push_before_independent_review",
+            "pr_required",
+            "review_and_test_commit_must_equal_pr_head_sha",
+            "delete_remote_feature_branch_after_verified_merge",
+            "never_force_push_or_delete_unmerged_branches"
+          ],
+          "properties": {
+            "feature_branch_pattern": {
+              "type": "string"
+            },
+            "push_before_independent_review": {
+              "const": true
+            },
+            "pr_required": {
+              "const": true
+            },
+            "review_and_test_commit_must_equal_pr_head_sha": {
+              "const": true
+            },
+            "rerun_review_and_tests_after_head_sha_changes": {
+              "type": "boolean"
+            },
+            "merge_method": {
+              "type": "string"
+            },
+            "delete_remote_feature_branch_after_verified_merge": {
+              "const": true
+            },
+            "delete_local_worktree_and_branch_only_if_owned_and_clean": {
+              "type": "boolean"
+            },
+            "never_force_push_or_delete_unmerged_branches": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "merge_gates": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "decision_policy": {
+      "type": "object",
+      "required": [
+        "default",
+        "specialist_subagent_first",
+        "human_approval_only_for",
+        "decision_brief_required_before_asking_human",
+        "low_risk_reversible_internal_choices_must_not_be_escalated"
+      ],
+      "properties": {
+        "default": {
+          "type": "string"
+        },
+        "specialist_subagent_first": {
+          "const": true
+        },
+        "human_approval_only_for": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true
+        },
+        "decision_brief_required_before_asking_human": {
+          "const": true
+        },
+        "decision_brief_must_include": {
+          "type": "array",
+          "minItems": 6
+        },
+        "low_risk_reversible_internal_choices_must_not_be_escalated": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "implementation_specialties": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "controller_runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_style",
+        "must_continue_after_each_child_handoff",
+        "must_continue_after_each_task_merge",
+        "checkpoint_after_each_task_stage",
+        "resume_from_iteration_ledger_after_restart",
+        "must_not_treat_single_task_completion_as_session_completion",
+        "if_runtime_cannot_keep_controller_loop_alive",
+        "loop_exit_conditions"
+      ],
+      "properties": {
+        "execution_style": {
+          "const": "long_running_orchestration_loop"
+        },
+        "must_continue_after_each_child_handoff": {
+          "const": true
+        },
+        "must_continue_after_each_task_merge": {
+          "const": true
+        },
+        "checkpoint_after_each_task_stage": {
+          "const": true
+        },
+        "resume_from_iteration_ledger_after_restart": {
+          "const": true
+        },
+        "must_not_treat_single_task_completion_as_session_completion": {
+          "const": true
+        },
+        "if_runtime_cannot_keep_controller_loop_alive": {
+          "type": "string"
+        },
+        "loop_exit_conditions": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verification_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_task_requires_real_client_operation_verification",
+        "every_iteration_exit_requires_integrated_real_client_demo",
+        "client_operation_verifier_role",
+        "client_must_be_real_running_application",
+        "mock_or_api_only_test_cannot_satisfy_client_gate",
+        "tested_commit_sha_must_equal_pr_head_sha",
+        "any_fix_new_sha_invalidates_all_prior_verification_evidence",
+        "repeat_until_all_mandatory_gates_pass",
+        "required_verification_methods",
+        "iteration_exit_requires_every_task_client_report_pass",
+        "i0_1_client_harness_task",
+        "i0_1_client_harness_path",
+        "no_merge_when_client_validation_is_missing_or_not_passed",
+        "every_acceptance_criterion_has_client_scenario",
+        "planner_must_freeze_detailed_gui_steps_before_implementation",
+        "no_merge_when_any_acceptance_scenario_is_missing",
+        "task_plan_scenario_required_fields",
+        "task_execution_plan_schema_version",
+        "every_execution_plan_requires_verification_matrix",
+        "verification_matrix_methods",
+        "real_client_operation_cannot_be_not_applicable",
+        "not_applicable_requires_pre_implementation_reason",
+        "no_implementer_spawn_before_verification_matrix_validated"
+      ],
+      "properties": {
+        "every_task_requires_real_client_operation_verification": {
+          "const": true
+        },
+        "every_iteration_exit_requires_integrated_real_client_demo": {
+          "const": true
+        },
+        "client_operation_verifier_role": {
+          "const": "client_operation_verifier"
+        },
+        "client_must_be_real_running_application": {
+          "const": true
+        },
+        "mock_or_api_only_test_cannot_satisfy_client_gate": {
+          "const": true
+        },
+        "tested_commit_sha_must_equal_pr_head_sha": {
+          "const": true
+        },
+        "any_fix_new_sha_invalidates_all_prior_verification_evidence": {
+          "const": true
+        },
+        "repeat_until_all_mandatory_gates_pass": {
+          "const": true
+        },
+        "required_verification_methods": {
+          "type": "array",
+          "minItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "iteration_exit_requires_every_task_client_report_pass": {
+          "const": true
+        },
+        "i0_1_client_harness_task": {
+          "const": "TASK-I0.1-001"
+        },
+        "i0_1_client_harness_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "no_merge_when_client_validation_is_missing_or_not_passed": {
+          "const": true
+        },
+        "every_acceptance_criterion_has_client_scenario": {
+          "const": true
+        },
+        "planner_must_freeze_detailed_gui_steps_before_implementation": {
+          "const": true
+        },
+        "no_merge_when_any_acceptance_scenario_is_missing": {
+          "const": true
+        },
+        "task_plan_scenario_required_fields": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "task_execution_plan_schema_version": {
+          "const": 2
+        },
+        "every_execution_plan_requires_verification_matrix": {
+          "const": true
+        },
+        "verification_matrix_methods": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "code_review",
+              "automated_unit_lint_typecheck",
+              "integration_contract_regression",
+              "real_client_operation",
+              "e2e_os_host",
+              "security_performance_accessibility"
+            ]
+          }
+        },
+        "real_client_operation_cannot_be_not_applicable": {
+          "const": true
+        },
+        "not_applicable_requires_pre_implementation_reason": {
+          "const": true
+        },
+        "no_implementer_spawn_before_verification_matrix_validated": {
+          "const": true
+        }
+      }
+    }
+  }
+}

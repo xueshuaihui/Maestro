@@ -1,27 +1,26 @@
-# 文档包文件清单 V1.3.0 Final
+# MANIFEST — V1.10.0
+
+- Product: Maestro V3.2 / target release V1.0
+- Engineering docs: V1.10.0
+- Database schema: 1.4.0
+- ACP: official Rust SDK, stable ACP v1; target Host/OS capability requires real testing
+- Tasks: 128 task cards, 360 atomic acceptance criteria, 360 one-to-one mapped client GUI scenarios; task readiness is separate from lifecycle status and active iteration gate
+- First product iteration: I0.1; required pre-iteration gate: PROJECT_BOOTSTRAP
+- V1.0 main path: I0.1 → I1.1 → I1.2 → I1.3 → I1.4 → I1.5 → I1.6 → I1.7 → I1.8
+- Post V1.0: I1.9 → I2.0
+- Agent execution model: Orchestrator + delegated Subagents; continuous task-pool scheduling; independent CR/QA/E2E; integration merge and feature-branch cleanup
+- Added docs: DOC-041, DOC-042, DOC-043, DOC-044, DOC-045; added orchestration config/schema, local runtime capability and CLI process invocation probe, runtime probe report, and 20 role-specific Subagent prompt templates; main-branch collaboration and task-claim JSON Schemas
+- Encoding: UTF-8; ZIP entry names use UTF-8
+- Status: Implementation Candidate / User Review Required
+- No claim is made that runtime Subagent capability, real Agent Host, OS, Git Hosting, CI or UI E2E certification is already implemented or passed.
+- Mandatory task-level real client operation verification with independent Client Operation Verifier; each of 360 ACs maps to a real GUI scenario. Task Execution Plan Schema V2 requires six explicit verification gates; real-client operation is never not_applicable and all other not_applicable decisions require pre-implementation rationale. Every new PR Head SHA invalidates old evidence and triggers the full required verification matrix; iteration-level integrated real-client Demo/Smoke/Regression is mandatory.
 
 
-## 目录
-- `docs/`：需求、页面、领域、架构、接口、迭代、任务、测试、发布和运行规范。
-- `contracts/`：SQLite Schema、IPC JSON Schema、命令/事件 YAML、需求追踪 CSV。
-- `migrations/`：SQLite 初始迁移、V1.1→V1.2 升级迁移、升级前预检和迁移规范。
-- `tasks/`：机器可读任务清单与独立任务卡。
-- `iterations/`：迭代章程和可填写的会话记录模板。
-- `templates/`：ADR、缺陷、任务、测试和迭代模板。
-- `prototype/`：V3.2 主原型、P17–P23 补充原型及说明。
-- `references/`：协议/平台技术资料。
+## V1.10.0 领取机制基线
 
-## 核心规模
-- 任务卡：111
-- IPC 命令：117
-- 事件类型：52
-- PRD/NFR 追踪编号：66
-- 测试用例：50
+- `tasks/tasks.yaml` 在远程 `main` 是唯一任务状态权威。
+- Claim 必须先在 main 写入 `claimed` 并远程确认，之后才可创建功能分支。
+- 功能 PR 合入 main 并核验 Merge SHA 后，在 main 写入 `completed` 并远程确认；确认前不得 Claim 下一任务。
+- `collaboration_enabled=false` 保持关闭状态，等待目标 Git Hosting 真实双机验收。
 
-文件总数：194。
-
-完整文件列表见 `FILE_INDEX.txt`；SHA-256 校验值见 `SHA256SUMS.txt`。
-
-- `tests/`：文档契约校验脚本、fresh schema 跨聚合正反例脚本、V1.1→V1.2 迁移脚本和旧库 fixture；Python 第三方测试依赖见 `tests/requirements.txt`。
-
-- 新增：多平台 Agent Client Discovery、Ant Design v6 Design System。
+- Main-branch claim protocol tests: machine-pool global uniqueness, claim/completion schema lifecycle, two-worker main fast-forward CAS race, feature-branch gate and completed-before-next-claim sequence.

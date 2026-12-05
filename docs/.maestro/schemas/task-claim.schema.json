@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/task-claim.schema.json",
+  "title": "Maestro task lifecycle claim and completion metadata",
+  "type": "object",
+  "required": [
+    "task_id",
+    "status"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready_for_refinement",
+        "ready",
+        "claimed",
+        "blocked",
+        "completed"
+      ]
+    },
+    "readiness": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "needs_refinement",
+        "blocked"
+      ]
+    },
+    "claim": {
+      "$ref": "#/$defs/claim"
+    },
+    "completion": {
+      "$ref": "#/$defs/completion"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "claimed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "claim"
+        ],
+        "not": {
+          "required": [
+            "completion"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "claim",
+          "completion"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "ready_for_refinement"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "completion"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "claim_epoch",
+        "owner_machine",
+        "owner_controller",
+        "agent_runtime",
+        "claimed_at_utc",
+        "heartbeat_at_utc",
+        "lease_expires_at_utc",
+        "base_sha",
+        "task_spec_sha256"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "owner_machine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_controller": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_runtime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claimed_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "heartbeat_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lease_expires_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "base_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "task_spec_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "release_reason": {
+          "type": "string"
+        },
+        "superseded_by_claim_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "takeover_approved_by": {
+          "type": "string"
+        }
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pull_request_url",
+        "merge_commit_sha",
+        "verified_head_sha",
+        "completed_at_utc",
+        "evidence_refs"
+      ],
+      "properties": {
+        "pull_request_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "verified_head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "completed_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

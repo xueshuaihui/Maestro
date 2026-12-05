@@ -1,0 +1,85 @@
+schema_version: 2
+parent_task_id: TASK-EXAMPLE-001
+task_spec_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+base_commit: abcdef0123456
+work_packages:
+  - work_package_id: WP-001
+    required_role: implementer
+    objective: "One independently verifiable result"
+    scope: [src/example/]
+    non_goals: []
+    write_scopes: [src/example/]
+    depends_on: []
+    input_refs: []
+    output_contract: [example_artifact]
+    acceptance_criteria: [AC-01]
+    test_commands: []
+    test_environment: []
+    parallel_group: sequential
+    decision_level: D0
+    human_approval_required: false
+verification_matrix:
+  - gate_id: G-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: "每个代码/文档交付都必须经过独立审查"
+    evidence_requirements: [review_id, reviewed_head_sha, findings, decision]
+  - gate_id: G-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: "执行任务适用的 lint/typecheck/unit 与文档契约检查"
+    evidence_requirements: [commands, exit_codes, reports]
+  - gate_id: G-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: "执行本任务相关集成、契约、回归与负向验证"
+    evidence_requirements: [test_ids, commands, results]
+  - gate_id: G-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: "每任务强制真实桌面客户端 GUI 操作验证"
+    evidence_requirements: [tested_commit_sha, client_build_id, scenario_results, screenshots_or_recording, sanitized_logs]
+  - gate_id: G-E2E
+    method: e2e_os_host
+    applicability: not_applicable
+    required_role: e2e_device_tester
+    rationale: "本示例任务未触及额外 OS/Host/安装升级矩阵；实际计划需按范围复核"
+    non_applicability_reason: "示例任务平台范围仅覆盖主支持 OS，未改变 OS/Host/安装升级路径"
+    evidence_requirements: [applicability_review]
+  - gate_id: G-SEC
+    method: security_performance_accessibility
+    applicability: not_applicable
+    required_role: security_reviewer_or_specialist
+    rationale: "本示例范围未触及安全边界、敏感数据或性能关键路径；实际计划需按范围复核"
+    non_applicability_reason: "示例任务的风险分级为低风险，且不修改权限/凭据/敏感数据边界"
+    evidence_requirements: [risk_review]
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: "Maestro Desktop Client：功能页面或开发诊断页"
+  platform_scope: [primary_supported_os]
+  scenarios:
+    - scenario_id: CLIENT-TASK-REPLACE-01
+      operation: "从真实客户端功能页或 Dev/Diagnostics Screen 操作本任务真实功能"
+      acceptance_ref: AC-01
+      scenario_mode: feature_path # feature_path | diagnostics_path | client_regression_smoke
+      preconditions:
+        - "PR Head SHA 已构建并安装到目标 OS"
+        - "真实 Daemon/Host/测试数据已准备"
+      ui_steps:
+        - "启动 Maestro Desktop Client"
+        - "通过鼠标/键盘打开对应功能页或 Dev/Diagnostics Screen"
+        - "执行触发本任务实际代码路径的操作并查看结果"
+      expected_result: "描述可观察 UI、状态变化和实际副作用，逐条对应 AC-01"
+      failure_or_recovery: "描述拒绝/错误/断连/恢复路径及预期"
+      cleanup_steps:
+        - "清理本场景创建的临时项目、任务或测试数据"
+  evidence_required: [tested_commit_sha, client_build_id, os_version, tester_session_id, operation_steps_and_results, screenshot_or_recording, sanitized_logs]
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+risks: []
+decision_briefs: []

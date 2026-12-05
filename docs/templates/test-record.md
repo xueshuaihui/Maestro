@@ -16,3 +16,23 @@
 ## 失败分析
 
 ## 结论与发布建议
+
+## 真实客户端操作验证（每任务必填）
+- Tested Commit SHA（PR Head SHA）：
+- Client Build ID / Version：
+- OS / Version / Architecture：
+- Client Operation Verifier Session：
+- Scenario ID：
+- 用户真实操作步骤：
+- Expected：
+- Actual：
+- Result：PASS / FAIL / BLOCKED / NOT_TESTED
+- Screenshot / Screen Recording / Sanitized Logs：
+
+## 修复后全验证重跑
+- Fix Attempt / Commit / New Head SHA：
+- CR：
+- Automated + Integration QA：
+- Client Operation：
+- Required E2E / Security / Performance / Accessibility：
+- All Required Gates：

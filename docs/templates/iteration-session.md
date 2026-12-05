@@ -40,3 +40,18 @@
 - 新增技术债：
 - 下次改进动作（Owner/日期）：
 - 下一迭代输入：
+
+## 每任务真实客户端操作验证
+| Task ID | Head SHA | Client Build | OS | Tester Session | Scenarios | Result | Evidence |
+|---|---|---|---|---|---|---|---|
+
+## Fix → Full Reverification Loop
+| Round | Finding | Fix SHA | CR | Automated/Integration QA | Real Client | E2E/Specialized | All Gates |
+|---|---|---|---|---|---|---|---|
+
+## Iteration Candidate Real Client Demo
+- Candidate SHA / Build ID：
+- OS：
+- Core operations：
+- Evidence：
+- Result：NOT_TESTED

@@ -1,6 +1,6 @@
 # Maestro 契约与数据库验证脚本
 
-本目录提供可直接运行的 V1.3 文档基线验证脚本。它们不是产品运行时，而是研发在数据库/契约修改时应纳入 CI 的 smoke/contract harness。
+本目录提供 Maestro 文档基线、任务契约、协作流程、每任务真实客户端验证映射和数据库不变量验证脚本。它们不是产品运行时，而是研发在数据库/契约修改时应纳入 CI 的 smoke/contract harness。
 
 ## 运行环境
 - Python 3.11+
@@ -13,12 +13,23 @@
 ```bash
 python -m pip install -r tests/requirements.txt
 python tests/test_document_contracts.py
+python tests/test_task_readiness.py
+python tests/test_doc_encoding.py
+python tests/test_project_launch_gates.py
+python tests/test_bootstrap_assignments.py
+python tests/test_agent_orchestration_contracts.py
+python tests/test_client_validation_contracts.py
+python tests/test_git_collaboration_contract.py
+python tests/test_hosting_profile.py
+python tests/test_i2_contracts.py
 python tests/test_schema_invariants.py
 python tests/test_migration_v1_1_to_v1_2.py
 python tests/test_migration_v1_2_to_v1_3.py
+python tests/test_migration_v1_3_to_v1_4.py
+python tests/test_git_ref_cas.py
 ```
 
-文档契约脚本校验 YAML/JSON Schema 引用、IPC 命令幂等性、任务与任务卡一一对应、依赖无环、需求追踪、P00–P23 页面映射、Markdown 本地链接，以及可用时的原型 JavaScript 语法。
+文档契约脚本校验 YAML/JSON Schema 引用、IPC 命令幂等性、任务与任务卡一一对应、依赖无环、需求追踪、P00–P29 页面映射、Markdown 本地链接，以及可用时的原型 JavaScript 语法。
 
 第二条脚本在全新内存数据库执行当前 `contracts/schema.sql`，验证 Team/Role/Run/Revision/Assignment/Workspace/Session/Binding/Attempt/Lease/Defect/Rework/Handoff/Artifact 等跨聚合不变量，包含正向和预期拒绝的反向用例。
 
@@ -27,3 +38,30 @@ python tests/test_migration_v1_2_to_v1_3.py
 真实 DSH/ACP、目标操作系统通知、Tauri 安装包和 Git Worktree 行为仍需在 I0.1/I1.x 的目标设备上进行实机验证；这些脚本不能替代宿主实测。
 
 第四条脚本用 V1.2 Schema fixture 执行 V1.2→V1.3 migration，验证扫描候选兼容、桌面/IDE 客户端注册、豆包资源分类、外键和非法资源类型约束。
+
+## ACP Host × OS 兼容性测试
+
+ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile 三层，规范见 `docs/39_ACP_Host与操作系统兼容性测试规范.md`。Mock Agent 仅验证 Maestro Adapter 对模拟对端的处理；三系统 CI 仅验证对应 Runner 的系统集成；真实 Host 的 Session、Permission、Resume、Cancel 等能力必须按 Host × OS × 版本独立实测。报告状态采用 PASS/FAIL/UNSUPPORTED/NOT_TESTED/BLOCKED，禁止将 Mock PASS 复制为真实 Host PASS。
+
+实现仓库落地时，Adapter 相关 PR 应运行 `cargo test -p maestro-adapters acp::`、Mock Contract Suite 和 Linux/macOS/Windows matrix；真实 Host Smoke 作为 Host 可分配/发布门禁。当前文档包提供测试规范与 CI 样例，不声称已经实现产品运行时 Mock Agent 或真实 Host 认证。
+
+## Orchestrator / Subagent 协作契约
+
+`test_agent_orchestration_contracts.py` 验证主 Agent 只负责编排、任务池可持续调度、角色专用模板存在、独立 CR/QA/E2E 和 PR Head SHA/合并/分支清理契约。本地 `.maestro/local-worker.yaml` 需要真实填写运行时探测结果；模板中的 `unknown` 仅表示待测，不能用于启动具体实施。
+
+## 每任务真实客户端验证闭环
+
+`test_client_validation_contracts.py` 检查 128 个任务的结构化 AC 与真实客户端场景一一映射、I0.1 Harness 依赖、每个迭代章程/Session 的客户端验证门禁、Fix 后全量验证规则和 Client Operation Verifier 结构化证据契约。该脚本只证明文档/Schema/任务映射一致；真正的客户端 GUI 操作必须由运行时子 Agent 在真实应用和目标 OS 中执行。
+
+
+`test_client_validation_contracts.py` 进一步校验每条结构化 AC 与客户端 Scenario 一一映射，以及 Task Execution Plan 中真实 GUI 操作步骤、预期结果、失败/恢复与清理字段。
+
+
+## V1.10.0 主分支领取/完成闭环测试
+
+- `python tests/test_main_branch_claim_protocol.py`：检查唯一权威文件、main-only 状态顺序、claimed 远程确认前禁止创建功能分支、completed 远程确认前禁止 Claim 下一项、功能 PR 禁止更改任务状态，以及双 Worker 在共享 main 基线上竞争时只有一个领取提交能 fast-forward。
+- `python tests/test_bootstrap_assignments.py`：检查 machine_alias 唯一、跨机器 task_pool Task ID 全局唯一、task_id 与 task_pool[0] 一致。
+- `python tests/test_git_ref_cas.py`：使用本地 bare remote 验证 main fast-forward 更新并发拒绝；这只验证 Git ref 原子更新语义，不等于 GitHub/GitLab/Bitbucket 的真实 Branch Protection、Merge Queue、App 权限或双机 Host 验收。
+- 真实目标 Git Hosting 仍须按 DOC-045 和 I1.9 测试用例进行双机/双 Controller 实测，未实测不得将 `collaboration_enabled` 打开。
+
+- `python tests/test_hosting_profile.py`：验证 Collaboration Config Schema、main-only 状态引用，以及未完成目标 Git Hosting 实测前必须保持自动协作关闭。

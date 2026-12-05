@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/local-worker.schema.json",
+  "title": "Maestro Local Worker Identity and Agent Runtime Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "machine_alias",
+    "agent_runtime"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "machine_alias": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$",
+      "minLength": 3,
+      "maxLength": 32
+    },
+    "agent_runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cli",
+        "cli_version",
+        "subagent_launch_mode",
+        "max_parallel_subagents",
+        "capabilities",
+        "runtime_probe"
+      ],
+      "properties": {
+        "cli": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cli_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subagent_launch_mode": {
+          "enum": [
+            "auto-detect",
+            "native_subagent",
+            "separate_agent_cli_process",
+            "unsupported"
+          ]
+        },
+        "max_parallel_subagents": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spawn",
+            "wait_or_join",
+            "independent_session",
+            "pass_scoped_context",
+            "capture_structured_result",
+            "isolated_worktree",
+            "controller_continuation"
+          ],
+          "properties": {
+            "spawn": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "wait_or_join": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "independent_session": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "pass_scoped_context": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "capture_structured_result": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "isolated_worktree": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
+            "controller_continuation": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            }
+          }
+        },
+        "runtime_probe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "verified_at_utc",
+            "evidence_ref"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "pending",
+                "verified",
+                "blocked"
+              ]
+            },
+            "verified_at_utc": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "evidence_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "cli_process": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "executable",
+            "argv_template",
+            "prompt_transport",
+            "result_transport",
+            "wait_strategy",
+            "session_id_capture",
+            "verified"
+          ],
+          "properties": {
+            "executable": {
+              "type": "string",
+              "minLength": 1
+            },
+            "argv_template": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "prompt_transport": {
+              "enum": [
+                "not-configured",
+                "file",
+                "stdin",
+                "argument"
+              ]
+            },
+            "result_transport": {
+              "enum": [
+                "not-configured",
+                "report_file",
+                "stdout_json"
+              ]
+            },
+            "wait_strategy": {
+              "enum": [
+                "not-configured",
+                "foreground_process",
+                "process_id",
+                "session_poll"
+              ]
+            },
+            "session_id_capture": {
+              "type": "string",
+              "minLength": 1
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

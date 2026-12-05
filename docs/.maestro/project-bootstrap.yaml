@@ -1,0 +1,27 @@
+schema_version: 1
+project: Maestro
+engineering_docs_version: 1.9.0
+product_release: V1.0
+bootstrap_status: not_initialized # not_initialized | in_progress | complete | blocked
+active_iteration: null
+active_iteration_status: not_started # not_started | kickoff | active | acceptance | complete
+first_release_gate: I1.8
+post_v1_0_iterations:
+  - I1.9
+  - I2.0
+initial_parallel_wave: []
+required_bootstrap_evidence:
+  - remote_repository_and_default_branch
+  - protected_default_branch_or_documented_initialization_exception
+  - engineering_docs_version_consistency
+  - baseline_validation_results
+  - machine_aliases_and_manual_assignments
+  - target_os_and_agent_host_test_environment
+  - I0_1_kickoff_and_definition_of_ready
+agent_execution_model: delegated_subagent_orchestration
+agent_execution_model: delegated_subagent_orchestration
+notes:
+  - Fresh repository must complete PROJECT_BOOTSTRAP before any task is claimed.
+  - I0.1 is the first product engineering iteration; I2.0 is not an initial iteration.
+  - readiness=ready means the task card has a machine-readable implementation contract; it does not mean the task is currently claimable.
+  - claimability also requires active_iteration match, status=ready, dependencies merged, and a valid assignment/claim.
