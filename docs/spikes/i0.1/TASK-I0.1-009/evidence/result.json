@@ -8,12 +8,14 @@
     "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
     "exit_code": 0,
     "installer_path": "client-harness/src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe",
-    "installer_sha256": "32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd",
-    "installer_bytes": 3372382,
-    "release_exe_sha256_note": "the installer is gitignored; the verifier must rebuild on the final PR head SHA and record its own sha256",
-    "print_build_info": "{\"built_at_utc\":\"2026-12-06T01:49:17+08:00\",\"git_sha\":\"b479bb79688e647460c0fb11de3bb1273d879fb3\",\"git_sha_short\":\"b479bb7\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
-    "print_build_info_note": "git_sha equals the HEAD the build ran on (pre-commit HEAD b479bb7); built_at_utc is the commit time (%cI), not the wall-clock build time, so it is stable per commit. Committing the fix re-bakes the new HEAD — see evidence/SUMMARY.md rows 18-26 and the Fix Implementer report for the post-commit re-check",
-    "install_root": "%LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 (no Programs\\ layer; NSIS installer.nsi line: StrCpy $INSTDIR \"$LOCALAPPDATA\\${PRODUCTNAME}\")"
+    "installer_sha256": "234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4",
+    "installer_bytes": 3372124,
+    "release_exe_sha256_note": "reference-only: 8a68235b...acc84f is the release exe for the 1d8ce0a build. A rebuild on a later head changes both the baked git_sha and this hash; the verifier records the pair it actually installs and checks that the installed copy sha256 equals the build output it just produced.",
+    "print_build_info": "{\"built_at_utc\":\"2026-12-06T02:11:18+08:00\",\"git_sha\":\"1d8ce0aca4b960b8295ab014889f73d532a1a06f\",\"git_sha_short\":\"1d8ce0a\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
+    "print_build_info_note": "reference-only observation from the 1d8ce0a build (git_sha 1d8ce0a, tag of the last source-changing commit). It is NOT the binding value: the verifier rebuilds on the final PR head so that build.git_sha equals that head verbatim, as client-scenario 03 / R-03 demands. built_at_utc is the commit time (%cI), not the wall-clock build time, so it is stable per commit.",
+    "install_root": "%LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 (no Programs\\ layer; NSIS installer.nsi line: StrCpy $INSTDIR \"$LOCALAPPDATA\\${PRODUCTNAME}\")",
+    "release_exe_sha256": "8a68235b110fcd37eefe34c3c50c09c4ad65bbb4b4a6429f6be43de313acc84f",
+    "installer_sha256_note": "reference-only observation from the 1d8ce0a build. The installer is gitignored and embeds the commit id, so it is not reproducible across heads: the verifier MUST rebuild on the final PR head (client-scenario 03 requires build.git_sha == PR head verbatim), install that fresh artifact, and record its own installer sha256 and release exe sha256 in run-metadata.json. The numbers here are never used as the binding."
   },
   "capabilities": {
     "platform_abstraction_windows": {
@@ -26,7 +28,7 @@
     },
     "windows_nsis_build": {
       "status": "PASS",
-      "evidence": "pnpm build:win exit 0; installer sha256 32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd; evidence/SUMMARY.md rows 22-23"
+      "evidence": "pnpm build:win exit 0; installer sha256 234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4; evidence/SUMMARY.md rows 22-23"
     },
     "windows_install_and_launch": {
       "status": "NOT_TESTED",
@@ -75,7 +77,7 @@
       "command": "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win",
       "status": "PASS",
       "exit_code": 0,
-      "detail": "NSIS 3.13 preinstalled under %LOCALAPPDATA%\\tauri\\NSIS; installer produced, sha256 32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd"
+      "detail": "NSIS 3.13 preinstalled under %LOCALAPPDATA%\\tauri\\NSIS; installer produced, sha256 234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4"
     },
     {
       "id": "CR-R1/R2/R3 install+uninstall scripts",
@@ -132,6 +134,6 @@
     "Installer unsigned — SmartScreen manual allow required; no bypass used",
     "No automatic screenshot/video capture; verifier supplies artifacts",
     "Client gate PASS requires independent verifier on the final PR head SHA",
-    "installer sha256 was measured for the fix-tree build; because the commit id is baked into the binary, the verifier's rebuild produces a different sha256 that it must record itself"
+    "installer/exe sha256 and build git_sha in this file are reference observations, never the binding: the client gate requires a rebuild on the final PR head so that build.git_sha == PR head (client-scenario 03)"
   ]
 }

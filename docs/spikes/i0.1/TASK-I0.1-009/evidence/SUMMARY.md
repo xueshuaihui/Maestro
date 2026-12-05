@@ -32,8 +32,8 @@ fix pass (CR R-1..R-7); earlier rows are kept as history and marked so.
 | 20 | `uninstall.ps1 -SelfTest` / `-DryRun` (CR pass 1) | 0 / 0 | 2026-12-05 UTC (CR pass) | dry run found no HKCU entry at that time |
 | 21 | `cargo test --target x86_64-pc-windows-msvc` (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) | 0 | 2026-12-05T18:05:30Z | **63 passed; 0 failed; 0 ignored** (CR R-1..R-7 pass) |
 | 22 | `pnpm test` · `pnpm typecheck` · `pnpm lint` | 0 · 0 · 0 | 2026-12-05T18:06:37Z | **90 tests passed in 10 files**; `tsc --noEmit` clean; ESLint zero warnings |
-| 23 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 0 | 2026-12-05T18:08:18Z | NSIS produced `…/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`, **3 372 382 bytes, sha256 `32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd`** |
-| 24 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T18:08:34Z | `{"built_at_utc":"2026-12-06T01:49:17+08:00","git_sha":"b479bb79688e647460c0fb11de3bb1273d879fb3","git_sha_short":"b479bb7","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — `git_sha` = the HEAD the build ran on. `built_at_utc` is the **commit time** (`git log -1 --format=%cI`), not the wall-clock build time, so it is stable per commit (see `build.rs` note). CLI smoke only, never a client gate |
+| 23 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 0 | 2026-12-05T18:08:18Z | NSIS produced `…/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`, **3 372 124 bytes, sha256 `234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4`** |
+| 24 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T18:08:34Z | `{"built_at_utc":"2026-12-06T02:11:18+08:00","git_sha":"1d8ce0aca4b960b8295ab014889f73d532a1a06f","git_sha_short":"1d8ce0a","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — `git_sha` = `1d8ce0a`, the head this reference build ran on (the artifact was rebuilt after that commit landed). Reference observation only — the verifier rebuilds on the final PR head so that `git_sha` equals it verbatim. `built_at_utc` is the **commit time** (`git log -1 --format=%cI`), not the wall-clock build time, so it is stable per commit (see `build.rs` note). CLI smoke only, never a client gate |
 | 25 | `uninstall.ps1 -SelfTest` | 0 | 2026-12-05T18:05:00Z | `self_test: PASS (4 assertions: quoted UninstallString parsed; quoted InstallLocation normalised; authoritative root has no Programs\ layer; outside/sibling paths refused)` |
 | 26 | `uninstall.ps1 -DryRun` (against the real installed app) | 0 | 2026-12-05T18:05:10Z | `install_location: raw='"C:\Users\…\Maestro Spike Harness I0.1-009"' normalized='C:\Users\…\Maestro Spike Harness I0.1-009'`; `dry_run: would start C:\Users\…\Maestro Spike Harness I0.1-009\uninstall.exe args=/S`; nothing was uninstalled or deleted |
 | 27 | `install.ps1 -DryRun` | 0 | 2026-12-05T18:05:20Z | prints `installer:` (absolute path), `bundle_id: com.maestro.spike.i0.1-009`, `sha256(installer)=…`, `install_root: %LOCALAPPDATA%\Maestro Spike Harness I0.1-009` |
@@ -83,16 +83,24 @@ the 009 copy. Rows 21-29 are the current passing results; rows 4, 7, 14, 15 and
 ## Build status and residual limitation
 
 `pnpm build:win` exits 0 with a per-user NSIS installer at
-`src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`
-(sha256 `32dc5c3702e787c03963658b40f84212a0a2878534e45d54f2ba67a19d6bf7fd` for
-the fix-tree build, row 23). The installer is gitignored and embeds the commit
-id, so the verifier's rebuild on the final PR head SHA will produce a different
-sha256 that it must record itself.
+`src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`.
+For the `1d8ce0a` build the measured values are: installer sha256
+`234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4`
+(3 372 124 bytes), release exe sha256
+`8a68235b110fcd37eefe34c3c50c09c4ad65bbb4b4a6429f6be43de313acc84f`.
+
+Those numbers are **reference observations only, never the binding**. The
+installer is gitignored and embeds the commit id, so it is not reproducible
+across heads. The client gate instead requires a rebuild on the final PR head so
+that `build.git_sha` equals that head **verbatim** (client-scenario 03), the
+verifier installs that fresh artifact, records its own installer sha256 and
+release exe sha256 in `run-metadata.json`, and checks that the installed copy
+hashes identically to the build output it just produced.
 
 This is still **not** a client PASS: the independent verifier must rebuild on
-the final PR head SHA, record the installer SHA-256, perform install →
-SmartScreen manual allow → first launch → uninstall, and bind the About
-`git_sha` to that head SHA via the Client Gate binding card. Until then
-AC-01/AC-04 stay NOT_TESTED. The docs contract suites pass on a clean
-tracked-file export; gitignored `node_modules`/`target`/generated icons must
-be absent during those checks.
+the final PR head, record the installer SHA-256, perform install → SmartScreen
+manual allow → first launch → uninstall, and bind the About `git_sha` to that
+head SHA through the Client Gate binding card (MISMATCH invalidates the run).
+Until then AC-01/AC-04 stay NOT_TESTED. The docs contract suites pass on a clean
+tracked-file export; gitignored `node_modules`/`target`/generated icons must be
+absent during those checks.
