@@ -28,7 +28,9 @@
  *  - the Harness Foundation's own id (`TASK-I0.1-001`) cannot be redefined;
  *  - unknown operation kinds are refused;
  *  - paths must be relative, inside the task directory, with no `..`/`~`;
- *  - argv must be free of shell metacharacters and shell shims.
+ *  - argv must be free of shell metacharacters and shell shims;
+ *  - `read_text_file` may omit `executable` or set it to `null` (equivalent);
+ *    a real executable string on a read operation is refused.
  */
 
 import {
@@ -180,7 +182,12 @@ function validateOperation(raw: unknown, index: number): DescriptorOperation {
     if (basename === "") throw new Error(`${field}.executable: OPERATION_MISSING_EXECUTABLE`);
     return { name, kind, executable, argv, relative_path: null };
   }
-  if (raw.executable !== undefined) throw new Error(`${field}.executable: NOT_ALLOWED_FOR_READ`);
+  // `executable: null` and an omitted `executable` mean the same thing for a
+  // read operation: there is none. Only a real executable string is refused,
+  // so a descriptor that spells the empty case out explicitly is still safe.
+  if (raw.executable !== undefined && raw.executable !== null) {
+    throw new Error(`${field}.executable: NOT_ALLOWED_FOR_READ`);
+  }
   const relativePath = validateRelativePath(raw.relative_path, `${field}.relative_path`);
   return { name, kind, executable: null, argv: [], relative_path: relativePath };
 }

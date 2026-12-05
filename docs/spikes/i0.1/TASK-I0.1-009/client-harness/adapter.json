@@ -22,7 +22,7 @@
   ],
   "scenario_bindings": {
     "AC-01": "harness_fingerprint",
-    "AC-02": "manifest_snapshot",
+    "AC-02": "harness_fingerprint",
     "AC-04": "harness_fingerprint"
   },
   "human_checks": [

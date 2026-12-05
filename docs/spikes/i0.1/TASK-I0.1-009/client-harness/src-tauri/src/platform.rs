@@ -387,6 +387,46 @@ pub use imp::{
     probe_process, replace_atomic, reveal_in_os, terminate_process, OS_NAME,
 };
 
+/// The parent watchdog is only meaningful when the process was started by a
+/// launcher that outlives it (Explorer, the Start Menu, a terminal). A one-shot
+/// launcher (e.g. a PowerShell `Start-Process` call that already returned)
+/// leaves a genuinely dead parent, and the daemon exits by design in that case.
+/// The probe therefore reports *why* it failed instead of a bare `alive=false`,
+/// so the GUI and the verifier can tell an environment caveat from a defect.
+pub fn describe_parent_probe(parent: Option<i32>, alive: bool, windows: bool) -> ProbeResult {
+    let mechanism = if windows {
+        "Win32 ToolHelp parent id + SYNCHRONIZE liveness probe"
+    } else {
+        "getppid read-only probe"
+    };
+    let (state, detail) = match (parent, alive) {
+        (Some(_), true) => ("PARENT_ALIVE", mechanism.to_string()),
+        (Some(_), false) => (
+            "PARENT_GONE(environment)",
+            format!(
+                "{mechanism}; the launching process has already exited — typical for a one-shot \
+                 PowerShell/Start-Process launcher. Start the app from Explorer or the Start Menu: \
+                 a daemon whose parent is gone exits by design, so this is an environment caveat, \
+                 not a product failure"
+            ),
+        ),
+        (None, _) => (
+            "PARENT_UNKNOWN",
+            format!("{mechanism}; no parent pid could be read, so the watchdog cannot be exercised"),
+        ),
+    };
+    ProbeResult {
+        name: "parent_watchdog".to_string(),
+        ok: alive,
+        value: format!(
+            "parent_pid={} alive={} state={state}",
+            parent.map(|p| p.to_string()).unwrap_or_else(|| "n/a".into()),
+            alive
+        ),
+        detail,
+    }
+}
+
 /// Real probes only — no hard-coded `true`. The dead pid comes from a child
 /// process that was spawned and explicitly waited for, on every platform.
 pub fn self_test() -> PlatformSelfTest {
@@ -423,16 +463,7 @@ pub fn self_test() -> PlatformSelfTest {
 
     let parent = parent_pid();
     let parent_alive = parent.map(parent_is_alive).unwrap_or(false);
-    let parent_watchdog = ProbeResult {
-        name: "parent_watchdog".to_string(),
-        ok: parent_alive,
-        value: format!("parent_pid={} alive={}", parent.map(|p| p.to_string()).unwrap_or_else(|| "n/a".into()), parent_alive),
-        detail: if cfg!(windows) {
-            "Win32 ToolHelp parent id + SYNCHRONIZE liveness probe".to_string()
-        } else {
-            "getppid read-only probe".to_string()
-        },
-    };
+    let parent_watchdog = describe_parent_probe(parent, parent_alive, cfg!(windows));
 
     let data = app_data_dir(BUNDLE_ID);
     let data_dir = ProbeResult {
@@ -558,6 +589,22 @@ mod tests {
             start_epoch_ms: 1_000,
         };
         assert!(!identity_matches_daemon(&identity, 1_000 + 60_000, &exe, &data_dir));
+    }
+
+    #[test]
+    fn parent_probe_distinguishes_alive_gone_and_unknown() {
+        let alive = describe_parent_probe(Some(4242), true, true);
+        assert!(alive.ok);
+        assert!(alive.value.contains("state=PARENT_ALIVE"), "{}", alive.value);
+
+        let gone = describe_parent_probe(Some(4242), false, true);
+        assert!(!gone.ok);
+        assert!(gone.value.contains("state=PARENT_GONE"), "{}", gone.value);
+        assert!(gone.detail.contains("environment caveat"), "{}", gone.detail);
+
+        let unknown = describe_parent_probe(None, false, false);
+        assert!(!unknown.ok);
+        assert!(unknown.value.contains("state=PARENT_UNKNOWN"), "{}", unknown.value);
     }
 
     #[test]

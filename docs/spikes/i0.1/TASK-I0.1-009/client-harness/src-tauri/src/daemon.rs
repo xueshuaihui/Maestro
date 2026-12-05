@@ -217,7 +217,7 @@ pub fn run_daemon(args: &[String]) {
                 append_log(
                     &data_dir,
                     &format!(
-                        "{} daemon exiting: parent {parent} is gone correlation_id={correlation_id}",
+                        "{} daemon exiting: parent {parent} is gone (state=PARENT_GONE) correlation_id={correlation_id}",
                         rfc3339_from_ms(now_ms())
                     ),
                 );
@@ -236,8 +236,18 @@ pub fn run_daemon(args: &[String]) {
             seq,
             correlation_id: correlation_id.clone(),
         };
-        if write_heartbeat(&data_dir, &heartbeat).is_err() {
-            eprintln!("daemon: cannot write heartbeat");
+        if let Err(error) = write_heartbeat(&data_dir, &heartbeat) {
+            // Diagnosable on disk: the reason must reach harness.log, not a
+            // null stderr that nobody can read after the fact.
+            append_log(
+                &data_dir,
+                &format!(
+                    "{} daemon exiting: heartbeat write failed ({}): {error} correlation_id={correlation_id}",
+                    rfc3339_from_ms(now_ms()),
+                    data_dir.join(HEARTBEAT_FILE).display()
+                ),
+            );
+            eprintln!("daemon: cannot write heartbeat: {error}");
             std::process::exit(3);
         }
         if seq % 5 == 1 {
@@ -530,7 +540,7 @@ pub fn start(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, Strin
         *slot = Some(child);
     }
     if let Ok(mut slot) = state.correlation_id.lock() {
-        *slot = Some(correlation_id);
+        *slot = Some(correlation_id.clone());
     }
 
     // Give the daemon up to ~2.5 s to publish its first heartbeat.
@@ -541,7 +551,55 @@ pub fn start(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, Strin
             return Ok(current);
         }
     }
-    Ok(status(app, state))
+
+    // A child that is already dead never publishes a heartbeat, so the stale
+    // heartbeat from a *previous* daemon would make the UI report the old pid
+    // and "process N is not alive" (the verifier saw pid 28880 after starting
+    // 22376/40768). Name the new pid and its exit code instead.
+    let mut current = status(app, state);
+    let exited = {
+        let mut slot = match state.child.lock() {
+            Ok(slot) => slot,
+            Err(_) => return Ok(current),
+        };
+        match slot.as_mut().map(|child| child.try_wait()) {
+            Some(Ok(Some(exit))) => {
+                *slot = None;
+                Some(exit.code())
+            }
+            _ => None,
+        }
+    };
+    if let Some(exit_code) = exited {
+        let line = format!(
+            "{} app start: daemon pid={pid} exited before publishing a heartbeat (exit={:?}) correlation_id={correlation_id}",
+            rfc3339_from_ms(now_ms()),
+            exit_code
+        );
+        append_log(&data_dir, &line);
+        current = status_for_dead_child(current, pid, exit_code);
+    }
+    Ok(current)
+}
+
+/// Project a freshly spawned child that died before its first heartbeat onto
+/// the status the UI shows: the new pid and its exit code replace the stale
+/// heartbeat of a previous daemon, so the reason is actionable.
+pub fn status_for_dead_child(base: DaemonStatus, pid: u32, exit_code: Option<i32>) -> DaemonStatus {
+    DaemonStatus {
+        state: "STOPPED".to_string(),
+        pid: Some(pid),
+        started_at_utc: None,
+        last_heartbeat_utc: None,
+        heartbeat_age_ms: None,
+        reason: format!(
+            "DAEMON_EXITED_EARLY: spawned daemon pid {pid} exited with {} before publishing a heartbeat; see {}",
+            exit_code.map(|code| code.to_string()).unwrap_or_else(|| "no exit code".to_string()),
+            base.log_path
+        ),
+        heartbeat_path: base.heartbeat_path,
+        log_path: base.log_path,
+    }
 }
 
 pub fn stop(app: &AppHandle, state: &DaemonState) -> Result<DaemonStatus, String> {
@@ -641,6 +699,25 @@ mod tests {
         assert_eq!(dead.state, "STOPPED");
         assert!(dead.reason.contains("not alive"), "{}", dead.reason);
         assert!(dead.last_heartbeat_utc.is_some());
+    }
+
+    #[test]
+    fn a_child_that_died_before_its_first_heartbeat_names_the_new_pid() {
+        let dir = PathBuf::from("/tmp/harness-test");
+        let now = 1_767_225_600_000;
+        // Stale heartbeat of the *previous* daemon (pid 28880) is what the UI
+        // used to keep showing after starting pid 22376.
+        let stale = evaluate_status(Some(hb(28880, now - 60_000)), false, now, &dir);
+        assert_eq!(stale.pid, Some(28880));
+
+        let projected = status_for_dead_child(stale, 22376, Some(0));
+        assert_eq!(projected.state, "STOPPED");
+        assert_eq!(projected.pid, Some(22376));
+        assert!(projected.reason.contains("DAEMON_EXITED_EARLY"), "{}", projected.reason);
+        assert!(projected.reason.contains("22376"), "{}", projected.reason);
+        assert!(projected.reason.contains("exit"), "{}", projected.reason);
+        assert!(projected.reason.contains("harness.log"), "{}", projected.reason);
+        assert!(projected.last_heartbeat_utc.is_none());
     }
 
     #[test]

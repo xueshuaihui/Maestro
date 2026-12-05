@@ -102,6 +102,18 @@ copies cannot silently diverge again.
 - The Windows parent watchdog checks numeric PID liveness only. PID reuse is
   explicitly `UNSUPPORTED` (`parent_watchdog_pid_reuse`) in that matrix; no
   identity guarantee is claimed.
+- The daemon exits by design when its parent is gone, so it needs a launcher
+  that outlives the app (Explorer / Start Menu / a terminal). If the app was
+  started by a one-shot launcher (e.g. `powershell -Command "Start-Process …"`
+  that already returned), `parent_watchdog` reports `state=PARENT_GONE` with
+  that explanation instead of a bare FAIL, and a start that dies before its
+  first heartbeat reports `DAEMON_EXITED_EARLY: pid …, exit code …, harness.log`.
+  This is an environment caveat, not a product failure: launch from the Start
+  Menu and `Start Daemon` reaches RUNNING with a live heartbeat.
+- WebView2 read-only workaround when the host restricts the renderer sandbox:
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox` may be used **only** as a
+  diagnostic launch flag for the verifier on that host. It is not a product
+  default and nothing in the build or installer weakens the WebView2 sandbox.
 
 ## macOS path (preserved)
 

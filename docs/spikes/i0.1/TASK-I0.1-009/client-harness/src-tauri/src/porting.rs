@@ -54,7 +54,7 @@ fn git(root: &Path, args: &[&str]) -> (i32, String, String) {
     }
 }
 
-pub fn porting_provenance() -> Provenance {
+pub fn compute_porting_provenance() -> Provenance {
     let root = repo_root();
     let (diff_exit, diff_out, diff_err) = git(
         &root,
@@ -96,11 +96,11 @@ pub fn porting_provenance() -> Provenance {
         },
         attestation_path: ATTESTATION_REL.to_string(),
         attestation_found: attestation.is_file(),
-        macos_regression: macos_regression_status(),
+        macos_regression: compute_macos_regression_status(),
     }
 }
 
-pub fn macos_regression_status() -> MacosRegressionStatus {
+pub fn compute_macos_regression_status() -> MacosRegressionStatus {
     let root = repo_root();
     let dir = root.join("docs/spikes/i0.1/TASK-I0.1-009/evidence/macos-regression");
     let dispatcher = "machine A Orchestrator → dispatch Client Operation Verifier on this PR head SHA → archive evidence/macos-regression/<run-id>/index.json".to_string();
@@ -153,14 +153,17 @@ pub fn platform_self_test() -> crate::platform::PlatformSelfTest {
     crate::platform::self_test()
 }
 
+// The IPC names below are the exact strings `src/lib/tauriHost.ts` invokes.
+// They must never gain a suffix: a `_command` suffix on either side is a
+// silent "Command ... not found" in the UI, not a compile error.
 #[tauri::command]
-pub fn porting_provenance_command() -> Provenance {
-    porting_provenance()
+pub fn porting_provenance() -> Provenance {
+    compute_porting_provenance()
 }
 
 #[tauri::command]
-pub fn macos_regression_status_command() -> MacosRegressionStatus {
-    macos_regression_status()
+pub fn macos_regression_status() -> MacosRegressionStatus {
+    compute_macos_regression_status()
 }
 
 #[cfg(test)]
@@ -192,7 +195,7 @@ mod tests {
             .filter_map(Result::ok)
             .all(|entry| !entry.path().is_dir())
         {
-            let status = macos_regression_status();
+            let status = compute_macos_regression_status();
             assert_eq!(status.status, "UNSUPPORTED");
             assert!(status.dispatcher.contains("machine A"));
         }
@@ -200,10 +203,48 @@ mod tests {
 
     #[test]
     fn provenance_reports_a_real_git_baseline() {
-        let p = porting_provenance();
+        let p = compute_porting_provenance();
         assert_eq!(p.baseline, BASELINE_COMMIT);
         assert!(p.diff_exit_code == 0);
         assert_eq!(p.diff_file_count, 0, "001 diff must be empty: {}", p.diff_stdout);
         assert!(p.source_tree_sha.len() >= 7);
+    }
+
+    fn read_normalised(rel: &str) -> String {
+        let path = repo_root().join("docs/spikes/i0.1/TASK-I0.1-009/client-harness").join(rel);
+        fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+            .replace("\r\n", "\n")
+    }
+
+    /// The IPC name is a string contract across two languages: a rename on one
+    /// side alone compiles fine and then fails at runtime with
+    /// "Command ... not found" (this is exactly how AC-03 broke at fd13cc9).
+    #[test]
+    fn ipc_command_names_match_the_frontend_and_have_no_suffix() {
+        let rust = read_normalised("src-tauri/src/porting.rs");
+        let handler = read_normalised("src-tauri/src/shell.rs");
+        let frontend = read_normalised("src/lib/tauriHost.ts");
+
+        for name in ["porting_provenance", "macos_regression_status"] {
+            assert!(
+                rust.contains(&format!("#[tauri::command]\npub fn {name}(")),
+                "porting.rs must declare #[tauri::command] pub fn {name}"
+            );
+            assert!(
+                handler.contains(&format!("crate::porting::{name}")),
+                "shell.rs generate_handler! must register crate::porting::{name}"
+            );
+            assert!(
+                frontend.contains(&format!("\"{name}\"")),
+                "tauriHost.ts must invoke \"{name}\""
+            );
+            assert!(!rust.contains(&format!("{name}_command")), "{name}_command leaked");
+            assert!(!handler.contains(&format!("{name}_command")), "{name}_command leaked");
+        }
+        assert!(
+            !frontend.contains("_command\""),
+            "no invoke() name may carry a _command suffix"
+        );
     }
 }

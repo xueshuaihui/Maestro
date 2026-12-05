@@ -245,8 +245,8 @@ pub fn run() {
             crate::evidence::record_run_metadata,
             crate::evidence::export_evidence_bundle,
             crate::porting::platform_self_test,
-            crate::porting::porting_provenance_command,
-            crate::porting::macos_regression_status_command
+            crate::porting::porting_provenance,
+            crate::porting::macos_regression_status
         ])
         .setup(|app| {
             build_menu(app.handle())?;

@@ -67,14 +67,15 @@ scenarios:
   - '点击 "Choose manifest…" 选择 fixtures\manifests\TASK-I0.1-002.client-scenario.yaml，选中任一场景点击 "Run"，确认显示 ADAPTER_UNAVAILABLE:
     TASK-I0.1-002'
   - 点击 "Load invalid fixture"，确认出现红色错误条 MANIFEST_INVALID at scenarios[0].ui_steps
-  - '点击 "Choose manifest…"，在文件名框输入 D:\WWW\Maestro\docs\spikes\i0.1\TASK-I0.1-099\client-scenario.yaml 并打开，确认出现 MANIFEST_NOT_FOUND:
-    <完整路径> 且应用不崩溃'
+  - '点击 "Choose manifest…"，在文件对话框中先进入已存在的目录 <repo>\docs\spikes\i0.1\TASK-I0.1-009\client-harness，
+    再在文件名框输入不存在的文件名 no-such-manifest.yaml 并打开（目录必须已存在，否则 Windows 文件对话框会直接拒绝该路径，
+    应用收不到任何事件），确认出现 MANIFEST_NOT_FOUND: <该绝对路径> 且应用不崩溃'
   - 点击 "Open logs"，逐行滚动日志面板，确认每行含 correlation_id=、行内 C:\Users\<你的用户名> 已变为 <redacted>、无 token/password/api_key 明文
   - 点击 "Hide logs"，再点击 "Clear loaded manifest"
   expected_result: ① Kill Daemon 后 STOPPED 并保留最后心跳与 reason，Start Daemon 后 pid 变化（真实新进程）；② 加载 009 manifest 后表格恰 4 行且 AC-01..04
     一一对应；③ Run 场景 02 的结果面板同时给出 expected 与 actual，actual 含真实 --print-build-info 输出（git_sha 与 About 一致、exit_code=0），resolution
     为 HARNESS_OBSERVED 类非绿色徽标；④ 002 fixture Run 后为 ADAPTER_UNAVAILABLE，不是 PASS；⑤ 非法 manifest 为 MANIFEST_INVALID at scenarios[0].ui_steps；⑥
-    不存在路径为 MANIFEST_NOT_FOUND 且不崩溃；⑦ 日志每行有 correlation_id=，Windows home 路径与密钥均已替换为 <redacted>，界面未出现 "redaction violation"
+    在已存在目录下输入不存在的文件名得 MANIFEST_NOT_FOUND 且不崩溃；⑦ 日志每行有 correlation_id=，Windows home 路径与密钥均已替换为 <redacted>，界面未出现 "redaction violation"
     红条。
   failure_or_recovery: 若 002 fixture 的 Run 显示 PASS 或绿色：判 FAIL（伪造结果）。若日志出现 C:\Users\<name> 明文或 token 明文：判 FAIL，引用 redact.rs:29
     / sanitize.ts:21 的缺失模式并交 Fix Implementer。若 Run 场景 02 时 adapter 报 OPERATION_SPAWN_FAILED：先确认 target\release 下 exe 存在，再判

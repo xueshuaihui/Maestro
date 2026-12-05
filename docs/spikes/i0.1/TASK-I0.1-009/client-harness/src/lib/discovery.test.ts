@@ -1,6 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -137,6 +138,79 @@ describe("declarative adapter discovery (DOC-044 §9)", () => {
     expect(result.actual).toContain("9999999");
     expect(result.human_checks).toContain("open the 999 window and read the fingerprint");
     expect(host.calls).toContain("runBuiltinOperation:" + root + ":TASK-I0.1-999:fingerprint");
+  });
+
+  it("treats `executable: null` as omitted for a read_text_file operation", async () => {
+    // TASK-I0.1-009's own adapter.json spells the empty case out explicitly.
+    // It used to be rejected with NOT_ALLOWED_FOR_READ, which left 009 itself
+    // unregistered and every 009 scenario ADAPTER_UNAVAILABLE.
+    const descriptor = {
+      task_id: "TASK-I0.1-999",
+      label: "null executable",
+      description: "read-only operation with an explicit null executable",
+      operations: [
+        { name: "fingerprint", kind: "binary_fingerprint", executable: "harness", argv: ["--print-build-info"] },
+        {
+          name: "manifest_snapshot",
+          kind: "read_text_file",
+          executable: null,
+          argv: [],
+          relative_path: "client-scenario.yaml",
+        },
+      ],
+      scenario_bindings: { "AC-02": "manifest_snapshot" },
+    };
+    const root = makeRoot(descriptor);
+    const host = new FsDiscoveryHost(root);
+    host.operationHandler = okOperation;
+
+    const outcome = await discoverSpikeAdapters(host);
+    expect(outcome.rejected).toEqual([]);
+    expect(outcome.registered).toEqual(["TASK-I0.1-999"]);
+
+    const result = await dispatchScenario(host, "TASK-I0.1-999", scenario("AC-02"), {
+      spikeRoot: root,
+    });
+    expect(result.status).toBe("HARNESS_OBSERVED");
+    expect(result.actual).toContain("kind=read_text_file");
+  });
+
+  it("accepts TASK-I0.1-009's own shipped adapter.json (both copies)", () => {
+    // The regression that blocked AC-02: the product refused its own manifest.
+    // Both copies must validate, because the task root copy is what the SPIKE
+    // discovery reads and the client-harness copy is what tauri.conf.json ships.
+    for (const relative of ["../../adapter.json", "../../../adapter.json"]) {
+      const path = fileURLToPath(new URL(relative, import.meta.url).href);
+      const text = readFileSync(path, "utf8");
+      const parsed = JSON.parse(text) as { task_id: string };
+      const result = validateDescriptor({ task_id: parsed.task_id, path, text });
+      expect(result.ok, result.ok ? "" : result.error).toBe(true);
+      if (result.ok) {
+        const readOp = result.descriptor.operations.find((op) => op.kind === "read_text_file");
+        expect(readOp?.executable).toBeNull();
+        expect(readOp?.relative_path).toBe("client-scenario.yaml");
+        // AC-02's checklist requires the *real* `--print-build-info` output and
+        // exit 0 in the Result panel, so the binding must be the executable,
+        // not the manifest read (which would show a file dump instead).
+        expect(result.descriptor.scenario_bindings["AC-02"]).toBe("harness_fingerprint");
+      }
+    }
+  });
+
+  it("still refuses a real executable on a read_text_file operation", () => {
+    const result = validateDescriptor({
+      task_id: "TASK-I0.1-999",
+      path: "/fake/TASK-I0.1-999/adapter.json",
+      text: JSON.stringify({
+        task_id: "TASK-I0.1-999",
+        label: "sneaky read",
+        operations: [
+          { name: "a", kind: "read_text_file", executable: "run.sh", relative_path: "client-scenario.yaml" },
+        ],
+      }),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.ok ? "" : result.error).toContain("NOT_ALLOWED_FOR_READ");
   });
 
   it("reports NEEDS_HUMAN for a scenario the descriptor binds to nothing", async () => {
