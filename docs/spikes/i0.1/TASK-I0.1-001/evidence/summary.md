@@ -3,7 +3,7 @@
 - Task: `TASK-I0.1-001` (Tauri v2 desktop shell + real-client Scenario Harness)
 - Author of this package: **Fix Implementer** (round 2); original package by the Desktop Implementer
 - Machine: macOS 26.6.2 (25G83), x86_64, Intel; no Apple Silicon evidence
-- Build under test: `1537298` (`git_sha_short=1537298`, built_at_utc `2026-12-05T09:30:29Z`)
+- Build under test: `c3e73f7` (`git_sha_short=c3e73f7`, built_at_utc `2026-12-05T09:35:52Z`); the evidence commit sits on top and touches no application source
 - Overall `status` in `result.json`: **NOT_TESTED** — the independent
   `client_operation_verifier` has still not executed `CLIENT-TASK-I0.1-001-01..04`.
 
@@ -54,7 +54,7 @@ bundle_id:     com.maestro.spike.i0.1-001        (production app: com.maestro.de
 version:       0.1.0                             (CFBundleShortVersionString)
 architecture:  Mach-O thin x86_64
 size:          5044 KiB installed / 4.91 MiB Tauri bundle
-binary sha256: 2cb35f42a24d0ba59d0703949a8949be027981940d2dbd7706d352ed74b9dafe
+binary sha256: feb2bc1a0fc81d52a0da70caaa0440b82927af18f08d927ba538c68769f5df6e
 
 codesign -dvvv (installed bundle):
   Identifier=com.maestro.spike.i0.1-001
@@ -72,7 +72,7 @@ gatekeeper_first_launch_requirement: ad-hoc signed, NOT notarized, NO hardened
   系统设置 → 隐私与安全性 → 仍要打开, or right-click the app → 打开 → 打开.
   No xattr/quarantine bypass is used anywhere in this repository.
 
-fingerprint:   {"built_at_utc":"2026-12-05T09:30:29Z","git_sha":"15372982f4d8b40b2b338179cb8ff19267774b89","git_sha_short":"1537298","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
+fingerprint:   {"built_at_utc":"2026-12-05T09:35:52Z","git_sha":"c3e73f7acba9d559d52e77c56cd422abbf8a5a49","git_sha_short":"c3e73f7","product":"Maestro Spike Harness I0.1-001","version":"0.1.0"}
 ```
 
 The `.app` is **not** committed (`docs/.gitignore` ignores `target/`, and
