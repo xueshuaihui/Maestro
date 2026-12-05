@@ -262,10 +262,34 @@ pub fn run_daemon(args: &[String]) {
 pub fn status(app: &AppHandle, state: &DaemonState) -> DaemonStatus {
     let data_dir = crate::build_info::data_dir(app);
     let heartbeat = read_heartbeat(&data_dir);
-    let managed_pid: Option<u32> = state.child.lock().ok().and_then(|mut slot| slot.as_mut().map(|c| c.id()));
+
+    // Reaping matters here: a daemon killed from outside becomes a zombie child
+    // until wait() runs, and kill(pid, 0) reports zombies as alive. Without this
+    // try_wait the UI would show UNKNOWN instead of STOPPED after "Kill Daemon".
+    let mut managed_pid: Option<u32> = None;
+    let mut managed_alive: Option<bool> = None;
+    if let Ok(mut slot) = state.child.lock() {
+        if let Some(child) = slot.as_mut() {
+            match child.try_wait() {
+                Ok(Some(_)) => {
+                    managed_alive = Some(false);
+                    *slot = None;
+                }
+                Ok(None) => {
+                    managed_alive = Some(true);
+                    managed_pid = Some(child.id());
+                }
+                Err(_) => managed_pid = Some(child.id()),
+            }
+        }
+    }
+
     let alive = match heartbeat.as_ref() {
+        Some(hb) if managed_pid == Some(hb.pid) => {
+            managed_alive.unwrap_or_else(|| is_pid_alive(hb.pid))
+        }
         Some(hb) => is_pid_alive(hb.pid),
-        None => managed_pid.map(is_pid_alive).unwrap_or(false),
+        None => managed_alive.unwrap_or(false),
     };
     evaluate_status(heartbeat, alive, now_ms(), &data_dir)
 }
