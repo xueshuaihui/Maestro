@@ -37,6 +37,7 @@ The implementer running these steps produces `NOT_TESTED`, not `PASS`
 ```bash
 cd <repo>/docs
 pnpm --dir spikes/i0.1/TASK-I0.1-001 install
+pnpm --dir spikes/i0.1/TASK-I0.1-001 icons   # generated, git-ignored (repo-wide UTF-8 rule)
 bash spikes/i0.1/TASK-I0.1-001/client-harness/install.sh
 ```
 

@@ -1,0 +1,65 @@
+{
+  "task_id": "TASK-I0.1-001",
+  "collected_at_utc": "2026-12-05T08:52:12Z",
+  "collected_by": "desktop_implementer",
+  "arch": "x86_64",
+  "os": {
+    "name": "macOS",
+    "version": "26.6.2",
+    "build": "25G83",
+    "kernel": "Darwin 25.6.0",
+    "arch": "x86_64",
+    "cpu_family": "Intel"
+  },
+  "versions": {
+    "node": "22.23.4",
+    "npm": "10.9.9",
+    "pnpm": "12.5.1",
+    "pnpm_provisioning": "corepack 0.36.0 shim",
+    "rustc": "1.98.1",
+    "cargo": "1.98.1",
+    "python": "3.13.12",
+    "pyyaml": "6.x",
+    "tauri_cli": "2.13.0",
+    "tauri_crate": "2.13.0",
+    "wry": "0.58.2",
+    "xcode": "26.5 (17F42)",
+    "rust_targets": [
+      "x86_64-apple-darwin"
+    ]
+  },
+  "signing": {
+    "method": "ad-hoc",
+    "identity": "-",
+    "team_identifier": null,
+    "notarized": false,
+    "hardened_runtime": true,
+    "gatekeeper_first_launch": "NOT_TESTED"
+  },
+  "host": {
+    "machine": "dev-machine-a",
+    "install_target": "~/Applications",
+    "production_app": {
+      "path": "/Applications/Maestro.app",
+      "bundle_id": "com.maestro.desktop",
+      "modified_by_this_task": false
+    }
+  },
+  "build": {
+    "cargo_source_replacement": {
+      "reason": "default crates.io sparse index hangs through the local proxy on this host",
+      "env_vars": [
+        "CARGO_SOURCE_CRATES_IO_REPLACE_WITH=rsproxy-sparse",
+        "CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY=sparse+https://rsproxy.cn/index/"
+      ]
+    },
+    "offline_build_supported": true,
+    "bundle_id": "com.maestro.spike.i0.1-001",
+    "product_name": "Maestro Spike Harness I0.1-001",
+    "version": "0.1.0"
+  },
+  "notes": [
+    "no environment variable dump, no tokens or cookies are recorded in this file",
+    "only x86_64-apple-darwin is installed; Apple Silicon evidence is NOT_TESTED"
+  ]
+}
