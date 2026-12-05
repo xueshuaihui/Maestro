@@ -62,7 +62,7 @@
 ## 强制真实客户端操作验证与修复闭环（V1.9.2）
 
 - 每个 Task ID 都必须在 PR 合并前 spawn 独立 `Client Operation Verifier`，从远端检出准确 Head SHA，构建并启动真实客户端，逐条执行任务所有 `AC-xx` 对应的 `client_validation.scenarios`，且每个场景必须有可执行 GUI 步骤和 expected/actual。没有该报告、SHA 不一致或使用 Mock/API-only，均不得合并。
-- I0.1 必须先由 TASK-I0.1-001 建立真实 Tauri Spike Client Harness；其他 I0.1 任务依赖 TASK-I0.1-001，并通过 Harness GUI 操作其真实 Spike。后续迭代使用 Maestro Desktop Client；无功能页面时使用真实客户端 Dev/Diagnostics Screen。
+- I0.1 必须由 Harness Foundation 提供真实 Tauri Spike Client Harness：macOS 任务用 TASK-I0.1-001，Windows 任务（含本机 B 的 002/003/007/009）用 TASK-I0.1-009（跨平台）；其他 I0.1 任务依赖与其执行平台匹配的 Harness，并通过 Harness GUI 操作其真实 Spike。后续迭代使用 Maestro Desktop Client；无功能页面时使用真实客户端 Dev/Diagnostics Screen。
 - 一个验证环节发现问题即返回 Fix Implementer。每次修复产生新 Head SHA 后，原 CR/QA/Client/E2E 证据失效，必须在新 SHA 上重跑完整必需验证矩阵，直到所有适用方式 PASS。
 - 每个迭代任务全部合并后，必须用最新集成候选版本运行真实客户端 Demo/Smoke/Regression；每任务 Client Report 和迭代级 Demo 都 PASS 才能关闭迭代。
 - 主 Agent 只负责创建/等待/汇总 Client Verifier，不得自己操作客户端冒充独立验证。完整规范：`docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md`。

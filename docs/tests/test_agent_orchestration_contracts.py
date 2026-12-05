@@ -126,8 +126,8 @@ assert "新 Head SHA" in doc41
 # Every task in the recommended I0.1 pools exists, the pools do not overlap, and all declared deps exist.
 registry = yaml.safe_load((ROOT / "tasks/tasks.yaml").read_text(encoding="utf-8"))
 tasks = {t["task_id"]: t for t in registry["tasks"]}
-pool_a = ["TASK-I0.1-001", "TASK-I0.1-003", "TASK-I0.1-004", "TASK-I0.1-005", "TASK-I0.1-006", "TASK-I0.1-008"]
-pool_b = ["TASK-I0.1-002", "TASK-I0.1-007", "TASK-I0.1-009"]
+pool_a = ["TASK-I0.1-001", "TASK-I0.1-004", "TASK-I0.1-005", "TASK-I0.1-006", "TASK-I0.1-008"]
+pool_b = ["TASK-I0.1-002", "TASK-I0.1-003", "TASK-I0.1-007", "TASK-I0.1-009"]
 assert not (set(pool_a) & set(pool_b))
 for task_id in pool_a + pool_b:
     assert task_id in tasks, task_id

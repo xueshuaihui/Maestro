@@ -1,6 +1,6 @@
-# Maestro Engineering Docs V1.10.0 File Index
+# Maestro Engineering Docs V1.11.0 File Index
 
-File count: 293
+File count: 294
 
 .gitignore
 .maestro/README.md
@@ -119,6 +119,7 @@ tasks/cards/TASK-I0.1-005.md
 tasks/cards/TASK-I0.1-006.md
 tasks/cards/TASK-I0.1-007.md
 tasks/cards/TASK-I0.1-008.md
+tasks/cards/TASK-I0.1-009.md
 tasks/cards/TASK-I1.1-001.md
 tasks/cards/TASK-I1.1-002.md
 tasks/cards/TASK-I1.1-003.md
