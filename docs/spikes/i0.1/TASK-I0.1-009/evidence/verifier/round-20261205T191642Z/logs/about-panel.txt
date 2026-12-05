@@ -1,0 +1,16 @@
+About Maestro Spike Harness
+
+Build: 0.1.0 (cb77792)
+
+product: Maestro Spike Harness I0.1-009
+version: 0.1.0
+git_sha: cb7779298a6942fe4c9fb4893aea5b214cf06b14
+bundle_id: com.maestro.spike.i0.1-009
+built_at_utc: 2026-12-06T03:09:43+08:00
+app_path: <not running from an .app bundle>
+executable_path: C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009\maestro-spike-harness.exe
+data_dir: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009
+
+Spike build. Ad-hoc signed, not notarized. Production Maestro.app (com.maestro.desktop) is never touched.
+
+Close

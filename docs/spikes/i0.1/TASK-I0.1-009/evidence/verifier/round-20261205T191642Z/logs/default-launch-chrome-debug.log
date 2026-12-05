@@ -1,0 +1,15 @@
+﻿[34964:39204:1206/023645.632:VERBOSE1:net\base\network_delegate.cc:38] NetworkDelegate::NotifyBeforeURLRequest: https://edge.microsoft.com/componentupdater/api/v1/update?cup2key=7:B-w6d1LwPZYjH1ao1E-9JjJPFNaxmfrLphd74m-X1_o&cup2hreq=12053e853c4fb621dfa94ba27e8262ed5c7c7a52030b42fe679ae7072f34e610
+[34964:39204:1206/023650.103:ERROR:net\socket\ssl_client_socket_impl.cc:960] handshake failed; returned -1, SSL error code 1, net_error -100
+[34964:39204:1206/023650.388:ERROR:net\socket\ssl_client_socket_impl.cc:960] handshake failed; returned -1, SSL error code 1, net_error -100
+[22052:13004:1206/023650.388:VERBOSE1:components\update_client\request_sender.cc:404] Request completed from url: https://edge.microsoft.com/componentupdater/api/v1/update?cup2key=7:B-w6d1LwPZYjH1ao1E-9JjJPFNaxmfrLphd74m-X1_o&cup2hreq=12053e853c4fb621dfa94ba27e8262ed5c7c7a52030b42fe679ae7072f34e610
+[22052:13004:1206/023650.388:VERBOSE1:components\update_client\update_checker.cc:418] RequestSender failed -100
+[22052:13004:1206/023650.388:VERBOSE1:components\component_updater\component_updater_service.cc:591] Update completed with error 5
+[22052:13004:1206/023706.429:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1786] AddKeepAlive(Default, kSessionDataDeleter). keep_alives=[kBrowserWindow (1), kSessionDataDeleter (1)]
+[22052:13004:1206/023706.473:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1848] RemoveKeepAlive(Default, kSessionDataDeleter). keep_alives=[kBrowserWindow (1)]
+[22052:13004:1206/023706.473:VERBOSE1:content\browser\edge_dual_engine\internet_explorer_session_host_pool_win.cc:24] Session host list contains 0session.
+[22052:13004:1206/023706.506:VERBOSE1:components\actor\core\aggregated_journal.cc:173] [ActorTool]: ActorKeyedService::Shutdown: 
+[22052:13004:1206/023706.506:VERBOSE1:components\edge_cloud_messaging\internal\dispatcher.cc:61] Dispatcher::Shutdown()
+[22052:13004:1206/023706.506:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:1376] MutablePO2TS::Shutdown
+[22052:13004:1206/023706.506:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:481] MutablePO2TS::~MutablePO2TS
+[22052:13004:1206/023706.509:VERBOSE1:components\component_updater\component_updater_service.cc:218] CrxUpdateService stopping
+[22052:13004:1206/023706.560:VERBOSE1:components\component_updater\component_updater_service.cc:218] CrxUpdateService stopping

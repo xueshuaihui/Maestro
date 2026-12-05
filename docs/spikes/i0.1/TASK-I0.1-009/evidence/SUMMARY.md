@@ -30,8 +30,8 @@ fix pass (CR R-1..R-7); earlier rows are kept as history and marked so.
 | 18 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` (CR pass 1) | 0 | 2026-12-05 UTC (CR pass) | NSIS 3.13 preinstalled; produced `src-tauri/target/release/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe` |
 | 19 | `./target/release/maestro-spike-harness.exe --print-build-info` (CR pass 1) | 0 | 2026-12-05 UTC (CR pass) | showed `git_sha=89195f7…` for that build; superseded by row 24 |
 | 20 | `uninstall.ps1 -SelfTest` / `-DryRun` (CR pass 1) | 0 / 0 | 2026-12-05 UTC (CR pass) | dry run found no HKCU entry at that time |
-| 21 | `cargo test --target x86_64-pc-windows-msvc` (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) | 0 | 2026-12-05T18:05:30Z | **63 passed; 0 failed; 0 ignored** (CR R-1..R-7 pass) |
-| 22 | `pnpm test` · `pnpm typecheck` · `pnpm lint` | 0 · 0 · 0 | 2026-12-05T18:06:37Z | **90 tests passed in 10 files**; `tsc --noEmit` clean; ESLint zero warnings |
+| 21 | `cargo test --target x86_64-pc-windows-msvc` (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) | 0 | 2026-12-05T18:05:30Z | **66 passed; 0 failed; 0 ignored** (CR R-1..R-7 pass) |
+| 22 | `pnpm test` · `pnpm typecheck` · `pnpm lint` | 0 · 0 · 0 | 2026-12-05T18:06:37Z | **93 tests passed in 10 files**; `tsc --noEmit` clean; ESLint zero warnings |
 | 23 | `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc pnpm build:win` | 0 | 2026-12-05T18:08:18Z | NSIS produced `…/bundle/nsis/Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe`, **3 372 124 bytes, sha256 `234ed0141ae8855490d48a4e9eeb38021f51996a091c82287b5483041176e2e4`** |
 | 24 | `./target/release/maestro-spike-harness.exe --print-build-info` | 0 | 2026-12-05T18:08:34Z | `{"built_at_utc":"2026-12-06T02:11:18+08:00","git_sha":"1d8ce0aca4b960b8295ab014889f73d532a1a06f","git_sha_short":"1d8ce0a","product":"Maestro Spike Harness I0.1-009","version":"0.1.0"}` — `git_sha` = `1d8ce0a`, the head this reference build ran on (the artifact was rebuilt after that commit landed). Reference observation only — the verifier rebuilds on the final PR head so that `git_sha` equals it verbatim. `built_at_utc` is the **commit time** (`git log -1 --format=%cI`), not the wall-clock build time, so it is stable per commit (see `build.rs` note). CLI smoke only, never a client gate |
 | 25 | `uninstall.ps1 -SelfTest` | 0 | 2026-12-05T18:05:00Z | `self_test: PASS (4 assertions: quoted UninstallString parsed; quoted InstallLocation normalised; authoritative root has no Programs\ layer; outside/sibling paths refused)` |
@@ -104,3 +104,31 @@ head SHA through the Client Gate binding card (MISMATCH invalidates the run).
 Until then AC-01/AC-04 stay NOT_TESTED. The docs contract suites pass on a clean
 tracked-file export; gitignored `node_modules`/`target`/generated icons must be
 absent during those checks.
+
+## Client Gate run (round 2, head cb77792)
+
+Independent `client_operation_verifier` on the main desktop, run
+`evidence/verifier/round-20261205T191642Z/` (22 screenshots, 26 logs,
+`run-metadata.json`). The verifier did not rebuild the installer: it uninstalled
+the old copy, installed the artifact with sha256 `59b1e4fb…` (3 373 720 B) built
+from `cb77792`, and re-checked that sha256 before installing.
+
+| Scenario | AC | Result | Key observation |
+|---|---|---|---|
+| 009-01 | AC-01 | **PASS** (host caveat) | real first install → title `Maestro Spike Harness — TASK-I0.1-009`, `Build: 0.1.0 (cb77792)`, bundle id, About `git_sha=cb7779…`; SmartScreen NOT_TRIGGERED (`/S` silent, not recorded as allowed) |
+| 009-02 | AC-02 | **PASS** (1 BLOCKED sub-step) | 009 adapter registered (`rejected: 0`); Run 02 = `HARNESS_OBSERVED` + real `--print-build-info` JSON + `exit=0`; 002 fixture = `ADAPTER_UNAVAILABLE`; invalid manifest = `MANIFEST_INVALID at scenarios[0].ui_steps`; logs 200/200 lines carry `correlation_id=`, 0 plaintext home paths. `MANIFEST_NOT_FOUND` **BLOCKED**: the Windows file dialog itself refuses a non-existent file name, so the app never receives the path |
+| 009-03 | AC-03 | **PASS** | four self-test probes real PASS (`dead_pid alive=false`, `state=PARENT_ALIVE`); provenance `baseline=e48b655…`, `diff exit 0 (files 0)`, tree `f1042d8e…`, attestation; regression = backend `UNSUPPORTED`; binding **MATCH** |
+| 009-04 | AC-04 | **PASS** | real uninstall removed the directory, the HKCU Uninstall entry and the Start-menu shortcut, 0 residual processes; second run idempotent `not installed` exit 0 |
+
+Build identity: build exe `31257e3c…`, installed exe `46ba55b0…` (exactly 3 bytes
+differ: the bundler rewrites `TAURI_BUNDLE_TYPE_VAR_UNK` → `_NSS`; same length),
+installed `--print-build-info.git_sha = cb77792` = verified head, binding MATCH.
+
+Environment caveat: on this host a default launch renders a blank content area
+(no `--type=renderer` in the WebView2 tree); every interactive step ran with the
+host-level `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox`. The installer
+was sha256-verified and never modified. macOS end-to-end regression stays
+**UNSUPPORTED**.
+
+The earlier round `round-20261205T182342Z` (head `fd13cc9`, AC-02/AC-03 FAIL) is
+retained unchanged as history; its findings were fixed in `cb77792`.

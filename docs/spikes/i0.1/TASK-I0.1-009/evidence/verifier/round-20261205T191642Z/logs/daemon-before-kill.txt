@@ -1,0 +1,16 @@
+state
+RUNNING
+pid
+17020
+started_at_utc
+2026-12-05T19:33:49Z
+last heartbeat
+2026-12-05T19:34:04Z
+heartbeat age
+964 ms
+reason
+heartbeat fresh (964 ms old)
+heartbeat.json
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\heartbeat.json
+harness.log
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log

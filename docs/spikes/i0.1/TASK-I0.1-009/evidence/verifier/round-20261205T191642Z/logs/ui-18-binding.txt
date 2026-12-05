@@ -1,0 +1,95 @@
+Maestro Spike Harness — TASK-I0.1-009
+Build: 0.1.0 (cb77792)
+com.maestro.spike.i0.1-009
+Daemon: RUNNING · pid=6004
+Diagnostics
+Scenario Loader
+Platform & Limitations
+About
+Platform & Limitations
+
+Source: adr/platform-behavior-matrix.yaml · matrix date 2026-12-06 · ADR-009 status Draft
+
+Refresh from ADR
+Open ADR
+Porting & Regression
+Run platform self-test
+Refresh provenance
+Refresh regression status
+baseline
+e48b655d0e1896ac1a230d44e3c332c6b0d24a1d
+001 git diff exit
+0 (files: 0)
+001 tree sha
+f1042d8e387456b3e3201bcb265101594e527333
+attestation
+docs/spikes/i0.1/TASK-I0.1-009/evidence/zero-diff-attestation.txt
+process_liveness: PASS
+alive_pid=41832 alive=true; dead_pid=10356 alive=false — dead pid is a spawned+waited child, not a guessed number
+parent_watchdog: PASS
+parent_pid=8752 alive=true state=PARENT_ALIVE — Win32 ToolHelp parent id + SYNCHRONIZE liveness probe
+data_dir: PASS
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009 — MAESTRO_CONFIG_DIR may override this in spike_config
+atomic_replace: PASS
+seqs=[1, 2] final={"seq":2} — MoveFileExW(MOVEFILE_REPLACE_EXISTING) beats Windows rename-over-existing
+
+macOS regression: UNSUPPORTED — machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03) Dispatcher: machine A Orchestrator → dispatch Client Operation Verifier on this PR head SHA → archive evidence/macos-regression/<run-id>/index.json
+
+Client Gate binding
+Expected PR Head SHA
+Check binding
+MATCH — build cb7779298a6942fe4c9fb4893aea5b214cf06b14 vs expected cb7779298a6942fe4c9fb4893aea5b214cf06b14
+Environment
+OS
+Windows 10.0.26200 (26200)
+Arch
+x86_64
+CPU family
+Intel/AMD64
+Apple Silicon
+UNSUPPORTED
+Signing
+unsigned
+Notarized
+not_applicable
+Hardened runtime
+not_applicable
+Gatekeeper first launch
+SmartScreen (unsigned) — manual 更多信息 → 仍要运行; no registry/MOTW/Defender bypass
+Multi-OS
+UNSUPPORTED
+Auto-update
+not_verified
+Bundle id
+com.maestro.spike.i0.1-009
+Install target
+%LOCALAPPDATA%\Maestro Spike Harness I0.1-009 (per-user, HKCU; NSIS installMode=currentUser, no Programs\ layer)
+Window close
+hide_to_tray
+Daemon model
+same binary with --daemon; Win32 parent watchdog + TerminateProcess
+Verification status
+platform_unit_tests
+cargo test --target x86_64-pc-windows-msvc (see evidence/SUMMARY.md)
+implementer_smoke
+NOT_TESTED
+automated_tests
+NOT_TESTED
+client_operation_gate
+NOT_TESTED
+e2e_os_host_gate
+NOT_TESTED
+macos_e2e_regression
+UNSUPPORTED
+multi_os_matrix
+UNSUPPORTED
+Known Limitations
+macOS 端到端回归在机 B 无法执行：UNSUPPORTED，需机 A Orchestrator 在本 PR Head SHA 上派发独立 verifier 并归档 evidence/macos-regression/<run-id>/index.json
+Windows 进程身份只校验 exe 路径 + 进程启动时间；argv 在无 WMI 时不可读（D-15），签名边界需 G-SEC 评审
+安装包未签名：SmartScreen 首次运行需用户手动放行，禁止改注册表/MOTW/Defender 排除项
+仅 Windows 10.0.26200 x64 为待验证主平台；其它 Windows 版本、Apple Silicon、多 OS 矩阵为 NOT_TESTED
+未接入自动更新；系统级（HKLM/Program Files）安装未实现、NOT_TESTED
+Harness 不自行截屏/录屏：证据文件由独立 verifier 通过原生文件选择器提供
+复制自 001 的基线 e48b655；001 目录零改动，任何 001 后续修复需对 009 另提独立 CR/依赖任务
+
+ADR: adr/ADR-009-cross-platform-harness.md (Draft). The formal ADR is written by TASK-I0.1-008; Tech Lead signs; this task never self-signs.

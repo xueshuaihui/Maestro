@@ -1,0 +1,212 @@
+{
+  "run_id": "VERIFIER-20261205T191642Z",
+  "task_id": "TASK-I0.1-009",
+  "verifier_role": "independent_client_operation_verifier",
+  "verifier_statement": "This session did not implement any part of TASK-I0.1-009 and did not rebuild the installer. It only installed, drove the real GUI, and recorded observations.",
+  "tested_commit_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+  "tested_commit_short": "cb77792",
+  "installer_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\src-tauri\\target\\release\\bundle\\nsis\\Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe",
+  "installer_sha256": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+  "installer_bytes": 3373720,
+  "installer_sha256_matches_delegated_value": true,
+  "build_release_exe_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\src-tauri\\target\\release\\maestro-spike-harness.exe",
+  "build_release_exe_sha256": "31257e3c3f9f5964379565db3177974d0147eb2ef55bf627fc3c99662d5ae096",
+  "build_release_exe_bytes": 4706816,
+  "build_release_exe_sha256_matches_delegated_value": true,
+  "installed_exe_sha256": "46ba55b0ae1bf240ee1fe8319d60bb82218509907cc105de9b6171677faac1a5",
+  "installed_exe_bytes": 4706816,
+  "installed_exe_sha_differs_from_build": true,
+  "installed_exe_diff_explanation": "Exactly 3 bytes differ (offsets 4434747-4434749): the Tauri bundler marker 'TAURI_BUNDLE_TYPE_VAR_UNK' in the build exe is rewritten to '_NSS' (NSIS) in the installed copy. File length identical (4706816). Build identity is proven by the installed binary's own --print-build-info git_sha == PR head.",
+  "installed_git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+  "installed_git_sha_source": "install.ps1 build_fingerprint from the installed exe (logs/install.log, logs/install-run2.log) and the About panel",
+  "installed_build_version": "0.1.0",
+  "build_git_sha_matches_head": true,
+  "started_at_utc": "2026-12-05T19:16:42Z",
+  "finished_at_utc": "2026-12-05T19:39:44Z",
+  "host_os": "Microsoft Windows 11 家庭版 中文版 (10.0.26200, build 26200, x64)",
+  "host_arch": "AMD64",
+  "hostname": "XUESH",
+  "user": "xuesh",
+  "webview2_version": "158.0.4370.61",
+  "environment_caveat": "A default launch (no extra WebView2 flags) renders a BLANK white content area on this host: the WebView2 tree has crashpad-handler/gpu-process/utility but NO --type=renderer process (screenshots/01-04-default-launch-blank.png, logs/default-launch-chrome-debug.log). Launching with the host-level env WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--no-sandbox --remote-debugging-port=9222' produces a fully rendered, interactive UI. ALL interactive verification in this report was performed under that host workaround. The product, the installer and its sha256 were not modified. This is a host WebView2 sandbox restriction, not a product change; it is the same caveat the previous round (fd13cc9) recorded.",
+  "spike_root_used": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1",
+  "spike_root_resolution_source": "pass A: explicit (chosen in the real folder dialog); pass B: saved (reused persisted choice %APPDATA%\\com.maestro.spike.i0.1-009\\spike-root.json)",
+  "passes": [
+    {
+      "pass": "A",
+      "window": "2026-12-05T19:16:42Z .. 2026-12-05T19:33:02Z",
+      "note": "full scenario walk incl. Choose spike root dialog, MANIFEST_NOT_FOUND attempt, default-launch (no-sandbox removed) check, uninstall cycle 1"
+    },
+    {
+      "pass": "B",
+      "window": "2026-12-05T19:33:20Z .. 2026-12-05T19:39:44Z",
+      "note": "same build re-installed and re-driven to capture full-page screenshots (viewport-only clips in pass A were replaced); uninstall cycle 2 at the end"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-01",
+      "acceptance_ref": "AC-01",
+      "status": "PASS_WITH_ENV_CAVEAT",
+      "observations": {
+        "preclean_uninstall": "uninstall.ps1 exit 0; %LOCALAPPDATA%\\Maestro Spike Harness I0.1-009 removed; HKCU Uninstall key removed; 0 residual processes (logs/preclean-uninstall.log) so the install was a true first install",
+        "install_exit_code": 0,
+        "installer_sha256_printed": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+        "bundle_id_printed": "com.maestro.spike.i0.1-009",
+        "build_fingerprint": "{\"built_at_utc\":\"2026-12-06T03:09:43+08:00\",\"git_sha\":\"cb7779298a6942fe4c9fb4893aea5b214cf06b14\",\"git_sha_short\":\"cb77792\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
+        "smartscreen": "NOT_TRIGGERED — install.ps1 uses the NSIS silent /S switch, so the 'Windows protected your PC' dialog never appeared. It is explicitly NOT recorded as 'allowed'.",
+        "window_title": "Maestro Spike Harness — TASK-I0.1-009 (Get-Process MainWindowTitle and the in-window status bar)",
+        "build_badge": "Build: 0.1.0 (cb77792)",
+        "bundle_id_in_ui": "com.maestro.spike.i0.1-009",
+        "about": "version 0.1.0 | git_sha cb7779298a6942fe4c9fb4893aea5b214cf06b14 | bundle_id com.maestro.spike.i0.1-009 | built_at_utc 2026-12-06T03:09:43+08:00 | executable_path %LOCALAPPDATA%\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe | data_dir %APPDATA%\\com.maestro.spike.i0.1-009",
+        "exe_version_info": "ProductName=Maestro Spike Harness I0.1-009, FileVersion=0.1.0, ProductVersion=0.1.0, CompanyName=maestro",
+        "start_menu_shortcut": "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Maestro Spike Harness I0.1-009.lnk existed after install and was gone after uninstall",
+        "settings_apps_list": "PARTIAL/BLOCKED — 设置 window opened (ApplicationFrameHost, title '设置') but its content is not programmatically attachable in this session; app presence/absence confirmed through the HKCU Uninstall entry (DisplayName='Maestro Spike Harness I0.1-009', DisplayVersion=0.1.0, InstallLocation quoted) and the Start Menu shortcut, which are exactly the sources Settings reads. Publisher shows 'maestro' (not empty as the YAML expected) — recorded as observed.",
+        "default_launch": "BLANK content area without the --no-sandbox workaround (see environment_caveat)"
+      },
+      "evidence": [
+        "screenshots/01-01-main-window.png",
+        "screenshots/01-02-about-panel.png",
+        "screenshots/01-04-default-launch-blank.png",
+        "logs/install.log",
+        "logs/install-run2.log",
+        "logs/preclean-uninstall.log",
+        "logs/about-panel.txt",
+        "logs/ui-01-diagnostics.txt",
+        "logs/default-launch-chrome-debug.log"
+      ]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-02",
+      "acceptance_ref": "AC-02",
+      "status": "PASS_WITH_ONE_BLOCKED_SUBSTEP",
+      "observations": {
+        "daemon_fields": "state=RUNNING pid=17020 (pass B, before kill) started_at_utc=2026-12-05T19:33:49Z heartbeat age=964 ms reason='heartbeat fresh (964 ms old)' heartbeat.json=%APPDATA%\\com.maestro.spike.i0.1-009\\heartbeat.json (logs/daemon-before-kill.txt, ui-01-diagnostics.txt)",
+        "daemon_kill": "Kill Daemon -> state=STOPPED, same pid 17020 kept with reason 'process 17020 is not alive; last heartbeat at ...' (screenshots/02-01-daemon-stopped.png)",
+        "daemon_start": "Start Daemon -> RUNNING with a NEW pid 6004, fresh heartbeat (pass A: 27876 -> 36328; pass B: 17020 -> 6004). Daemon now really starts.",
+        "spike_root_panel": "pass A: '\\\\?\\C:\\...\\docs\\spikes\\i0.1' with resolution source 'explicit (chosen now, saved for the next start)'; pass B: same path with 'saved (last choice, app config dir)' — both accepted by the YAML",
+        "manifest_loaded_via_real_dialog": "TASK-I0.1-009 · 4 scenario(s) · C:\\...\\TASK-I0.1-009\\client-harness\\client-scenario.yaml",
+        "table_rows": [
+          "CLIENT-TASK-I0.1-009-01 / AC-01 / feature_path",
+          "CLIENT-TASK-I0.1-009-02 / AC-02 / diagnostics_path",
+          "CLIENT-TASK-I0.1-009-03 / AC-03 / diagnostics_path",
+          "CLIENT-TASK-I0.1-009-04 / AC-04 / diagnostics_path"
+        ],
+        "table_row_count": 4,
+        "adapter_registration": "Registered adapters: TASK-I0.1-001, TASK-I0.1-009 · Discovery: TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1 · no red rejection bar",
+        "run_02_status": "HARNESS_OBSERVED+HUMAN",
+        "run_02_actual": "kind=binary_fingerprint | command=\\\\?\\C:\\...\\client-harness\\src-tauri\\target\\release\\maestro-spike-harness.exe --print-build-info | exit=0 | bytes=185 | truncated=false | stdout={\"built_at_utc\":\"2026-12-06T03:09:43+08:00\",\"git_sha\":\"cb7779298a6942fe4c9fb4893aea5b214cf06b14\",\"git_sha_short\":\"cb77792\",\"product\":\"Maestro Spike Harness I0.1-009\",\"version\":\"0.1.0\"}",
+        "run_02_resolution": "HARNESS_OBSERVED — not a client PASS; the client report owns PASS. (non-green tag; error field '—')",
+        "fixture_002_run": "ADAPTER_UNAVAILABLE — actual 'ADAPTER_UNAVAILABLE: TASK-I0.1-002 — no scenario adapter is registered ...', resolution not PASS",
+        "invalid_manifest": "MANIFEST_INVALID at scenarios[0].ui_steps: 'scenarios[0].ui_steps must be an array with at least 1 item(s)' (red bar)",
+        "manifest_not_found": "BLOCKED — the real Windows file dialog refuses to return a non-existent file even inside an existing directory: typing 'no-such-manifest.yaml' in <repo>\\...\\TASK-I0.1-009\\client-harness and clicking 打开 produced the shell's own dialog 'no-such-manifest.yaml 找不到文件。请检查文件名是否正确，然后重试。' (screenshots/02-10a-missing-path-typed.png, 02-10b-os-refuses-nonexistent-file.png). The app never received the path, so MANIFEST_NOT_FOUND could not be produced through the GUI picker; the app did not crash.",
+        "logs": "200 lines, 200 with correlation_id=, 0 occurrences of C:\\Users\\ plaintext, 6 '<redacted>' markers, no token/password/api_key, no 'redaction violation' bar (logs/02-logs-panel.txt)",
+        "clear_and_hide": "Hide logs -> 'Log panel hidden.'; Clear loaded manifest -> table/result cleared"
+      },
+      "evidence": [
+        "screenshots/02-01-daemon-stopped.png",
+        "screenshots/02-02-daemon-restarted.png",
+        "screenshots/02-03-loader-initial.png",
+        "screenshots/02-04-spike-root-set.png",
+        "screenshots/02-05-manifest-loaded.png",
+        "screenshots/02-06-run-scenario-02.png",
+        "screenshots/02-08-002-fixture-run.png",
+        "screenshots/02-09-invalid-manifest.png",
+        "screenshots/02-10a-missing-path-typed.png",
+        "screenshots/02-10b-os-refuses-nonexistent-file.png",
+        "screenshots/02-11-logs-redacted.png",
+        "screenshots/02-12-cleared.png",
+        "logs/ui-05-loader-initial.txt",
+        "logs/ui-07-manifest-loaded.txt",
+        "logs/ui-08-run-02.txt",
+        "logs/ui-10-002-fixture-run.txt",
+        "logs/ui-11-invalid-manifest.txt",
+        "logs/02-logs-panel.txt"
+      ]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-03",
+      "acceptance_ref": "AC-03",
+      "status": "PASS",
+      "observations": {
+        "platform_self_test_passed_rows": 4,
+        "process_liveness": "PASS — alive_pid=41832 alive=true; dead_pid=10356 alive=false (negative path covered; pass A: alive 28920 / dead 36736)",
+        "parent_watchdog": "PASS — parent_pid=8752 alive=true state=PARENT_ALIVE (pass A: parent 20656 PARENT_ALIVE). App was launched from a still-running PowerShell parent, so the watchdog reads a live parent instead of the previous round's PARENT_GONE.",
+        "data_dir": "PASS — C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009",
+        "atomic_replace": "PASS — seqs=[1, 2] final={\"seq\":2} (two consecutive replaces of the same heartbeat file)",
+        "provenance": "baseline=e48b655d0e1896ac1a230d44e3c332c6b0d24a1d | 001 git diff exit=0 (files: 0) | 001 tree sha=f1042d8e387456b3e3201bcb265101594e527333 | attestation=docs/spikes/i0.1/TASK-I0.1-009/evidence/zero-diff-attestation.txt — no PROVENANCE_NOT_FOUND error bar",
+        "regression_status": "UNSUPPORTED — 'machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03)' + Dispatcher line. This is the backend reason text (the old frontend fallback read 'independent verifier on this PR head SHA'), and a repeat 'Refresh regression status' returned the same UNSUPPORTED with no error bar.",
+        "macos_regression_dir": "docs/spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/ is empty — nothing fabricated",
+        "client_gate_binding": "MATCH — build cb7779298a6942fe4c9fb4893aea5b214cf06b14 vs expected cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+        "open_adr": "succeeded — opened: \\\\?\\C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\adr\\ADR-009-cross-platform-harness.md (no error bar; an Explorer window appeared)",
+        "adr_on_disk": "ADR-009 Status: Draft; macOS e2e UNSUPPORTED; matrix file adr/platform-behavior-matrix-windows.yaml lists parent_watchdog_pid_reuse / argv_identity / code_signing / machine_level_install / macos_e2e_regression as UNSUPPORTED — consistent with the page",
+        "auxiliary_001_zero_diff": "git diff --name-only e48b655d0e1896ac1a230d44e3c332c6b0d24a1d -- docs/spikes/i0.1/TASK-I0.1-001 returned 0 files (exit 0), matching the UI's diff exit 0 (files: 0)"
+      },
+      "evidence": [
+        "screenshots/03-01-platform-page.png",
+        "screenshots/03-02-self-test.png",
+        "screenshots/03-03-provenance.png",
+        "screenshots/03-04-regression-refresh.png",
+        "screenshots/03-05-client-gate-binding.png",
+        "screenshots/03-06-platform-full.png",
+        "logs/ui-14-platform.txt",
+        "logs/ui-15-self-test.txt",
+        "logs/ui-16-provenance.txt",
+        "logs/ui-17-regression-refresh.txt",
+        "logs/ui-18-binding.txt",
+        "logs/ui-19-open-adr.txt"
+      ]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-009-04",
+      "acceptance_ref": "AC-04",
+      "status": "PASS",
+      "scope_note": "Per the orchestrator's instruction this AC-04 client scenario was executed as the uninstall-closure check (real uninstall + idempotent second run). The YAML's Scenario-Loader 'Export evidence bundle' flow was NOT_TESTED; Client Gate binding MATCH was verified under scenario 03.",
+      "observations": {
+        "quit": "app exited through its own quit_app IPC (equivalent to tray -> Quit; no active task, so no three-button prompt); 0 remaining maestro-spike-harness processes",
+        "uninstall_run1_exit": 0,
+        "install_dir_removed": true,
+        "hkcu_uninstall_key_removed": true,
+        "start_menu_shortcut_removed": true,
+        "residual_processes": 0,
+        "uninstall_run2": "'not installed (no HKCU Uninstall entry for Maestro Spike Harness I0.1-009)' exit 0 (idempotent)",
+        "appdata_json_left": "%APPDATA%\\com.maestro.spike.i0.1-009 is still present; redacted harness.log/heartbeat.json copies were taken into logs/ but the directory was NOT deleted (out-of-workspace data left in place for the maintainer)"
+      },
+      "evidence": [
+        "logs/uninstall.log",
+        "logs/uninstall-idempotent.log",
+        "logs/harness-log-redacted.txt",
+        "logs/heartbeat-redacted.json"
+      ]
+    }
+  ],
+  "fixes_verified": [
+    {
+      "fix": "F1 adapter.json manifest_snapshot executable:null + AC-02 rebound to harness_fingerprint",
+      "verdict": "VERIFIED_EFFECTIVE",
+      "evidence": "Registered adapters lists TASK-I0.1-009; discovery rejected:0; Run on 02 returned HARNESS_OBSERVED with real --print-build-info JSON and exit=0"
+    },
+    {
+      "fix": "F2 frontend/Rust IPC names for porting_provenance + macos_regression_status",
+      "verdict": "VERIFIED_EFFECTIVE",
+      "evidence": "Refresh provenance shows baseline e48b655…, diff exit 0 (files 0), tree sha f1042d8e…, attestation path, no 'Command not found'; Refresh regression status returns the backend UNSUPPORTED reason"
+    },
+    {
+      "fix": "F3 daemon start names the spawned pid / exits early instead of stale heartbeat",
+      "verdict": "VERIFIED_EFFECTIVE",
+      "evidence": "Kill -> STOPPED with last-heartbeat reason; Start -> RUNNING with a new pid (27876->36328, 17020->6004) and a fresh heartbeat"
+    },
+    {
+      "fix": "F4 MANIFEST_NOT_FOUND via existing directory + non-existent file name",
+      "verdict": "NOT_EFFECTIVE_ON_THIS_HOST",
+      "evidence": "The Windows file dialog itself refuses the non-existent name ('找不到文件'), so the app never receives the path; MANIFEST_NOT_FOUND stays unreachable through the GUI picker (BLOCKED, OS-level)"
+    },
+    {
+      "fix": "F5 parent_watchdog reports PARENT_ALIVE under a normal PowerShell launch",
+      "verdict": "VERIFIED_EFFECTIVE",
+      "evidence": "parent_watchdog: PASS — parent_pid=8752 alive=true state=PARENT_ALIVE (and 20656 PARENT_ALIVE in pass A) when launched from a long-lived PowerShell parent"
+    }
+  ],
+  "overall": "AC-01 PASS_WITH_ENV_CAVEAT (blank default launch on this host, --no-sandbox workaround used, installer untouched); AC-02 PASS with one BLOCKED sub-step (MANIFEST_NOT_FOUND not reachable through the OS file picker); AC-03 PASS; AC-04 PASS (uninstall closure). macOS end-to-end regression: UNSUPPORTED (no macOS host; machine A must dispatch and archive evidence/macos-regression/<run-id>/index.json). No PASS was fabricated anywhere.",
+  "macos_end_to_end": "UNSUPPORTED"
+}

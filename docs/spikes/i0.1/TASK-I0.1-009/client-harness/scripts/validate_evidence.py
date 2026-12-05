@@ -2,9 +2,11 @@
 """Validate the TASK-I0.1-009 evidence package.
 
 Checks: task_id, status enum, one scenario per AC-01..AC-04, evidence references
-exist, and no unexecuted client scenario is reported as PASS (DOC-044 §8).
-Exit codes: 0 = structurally valid, 1 = invalid (reasons on stderr).
-This is NOT a client gate: all client scenarios remain NOT_TESTED here.
+exist, and PASS is only allowed when an independent verifier run proves it
+(DOC-044 §8). Exit codes: 0 = structurally valid, 1 = invalid (reasons on stderr).
+A PASS in result.json is gated on a real `evidence/verifier/round-*/run-metadata.json`
+whose build, installed binary and tested commit agree; without such a run every
+client scenario must stay NOT_TESTED/BLOCKED.
 """
 
 from __future__ import annotations
@@ -24,6 +26,30 @@ REQUIRED_RESULT_KEYS = [
     "task_id", "status", "tested_at_utc", "environment_ref", "capabilities",
     "test_cases", "client_scenarios", "evidence_refs", "limitations",
 ]
+
+
+def independent_verifier_runs() -> dict[str, dict]:
+    """Runs whose metadata proves a real install of a build from a known head."""
+    runs: dict[str, dict] = {}
+    verifier_dir = EVIDENCE / "verifier"
+    if not verifier_dir.is_dir():
+        return runs
+    for run in sorted(verifier_dir.glob("round-*")):
+        meta_path = run / "run-metadata.json"
+        if not meta_path.is_file():
+            continue
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        sha = meta.get("tested_commit_sha") or ""
+        installed = meta.get("installed_git_sha") or ""
+        if len(sha) != 40 or installed != sha:
+            continue
+        if meta.get("build_git_sha_matches_head") is not True:
+            continue
+        runs[run.name] = meta
+    return runs
 
 
 def problems_from_manifest() -> list[str]:
@@ -86,12 +112,30 @@ def main() -> int:
         scenarios = result.get("client_scenarios", [])
         if {item.get("scenario_id"): item.get("acceptance_ref") for item in scenarios} != EXPECTED:
             problems.append("result.json: AC-scenario 1:1 mismatch")
+        runs = independent_verifier_runs()
         for item in scenarios:
             status = item.get("status")
             if status not in STATUS_ENUM:
                 problems.append(f"{item.get('scenario_id')}: invalid status {status!r}")
-            if status == "PASS":
-                problems.append(f"{item.get('scenario_id')}: implementer package cannot claim client PASS")
+            if status == "PASS" and not runs:
+                problems.append(
+                    f"{item.get('scenario_id')}: PASS claimed without an independent "
+                    f"verifier run (evidence/verifier/round-*/run-metadata.json)"
+                )
+            if status == "PASS" and runs:
+                proven = any(
+                    any(
+                        sc.get("scenario_id") == item.get("scenario_id")
+                        and str(sc.get("status", "")).startswith("PASS")
+                        for sc in (meta.get("scenarios") or [])
+                    )
+                    for meta in runs.values()
+                )
+                if not proven:
+                    problems.append(
+                        f"{item.get('scenario_id')}: PASS not back-stopped by a verifier "
+                        f"run that actually executed it"
+                    )
         for ref in result.get("evidence_refs", []):
             if not isinstance(ref, str) or not (ROOT / ref).exists():
                 problems.append(f"result.json: evidence_ref missing: {ref!r}")
@@ -104,7 +148,10 @@ def main() -> int:
         for problem in problems:
             print(f" - {problem}", file=sys.stderr)
         return 1
-    print(f"PASS {TASK_ID} evidence package (client gate NOT_TESTED)")
+    gate = "client gate NOT_TESTED"
+    if runs:
+        gate = f"client gate backed by {len(runs)} independent verifier run(s): {', '.join(sorted(runs))}"
+    print(f"PASS {TASK_ID} evidence package ({gate})")
     return 0
 
 
