@@ -19,7 +19,7 @@
     "codesign_measured_on": "installed bundle ($HOME/Applications/Maestro Spike Harness I0.1-001.app)",
     "codesign": "ad-hoc; `codesign -dvvv` → CodeDirectory v=20400 size=39347 flags=0x2(adhoc) hashes=1223+3 location=embedded; Signature=adhoc; TeamIdentifier not set",
     "hardened_runtime": false,
-    "spctl": "`spctl -a -vvv -t exec <installed bundle>` → '/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected' (exit 0)",
+    "spctl": "`spctl -a -vvv -t exec <installed bundle>` → '/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected' (exit 3, spctl's real exit code)",
     "notarized": false,
     "committed_to_git": false,
     "why_not_committed": "docs/.gitignore ignores target/, and tests/test_doc_encoding.py forbids binary files under docs/"

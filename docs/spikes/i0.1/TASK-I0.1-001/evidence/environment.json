@@ -41,7 +41,7 @@
     "codesign_measured_at_utc": "2026-12-05T09:38:40Z",
     "spctl_command": "spctl -a -vvv -t exec \"$HOME/Applications/Maestro Spike Harness I0.1-001.app\"",
     "spctl_verdict_raw": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected",
-    "spctl_exit_code": 0,
+    "spctl_exit_code": 3,
     "spctl_measured_at_utc": "2026-12-05T09:38:40Z",
     "gatekeeper_first_launch": "REJECTED_BY_SPCTL: ad-hoc signed, not notarized, no hardened runtime. The verifier must allow it manually: 系统设置 → 隐私与安全性 → 仍要打开 (or right-click the app → 打开 → 打开). No xattr/quarantine bypass is used.",
     "gatekeeper_first_launch_observed_in_gui": false

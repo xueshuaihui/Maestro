@@ -64,7 +64,7 @@ codesign -dvvv (installed bundle):
   TeamIdentifier=not set
   Sealed Resources version=2 rules=13 files=6
 
-spctl -a -vvv -t exec (installed bundle), exit=0:
+spctl -a -vvv -t exec (installed bundle), exit=3:
   /Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app: rejected
 
 gatekeeper_first_launch_requirement: ad-hoc signed, NOT notarized, NO hardened

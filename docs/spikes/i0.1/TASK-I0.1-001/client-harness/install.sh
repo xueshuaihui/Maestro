@@ -89,19 +89,36 @@ echo "codesign_flags: ${CODESIGN_FLAGS:-<none>}"
 SPCTL="$(command -v spctl 2>/dev/null || true)"
 if [ -z "$SPCTL" ] && [ -x /usr/sbin/spctl ]; then SPCTL=/usr/sbin/spctl; fi
 if [ -z "$SPCTL" ] && [ -x /usr/bin/spctl ]; then SPCTL=/usr/bin/spctl; fi
-set +e
+# Capture the status of the command that actually ran: `set +e` around the call
+# and read `$?` immediately (never again after the `if`/`fi` block, which would
+# report the status of `if` itself and always look like 0).
 if [ -n "$SPCTL" ]; then
+  set +e
   SPCTL_OUT="$("$SPCTL" -a -vvv -t exec "$DEST" 2>&1)"
   SPCTL_RC=$?
+  set -e
 else
   SPCTL_OUT="<spctl not found on this host>"
   SPCTL_RC=127
 fi
-SPCTL_RC=$?
-set -e
 echo "spctl -a -vvv -t exec (installed bundle) via ${SPCTL:-<none>}, exit=$SPCTL_RC:"
 echo "${SPCTL_OUT:-<no output>}"
 echo "spctl_verdict: $(echo "$SPCTL_OUT" | head -1)"
+
+# Self-check (N-1): the printed exit code must match an independent re-run. A
+# mismatch means the number above cannot be trusted, so fail loudly.
+if [ -n "$SPCTL" ]; then
+  set +e
+  SPCTL_RECHECK_OUT="$("$SPCTL" -a -vvv -t exec "$DEST" 2>&1)"
+  SPCTL_RECHECK_RC=$?
+  set -e
+  if [ "$SPCTL_RECHECK_RC" != "$SPCTL_RC" ]; then
+    echo "install.sh: ERROR — printed spctl exit=$SPCTL_RC but a re-run returned $SPCTL_RECHECK_RC" >&2
+    echo "  re-run output: ${SPCTL_RECHECK_OUT:-<no output>}" >&2
+    exit 1
+  fi
+  echo "spctl_exit_code_recheck: $SPCTL_RECHECK_RC (matches the printed code)"
+fi
 
 echo "gatekeeper_first_launch_requirement: this bundle is ad-hoc signed and NOT notarized;"
 echo "  Gatekeeper rejects it (see spctl_verdict above). The verifier must either"
