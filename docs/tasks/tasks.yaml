@@ -1,9 +1,9 @@
-# Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..008 are status: ready — opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8). TASK-I0.1-001 is now status: completed on main (claim-i0.1-001-a-1, epoch 1, dev-machine-a; client-gate proxy run REAL-20261205T125628Z per D-11, PR #9 merged d1f5fa5d), so 7 of them remain ready. The remaining 120 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
-# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 128 tasks now: 7 ready + 0 claimed + 1 completed (TASK-I0.1-001) + 120 ready_for_refinement.
+# Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 are status: ready — opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). TASK-I0.1-001 is now status: completed on main (claim-i0.1-001-a-1, epoch 1, dev-machine-a; client-gate proxy run REAL-20261205T125628Z per D-11, PR #9 merged d1f5fa5d), so 8 of them remain ready. The remaining 120 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 129 tasks now: 8 ready + 0 claimed + 1 completed (TASK-I0.1-001) + 120 ready_for_refinement.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
-catalog_version: 1.10.0
+catalog_version: 1.11.0
 product_release: V1.0
 estimate_unit: story_points (suggested; re-estimate at kickoff)
 tasks:
@@ -144,7 +144,8 @@ tasks:
   estimate_points: 5
   depends_on:
   - TASK-I0.1-001
-  scope: 比较 UDS/Named Pipe 和 loopback fallback；验证用户 ACL、短期 token、Command RPC、Event Stream 和断线重连。
+  - TASK-I0.1-009
+  scope: 比较 UDS/Named Pipe 和 loopback fallback；验证用户 ACL、短期 token、Command RPC、Event Stream 和断线重连。客户端 Gate 使用 TASK-I0.1-009 的跨平台 Harness（Windows 为主，D-14），因机 B 为 Windows 且 001 的 Harness 仅支持 macOS。
   deliverables: IPC 试验程序、时延与鉴权记录。
   acceptance_criteria: 非授权本机进程连接被拒；命令响应和事件订阅通过；选择唯一首发 transport。
   test_ids:
@@ -191,10 +192,11 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
     scenario_manifest: spikes/i0.1/TASK-I0.1-002/client-scenario.yaml
     platform_scope:
     - primary_supported_os
+    - windows_10_x64
     - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-002-01
@@ -217,7 +219,7 @@ tasks:
     - evidence_artifact_refs
     mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence: true
     harness_foundation_task: false
-    must_depend_on_harness_foundation: TASK-I0.1-001
+    must_depend_on_harness_foundation: TASK-I0.1-009
     scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
   acceptance_criteria_items:
   - 非授权本机进程连接被拒
@@ -233,8 +235,9 @@ tasks:
   estimate_points: 3
   depends_on:
   - TASK-I0.1-001
+  - TASK-I0.1-009
   scope: 记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本任务必须在实际装有 DSH 的机器（机 B）上执行；机 A 没有
-    DSH，不得在本机执行该任务，也不得编造该证据；交付物必须是该机器上记录的 DSH Host Profile。
+    DSH，不得在本机执行该任务，也不得编造该证据；交付物必须是该机器上记录的 DSH Host Profile。客户端 Gate 使用 TASK-I0.1-009 的跨平台 Harness（Windows 为主，D-14）。
   deliverables: DSH Host Profile 原始脱敏记录（由装有 DSH 的机 B 产出；机 A 不得代为记录或编造）。
   acceptance_criteria: 在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
   test_ids:
@@ -284,10 +287,11 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
     scenario_manifest: spikes/i0.1/TASK-I0.1-003/client-scenario.yaml
     platform_scope:
     - primary_supported_os
+    - windows_10_x64
     - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-003-01
@@ -310,7 +314,7 @@ tasks:
     - evidence_artifact_refs
     mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence: true
     harness_foundation_task: false
-    must_depend_on_harness_foundation: TASK-I0.1-001
+    must_depend_on_harness_foundation: TASK-I0.1-009
     scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
   acceptance_criteria_items:
   - 在指定测试机可重复启动
@@ -599,7 +603,8 @@ tasks:
   estimate_points: 5
   depends_on:
   - TASK-I0.1-001
-  scope: 使用临时仓库验证 worktree add/list/remove、dirty 状态、冲突和路径授权；识别 Host 是否强制 cwd/permission。
+  - TASK-I0.1-009
+  scope: 使用临时仓库验证 worktree add/list/remove、dirty 状态、冲突和路径授权；识别 Host 是否强制 cwd/permission。客户端 Gate 使用 TASK-I0.1-009 的跨平台 Harness（Windows 为主，D-14）。
   deliverables: Worktree Spike 和 Host enforcement matrix。
   acceptance_criteria: 并行工作区路径互异；危险路径拒绝；Host 能力分类准确。
   test_ids:
@@ -650,10 +655,11 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
     scenario_manifest: spikes/i0.1/TASK-I0.1-007/client-scenario.yaml
     platform_scope:
     - primary_supported_os
+    - windows_10_x64
     - every_additional_os_affected_by_this_task
     scenarios:
     - scenario_id: CLIENT-TASK-I0.1-007-01
@@ -676,7 +682,7 @@ tasks:
     - evidence_artifact_refs
     mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence: true
     harness_foundation_task: false
-    must_depend_on_harness_foundation: TASK-I0.1-001
+    must_depend_on_harness_foundation: TASK-I0.1-009
     scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
   acceptance_criteria_items:
   - 并行工作区路径互异
@@ -698,7 +704,8 @@ tasks:
   - TASK-I0.1-007
   - TASK-I0.1-003
   - TASK-I0.1-006
-  scope: 汇总目标 OS、IPC、Host Profile、ACP version、恢复、Worktree 和性能数据；更新 ADR。
+  - TASK-I0.1-009
+  scope: 汇总目标 OS、IPC、Host Profile、ACP version、恢复、Worktree 和性能数据；更新 ADR。必须等待 TASK-I0.1-009 的跨平台 Harness 交付后，才能把 Windows（机 B）客户端 Gate 结论写入签署。
   deliverables: 已签署 ADR 和可复现验证包。
   acceptance_criteria: 所有 I0.1 风险都有结论/回退；不把未知写成已支持；I1.1 入口条件满足。
   test_ids:
@@ -779,6 +786,114 @@ tasks:
   - 所有 I0.1 风险都有结论/回退
   - 不把未知写成已支持
   - I1.1 入口条件满足
+- task_id: TASK-I0.1-009
+  iteration: I0.1
+  title: 跨平台（Windows 可用）Spike Client Harness
+  area: Adapter/Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I0.1-001
+  scope: 把 TASK-I0.1-001 的 macOS 专用 Spike Client Harness 演进为跨平台可运行版本（Tauri v2 + Windows WebView2 主用、既有 macOS
+    路径保留），提供 Windows 构建/安装脚本、Scenario Manifest 加载、真实组件调用、结果与脱敏日志展示，使机 B（Windows）能在本机执行自己的客户端 Gate。
+    决策 D-14（维护者 2026-12-05 批准）；DOC-044 §9 要求扩展 Harness 公共 API 必须走独立依赖任务，本任务即该独立依赖任务。复用方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/`，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空）。
+  deliverables: 跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制 ADR 增补，以及 `ADR-009`（记录 DOC-044 §6 "统一迭代候选客户端" 与按平台 Harness 的张力；由 Tech Lead 签署、以 TASK-I0.1-008 为汇总归集点，遵循独立验证与 ADR-SPIKE-001 先例，009 不自签）。
+  acceptance_criteria: Windows 10 x64 上可构建、安装并真实启动 Harness；同一 Scenario Manifest 在 Windows 上可加载并通过 GUI 触发真实组件、展示实际结果/错误/脱敏日志；
+    共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS；平台差异与限制写入 ADR，且不得把未实测平台写成已支持。
+  test_ids:
+  - TC-001
+  - TC-015
+  - TC-101
+  - TC-105
+  - TC-106
+  - TC-108
+  - TC-109
+  status: ready
+  readiness: ready
+  write_scopes:
+  - spikes/i0.1/TASK-I0.1-009/
+  test_commands:
+  - pnpm --dir spikes/i0.1/TASK-I0.1-009 test
+  - pnpm --dir spikes/i0.1/TASK-I0.1-009 typecheck
+  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-009/src-tauri/Cargo.toml
+  implementation_steps:
+  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：把 001 的 macOS 专用 Harness 演进为跨平台可运行版本（Windows 主用、macOS 保留），使机 B 能自行执行客户端 Gate。
+  - I0.1 是技术 Spike 阶段；跨平台 Harness 源码、脚本和证据只能放在 `spikes/i0.1/TASK-I0.1-009/`。实现方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/` 后改造，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空），也不得写入 `src/`、`src-tauri/` 或任何生产目录。
+  - 在声明的写入路径内实现：跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵、平台限制 ADR 增补。
+  - 按验收条件逐条实现和自检：Windows 10 x64 上可构建、安装并真实启动 Harness；Manifest 可加载并触发真实组件、展示实际结果/错误/脱敏日志；共享平台抽象层在 Windows 单测通过且 001 目录 diff 为空；macOS 端到端回归状态按独立 verifier 记录（未执行即 `UNSUPPORTED`，需维护者批准）；平台限制写入 ADR-009。
+  - 为测试 ID TC-001, TC-015, TC-101 增加成功、失败、边界和恢复测试
+  - I0.1 不修改正式 contracts/、Schema、IPC 或 migration；发现正式契约问题时只记录 Spike 证据并提交 Plan Change Request，由负责人批准后安排后续迭代修改
+  - 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用
+  - 为本任务建立并冻结 client_validation 场景；由独立 Client Operation Verifier 在真实运行的 Maestro 客户端上执行全部验收路径并归档证据。
+  - 任何修复产生新 Head SHA 后，必须重跑本任务完整必需验证矩阵（CR、自动化/契约/集成/回归、真实客户端操作、适用的 E2E/OS/安全验证），不得只重跑失败项。
+  failure_cases:
+  - 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
+  - 重复命令/事件不得重复产生副作用（幂等）
+  - 权限不足、依赖未完成或资源冲突必须阻止状态推进
+  - 进程/Daemon 中断后保留检查点和历史记录，不覆盖已有结果
+  design_refs:
+  - docs/02_产品需求规格说明书.md
+  - docs/04_领域模型与业务规则.md
+  - docs/14_开发任务拆分与依赖.md
+  - docs/15_测试策略与验收计划.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/40_I0.1_技术Spike执行与证据规范.md
+  contract_refs:
+  - contracts/traceability.csv
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - contracts/ipc.schema.json
+  client_validation:
+    required: true
+    verifier_role: client_operation_verifier
+    client_kind: spike_client_harness
+    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
+    scenario_manifest: spikes/i0.1/TASK-I0.1-009/client-scenario.yaml
+    platform_scope:
+    - primary_supported_os
+    - windows_10_x64
+    - macos_preserved
+    scenarios:
+    - scenario_id: CLIENT-TASK-I0.1-009-01
+      operation: 从真实客户端界面操作并验证：Windows 10 x64 上构建、安装并真实启动 Harness
+      acceptance_ref: AC-01
+    - scenario_id: CLIENT-TASK-I0.1-009-02
+      operation: 从真实客户端界面操作并验证：Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
+      acceptance_ref: AC-02
+    - scenario_id: CLIENT-TASK-I0.1-009-03
+      operation: 从真实客户端界面操作并验证：共享平台抽象层在 Windows 单测通过、TASK-I0.1-001 目录 diff 为空，并展示机 A Orchestrator 在 009 PR Head SHA 上派发的 macOS 端到端回归状态与 `evidence/macos-regression/<run-id>/` 归档（未执行即 UNSUPPORTED）
+      acceptance_ref: AC-03
+    - scenario_id: CLIENT-TASK-I0.1-009-04
+      operation: 从真实客户端界面操作并验证：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
+      acceptance_ref: AC-04
+    evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+    mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence: true
+    harness_foundation_task: true
+    harness_must_be_real_runnable_desktop_app: true
+    harness_capabilities:
+    - load_task_scenario_manifest
+    - render_user_operable_scenario_controls
+    - invoke_the_actual_spike_component_or_service
+    - show_actual_result_and_redacted_logs
+    - capture_screenshot_or_recording_evidence
+    - build_and_install_on_windows
+    - preserve_macos_install_path
+    scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
+  acceptance_criteria_items:
+  - Windows 10 x64 上构建、安装并真实启动 Harness
+  - Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
+  - 共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
+  - 机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
 - task_id: TASK-I1.1-001
   iteration: I1.1
   title: Monorepo、代码规范与 CI 基础

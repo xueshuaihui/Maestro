@@ -12,7 +12,7 @@ result_schema=json.loads((ROOT/".maestro/schemas/subagent-result.schema.json").r
 Draft202012Validator.check_schema(result_schema)
 
 tasks=reg["tasks"]
-assert len(tasks)==128
+assert len(tasks)==129  # D-14 (2026-12-05): + TASK-I0.1-009 (cross-platform harness); was 128
 ids=set()
 for task in tasks:
     tid=task["task_id"]; cv=task.get("client_validation")

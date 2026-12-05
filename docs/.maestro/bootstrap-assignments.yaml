@@ -9,13 +9,15 @@ assignments:
   assigned_at_utc: "2026-12-05T00:00:00Z"
 - machine_alias: dev-machine-b
   task_id: TASK-I0.1-002
-  task_pool: [TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007]
+  task_pool: [TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: workstream_orchestrator
   max_parallel_subagents: 3
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-05T00:00:00Z"
 # 2026-12-05（D-7 go-live）：I0.1 全量放开，任务池按 D-6 分区写入。此前的
 # "计划分区（未获批准）"注释已过时并被本节取代：A=[001,004,005,006,008]，B=[002,003,007]。
+# 2026-12-05（D-14）：新增 TASK-I0.1-009（跨平台 Spike Client Harness，Windows 可用）并追加到
+# 机 B 池：A=[001,004,005,006,008]，B=[002,003,007,009]；B 的 task_id 仍为 task_pool[0]。
 # 机 A（dev-machine-a）= project_orchestrator；机 B（dev-machine-b）= workstream_orchestrator。
 # 注意（机 B 别名对账）：机 B 首次接触时必须用其本地 `.maestro/local-worker.yaml` 中的
 # machine_alias 与本文件的 `dev-machine-b` 对账。若机 B 选了不同别名，维护者须先通过
@@ -28,5 +30,5 @@ assignments:
 # 任务代码合入 main 且 Merge SHA 可达后，须在 main 把 status 更新为 completed 并再次确认；否则当前 Controller 不得领取下一项。
 # 功能分支/PR 禁止修改 tasks/tasks.yaml 的 status/claim/completion 字段。
 # 每个 Controller 同时最多一个未完成父任务；不同 Controller 可并行领取不同任务。
-# 跨池依赖仍须遵守（tasks.yaml 为准）：002/003/004/007 ← 001；005 ← 001,004；006 ← 001,005；
-# 008 ← 001,002,003,004,005,006,007（即 008 在机 A，但须等机 B 的 002/003/007 完成）。
+# 跨池依赖仍须遵守（tasks.yaml 为准）：002/003/004/007 ← 001；002/003/007 另 ← 009；009 ← 001；005 ← 001,004；006 ← 001,005；
+# 008 ← 001,002,003,004,005,006,007,009（即 008 在机 A，但须等机 B 的 002/003/007/009 完成）。

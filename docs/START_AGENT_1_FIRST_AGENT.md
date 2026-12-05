@@ -26,9 +26,9 @@
 
 Spawn `Iteration Planner` Subagent 复核 I0.1 所有任务粒度、依赖、write_scopes、测试命令和 DoR。发现任务过宽时输出 Work Package Plan；发现正式基线冲突时输出 Plan Change Request。Spawn `Architect/Tech Lead` Subagent 汇总 Spike 证据需求、外部环境与待决风险。
 
-完成门禁后，由 `Repository Bootstrap Steward` Subagent 更新初始化文件；维护者确认第二台电脑 machine_alias，将任务分为互斥 task_pool。task_pool 只用于划定可领取范围，不是锁，也不能代替主分支 Claim。推荐初始分区（需 DoR/环境确认后写入）：
-- 本机 A：`[TASK-I0.1-001, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]`
-- 第二台 B：`[TASK-I0.1-002, TASK-I0.1-007]`
+完成门禁后，由 `Repository Bootstrap Steward` Subagent 更新初始化文件；维护者确认第二台电脑 machine_alias，将任务分为互斥 task_pool。task_pool 只用于划定可领取范围，不是锁，也不能代替主分支 Claim。分区（D-7 已写入 `.maestro/bootstrap-assignments.yaml`，以此为准）：
+- 本机 A：`[TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]`
+- 第二台 B：`[TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]`
 
 将 task_pool、controller_role 和 max_parallel_subagents 写入 `.maestro/bootstrap-assignments.yaml`；`task_id` 必须等于池内第一项。所有 Task ID 必须唯一归属一台机器。更新 bootstrap/迭代状态的变更通过初始化 PR，首个 PR 由人类维护者审核合并。
 
@@ -73,7 +73,7 @@ Spawn `Iteration Planner` Subagent 复核 I0.1 所有任务粒度、依赖、wri
 ## 强制真实客户端操作验证与修复闭环（V1.9.2）
 
 - 每个 Task ID 都必须在 PR 合并前 spawn 独立 `Client Operation Verifier`，从远端检出准确 Head SHA，构建并启动真实客户端，逐条执行任务所有 `AC-xx` 对应的 `client_validation.scenarios`，且每个场景必须有可执行 GUI 步骤和 expected/actual。没有该报告、SHA 不一致或使用 Mock/API-only，均不得合并。
-- I0.1 必须先由 TASK-I0.1-001 建立真实 Tauri Spike Client Harness；其他 I0.1 任务依赖 TASK-I0.1-001，并通过 Harness GUI 操作其真实 Spike。后续迭代使用 Maestro Desktop Client；无功能页面时使用真实客户端 Dev/Diagnostics Screen。
+- I0.1 必须由 Harness Foundation 提供真实 Tauri Spike Client Harness：macOS 任务用 TASK-I0.1-001，Windows 任务用 TASK-I0.1-009（跨平台）；其他 I0.1 任务依赖与其执行平台匹配的 Harness，并通过 Harness GUI 操作其真实 Spike。后续迭代使用 Maestro Desktop Client；无功能页面时使用真实客户端 Dev/Diagnostics Screen。
 - 一个验证环节发现问题即返回 Fix Implementer。每次修复产生新 Head SHA 后，原 CR/QA/Client/E2E 证据失效，必须在新 SHA 上重跑完整必需验证矩阵，直到所有适用方式 PASS。
 - 每个迭代任务全部合并后，必须用最新集成候选版本运行真实客户端 Demo/Smoke/Regression；每任务 Client Report 和迭代级 Demo 都 PASS 才能关闭迭代。
 - 主 Agent 只负责创建/等待/汇总 Client Verifier，不得自己操作客户端冒充独立验证。完整规范：`docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md`。

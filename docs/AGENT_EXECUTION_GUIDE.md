@@ -134,11 +134,11 @@ python tests/test_agent_orchestration_contracts.py
 
 ## 11. I0.1 当前机器分池建议
 
-仅供首次 Kickoff/DoR 后由维护者写入已合并 assignment，不是当前默认已开放任务：
-- Agent 1 / A：`TASK-I0.1-001, 003, 004, 005, 006, 008`
-- Agent 2 / B：`TASK-I0.1-002, 007`
+以下分区已由维护者在 D-7/D-14（2026-12-05）批准并写入 `.maestro/bootstrap-assignments.yaml`，本节必须与该文件一致：
+- Agent 1 / A：`TASK-I0.1-001, 004, 005, 006, 008`
+- Agent 2 / B：`TASK-I0.1-002, 003, 007, 009`
 
-该分区让桌面与 ACP/Session Spike 链归 A，IPC 与 Worktree/权限 Spike 归 B；所有依赖按远程 Merge Commit 解锁。最终 task_pool 必须由 DoR 和环境准备情况确认。I0.1 任务输出仅放 `spikes/i0.1/<TASK-ID>/`。
+该分区让桌面、ACP/Session、并发与结论签署归 A；IPC、CLI 安装、Worktree/权限与跨平台 Harness 归 B；所有依赖按远程 Merge Commit 解锁。task_pool 的任何变更仍须经 DoR/维护者批准后写入该文件，不由 Agent 自行改写。I0.1 任务输出仅放 `spikes/i0.1/<TASK-ID>/`。
 
 ## 12. 最终原则
 
@@ -151,6 +151,6 @@ python tests/test_agent_orchestration_contracts.py
 - 每张任务卡必须包含结构化 `AC-xx` 验收项；每条 AC 至少映射一个独立 Client Scenario。不得把多条 AC 合并成“整体可用”一个场景。
 - Planner 在实现前必须输出 Task Execution Plan Schema V2，并填写六类完整 `verification_matrix`（CR、自动化、集成/契约/回归、真实客户端、适用 E2E/OS/Host、安全/性能/可访问性）；每项必须写 required/not_applicable、角色、理由和证据要求。真实客户端永远 required，not_applicable 必须有开发前理由。
 - Planner 必须把每条 AC 场景细化为 `scenario_mode`、`preconditions`、`ui_steps`、`expected_result`、`failure_or_recovery`、`cleanup_steps`；Schema 强制校验。
-- 每任务在 PR 合并前由独立 Client Operation Verifier 从准确 Head SHA 构建并启动真实客户端，逐条完成 GUI 操作。I0.1 使用 TASK-I0.1-001 的真实 Tauri Harness；I1.1 以后使用 Maestro Desktop Client；后台任务通过真实客户端 Dev/Diagnostics Screen 调用实际变更路径。
+- 每任务在 PR 合并前由独立 Client Operation Verifier 从准确 Head SHA 构建并启动真实客户端，逐条完成 GUI 操作。I0.1 使用与执行平台匹配的真实 Tauri Harness（macOS 任务用 TASK-I0.1-001；Windows 任务用 TASK-I0.1-009 跨平台 Harness）；I1.1 以后使用 Maestro Desktop Client；后台任务通过真实客户端 Dev/Diagnostics Screen 调用实际变更路径。
 - CR、自动化、集成/契约/回归、真实客户端操作和适用专项任一失败即 Fix；每次修复产生新 SHA，全部旧证据失效，完整必需验证矩阵全量重跑，直到全 PASS。
 - 每迭代退出前使用最新集成候选真实运行客户端完成核心流程 Demo/Smoke/Regression；有问题则 Fix、新候选、全量验证和 Demo 循环。缺证据/未运行真实客户端不得关闭迭代。详见 DOC-044。
