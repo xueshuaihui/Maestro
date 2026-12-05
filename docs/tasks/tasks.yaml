@@ -1,4 +1,5 @@
-# Task lifecycle authority (DOC-045): 8 I0.1 tasks (TASK-I0.1-001..008) are status: ready — opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8). The remaining 120 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
+# Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..008 are status: ready — opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-001 is now status: claimed (claim-i0.1-001-a-1, epoch 1, dev-machine-a), so 7 of them remain ready. The remaining 120 baseline tasks remain ready_for_refinement until their iteration Kickoff/DoR is approved.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 128 tasks now: 7 ready + 1 claimed + 0 completed + 120 ready_for_refinement.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
@@ -26,8 +27,21 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready
+  status: claimed
   readiness: ready
+  claim:
+    claim_id: claim-i0.1-001-a-1
+    claim_epoch: 1
+    owner_machine: dev-machine-a
+    owner_controller: project_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-05T06:53:04Z"
+    heartbeat_at_utc: "2026-12-05T06:53:04Z"
+    lease_expires_at_utc: "2026-12-05T07:03:04Z"
+    base_sha: 6b146f04c14ab6d3c73a5d6b94bed50aceaecc21
+    # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-001.md (DOC-045 §2.3 "<sha256 of frozen task spec>" does not specify a finer granularity)
+    # 2026-12-05 D-9: the card's `| 状态 |` row changed ready -> claimed (state mirror only), so the hash is refreshed to the post-D-9 card bytes.
+    task_spec_sha256: 2aa09b96217401b2fe743e82861813db77f92b499eedbdb9eaf0626359843093
   write_scopes:
   - spikes/i0.1/TASK-I0.1-001/
   test_commands:

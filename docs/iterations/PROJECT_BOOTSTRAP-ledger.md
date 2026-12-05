@@ -208,6 +208,40 @@ NEGATIVE-OK rejected: blank maintainer_approval_ref -> hosting_profile.maintaine
 - 现状：`docs/tests/test_main_branch_claim_protocol.py` **exit 0**；全套件除 `test_i0_1_evidence.py`（预期 exit 1，008 证据尚未产出）外全部 exit 0。
 - 未改（超出本轮授权，记录待修）：Ledger 头部 `Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED` 与 `Task Pool: 空` 两行仍为 D-3/D-4 时期取值，`## Next Steps` 的 (a)(b)(e) 亦为 D-7 之前的解锁路径；三者均已被 D-7/D-8 取代，以本节为准。`docs/tests/README.md:65` 的措辞待修亦未改。
 
+### D-9 生命周期词表对齐（`claimed` / `completed`；2026-12-05 Orchestrator 授权，会话七执行）
+
+- **授权来源**：Orchestrator 明确授权 D-9「lifecycle vocabulary alignment」，并明确允许与 Claim 放在同一分支——因为在词表接受 `claimed` 之前，任何机器的 Claim 都无法被表示。
+- **缺陷陈述（Defect）**：TASK-I0.1-001 的首次真实 Claim 暴露基线缺陷——**任务生命周期词表无法表示 DOC-045 的状态**：
+
+| # | 位置 | 缺陷 | 后果 |
+|---|---|---|---|
+| 1 | `docs/tests/test_task_readiness.py:13` | 生命周期枚举 `{ready_for_refinement, ready, in_progress, blocked, done}` —— **没有 `claimed`，且用 `done` 代替 DOC-045 的 `completed`** | 合法的 `claimed` 任务直接 `AssertionError` |
+| 2 | `docs/tests/test_task_readiness.py:23` | 要求卡片 `\| 状态 \|` 行等于生命周期值 | 补枚举后仍会因卡片行不一致失败 |
+| 3 | `docs/tests/test_main_branch_claim_protocol.py:123` | `assert status not in {'claimed','completed','in_progress'}` —— **一刀切拒绝** | 拒绝 DOC-045 定义的正是那两个状态 |
+
+- **后果（为何必须修）**：两台机器**都**无法持有合法 Claim。维护者的 D-7/D-8 go-live 因此只有一半可用——"能打开任务"成立，"能领取任务"不成立。
+- **词表决策**：DOC-045 的规范值为 **`claimed`** 与 **`completed`**；`done` 仅作为**遗留别名**保留（只为让历史数据可解析），`in_progress` 同理不再用于新状态写入。
+- **新不变式**（取代 `:123` 的一刀切拒绝，保护意图"不得静默领取/完成"保持绝对）：
+  1. 任务可为 `claimed` **仅当**：属于 `docs/.maestro/bootstrap-assignments.yaml` 中某个 `task_pool`；其 `claim` 对象按 `docs/.maestro/schemas/task-claim.schema.json`（`status: claimed`）校验通过；`claim.claim_id` 为非空字符串；`claim.claim_epoch` 为 int ≥ 1；`claim.owner_machine` 等于持有该任务的机器别名；**每台机器同时最多一个 `claimed`**（DOC-045"每个 Controller 一个未完成父任务"）。
+  2. 任务可为 `completed` **仅当**其额外携带按同一 schema（`status: completed`）校验通过的 `completion` 对象。
+  3. 非 `claimed`/`completed` 的任务仍**不得**携带 `claim` / `claim_id` / `claim_epoch` / `completion` 任一键；`ready` 仍必须落在池内；状态仍须落在允许集合内（`in_progress` / `done` 在此守卫中**不被授权**，因为 schema 无此状态——只收紧，不放松）；任务 ID 唯一性断言原样保留。
+- **负例（测试输出原文，证明守卫仍然咬人）**：
+  ```
+  NEGATIVE-OK rejected: (a) claimed task outside every pool -> task TASK-I0.1-999 is claimed but assigned to no machine pool
+  NEGATIVE-OK rejected: (b) claimed task whose claim fails task-claim.schema.json -> task TASK-I0.1-001: claimed payload fails task-claim.schema.json -> 'base_sha' is a required property
+  NEGATIVE-OK rejected: (c) two claimed tasks on the same machine -> machine dev-machine-a holds 2 claimed tasks ['TASK-I0.1-001', 'TASK-I0.1-004']: DOC-045 allows one uncompleted parent task per controller
+  NEGATIVE-OK rejected: (d) completed task without a completion object -> task TASK-I0.1-001: completed payload fails task-claim.schema.json -> 'completion' is a required property
+  NEGATIVE-OK rejected: claimed task owned by a machine whose pool does not hold it -> task TASK-I0.1-001: claim.owner_machine 'dev-machine-b' is not the machine whose pool holds it ('dev-machine-a')
+  NEGATIVE-OK rejected: ready task outside every pool -> task TASK-I0.1-999 is opened (status: ready) but assigned to no machine pool
+  NEGATIVE-OK rejected: task carrying claim_id in a non-claimed status -> task TASK-I0.1-001 must not carry a pre-seeded claim_id
+  NEGATIVE-OK rejected: legacy in_progress status (not a DOC-045 state) -> task TASK-I0.1-001 has a status outside the D-9 vocabulary: 'in_progress'
+  POSITIVE-OK accepted: claimed with a schema-valid claim, and completed with claim+completion
+  ```
+- **卡片状态行**：`docs/tasks/cards/TASK-I0.1-001.md` 的 `| 状态 |` 由 `ready` 改为 `claimed`。这是 `test_task_readiness.py:23` 要求的**状态镜像**（`tasks/tasks.yaml` 为唯一状态权威，DOC-045 §2.1），**不是**任务定义、AC、write_scopes 或依赖的变更。
+- **编号冲突处置（需维护者知悉）**：本 Ledger 中 `D-9` 原已被 **TASK-I0.1-008 的 Plan Change Request（PENDING）** 占用（会话六末尾已显式记录"需另编一个 Decision ID，未自行占用编号"）。Orchestrator 本轮把 D-9 指派给词表对齐，故将原 PCR **改号为 D-10**（其内容与状态 `PENDING` 完全不变），以保证 Decision ID 唯一。仓库内对该编号的唯一引用（本文件 `## Claim TASK-I0.1-001` 节末注）已同步更新。
+- **未改动**：`docs/45_主分支任务领取与完成状态闭环规范.md` 的**正文一字未改**。`task-claim.schema.json` 本就已是 `claimed`/`completed` 词表，**未改**。
+- **待决问题（Open Question，留给维护者）**：DOC-045 正文与 schema/测试在 `done` vs `completed` 上**互相矛盾**——本 PR 令 `completed` 为规范值、同时仍接受 `done`，但**没有**编辑 `docs/45` 正文。请维护者裁定：(i) 是否把 DOC-045 正文中的 `done` 统一改为 `completed`；(ii) `done` 别名是否在下一迭代彻底移除（移除即为破坏性变更，需 D2 编号）。
+
 ### 任务池（按 D-7 写入 `docs/.maestro/bootstrap-assignments.yaml`，2 条）
 
 - **机 A `dev-machine-a`**（`project_orchestrator`，`max_parallel_subagents: 4`）：`[TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]`
@@ -353,7 +387,80 @@ TASK-I0.1-003 / 004 的 AC 与场景计数在改动前后不变：两条任务�
 | D-7 | D3（协作协议启用 / 迭代放开） | 以 `serialized_main_update_pr` 全量放开 I0.1；`cas_verified: false`；四项限制被接受（无保护、无 CI、单账号、流程强制） | APPROVED（维护者 2026-12-05，"全量放开 I0.1"） | I0.1 全部 8 项 + 两处任务池 |
 | D2 | D2（协议/测试契约） | 将 `cas_verified` 强制条件限定为 `main_branch_fast_forward_cas` | **SATISFIED-BY-D-7**（`test_hosting_profile.py` 已改写） | TASK-I1.9-003/004/007 |
 | D-8 | D2（协议/测试契约） | 把 `test_main_branch_claim_protocol.py:16`/`:45` 改写为与 D-7 一致的模式感知守卫（保留原保护意图；新增 `opened ⟺ assigned to a pool` 不变式） | **APPROVED（2026-12-05，随 D-7 go-live 授权；Orchestrator 会话六执行）** | 全套件绿色 / I0.1 可实际领取 |
-| D-9（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
+| D-10（待批） | D2（任务卡/完成定义） | TASK-I0.1-008 的 Plan Change Request：强化"完成"判定 | **PENDING（DoR CONDITION）** | TASK-I0.1-008 |
+| D-9 | D2（协议/测试契约 + 生命周期词表） | 生命周期词表对齐 DOC-045：`claimed`/`completed` 为规范状态（`done` 仅作遗留别名），并把"禁止任何 claimed"的守卫改为**校验型**守卫 | **APPROVED（2026-12-05，Orchestrator 授权；Steward 会话七执行）** | 全套件 / 任何机器持有合法 Claim 的前提 |
+
+## Claim TASK-I0.1-001（state-only Main State Update PR）
+
+> 记录位置说明：DOC-045 §2.1 指定的迭代会话文件 `iterations/I0.1-orchestration-session.md` 尚不存在（`iterations/I0.1-session.md` 仍是模板），故按规范回退把本次领取写入本 Ledger。本节之前各节的 `Status: BLOCKED_...` / `Last Sync SHA` / `Task Pool: 空` 头部字段是历史值，已由 D-7 go-live 与本节取代。
+
+| 字段 | 值 |
+|---|---|
+| Operation | `claim`（serialized Main State Update PR，非功能分支） |
+| Task ID | TASK-I0.1-001 |
+| `claim_id` | `claim-i0.1-001-a-1` |
+| `claim_epoch` | `1`（该任务首次领取；改动前对 `tasks/tasks.yaml` 全文件 grep 无任何 `claim` 键） |
+| `owner_machine` | `dev-machine-a` |
+| `owner_controller` | `project_orchestrator` |
+| `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测启动模式） |
+| `base_sha` | `6b146f04c14ab6d3c73a5d6b94bed50aceaecc21`（`git rev-parse origin/main`，全 40 位） |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-05T06:53:04Z`（会话七续写：`date -u +%Y-%m-%dT%H:%M:%SZ` 实测，非推测；原值 `06:47:52Z` 为会话六首次领取时间） |
+| `lease_expires_at_utc` | `2026-12-05T07:03:04Z`（claimed_at + `lease_ttl_seconds: 600`，由 `date -u -v+600S` 计算并回验差值 = 600s） |
+| `task_spec_sha256` | `2aa09b96217401b2fe743e82861813db77f92b499eedbdb9eaf0626359843093`（D-9 把卡片 `\| 状态 \|` 改为 `claimed` 后重新计算；原值 `4f073e3e…` 对应改前的 `ready` 卡片） |
+| `task_spec_sha256` 约定 | DOC-045 §2.3 只写 `"<sha256 of frozen task spec>"`，未规定粒度。本仓库采用：**对冻结任务卡 `tasks/cards/TASK-I0.1-001.md` 的原始字节做 sha256**（`shasum -a 256`，无换行/编码归一化）。该约定已同时以单行注释写在 `tasks/tasks.yaml` 的该字段旁。 |
+| Claim Commit SHA | 写入本节所在 PR（claim commit 无法自引用自身 SHA，按 DOC-045 §2.3） |
+| 状态 | `ready` → `claimed`（`readiness` 保持 `ready`；AC、write_scopes、依赖均未改动。卡片**仅** `\| 状态 \|` 行由 `ready` 改为 `claimed`，属 D-9 要求的状态镜像，见 D-9 节） |
+
+**租约与接管（DOC-045 §9）**：`lease_expires_at_utc` 到期**不会自动释放**任务、不会自动改回 `ready`、不会自动授予新 Owner。到期只允许发起人工接管检查；接管必须先确认旧主 Agent/子 Agent/CLI 进程/PR 均已停止，并在 main 记录旧 Claim `superseded`、`claim_epoch` 递增、批准人、原因与旧分支处置，且**必须经维护者批准**（`lease_policy.takeover_requires_maintainer_approval: true`）。若无法证明旧 Worker 已停止，则应标记 Blocked 并保留旧 Claim。
+
+**心跳节奏偏离（已知并记录）**：`lease_policy.heartbeat_interval_seconds: 120`。在 `serialized_main_update_pr` 模式下，每次心跳都是一次仅改任务状态的串行 PR，严格 120s 节奏不可行且无意义。因此本会话的记录约定为：**心跳在阶段边界续写**（planner → implementer → CR/QA/client），即在每个阶段转换时用一个状态更新 PR 同时推进 `heartbeat_at_utc` 与 `lease_expires_at_utc`（= 心跳时间 + 600s）。这是对 120s 节奏的**显式偏离**，不是被忽略的规则；在阶段内（单阶段耗时可能超过 TTL）Claim 处于"过期但未释放"状态，按 §9 不触发自动释放，接管仍需维护者批准。
+
+**同一会话验证（cwd=`docs/`，worktree `/tmp/maestro-claim`）**
+
+| # | Suite | 改动前 exit | 改动后 exit | 结论 |
+|---|---|---|---|---|
+| 1 | `test_task_readiness.py` | 0 | **1** | 守卫过时：`:13` 生命周期枚举缺 `claimed`；即使补枚举，`:23` 仍要求卡片 `\| 状态 \| ready \|` 与任务状态相等 → 需 D 编号对齐（见下） |
+| 2 | `test_document_contracts.py` | 0 | 0 | PASS |
+| 3 | `test_doc_encoding.py` | 0 | 0 | PASS |
+| 4 | `test_i2_contracts.py` | 0 | 0 | PASS |
+| 5 | `test_agent_orchestration_contracts.py` | 0 | 0 | PASS |
+| 6 | `test_bootstrap_assignments.py` | 0 | 0 | PASS |
+| 7 | `test_schema_invariants.py` | 0 | 0 | PASS |
+| 8 | `test_client_validation_contracts.py` | 0 | 0 | PASS |
+| 9 | `test_git_collaboration_contract.py` | 0 | 0 | PASS |
+| 10 | `test_main_branch_claim_protocol.py` | 0 | **1** | 守卫过时：`check_no_silent_open` 的 `:123` 禁止任何 `claimed` → 需对齐 |
+| 11 | `test_hosting_profile.py` | 0 | 0 | PASS |
+| 12 | `test_project_launch_gates.py` | 0 | 0 | PASS |
+| 13 | `test_i0_1_evidence.py` | 1 | 1 | FAIL（预期：I0.1 证据尚未产出） |
+
+两条失败**仅**由 TASK-I0.1-001 的合法 `claimed` 触发，且本次 PR 未修改任何测试文件：
+
+- `test_main_branch_claim_protocol.py:123` → `AssertionError: task TASK-I0.1-001 must not be silently claimed or completed`
+- `test_task_readiness.py:13` → `AssertionError`（`claimed` 不在 `{'ready_for_refinement','ready','in_progress','blocked','done'}` 内）；在临时副本上仅补该枚举后，下一条失败为 `test_task_readiness.py:23` → `AssertionError: task/card lifecycle status mismatch: TASK-I0.1-001`。
+
+注意：Ledger 中 `D-9` 曾被 TASK-I0.1-008 的 Plan Change Request 占用，故会话六末尾只记录了守卫对齐需求、未自行占用编号。**会话七已解决**：Orchestrator 把 `D-9` 指派给生命周期词表对齐（见 D-9 节），原 PCR 改号为 `D-10`（内容与 `PENDING` 状态不变）。D-9 已满足该需求：当 `claim` 块通过 `task-claim.schema.json` 且 `claim_id`/`claim_epoch`/`owner_machine` 与其机器唯一活动 Claim 一致时，`claimed` 被允许；"不得静默领取"的一半保持绝对（仍拒无 claim 的 claimed、拒 `ready` 却带 `claim_id`、拒池外 `ready`、拒同机第二个 claimed）。任务卡状态行**仍要求**等于生命周期值（`test_task_readiness.py:23` 未放宽，卡片已改为 `claimed`）——这一点与会话六的建议相反，以 Orchestrator 的 D-9 授权为准。
+
+**D-9 后复测（会话七，cwd=`docs/`，worktree `/tmp/maestro-claim`，HEAD=`179ecef`）**
+
+| # | Suite | Exit | 结论 |
+|---|---|---|---|
+| 1 | `test_task_readiness.py` | 0 | PASS（`total=128 spec_ready=128 lifecycle_ready=7 lifecycle_claimed=1 lifecycle_completed=0 in_refinement=120`） |
+| 2 | `test_document_contracts.py` | 0 | PASS |
+| 3 | `test_doc_encoding.py` | 0 | PASS |
+| 4 | `test_i2_contracts.py` | 0 | PASS |
+| 5 | `test_agent_orchestration_contracts.py` | 0 | PASS |
+| 6 | `test_bootstrap_assignments.py` | 0 | PASS |
+| 7 | `test_schema_invariants.py` | 0 | PASS |
+| 8 | `test_client_validation_contracts.py` | 0 | PASS |
+| 9 | `test_git_collaboration_contract.py` | 0 | PASS |
+| 10 | `test_main_branch_claim_protocol.py` | 0 | PASS（`opened(ready)=7 claimed=1 completed=0 claimed_owners=['dev-machine-a']`；负例 (a)-(d) 全部拒绝，正例通过） |
+| 11 | `test_hosting_profile.py` | 0 | PASS |
+| 12 | `test_project_launch_gates.py` | 0 | PASS |
+| 13 | `test_git_ref_cas.py` | 0 | PASS |
+| 14 | `test_i0_1_evidence.py` | 1 | FAIL（**预期**：I0.1 证据尚未产出） |
+| 15 | `test_migration_v1_1_to_v1_2.py` / `v1_2_to_v1_3` / `v1_3_to_v1_4` | 0 / 0 / 0 | PASS（非门禁套件，顺带复跑） |
+
+即：除 `test_i0_1_evidence.py`（预期 1）外**全部 exit 0**。
 
 ## Iteration Exit Evidence
 
