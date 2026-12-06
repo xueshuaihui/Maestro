@@ -45,6 +45,38 @@ def run_step(step: dict, keep_going: bool) -> bool:
     return ok
 
 
+def git_output(*args: str) -> tuple[int, str]:
+    probe = subprocess.run(
+        ["git", "-C", str(REPO), *args], capture_output=True, text=True
+    )
+    return probe.returncode, probe.stdout.strip()
+
+
+def worktree_state() -> dict[str, object]:
+    """Describe the tree the steps actually run on.
+
+    `git rev-parse HEAD` only says which commit was last made; it cannot tell
+    "HEAD" from "HEAD plus uncommitted edits". Recording the porcelain status
+    keeps a dirty run from being signed off as a clean commit (CR round 2, N-05).
+    """
+    code, status = git_output("status", "--porcelain")
+    if code != 0:
+        return {
+            "worktree_clean": None,
+            "dirty_paths": [],
+            "worktree_describe": None,
+            "worktree_status_source": "unavailable (not a git checkout)",
+        }
+    dirty_paths = [line for line in status.splitlines() if line.strip()]
+    _, describe = git_output("describe", "--tags", "--always", "--dirty")
+    return {
+        "worktree_clean": not dirty_paths,
+        "dirty_paths": dirty_paths[:20],
+        "worktree_describe": describe or None,
+        "worktree_status_source": "git status --porcelain",
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--keep-going", action="store_true")
@@ -56,6 +88,16 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    state = worktree_state()
+    if state["worktree_clean"] is False:
+        print("!" * 72)
+        print("[WARN] worktree is NOT clean: the results below include uncommitted "
+              "changes, yet the artifact still records a commit-ish tested_commit.")
+        print(f"[WARN] {len(state['dirty_paths'])} dirty path(s) (first 20 shown in artifact):")
+        for line in state["dirty_paths"]:
+            print(f"[WARN]   {line}")
+        print("!" * 72)
+
     if args.tested_commit is None:
         # A silent null makes the artifact untraceable to any tree (CR round 1, n-01).
         probe = subprocess.run(
@@ -65,6 +107,11 @@ def main() -> int:
         if probe.returncode == 0 and sha:
             args.tested_commit = sha
             print(f"[info] --tested-commit omitted; recording git HEAD {sha[:12]}")
+            if state["worktree_clean"] is False:
+                print(
+                    "[WARN] git HEAD was recorded but the worktree is dirty: "
+                    "the 17 steps did NOT run on that commit alone."
+                )
         else:
             print("[warn] --tested-commit omitted and git HEAD unreadable; artifact records null")
 
@@ -94,6 +141,10 @@ def main() -> int:
                     "task_id": plan["task_id"],
                     "generated_from": str(PLAN.relative_to(REPO)),
                     "tested_commit": args.tested_commit,
+                    "worktree_clean": state["worktree_clean"],
+                    "dirty_paths": state["dirty_paths"],
+                    "worktree_describe": state["worktree_describe"],
+                    "worktree_status_source": state["worktree_status_source"],
                     "ran_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                     "host": sys.platform,
                     "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; "

@@ -21,9 +21,12 @@
 
 说明：本机 `stable` 恰为 `rustc 1.98.1`；`scripts/check_toolchain.py` 断言实际版本等于
 `toolchain-versions.json` 的固定值后才通过。刻意不提供 `rust-toolchain.toml`（D-K9）：
-该文件会让 rustup 在每次 cargo 调用时尝试下载完整工具链，本机实测 20 分钟未完成（缺 `rustc`
-组件），使实现与验证都不可执行；版本固定改由“CI `dtolnay/rust-toolchain@1.98.1` +
-`check_toolchain.py` 运行时断言”双保险。
+该文件会让 rustup 在每次 cargo 调用时尝试下载完整工具链。本机实测 `rustup toolchain install
+1.98.1 --component rustfmt --component clippy` 运行 **37 分 40 秒后失败**，报
+`failed to install component: 'rustfmt-preview-x86_64-apple-darwin', detected conflict:
+'bin/cargo-fmt'`，期间仅取得约 53 MB 且缺 `rustc` 组件——失败原因是 rustfmt 组件冲突，
+不是单纯网络慢，故不可靠"多等一会就能装完"。版本固定改由“CI `dtolnay/rust-toolchain@1.98.1` +
+`check_toolchain.py` 运行时断言”双保险，事实依据与残余风险见 `PCR-001-toolchain-pinning.md`。
 
 ## 2. 交付物
 
@@ -100,14 +103,15 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 5. **客户端门未执行**：`CLIENT-TASK-I1.1-001-01/02` 均 `NOT_TESTED`。
 6. **范围声明有一处位于 `docs/` 之外**：`../.github/workflows/`（D-K6），含 `ci.yml` 与说明性
    `README.md`（后者用于 `write_scopes` 解析；旧表述“仅含 ci.yml”已在本文件与任务卡更正）。
-7. **待办（不属本任务可改范围）**：`TASK-EXECUTION-PLAN.yaml:92` 仍写“`../.github/workflows/`
-   仅含 ci.yml”。该文件是冻结工件，不得就地修改；需按 D2 流程更正，此处如实记录。
+7. **计划文件的那处旧表述已更正**：`TASK-EXECUTION-PLAN.yaml:92` 现为「`ci.yml` + `README.md`」，
+   由 `PCR-I1.1-001-001` 走 D2 流程更正并落在 `71b2008`；本文件 §6.6 与之一致，无遗留待办。
 
 ## 7. 已知工具链注意事项
 
 **D-K9：不提供 `rust-toolchain.toml`。** 实测该文件会让 rustup 在每次 cargo 调用时尝试下载完整
-`1.98.1` 工具链，本机 20 分钟仍未取得 `rustc` 组件（53MB 停在半装状态），任何 `cargo` 命令都会
-挂起——实现者与 verifier 都无法复现。因此版本固定改为双重断言：CI 用
+`1.98.1` 工具链，本机 37 分 40 秒后因 rustfmt 组件冲突失败（`detected conflict: 'bin/cargo-fmt'`，
+仅取得约 53 MB 且缺 `rustc` 组件），任何 `cargo` 命令都会挂起——实现者与 verifier 都无法复现。
+因此版本固定改为双重断言：CI 用
 `dtolnay/rust-toolchain@1.98.1` 安装，`scripts/check_toolchain.py` 断言机器实际 `rustc` 版本等于
 清单值。这比 rustup 文件更严格（文件只决定“装哪个”，断言检查“跑的是哪个”），且不阻塞弱网环境。
 

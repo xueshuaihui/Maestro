@@ -6,7 +6,7 @@
 #
 # Every `run:` command below is mirrored in
 # docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json so the real-client verifier can
-# reproduce the exact same steps by hand; docs/scripts/ci_plan_sync.py --check
+# reproduce the exact same steps by hand; docs/scripts/ci_plan_sync.py
 # fails the build when the two disagree. Do not add continue-on-error or
 # `if: false` here: a silently skipped check is worse than a red build.
 
@@ -26,6 +26,9 @@ on:
       - "docs/contracts/**"
       - "docs/migrations/**"
       - "docs/*.md"
+      - "docs/NOTICE"
+      - "docs/SHA256SUMS.txt"
+      - "docs/FILE_INDEX.txt"
       - ".github/workflows/**"
 
 permissions:

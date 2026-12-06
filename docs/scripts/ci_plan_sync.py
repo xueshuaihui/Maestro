@@ -16,14 +16,19 @@ lockfile claim into fiction the same way. This script is the only guard.
 Silent-skip rules (order matters): the `continue-on-error` / `if: false` check
 runs **before** the `setup:` exemption, so a verification step cannot dodge the
 plan mirror by renaming itself `setup: …`. Only two exact setup step names are
-exempt; anything else that starts with `setup:` fails.
+exempt, and each must still run its expected installer command; anything else
+that starts with `setup:` — or reuses an exempt name for a different command —
+fails.
 
-Exit 0 when everything agrees, 1 with a precise diff otherwise. The
+Exit 0 when everything agrees, 1 with a precise diff otherwise. Unknown CLI
+arguments exit 2 (an `--check` mode exists and is the default behaviour; the
+flag is accepted so the plan/BUILD wording stays literal). The
 `workflow_steps()` helper takes a path so `tests/test_ci_plan_sync_guard.py`
 can feed it hostile fixtures.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
@@ -46,6 +51,15 @@ SETUP_STEPS = frozenset(
         "setup: python deps",
     }
 )
+
+# An exempt name only exempts the installer command it is supposed to run. A
+# verification step that reuses the exact name but runs something else (e.g.
+# `cargo test`) must still fail, otherwise the allow-list is a rename away from
+# hiding a check.
+SETUP_COMMAND_PREFIXES = {
+    "setup: front-end dependencies": "pnpm install",
+    "setup: python deps": "python3 -m pip install",
+}
 
 FALSE_CONDITIONS = frozenset({"false", "${{false}}"})
 
@@ -75,6 +89,7 @@ def workflow_steps(path: Path = WORKFLOW) -> list[dict[str, object]]:
                     f"ci_plan_sync: FAIL job {job_name} step {name!r} has "
                     "continue-on-error/if:false — silent skips are not allowed"
                 )
+            command = " ".join(run.strip().split())
             if name.startswith("setup:"):
                 if name not in SETUP_STEPS:
                     raise SystemExit(
@@ -83,14 +98,40 @@ def workflow_steps(path: Path = WORKFLOW) -> list[dict[str, object]]:
                         f"{sorted(SETUP_STEPS)} — renaming a check to 'setup: …' "
                         "must not hide it from the plan"
                     )
+                prefix = SETUP_COMMAND_PREFIXES[name]
+                if not command.startswith(prefix):
+                    raise SystemExit(
+                        f"ci_plan_sync: FAIL job {job_name} step {name!r} runs "
+                        f"{command!r}, which does not start with the expected "
+                        f"installer command {prefix!r} — an exempt name must not "
+                        "carry a verification command"
+                    )
                 continue
-            command = " ".join(run.strip().split())
             cwd = step.get("working-directory", ".") or "."
             steps.append({"category": job_name, "command": command, "working_directory": cwd})
     return steps
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Strict CLI: an unknown flag must fail loudly, not pass as a typo'd check.
+
+    The script has exactly one behaviour (verify and report); `--check` is
+    accepted as an explicit synonym so the wording in `ci.yml` and the frozen
+    plan stays literal instead of describing a flag that does not exist.
+    """
+    parser = argparse.ArgumentParser(
+        description="Verify ci.yml, ci-plan.json and the Cargo.lock digest agree."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="verify only; identical to running without arguments (default behaviour)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parse_args(argv)  # unknown arguments exit 2 before any file is read
     problems: list[str] = []
 
     try:

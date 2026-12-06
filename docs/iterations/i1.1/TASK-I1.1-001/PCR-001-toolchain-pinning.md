@@ -11,6 +11,7 @@
 | 审批日期 | 2026-12-06 |
 | 审批结论 | **批准**：保留删除 `rust-toolchain.toml`，以 CI 固定 + 运行时断言承担版本固定，并按本文件补正计划/卡片/账本记录 |
 | 冻结基线 | 计划文件由 claim PR `d60e8fc`（`freeze DoR plan artifacts`）冻结于 `594b45c` |
+| 批准记录载体 | `iterations/I1.1-session.md` 的「执行期计划变更（D2，已批准）」节 |
 | 状态 | `APPROVED` / `APPLIED` |
 
 ## 1. 变更内容
