@@ -14,7 +14,7 @@ work_packages:
     required_role: build_engineer
     objective: '在 src-tauri/ 建立 7 crate 的 Rust workspace、在 src/ 建立前端 TS 工作区、固定工具链版本、交付 CI workflow 与构建说明，使干净 clone 可按 BUILD.md 构建且 CI 检查可完整执行。'
     scope:
-      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 Cargo.lock，并按 D-K9 用 CI 固定版本 + check_toolchain.py 运行时断言代替 rust-toolchain.toml。'
+      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 Cargo.lock，并按 D-K9（D2 计划变更，PCR-I1.1-001-001 已批准）用 CI 固定版本 + check_toolchain.py 运行时断言代替 rust-toolchain.toml。'
       - '每个 crate 至少含一个真实可测的公开 API 与单测（成功路径 + 至少一个失败/冲突路径）；maestro-infrastructure 交付迁移清单门禁（TC-035 骨架层）。'
       - '建立 src/ 前端工作区（package.json + pnpm-workspace.yaml + tsconfig.json）：固定 TypeScript 版本，typecheck/build/test 脚本可用；测试用 Node 内置 node:test。'
       - '交付 ../.github/workflows/ci.yml，覆盖 Rust（fmt/clippy/test）、TS（install/typecheck/test）、SQL/YAML/JSON 与文档守卫检查。'
@@ -89,7 +89,7 @@ work_packages:
       - 'QA 结论（commands/exit_codes/reports/tested_head_sha）写入 evidence/qa/。'
       - 'CR/QA 报告明确写出是否存在范围外改动、是否有静默跳过步骤。'
     acceptance_criteria:
-      - '实际改动集合 ⊆ write_scopes，且 ../.github/workflows/ 仅含 ci.yml。'
+      - '实际改动集合 ⊆ write_scopes，且 ../.github/workflows/ 仅含 ci.yml 与 README.md（后者仅供 write_scopes 路径解析，不参与 CI 执行，见 D-K6）。'
       - '五类检查命令均有真实 exit code 记录，无一条为“未安装即通过”。'
       - 'TC-035/TC-045 覆盖层级与 D-K8 一致，无夸大表述。'
     test_commands:
@@ -188,6 +188,7 @@ risks:
   - 'R-04 零第三方 crate 是刻意约束（D-K7）：评审可能认为“骨架不真实”。本计划明确记录该取舍，真实依赖由 002+ 引入。'
   - 'R-05 TC-035/TC-045 在本任务只到“门禁/清单”层（D-K8）。若 CR 要求端到端迁移合规，应判定为超范围并转 005。'
   - 'R-06 docs/ 在 001 的 write_scope 中较宽，存在误改既有编号文档的风险；CR 必须实际比对 diff，治理内容零改动是硬条件。'
+  - 'R-07 工具链固定的残余风险（D-K9 / PCR-I1.1-001-001）：仓库不提供 rust-toolchain.toml，本地开发者在未运行 scripts/check_toolchain.py 时可用更高 Rust 版本编译；Cargo.toml 的 rust-version = "1.98" 只是 MSRV 下限，不能阻止 1.99。缓解：check_toolchain.py 是 CI 必跑步骤，BUILD.md §2 将其排在 cargo 命令之前。任何文档不得把 D-K9 表述为等价于 rust-toolchain.toml。'
 
 decision_briefs:
   - 'D-01 | D1（可逆） | 项目根取 <repo>/docs/（与 13 项任务已声明的 src-tauri/、src/ 一致）；CI 单独落在 ../.github/workflows/ 并在 write_scopes 显式声明。可逆：删目录 + 改范围声明即可回退。'
@@ -195,6 +196,7 @@ decision_briefs:
   - 'D-03 | D1（可逆） | 两条客户端场景均判 client_regression_smoke：001 不新增可操作页面，正式客户端 002 才存在；用 I0.1 真实 Tauri Harness 展示并核对构建元数据与 CI 步骤清单，verifier 独立复现。可逆：002 起改用 maestro_desktop_client。'
   - 'D-04 | D1（可逆） | ci-plan.json 作为 workflow 的机器可读镜像，并由 scripts/ci_plan_sync.py --check 在 CI 中强制同步，防止“文档说跑了、实际没跑”。'
   - 'D-05 | D1（可逆） | TC-035 只到迁移清单门禁层、TC-045 到依赖清点/许可证层；不做任何“已完成迁移/已通过合规审计”的表述。'
+  - 'D-06 | D2（计划变更，已获维护者批准 2026-12-06） | 本计划在 claim PR d60e8fc 冻结后，实现期提出工具链固定机制变更（D-K9）：不交付 src-tauri/rust-toolchain.toml，改为 CI dtolnay/rust-toolchain@1.98.1 固定 + scripts/check_toolchain.py 断言机器实际版本 + Cargo.toml rust-version="1.98" 作 MSRV 下限。事实依据：交付该文件时 rustup 在每次 cargo 调用前整包安装独立 1.98.1，本机实测 37分40秒后因 rustfmt 组件冲突失败，阻塞实现与 verifier 复现。影响：版本一致性由可执行断言而非工具链文件隐式行为保证；残余风险见 R-07（本地可绕过，CI 不可绕过）。可逆：加回一个文件 + 回退 rust-version + 删脚本与 ci-plan 步骤。完整记录见 PCR-I1.1-001-001（iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md）。'
 
 client_validation:
   required: true
