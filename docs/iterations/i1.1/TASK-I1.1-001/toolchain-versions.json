@@ -1,0 +1,39 @@
+{
+  "task_id": "TASK-I1.1-001",
+  "captured_at_utc": "2026-12-06T11:05:00Z",
+  "host": {
+    "os": "macOS 26.6.2",
+    "architecture": "x86_64",
+    "machine_alias": "dev-machine-a"
+  },
+  "toolchain": {
+    "rustc": "1.98.1",
+    "cargo": "1.98.1",
+    "node": "22.23.4",
+    "pnpm": "12.5.1",
+    "typescript": "5.9.3"
+  },
+  "pin_sources": {
+    "rustc": "CI: dtolnay/rust-toolchain@1.98.1；本地: scripts/check_toolchain.py 断言 rustc == 1.98.1；Cargo.toml rust-version = \"1.98\"（MSRV 下限）",
+    "cargo": "同 rustc（同一工具链；CI 固定 1.98.1，本地由 check_toolchain.py 断言）",
+    "node": "src/package.json engines.node >=22.0.0; CI pins actions/setup-node 22.23.4",
+    "pnpm": "src/pnpm-lock.yaml lockfileVersion; CI pins pnpm/action-setup 12.5.1",
+    "typescript": "src/package.json devDependencies.typescript = 5.9.3 (exact, no caret)"
+  },
+  "workspace_members": [
+    "crates/maestro-domain",
+    "crates/maestro-ports",
+    "crates/maestro-application",
+    "crates/maestro-infrastructure",
+    "crates/maestro-ipc",
+    "crates/maestro-adapters",
+    "crates/maestro-daemon"
+  ],
+  "third_party_rust_crates": 0,
+  "third_party_node_packages": [
+    "typescript@5.9.3",
+    "@types/node@22.20.7"
+  ],
+  "note": "Zero third-party Rust crates is deliberate (D-K7). dev-machine-a measured these values; the verifier must re-measure rather than trust this file, and docs/scripts/check_toolchain.py fails CI when the manifest and the machine disagree.",
+  "pin_enforcement_note": "刻意不提供 src-tauri/rust-toolchain.toml（D-K9）：该文件会让 rustup 在每次 cargo 调用时尝试整包下载固定版本，在受限网络下导致实现与验证都不可执行。改为“CI 固定版本 + check_toolchain.py 运行时断言”双保险，效果等价且不阻塞离线/弱网环境。"
+}

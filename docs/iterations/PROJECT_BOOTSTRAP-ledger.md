@@ -702,3 +702,12 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **新增决策**: D-K6（CI 落点，见上）、D-K7（零第三方 Rust crate + 前端仅 typescript/node:test 的依赖边界）、D-K8（TC-035 只到迁移清单门禁层、TC-045 只到依赖清点/许可证层，不夸大为端到端）。三条均写入 001 卡面「Kickoff 决策」节。
 - **未做**: 未创建功能分支/Worktree、未产出任何实现代码、未置 `completion`、未把任何 Gate 记为通过。客户端门在实现 PR 合并前保持 `NOT_TESTED`。
 - **残余风险**: R-01（仓库根/项目根不一致，拍平后需同步范围声明）、R-02（远端 Actions 可能不执行，届时只能记 `NOT_RUN`）、R-03（`pnpm install` 依赖网络，失败属 BLOCKED 而非 AC FAIL）。
+
+## TASK-I1.1-001 Implementation（2026-12-06，dev-machine-a）
+
+- **阶段心跳**（DOC-045 §9，按阶段边界续写）：`heartbeat_at_utc=2026-12-06T11:12:00Z`、`lease_expires_at_utc=2026-12-06T11:22:00Z`。这是对 120s 节奏的显式偏离（同 I0.1 001/005 的先例：serialized_main_update_pr 模式下每次心跳都是独立状态 PR，无意义）。
+- **分支**: `feature/TASK-I1.1-001/impl`，base = main `594b45c`（claim PR #48 merge）。
+- **交付**: 7 个 Rust crate（零第三方依赖，D-K7）+ 前端 TS 工作区（typescript 5.9.3 + `node:test`）+ `.github/workflows/ci.yml`（6 job）+ `BUILD.md` + 3 个校验脚本（`check_toolchain.py` / `lint_sql.py` / `ci_plan_sync.py`）+ `run_ci_plan.py` 复现器。
+- **实测**: `cargo fmt --check` / `clippy --all-targets -D warnings` / `test --workspace` 全 exit 0（31 个测试）；`pnpm install --frozen-lockfile` / `typecheck` / `test` 全 exit 0（5 个测试）；`run_ci_plan.py` **15/15** 步与 `expected_exit` 一致。守卫 16/17 exit 0（`test_project_launch_gates` 为既有本地 `local-worker.yaml` 豁免），`sha256sum -c` 310/310 OK。
+- **计划期新增决策 D-K9（实现期间发现，已同步计划/构建说明/证据）**: 删除 `src-tauri/rust-toolchain.toml`。实测该文件使 rustup 在每次 `cargo` 调用时尝试整包下载固定 1.98.1，本机 20 分钟仅得 53MB（缺 `rustc` 组件），导致实现与 verifier 复现都会挂起。改为双重固定：CI `dtolnay/rust-toolchain@1.98.1` + `scripts/check_toolchain.py` 断言机器实际版本等于清单值；`Cargo.toml` 的 `rust-version` 提升为 `1.98` 作 MSRV 下限。断言「实际在跑哪个」严格于 rustup 文件「装哪个」。
+- **诚实边界**: 远端 GitHub Actions 未观测（D-3 DEFERRED），`ci-run.json` 只是本地复现；`e2e_os_host` 为 `not_applicable`；TC-035/TC-045 仅到门禁/清单层（D-K8）；客户端两条场景与 CR/QA/安全门全部 `NOT_TESTED`，`completion` 未写、状态未改。

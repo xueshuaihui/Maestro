@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Execute ci-plan.json step by step and record the real exit codes.
+
+This is a *reproduction harness*, not a verdict: it lets the implementer and the
+independent `client_operation_verifier` run the exact steps GitHub Actions would
+run, on the exact working directories, and produce a machine-readable record.
+
+It does NOT replace the independent real-client gate: an implementer running this
+records `HARNESS_OBSERVED` at best. Only the verifier can turn it into PASS.
+
+Usage:
+    python3 docs/scripts/run_ci_plan.py            # run every step, stop on first failure
+    python3 docs/scripts/run_ci_plan.py --keep-going
+    python3 docs/scripts/run_ci_plan.py --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]  # <repo>/docs
+REPO = ROOT.parent
+PLAN = ROOT / "iterations/i1.1/TASK-I1.1-001/ci-plan.json"
+
+
+def run_step(step: dict, keep_going: bool) -> bool:
+    cwd = (REPO / step.get("working_directory", ".")).resolve()
+    command = step["command"]
+    started = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    completed = subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True)
+    tail = (completed.stdout or completed.stderr).strip().splitlines()[-6:]
+    ok = completed.returncode == step.get("expected_exit", 0)
+    print(f"[{'ok' if ok else 'FAIL'}] {step['category']} :: {command}")
+    print(f"       cwd={cwd} exit={completed.returncode} expected={step.get('expected_exit', 0)} started={started}")
+    for line in tail:
+        print(f"       | {line}")
+    if not ok and not keep_going:
+        raise SystemExit(1)
+    return ok
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--keep-going", action="store_true")
+    parser.add_argument("--out", default=None)
+    args = parser.parse_args()
+
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    results = []
+    failures = 0
+    for step in plan["steps"]:
+        try:
+            ok = run_step(step, args.keep_going)
+        except SystemExit:
+            results.append({**step, "passed": False, "aborted": True})
+            failures += 1
+            break
+        results.append({**step, "passed": ok})
+        failures += 0 if ok else 1
+
+    print(f"\nrun_ci_plan: {len(results) - failures}/{len(results)} steps matched expected_exit")
+
+    if args.out:
+        out = Path(args.out)
+        if not out.is_absolute():
+            out = (REPO / out).resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(
+                {
+                    "task_id": plan["task_id"],
+                    "generated_from": str(PLAN.relative_to(REPO)),
+                    "ran_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                    "host": sys.platform,
+                    "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; "
+                    "only an independent client_operation_verifier may judge PASS.",
+                    "steps": results,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        print(f"wrote {out}")
+
+    return 0 if failures == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

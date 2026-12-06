@@ -14,7 +14,7 @@ work_packages:
     required_role: build_engineer
     objective: '在 src-tauri/ 建立 7 crate 的 Rust workspace、在 src/ 建立前端 TS 工作区、固定工具链版本、交付 CI workflow 与构建说明，使干净 clone 可按 BUILD.md 构建且 CI 检查可完整执行。'
     scope:
-      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 rust-toolchain.toml 与 Cargo.lock。'
+      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 Cargo.lock，并按 D-K9 用 CI 固定版本 + check_toolchain.py 运行时断言代替 rust-toolchain.toml。'
       - '每个 crate 至少含一个真实可测的公开 API 与单测（成功路径 + 至少一个失败/冲突路径）；maestro-infrastructure 交付迁移清单门禁（TC-035 骨架层）。'
       - '建立 src/ 前端工作区（package.json + pnpm-workspace.yaml + tsconfig.json）：固定 TypeScript 版本，typecheck/build/test 脚本可用；测试用 Node 内置 node:test。'
       - '交付 ../.github/workflows/ci.yml，覆盖 Rust（fmt/clippy/test）、TS（install/typecheck/test）、SQL/YAML/JSON 与文档守卫检查。'
@@ -56,7 +56,7 @@ work_packages:
       - cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
     test_environment:
       - cwd=<repo>/docs
-      - 'macOS 26.6.2 x86_64；rustc/cargo 1.98.1；node v22.23.4；pnpm 12.5.1'
+      - 'macOS 26.6.2 x86_64；rustc/cargo 1.98.1（D-K9：无 rust-toolchain.toml，由 check_toolchain.py 断言）；node v22.23.4；pnpm 12.5.1'
       - 离线可用：Rust 侧零第三方 crate；前端仅 typescript 一个 devDependency
     parallel_group: P1-scaffold-001
     decision_level: D1

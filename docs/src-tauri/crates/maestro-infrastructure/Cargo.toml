@@ -1,0 +1,10 @@
+[package]
+name = "maestro-infrastructure"
+description = "Maestro infrastructure layer: migration manifest gate (TC-035 baseline)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

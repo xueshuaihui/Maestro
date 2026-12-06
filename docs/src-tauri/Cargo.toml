@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/maestro-domain",
+    "crates/maestro-ports",
+    "crates/maestro-application",
+    "crates/maestro-infrastructure",
+    "crates/maestro-ipc",
+    "crates/maestro-adapters",
+    "crates/maestro-daemon",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98"
+license = "UNLICENSED"
+publish = false
+
+# D-K7: this baseline intentionally has ZERO third-party Rust dependencies so the
+# CI floor also works offline. Real dependencies (serde, sqlx, tauri, ...) are
+# introduced by TASK-I1.1-002 and later tasks, each with its own card.
+[workspace.dependencies]

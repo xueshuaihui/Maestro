@@ -1,6 +1,8 @@
 # Maestro Engineering Docs V1.10.0 File Index
+# Scope: docs/ text assets; excludes spikes/ (evidence payloads), src-tauri/ and src/ (code trees),
+#        generated run artifacts (evidence/*/ci-run.json), and .maestro/local-worker.yaml.
 
-File count: 299
+File count: 309
 
 .gitignore
 .maestro/README.md
@@ -20,6 +22,7 @@ File count: 299
 .maestro/schemas/task-claim.schema.json
 .maestro/schemas/task-execution-plan.schema.json
 AGENT_EXECUTION_GUIDE.md
+BUILD.md
 CHANGELOG.md
 MANIFEST.md
 README.md
@@ -105,7 +108,12 @@ iterations/I2.0.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
 iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-001/adapter.json
+iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256
+iterations/i1.1/TASK-I1.1-001/ci-plan.json
 iterations/i1.1/TASK-I1.1-001/client-scenario.yaml
+iterations/i1.1/TASK-I1.1-001/evidence/result.json
+iterations/i1.1/TASK-I1.1-001/evidence/summary.md
+iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 migrations/0001_initial.sql
 migrations/0002_v1_1_to_v1_2.sql
 migrations/0003_v1_2_to_v1_3.sql
@@ -116,6 +124,10 @@ prototype/README.md
 prototype/maestro_v3_2_prototype.html
 prototype/maestro_v3_3_supplemental_pages.html
 references/技术资料与外部协议来源.md
+scripts/check_toolchain.py
+scripts/ci_plan_sync.py
+scripts/lint_sql.py
+scripts/run_ci_plan.py
 tasks/cards/TASK-I0.1-001.md
 tasks/cards/TASK-I0.1-002.md
 tasks/cards/TASK-I0.1-003.md

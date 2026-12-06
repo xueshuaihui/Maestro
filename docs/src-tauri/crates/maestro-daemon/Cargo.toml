@@ -1,0 +1,10 @@
+[package]
+name = "maestro-daemon"
+description = "Maestro daemon layer: concurrency limits pinned at the documented ceiling."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
