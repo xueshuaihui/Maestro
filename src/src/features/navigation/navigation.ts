@@ -1,0 +1,41 @@
+/**
+ * The 14 first-level navigation entries from docs/03 §11, in document order.
+ * Labels are frozen; routes are stable IDs and never carry business objects.
+ */
+
+export interface NavItem {
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+}
+
+function item(id: string, label: string): NavItem {
+  return { id, label, path: `/${id}` };
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  item("startup-cli", "启动与资源"),
+  item("work-items", "需求工作台"),
+  item("execution-center", "执行中心"),
+  item("teams", "团队库"),
+  item("workflows", "工作流库"),
+  item("employees", "员工档案"),
+  item("roles", "角色库"),
+  item("artifacts-events", "产物与事件"),
+  item("projects", "项目与仓库"),
+  item("iterations", "研发计划"),
+  item("workspaces-integrations", "工作区与集成"),
+  item("defects-rework", "缺陷与返工"),
+  item("run-queue", "运行队列"),
+  item("settings", "系统设置"),
+];
+
+export const DIAGNOSTICS_PATH = "/diagnostics";
+
+export function isKnownPath(path: string): boolean {
+  return NAV_ITEMS.some((entry) => entry.path === path) || path === DIAGNOSTICS_PATH;
+}
+
+export function labelForPath(path: string): string {
+  return NAV_ITEMS.find((entry) => entry.path === path)?.label ?? "Dev / Diagnostics";
+}

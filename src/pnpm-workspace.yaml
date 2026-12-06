@@ -3,3 +3,14 @@
 # so `pnpm install --frozen-lockfile` is reproducible from a clean clone.
 packages:
   - '.'
+
+# pnpm 12 requires explicit approval for dependency build scripts. Vite's
+# esbuild binary is required for the front-end bundle used by the Tauri app.
+allowBuilds:
+  esbuild: true
+
+# The frozen scripts/check_licenses.py whitelist does not include the
+# Python-2.0 licensed argparse 2.x pulled in by js-yaml. argparse 1.0.10 is
+# API-compatible for ESLint's YAML config loader and is MIT licensed.
+overrides:
+  argparse: 1.0.10

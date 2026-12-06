@@ -1,0 +1,53 @@
+{
+  "task_id": "TASK-I1.1-002",
+  "work_package_id": "WP-001-DESKTOP-SKELETON",
+  "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+  "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
+  "product_version": "0.1.0",
+  "build_channel": "stable",
+  "contract_version": "1.2.0",
+  "db_schema_version": "1.4.0",
+  "build_commands": [
+    "pnpm --dir src install",
+    "pnpm --dir src run build",
+    "cargo test --workspace --manifest-path src-tauri/Cargo.toml",
+    "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci"
+  ],
+  "tauri_cli": {
+    "version": "2.13.0",
+    "source": "npm @tauri-apps/cli devDependency in src/package.json",
+    "invocation": "pnpm --dir src exec tauri",
+    "cargo_install_used": false
+  },
+  "build_host": {
+    "os": "Windows 11 家庭版 中文版",
+    "architecture": "x86_64 (AMD64)",
+    "rust_host": "x86_64-pc-windows-gnu",
+    "dlltool": "C:/msys64/mingw64/bin/dlltool.exe (added to PATH for the GNU-host cargo invocation; npm Tauri CLI itself does not require cargo install)"
+  },
+  "build_duration_seconds": 991,
+  "installer": {
+    "path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+    "sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
+    "size_bytes": 6094848,
+    "status": "BUILT_NOT_INSTALLED",
+    "note": "Installer was built at local HEAD 4e32e18; cold-start/client scenarios remain NOT_TESTED and must be re-run by an independent verifier against the final PR head."
+  },
+  "identity_sources": {
+    "git_sha": "git rev-parse HEAD at Tauri build time (src-tauri/desktop/build.rs)",
+    "product_version": "src-tauri/desktop/Cargo.toml package.version",
+    "contract_version": "contracts/ipc.schema.json title, read at build time",
+    "db_schema_version": "migrations/ latest numbered filename, read at build time",
+    "build_id": "build clock + short git SHA emitted as MAESTRO_BUILD_ID by build.rs",
+    "data_source": "TAURI_IPC_REAL (reported by the Rust process through system.getStatus)",
+    "mock_mode": "DISABLED (reported by the Rust process through system.getStatus)"
+  },
+  "identity_verification": {
+    "build_time_head": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
+    "ui_source": "src/src/features/diagnostics/DiagnosticsPage.tsx renders build.commit from system.getStatus.build (no hardcoded value)",
+    "final_pr_head_note": "build.rs re-reads HEAD on every build, so the PR-head installer will show the final PR commit; the local artifact predates the final commit."
+  },
+  "secrets_included": false
+}

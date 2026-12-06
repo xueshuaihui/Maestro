@@ -1,0 +1,19 @@
+[package]
+name = "maestro-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98"
+license = "UNLICENSED"
+publish = false
+description = "Maestro Desktop Client shell (Tauri v2)."
+
+# This crate is deliberately its own workspace: TASK-I1.1-001 froze the root
+# src-tauri workspace at zero third-party crates (D-K7 / ci-plan digest).
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }
