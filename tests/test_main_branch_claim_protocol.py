@@ -105,7 +105,7 @@ assert 'force-with-lease' in doc
 # D-8 replaced the blanket freeze (every task must still be ready_for_refinement)
 # with the tie     opened <=> assigned to a pool
 # i.e. a task may be status: ready ONLY when it belongs to the currently assigned
-# task_pool union in docs/.maestro/bootstrap-assignments.yaml.
+# task_pool union in .maestro/bootstrap-assignments.yaml.
 #
 # D-9 then made `claimed`/`completed` representable. The old rule
 #   assert status not in {'claimed','completed','in_progress'}

@@ -19,8 +19,10 @@ SQLite 由后续任务按卡片逐步引入。
 └── docs/                    <- 规格、任务卡、迭代记录与真机证据
 ```
 
-下文所有命令**默认在仓库根执行**，CI 与本地使用同一组相对路径，不再有
-`--manifest-path` / `cd docs` 前缀差异。
+下文命令的 **cwd 随工具链而变**，与 CI 的 `working-directory` 一一对应：
+python 守卫与文本资产清单在仓库根执行；cargo 命令在 `src-tauri/`；pnpm 命令用
+`--dir src`。不再有 `--manifest-path` 前缀，但 cargo 需要进 `src-tauri/`（它是 workspace 根，
+仓库根没有 `Cargo.toml`）——这与 CI 的 `working-directory: src-tauri` 是同一件事。
 
 ## 1. 先决条件
 
@@ -41,10 +43,12 @@ SQLite 由后续任务按卡片逐步引入。
 ```bash
 git clone <repo-url> maestro && cd maestro
 
-# 2.1 Rust workspace（7 个 crate，零第三方依赖）
-cargo fmt --all --check
+# 2.1 Rust workspace（7 个 crate，零第三方依赖）；cwd = src-tauri/
+cd src-tauri
+cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cd ..
 
 # 2.2 前端工作区（typescript + node:test）
 pnpm --dir src install --frozen-lockfile
