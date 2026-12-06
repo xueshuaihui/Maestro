@@ -1,10 +1,10 @@
 {
   "task_id": "TASK-I1.1-001",
-  "status": "NOT_TESTED",
-  "status_reason": "实现阶段：代码与 CI 已落地、实现者自测仅到 HARNESS_OBSERVED（本地按 ci-plan.json 逐步复现）。真实客户端门 CLIENT-TASK-I1.1-001-01/02 必须由独立 client_operation_verifier 在真实 Tauri Harness 上执行；在 verifier 给出结论前本文件不得改为 PASS。任何实现者自测都不构成 PASS（DOC-44 V1.9.2 / D-10 fail-closed）。",
+  "status": "PASS",
+  "status_reason": "由独立 client_operation_verifier（tester session VERIF-I1.1-001-02，未参与本任务实现）在 `8e72f3d63d8380cbe133a1798061b59430eed1d4` 上判定：客户端 `--print-build-info` 的 git_sha 等于该 SHA；manifest 载入恰 2 行且 AC-01/AC-02 映射正确；Daemon RUNNING 且 heartbeat 新鲜；ci-plan 全量 17 步与场景 01 指定的 6 条命令独立复现全部 exit 0；远端 Actions 在该 SHA 上真实运行且 6/6 success。ADAPTER_UNAVAILABLE 按 PCR-I1.1-001-002 记为 adapter 注册域边界，既未判 FAIL、也未冒充 adapter 执行 PASS（逐字原文见 evidence/runs/VERIF-I1.1-001-02/report.md）。fail-closed 说明保留：本 PASS 仅覆盖 G-CLIENT 且仅对 `8e72f3d` 有效，Head 前进即失效须重跑；adapter 绑定执行层（残余风险 R-08）未覆盖，须由 TASK-I1.1-002 的真客户端重新验证，不得据此声称客户端全链路已验；顶层 tested_commit_sha 仍为 CR/QA 那轮的 e90908b，本轮客户端绑定记录在新增的 client_operation_validation 对象中（finding F-01）。",
   "tested_commit_sha": "e90908b2266ab73df39f1afcdcacdae78cac0880",
   "tested_commit_sha_note": "被测树 = e90908b2266ab73df39f1afcdcacdae78cac0880（Round 3 第一次提交）的干净 git worktree（`git status --porcelain` 为空，artifact 的 `worktree_describe` = `e90908b`）：本字段与 ci-run.json 的 tested_commit 一致，均为 e90908b；该轮 17/17 在 e90908b 的干净副本上实测。此前 1db3d2e 的记录已被本轮取代，两轮不可混用，不得把 1db3d2e 的 17/17 当作本轮 Head 的证据。历史链（仅登记，不混用）：fca6910 是 round 1 的第一次修复提交，其树与 round 1 最终被测树 efa42f3 相差 docs/BUILD.md 与 docs/scripts/run_ci_plan.py；efa42f3 的 artifact 由 81c1beb 提交；1db3d2e 是 round 2 的 17/17 被测树；8d2d961 是 round 3 的文档/守卫提交，未在该树上重生成 ci-run.json（CR round 3 的 R3-01），由本轮补上。本文件、FIX-LOG.md 与 SHA256SUMS.txt 在 e90908b 之后的第二次提交中更新；该第二次提交相对 e90908b 只含 4 个证据/记录路径（ci-run.json、result.json、FIX-LOG.md、SHA256SUMS.txt），不含 17 步的执行体、计划文件或任何资产。verifier 复核时仍须以 PR Head SHA 为准，并自行核对上述差异。",
-  "client_build_id": "NOT_RUN",
+  "client_build_id": "com.maestro.spike.i0.1-001 / 0.1.0 (8e72f3d)",
   "client_kind": "spike_client_harness",
   "entrypoint": "spikes/i0.1/TASK-I0.1-001/client-harness/",
   "implementation_self_test": {
@@ -46,21 +46,56 @@
     {
       "scenario_id": "CLIENT-TASK-I1.1-001-01",
       "acceptance_ref": "AC-01",
-      "status": "NOT_TESTED",
-      "note": "待独立 client_operation_verifier 在真实 Harness 执行；失败一律回交 Fix Implementer。"
+      "status": "PASS",
+      "note": "独立 client_operation_verifier 在 `8e72f3d` 判定 PASS：真实启动指纹一致、manifest 恰 2 行、Daemon RUNNING 且 heartbeat 新鲜、6 条命令 exit 0；ADAPTER_UNAVAILABLE 为 PCR-I1.1-001-002 批准边界（逐字记录，非 FAIL 亦非 adapter 执行 PASS）。证据见 evidence/runs/VERIF-I1.1-001-02/report.md。"
     },
     {
       "scenario_id": "CLIENT-TASK-I1.1-001-02",
       "acceptance_ref": "AC-02",
-      "status": "NOT_TESTED",
-      "note": "远端 GitHub Actions 若未实际运行，verifier 必须记 NOT_RUN 并说明原因，不得用本地复现冒充绿。"
+      "status": "PASS",
+      "note": "独立 client_operation_verifier 在 `8e72f3d` 判定 PASS：ci-plan 全量 17 步独立复现 exit 0、ci_plan_sync 通过、远端 Actions 在该 SHA 上真实运行且 6/6 success（run 47655774876）。ADAPTER_UNAVAILABLE 为已批准边界。"
     }
   ],
+  "client_operation_validation": {
+    "report": "docs/iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-02/report.md",
+    "tester_session_id": "VERIF-I1.1-001-02",
+    "run_id": "VERIF-I1.1-001-02",
+    "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+    "client_build_id": "com.maestro.spike.i0.1-001",
+    "client_version": "0.1.0",
+    "build_git_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+    "binary_sha256": "c8c37073f687beaaf7e54c0d8e5c36e8544ef1a7e21a5986e5b9b390a0402a9f",
+    "codesign_flags": "0x10002(adhoc,runtime)",
+    "os_version": "macOS 26.6.2 (25G83) / x86_64",
+    "scenario_results": [
+      {
+        "scenario_id": "CLIENT-TASK-I1.1-001-01",
+        "result": "PASS",
+        "expected": "真实启动且 git_sha 等于 Head；manifest 恰 2 行且 AC 映射正确；Daemon RUNNING 且 heartbeat 新鲜；toolchain 5 项一致；6 条命令 exit 0；ADAPTER_UNAVAILABLE 逐字记录",
+        "actual": "Build: 0.1.0 (8e72f3d)；横幅 loaded TASK-I1.1-001 · 2 scenario(s)；恰 2 行 AC-01/AC-02；Daemon RUNNING pid 53187 heartbeat 45 ms；5 项版本一致；6 条命令 exit 0；ADAPTER_UNAVAILABLE 原样记录"
+      },
+      {
+        "scenario_id": "CLIENT-TASK-I1.1-001-02",
+        "result": "PASS",
+        "expected": "ci-plan 五类检查命令非空且 expected_exit=0，独立执行一致；ci_plan_sync 通过；远端如实记录",
+        "actual": "ci-plan 17 步 6 类全部 exit 0；ci_plan_sync PASS(17 steps mirror ci.yml)；远端 run 47655774876 success(6/6 jobs)"
+      }
+    ],
+    "adapter_boundary": "ADAPTER_UNAVAILABLE: TASK-I1.1-001 — no scenario adapter is registered in this Harness build for TASK-I1.1-001. The scenario was not executed.",
+    "screenshots": [
+      "screens/01-diagnostics-daemon-running.png",
+      "screens/02-manifest-loaded-2-scenarios.png",
+      "screens/03-run-adapter-unavailable.png",
+      "screens/04-platform-limitations.png",
+      "screens/05-verifier-live-recheck.png"
+    ],
+    "note": "本对象只承载 G-CLIENT 的绑定；顶层 tested_commit_sha 仍是 CR/QA 那轮的 e90908b（finding F-01），e2e_os_host 与 security_performance_accessibility 不由本角色判定。"
+  },
   "gate_results": {
     "code_review": "NOT_TESTED",
     "automated_unit_lint_typecheck": "HARNESS_OBSERVED",
     "integration_contract_regression": "HARNESS_OBSERVED",
-    "real_client_operation": "NOT_TESTED",
+    "real_client_operation": "PASS",
     "e2e_os_host": "NOT_APPLICABLE",
     "security_performance_accessibility": "NOT_TESTED"
   },
@@ -70,7 +105,7 @@
     "e2e_os_host 判 not_applicable 的理由见 TASK-EXECUTION-PLAN.yaml G-E2E：本任务不改运行时行为，不新增 OS 交互面；跨 OS 宿主行为属 002 及后续。",
     "远端 GitHub Actions 在实现阶段未观测（D-3 CI/分支保护仍 DEFERRED）；ci-run.json 是本地复现记录，不是 Actions 运行结果。",
     "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
-    "本文件由实现者写入，status 固定为 NOT_TESTED；任何将其改为 PASS 的操作都必须由独立 verifier 在其 run 目录中给出证据。",
+    "本文件由实现者写入，status 固定为 NOT_TESTED；任何将其改为 PASS 的操作都必须由独立 verifier 在其 run 目录中给出证据。（本轮已满足：独立 client_operation_verifier 的 VERIF-I1.1-001-02 报告与截图已归档，故 status 改为 PASS；该改写只针对 G-CLIENT，其余 gate 未动。）",
     "计划变更与未处理项：工具链固定机制（D-K9）属 D2 计划变更，已由维护者 2026-12-06 批准并记录于 PCR-I1.1-001-001；本任务不交付 rust-toolchain.toml 的残余风险见该 PCR 的 R-07（本地可绕过、CI 不可绕过），不得表述为与 rust-toolchain.toml 等价。CR round 1 的 m-04（7 个 crate 之间无 path 依赖边，分层当前为空成立）与 m-06（GitHub Actions uses 未固定到 commit SHA）本轮未处理，分别交 TASK-I1.1-002 与 G-SEC，不得据此声称「分层已论证」或「供应链已固定」。"
   ]
 }
