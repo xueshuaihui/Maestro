@@ -58,6 +58,84 @@ fn git_commit(root: &Path) -> String {
     commit
 }
 
+/// Where git stores HEAD / refs / packed-refs for this checkout.
+///
+/// A linked worktree (like the Maestro orchestration worktrees) keeps a *file*
+/// at `<repo>/.git` containing `gitdir: <absolute path>`; the real HEAD lives
+/// in that gitdir and the branch ref lives in the common dir. Both must be
+/// registered as `cargo:rerun-if-changed` dependencies, otherwise a new commit
+/// leaves the previously cached `MAESTRO_COMMIT` in the release exe.
+struct GitLayout {
+    git_dir: PathBuf,
+    common: Option<PathBuf>,
+}
+
+impl GitLayout {
+    fn resolve(start: &Path) -> Option<Self> {
+        let dot_git = find_dot_git(start)?;
+        let git_dir = if dot_git.is_dir() {
+            dot_git
+        } else {
+            let raw = fs::read_to_string(&dot_git).ok()?;
+            let ptr = raw.trim().strip_prefix("gitdir:")?.trim().to_string();
+            let path = PathBuf::from(ptr);
+            if path.is_absolute() {
+                path
+            } else {
+                dot_git.parent()?.join(path)
+            }
+        };
+        let common = fs::read_to_string(git_dir.join("commondir"))
+            .ok()
+            .map(|raw| {
+                let path = PathBuf::from(raw.trim());
+                if path.is_absolute() {
+                    path
+                } else {
+                    git_dir.join(path)
+                }
+            })
+            .filter(|path| path.exists());
+        Some(Self { git_dir, common })
+    }
+
+    /// Paths whose bytes change on every commit (HEAD itself, its ref, and
+    /// packed-refs) — these are the real rebuild triggers for build identity.
+    fn rerun_paths(&self) -> Vec<PathBuf> {
+        let mut watched = vec![self.git_dir.join("HEAD")];
+        if let Ok(head) = fs::read_to_string(self.git_dir.join("HEAD")) {
+            if let Some(rest) = head.trim().strip_prefix("ref:") {
+                let ref_name = rest.trim();
+                for base in std::iter::once(&self.git_dir).chain(self.common.as_ref()) {
+                    watched.push(base.join(ref_name));
+                }
+                if let Some(common) = &self.common {
+                    watched.push(common.join("packed-refs"));
+                }
+            }
+        }
+        watched.retain(|path| path.exists());
+        watched
+    }
+}
+
+fn find_dot_git(start: &Path) -> Option<PathBuf> {
+    let mut current = Some(start);
+    let mut hops = 0;
+    while let Some(dir) = current {
+        if hops > 8 {
+            return None;
+        }
+        let candidate = dir.join(".git");
+        if candidate.exists() {
+            return Some(candidate);
+        }
+        current = dir.parent();
+        hops += 1;
+    }
+    None
+}
+
 fn main() {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let repo_root = manifest_dir.join("../..");
@@ -77,9 +155,36 @@ fn main() {
     println!("cargo:rustc-env=MAESTRO_CONTRACT_VERSION={contract_version}");
     println!("cargo:rustc-env=MAESTRO_DB_SCHEMA_VERSION={db_schema_version}");
     println!("cargo:rustc-env=MAESTRO_BUILD_ID={build_id}");
-    println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed={}", schema_path.display());
-    println!("cargo:rerun-if-changed={}", repo_root.join("migrations").display());
+
+    let mut rerun_conditions: Vec<String> = vec![
+        "cargo:rerun-if-changed=build.rs".to_string(),
+        format!("cargo:rerun-if-changed={}", schema_path.display()),
+        format!(
+            "cargo:rerun-if-changed={}",
+            repo_root.join("migrations").display()
+        ),
+    ];
+
+    // Real HEAD dependency: a commit must invalidate the cached build script
+    // output so the embedded commit/build id match the built revision.
+    let layout = GitLayout::resolve(&repo_root).expect("cannot resolve git layout for rerun");
+    let head_paths = layout.rerun_paths();
+    assert!(
+        head_paths.iter().any(|path| path.ends_with("HEAD")),
+        "git HEAD is missing from build-script rerun dependencies"
+    );
+    for path in head_paths {
+        let directive = format!("cargo:rerun-if-changed={}", path.display());
+        println!("{directive}");
+        rerun_conditions.push(directive);
+    }
+
+    // Expose the recorded directives to the crate's unit test so it can assert
+    // that the HEAD path really is a rerun condition (no hardcoded SHA here).
+    println!(
+        "cargo:rustc-env=MAESTRO_RERUN_CONDITIONS={}",
+        rerun_conditions.join("|")
+    );
 
     tauri_build::try_build(
         tauri_build::Attributes::new()

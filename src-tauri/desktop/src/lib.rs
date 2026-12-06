@@ -168,6 +168,34 @@ mod tests {
     }
 
     #[test]
+    fn build_commit_and_rerun_conditions_are_traceable() {
+        // MAESTRO_COMMIT is injected by build.rs from `git rev-parse HEAD`;
+        // never hardcode the SHA — only its shape is an invariant.
+        let commit = env!("MAESTRO_COMMIT");
+        assert_eq!(
+            commit.len(),
+            40,
+            "MAESTRO_COMMIT must be a 40-character git SHA"
+        );
+        assert!(
+            commit.chars().all(|c| c.is_ascii_hexdigit()),
+            "MAESTRO_COMMIT must be lowercase/uppercase hex only: {commit}"
+        );
+
+        // build.rs must watch the real git HEAD (and its ref) so a new commit
+        // re-runs the script; otherwise the release exe keeps a stale SHA.
+        let rerun = env!("MAESTRO_RERUN_CONDITIONS");
+        assert!(
+            rerun.contains("cargo:rerun-if-changed="),
+            "no rerun-if-changed directive was recorded: {rerun}"
+        );
+        assert!(
+            rerun.contains("HEAD"),
+            "git HEAD path missing from build-script rerun conditions: {rerun}"
+        );
+    }
+
+    #[test]
     fn correlation_id_fits_the_contract_id_constraints() {
         let id = correlation_id();
         assert!(id.len() >= 8 && id.len() <= 128, "unexpected id: {id}");

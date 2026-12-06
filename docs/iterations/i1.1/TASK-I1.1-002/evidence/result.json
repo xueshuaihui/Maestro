@@ -4,7 +4,9 @@
   "role": "implementer",
   "status": "NOT_TESTED",
   "status_reason": "D-10 fail-closed：npm Tauri CLI 2.13.0 已产出 MSI（sha256 已记录），但 G-CLIENT/G-E2E 必须由独立角色在最终 PR head 的真实安装包上冷启动执行；实现者不代替客户端 Gate，三条客户端场景保持 NOT_TESTED。",
+  "final_authority": "客户端 Gate 轮次安装最终 MSI 后由 Build & Runtime 面板报告的 UI Commit（runtime UI Commit == PR head）；本文件所有早期 head/MSI/sha 均为历史记录（superseded）。",
   "head_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+  "head_sha_status": "superseded（历史实现者自测 head；不代表最终 PR head）",
   "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
   "commands": [
     {
@@ -65,7 +67,7 @@
       "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "tauri-cli 2.13.0 (npm); beforeBuildCommand pnpm run build; release exe + MSI x64 en-US built; duration 991s; MSI sha256 a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b"
+      "key_output": "tauri-cli 2.13.0 (npm); beforeBuildCommand pnpm run build; release exe + MSI x64 en-US built; duration 991s; MSI sha256 a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b（历史记录 superseded；最终以客户端 Gate 轮次 runtime UI Commit 为准）"
     },
     {
       "command": "python tests/test_doc_encoding.py",
@@ -153,6 +155,7 @@
     }
   ],
   "build_identity": {
+    "status": "superseded_by_runtime_evidence",
     "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
     "product_version": "0.1.0",
     "contract_version": "1.2.0",
@@ -160,7 +163,35 @@
     "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
     "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
     "installer_sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
-    "note": "Local artifact predates the final PR commit; CI/verifier rebuild at the final PR head will embed that head via build.rs."
+    "note": "历史记录（superseded）：本地实现者产物早于最终 PR head；QA 终验在 79bdf15 重建 MSI 时曾观察到 release exe 仍内嵌 04099e15 / 6b15a136-04099e1（旧 build.rs 未监听 Git HEAD，已修复）。最终身份一律以客户端 Gate 轮次的 runtime UI Commit（Build & Runtime 面板）为准，不以本对象的任何固定 SHA 判定。"
+  },
+  "superseded_evidence": {
+    "status": "superseded_by_runtime_evidence",
+    "items": [
+      {
+        "value": "4e32e18ffef45221b9cc11de300992c18502288a",
+        "kind": "旧实现者自测 head",
+        "status": "superseded"
+      },
+      {
+        "value": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
+        "kind": "旧实现者 MSI sha256",
+        "status": "superseded"
+      },
+      {
+        "value": "f6d1695d522e6c2039734157fc37986bae5e03062e69b4140749fa6f35e273f8",
+        "kind": "客户端 Gate 早期轮次 MSI sha256（其内嵌 commit 04099e15 亦为旧值）",
+        "status": "superseded",
+        "source": "evidence/verifier/round-20261206T175543Z/run-metadata.json（独立 verifier 产物，未修改）"
+      },
+      {
+        "value": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299 / 6b15a136-04099e1",
+        "kind": "QA 终验观察到的旧内嵌 commit/build id（79bdf15 重建时沿用陈旧 build script 输出）",
+        "status": "superseded",
+        "source": "evidence/verifier/round-20261206T175543Z/ 与 C:/Users/xuesh/.maestro/logs/tauri-build-79bdf15.log"
+      }
+    ],
+    "authority": "最终以客户端 Gate 轮次安装最终 MSI 后 Build & Runtime 面板的 runtime UI Commit（== PR head）为准。"
   },
   "known_limitations": [
     "Installer built but not installed/cold-started by the implementer; G-CLIENT/G-E2E remain NOT_TESTED and must run at the final PR head.",

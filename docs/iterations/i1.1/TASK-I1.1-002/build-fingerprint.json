@@ -1,7 +1,11 @@
 {
   "task_id": "TASK-I1.1-002",
   "work_package_id": "WP-001-DESKTOP-SKELETON",
-  "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+  "status": "superseded_by_runtime_evidence",
+  "authoritative_source": "runtime Build & Runtime panel from the final MSI",
+  "generated_at_head": "<本修复提交的 head 由编排层重建后回填>",
+  "final_build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-79bdf15.log",
+  "note": "本文件原有 commit/sha/build_id/installer sha256 是历史构建快照，会随每次 commit 过期；客户端 Gate 的最终身份判定一律以安装最终 MSI 后 Build & Runtime 面板显示的 Commit 为准（详见 evidence/result.json 与 evidence/SUMMARY.md 的 superseded 标注）。",
   "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
   "product_version": "0.1.0",
   "build_channel": "stable",
@@ -26,12 +30,26 @@
     "dlltool": "C:/msys64/mingw64/bin/dlltool.exe (added to PATH for the GNU-host cargo invocation; npm Tauri CLI itself does not require cargo install)"
   },
   "build_duration_seconds": 991,
-  "installer": {
-    "path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
-    "sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
-    "size_bytes": 6094848,
-    "status": "BUILT_NOT_INSTALLED",
-    "note": "Installer was built at local HEAD 4e32e18; cold-start/client scenarios remain NOT_TESTED and must be re-run by an independent verifier against the final PR head."
+  "superseded_build_record": {
+    "status": "superseded_by_runtime_evidence",
+    "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "installer": {
+      "path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+      "sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
+      "size_bytes": 6094848,
+      "status": "BUILT_NOT_INSTALLED",
+      "note": "历史记录（superseded）：该 MSI 在本地 HEAD 4e32e18 构建；后续 79bdf15 重建因旧 build.rs 未监听 Git HEAD 而仍内嵌 04099e15。最终身份以客户端 Gate 轮次的 runtime UI Commit 为准。"
+    },
+    "identity_verification": {
+      "status": "superseded_by_runtime_evidence",
+      "build_time_head": "4e32e18ffef45221b9cc11de300992c18502288a",
+      "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
+      "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
+      "qa_gate_observed_commit": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+      "qa_gate_observed_build_id": "6b15a136-04099e1",
+      "ui_source": "src/src/features/diagnostics/DiagnosticsPage.tsx renders build.commit from system.getStatus.build (no hardcoded value)",
+      "root_cause": "src-tauri/desktop/build.rs 的 cargo:rerun-if-changed 未覆盖 Git HEAD/refs；HEAD 变化不触发 build script 重跑，沿用 target/release/build/maestro-desktop/*/run/stdout 的旧 MAESTRO_COMMIT。现已加入真实 HEAD/refs/packed-refs 依赖。"
+    }
   },
   "identity_sources": {
     "git_sha": "git rev-parse HEAD at Tauri build time (src-tauri/desktop/build.rs)",
@@ -41,13 +59,6 @@
     "build_id": "build clock + short git SHA emitted as MAESTRO_BUILD_ID by build.rs",
     "data_source": "TAURI_IPC_REAL (reported by the Rust process through system.getStatus)",
     "mock_mode": "DISABLED (reported by the Rust process through system.getStatus)"
-  },
-  "identity_verification": {
-    "build_time_head": "4e32e18ffef45221b9cc11de300992c18502288a",
-    "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
-    "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
-    "ui_source": "src/src/features/diagnostics/DiagnosticsPage.tsx renders build.commit from system.getStatus.build (no hardcoded value)",
-    "final_pr_head_note": "build.rs re-reads HEAD on every build, so the PR-head installer will show the final PR commit; the local artifact predates the final commit."
   },
   "secrets_included": false
 }
