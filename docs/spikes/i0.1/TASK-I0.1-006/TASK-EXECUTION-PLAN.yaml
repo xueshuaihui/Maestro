@@ -1,0 +1,325 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-006
+task_spec_sha256: 194ebe65e7d4347bcd565be006273dce0953fb83e148da468d45c3b07e5a4b01
+base_commit: d2cd677444dbf3837f97ba140a11ffe4e1c6f0bb
+
+# 路径相对 docs 包根。本文件仅为 DoR 前置工件：不领取任务、不改状态，
+# 不代表实现完成或验证 PASS。固定 SC-01..SC-03，与三个独立 AC 一一对应。
+# 引用 fixtures/evidence 是后续 Implementer 的交付契约，当前尚未生成。
+
+work_packages:
+  - work_package_id: WP-006-IMPL
+    required_role: adapter_implementer
+    objective: '在 006 写入范围内实现至少 3 个并发 Session 的 cwd、取消、事件、错误与 Host 退出隔离实验，生成可复核矩阵、原始观测和结果证据。'
+    scope:
+      - '实现 acp-concurrency-probe 与 --print-evidence，覆盖并发 session/new 的 cwd s1/s2/s3、混合错误、取消、重复轮次和 Host 进程重启。'
+      - '生成 fixtures/isolation-matrix.json 与 fixtures/concurrency-observations.json；矩阵仅含 SC-01/SC-02/SC-03 三条 entry，每条含 status、failure_behavior、evidence_ref。'
+      - '为 TC-014、TC-041 增加成功路径及关键失败/冲突路径；关联 TC-105/106/108/109 的验证证据要求。'
+      - '逐条保留本机真实结论：AC-01 Unknown、AC-02 请求级 OBSERVED 而真实 Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED；不得伪造 session/update、request_permission 或 Profile 写入。'
+      - '生成 evidence/result.json，记录 tested_commit_sha、client_build_id、协议/环境信息与三个 scenario_results，初始 NOT_TESTED。'
+    non_goals:
+      - '不实现正式事件路由服务，不修改 contracts/、docs/ 共享文件、tasks.yaml、001/005 目录或任务状态。'
+      - '不绕过认证，不把 auth 失败、参数错误、方法不存在或未观测事件写成 PASS/Supported。'
+      - '不以 id 关联正确推断真实 Host Session 事件路由已验证；不以请求级隔离推断真实 Session 无污染。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-006/
+    depends_on:
+      - TASK-I0.1-001
+      - TASK-I0.1-005
+    input_refs:
+      - tasks/cards/TASK-I0.1-006.md
+      - tasks/tasks.yaml#TASK-I0.1-006
+      - docs/15_测试策略与验收计划.md#TC-014/TC-041/TC-105/TC-106/TC-108/TC-109
+      - spikes/i0.1/TASK-I0.1-005/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-001/src/lib/discovery.ts
+      - spikes/i0.1/TASK-I0.1-006/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-006/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-006/adapter.json
+    output_contract:
+      - 'fixtures/isolation-matrix.json 恰含 SC-01/SC-02/SC-03，status 分别为 Unknown、Unknown（request_level_isolation=OBSERVED）、Unknown。'
+      - 'fixtures/concurrency-observations.json 保存 initialize、Scenario A/B/C/D、Phase F、自发事件计数和 ids_returned 原始记录。'
+      - 'evidence/result.json 含三个 scenario_results 与测试命令 exit code；所有 evidence_ref 指向本任务 fixtures/evidence 路径。'
+      - 'cargo test 与 cargo clippy 均 exit 0，TC-014/TC-041 有成功与关键失败/冲突覆盖。'
+    acceptance_criteria:
+      - 'SC-01/AC-01: status=Unknown；代理层四批 JSON-RPC id 关联 OBSERVED，真实 session/update 全程 NOT_OBSERVED，auth 阻断真实 session 建立。'
+      - 'SC-02/AC-02: request_level_isolation=OBSERVED；-32602/-32601/-32603 未污染同批其他请求且 ids_returned 精确匹配；真实 Session 污染层 status=Unknown。'
+      - 'SC-03/AC-03: status=Unknown，permission_events=NOT_OBSERVED；auto-deny 从未被调用，无 Profile 写入事件可引用。'
+    test_commands:
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml --all-targets -- -D warnings
+    test_environment:
+      - 'cwd=/Users/xuesh/www/Maestro/docs；macos_x86_64；001 macOS Tauri Spike Client Harness。'
+      - '机 A：codebuddy 2.189.0，stdio NDJSON，ACP v1，cwd=/tmp/acp-006-probe；initialize protocolVersion=1。'
+      - '权限请求 auto-deny；真实探测未收到 request_permission；session_update=[]。'
+    parallel_group: P1-impl-006
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-006-CR-QA
+    required_role: code_reviewer_and_qa_verifier
+    objective: '独立审查 PR Head SHA 的写入边界、三场景冻结一致性、矩阵诚实性与六类验证门禁。'
+    scope:
+      - 'CR 核对 task_spec_sha256/base_commit、001/005 零 diff、共享 docs/tasks.yaml/卡片未修改、日志无密钥。'
+      - 'QA 用 Draft202012Validator 校验 Schema V2，断言 6 类门禁各恰好一项且 real_client_operation 为 required/client_operation_verifier。'
+      - 'QA 断言 client-scenario.yaml 恰 3 条，ID 连续 01/02/03，acceptance_ref 分别 AC-01/02/03；adapter 仅允许键、两种 kind、路径无 ..、operations 不超过 16。'
+      - '复核原始探测：A ids=10/11/12；B/C 与 D 两轮 ids 精确匹配；session_update=0、request_permission=0；Phase F 新进程 initialize OK 但 session/new 仍 -32000。'
+      - '独立运行固定 cargo 命令，归档 TC-014/TC-041 结果和至少一个关键失败/冲突路径。'
+    non_goals:
+      - '不代替独立 client_operation_verifier 执行客户端场景，不修改矩阵以迎合结果。'
+      - '不把 DoR 探索记录当最终客户端 PASS，不领取任务或改任务状态。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-006/evidence/
+    depends_on:
+      - WP-006-IMPL
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-006/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-006/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-006/adapter.json
+      - spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json
+      - spikes/i0.1/TASK-I0.1-006/fixtures/concurrency-observations.json
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+    output_contract:
+      - 'evidence/reviews/ 保存 reviewed_head_sha、findings、decision；evidence/qa/ 保存命令、exit code、test_ids 与负向检查输出。'
+      - '明确报告 AC-01 Unknown、AC-02 请求级 OBSERVED/Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED，不得汇总为任务 PASS。'
+    acceptance_criteria:
+      - 'Schema 错误数 0，六类 Gate 各一项；client 场景和 adapter 自检全部通过。'
+      - '矩阵三条 entry 与真实观测一致；auth/NOT_OBSERVED 未被升级为 PASS。'
+      - 'TC-014 Host Binding 隔离与 TC-041 Event Duplicate 有测试及失败/冲突路径，未观测事件不得伪造重复事件测试成功。'
+    test_commands:
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml --all-targets -- -D warnings
+    test_environment:
+      - 'cwd=/Users/xuesh/www/Maestro/docs；Python 3 + PyYAML + jsonschema；macOS x86_64。'
+    parallel_group: P2-cr-qa-006
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-006-CLIENT
+    required_role: client_operation_verifier
+    objective: '由独立验证者在真实 001 Harness 逐条执行三个冻结场景，保留 expected/actual/pass_fail 与真实证据，不用机器读取替代 GUI 操作。'
+    scope:
+      - '从 001 Harness Scenario Loader 加载 006/client-scenario.yaml，确认恰 3 行且 AC 映射正确。'
+      - '依次运行 CLIENT-TASK-I0.1-006-01/-02/-03；每次由 adapter 读取同一 isolation-matrix，再人工对照不同 entry 与 observations。'
+      - '归档 tested_commit_sha、client_build_id、OS/架构/runtime、tester session/timestamp、screenshots_or_recording、脱敏 host 日志及 evidence_artifact_refs。'
+      - '明确记录代理层 id 关联、请求级隔离与真实 Session/Profile 层的观测边界；Unknown/NOT_OBSERVED 不得写成 PASS。'
+    non_goals:
+      - '不修改实现、矩阵或预期；不以 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代。'
+      - '不声称真实 session 事件路由、真实 Session 无污染或 Profile 写入限制已验证。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-006/evidence/
+    depends_on:
+      - WP-006-IMPL
+      - WP-006-CR-QA
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-006/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-006/adapter.json
+      - spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json
+      - spikes/i0.1/TASK-I0.1-006/fixtures/concurrency-observations.json
+      - spikes/i0.1/TASK-I0.1-006/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-001/client-harness/
+    output_contract:
+      - 'evidence/runs/<verifier>/ 下按场景保存 expected/actual/pass_fail、截图/录屏、脱敏日志与 VERIFIER-REPORT。'
+      - 'tested_commit_sha 等于当前 PR Head SHA，client_build_id 对应真实 Harness 构建。'
+    acceptance_criteria:
+      - '三个场景均有独立 GUI 执行记录，acceptance_ref 与 SC/AC 一一对应。'
+      - 'AC-01 保持 Unknown，AC-02 仅请求级 OBSERVED，AC-03 保持 Unknown/NOT_OBSERVED；任何越界结论均为 FAIL。'
+    test_commands:
+      - 'Harness Scenario Loader → 006/client-scenario.yaml → CLIENT-TASK-I0.1-006-01..03 → Run'
+    test_environment:
+      - 'entrypoint=spikes/i0.1/TASK-I0.1-001/client-harness/；platform_scope=macos_x86_64；独立 client_operation_verifier。'
+    parallel_group: P3-client-006
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-006-FIX
+    required_role: fix_implementer
+    objective: '闭环修复任一 Gate 的 Finding；任何修复产生新 Head SHA 后在完整必需验证矩阵全量重验，直至全部 PASS。'
+    scope:
+      - '仅接收 CR/QA/client/E2E/security Finding，并仅在 006 写入范围内修复。'
+      - '新 Head SHA 产生后旧 tested_commit_sha、client_build_id 与证据全部失效；重跑 CR、自动化、集成/契约/回归、真实客户端、E2E/OS/Host、安全/性能/可访问性六类 Gate，不得只重跑失败项。'
+      - '按 DOC-044/DOC-045 闭环记录新 SHA、完整命令、结果和三个场景重跑证据。'
+    non_goals:
+      - '不复用旧 SHA 证据，不通过把 auth 失败或 NOT_OBSERVED 写成 PASS 消除问题。'
+      - '不修改共享文件、001/005 目录或任务状态。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-006/
+    depends_on:
+      - WP-006-CR-QA
+      - WP-006-CLIENT
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-006/evidence/reviews/
+      - spikes/i0.1/TASK-I0.1-006/evidence/qa/
+      - spikes/i0.1/TASK-I0.1-006/evidence/runs/
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+    output_contract:
+      - 'evidence/FIX-LOG.md 记录 Finding、修复、新 Head SHA 与六类全量重验结果；新证据按新 SHA 分目录保存。'
+    acceptance_criteria:
+      - '新 Head SHA 上六类 Gate 全量重验且全部 PASS；tested_commit_sha 等于新 PR Head SHA。'
+      - '三个客户端场景在新 SHA 全部重跑，真实观测边界未被夸大。'
+    test_commands:
+      - cargo test --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml
+      - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml --all-targets -- -D warnings
+      - 'Harness CLIENT-TASK-I0.1-006-01..03 全量重跑并归档'
+    test_environment:
+      - 'macOS x86_64；新 Head SHA 对应 worktree；001 Harness 与 codebuddy 2.189.0。'
+    parallel_group: P4-fix-006
+    decision_level: D1
+    human_approval_required: false
+
+risks:
+  - 'R-01: 本机 auth 阻断，session/new 返回 -32000 Authentication required，无法建立真实 Session；不得绕过认证或写成 PASS。'
+  - 'R-02: session/update 与 session/request_permission 全程 NOT_OBSERVED；id 关联正确只说明代理层请求响应对应，不证明真实 Host Session 事件路由。'
+  - 'R-03: -32602/-32601/-32603 仅证明请求级错误隔离；无真实 Session 时真实 Session 污染层保持 Unknown。'
+  - 'R-04: auto-deny 策略未被调用，无 Profile 写入或权限事件；AC-03 保持 Unknown/NOT_OBSERVED。'
+  - 'R-05: Phase F 重启后 initialize protocolVersion=1，但 session/new 仍 -32000；不得声称存在残留可用 session。'
+  - 'R-06: 探测脚本不入库；后续正式交付需提供可复现的 acp-concurrency-probe、fixtures 与 evidence，机 A 临时探测不能替代。'
+  - 'R-07: Harness 若 spike root 错误会 ADAPTER_UNAVAILABLE，应记 BLOCKED 并修正 root，不记能力 FAIL。'
+  - 'R-08: 任何修复产生新 Head SHA 后旧证据全部失效，必须重跑完整必需验证矩阵直至全部 PASS。'
+
+decision_briefs:
+  - 'D-01 | D1（可逆） | 三个独立 AC 固定映射 SC-01/SC-02/SC-03，不拆成多于三条子准则；对应三个独立 diagnostics_path 场景。'
+  - 'D-02 | D1（可逆） | 诚实状态冻结：AC-01 Unknown；AC-02 request_level_isolation=OBSERVED、session_level_isolation=Unknown；AC-03 Unknown/NOT_OBSERVED。后续具备真实 session/权限路径时按新 SHA 重验。'
+  - 'D-03 | D1（可逆） | adapter 仅两个允许 operation；AC-01/02/03 均绑定 isolation-matrix，由 verifier 人工逐条对照不同 entry，concurrency-evidence 仅作本机二进制指纹。'
+  - 'D-04 | D1（可逆） | fixtures/concurrency-observations.json、evidence/result.json 与 evidence/runs/<verifier>/... 是后续证据契约，当前尚未生成；DoR 不声称它们存在。'
+  - 'D-05 | D1（可逆） | verification_loop 固定为 after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass，落实 DOC-044/DOC-045。'
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+    - scenario_id: CLIENT-TASK-I0.1-006-01
+      operation: '从真实客户端界面操作并验证 AC-01/SC-01：会话事件按 Host Session 正确路由（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '独立 client_operation_verifier 会话，未参与本任务实现；当前 PR Head SHA 与 client_build_id 已记录。'
+        - '001 Harness 真实运行，spike root 指向 <repo>/docs/spikes/i0.1，可发现 006/adapter.json；macos_x86_64。'
+        - 'fixtures/isolation-matrix.json、fixtures/concurrency-observations.json、evidence/result.json 已生成；acp-concurrency-probe 已构建。'
+        - '已知机 A 探测环境：codebuddy 2.189.0、stdio NDJSON、ACP v1、cwd=/tmp/acp-006-probe；auth 阻断，无真实 session。'
+      ui_steps:
+        - 'Harness → Scenario Loader → Choose manifest… → 选择 <repo>/docs/spikes/i0.1/TASK-I0.1-006/client-scenario.yaml。'
+        - '确认恰有 3 行，ID 为 CLIENT-TASK-I0.1-006-01..03，acceptance_ref 依次 AC-01/AC-02/AC-03。'
+        - '选中 CLIENT-TASK-I0.1-006-01 → Run，记录结果面板的 kind/command/exit/stdout 与 HARNESS_OBSERVED 徽标。'
+        - '打开 isolation-matrix.json，定位 SC-01；核对 status、failure_behavior、evidence_ref。'
+        - '在 concurrency-observations.json 核对 A/B/C/D 的 ids_returned=[10,11,12]、[20,21,22,23]、[30,31,32]、[60,61,62]/[70,71,72]，并核对 session_update=[]；对照 evidence/result.json 本场景记录。'
+      expected_result: 'AC-01/SC-01 诚实结论为 Unknown。可观测代理层面 OBSERVED：并发四批响应严格按 JSON-RPC id 关联，ids_returned 精确匹配且无串扰；但真实 session/update 全程 NOT_OBSERVED，auth 阻断使真实 session 无法建立。failure_behavior=只能在 id 关联代理层面观测，不能声称真实 Host Session 事件路由已验证。evidence_ref=fixtures/isolation-matrix.json#SC-01、fixtures/concurrency-observations.json、evidence/result.json、evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-01/。不得把 auth 失败或 id 对应写成 PASS。'
+      failure_or_recovery: '若把 Unknown 写成 PASS，或声称真实 session 路由已验证/编造 session/update → FAIL；缺 failure_behavior/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；二进制缺失 → BLOCKED，先构建。FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭矩阵与观测文本窗口。'
+        - '确认未修改 auth 状态；归档截图/录屏与脱敏 host 日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-01/。'
+    - scenario_id: CLIENT-TASK-I0.1-006-02
+      operation: '从真实客户端界面操作并验证 AC-02/SC-02：异常不会污染其他 Session（验收引用：AC-02）'
+      acceptance_ref: AC-02
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成，Harness 与 spike root 保持稳定。'
+        - 'isolation-matrix.json 的 SC-02 已区分 request_level_isolation 与 session_level_isolation。'
+        - 'auth 阻断仍在，不存在可执行污染观察的真实 session；观测文件保留 B/C/D 原始错误响应。'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-006-02 → Run，记录实际 kind/command/exit/stdout 与徽标。'
+        - '打开 isolation-matrix.json，定位 SC-02，核对 status=Unknown、request_level_isolation=OBSERVED 与 evidence_ref。'
+        - '核对 B：id 20/23 为 -32000 auth，id 21 为 -32602 Invalid params（缺 mcpServers），id 22 为 -32601 Method not found；ids_returned=[20,21,22,23]。'
+        - '核对 C：id 30 session/cancel 为 -32601，id 31 为 -32000，id 32 session/prompt 不存在 sessionId 为 -32603 Session not found；ids_returned=[30,31,32]；核对 D 两轮 id 关联稳定。'
+      expected_result: 'AC-02/SC-02 请求级错误隔离 OBSERVED：-32602/-32601/-32603 未污染同批其他请求，所有 ids_returned 精确匹配，取消请求也未污染同批请求；真实 Session 污染层面 Unknown，因为无真实 session。failure_behavior=只能判定请求级隔离，不能把代理层错误隔离升级为真实 Session 间无污染。evidence_ref=fixtures/isolation-matrix.json#SC-02、fixtures/concurrency-observations.json、evidence/result.json、evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-02/。'
+      failure_or_recovery: '若把请求级 OBSERVED 写成 AC-02 整体 PASS/真实 Session 无污染 → FAIL；若伪造成功 session 或吞掉 -32602/-32601/-32603 → FAIL；缺 evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭观测窗口，不改错误响应或矩阵。'
+        - '归档 B/C/D 对照截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-02/。'
+    - scenario_id: CLIENT-TASK-I0.1-006-03
+      operation: '从真实客户端界面操作并验证 AC-03/SC-03：限制写入 Profile（验收引用：AC-03）'
+      acceptance_ref: AC-03
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 02 已完成，Harness 与 spike root 保持稳定。'
+        - 'isolation-matrix.json 的 SC-03 明确记录 permission_events=NOT_OBSERVED；观测中无 Profile 写入或权限事件。'
+        - '权限请求 auto-deny 策略已就绪，但机 A 全程未收到 request_permission，策略从未被调用。'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-006-03 → Run，记录实际 kind/command/exit/stdout 与徽标。'
+        - '打开 isolation-matrix.json，定位 SC-03，核对 status=Unknown、permission_events=NOT_OBSERVED、failure_behavior、evidence_ref。'
+        - '在 concurrency-observations.json 核对 session_request_permission=[]，并确认无 Profile 写入事件、grant/deny 记录。'
+        - '对照 evidence/result.json 本场景 expected/actual/pass_fail，确认未把 auto-deny 配置当作已发生权限请求。'
+      expected_result: 'AC-03/SC-03 诚实结论为 Unknown / NOT_OBSERVED：无权限请求或写入事件触发，auto-deny 策略从未被调用，无法验证 Profile 写入限制。failure_behavior=缺少真实权限/Profile 写入触发路径，只能记录未观测，不能编造 request_permission、grant/deny 或 Profile 写入事件。evidence_ref=fixtures/isolation-matrix.json#SC-03、fixtures/concurrency-observations.json、evidence/result.json、evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-03/。不得写成 PASS。'
+      failure_or_recovery: '若出现编造的权限事件/Profile 写入，或把 auto-deny、auth 失败、NOT_OBSERVED 写成已验证 → FAIL；缺 failure_behavior/evidence_ref → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭矩阵/观测窗口，保持 auto-deny 配置不变。'
+        - '归档 NOT_OBSERVED 对照截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-03/。'
+  evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+verification_matrix:
+  - gate_id: G-006-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: '审查 PR Head SHA、冻结值、三场景一致性、写入边界及 Unknown/NOT_OBSERVED 诚实性。'
+    evidence_requirements:
+      - review_id
+      - reviewed_head_sha
+      - findings
+      - decision
+  - gate_id: G-006-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: '卡片固定 cargo test/clippy 为自动化基线，覆盖 TC-014/TC-041 成功与关键失败/冲突路径。'
+    evidence_requirements:
+      - commands
+      - exit_codes
+      - reports
+      - tested_head_sha
+  - gate_id: G-006-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: '校验 Schema V2、三场景/AC 映射、adapter 允许字段与 fixture/evidence 引用；负向检查防止伪造 PASS 或非法绑定。'
+    evidence_requirements:
+      - test_ids
+      - commands
+      - results
+      - negative_case_outputs
+  - gate_id: G-006-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: '卡片强制独立 verifier 在真实 001 Harness 执行三个场景；机器读取、Mock/API-only/CLI-only/截图审阅/实现者自测均不能替代。'
+    evidence_requirements:
+      - tested_commit_sha
+      - client_build_id
+      - scenario_results
+      - screenshots_or_recording
+      - sanitized_logs
+      - os_version_architecture_runtime_profile
+      - tester_session_id_and_timestamp
+  - gate_id: G-006-E2E
+    method: e2e_os_host
+    applicability: required
+    required_role: e2e_device_tester
+    rationale: '至少 3 并发 Session 实验涉及 cwd、取消、Host 退出与 macOS 进程行为；需复核 Phase F 重启及真实观测边界。'
+    evidence_requirements:
+      - concurrency_run_logs
+      - host_process_restart_log
+      - os_version_architecture_runtime_profile
+      - session_and_event_observation_boundary
+  - gate_id: G-006-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: '探测会 spawn host CLI 并处理 auth/日志；审计不绕过认证、不泄密、auto-deny 边界、并发资源回收及 Harness 可访问性。'
+    evidence_requirements:
+      - spawn_boundary_review
+      - log_redaction_check
+      - auth_bypass_check
+      - performance_accessibility_note

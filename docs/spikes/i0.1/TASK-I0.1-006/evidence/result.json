@@ -1,0 +1,119 @@
+{
+  "task_id": "TASK-I0.1-006",
+  "status": "NOT_TESTED",
+  "status_note": "整体状态 NOT_TESTED：实现者已完成 probe/fixtures/evidence 与自测，但独立 client_operation_verifier 尚未在真实 001 Harness GUI 执行三条冻结场景；实现者自测仅 HARNESS_OBSERVED，不构成 PASS，也不得把三条 Unknown 条目升格。",
+  "tested_at_utc": "2026-12-06T02:17Z",
+  "claim_id": "claim-i0.1-006-a-b444973e",
+  "environment_ref": "evidence/environment.json",
+  "isolation_matrix_ref": "fixtures/isolation-matrix.json",
+  "concurrency_observations_ref": "fixtures/concurrency-observations.json",
+  "negotiation": {
+    "protocol_version": 1,
+    "source": "initialize_response",
+    "transport": "stdio NDJSON",
+    "note": "fresh `codebuddy --acp` process negotiated protocolVersion=1; this validates the handshake only and does not authenticate a session."
+  },
+  "isolation_matrix_counts": {
+    "supported": 0,
+    "unsupported": 0,
+    "unknown": 3
+  },
+  "test_cases": [
+    {
+      "id": "TC-014",
+      "name": "Host Binding isolation (different CLI must not reuse a Host Session ID)",
+      "status": "HARNESS_OBSERVED",
+      "evidence": "cargo test tc_014_host_binding_isolation_stays_unknown",
+      "note": "实现者自测仅 HARNESS_OBSERVED，不构成 PASS。SC-01 保持 Unknown：四批 JSON-RPC id 关联精确匹配只证明代理层关联，session/update 全程 NOT_OBSERVED 且 auth 阻断真实 session 建立，不得声称真实 Host Session 路由已验证。"
+    },
+    {
+      "id": "TC-041",
+      "name": "Event Duplicate (duplicate host event must not repeat a state transition)",
+      "status": "HARNESS_OBSERVED",
+      "evidence": "cargo test tc_041_event_duplicate_not_fabricated",
+      "note": "实现者自测仅 HARNESS_OBSERVED，不构成 PASS。SC-03 保持 Unknown/NOT_OBSERVED；没有伪造 session/update 重复事件、request_permission、grant/deny 或 Profile 写入事件。SC-02 request_level_isolation=OBSERVED 但 status 仍 Unknown。"
+    },
+    {
+      "id": "TC-105",
+      "name": "Each task requires real client operations",
+      "status": "REQUIRED_NOT_TESTED",
+      "evidence": "待独立 client_operation_verifier 执行 CLIENT-TASK-I0.1-006-01..03",
+      "note": "验证证据要求：必须由未参与实现的 verifier 在真实 001 Harness GUI 操作，归档截图/脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-XX/；本机二进制输出不能替代。"
+    },
+    {
+      "id": "TC-106",
+      "name": "Development/fix to full verification closed loop",
+      "status": "REQUIRED_NOT_TESTED",
+      "evidence": "待独立 verifier 基于当前 PR Head SHA 全量重验",
+      "note": "验证证据要求：若 verifier 发现 FAIL，回交 Fix Implementer，生成新 Head SHA 后重新运行 cargo test/clippy/build 与三条 client 场景。"
+    },
+    {
+      "id": "TC-108",
+      "name": "I0.1 Spike Harness",
+      "status": "REQUIRED_NOT_TESTED",
+      "evidence": "待 001 Harness Scenario Loader 加载 client-scenario.yaml",
+      "note": "验证证据要求：确认恰 3 行、ID 01..03、acceptance_ref 依次 AC-01/02/03，并逐条记录 HARNESS_OBSERVED 徽标与 adapter 输出。"
+    },
+    {
+      "id": "TC-109",
+      "name": "Task Execution Plan V2 verification matrix",
+      "status": "REQUIRED_NOT_TESTED",
+      "evidence": "待 verifier 对照 TASK-EXECUTION-PLAN.yaml 与三条冻结场景",
+      "note": "验证证据要求：逐项核对 AC-01 Unknown、AC-02 请求级 OBSERVED/Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED，以及失败/恢复路径。"
+    }
+  ],
+  "scenario_results": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-006-01",
+      "acceptance_ref": "AC-01",
+      "status": "NOT_TESTED",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有 SC-01 Unknown 的冻结矩阵与代理层 id 关联观测，不构成真实 Session 事件路由验证。"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-006-02",
+      "acceptance_ref": "AC-02",
+      "status": "NOT_TESTED",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有请求级隔离 OBSERVED，真实 Session 污染层仍 Unknown。"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-006-03",
+      "acceptance_ref": "AC-03",
+      "status": "NOT_TESTED",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前 permission_events=NOT_OBSERVED，auto-deny 从未被调用。"
+    }
+  ],
+  "client_gate": {
+    "status": "NOT_TESTED",
+    "reason": "No independent client_operation_verifier run has been archived. Implementer self-tests are HARNESS_OBSERVED only."
+  },
+  "limitations": [
+    "auth 端到端阻断：场景 A/B/C/D 与 Phase F 的 session/new 均返回 -32000 Authentication required（data.category=auth）；未取得真实 sessionId，未发送任何真实 prompt 给模型。",
+    "session/list 与 session/cancel 返回 -32601 Method not found；该错误只是方法不存在的直接观测，不是能力成功，也没有 cancel/completion 语义。",
+    "场景 B id=21 的缺 mcpServers 返回 -32602 Invalid params；这证明参数校验存在，不证明会话能力或隔离成功。",
+    "场景 C id=32 使用故意不存在的 sessionId=probe-missing-session，返回 -32603 Internal error / data.details=\"Session not found: probe-missing-session\"；仅证明方法存在，不代表真实 prompt 已发送。",
+    "四批 ids_returned 与 request_ids 精确匹配仅属于代理层 JSON-RPC id 关联 OBSERVED；真实 session/update 从未到达，stopReason 未观测，不能推断真实 Host Session 事件路由。",
+    "session_update 与 session_request_permission 自发事件计数均为 0；auto-deny 策略就绪但从未触发，没有 grant/deny 或 Profile 写入事件可引用，禁止编造重复事件测试成功。",
+    "Phase F kill 后新进程 initialize 再次返回 protocolVersion=1，但 session/new 仍 -32000；无残留可用 session，不能声称跨进程会话连续性。",
+    "authMethods（iOA/external/internal/selfhosted）只记录为 host 返回 id，不表示探测已登录或授权。",
+    "本 spike 无录屏计划；实现者本机自测和二进制指纹不能替代独立 verifier 的 GUI 操作、截图/脱敏日志归档。",
+    "矩阵三条 entry 全为 Unknown（counts 0/0/3）；任何 Unknown 到 Supported/PASS 的升格都违反冻结规则。"
+  ],
+  "evidence_refs": [
+    "fixtures/concurrency-observations.json",
+    "fixtures/isolation-matrix.json",
+    "evidence/environment.json",
+    "evidence/summary.md",
+    "TASK-EXECUTION-PLAN.yaml",
+    "client-scenario.yaml",
+    "adapter.json",
+    "adapter.json#operations[concurrency-evidence] target/debug/acp-concurrency-probe --print-evidence",
+    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-01/",
+    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-02/",
+    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-03/"
+  ],
+  "local_probe_binary": {
+    "path": "target/debug/acp-concurrency-probe",
+    "sha256": "d36b5ad2e80293c87b13b640f6a793fe908df0849e3844f3486b2766341af77e",
+    "note": "Local build artifact only; target/ is gitignored and this digest is not GUI evidence."
+  }
+}

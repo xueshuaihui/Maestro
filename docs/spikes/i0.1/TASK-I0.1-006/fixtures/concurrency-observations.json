@@ -1,0 +1,341 @@
+{
+  "schema": "concurrency-observations/1",
+  "task_id": "TASK-I0.1-006",
+  "claim_id": "claim-i0.1-006-a-b444973e",
+  "honesty_rule": "All entries below are verbatim observations from real `codebuddy --acp` processes. Auth failures (-32000), parameter-schema rejections (-32602), method-not-found (-32601), internal errors (-32603), id correlation and NOT_OBSERVED are recorded as-is. None of them is a capability success, a real Host Session event, or a client Gate PASS.",
+  "probe": {
+    "host": {
+      "product": "WorkBuddy Code CLI",
+      "cli_version": "2.189.0",
+      "binary_sha256": "97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227",
+      "binary_path": "~/.local/bin/codebuddy",
+      "install_channel": "official `codebuddy install latest`",
+      "transport": "stdio NDJSON",
+      "acp_version": 1
+    },
+    "probe_cwd": "/tmp/acp-006-probe",
+    "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time; exact per-request timestamps were not archived)",
+    "mode": "batch concurrent JSON-RPC requests over one stdio NDJSON host process",
+    "client_info": "maestro-spike-i0.1-006-dor/0.1.0",
+    "permission_policy": "auto_deny_never_triggered",
+    "permission_policy_note": "The probe endpoint was prepared to auto-deny session/request_permission requests, but no permission request ever arrived. Therefore permission behavior is NOT_OBSERVED, not denied-and-verified.",
+    "redaction": "No tokens, credentials or secrets recorded. Paths are limited to /tmp/acp-006-probe (disposable probe directory) and ~/.local/bin/codebuddy. authMethods are listed only as ids returned by the host; listing them does not mean the probe authenticated."
+  },
+  "initialize": {
+    "request": {
+      "method": "initialize",
+      "protocol_version_requested": 1,
+      "note": "fresh host process; ACP v2 offered by the client was downgraded by the real host to v1"
+    },
+    "result_summary": {
+      "keys": ["agentCapabilities", "authMethods", "protocolVersion"],
+      "protocol_version": 1,
+      "agent_capabilities": {
+        "image": true,
+        "embeddedContext": true,
+        "http": true,
+        "sse": true,
+        "loadSession": true,
+        "delegateToolsSupport": true,
+        "mainAgentSupport": false,
+        "multitaskSupport": true,
+        "toolModeSupport": false,
+        "codeModeSupport": false,
+        "metaPromptSupport": true
+      },
+      "auth_methods": ["iOA", "external", "internal", "selfhosted"]
+    },
+    "outcome": "SUCCESS",
+    "note": "initialize with protocolVersion=1 returned protocolVersion=1; this validates the handshake only and does not authenticate a session."
+  },
+  "scenarios": {
+    "scenario_a": {
+      "name": "cwd isolation",
+      "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+      "request_ids": [10, 11, 12],
+      "requests": [
+        {
+          "id": 10,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe/s1, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        },
+        {
+          "id": 11,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe/s2, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        },
+        {
+          "id": 12,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe/s3, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        }
+      ],
+      "ids_returned": [10, 11, 12],
+      "spontaneous_events": {
+        "session_update": 0,
+        "session_request_permission": 0
+      },
+      "note": "Three concurrent session/new calls with distinct cwd values all failed authentication. Exact id match shows proxy-layer response correlation only; no session was created and no Host Session routing was verified."
+    },
+    "scenario_b": {
+      "name": "error isolation",
+      "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+      "request_ids": [20, 21, 22, 23],
+      "requests": [
+        {
+          "id": 20,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        },
+        {
+          "id": 21,
+          "method": "session/new",
+          "params_digest": "mcpServers omitted",
+          "error": {
+            "code": -32602,
+            "message": "Invalid params: mcpServers expected array, received undefined",
+            "data": {
+              "parameter": "mcpServers",
+              "expected": "array",
+              "received": "undefined"
+            }
+          }
+        },
+        {
+          "id": 22,
+          "method": "session/list",
+          "params_digest": "{}",
+          "error": {
+            "code": -32601,
+            "message": "Method not found: session/list",
+            "data": {
+              "method": "session/list"
+            }
+          }
+        },
+        {
+          "id": 23,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        }
+      ],
+      "ids_returned": [20, 21, 22, 23],
+      "spontaneous_events": {
+        "session_update": 0,
+        "session_request_permission": 0
+      },
+      "note": "The -32602 parameter rejection and -32601 method-not-found responses did not alter the other responses in the same batch; all ids matched exactly. This is request-level isolation only, not verified Session-to-Session isolation."
+    },
+    "scenario_c": {
+      "name": "cancel isolation",
+      "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+      "request_ids": [30, 31, 32],
+      "requests": [
+        {
+          "id": 30,
+          "method": "session/cancel",
+          "params_digest": "sessionId=probe-missing-session",
+          "error": {
+            "code": -32601,
+            "message": "Method not found: session/cancel",
+            "data": {
+              "method": "session/cancel"
+            }
+          }
+        },
+        {
+          "id": 31,
+          "method": "session/new",
+          "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+          "error": {
+            "code": -32000,
+            "message": "Authentication required",
+            "data": {
+              "category": "auth"
+            }
+          }
+        },
+        {
+          "id": 32,
+          "method": "session/prompt",
+          "params_digest": "sessionId=probe-missing-session, prompt blocks intentionally not sent to a model",
+          "error": {
+            "code": -32603,
+            "message": "Internal error",
+            "data": {
+              "details": "Session not found: probe-missing-session"
+            }
+          }
+        }
+      ],
+      "ids_returned": [30, 31, 32],
+      "spontaneous_events": {
+        "session_update": 0,
+        "session_request_permission": 0
+      },
+      "note": "The unknown-method cancel, auth failure and deliberately invalid sessionId produced -32601/-32000/-32603 without cross-talk. No real prompt was sent to a model; a cancel request is not a completion event."
+    },
+    "scenario_d": {
+      "name": "id correlation stability",
+      "round2": {
+        "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+        "request_ids": [60, 61, 62],
+        "requests": [
+          {
+            "id": 60,
+            "method": "session/new",
+            "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+            "error": {
+              "code": -32000,
+              "message": "Authentication required",
+              "data": {
+                "category": "auth"
+              }
+            }
+          },
+          {
+            "id": 61,
+            "method": "session/new",
+            "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+            "error": {
+              "code": -32000,
+              "message": "Authentication required",
+              "data": {
+                "category": "auth"
+              }
+            }
+          },
+          {
+            "id": 62,
+            "method": "session/list",
+            "params_digest": "{}",
+            "error": {
+              "code": -32601,
+              "message": "Method not found: session/list",
+              "data": {
+                "method": "session/list"
+              }
+            }
+          }
+        ],
+        "ids_returned": [60, 61, 62],
+        "spontaneous_events": {
+          "session_update": 0,
+          "session_request_permission": 0
+        }
+      },
+      "round3": {
+        "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+        "request_ids": [70, 71, 72],
+        "requests": [
+          {
+            "id": 70,
+            "method": "session/new",
+            "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+            "error": {
+              "code": -32000,
+              "message": "Authentication required",
+              "data": {
+                "category": "auth"
+              }
+            }
+          },
+          {
+            "id": 71,
+            "method": "session/new",
+            "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+            "error": {
+              "code": -32000,
+              "message": "Authentication required",
+              "data": {
+                "category": "auth"
+              }
+            }
+          },
+          {
+            "id": 72,
+            "method": "session/list",
+            "params_digest": "{}",
+            "error": {
+              "code": -32601,
+              "message": "Method not found: session/list",
+              "data": {
+                "method": "session/list"
+              }
+            }
+          }
+        ],
+        "ids_returned": [70, 71, 72],
+        "spontaneous_events": {
+          "session_update": 0,
+          "session_request_permission": 0
+        }
+      },
+      "note": "Two additional concurrent rounds reproduced the same per-id outcomes with exact id correlation; this establishes stable proxy-layer correlation, not real Host Session routing."
+    }
+  },
+  "spontaneous_events": {
+    "session_update": [],
+    "session_request_permission": [],
+    "counts": {
+      "session_update": 0,
+      "session_request_permission": 0
+    },
+    "note": "No session/update notification, stopReason, request_permission request, grant/deny event or Profile write event was ever observed. Nothing was fabricated."
+  },
+  "phase_f_restart": {
+    "observed_at_utc": "2026-12-06T02:10Z (minute-level freeze time)",
+    "action": "killed the host process and started a fresh `codebuddy --acp` process in /tmp/acp-006-probe",
+    "initialize": {
+      "outcome": "SUCCESS",
+      "protocol_version": 1
+    },
+    "session_new": {
+      "method": "session/new",
+      "params_digest": "cwd=/tmp/acp-006-probe, mcpServers=[]",
+      "error": {
+        "code": -32000,
+        "message": "Authentication required",
+        "data": {
+          "category": "auth"
+        }
+      }
+    },
+    "conclusion": "The restart handshake is reproducible, but no residual usable session survived or became available; do not claim cross-process session continuity or event routing."
+  }
+}

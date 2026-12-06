@@ -1,0 +1,22 @@
+{
+  "task_id": "TASK-I0.1-006",
+  "claim_id": "claim-i0.1-006-a-b444973e",
+  "os": "macOS 26.6.2",
+  "arch": "x86_64",
+  "versions": {
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)"
+  },
+  "host": {
+    "product": "WorkBuddy Code CLI",
+    "cli_version": "2.189.0",
+    "binary_sha256": "97534c78f1f45a32418580839fdce60b9a8c75ebbb3f89d980d0ccebcbe56227",
+    "binary_path": "~/.local/bin/codebuddy",
+    "install_channel": "official `codebuddy install latest`",
+    "acp_version": 1,
+    "transport": "stdio NDJSON"
+  },
+  "probe_cwd": "/tmp/acp-006-probe",
+  "permission_policy": "auto_deny_never_triggered",
+  "redaction_note": "No tokens, credentials or secrets recorded. authMethods ids are listed only because the real host returned them; they do not imply login or authorization. Paths are limited to /tmp/acp-006-probe and ~/.local/bin/codebuddy."
+}
