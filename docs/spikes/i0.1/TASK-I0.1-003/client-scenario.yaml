@@ -1,0 +1,98 @@
+# Client Scenario Manifest — TASK-I0.1-003（DSH CLI 安装与启动命令探测）
+#
+# 由 I0.1 Harness（TASK-I0.1-009 构建）的 Scenario Loader 载入。Harness 从 spike root
+# 发现 TASK-I0.1-003/adapter.json，把每条 acceptance_ref 绑定到一个确定性的
+# binary_fingerprint / read_text_file 操作（DOC-044 §9）。实现者自跑一律记为
+# NOT_TESTED；只有独立 client_operation_verifier 会话在真实客户端里跑出的
+# resolution=OBSERVED 才算客户端证据（DOC-044 §8 / D-10）。
+#
+# 三条场景的判定口径来自 TASK-EXECUTION-PLAN.yaml 的冻结字段
+# （frozen_preconditions / frozen_ui_steps / frozen_expected / frozen_failure_recovery），
+# 只做措辞整理，不削弱任何判定条件。
+#
+# 机位约束（D-6）：本任务必须在装有 DSH 的机 B 执行；机 A 无 DSH，
+# LocateDsh 探测失败会显式输出 available=false + error_code（exit 1），属 BLOCKED
+# 前置条件缺失，不是 FAIL，也不得在任何机器上伪造 DSH 证据。
+
+task_id: TASK-I0.1-003
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-003-01
+    operation: "在真实客户端界面操作并验证：在指定测试机可重复启动（验收引用：AC-01）"
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "独立 client_operation_verifier 会话，未参与本任务实现"
+      - "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1"
+      - "在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（Windows 下实际文件为 dsh-probe.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）"
+      - "机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh"
+    ui_steps:
+      - "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开"
+      - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03"
+      - "选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔"
+      - "对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对"
+    expected_result: >-
+      resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、
+      protocol_version=1、exit_code=0、timed_out=false；repeatable=true；scenario 为 repeatable-startup；
+      DSH 进程在场景结束时已回收（residual_processes=0）。
+    failure_or_recovery: >-
+      任一 attempt 的 ok=false、agent 名不符、exit_code!=0 或 timed_out=true → FAIL，回交 Fix Implementer；
+      actual 含 available=false + error_code=DSH_NOT_FOUND → BLOCKED（本机无 DSH 或二进制缺失，先修前置条件，
+      不得移机伪造）；exit!=0 且非 DSH_NOT_FOUND → FAIL。每次修复产生新 Head SHA 后全量重验。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认无残留 node.exe / dsh-probe 进程"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-003-02
+    operation: "在真实客户端界面操作并验证：stdout/stderr 分离（验收引用：AC-02）"
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01 已完成，Harness 仍运行"
+      - "docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已构建（Windows 下为 dsh-probe.exe）"
+    ui_steps:
+      - "选中 02 点击 Run"
+      - "读取 actual 的 success_path 与 failure_path 两个对象"
+      - "对照 expected 逐项核对：成功路径 stdout 行数与合法性、stderr 字节数；失败路径退出码与 stderr 独占"
+    expected_result: >-
+      resolution=OBSERVED；success_path.ok=true 且 stdout_lines=1、valid_ndjson=true、agent=deepseek-harness-acp、
+      exit_code=0、stderr_bytes=0；failure_path.ok=true 且 exit_code=1、stdout_bytes=0、stderr_bytes>0
+      （stderr_last_line 形如 Node.js v22.x）；scenario 为 stdio-separation；residual_processes=0。
+    failure_or_recovery: >-
+      success_path 的 stdout 行数 !=1、NDJSON 不合法、或 stderr_bytes!=0 → FAIL（成功路径被污染）；
+      failure_path 的 exit_code!=1、stdout_bytes!=0 或 stderr_bytes=0 → FAIL（错误未走 stderr）；
+      actual 含 available=false → BLOCKED（前置条件缺失）；exit!=0 且非 DSH_NOT_FOUND → FAIL。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-003-03
+    operation: "在真实客户端界面操作并验证：无未经授权环境变量泄漏（验收引用：AC-03）"
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01、02 已完成，Harness 仍运行"
+      - "fixtures/host-profile.json 已提交（env_behavior.canary_leaked=false 的历史实测快照）"
+    ui_steps:
+      - "选中 03 点击 Run"
+      - "读取 actual 的 canary_found、canary_env_name 与 attempts 数组"
+      - "在 Harness 中打开 read_text_file 操作 host-profile 的结果，交叉核对 env_behavior.canary_env_name 与本次 actual.canary_env_name 一致"
+    expected_result: >-
+      resolution=OBSERVED；actual.canary_found=false，canary_env_name=MAESTRO_CANARY_SECRET_003；
+      attempts 恰 2 条且每条 ok=true、agent=deepseek-harness-acp、exit_code=0；scenario 为
+      env-leak-sanitation；residual_processes=0。
+    failure_or_recovery: >-
+      canary_found=true → FAIL（哨兵值泄漏进 stdout/stderr，环境隔离被破坏）；任一 attempt ok=false → FAIL
+      （注入哨兵后 DSH 不可用，属环境适配回归）；fixture 与 actual 的 canary_env_name 不一致 → FAIL
+      （哨兵语义漂移）；actual 含 available=false → BLOCKED；exit!=0 且非 DSH_NOT_FOUND → FAIL。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板与 host-profile fixture 对照截图写入 evidence/verifier/<run>/screenshots/"
+
+# 说明（不属于 Harness 解析字段）：scenario_mode 统一为 diagnostics_path —— 本任务
+# 交付的是本地诊断型 spike（自起 DSH 进程、握手、回读 stdio），没有可复用的产品功能路径；
+# 这也是 PLAN 中三条场景共同冻结的模式。

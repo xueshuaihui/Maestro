@@ -1,0 +1,59 @@
+{
+  "task_id": "TASK-I0.1-003",
+  "label": "DSH CLI install & launch probe (Host Profile spike)",
+  "description": "DOC-044 section 9 descriptor. Each AC binding runs one self-contained verify scenario of the thin executor target/release/dsh-probe.exe: it spawns two real node.exe + @deepseek-ai/dsh lib/bin.js instances in parallel (a single DSH boot needs ~3.4 s, so parallelism fits the 5 s operation timeout), performs real ACP initialize handshakes over stdio NDJSON, reclaims every child, and prints one NDJSON line (exit 0 = all assertions passed). verify is read-only: it writes no file. One read_text_file operation exposes the recorded Host Profile fixture.",
+  "operations": [
+    {
+      "name": "repeatable-startup",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/dsh-probe.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "repeatable-startup"
+      ],
+      "description": "AC-01: two parallel DSH acp instances each complete an initialize handshake (protocolVersion==1, agentInfo.name==deepseek-harness-acp) and exit 0 after stdin closes."
+    },
+    {
+      "name": "stdio-separation",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/dsh-probe.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "stdio-separation"
+      ],
+      "description": "AC-02: success path (stdout exactly one valid NDJSON line, stderr 0 bytes) plus failure path (--profile no-such-profile: exit 1, error only on stderr, stdout empty), both instances in parallel."
+    },
+    {
+      "name": "env-leak-sanitation",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/dsh-probe.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "env-leak-sanitation"
+      ],
+      "description": "AC-03: sentinel MAESTRO_CANARY_SECRET_003 injected into the child environment; both parallel handshakes succeed and stdout/stderr contain no sentinel value (canary_found=false)."
+    },
+    {
+      "name": "host-profile",
+      "kind": "read_text_file",
+      "executable": null,
+      "relative_path": "fixtures/host-profile.json",
+      "description": "Recorded DSH Host Profile: real paths, version, launch command, exit-code matrix, profile bundle stack, env behaviour, install fingerprint (sanitized, no secrets)."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "repeatable-startup",
+    "AC-02": "stdio-separation",
+    "AC-03": "env-leak-sanitation"
+  },
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "AC-02 actual must show stdout_lines=1 with valid_ndjson=true and stderr_bytes=0 on the success path, and exit_code=1 with stdout_bytes=0 and stderr_bytes>0 on the failure path.",
+    "AC-03 actual must show canary_found=false while both attempts still report ok=true; a canary hit in stdout or stderr is a FAIL (env leak).",
+    "Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.",
+    "Confirm residual_processes is 0 after every scenario; a surviving node.exe child means the scenario leaked a process."
+  ]
+}
