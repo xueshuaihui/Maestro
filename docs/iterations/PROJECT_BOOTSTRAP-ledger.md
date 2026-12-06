@@ -678,3 +678,27 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **D-K5 场景字段层级（对既有判断的纠正）**: 初判曾把「14/14 任务 `client_validation.scenarios` 缺 6 个 Schema V2 字段」列为 Kickoff 阻塞。复核 `client-validation.schema.json` 后确认该 schema 对场景项设 `additionalProperties: false`，**只允许** `scenario_id/operation/acceptance_ref`，6 字段在 `tasks.yaml` 中写入即会触发守卫 FAIL。故 6 字段的权威落点是每任务的 Task Execution Plan（DOC-44 §6.3），Kickoff 不作前置阻塞，改为每任务 claim 前的执行级 DoR 硬门。
 - **未做**: 未领取任何任务、未创建功能分支/Worktree、未产出实现代码；`initial_parallel_wave` 仍为空（schema 限定 `TASK-I0.1-*`）；CI 与分支保护维持 D-3 DEFERRED，`cas_verified` 仍为 false。
 - **残余风险**: R-1 `TASK-I1.1-012` 的 `write_scopes` 含 `docs/`、`tests/` 过宽（跨池写冲突 4 条中 3 条由它引起），可在其 Planner 阶段收窄；R-2 机 B 的 OS/工具链未记录，且 `tauri-cli` 未安装（影响 002/012，不影响 001）。
+
+## TASK-I1.1-001 Claim（2026-12-06，dev-machine-a）
+
+- **序列化状态 PR**: `state/I1.1-001-claim`（DOC-045 §2.1 serialized main state update）。本 PR 只做状态写入 + DoR 前置工件，**不含任何实现代码**；功能分支与实现 PR 在其后另开。
+- **依赖核对**: `TASK-I1.1-001.depends_on = [TASK-I0.1-008]`，008 在 main 为 `completed`（merge `b129746…`，PR #45/#46，verifier run `VERIF008-20261206T085748Z-d690`）。I1.1 双池中 001 属 `dev-machine-a`，该机当前无其他 `claimed` 任务（九项 I0.1 均已 completed），满足 DOC-045「one uncompleted parent task per controller」。
+- **Claim 字段**
+  | 字段 | 值 |
+  |---|---|
+  | `claim_id` | `claim-i1.1-001-a-1`（epoch 1） |
+  | `owner_machine` / `owner_controller` | `dev-machine-a` / `project_orchestrator` |
+  | `agent_runtime` | `native_subagent` |
+  | `base_sha` | `ce65e79ab8d0cf308966ebd9b3c33eb1fbd25881`（`origin/main` 全 40 位，PR #47 merge） |
+  | `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-06T10:45:43Z`（`date -u` 实测） |
+  | `lease_expires_at_utc` | `2026-12-06T10:55:43Z`（claimed_at + `lease_ttl_seconds: 600`） |
+  | `task_spec_sha256` | `30cfbcf668ab2bdf89586a54072cc6efe00261063134d7d61105f8303565d665`（D-9 约定：状态镜像为 `claimed` 后对任务卡原始字节做 sha256） |
+  | 状态 | `ready` → `claimed`（`readiness`、AC、依赖均未改；卡片仅 `\| 状态 \|` 行镜像） |
+- **DoR 前置工件（本 PR 一并入库）**: `iterations/i1.1/TASK-I1.1-001/` 下 `TASK-EXECUTION-PLAN.yaml`（Schema V2，4 个 WP、六类 Gate、2 场景）、`client-scenario.yaml`（AC-01/AC-02 各一条，均 `client_regression_smoke` 且带 `mode_rationale`）、`adapter.json`（3 个只读操作，allow-list 内，无 `..` 路径、无 spawn）。计划中的 `task_spec_sha256` 与本 Claim 一致。
+- **计划期对卡片的三处实质修正（非状态变更）**：
+  1. `write_scopes` 的 CI 路径由 `.github/workflows/` 改为 `../.github/workflows/`（D-K6）。原因：GitHub Actions 只读取**仓库根**的 `.github/workflows/`，而本仓库 Git 根是 `<repo>/`、项目根是 `<repo>/docs/`；原声明永远不会被执行，AC-02 无法成立。该路径是本任务唯一位于 `docs/` 之外的写入，且已在卡面与 `tasks.yaml` 双向声明。
+  2. `test_commands` 增加 `--manifest-path src-tauri/Cargo.toml`，消除 `cargo test --workspace` 在 `docs/` 根无 workspace 清单时的 cwd 歧义（原命令字面无法执行）。
+  3. 清除 `tasks.yaml` 中 001 的 `scope` 与 `implementation_steps[0]` 残留的旧布局措辞「建立 desktop/daemon/adapter/contracts/tests/docs 目录」——该措辞在 Kickoff 时已在卡面作废，但 `tasks.yaml` 未同步，属卡面/注册表不一致。
+- **新增决策**: D-K6（CI 落点，见上）、D-K7（零第三方 Rust crate + 前端仅 typescript/node:test 的依赖边界）、D-K8（TC-035 只到迁移清单门禁层、TC-045 只到依赖清点/许可证层，不夸大为端到端）。三条均写入 001 卡面「Kickoff 决策」节。
+- **未做**: 未创建功能分支/Worktree、未产出任何实现代码、未置 `completion`、未把任何 Gate 记为通过。客户端门在实现 PR 合并前保持 `NOT_TESTED`。
+- **残余风险**: R-01（仓库根/项目根不一致，拍平后需同步范围声明）、R-02（远端 Actions 可能不执行，届时只能记 `NOT_RUN`）、R-03（`pnpm install` 依赖网络，失败属 BLOCKED 而非 AC FAIL）。

@@ -8,7 +8,7 @@
 | 负责角色 | Tech Lead |
 | 验收角色 | QA |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed |
 | 依赖 | TASK-I0.1-008 |
 | 测试 | TC-035、TC-045、TC-105、TC-106、TC-109 |
 
@@ -83,14 +83,14 @@ Monorepo、代码规范与 CI 基础 的目标是为 Maestro V1.0 提供可验�
 ### Write Scopes
 - `src-tauri/`
 - `src/`
-- `.github/workflows/`
+- `../.github/workflows/`
 - `tests/`
 - `docs/`
 
 ### Test Commands
 ```bash
-cargo test --workspace
-cargo clippy --workspace -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
+cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
 ```
 
 ### Implementation Steps
@@ -122,6 +122,9 @@ cargo clippy --workspace -- -D warnings
 
 ## Kickoff 决策（2026-12-06，维护者批准）
 
-- **D-K1 布局**：本任务与全迭代采用 Tauri 标准布局——Rust 侧 `src-tauri/`（workspace 根与 `crates/*`），前端侧 `src/`（`src/features/*`），CI 在 `.github/workflows/`。原卡面"建立 desktop/daemon/adapter/contracts/tests/docs 目录"的措辞作废，`write_scopes` 已同步修正。
+- **D-K1 布局**：本任务与全迭代采用 Tauri 标准布局——Rust 侧 `src-tauri/`（workspace 根与 `crates/*`），前端侧 `src/`（`src/features/*`），CI 在 `../.github/workflows/`（见 D-K6）。原卡面"建立 desktop/daemon/adapter/contracts/tests/docs 目录"的措辞作废，`write_scopes` 已同步修正。
 - **D-K2 根级清单归属**：`tasks/tests` 的写入范围校验器只接受目录前缀或已存在路径，故根级 `package.json` 不入范围；pnpm 工作区根定为 `src/`（`src/package.json` + `src/pnpm-workspace.yaml`），Rust 工具链固定在 `src-tauri/`。构建说明写入 `docs/`（仅新增构建章节/文件，不得改动既有编号文档的治理内容）。
 - **D-K3 真实客户端门**：本任务只改构建/CI/元数据，不新增可操作页面，故 Planner 必须将 `CLIENT-TASK-I1.1-001-01/02` 定为 `scenario_mode: client_regression_smoke`，并在计划中填写 `mode_rationale`：以 I0.1 已交付的真实 Tauri Spike Client Harness（`spikes/i0.1/TASK-I0.1-001/`）在 PR Head SHA 上启动并展示构建产物与 CI 检查结果；禁止以 curl / 直接 API / Mock UI 替代。
+- **D-K6 CI 落点（计划期修正 D-K1/D-K2）**：GitHub Actions 只读取**仓库根**的 `.github/workflows/`，而本仓库的 `docs/` 是 Git 根（`/Users/xuesh/www/Maestro`）的子目录，`docs/.github/workflows/` 永远不会被 GitHub 执行。因此 AC-02 的唯一合法落点是仓库根的 `../.github/workflows/`，本卡 `write_scopes` 已显式声明该路径（不隐藏、不越权、不做静默范围扩张）。代价与边界：该目录是**本任务唯一**位于 `docs/` 之外的写入路径，仅存放 `ci.yml`；若后续仓库按 `README.md` 第 18 行的原始设计（`docs/` 内容作为仓库根）拍平，该路径自动变为 `.github/workflows/`，无需改代码，只需改范围声明。可逆：删除该目录即可回退。
+- **D-K7 依赖边界**：本任务只交付**可构建、可检查的骨架**，不引入任何第三方 Rust crate（`Cargo.lock` 仅 7 个本地成员），以确保离线与低带宽环境仍能通过 CI 基线；真实依赖（serde、sqlx、tauri 等）由 002 及后续任务按其卡片引入。前端仅引入 `typescript`（typecheck/构建）与 Node 内置 `node:test`（单测），不引入 vitest/eslint，避免 001 阶段引入与能力无关的工具链风险。
+- **D-K8 测试 ID 映射**：`TC-035` 在本任务按**迁移清单门禁**交付（迁移文件命名/顺序/校验和/重复版本拒绝，含失败路径单测），SQLite 实际执行与 V1.1→V1.2 数据升级属 TASK-I1.1-005，本任务只交付门禁与基线迁移文件；`TC-045` 按**开源合规清单**交付（`Cargo.lock`/`package.json` 依赖清点 + 许可证白名单断言 + NOTICE/SBOM 生成脚本），二者均在本卡证据中标注覆盖层级，不夸大为端到端完成。
