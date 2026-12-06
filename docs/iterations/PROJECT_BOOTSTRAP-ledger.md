@@ -618,3 +618,13 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **Client gate**: 独立 client_operation_verifier run `VERIF006-20261206T024828Z-bc0e` — 3/3 场景 PASS（`VERIFIER VERDICT: PASS`），经 001 Harness Scenario Loader 执行（Build 0.1.0 (b542feb)），tested_commit_sha = `4743f2d…`；11/11 截图 sha256/bytes 复核一致（按 004/005 先例以 `.b64` + manifest 入库）；`result.json` 由本 state PR 置 PASS 并携带 `client_gate_verifier_run` 溯源。honest gaps：AX/CGEvent 模拟输入无人工操作、NSOpenPanel 键盘乱码改用文件浏览器导航、006 adapter 经 GUI Rescan 注册（快照过期恢复）、009 adapter discovery 拒绝仅记录。
 - **诚实结论**: 矩阵 3 条 entry 全 Unknown（counts 0/0/3，未升格）：AC-01 代理层 id 关联 OBSERVED 而真实 session/update NOT_OBSERVED 且 auth 阻断；AC-02 请求级错误隔离 OBSERVED（-32602/-32601/-32603 未污染同批、ids 精确匹配）而真实 Session 层 Unknown；AC-03 permission_events=NOT_OBSERVED。PASS 指验证执行闭环完成，不改变能力状态。
 - **解锁**: 机 A 池仅剩 TASK-I0.1-008，须等待机 B 的 002/003/007（009 已完成）全部 completed 后才可领取。
+
+## Cross-machine State Repair（002/003/007 completion 契约，2026-12-06）
+
+机 B 的 002（PR #33）、003（PR #36）、007（PR #41）合入后，`origin/main` 上两个守卫 FAIL：`test_main_branch_claim_protocol` 报 `TASK-I0.1-002 completion .. 'evidence_refs' is a required property`；`test_task_readiness` 报 003 卡片 `| 状态 |` 为 `completed（verified head f08bb2b，PR #36，dev-machine-b）`、007 为 `completed（claim-i0.1-007-…，…）`，与 tasks.yaml 的 `completed` 字符串不等。按先例 `60e9fed`（跨机状态修复）与 PR #29 的 009 修复，本 state PR 仅做最小修正：
+
+- `TASK-I0.1-002`：completion 补 `evidence_refs`（5 条真实路径：SUMMARY/result/verifier round-20261206T041517Z/VERIFIER-REPORT/transport-decision/ADR-SPIKE-002）。
+- `TASK-I0.1-003`：completion 补 `evidence_refs`（4 条真实路径：SUMMARY/result/verifier round-20261206T055341Z/VERIFIER-REPORT/client-scenario）；卡片状态行归一为 `completed`（verified head/PR 细节保留在 tasks.yaml completion 与本记录）。
+- `TASK-I0.1-007`：completion 补 `evidence_refs`（4 条真实路径：SUMMARY/result/verifier round-20261206T073514Z/VERIFIER-REPORT/client-scenario）；卡片状态行归一为 `completed`。
+
+未改任何任务 status/claim/verified_head/merge_commit/completed_at，未改任何 spike 内容。修复后 10/10 文档守卫在本 worktree exit 0。
