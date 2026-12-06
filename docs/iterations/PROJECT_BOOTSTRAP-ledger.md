@@ -4,12 +4,13 @@
 - Plan Commit: b957b746fec9e824eacf86b22d332c1d18b2d011（`feat: update docs`, 2026-12-05）
 - Orchestrator Machine Alias: dev-machine-a
 - Controller Role: project_orchestrator
-- Task Pool: 空（未分配；`bootstrap-assignments.yaml` 中 `assignments: []`，待 I0.1 DoR 批准与机 B alias 到位）
+- Task Pool: A=`[TASK-I0.1-001, 004, 005, 006, 008]` / B=`[TASK-I0.1-002, 003, 007, 009]`（D-6/D-14，已写入 `bootstrap-assignments.yaml`，两池均已清空）
 - Runtime Subagent Mode: native_subagent
-- Max Parallel Subagents: 4
-- Last Sync SHA: b957b746fec9e824eacf86b22d332c1d18b2d011
-- Updated At: 2026-12-05
-- Status: BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED（CI 与分支保护按 D-3 暂缓，claim 协议无法演练；任何任务不得领取，I0.1 不得开启）
+- Max Parallel Subagents: 4（机 A）/ 3（机 B）
+- Last Sync SHA: 21dd56816728d7dc1de809e0475658e64e442720
+- Updated At: 2026-12-06
+- Status: **I0.1 COMPLETE** — 9/9 任务 completed；I0.1 Exit Gate `python3 tests/test_i0_1_evidence.py` 在 `2ba1b2f` exit 0；`bootstrap_status=complete`、`active_iteration=I0.1`、`active_iteration_status=complete`。迭代编排记录：`iterations/I0.1-orchestration-session.md`。
+  - 历史状态（已作废）：`BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED`（D-3 时期），已被 D-7 go-live 与 I0.1 收口取代。
 
 > 本 Ledger 记录 PROJECT_BOOTSTRAP 阶段的机器事实、三项审计结论与待维护者决策项。
 > 完整报告：基线 `/tmp/maestro-audit/baseline-audit-report.md`；Git Hosting `/tmp/maestro-audit/git-hosting-audit-report.md`；运行时探针 `/tmp/maestro-runtime-probe/20261205T053159Z/`。
@@ -270,13 +271,19 @@ NEGATIVE-OK rejected: blank maintainer_approval_ref -> hosting_profile.maintaine
 
 ## Next Steps
 
-解锁路径严格按序，前一步未完成不得进入下一步：
+**以下 (a)–(e) 为 D-3 时期的历史解锁路径，已全部由 D-7（全量放开 I0.1）与 I0.1 收口取代，仅作历史记录保留。**
 
-1. **(a)** 维护者启用 CI 与 main 分支保护（需先 `gh auth refresh -h github.com -s workflow`）→ 完成后**重新审计 Git Hosting**，再评估 `collaboration_enabled`。
-2. **(b)** 维护者提供机 B 的 `machine_alias` → 才可写入任务池（含池互斥与 D-5 的跨池依赖）。
-3. **(c)** ~~对 TASK-I0.1-003 做 D2 卡修订，目标 host 改为 WorkBuddy Code CLI（见 D-4）~~ → 已由 D-6 取代：003 保持 DSH 并在机 B 执行，004 在机 A 以 `codebuddy --acp` 验证。
-4. **(d)** 补齐 Planner 评审指出的 I0.1 DoR 缺口。
-5. **(e)** 以上全部完成后，才可开 I0.1-001（置 `status: ready`、`active_iteration: I0.1`），并开 `iterations/I0.1-orchestration-session.md`。
+1. **(a)** ~~维护者启用 CI 与 main 分支保护~~ → **DEFERRED（D-3）**，未做即未做，不作为后续前置。
+2. **(b)** ~~维护者提供机 B 的 `machine_alias`~~ → 已以 `dev-machine-b` 写入并完成 I0.1 全部 4 项任务。
+3. **(c)** ~~对 TASK-I0.1-003 做 D2 卡修订~~ → 已由 D-6 取代：003 保持 DSH 并在机 B 执行。
+4. **(d)** ~~补齐 I0.1 DoR 缺口~~ → 已由 D-9/D-10/D-14 落地。
+5. **(e)** ~~开 I0.1-001 并开 orchestration-session~~ → **已完成**：`iterations/I0.1-orchestration-session.md` 已建立，I0.1 全部 9 项 completed。
+
+### 当前真实下一步（2026-12-06）
+
+- I0.1 已关闭；`iterations/I0.1-orchestration-session.md` 已建立并记录全部 9 项任务的 PR/Head/Merge SHA、CR/QA/Client 结论与分支清理状态。
+- **I1.1 Kickoff 待维护者批准**：I1.1 共 14 项任务，`TASK-I1.1-001`（Monorepo/代码规范/CI 基础）依赖 `TASK-I0.1-008`（已完成）已满足；但 I1.1 开启需维护者确认 `active_iteration=I1.1` 与双机 task_pool 分区（`bootstrap-assignments.yaml` 当前仍只有 I0.1 池）。
+- 未获批准前：不得将任何 I1.1 任务置 `ready`、不得写入 I1.1 任务池、不得 Claim（`test_main_branch_claim_protocol` 的 `opened ⟺ assigned` 不变式会拒绝池外 `ready`）。
 
 并行技术债（不构成解锁前置，未授权本轮处理）：`contracts/schema.sql:8` schema_version → 1.4.0；`test_doc_encoding.py` 跳过 gitignore 产物。
 
