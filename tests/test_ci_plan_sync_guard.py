@@ -20,7 +20,7 @@ fixtures prove five escape hatches stay closed:
 The CLI is exercised too: a typo such as `--chekc` must exit 2 (argparse), not
 0, while the documented `--check` exits 0.
 
-Run: python3 docs/tests/test_ci_plan_sync_guard.py
+Run: python3 tests/test_ci_plan_sync_guard.py
 """
 from __future__ import annotations
 
