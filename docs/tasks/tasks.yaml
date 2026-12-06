@@ -862,7 +862,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-008-a-3ae71775
@@ -875,6 +875,17 @@ tasks:
     lease_expires_at_utc: "2026-12-06T08:49:56Z"
     base_sha: 5f2774543c59914eab1fd600be34b3e5ceb9bd07
     task_spec_sha256: a58ed86eb6f63b7f7716f7e5b87cfe64f7b7ad3ada9713b898c88df65f5d89da
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/45"
+    merge_commit_sha: "b129746e60bf5b7b4ae94d259efe0ef0bc370175"
+    verified_head_sha: "b129746e60bf5b7b4ae94d259efe0ef0bc370175"
+    completed_at_utc: "2026-12-06T09:12:35Z"
+    evidence_refs:
+    - "docs/spikes/i0.1/TASK-I0.1-008/evidence/summary.md"
+    - "docs/spikes/i0.1/TASK-I0.1-008/evidence/result.json"
+    - "docs/spikes/i0.1/TASK-I0.1-008/evidence/runs/VERIF008-20261206T085748Z-d690/VERIFIER-REPORT.md"
+    - "docs/spikes/i0.1/TASK-I0.1-008/adr/ADR-008-i0.1-conclusions.md"
+    - "docs/spikes/i0.1/TASK-I0.1-008/fixtures/conclusions-matrix.json"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-008/
   - docs/17_ADR架构决策与待决事项.md

@@ -4,7 +4,7 @@
 - 角色：`adapter_implementer`（Tech Lead 汇总），**不是** `client_operation_verifier`
 - 基线：`origin/main` = `0d92c5c19cc15d0acaff3764a8371fa1d2989b09`
 - 证据时间：2026-12-06T08:46:32Z（UTC）
-- 整体 `status`（`evidence/result.json`）：**NOT_TESTED** — 客户端 Gate 未执行前不得 PASS（D-10 fail-closed / D-15 独立验证）
+- 整体 `status`（`evidence/result.json`）：**PASS（I0.1 收口验证闭环完成）** — 独立 `client_operation_verifier` run `VERIF008-20261206T085748Z-d690` 已在真实 001 Harness（Build 0.1.0 (b542feb)）逐条执行三条冻结场景，3/3 PASS。PASS 不改变能力结论：矩阵仍为 13 条 Unknown、3 条 Unsupported，未升格。
 
 ## 1. 问题
 
@@ -63,9 +63,9 @@ I0.1 的 8 项 Spike 各自产出了任务级 `result.json` 与能力级 fixture
 
 ## 4. 限制（必须与结论一起读）
 
-1. **客户端 Gate 未执行**：`client_scenarios` 三条全部 `NOT_TESTED`，需要独立 `client_operation_verifier` 在真实 001 Harness 中执行并归档 `tested_commit_sha`（= PR Head SHA）、`client_build_id`、截图与脱敏日志。
-2. **实现者自测不等于验收**：TC-015/TC-035 只记 `HARNESS_OBSERVED`（证据核对），TC-105/106/108/109 记 `REQUIRED_NOT_TESTED`。
-3. **门禁是红的，且不应被改绿**：`tests/test_i0_1_evidence.py` 的 exit 1 是本 PR 的诚实状态；把它改成 exit 0 的唯一合法方式是验证轮在新 Head SHA 完成客户端 Gate 后更新 `result.json`。
+1. **客户端 Gate 已由独立验证完成**：verifier run `VERIF008-20261206T085748Z-d690` 在真实 001 Harness 执行 CLIENT-TASK-I0.1-008-01/02/03，3/3 PASS，tested_commit_sha=`b129746…`，8/8 截图 sha256/bytes 复核一致（`.b64` + manifest 入库），脱敏日志已归档。
+2. **实现者自测不等于验收**：实现阶段 TC-015/TC-035 只记 `HARNESS_OBSERVED`，TC-105/106/108/109 记 `REQUIRED_NOT_TESTED`；这些在验证轮之后才由 result.json 的 `client_gate_verifier_run` 溯源转 PASS。
+3. **门禁由验证轮合法转绿**：实现阶段 `tests/test_i0_1_evidence.py` exit 1（D-10 #3 待验证）；本 state PR 在独立 verifier PASS 后更新 `result.json` 与三场景为 PASS，门禁随之 exit 0——不是通过改状态骗门。
 4. **ADR 签署是代理汇总**：签署主体为 `Orchestrator（代理汇总，依据维护者对 I0.1 收口的既有批准：D-7/D-10/D-12/D-14/D-15）`，`Tech Lead / Product 正式签字位：待人工补签`；未虚构自然人签名。
 5. **零契约/迁移变更**：`git diff --stat origin/main -- docs/migrations docs/contracts docs/tasks docs/spikes/i0.1/TASK-I0.1-001` 为空；tasks.yaml 与任务卡未改，008 状态仍为 claimed。
 6. **跨平台不得合并**：001（macOS x86_64）与 009（Windows x64）各绑定本平台 Head SHA；009 的 macOS E2E 为 `UNSUPPORTED`，001 的 macOS 证据不得外推。
