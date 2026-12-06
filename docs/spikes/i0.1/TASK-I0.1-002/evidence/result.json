@@ -47,46 +47,46 @@
   ],
   "test_cases": [
     {
-      "test_id": "TC-024",
-      "intent": "Event 补拉：after_cursor 补齐，无重复投影",
-      "result": "PASS",
+      "id": "TC-024",
+      "name": "Event 补拉：after_cursor 补齐，无重复投影",
+      "status": "PASS",
       "basis": "cargo test (server::tests): seq monotonic/no-gap/no-duplicate, subscribe replays the exact backlog, reconnect replays exactly the gap interval with duplicates=0 and gaps=0; plus verify --scenario command-rpc-event-stream exit 0.",
-      "evidence_refs": ["src/server.rs", "verify --scenario command-rpc-event-stream stdout"]
+      "evidence": ["src/server.rs", "verify --scenario command-rpc-event-stream stdout"]
     },
     {
-      "test_id": "TC-036",
-      "intent": "Path Traversal：.. / symlink / UNC / volume 逃逸被拒绝",
-      "result": "PASS",
+      "id": "TC-036",
+      "name": "Path Traversal：.. / symlink / UNC / volume 逃逸被拒绝",
+      "status": "PASS",
       "basis": "cargo test (transport::tests::tc_036_*): a hostile session id cannot escape the temp root, cannot leave the pipe namespace, and cannot escape the socket directory (checked with '..', '../../evil', 'a/b', 'a\\b', 'C:\\...', '\\\\server\\share', NUL, 200-char). Fixed in util::sanitize_session.",
-      "evidence_refs": ["src/util.rs", "src/transport.rs"]
+      "evidence": ["src/util.rs", "src/transport.rs"]
     },
     {
-      "test_id": "TC-105",
-      "intent": "每任务真实客户端操作验证",
-      "result": "NOT_TESTED",
+      "id": "TC-105",
+      "name": "每任务真实客户端操作验证",
+      "status": "NOT_TESTED",
       "basis": "Requires an independent client_operation_verifier session running the frozen scenarios in the real client. Implementer self-run does not count.",
-      "evidence_refs": ["client-scenario.yaml"]
+      "evidence": ["client-scenario.yaml"]
     },
     {
-      "test_id": "TC-106",
-      "intent": "开发/修复 → 全验证闭环",
-      "result": "NOT_TESTED",
+      "id": "TC-106",
+      "name": "开发/修复 → 全验证闭环",
+      "status": "NOT_TESTED",
       "basis": "The closure is produced by the orchestrator across attempts (new Head SHA invalidates old evidence); not an implementer-side verdict.",
-      "evidence_refs": []
+      "evidence": []
     },
     {
-      "test_id": "TC-108",
-      "intent": "I0.1 Spike Client Harness",
-      "result": "NOT_TESTED",
+      "id": "TC-108",
+      "name": "I0.1 Spike Client Harness",
+      "status": "NOT_TESTED",
       "basis": "Harness belongs to TASK-I0.1-001/009. This task only supplies a descriptor and manifest that the harness can discover.",
-      "evidence_refs": ["adapter.json", "client-scenario.yaml"]
+      "evidence": ["adapter.json", "client-scenario.yaml"]
     },
     {
-      "test_id": "TC-109",
-      "intent": "Task Execution Plan V2 验证矩阵",
-      "result": "NOT_TESTED",
+      "id": "TC-109",
+      "name": "Task Execution Plan V2 验证矩阵",
+      "status": "NOT_TESTED",
       "basis": "Plan-schema conformance is checked before an implementer is spawned; the frozen plan was consumed read-only here.",
-      "evidence_refs": ["TASK-EXECUTION-PLAN.yaml"]
+      "evidence": ["TASK-EXECUTION-PLAN.yaml"]
     }
   ],
   "client_scenarios": [
@@ -115,7 +115,7 @@
       "text": "非授权本机进程连接被拒",
       "status": "NOT_TESTED",
       "observed": "Four unauthorized handshakes produced AUTH_REQUIRED / AUTH_INVALID / AUTH_INVALID / AUTH_EXPIRED, each with rejected=true and connection_closed_after_rejection=true; a valid token still succeeded (positive control).",
-      "caveat": "The frozen DACL wording (only SYSTEM + current user) is not fully met on this host: the security environment injects a third ACE (S-1-5-1000-...) into the object DACL before CreateNamedPipeW returns, and removing it needs administrator rights. Reported as a deviation, not hidden."
+      "caveat": "The frozen DACL wording (only SYSTEM + current user) is not fully met on this host: after CreateNamedPipeW returns, the raw_sddl read back contains a third SID (S-1-5-1000-...) beyond sddl_requested, so it is host-injected; its concrete source was NOT measured (in_current_token=false: it is not in this process token's default DACL). The implementation does not attempt to remove it; whether removal is possible without administrator rights was NOT measured. Reported as a deviation, not hidden."
     },
     {
       "ac": "AC-02",
@@ -142,7 +142,7 @@
   ],
   "limitations": [
     "Single interactive OS user: cross-user ACL blocking is asserted only at the DACL level (NOT_MEASURED as a live cross-user test).",
-    "Non-administrator: a host-injected third ACE on the pipe DACL cannot be removed; the frozen 'only SYSTEM + current user' clause is therefore reported as a deviation (frozen_expectation_met=false) for the verifier to judge.",
+    "Non-administrator: a host-injected third ACE on the pipe DACL is not removed by the implementation (no removal was attempted); whether it can be removed without administrator rights is NOT_MEASURED. The frozen 'only SYSTEM + current user' clause is therefore reported as a deviation (frozen_expectation_met=false) for the verifier to judge.",
     "Latency numbers are from a shared build machine and drift ±10-30% between runs; they support the structural decision, not an absolute performance budget.",
     "Implementation correctness (cargo test 47 passed, clippy exit 0, three verify scenarios exit 0) is the implementer's own evidence, not client acceptance."
   ]

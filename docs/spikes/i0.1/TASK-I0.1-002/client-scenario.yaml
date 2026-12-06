@@ -77,16 +77,20 @@ scenarios:
     ui_steps:
       - "选中 03 点击 Run"
       - "读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen"
-      - "在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，核对样本数与 actual 一致"
+      - "在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整"
       - "确认 chosen 只有一个值，且其 acl_enforceable=true，rationale 同时引用 ACL 可强制性与时延两项实测"
     expected_result: >-
       resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数；
       chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false
-      并写明 error_code；chosen 的 transport 其 acl_enforceable=true；latency 样本数 >=200 或 NOT_MEASURED 带原因；
-      residual_processes=0。
+      并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均
+      >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合
+      与 fixture 一致；residual_processes=0。
     failure_or_recovery: >-
-      chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一）；chosen 的 acl_enforceable=false → FAIL（选了一个
-      无法鉴权的 transport）；latency 数字与 fixture 不一致 → FAIL（证据漂移）；exit!=0 → FAIL。
+      chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一首发 transport，此判定不弱化）；chosen 的
+      acl_enforceable=false → FAIL（选了一个无法鉴权的 transport）；fixture 与 actual 的 chosen 不一致或
+      transport 集合不一致 → FAIL（决策矛盾）；样本数 <200 且无 NOT_MEASURED 原因 → FAIL（结构缺失）；
+      p50/p95 等时延数字与 fixture 有差异 → 仅记录为观测差异（fixture 是历史实测快照，共享构建机上
+      时延每次运行必然漂移），不判 FAIL；exit!=0 → FAIL。
     cleanup_steps:
       - "点击 Clear loaded manifest"
       - "确认 residual_processes=0"
@@ -95,3 +99,17 @@ scenarios:
 # 说明（不属于 Harness 解析字段）：scenario_mode 统一为 diagnostics_path —— 本任务
 # 交付的是本地诊断型 spike（自起 daemon、读 DACL、量时延），没有可复用的产品功能路径；
 # 这也是 PLAN 中三条场景共同冻结的模式。
+
+# ── 判据修订说明（2026-12-06，CR R-1）────────────────────────────────────────
+# 场景 03 的 cross-check 原先要求 actual 的 p50/p95 时延数字与 fixtures/latency-matrix.json
+# 逐字一致，否则 FAIL。该判据不合理：fixture 是某次真实运行的观测快照（历史实测），
+# 而共享构建机上每次运行的时延必然漂移 ±10–30%，逐字一致在数学上不可持续。
+# 同时，`ipc-spike verify` 已改为默认只输出 stdout、不写 fixtures（新增显式开关
+# `--write-fixtures`），因此 Harness/Verifier 运行时不会再把当次运行覆盖进 fixture。
+# 修订后的判据：
+#   1. fixture 的 samples>=200（或 NOT_MEASURED 带原因）、字段完整；
+#   2. runtime 的 chosen 与 fixture 的 chosen 一致；
+#   3. runtime 的 transport 集合与 fixture 一致；
+#   4. 时延数字有差异时记录为观测差异，不判 FAIL；只有结构缺失、样本数不足、
+#      或决策矛盾才判 FAIL。
+# AC-03 的"唯一首发 transport"判定（chosen 为空或多值 → FAIL）不受此次修订影响，保持不变。

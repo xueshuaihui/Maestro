@@ -3,9 +3,14 @@
 //! ```text
 //! ipc-spike --print-build-info
 //! ipc-spike daemon  --transport <pipe|tcp|unix> --token-ttl-secs <n> [--session <id>] [--parent-pid <n>]
-//! ipc-spike verify  --scenario <auth-reject|command-rpc-event-stream|transport-decision>
+//! ipc-spike verify  --scenario <auth-reject|command-rpc-event-stream|transport-decision> [--write-fixtures]
 //! ipc-spike client  --session <id> --op <auth|ping|describe|subscribe|unauthorized> [--token <t>]
 //! ```
+//!
+//! `verify` writes nothing to the repo by default: it prints exactly one JSON
+//! line on stdout and leaves `fixtures/` untouched, so a Harness/Verifier run
+//! never dirties the working tree. Pass `--write-fixtures` to explicitly
+//! refresh the fixture snapshots.
 
 use std::process::ExitCode;
 
@@ -21,7 +26,7 @@ use ipc_spike::verify;
 const USAGE: &str = "\
 ipc-spike --print-build-info
 ipc-spike daemon  --transport <pipe|tcp|unix> --token-ttl-secs <n> [--session <id>] [--parent-pid <n>]
-ipc-spike verify  --scenario <auth-reject|command-rpc-event-stream|transport-decision>
+ipc-spike verify  --scenario <auth-reject|command-rpc-event-stream|transport-decision> [--write-fixtures]
 ipc-spike client  --session <id> --op <auth|ping|describe|subscribe|unauthorized> [--resume-from <seq>] [--hold-ms <n>] [--token <token>]";
 
 fn main() -> ExitCode {
@@ -43,7 +48,10 @@ fn main() -> ExitCode {
         "daemon" => ExitCode::from(run_daemon(&args[1..]) as u8),
         "verify" => {
             let scenario = flag(&args[1..], "--scenario").unwrap_or_default();
-            ExitCode::from(verify::run(&scenario) as u8)
+            // Read-only by default; fixtures are only rewritten on the explicit
+            // opt-in so a verifier run cannot modify tracked files.
+            let write_fixtures = has_flag(&args[1..], "--write-fixtures");
+            ExitCode::from(verify::run(&scenario, write_fixtures) as u8)
         }
         "client" => ExitCode::from(run_client(&args[1..]) as u8),
         other => {
@@ -64,6 +72,12 @@ fn flag(args: &[String], name: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn has_flag(args: &[String], name: &str) -> bool {
+    args.iter().any(|arg| {
+        arg == name || arg.strip_prefix(&format!("{name}=")).map(|v| v == "true").unwrap_or(false)
+    })
 }
 
 fn run_daemon(args: &[String]) -> i32 {

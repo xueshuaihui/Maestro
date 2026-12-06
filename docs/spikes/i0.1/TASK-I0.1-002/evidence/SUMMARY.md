@@ -12,30 +12,39 @@
 
 | 命令（cwd = 仓库根） | 结果 | 退出码 |
 |---|---|---|
-| `cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml` | `test result: ok. 47 passed; 0 failed` | 0 |
+| `cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml` | `test result: ok. 49 passed; 0 failed` | 0 |
 | `cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings` | `Finished dev profile` | 0 |
 | `cargo build --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml` | `Finished dev profile` | 0 |
-| `target/debug/ipc-spike.exe --print-build-info` | `git_sha=16e9add720e382448367094b1643a57a3907d7f0`，与 `git rev-parse HEAD` 逐字相同 | 0 |
 
-`--print-build-info` 实测输出：
+`--print-build-info` 实测输出（构建于 base commit，作为 `build.rs` 正确性的证明）：
 
 ```json
 {"built_at_utc":"2026-12-05T20:56:12Z","default_transport":"pipe","git_sha":"16e9add720e382448367094b1643a57a3907d7f0","git_sha_short":"16e9add","product":"ipc-spike","version":"0.1.0"}
 ```
 
-**关于 `git_sha` 的自指**：`build.rs` 把构建时的 HEAD 编进二进制，而本次提交会改变
-HEAD，因此**提交里不可能写入提交自身的 SHA**。`fixtures/*.json` 记录的
-`git_sha` 是本分支的 base commit `16e9add`（构建时的 HEAD）；提交后重建二进制，
-`--print-build-info` 会指向新的 HEAD，这既是 `build.rs` 正确性的证明，也说明
-fixture 里的 SHA 是"构建时 HEAD"而非"提交 SHA"，两者不可混用。
+**关于 `git_sha` 的自指（CR nit-2，已修复）**：`fixtures/*.json` **不再包含
+`git_sha` 字段**。任何"提交 fixture → HEAD 变化 → 重建二进制 → fixture 里的 SHA
+又过期"的循环都无法闭合，因此 fixture 的 JSON 现在只带
+`generator: "ipc-spike"` + `generator_version: "0.1.0"` + `recorded_at_utc`：
+fixture 是某次真实运行的观测快照，不承担构建身份绑定。构建身份的绑定只由
+`ipc-spike --print-build-info` 输出的 `git_sha` 与被验证 head 的逐字比对承担
+（`build.rs` 监听 HEAD，重建后必然指向新提交）。
 
 ## 2. 三个 verify 场景（真实拉起 daemon 子进程并回收）
 
 | 场景 | 退出码 | 墙钟耗时 | status | residual_processes |
 |---|---|---|---|---|
-| `verify --scenario auth-reject` | 0 | 310 ms | PASS（14/14 断言） | 0 |
-| `verify --scenario command-rpc-event-stream` | 0 | 1181 ms | PASS（14/14 断言） | 0 |
-| `verify --scenario transport-decision` | 0 | 358 ms | PASS（10/10 断言） | 0 |
+| `verify --scenario auth-reject` | 0 | 274 ms | PASS（14/14 断言） | 0 |
+| `verify --scenario command-rpc-event-stream` | 0 | 1193 ms | PASS（14/14 断言） | 0 |
+| `verify --scenario transport-decision` | 0 | 331 ms | PASS（10/10 断言） | 0 |
+
+**verify 默认只读（CR R-1，已修复）**：`verify` 现在默认只输出一行 JSON 到
+stdout、**不写 fixtures**，跑完后 `git status --porcelain` 保持干净；只有显式
+`--write-fixtures`（如 `ipc-spike verify --scenario auth-reject --write-fixtures`）
+才刷新 `fixtures/*.json`。`adapter.json` 的 argv 不带该开关，因此 Harness/Verifier
+运行时不会污染工作树。场景 03 的 cross-check 判据也已修订（详见
+`TASK-EXECUTION-PLAN.yaml` 与 `client-scenario.yaml` 末尾的"判据修订说明"）：
+fixture 的结构/样本数/chosen 一致性判 FAIL，时延数字漂移只记为观测差异。
 
 Harness 的 `binary_fingerprint` 超时是 5 s，三个场景都远低于该上限。
 Harness 的 stdout 上限是 8192 字节；实测各场景 stdout 分别为 5737 / 3779 / 3112 字节，
@@ -94,9 +103,12 @@ Harness 用 `.env_clear()` 启动适配器，`TEMP`/`TMP`/`USERPROFILE` 全部�
 
 ### 偏差（必须由验证者裁断，不得掩盖）
 
-本机安全环境在 `CreateNamedPipeW` 返回前就向对象 DACL 注入了第三条 ACE
-（`S-1-5-1000-2002940792-1769172844-1`）——它同样出现在本进程 token 的默认 DACL 里，
-不是本程序加的；非管理员下 `SetSecurityInfo` 返回 `ACCESS_DENIED(5)`，删不掉。
+本机安全环境在 `CreateNamedPipeW` 返回后读回的对象 DACL 里多出一条第三方 ACE
+（`S-1-5-1000-2002940792-1769172844-1`）：`sddl_requested` 只请求了 SYSTEM +
+当前用户，而 `raw_sddl` 读回多出该 SID，因此判定为**宿主注入**（不是本程序加的）。
+它的具体来源**未实测（NOT_MEASURED）**：`TokenGroups` 中并不包含该 SID
+（夹具字段 `in_current_token=false`），程序不声称它来自本进程 token 的默认 DACL。
+实现**未尝试删除**宿主注入 ACE；非管理员下能否删除**未实测（NOT_MEASURED）**。
 它不是 Everyone / Anonymous / Authenticated Users，也不在任何广泛组内，故
 `has_everyone=false`、`has_anonymous=false` 仍成立；但冻结措辞"dacl_principals
 只含当前用户 SID 与 SYSTEM"在本机**不完全成立**。程序把该事实写进
@@ -107,7 +119,7 @@ Harness 用 `.env_clear()` 启动适配器，`TEMP`/`TMP`/`USERPROFILE` 全部�
 | 项 | 状态 | 原因 |
 |---|---|---|
 | 跨 OS 用户连接被 ACL 拒绝 | **NOT_MEASURED** | 本机仅一个交互用户，无管理员权限无法创建第二个 OS 用户；只能在安全描述符层面断言 DACL 不含 Everyone/Anonymous。绝不虚构"另一个用户被拒"的实测。 |
-| 删除宿主注入的第三条 ACE | **NOT_MEASURED** | 需要管理员权限（`SetSecurityInfo` 返回 5）；以 deviations 记录代替。 |
+| 删除宿主注入的第三条 ACE | **NOT_MEASURED** | 实现未尝试删除宿主注入 ACE（没有任何 `SetSecurityInfo`/删除路径的代码尝试）；非管理员下能否删除未实测。以 deviations 记录代替。 |
 | 绝对时延预算（如 p95 < 5 ms） | **不适用** | 本 spike 只做三种传输的相对比较；未做长稳/并发压测（单连接顺序往返 200 次）。 |
 | 真实客户端 GUI 验收 | **NOT_TESTED** | 只能由独立 client_operation_verifier 在 Harness 中执行 `client-scenario.yaml`。 |
 | macOS 上的传输结论 | **不适用** | 本机为 Windows；`ADR-SPIKE-002` 明确该结论不跨平台外推。 |

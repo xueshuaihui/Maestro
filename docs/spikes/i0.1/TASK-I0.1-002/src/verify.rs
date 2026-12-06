@@ -291,7 +291,13 @@ pub fn task_root() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-fn write_fixture(name: &str, value: &Value) -> Result<PathBuf, String> {
+/// Write a fixture snapshot. Opt-in only: a plain `verify` run must leave the
+/// repo untouched (`git status` clean), so callers pass `enabled=false` unless
+/// the user explicitly asked for `--write-fixtures`.
+fn write_fixture(name: &str, value: &Value, enabled: bool) -> Result<Option<PathBuf>, String> {
+    if !enabled {
+        return Ok(None);
+    }
     let dir = fixtures_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
     let path = dir.join(name);
@@ -299,7 +305,20 @@ fn write_fixture(name: &str, value: &Value) -> Result<PathBuf, String> {
     std::fs::write(&tmp, format!("{}\n", pretty(value)))
         .map_err(|e| format!("write {}: {e}", tmp.display()))?;
     std::fs::rename(&tmp, &path).map_err(|e| format!("rename {}: {e}", path.display()))?;
-    Ok(path)
+    Ok(Some(path))
+}
+
+/// Provenance block shared by every fixture. Deliberately **no** `git_sha`:
+/// a committed fixture can never contain the SHA of the commit that carries it,
+/// so fixtures are observation snapshots, not build-identity bindings. Build
+/// identity is bound only by `ipc-spike --print-build-info` against the verified
+/// head.
+fn fixture_provenance() -> Value {
+    json!({
+        "generator": "ipc-spike",
+        "generator_version": build_info::VERSION,
+        "recorded_at_utc": crate::util::format_utc(now_unix()),
+    })
 }
 
 fn pretty(value: &Value) -> String {
@@ -308,7 +327,7 @@ fn pretty(value: &Value) -> String {
 
 // --------------------------------------------------------------- scenario 01
 
-fn run_auth_reject() -> Result<Value, TransportError> {
+fn run_auth_reject(write_fixtures: bool) -> Result<Value, TransportError> {
     let mut checks = Checks::default();
     let daemon = Daemon::spawn(Transport::Pipe, 30)?;
     let endpoint = daemon.endpoint();
@@ -541,14 +560,19 @@ fn run_auth_reject() -> Result<Value, TransportError> {
             "frozen_expectation": "acl.dacl_principals 只含当前用户 SID 与 SYSTEM",
             "met": false,
             "observed_extra_principals": extras,
-            "mechanism": "the extra ACE is present on the object before CreateNamedPipeW returns and is also present in this process token's default DACL, so it is injected by the host security environment, not by ipc-spike; it is not Everyone/Anonymous/Authenticated Users",
+            "mechanism": "the extra ACE is observed on the object after CreateNamedPipeW returns: sddl_requested asks only for SYSTEM + the current user, but the raw_sddl read back contains one additional SID. It is therefore injected by the host security environment, not by ipc-spike; where it comes from was NOT measured (the process token's default DACL does not contain it, in_current_token=false), and it is not Everyone/Anonymous/Authenticated Users",
             "impact": "the pipe is additionally accessible to whichever local identity holds that generated SID; AC-01 still holds for every peer that does not present a valid token",
+            "source_identified": false,
+            "measurement_status": "NOT_MEASURED",
         }));
     }
-    let auth_matrix = json!({
+    let auth_matrix = {
+        let prov = fixture_provenance();
+        json!({
         "task_id": "TASK-I0.1-002",
-        "recorded_at_utc": crate::util::format_utc(now_unix()),
-        "git_sha": build_info::git_sha(),
+        "generator": prov["generator"],
+        "generator_version": prov["generator_version"],
+        "recorded_at_utc": prov["recorded_at_utc"],
         "transport": "pipe",
         "token_format": "<base64url(claims json)>.<hex(hmac_sha256(key, payload_b64))>",
         "token_binding": "claims.pid must equal the pid the kernel reports for the connected pipe client (GetNamedPipeClientProcessId)",
@@ -563,8 +587,9 @@ fn run_auth_reject() -> Result<Value, TransportError> {
         })),
         "residual_processes": residual,
         "status": if checks.all_ok() { "PASS" } else { "FAIL" },
-    });
-    let auth_matrix_path = write_fixture("auth-matrix.json", &auth_matrix)
+        })
+    };
+    write_fixture("auth-matrix.json", &auth_matrix, write_fixtures)
         .map_err(|e| TransportError::new(error_code::HANDSHAKE_FILE_FAILED, e))?;
 
     Ok(json!({
@@ -579,7 +604,10 @@ fn run_auth_reject() -> Result<Value, TransportError> {
             .map(|a| json!({"principals": a.principals_json(), "has_everyone": a.has_everyone, "has_anonymous": a.has_anonymous})),
         "residual_processes": residual,
         "daemon_log_line_count": daemon_lines.len(),
-        "fixtures": {"auth_matrix": auth_matrix_path.display().to_string()},
+        "fixtures": {
+            "auth_matrix": "auth-matrix.json",
+            "written": write_fixtures,
+        },
         "frozen_expectation_met": deviations.is_empty(),
         "deviations": deviations,
         "verdict_note": if deviations.is_empty() {
@@ -997,7 +1025,7 @@ fn measure_transport(transport: Transport) -> TransportMeasure {
     }
 }
 
-fn run_transport_decision() -> Result<Value, TransportError> {
+fn run_transport_decision(write_fixtures: bool) -> Result<Value, TransportError> {
     let mut checks = Checks::default();
     let measures: Vec<TransportMeasure> = Transport::all()
         .into_iter()
@@ -1190,10 +1218,13 @@ fn run_transport_decision() -> Result<Value, TransportError> {
             .collect::<Vec<_>>()),
     );
 
-    let latency_matrix = json!({
+    let latency_matrix = {
+        let prov = fixture_provenance();
+        json!({
         "task_id": "TASK-I0.1-002",
-        "measured_at_utc": crate::util::format_utc(now_unix()),
-        "git_sha": build_info::git_sha(),
+        "generator": prov["generator"],
+        "generator_version": prov["generator_version"],
+        "recorded_at_utc": prov["recorded_at_utc"],
         "method": format!(
             "sequential request/response ping on one authenticated connection; each sample is one full NDJSON frame round-trip including client-side JSON encode/decode; {} rounds per transport",
             ROUNDS
@@ -1214,23 +1245,28 @@ fn run_transport_decision() -> Result<Value, TransportError> {
                 "mean_us": m.latency["mean_us"],
             }))
             .collect::<Vec<_>>(),
-    });
-    let latency_path = write_fixture("latency-matrix.json", &latency_matrix)
+        })
+    };
+    write_fixture("latency-matrix.json", &latency_matrix, write_fixtures)
         .map_err(|e| TransportError::new(error_code::HANDSHAKE_FILE_FAILED, e))?;
 
-    let decision = json!({
+    let decision = {
+        let prov = fixture_provenance();
+        json!({
         "task_id": "TASK-I0.1-002",
-        "decided_at_utc": crate::util::format_utc(now_unix()),
-        "git_sha": build_info::git_sha(),
+        "generator": prov["generator"],
+        "generator_version": prov["generator_version"],
+        "recorded_at_utc": prov["recorded_at_utc"],
         "decision_rule": "among transports that are available, whose per-user ACL is enforceable, and that let the daemon name the connecting process, choose the lowest measured p50; loopback TCP can never win because it has no per-user ACL",
         "decision_note": decision_note,
         "host": {"os": "windows", "os_version": "10.0.26200", "arch": "x86_64"},
         "transports": transports,
         "chosen": chosen.map(|m| m.transport.as_str()),
         "rationale": rationale,
-        "latency_fixture": latency_path.file_name().map(|n| n.to_string_lossy().into_owned()),
-    });
-    let decision_path = write_fixture("transport-decision.json", &decision)
+        "latency_fixture": "latency-matrix.json",
+        })
+    };
+    write_fixture("transport-decision.json", &decision, write_fixtures)
         .map_err(|e| TransportError::new(error_code::HANDSHAKE_FILE_FAILED, e))?;
 
     Ok(json!({
@@ -1253,8 +1289,9 @@ fn run_transport_decision() -> Result<Value, TransportError> {
         "chosen": chosen.map(|m| m.transport.as_str()),
         "rationale": rationale,
         "fixtures": {
-            "latency_matrix": latency_path.display().to_string(),
-            "transport_decision": decision_path.display().to_string(),
+            "latency_matrix": "latency-matrix.json",
+            "transport_decision": "transport-decision.json",
+            "written": write_fixtures,
         },
         "residual_processes": total_residual,
         "assertions": checks.to_json(),
@@ -1288,7 +1325,9 @@ fn watchdog(scenario: &'static str, done: Arc<AtomicBool>) {
 }
 
 /// Run one scenario, print exactly one JSON line, return the process exit code.
-pub fn run(scenario: &str) -> i32 {
+/// Fixtures are only rewritten when `write_fixtures` is set (`--write-fixtures`);
+/// the default is a read-only stdout-only run.
+pub fn run(scenario: &str, write_fixtures: bool) -> i32 {
     let label: &'static str = match SCENARIOS.iter().find(|s| **s == scenario) {
         Some(found) => found,
         None => {
@@ -1309,9 +1348,9 @@ pub fn run(scenario: &str) -> i32 {
 
     let started = Instant::now();
     let outcome = match label {
-        "auth-reject" => run_auth_reject(),
+        "auth-reject" => run_auth_reject(write_fixtures),
         "command-rpc-event-stream" => run_command_rpc_event_stream(),
-        "transport-decision" => run_transport_decision(),
+        "transport-decision" => run_transport_decision(write_fixtures),
         _ => unreachable!("scenario list is fixed"),
     };
     let elapsed_ms = started.elapsed().as_millis() as u64;
@@ -1407,5 +1446,27 @@ mod tests {
             SCENARIOS,
             ["auth-reject", "command-rpc-event-stream", "transport-decision"]
         );
+    }
+
+    #[test]
+    fn fixture_provenance_never_embeds_a_build_sha() {
+        // A committed fixture can never contain the SHA of the commit that
+        // carries it (commit -> HEAD changes -> stale SHA), so the provenance
+        // block must be generator identity + timestamp only.
+        let prov = fixture_provenance();
+        assert!(prov.get("git_sha").is_none(), "provenance={prov}");
+        assert_eq!(prov["generator"], "ipc-spike");
+        assert_eq!(prov["generator_version"], build_info::VERSION);
+        let stamp = prov["recorded_at_utc"].as_str().unwrap_or_default();
+        assert!(stamp.ends_with('Z') && stamp.len() == 20, "stamp={stamp}");
+    }
+
+    #[test]
+    fn write_fixture_is_a_noop_when_disabled() {
+        // The read-only guarantee behind `verify` without --write-fixtures.
+        let marker = json!({"probe": "read-only"});
+        let result = write_fixture("should-never-exist.json", &marker, false);
+        assert!(matches!(result, Ok(None)));
+        assert!(!fixture_path("should-never-exist.json").exists());
     }
 }

@@ -47,7 +47,7 @@
   "human_checks": [
     "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
     "Compare the actual DACL principals against the committed auth-matrix fixture: has_everyone and has_anonymous must both be false.",
-    "Cross-check the transport-decision actual p50/p95/samples against fixtures/latency-matrix.json by opening it with the latency-matrix operation; any drift is FAIL.",
+    "Cross-check the transport-decision actual against fixtures/latency-matrix.json by opening it with the latency-matrix operation: samples>=200 (or NOT_MEASURED with a reason) and complete fields are required; the chosen transport and the transport set must match the fixture; p50/p95 drift is recorded as an observed difference, not a FAIL (fixtures are historical observations and latency drifts between runs).",
     "Confirm chosen is a single value, that its acl_enforceable is true, and that the rationale cites both the ACL audit and the measured latency.",
     "Confirm residual_processes is 0 in every scenario actual; a surviving daemon means the scenario leaked a child process."
   ]
