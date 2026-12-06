@@ -1105,7 +1105,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i1.1-001-a-1
@@ -1118,6 +1118,16 @@ tasks:
     lease_expires_at_utc: '2026-12-06T10:55:43Z'
     base_sha: ce65e79ab8d0cf308966ebd9b3c33eb1fbd25881
     task_spec_sha256: 30cfbcf668ab2bdf89586a54072cc6efe00261063134d7d61105f8303565d665  # sha256 of the frozen card bytes after the claimed mirror (D-9)
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/49"
+    merge_commit_sha: "bf8f7ec2500c53f58f2859a85cb4e586e4541f90"
+    verified_head_sha: "d0991e3d64d321ffb90acfe6c92da612f5631111"
+    completed_at_utc: "2026-12-06T14:48:00Z"
+    evidence_refs:
+    - "docs/iterations/i1.1/TASK-I1.1-001/evidence/result.json"
+    - "docs/iterations/i1.1/TASK-I1.1-001/evidence/summary.md"
+    - "docs/iterations/i1.1/TASK-I1.1-001/evidence/FIX-LOG.md"
+    - "docs/iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-02/report.md"
   write_scopes:
   - src-tauri/
   - src/
