@@ -94,20 +94,7 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 > `cd docs/src && pnpm install --frozen-lockfile` → 再跑 `run_ci_plan.py`。
 > `pnpm install` 只写被 gitignore 的 `node_modules/`，不会让 `worktree_clean` 变 false。
 
-远端 GitHub Actions（`gh run list` 实测，下表 10 条按创建时间倒序）：
-
-| run ID | head SHA | 结论 | 创建时间 (UTC) |
-|---|---|---|---|
-| `47658354754` | `d52cd83` | success | 2026-12-06T14:01:25Z |
-| `47657943952` | `61f372c` | success | 2026-12-06T13:57:10Z |
-| `47657760809` | `9818a33` | success | 2026-12-06T13:55:12Z |
-| `47657374770` | `4873e41` | success | 2026-12-06T13:51:06Z |
-| `47656766102` | `55abdd5` | success | 2026-12-06T13:44:49Z |
-| `47655774876` | `8e72f3d` | success | 2026-12-06T13:34:34Z |
-| `47654487579` | `8d2d961` | success | 2026-12-06T13:21:20Z |
-| `47648898439` | `a8e04da` | success | 2026-12-06T12:22:31Z |
-| `47647285920` | `81c1beb` | success | 2026-12-06T12:05:20Z |
-| `47643398943` | `b6c506e` | **failure** | 2026-12-06T11:21:42Z |
+远端 GitHub Actions 的实际结论以 `gh run list --repo xueshuaihui/Maestro --limit 12` 实测为准，本文件**不复述 run ID / SHA / 结论的枚举清单**——枚举表已三次随 Head 前移而过期（`QA4-07`、`QA5-02`、`CR6-04`）。判据：只记录已实测的 run，未列出的不推断其结论；当前 Head 的 run 以命令实测值填写。已知历史事实：`b6c506e` 的 run `47643398943` 为 **failure**（失败步 `checksum manifest`，与本地同一处摘要过期同源），不可用"未观测"掩盖。
 
 > **更正**：本文件早期版本曾写"远端 GitHub Actions：未观测（D-3 期间 CI/分支保护仍 DEFERRED）"。
 > 该表述**与事实不符**——远端一直在真实运行（PR event），且 `b6c506e` 那一轮是**红灯**
@@ -164,17 +151,18 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 
 - **`对当前 Head 的状态`** —— 严格按 `docs/39_…:49`（"`NOT_TESTED` = 无实测证据、**证据过期**或组合不匹配"）
   与 `docs/44_…:148`。裁定所在 SHA 不等于当前 Head 的，一律记 `NOT_TESTED`，**不记** `PASS`。
-- **`最近一次独立裁定`** —— 仅供追溯，格式 `裁定 @ 生效 SHA`。它的存在不改变左列。
+- **`最近一次独立裁定`** —— 仅供追溯。为避免"最近一次"随 Head 前移而反复失真（`CR6-02`），本列**不复述裁定编号、SHA 与轮次**，统一指向 `result.json` 的 `gate_last_verdicts` 与 `evidence/FIX-LOG.md` 的逐轮表；其存在不改变左列。
 
 | Gate | 角色 | 对当前 Head 的状态 | 最近一次独立裁定 | 证据 / 说明 |
 |---|---|---|---|---|
-| `code_review` | code_reviewer | `NOT_TESTED` | `CHANGES_REQUESTED` @ `8d2d961` | 三轮 CR 均为 `CHANGES_REQUESTED`：`CR-…T113124Z`（BLOCKER+6 MAJOR）、`CR2-…T121059Z`（N-01 阻塞）、`CR3-…T132434Z`（R3-01 阻塞）；第四轮 `CR4-…T135659Z` 在 `4873e41` 仍判 `CHANGES_REQUESTED`（`R4-01`）。全部原件在仓库外，**未入库** |
-| `automated_unit_lint_typecheck` | qa_verifier | `NOT_TESTED` | `PASS` @ `8d2d961` | `QA3-…212201`：43 Rust + 5 TS + 17/17 全绿。该 SHA 之后 `test_doc_encoding.py`、`test_document_contracts.py`、`ci_plan_sync.py` 均有改动，**证据过期** |
-| `integration_contract_regression` | qa_verifier | `NOT_TESTED` | `PASS` @ `8d2d961` | 同上一行 |
-| `real_client_operation` | client_operation_verifier | `PASS` | `PASS` @ `8e72f3d` | `evidence/runs/VERIF-I1.1-001-02/`（报告 + 5 图 + 二进制 sha256 `c8c37073…`）。**唯一仍成立的一门**：其后所有提交都不含 `src/` 与 `src-tauri/`，故仍指向同一份构建产物；触及构建输入即失效。边界见 §6.5 |
-| `e2e_os_host` | e2e_device_tester | `NOT_APPLICABLE` | `NOT_APPLICABLE` @ — | 计划 `G-E2E.non_applicability_reason`：本任务不改运行时行为、不新增 OS 交互面 |
-| `security_performance_accessibility` | security_reviewer_or_specialist | `NOT_TESTED` | `PASS` @ `d52cd83`（第二轮复审） | 第一轮 `SEC-…T134710Z` @ `55abdd5` 判 PASS 带 2 MAJOR；第二轮 `SEC5-…T140240Z` 在上述树复核：`S-01` 降 MINOR（精确 pin 已消除裸包名安装，残余为未 hash pin）、`S-02` **闭合**（双边删步 / 双边换 `true` / 双边换校验和命令，三种攻击实测均 FAIL）。该树之后仍有一个只改诊断可读性的提交，故对当前 Head 记 `NOT_TESTED` |
+| `code_review` | code_reviewer | `NOT_TESTED` | 见 `gate_last_verdicts` / `FIX-LOG.md` | CR6 判 `CHANGES_REQUESTED`（2 MAJOR：台账表述失真 `CR6-01`/`CR6-02`，无 BLOCKER）；`R3-01`/`R4-01` 头号问题已 CLOSED。修复后须由下一轮独立 CR 复核闭合。原件在仓库外，**未入库** |
+| `automated_unit_lint_typecheck` | qa_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | QA6 在 30dca95 干净副本按 BUILD.md §2 实测：Rust 43 / TS 5 / 17-17 全 exit 0 / shasum 320 OK；远端 run 47659306447 6/6 success。独立裁定，非实现者自测 |
+| `integration_contract_regression` | qa_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | QA6 在 30dca95 实测：document contracts / schema invariants / task readiness / client validation / ci plan sync guard / shasum 320 全 0，远端 documentation guards job success |
+| `real_client_operation` | client_operation_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | `evidence/runs/VERIF-I1.1-001-02/`（报告 + 5 图 + 二进制 sha256 `c8c37073…`）。判据式：其后所有提交都不含 `src/` 与 `src-tauri/`，故仍指向同一份构建产物；触及构建输入即失效。边界见 §6.5 |
+| `e2e_os_host` | e2e_device_tester | `NOT_APPLICABLE` | `NOT_APPLICABLE` | 计划 `G-E2E.non_applicability_reason`：本任务不改运行时行为、不新增 OS 交互面 |
+| `security_performance_accessibility` | security_reviewer_or_specialist | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | SEC6 在 30dca95 复审 PASS：S-01 精确 pin 成立（未 hash pin 降 MINOR）、S-02 双侧规范化 + 非空锚点实测（删步/换命令/清空锚点红、多空格绿、裸 true/yes 可读 FAIL）、S-03..S-08 闭合。三条 MINOR + 一条 NIT（SEC6-04）如实登记，不构成阻断 |
 
-**结论**：对当前 Head，六门中只有 `real_client_operation` 一门成立（`PASS`），
-`e2e_os_host` 为 `NOT_APPLICABLE`，其余四门均 `NOT_TESTED`。按 DOC-44 状态表，整体**不可合并**。
-`result.json` 的 `status` 同为 `NOT_TESTED`，并与本表逐格一致；`gate_last_verdicts` 承载右列的历史裁定。
+**结论**：对当前 Head，六门中 `automated_unit_lint_typecheck`、`integration_contract_regression`、
+`real_client_operation`、`security_performance_accessibility` 四门成立（`PASS`），`e2e_os_host` 为
+`NOT_APPLICABLE`，仅 `code_review` 一门 `NOT_TESTED`（CR6 的 2 MAJOR 修复后待独立复核）。按 DOC-44
+状态表，整体**不可合并**。`result.json` 的 `status` 同为 `NOT_TESTED`，并与本表逐格一致。

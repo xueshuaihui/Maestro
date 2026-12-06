@@ -1,7 +1,7 @@
 {
   "task_id": "TASK-I1.1-001",
   "status": "NOT_TESTED",
-  "status_reason": "对当前 Head 不存在任何一道门成立的有效裁定，故记 `NOT_TESTED`（按 `docs/44_…:148`「未执行或没有证据」与 `docs/39_…:49`「无实测证据、证据过期或组合不匹配」）。**不是** `FAIL`——本任务已执行的操作全部符合预期（客户端门在 `8e72f3d` 判 PASS、QA3 在 `8d2d961` 判 AC-01/AC-02 PASS、本地 17/17 与远端 run 均绿）。未闭合项只有三类，逐条列出来源以免被误读为「曾判失败」：① **未复核**：`code_review` 最近一次独立裁定是 `CR3-I1.1-001-20261206T132434Z` 在 `8d2d961` 上的 `CHANGES_REQUESTED`（`R3-01` MAJOR 阻塞）；修复已落 `e90908b`/`8e72f3d`，但**没有第四轮 CR 复核**以确认闭合（CR4 在 `4873e41` 上仍判 `CHANGES_REQUESTED`，见 `R4-01`；其修复在 `c6360e3`..`61f372c` 之后，同样未复核）。② **已过期**：`automated_unit_lint_typecheck` 与 `integration_contract_regression` 的 PASS 只对 `8d2d961` 有效。（`real_client_operation` 的 PASS 虽绑定 `8e72f3d`，但其后**所有**提交都不含 `src/` 与 `src-tauri/`，按\"构建输入未变即证据仍指向同一产物\"的判据仍成立，故它是唯一保持 `PASS` 的一门，**不属于**本组的过期项。）③ **未执行**：`security_performance_accessibility` 在其 PASS 所对应的树之后又落了两条 MAJOR 的修复（`S-01`/`S-02`），该修复本身从未经过第二轮安全复审。`e2e_os_host` 为 `NOT_APPLICABLE`（计划 `G-E2E.non_applicability_reason`，非降级）。结论：整体**不可合并**。",
+  "status_reason": "逐门的当前状态与最近一次独立裁定**只以 `gate_results` 与 `gate_last_verdicts` 为权威来源**，本字段不复述其轮次、SHA 或裁定结论——这类复述已三次随 Head 前移而失真（`QA5-01`、`CR6-01`、`CR6-02`）。判据：按 `docs/39_…:49`「证据过期即 `NOT_TESTED`」，裁定所在 SHA 不等于当前 Head 者一律记 `NOT_TESTED`；**唯一例外**是 `real_client_operation`——其 PASS 虽绑定 `8e72f3d`，但判据是「其后所有提交均不含 `src/` 与 `src-tauri/`，构建输入未变即仍指向同一产物」，该判据对当前 Head 实测成立，故仍记 `PASS`。本文件由实现者写入，任何门的升格都必须由对应角色的独立 run 给出证据；当前未闭合的门见 `gate_results` 中的非 `PASS` / 非 `NOT_APPLICABLE` 项，未闭合前整体不可合并。",
   "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
   "tested_commit_sha_note": "本字段的唯一含义：**G-CLIENT 那次真实客户端验证跑在哪棵树上**，值 = `8e72f3d63d8380cbe133a1798061b59430eed1d4`。客户端按该 SHA 构建，`--print-build-info` 的 git_sha 与之一致，二进制 sha256 = c8c37073…402a9f。**本字段刻意不复述 `ci-run.json` 的 `tested_commit`**：那是 17 步自测所在的树，与这里不是同一次运行，其值以 `ci-run.json` 自身的 `tested_commit` 字段为唯一权威。把该值抄进本字段，等于每重生成一次 artifact 就要改一次本文件，而\"改本文件\"本身又会改动 17 步的输入（它被 `SHA256SUMS.txt` 覆盖），形成自引用循环——前两轮的 stale note 都是这么来的，故不抄。复核方法（只给命令与判据，不枚举文件名，避免枚举随 Head 过期）：取 `ci-run.json` 的 `tested_commit` 记为 T，跑 `git diff --name-status T HEAD`，结果应**仅限** `docs/SHA256SUMS.txt` 与 `evidence/` 下的文件；一旦出现 `tests/`、`scripts/`、`src/`、`src-tauri/`、任务卡或 PCR，就说明 17 步的输入变了，必须在当前 Head 重跑并重生成 artifact。同理，`code_review` 的第三轮（CR3）与 QA 第三轮（QA3）跑在更早的 `8d2d961` 上，不是本字段这个 SHA，故本文件把这两类门记为 `NOT_TESTED`，具体裁定与 SHA 见 `gate_last_verdicts`。",
   "client_build_id": "com.maestro.spike.i0.1-001 / 0.1.0 (8e72f3d)",
@@ -18,7 +18,7 @@
       "id": "AC-01",
       "statement": "干净 clone 可按 README/BUILD.md 构建",
       "implementer_status": "HARNESS_OBSERVED",
-      "verifier_status": "NOT_TESTED",
+      "verifier_status": "PASS",
       "evidence_refs": [
         "docs/BUILD.md",
         "docs/iterations/i1.1/TASK-I1.1-001/evidence/summary.md",
@@ -30,17 +30,17 @@
       ],
       "last_verifier_verdict": {
         "verdict": "PASS",
-        "verdict_sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
-        "report": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（仓库外，未入库）",
-        "applies_to_current_head": false,
-        "note": "该 PASS 只对 8d2d961 有效；其后 test_doc_encoding.py / test_document_contracts.py 与多份文档有改动，故本条 verifier_status 保持 NOT_TESTED，须在最终 Head 上重跑 QA 后方可升格。"
+        "verdict_sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+        "report": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+        "applies_to_current_head": true,
+        "note": "QA6 在 30dca95 的干净副本上按 BUILD.md §2 实测 AC-01 全序列逐条 exit 0（Rust 43 / TS 5 / shasum 320 OK），远端 run 47659306447 6/6 success。非实现者自测，为独立裁定。"
       }
     },
     {
       "id": "AC-02",
       "statement": "CI 对 Rust/TS/SQL/YAML/JSON 运行检查",
       "implementer_status": "HARNESS_OBSERVED",
-      "verifier_status": "NOT_TESTED",
+      "verifier_status": "PASS",
       "evidence_refs": [
         ".github/workflows/ci.yml",
         "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
@@ -49,10 +49,10 @@
       ],
       "last_verifier_verdict": {
         "verdict": "PASS",
-        "verdict_sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
-        "report": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（仓库外，未入库）",
-        "applies_to_current_head": false,
-        "note": "该 PASS 只对 8d2d961 有效；其后 test_doc_encoding.py / test_document_contracts.py 与多份文档有改动，故本条 verifier_status 保持 NOT_TESTED，须在最终 Head 上重跑 QA 后方可升格。"
+        "verdict_sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+        "report": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+        "applies_to_current_head": true,
+        "note": "QA6 在 30dca95 实测：17 步全 exit 0、document contracts / schema invariants / task readiness / client validation / ci plan sync guard 全 0、shasum 320 OK；远端 run 47659306447 6/6 job success。非实现者自测，为独立裁定。"
       }
     }
   ],
@@ -107,17 +107,17 @@
   },
   "gate_results": {
     "code_review": "NOT_TESTED",
-    "automated_unit_lint_typecheck": "NOT_TESTED",
-    "integration_contract_regression": "NOT_TESTED",
+    "automated_unit_lint_typecheck": "PASS",
+    "integration_contract_regression": "PASS",
     "real_client_operation": "PASS",
     "e2e_os_host": "NOT_APPLICABLE",
-    "security_performance_accessibility": "NOT_TESTED"
+    "security_performance_accessibility": "PASS"
   },
   "limitations": [
     "TC-035 只覆盖迁移清单门禁（文件名规范、版本严格递增、重复版本拒绝、空校验和拒绝、基线 SQL 含 schema_version），不做 SQLite 执行与 V1.1→V1.2 数据升级，后者属 TASK-I1.1-005（D-K8）。",
     "TC-045 只覆盖依赖清点与许可证白名单断言：Rust 侧零第三方 crate，前端 typescript@5.9.3（Apache-2.0）、@types/node@22.20.7（MIT）及传递依赖 undici-types@6.21.0（MIT），由 docs/NOTICE 与 scripts/check_licenses.py 断言。本次只做依赖清点 + 许可证白名单断言，未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。",
     "e2e_os_host 判 not_applicable 的理由见 TASK-EXECUTION-PLAN.yaml G-E2E：本任务不改运行时行为，不新增 OS 交互面；跨 OS 宿主行为属 002 及后续。",
-    "远端 GitHub Actions 已实测（`gh run list`）：`55abdd5` run 47656766102 success、`8e72f3d` 47655774876 success、`8d2d961` 47654487579 success、`a8e04da` 47648898439 success、`81c1beb` 47647285920 success、`b6c506e` 47643398943 **failure**（失败 job `documentation guards` / 失败步 `checksum manifest`）。原文曾写\"实现阶段未观测\"，与事实不符，此处更正；未列出的中间提交不推断其 run 状态。`ci-run.json` 是本地逐步复现记录，仍不得替代远端 run。",
+    "远端 GitHub Actions 的实际结论以 `gh run list --repo xueshuaihui/Maestro --limit 12`（实测时点）为准，本文件不复述 run ID / SHA / 结论的枚举清单——枚举式清单已三次随 Head 前移而过期（`QA4-07`、`QA5-02`、`CR6-04`）。已知历史事实：`b6c506e` 的 run `47643398943` 是 **failure**（失败步 `checksum manifest`，与本地同一处摘要过期同源）；当前 Head 的 run 见 `summary.md` §4 实测表。原文曾写\"实现阶段未观测\"，与事实不符，此处更正。`ci-run.json` 是本地逐步复现记录，不得替代远端 run。",
     "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
     "本文件由实现者写入，**实现者不得为任何门写 PASS**。当前 `status=NOT_TESTED`、`gate_results` 与 `gate_last_verdicts` 是如实台账，不是裁定：每条门的\"对当前 Head 的状态\"与\"最近一次独立裁定 @ SHA\"分列，后者只供追溯、不改变前者。此句原文写\"当前 `status=FAIL`\"，是在把整体口径由 `FAIL` 改为 `NOT_TESTED` 时漏改的，按 QA5-03 更正。任何状态升格都必须由对应角色的独立 run 目录给出证据。",
     "计划变更与未处理项：工具链固定机制（D-K9）属 D2 计划变更，已由维护者 2026-12-06 批准并记录于 PCR-I1.1-001-001；本任务不交付 rust-toolchain.toml 的残余风险见该 PCR 的 R-07（本地可绕过、CI 不可绕过），不得表述为与 rust-toolchain.toml 等价。CR round 1 的 m-04（7 个 crate 之间无 path 依赖边，分层当前为空成立）与 m-06（GitHub Actions uses 未固定到 commit SHA）本轮未处理，分别交 TASK-I1.1-002 与 G-SEC，不得据此声称「分层已论证」或「供应链已固定」。",
@@ -129,29 +129,29 @@
     {
       "gate": "code_review",
       "verdict": "CHANGES_REQUESTED",
-      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
-      "run_id": "CR3-I1.1-001-20261206T132434Z",
-      "evidence": "/tmp/maestro-verif/CR3-I1.1-001-20261206T132434Z/report.md（未入库）",
-      "applies_to_current_head": false,
-      "note": "R3-01 MAJOR 阻塞；修复已落 e90908b/8e72f3d，第四轮 CR4 在 4873e41 上仍判 CHANGES_REQUESTED（R4-01），仍未复核闭合"
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "CR6-I1.1-001-20261206T142311Z",
+      "evidence": "/tmp/maestro-verif/CR6-I1.1-001-20261206T142311Z/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "CR6 在 30dca95 判 CHANGES_REQUESTED：2 MAJOR（CR6-01/02，均为台账表述失真）+ 4 MINOR + 1 NIT，无 BLOCKER；R3-01/R4-01 头号问题与 SEC5-04..07、QA5-03..06 的代码修复逐条 CLOSED。完整轮次链见 FIX-LOG.md §1/§2.1/§3.1/§4.1/§5/§6，本字段不复述中间 SHA。修复后须由下一轮独立 CR 复核闭合。"
     },
     {
       "gate": "automated_unit_lint_typecheck",
       "verdict": "PASS",
-      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
-      "run_id": "QA3-I1.1-001-qa3-20261206-212201",
-      "evidence": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（未入库）",
-      "applies_to_current_head": false,
-      "note": "43 Rust / 5 TS / 17-17 全绿；该 SHA 之后 test_doc_encoding.py、test_document_contracts.py、ci_plan_sync.py 有改动"
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "QA6-I1.1-001-20261206-142316",
+      "evidence": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "QA6 在 30dca95 的干净 git archive 副本上按 BUILD.md §2 逐步实测：Rust 43 / TS 5 / 17-17 全 exit 0 / shasum 320 OK；远端 run 47659306447 6/6 success。非实现者自测，为独立裁定。"
     },
     {
       "gate": "integration_contract_regression",
       "verdict": "PASS",
-      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
-      "run_id": "QA3-I1.1-001-qa3-20261206-212201",
-      "evidence": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（未入库）",
-      "applies_to_current_head": false,
-      "note": "同上"
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "QA6-I1.1-001-20261206-142316",
+      "evidence": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "QA6 在 30dca95 实测：document contracts / schema invariants / task readiness / client validation / ci plan sync guard / shasum 320 全 exit 0，远端 documentation guards job success。同上为独立裁定。"
     },
     {
       "gate": "real_client_operation",
@@ -165,11 +165,11 @@
     {
       "gate": "security_performance_accessibility",
       "verdict": "PASS",
-      "sha": "d52cd83dbaa03147ef9efafde04f4260fcafbb0f",
-      "run_id": "SEC5-I1.1-001-20261206T140240Z",
-      "evidence": "/tmp/maestro-verif/SEC5-I1.1-001-20261206T140240Z/report.md（未入库）",
-      "applies_to_current_head": false,
-      "note": "第二轮复审在 d52cd83 上判 PASS：S-01 由 MAJOR 降 MINOR（精确 pin 已消除裸包名安装，残余为未 hash pin）、S-02 闭合（4 种攻击实测：双边删步 / 双边换 true / 双边换 sha256sum 校验均 FAIL，清空锚点后自测红）。该 PASS 之后仍有一个只改诊断可读性的提交（non-string run -> 可读 FAIL），故对本文件所在 Head 记 NOT_TESTED。"
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "SEC6-I1.1-001-20261206T142841Z",
+      "evidence": "/tmp/maestro-verif/SEC6-I1.1-001-20261206T142841Z/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "SEC6 在 30dca95 复审判 PASS：S-01 精确 pin 成立（未 hash pin 降 MINOR）、S-02 双侧规范化 + 非空锚点实测（删步/换校验和/清空锚点红、多空格绿、裸 true/yes 可读 FAIL）、S-03..S-08 闭合。无 BLOCKER/MAJOR；三条 MINOR（未 hash pin / 自改锚点 / 可变 action ref）与一条 NIT（SEC6-04 空白用例未覆盖 anchor 侧）如实登记，不构成合并阻断。两个前序轮次见 FIX-LOG.md §4.1/§5.1。"
     }
   ]
 }

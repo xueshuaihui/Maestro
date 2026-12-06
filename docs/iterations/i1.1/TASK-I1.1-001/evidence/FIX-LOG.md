@@ -266,14 +266,14 @@ QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文
 | `QA4-05` | QA（Low） | FIXED（**记录已按 QA5-04 更正**） | 实际做法是**删掉英文的 `Fix → Full Reverification Loop` 整张表、改为指向中文表的指针**，而不是"把两表格改成等价"——本行原文那样写属台账描述失真（`QA5-04`）。去重后"两表不等价"问题从根上消失，同时消除了一处双写漂移源（该双写已制造 `QA4-05` 与 `CR4-07` 两次 finding）。中文表 `:92` 单元格仍保留"`D-QA3-01` 已由 `e90908b` 重生成 artifact 处置"的表述，该表述**不准确**：`e90908b` 只刷新到 `e90908b`，`D-QA3-01` 直到 `545e6c3`/`9818a33`/`c420e08` 才被真正逐轮刷新，见 `QA4-01` |
 | `QA4-06` | QA（**Medium**） | FIXED | §3.1 补登 QA3 行（此前 Round 3 只有 CR3，而两门 PASS 以 QA3 为依据）；并标注 CR3/QA3 原件未入库 |
 | `QA4-07` | QA（Low） | FIXED | `summary.md` run 表补 `4873e41`、`9818a33` 等实测 run |
-| `QA4-09` | QA（Low） | FIXED | `result.json` note 的 diff 列举改为实测值 |
+| `QA4-09` | QA（Low） | FIXED | `result.json` note 改为只给命令 + 判据，不再枚举当前 diff 文件名（`R4-01` 要求） |
 
 ### 4.4 本轮自测（实现者自测，**不构成 Gate 通过**）
 
 | 命令 | 结果 |
 |---|---|
 | `python3 scripts/ci_plan_sync.py` | 0，`17 steps mirror ci.yml` |
-| `python3 tests/test_ci_plan_sync_guard.py` | 0（7 → 10 条用例） |
+| `python3 tests/test_ci_plan_sync_guard.py` | 0（7 → 12 条用例） |
 | `python3 scripts/check_licenses.py` | 0 |
 | 5 个文档守卫 + `test_schema_invariants` | 全 0 |
 | `run_ci_plan.py --keep-going`（`9818a33` 干净 worktree，先 setup） | **17/17** |
@@ -328,7 +328,7 @@ QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文
 
 ### 5.4 本轮自测（实现者自测，**不构成 Gate 通过**）
 
-`ci_plan_sync` 0；守卫自测 0（10 条用例）；`check_licenses` 0；5 个文档守卫 0；`shasum -a 256 -c` 320/320 OK。
+`ci_plan_sync` 0；守卫自测 0（12 条用例）；`check_licenses` 0；5 个文档守卫 0；`shasum -a 256 -c` 320/320 OK。
 非字符串 `run` 负例实测输出：`ci_plan_sync: FAIL job j step 'rust test' has a non-string `run:` value True (bool)`。
 
 ### 5.5 本轮已知偏差与限制
@@ -338,6 +338,55 @@ QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文
 3. **安全 PASS 绑定 `d52cd83`**：本轮提交改了 `ci_plan_sync.py`（17 步输入）与 `NOTICE`，故对最终 Head 该 PASS 过期，须重跑或按上述残余接受。
 4. **`real_client_operation` 是唯一保持 `PASS` 的门**：依据是 `8e72f3d` 之后所有提交均不含 `src/` 与 `src-tauri/`。该判据可被任何触及构建输入的提交推翻。
 
-### 5.6 CR5（占位）
+### 5.6 CR5 与 Round 5 收口
 
-本轮结束时 CR5 尚未返回。**在它返回并逐条处置前，`code_review` 门保持 `NOT_TESTED`，不得合并。**
+CR5 派发因 429 频率限制未产出（无裁定，目录 `/tmp/maestro-verif/CR5-…` 为空），**不得计为任何裁定**。Round 5 的 SEC5/QA5 已在 §5.1 登记；其修复（`d65b979`）与 artifact 刷新（`30dca95`）已落。`code_review` 门在 Round 5 结束时仍 `NOT_TESTED`。
+
+## Round 6 — 2026-12-06
+
+### 6.1 问题来源（三个独立角色，均在 `30dca95` 上取证）
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Code Reviewer（CR6，替代 CR5） | `CR6-I1.1-001-20261206T142311Z` | `30dca95` | **`CHANGES_REQUESTED`**：2 MAJOR / 4 MINOR / 1 NIT，0 BLOCKER。`R3-01`/`R4-01` 头号问题 CLOSED；SEC5-04..07、QA5-03..06 的代码修复逐条属实；剩余均为台账表述失真 |
+| 独立 QA Verifier（QA6） | `QA6-I1.1-001-20261206-142316` | `30dca95` | AC-01 **PASS** / AC-02 **PASS**；两门建议升 `PASS@30dca95`；QA5-01..06 全闭合。3 条新 finding（QA6-01..03，均台账表述） |
+| 独立 Security Reviewer（SEC6） | `SEC6-I1.1-001-20261206T142841Z` | `30dca95` | **PASS**，无 BLOCKER/MAJOR；三条 MINOR 维持、一条新 NIT（SEC6-04） |
+
+三份原件在仓库外 `/tmp/maestro-verif/CR6-…/report.md`、`QA6-…/report.md`、`SEC6-…/report.md`，**未入库**。
+
+### 6.2 本轮修复提交
+
+| 提交 | 内容 |
+|---|---|
+| 本轮提交 | 根治台账复述式漂移：`result.json` 的 `status_reason` / `gate_last_verdicts` / `gate_results` / limitations，`summary.md` §4 run 表与 §8 六类矩阵，`I1.1-session.md` 轮次/阻塞项/六类矩阵/英文指针，全部改为**判据式单一权威**（不复述轮次、SHA、run 枚举、裁定编号）；回写 QA6/SEC6 的当前 Head 裁定；修 `FIX-LOG.md` 用例数与 QA4-09 描述；重算 `SHA256SUMS.txt`、重生成 `ci-run.json` |
+
+### 6.3 逐项状态
+
+| ID | 来源 | 严重度 | 状态 | 说明 |
+|---|---|---|---|---|
+| `CR6-01` | CR | **MAJOR** | FIXED | `result.json` `status_reason` 删除"从未经过第二轮安全复审"（被 SEC5/SEC6 PASS 证伪），改为不复述门裁定的判据式表述；`NOT_TESTED` 的正确理由由 `gate_last_verdicts` 承载 |
+| `CR6-02` | CR | **MAJOR** | FIXED | 三处"最近一次独立裁定 @ `8d2d961`"改为指向 `gate_last_verdicts` / `FIX-LOG.md` 的指针，不再写死 SHA/轮次；`result.json` 的"最近一次 CR3""没有第四轮 CR 复核"同步删除 |
+| `CR6-03` | CR | MINOR | FIXED | 三处"只改诊断可读性的提交"改为判据式"任何改动 17 步输入的提交都会使裁定失效" |
+| `CR6-04` | CR | MINOR | FIXED | `summary.md` run 表由枚举式改为 `gh run list` 指针 + 判据；`result.json` limitations 同步；`QA5-02` 的 FIXED 记录以指针式持久化解 |
+| `CR6-05` | CR | MINOR | FIXED | `I1.1-session.md` 轮次与 Round 5 状态改为指向 `FIX-LOG.md`；Round 6 行登记本轮三裁定 |
+| `CR6-06` | CR | NIT | FIXED | 用例数 `10` → `12`（本文件两处） |
+| `CR6-07` | CR | NIT | FIXED | QA4-09 处置描述更正为"只给命令 + 判据，不枚举文件名" |
+| `QA6-01` | QA | MINOR | FIXED | 同 CR6-03（"一个提交" → 判据式） |
+| `QA6-02` | QA | MINOR | FIXED | 同 CR6-04（run 表指针化） |
+| `QA6-03` | QA | NIT | FIXED | 六类矩阵三文件回写 QA 两门 `PASS@30dca95` |
+| `SEC6-01` | SEC | MINOR（维持） | OPEN（残余） | 未 hash pin；不得表述为"供应链已审计" |
+| `SEC6-02` | SEC | MINOR（维持） | OPEN（残余） | 自改锚点 + 重算摘要可绕过自动化，仅 review 兜底 |
+| `SEC6-03` | SEC | MINOR（维持） | OPEN（残余） | 12 处 `uses:` 可变 ref；引入带 secret/写权限 workflow 时升 BLOCKER |
+| `SEC6-04` | SEC | NIT（新） | OPEN（残余） | 空白回归用例只覆盖 plan 侧，未覆盖 anchor 侧规范化（`test_ci_plan_sync_guard.py:175-183`）；SEC6 以 attackG 额外探针验证 anchor 侧 `missing=[]`，不阻断 |
+
+### 6.4 本轮自测（实现者自测，**不构成 Gate 通过**）
+
+改完台账后：`shasum -a 256 -c SHA256SUMS.txt` 须全 OK；`ci_plan_sync.py` 与文档守卫须 exit 0；
+在最终 Head 干净 worktree 重生成 `ci-run.json`（17/17）。实测量见 `summary.md` §4 与本轮提交说明。
+
+### 6.5 本轮已知偏差与限制
+
+1. **`code_review` 仍 `NOT_TESTED`**：CR6 findings 修复后须由下一轮独立 CR 复核闭合，不得由实现者自授 PASS。
+2. **四条安全残余（SEC6-01..04）维持**：均为 MINOR/NIT，SEC6 判可合并；引入带 secret 或写权限 workflow 时 `SEC6-03` 升 BLOCKER。
+3. **远端 run 表已指针化**：不再枚举，以 `gh run list` 实测为准，避免第四次复发。
+4. **判据式表述的边界**：`real_client_operation` 的 PASS 依赖"其后提交不含 `src/`/`src-tauri/`"；任何触及构建输入的提交都会使其失效并触发全量重验。
