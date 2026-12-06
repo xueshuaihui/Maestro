@@ -2,7 +2,7 @@
 # Scope: docs/ text assets; excludes spikes/ (evidence payloads), src-tauri/ and src/ (code trees),
 #        generated run artifacts (evidence/*/ci-run.json), and .maestro/local-worker.yaml.
 
-File count: 309
+File count: 312
 
 .gitignore
 .maestro/README.md
@@ -25,6 +25,7 @@ AGENT_EXECUTION_GUIDE.md
 BUILD.md
 CHANGELOG.md
 MANIFEST.md
+NOTICE
 README.md
 START_AGENT_1_FIRST_AGENT.md
 START_AGENT_2_SECOND_AGENT.md
@@ -124,6 +125,7 @@ prototype/README.md
 prototype/maestro_v3_2_prototype.html
 prototype/maestro_v3_3_supplemental_pages.html
 references/技术资料与外部协议来源.md
+scripts/check_licenses.py
 scripts/check_toolchain.py
 scripts/ci_plan_sync.py
 scripts/lint_sql.py
@@ -298,6 +300,7 @@ tests/privacy/README.md
 tests/requirements.txt
 tests/test_agent_orchestration_contracts.py
 tests/test_bootstrap_assignments.py
+tests/test_ci_plan_sync_guard.py
 tests/test_client_validation_contracts.py
 tests/test_doc_encoding.py
 tests/test_document_contracts.py

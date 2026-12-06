@@ -2,9 +2,11 @@
 //!
 //! This task delivers the **migration manifest gate** only (D-K8, TC-035
 //! baseline layer): filenames are parsed, versions must be strictly increasing,
-//! duplicates are rejected and every entry carries a checksum so a rewritten
-//! migration is caught before any database is touched. Executing SQL against
-//! SQLite and the V1.1 -> V1.2 data upgrade belong to TASK-I1.1-005.
+//! duplicates are rejected and every entry must carry a non-empty checksum.
+//! The checksum is registered, not verified here: content comparison (hashing
+//! the file and comparing it to the recorded value) is the job of the loader
+//! delivered by TASK-I1.1-005. Executing SQL against SQLite and the V1.1 ->
+//! V1.2 data upgrade also belong to TASK-I1.1-005.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -25,6 +27,8 @@ pub struct MigrationEntry {
 pub enum ManifestError {
     BadFileName(String),
     BadVersion(String),
+    ZeroVersion,
+    EmptyManifest,
     DuplicateVersion(u32),
     OutOfOrder { previous: u32, next: u32 },
     EmptyChecksum(u32),
@@ -37,6 +41,8 @@ impl fmt::Display for ManifestError {
                 write!(f, "migration file name is not NNNN_name.sql: {n}")
             }
             ManifestError::BadVersion(n) => write!(f, "migration version is not a number: {n}"),
+            ManifestError::ZeroVersion => write!(f, "migration version 0 is reserved"),
+            ManifestError::EmptyManifest => write!(f, "migration manifest must not be empty"),
             ManifestError::DuplicateVersion(v) => write!(f, "duplicate migration version: {v:04}"),
             ManifestError::OutOfOrder { previous, next } => {
                 write!(
@@ -64,9 +70,15 @@ impl MigrationEntry {
         if prefix.len() != 4 || name.is_empty() {
             return Err(ManifestError::BadFileName(file_name.to_string()));
         }
+        if !prefix.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(ManifestError::BadVersion(prefix.to_string()));
+        }
         let version = prefix
             .parse::<u32>()
             .map_err(|_| ManifestError::BadVersion(prefix.to_string()))?;
+        if version == 0 {
+            return Err(ManifestError::ZeroVersion);
+        }
         if checksum.trim().is_empty() {
             return Err(ManifestError::EmptyChecksum(version));
         }
@@ -79,7 +91,7 @@ impl MigrationEntry {
 }
 
 /// Validated, ordered set of migrations.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MigrationManifest {
     entries: Vec<MigrationEntry>,
 }
@@ -87,6 +99,9 @@ pub struct MigrationManifest {
 impl MigrationManifest {
     /// Build a manifest, rejecting duplicates and non-increasing versions.
     pub fn build(entries: Vec<MigrationEntry>) -> Result<Self, ManifestError> {
+        if entries.is_empty() {
+            return Err(ManifestError::EmptyManifest);
+        }
         let mut seen: BTreeMap<u32, &MigrationEntry> = BTreeMap::new();
         for entry in &entries {
             if seen.insert(entry.version, entry).is_some() {
@@ -166,10 +181,36 @@ mod tests {
     }
 
     #[test]
+    fn rejects_signed_prefix_even_when_it_parses_as_a_number() {
+        // `u32::from_str("+001")` is Ok(1); the manifest must reject it because
+        // the file name grammar is digits-only, not "anything Rust can parse".
+        assert_eq!(
+            MigrationEntry::parse("+001_x.sql", "sha256:x"),
+            Err(ManifestError::BadVersion("+001".to_string()))
+        );
+    }
+
+    #[test]
+    fn rejects_version_zero() {
+        assert_eq!(
+            MigrationEntry::parse("0000_x.sql", "sha256:x"),
+            Err(ManifestError::ZeroVersion)
+        );
+    }
+
+    #[test]
     fn rejects_empty_checksum() {
         assert_eq!(
             MigrationEntry::parse("0001_baseline.sql", "  "),
             Err(ManifestError::EmptyChecksum(1))
+        );
+    }
+
+    #[test]
+    fn rejects_an_empty_manifest() {
+        assert_eq!(
+            MigrationManifest::build(vec![]),
+            Err(ManifestError::EmptyManifest)
         );
     }
 

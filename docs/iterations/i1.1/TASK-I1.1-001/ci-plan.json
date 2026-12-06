@@ -53,6 +53,13 @@
       "working_directory": "docs/src"
     },
     {
+      "category": "node",
+      "name": "license whitelist",
+      "command": "python3 docs/scripts/check_licenses.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
       "category": "sql",
       "name": "lint migrations",
       "command": "python3 docs/scripts/lint_sql.py",
@@ -98,6 +105,13 @@
       "category": "doc_guards",
       "name": "ci plan sync guard",
       "command": "python3 docs/scripts/ci_plan_sync.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard self-test",
+      "command": "python3 docs/tests/test_ci_plan_sync_guard.py",
       "expected_exit": 0,
       "working_directory": "."
     },

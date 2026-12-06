@@ -7,7 +7,11 @@
 use std::fmt;
 
 /// Documented maximum number of concurrent child runs per controller.
-pub const MAX_CONCURRENT_RUNS: usize = 4;
+///
+/// Source of truth: `docs/05_系统总体架构.md:80` — "默认最大并发 Agent Attempt
+/// 3（还受 Employee Lease 限制）". This value must not be raised without a D2
+/// change against that architecture document.
+pub const MAX_CONCURRENT_RUNS: usize = 3;
 
 /// Why a daemon configuration was rejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,7 +73,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_matches_the_documented_ceiling() {
+    fn ceiling_matches_the_architecture_document() {
+        // docs/05_系统总体架构.md:80 pins the default at 3 concurrent Agent
+        // Attempts. Changing this assertion is a D2 decision against that
+        // document, not a local edit.
+        assert_eq!(MAX_CONCURRENT_RUNS, 3);
         assert_eq!(
             DaemonConfig::default().max_concurrent_runs(),
             MAX_CONCURRENT_RUNS

@@ -32,46 +32,52 @@
 | Rust workspace | `src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` | 7 个成员，零第三方 crate（D-K7）；版本固定见 D-K9 |
 | 7 个 crate | `src-tauri/crates/maestro-*` | 每个含真实 API 与单测（含失败路径） |
 | 迁移基线 | `src-tauri/crates/maestro-infrastructure/migrations/0001_baseline.sql` | TC-035 门禁层（D-K8） |
-| 迁移清单门禁 | `.../maestro-infrastructure/src/lib.rs` | 命名规范、严格递增、重复版本、空校验和 |
+| 迁移清单门禁 | `.../maestro-infrastructure/src/lib.rs` | 命名规范、严格递增、重复版本、空清单、版本 0、非纯数字前缀 |
 | 前端工作区 | `src/package.json`、`pnpm-workspace.yaml`、`tsconfig.json`、`src/build.ts` | typescript + `node:test` |
 | CI | `.github/workflows/ci.yml`（仓库根） | 6 个 job，D-K6 |
-| CI 步骤清单 | `ci-plan.json` + `scripts/ci_plan_sync.py` | 防止“文档说跑了、实际没跑” |
+| CI 步骤清单 | `ci-plan.json` + `scripts/ci_plan_sync.py` | 防止“文档说跑了、实际没跑”；含 `setup:` 伪装负例自测 |
 | 构建说明 | `docs/BUILD.md` | AC-01 的可执行入口；README 增加指针 |
-| 校验脚本 | `scripts/lint_sql.py`、`scripts/check_toolchain.py`、`scripts/run_ci_plan.py` | SQL、工具链、CI 复现 |
-| 证据 | `evidence/ci-run.json`、`evidence/result.json` | 逐步 exit code；状态 `NOT_TESTED` |
+| 校验脚本 | `scripts/lint_sql.py`、`scripts/check_toolchain.py`、`scripts/check_licenses.py`、`scripts/run_ci_plan.py` | SQL、工具链、许可证、CI 复现 |
+| 开源合规 | `docs/NOTICE` + `scripts/check_licenses.py` | TC-045 依赖清点 + 许可证白名单断言 |
+| 证据 | `evidence/ci-run.json`、`evidence/result.json`、`evidence/summary.md` | 逐步 exit code；状态 `NOT_TESTED` |
 
 ## 3. 命令与 exit code（实测）
 
 | # | 命令 | 工作目录 | exit |
 |---|---|---|---|
-| 1 | `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | `docs/` | 0 |
+| 1 | `cargo fmt --manifest-path src-tauri/Cargo.toml --all --check` | `docs/` | 0 |
 | 2 | `cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings` | `docs/` | 0 |
 | 3 | `cargo test --manifest-path src-tauri/Cargo.toml --workspace` | `docs/` | 0 |
 | 4 | `pnpm --dir src install --frozen-lockfile` | `docs/` | 0 |
 | 5 | `pnpm --dir src run typecheck` | `docs/` | 0 |
 | 6 | `pnpm --dir src test` | `docs/` | 0 |
 | 7 | `python3 scripts/check_toolchain.py` | `docs/` | 0 |
-| 8 | `python3 scripts/lint_sql.py` | `docs/` | 0 |
-| 9 | `python3 scripts/ci_plan_sync.py` | `docs/` | 0 |
-| 10 | `python3 scripts/run_ci_plan.py`（CI 15 步逐步复现） | `docs/` | 0（15/15） |
+| 8 | `python3 scripts/lint_sql.py` | `docs/` | 0（6 个 SQL 文件：1 个基线 + 5 个产品迁移） |
+| 9 | `python3 scripts/ci_plan_sync.py` | `docs/` | 0（17 步） |
+| 10 | `python3 scripts/check_licenses.py` | `docs/` | 0 |
+| 11 | `python3 tests/test_ci_plan_sync_guard.py` | `docs/` | 0 |
+| 12 | `python3 scripts/run_ci_plan.py --keep-going` | `docs/` | 0（17/17） |
+| 13 | `for f in tests/test_*.py; do python3 "$f"; done` | `docs/` | 0，除 `test_project_launch_gates.py` 为 1（本机存在未入库的 `docs/.maestro/local-worker.yaml`，环境副作用，非代码缺陷） |
+| 14 | `shasum -a 256 -c SHA256SUMS.txt` | `docs/` | 0（全部 `: OK`） |
 
-测试计数：Rust **31** 个（5+4+3+5+9+3+2），前端 **5** 个；`cargo clippy -D warnings` 零警告；
-`pnpm typecheck` 无输出。
+测试计数（按 domain/ports/application/infrastructure/ipc/adapters/daemon 顺序）：
+Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warnings` 零警告；
+`pnpm typecheck` 无输出。原计划写“31”是加入 F-03/F-07 新负例之前的旧值，此处按实测记录。
 
 失败路径覆盖（每 crate 至少一条）：
 - `maestro-domain`：空版本、`v` 前缀、两段版本
 - `maestro-application`：空名称、空版本、未知 channel
-- `maestro-infrastructure`：无 `.sql` 后缀、非数字前缀、前缀过短、空校验和、重复版本、版本倒序
+- `maestro-infrastructure`：无 `.sql` 后缀、非数字前缀、前缀过短、`+001` 签名前缀、版本 0、空校验和、空清单、重复版本、版本倒序
 - `maestro-ipc`：未知方法、空方法
-- `maestro-adapters`：`../` 穿越、绝对路径、空名、重名操作
+- `maestro-adapters`：POSIX/Windows 穿越、前导空格穿越、盘符绝对路径、UNC、空/纯空白、百分号编码、绝对路径、空名、重名操作
 - `maestro-daemon`：并发 0、超过上限
 - `src/build.ts`：空名、非 semver、未知 channel
 
 ## 4. CI 步骤复现
 
 `scripts/run_ci_plan.py` 按 `ci-plan.json` 在各自 `working_directory` 逐步执行 `ci.yml` 的
-**15 个验证步骤**（`setup:` 步骤只装依赖，不计入），结果写入 `evidence/ci-run.json`：
-**15/15 与 `expected_exit` 一致**。
+**17 个验证步骤**（`setup:` 步骤只装依赖，不计入），结果写入 `evidence/ci-run.json`：
+**17/17 与 `expected_exit` 一致**。
 
 远端 GitHub Actions：**未观测**（D-3 期间 CI/分支保护仍 DEFERRED）。该值不得由本地复现替代，
 必须由 verifier 在 PR 页面独立确认并记录 `NOT_RUN` 或 run URL。
@@ -80,16 +86,22 @@
 
 `evidence/ci-run.json` 是**生成产物**（每次运行 `scripts/run_ci_plan.py` 都会重写，含时间戳），
 因此**不纳入** `FILE_INDEX.txt` / `SHA256SUMS.txt`；`result.json` 与 `summary.md` 是人工维护的证据，
-纳入校验和。这样verifier 重跑复现不会因“校验和过期”而误报失败。
+纳入校验和。这样 verifier 重跑复现不会因“校验和过期”而误报失败。
 
 ## 6. 诚实边界
 
 1. **TC-035 只到迁移清单门禁层**：不执行 SQLite，不做 V1.1→V1.2 数据升级（属 TASK-I1.1-005）。
-2. **TC-045 只到依赖清点/许可证层**：零第三方 Rust crate；前端仅 typescript + @types/node（Apache-2.0）。未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。
+   `checksum` 字段只登记非空值，内容哈希比对由 TASK-I1.1-005 的落库器负责。
+2. **TC-045 只到依赖清点/许可证白名单层**：零第三方 Rust crate；前端 `typescript@5.9.3`（Apache-2.0）、
+   `@types/node@22.20.7`（MIT）与传递依赖 `undici-types@6.21.0`（MIT），清单见 `docs/NOTICE`。
+   未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。
 3. **`e2e_os_host` 为 `not_applicable`**：本任务不改运行时行为（理由见计划 G-E2E）。
 4. **无桌面壳**：`tauri-cli`、`tauri.conf.json` 属 002；本任务不产出可双击应用。
 5. **客户端门未执行**：`CLIENT-TASK-I1.1-001-01/02` 均 `NOT_TESTED`。
-6. **范围声明有一处位于 `docs/` 之外**：`../.github/workflows/`（D-K6），仅含 `ci.yml`。
+6. **范围声明有一处位于 `docs/` 之外**：`../.github/workflows/`（D-K6），含 `ci.yml` 与说明性
+   `README.md`（后者用于 `write_scopes` 解析；旧表述“仅含 ci.yml”已在本文件与任务卡更正）。
+7. **待办（不属本任务可改范围）**：`TASK-EXECUTION-PLAN.yaml:92` 仍写“`../.github/workflows/`
+   仅含 ci.yml”。该文件是冻结工件，不得就地修改；需按 D2 流程更正，此处如实记录。
 
 ## 7. 已知工具链注意事项
 
@@ -98,3 +110,6 @@
 挂起——实现者与 verifier 都无法复现。因此版本固定改为双重断言：CI 用
 `dtolnay/rust-toolchain@1.98.1` 安装，`scripts/check_toolchain.py` 断言机器实际 `rustc` 版本等于
 清单值。这比 rustup 文件更严格（文件只决定“装哪个”，断言检查“跑的是哪个”），且不阻塞弱网环境。
+
+**Python 依赖（PEP 668）**：macOS 系统 Python 为 externally-managed，`pip install` 会被拒绝；
+`BUILD.md` §2.3 改为 `python3 -m venv .venv` + 激活后安装，已在干净副本中实跑验证。

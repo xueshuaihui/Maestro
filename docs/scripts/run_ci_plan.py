@@ -12,6 +12,8 @@ Usage:
     python3 docs/scripts/run_ci_plan.py            # run every step, stop on first failure
     python3 docs/scripts/run_ci_plan.py --keep-going
     python3 docs/scripts/run_ci_plan.py --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
+    python3 docs/scripts/run_ci_plan.py --keep-going --tested-commit <sha> \
+        --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
 """
 from __future__ import annotations
 
@@ -47,6 +49,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--keep-going", action="store_true")
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--tested-commit",
+        default=None,
+        help="commit SHA whose tree these results describe (recorded in the artifact)",
+    )
     args = parser.parse_args()
 
     plan = json.loads(PLAN.read_text(encoding="utf-8"))
@@ -74,6 +81,7 @@ def main() -> int:
                 {
                     "task_id": plan["task_id"],
                     "generated_from": str(PLAN.relative_to(REPO)),
+                    "tested_commit": args.tested_commit,
                     "ran_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                     "host": sys.platform,
                     "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; "

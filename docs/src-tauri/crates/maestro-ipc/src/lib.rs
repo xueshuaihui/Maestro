@@ -7,10 +7,14 @@
 use std::fmt;
 
 /// Methods the daemon is allowed to answer in this baseline.
+///
+/// Names come from `contracts/commands.yaml` (the machine contract), not from
+/// local invention: `cli.healthCheck` and `system.getVersion` are the only two
+/// methods in the allow-list for this scaffold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IpcMethod {
-    Health,
-    BuildInfo,
+    CliHealthCheck,
+    SystemGetVersion,
 }
 
 /// Dispatch failure.
@@ -38,16 +42,16 @@ impl IpcMethod {
             return Err(IpcError::EmptyMethod);
         }
         match input {
-            "health" => Ok(IpcMethod::Health),
-            "build.info" => Ok(IpcMethod::BuildInfo),
+            "cli.healthCheck" => Ok(IpcMethod::CliHealthCheck),
+            "system.getVersion" => Ok(IpcMethod::SystemGetVersion),
             other => Err(IpcError::UnknownMethod(other.to_string())),
         }
     }
 
     pub fn as_str(self) -> &'static str {
         match self {
-            IpcMethod::Health => "health",
-            IpcMethod::BuildInfo => "build.info",
+            IpcMethod::CliHealthCheck => "cli.healthCheck",
+            IpcMethod::SystemGetVersion => "system.getVersion",
         }
     }
 }
@@ -58,8 +62,17 @@ mod tests {
 
     #[test]
     fn accepts_allow_listed_methods() {
-        assert_eq!(IpcMethod::parse("health"), Ok(IpcMethod::Health));
-        assert_eq!(IpcMethod::parse("build.info"), Ok(IpcMethod::BuildInfo));
+        // Method names are taken from contracts/commands.yaml.
+        assert_eq!(
+            IpcMethod::parse("cli.healthCheck"),
+            Ok(IpcMethod::CliHealthCheck)
+        );
+        assert_eq!(
+            IpcMethod::parse("system.getVersion"),
+            Ok(IpcMethod::SystemGetVersion)
+        );
+        assert_eq!(IpcMethod::CliHealthCheck.as_str(), "cli.healthCheck");
+        assert_eq!(IpcMethod::SystemGetVersion.as_str(), "system.getVersion");
     }
 
     #[test]

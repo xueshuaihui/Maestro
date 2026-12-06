@@ -35,5 +35,8 @@
     "@types/node@22.20.7"
   ],
   "note": "Zero third-party Rust crates is deliberate (D-K7). dev-machine-a measured these values; the verifier must re-measure rather than trust this file, and docs/scripts/check_toolchain.py fails CI when the manifest and the machine disagree.",
-  "pin_enforcement_note": "刻意不提供 src-tauri/rust-toolchain.toml（D-K9）：该文件会让 rustup 在每次 cargo 调用时尝试整包下载固定版本，在受限网络下导致实现与验证都不可执行。改为“CI 固定版本 + check_toolchain.py 运行时断言”双保险，效果等价且不阻塞离线/弱网环境。"
+  "pin_enforcement_note": "刻意不提供 src-tauri/rust-toolchain.toml（D-K9）：该文件会让 rustup 在每次 cargo 调用时尝试整包下载固定版本，在受限网络下导致实现与验证都不可执行。改为“CI 固定版本 + check_toolchain.py 运行时断言”双保险，效果等价且不阻塞离线/弱网环境。",
+  "transitive_node_packages": [
+    "undici-types@6.21.0（经 @types/node 传递）"
+  ]
 }

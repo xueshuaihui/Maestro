@@ -13,7 +13,14 @@ A step list that drifts from the workflow turns AC-02 into fiction: the
 verifier would "confirm" checks that CI never runs. A stale digest turns the
 lockfile claim into fiction the same way. This script is the only guard.
 
-Exit 0 when everything agrees, 1 with a precise diff otherwise.
+Silent-skip rules (order matters): the `continue-on-error` / `if: false` check
+runs **before** the `setup:` exemption, so a verification step cannot dodge the
+plan mirror by renaming itself `setup: …`. Only two exact setup step names are
+exempt; anything else that starts with `setup:` fails.
+
+Exit 0 when everything agrees, 1 with a precise diff otherwise. The
+`workflow_steps()` helper takes a path so `tests/test_ci_plan_sync_guard.py`
+can feed it hostile fixtures.
 """
 from __future__ import annotations
 
@@ -30,25 +37,53 @@ PLAN = ROOT / "iterations/i1.1/TASK-I1.1-001/ci-plan.json"
 DIGEST = ROOT / "iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256"
 LOCK = ROOT / "src-tauri/Cargo.lock"
 
+# Exact names of the runner-preparation steps. They install dependencies and
+# are intentionally not reproduced by the verifier. Anything else that presents
+# itself as `setup:` is treated as a hidden verification step and rejected.
+SETUP_STEPS = frozenset(
+    {
+        "setup: front-end dependencies",
+        "setup: python deps",
+    }
+)
 
-def workflow_steps() -> list[dict[str, object]]:
-    data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+FALSE_CONDITIONS = frozenset({"false", "${{false}}"})
+
+
+def is_false_condition(value: object) -> bool:
+    """Recognise `if: false`, `if: "false"` and `if: ${{ false }}`."""
+    if value is False:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower().replace(" ", "") in FALSE_CONDITIONS
+    return False
+
+
+def workflow_steps(path: Path = WORKFLOW) -> list[dict[str, object]]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
     steps: list[dict[str, object]] = []
     for job_name, job in data["jobs"].items():
         for step in job.get("steps", []):
             run = step.get("run")
             if run is None:
                 continue
-            # Steps named "setup: ..." only prepare the runner (pip/npm installs);
-            # they are not verification steps and must not appear in the plan the
-            # verifier reproduces.
-            if str(step.get("name", "")).startswith("setup:"):
-                continue
-            if step.get("continue-on-error") or step.get("if") in ("false", False):
+            name = str(step.get("name", ""))
+            # Silent-skip detection comes first: a skippable step is never
+            # allowed, not even when its name looks like a setup step.
+            if step.get("continue-on-error") or is_false_condition(step.get("if")):
                 raise SystemExit(
-                    f"ci_plan_sync: FAIL job {job_name} has a step with continue-on-error/if:false "
-                    "— silent skips are not allowed"
+                    f"ci_plan_sync: FAIL job {job_name} step {name!r} has "
+                    "continue-on-error/if:false — silent skips are not allowed"
                 )
+            if name.startswith("setup:"):
+                if name not in SETUP_STEPS:
+                    raise SystemExit(
+                        f"ci_plan_sync: FAIL job {job_name} has setup step {name!r} "
+                        "that is not in the exact-name allow-list "
+                        f"{sorted(SETUP_STEPS)} — renaming a check to 'setup: …' "
+                        "must not hide it from the plan"
+                    )
+                continue
             command = " ".join(run.strip().split())
             cwd = step.get("working-directory", ".") or "."
             steps.append({"category": job_name, "command": command, "working_directory": cwd})
@@ -58,7 +93,12 @@ def workflow_steps() -> list[dict[str, object]]:
 def main() -> int:
     problems: list[str] = []
 
-    wf_steps = workflow_steps()
+    try:
+        wf_steps = workflow_steps()
+    except SystemExit as error:
+        print(error)
+        return 1
+
     plan = json.loads(PLAN.read_text(encoding="utf-8"))
     plan_steps = [
         {

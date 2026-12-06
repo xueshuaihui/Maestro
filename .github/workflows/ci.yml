@@ -22,6 +22,10 @@ on:
       - "docs/scripts/**"
       - "docs/iterations/i1.1/**"
       - "docs/tests/**"
+      - "docs/docs/**"
+      - "docs/contracts/**"
+      - "docs/migrations/**"
+      - "docs/*.md"
       - ".github/workflows/**"
 
 permissions:
@@ -90,6 +94,8 @@ jobs:
       - name: unit test
         working-directory: docs/src
         run: pnpm test
+      - name: license whitelist
+        run: python3 docs/scripts/check_licenses.py
 
   sql:
     name: sql assets
@@ -126,5 +132,7 @@ jobs:
         run: python3 docs/tests/test_client_validation_contracts.py
       - name: ci plan sync guard
         run: python3 docs/scripts/ci_plan_sync.py
+      - name: ci plan sync guard self-test
+        run: python3 docs/tests/test_ci_plan_sync_guard.py
       - name: checksum manifest
         run: cd docs && sha256sum -c SHA256SUMS.txt
