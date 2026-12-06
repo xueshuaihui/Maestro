@@ -8,7 +8,7 @@
 | 负责角色 | Adapter |
 | 验收角色 | Security |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | TASK-I1.1-004 |
 | 测试 | TC-001、TC-002、TC-037、TC-105、TC-106、TC-109 |
 

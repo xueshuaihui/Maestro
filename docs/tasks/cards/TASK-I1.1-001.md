@@ -8,7 +8,7 @@
 | 负责角色 | Tech Lead |
 | 验收角色 | QA |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | TASK-I0.1-008 |
 | 测试 | TC-035、TC-045、TC-105、TC-106、TC-109 |
 
@@ -16,7 +16,7 @@
 Monorepo、代码规范与 CI 基础 的目标是为 Maestro V1.0 提供可验收的端到端能力，不以单纯提交代码作为完成标准。
 
 ## 实现范围
-建立 desktop/daemon/adapter/contracts/tests/docs 目录；固定 Rust/Node/Tauri 版本；配置 lint、typecheck、test 和构建 CI。
+按 Tauri 标准布局建立 Rust workspace（`src-tauri/`，含 crates：domain / application / infrastructure / ipc / daemon / adapters / ports）与前端工作区（`src/`）；固定 Rust/Node/Tauri 版本；配置 lint、typecheck、test 和构建 CI（`.github/workflows/`）。
 
 ## 交付物
 仓库结构、lockfiles、CI workflow。
@@ -81,8 +81,11 @@ Monorepo、代码规范与 CI 基础 的目标是为 Maestro V1.0 提供可验�
 **Readiness:** `ready`
 
 ### Write Scopes
-- `src-tauri/crates/maestro-application/`
+- `src-tauri/`
+- `src/`
+- `.github/workflows/`
 - `tests/`
+- `docs/`
 
 ### Test Commands
 ```bash
@@ -91,7 +94,7 @@ cargo clippy --workspace -- -D warnings
 ```
 
 ### Implementation Steps
-1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：建立 desktop/daemon/adapter/contracts/tests/docs 目录；固定 Rust/Node/Tauri 版本；配置 lint、typecheck、test 和构建 CI。
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：按 Tauri 标准布局建立 Rust workspace（`src-tauri/`）与前端工作区（`src/`）；固定 Rust/Node/Tauri 版本；配置 lint、typecheck、test 和构建 CI。
 2. 在声明的写入路径内实现：仓库结构、lockfiles、CI workflow。
 3. 按验收条件逐条实现和自检：干净 clone 可按 README 构建；CI 对 Rust/TS/SQL/YAML/JSON 运行检查。
 4. 为测试 ID TC-035, TC-045 增加成功、失败、边界和恢复测试
@@ -116,3 +119,9 @@ cargo clippy --workspace -- -D warnings
 - `contracts/events.yaml`
 - `contracts/ipc.schema.json`
 
+
+## Kickoff 决策（2026-12-06，维护者批准）
+
+- **D-K1 布局**：本任务与全迭代采用 Tauri 标准布局——Rust 侧 `src-tauri/`（workspace 根与 `crates/*`），前端侧 `src/`（`src/features/*`），CI 在 `.github/workflows/`。原卡面"建立 desktop/daemon/adapter/contracts/tests/docs 目录"的措辞作废，`write_scopes` 已同步修正。
+- **D-K2 根级清单归属**：`tasks/tests` 的写入范围校验器只接受目录前缀或已存在路径，故根级 `package.json` 不入范围；pnpm 工作区根定为 `src/`（`src/package.json` + `src/pnpm-workspace.yaml`），Rust 工具链固定在 `src-tauri/`。构建说明写入 `docs/`（仅新增构建章节/文件，不得改动既有编号文档的治理内容）。
+- **D-K3 真实客户端门**：本任务只改构建/CI/元数据，不新增可操作页面，故 Planner 必须将 `CLIENT-TASK-I1.1-001-01/02` 定为 `scenario_mode: client_regression_smoke`，并在计划中填写 `mode_rationale`：以 I0.1 已交付的真实 Tauri Spike Client Harness（`spikes/i0.1/TASK-I0.1-001/`）在 PR Head SHA 上启动并展示构建产物与 CI 检查结果；禁止以 curl / 直接 API / Mock UI 替代。

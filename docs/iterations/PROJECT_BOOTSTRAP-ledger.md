@@ -4,12 +4,13 @@
 - Plan Commit: b957b746fec9e824eacf86b22d332c1d18b2d011（`feat: update docs`, 2026-12-05）
 - Orchestrator Machine Alias: dev-machine-a
 - Controller Role: project_orchestrator
-- Task Pool: A=`[TASK-I0.1-001, 004, 005, 006, 008]` / B=`[TASK-I0.1-002, 003, 007, 009]`（D-6/D-14，已写入 `bootstrap-assignments.yaml`，两池均已清空）
+- Task Pool: A=`[TASK-I1.1-001, 003, 005, 006, 010, 011, 013]`（42 SP）/ B=`[TASK-I1.1-002, 004, 007, 008, 009, 012, 014]`（36 SP）（I1.1 Kickoff D-K4，已写入 `bootstrap-assignments.yaml`）
 - Runtime Subagent Mode: native_subagent
 - Max Parallel Subagents: 4（机 A）/ 3（机 B）
-- Last Sync SHA: 21dd56816728d7dc1de809e0475658e64e442720
+- Last Sync SHA: f932e6777f624fbdb27200a6fbdcb866f3b64ad9（Kickoff 状态 PR 的基线 main；该 PR 合并 SHA 见 PR 记录）
 - Updated At: 2026-12-06
-- Status: **I0.1 COMPLETE** — 9/9 任务 completed；I0.1 Exit Gate `python3 tests/test_i0_1_evidence.py` 在 `2ba1b2f` exit 0；`bootstrap_status=complete`、`active_iteration=I0.1`、`active_iteration_status=complete`。迭代编排记录：`iterations/I0.1-orchestration-session.md`。
+- Status: **I1.1 KICKOFF** — `bootstrap_status=complete`、`active_iteration=I1.1`、`active_iteration_status=kickoff`；14 项任务 `status=ready`、`claimed=0`、`completed=0`；双池已写入，首发任务为 `TASK-I1.1-001`（唯一 L1）。迭代记录：`iterations/I1.1-session.md`。
+  - 上一阶段（已收口）：**I0.1 COMPLETE** — 9/9 completed；Exit Gate 在 `2ba1b2f` exit 0；记录：`iterations/I0.1-orchestration-session.md`。
   - 历史状态（已作废）：`BLOCKED_COLLABORATION_PROTOCOL_UNVERIFIED`（D-3 时期），已被 D-7 go-live 与 I0.1 收口取代。
 
 > 本 Ledger 记录 PROJECT_BOOTSTRAP 阶段的机器事实、三项审计结论与待维护者决策项。
@@ -665,3 +666,15 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **I0.1 Exit Gate**: 本 state PR 使 `python tests/test_i0_1_evidence.py`（cwd=docs）**exit 0**：八依赖 completed + result ∈ {PASS,UNSUPPORTED}、008 result PASS 且三场景 PASS、ADR 含签署记录。
 - **诚实结论**: PASS 仅指 I0.1 收口验证闭环完成；能力结论保持 13 条 Unknown / 3 条 Unsupported（未升格）；ADR 签署为 Orchestrator 代理汇总（依据维护者既有批准 D-7/D-10/D-12/D-14/D-15），Tech Lead / Product 正式签字位待人工补签，未虚构自然人签名。
 - **迭代状态**: I0.1 全部 9 项任务（001–009，含 009）completed；机 A / 机 B 任务池均已清空。
+
+## I1.1 Kickoff（2026-12-06，维护者批准）
+
+- **触发**: I0.1 收口后 `bootstrap_status=complete` / `active_iteration_status=complete`；ITER-I1.1 §3 四项进入条件逐条核对完成。本条为 Kickoff 状态 PR（`state/I1.1-kickoff`），属 DOC-045 的 serialized main state update，功能 PR 约束不变。
+- **状态写入**: `active_iteration=I1.1`、`active_iteration_status=kickoff`；`tasks/tasks.yaml` 中 `TASK-I1.1-001..014` 由 `ready_for_refinement` 翻为 `ready`（`claimed=0`、`completed=0`），14 张卡 `| 状态 |` 镜像同步（DOC-045 §2.1 + `test_task_readiness` 强制）。任务总数仍 129：14 ready + 0 claimed + 9 completed + 106 ready_for_refinement。
+- **D-K1 布局**: 采用 Tauri 标准布局（Rust `src-tauri/` + 前端 `src/` + CI `.github/workflows/`）。依据：14 项任务中 11 项已声明 `src-tauri/crates/*`、3 项声明 `src/features/*`；001 卡面原 prose「建立 desktop/daemon/adapter/contracts/tests/docs 目录」与其余 13 项范围不可同时成立。001 卡面 prose 与 `write_scopes` 已修正为 `[src-tauri/, src/, .github/workflows/, tests/, docs/]`。
+- **D-K2 根级清单**: pnpm 工作区根置于 `src/`（`src/package.json`）。原因：`test_task_readiness` 的 write-scope 校验只接受目录前缀白名单或已存在路径，根级 `package.json` 无法在 Kickoff 时合法声明。未修改任何校验器；若后续确需根级 manifest，属流程变更，需单独批准。
+- **D-K3 001 客户端门**: 判为 `client_regression_smoke`，在 I0.1 真实 Tauri Spike Client Harness（`spikes/i0.1/TASK-I0.1-001/`）上执行，Planner 必须填写 `mode_rationale`。理由：001 只改构建/CI/元数据，正式客户端要到 002 才存在；若等 002 则整条链串行化，若豁免则破坏 V1.9.2 硬门先例。
+- **D-K4 双池分区**: A=`[001,003,005,006,010,011,013]`（42 SP，daemon/数据链）/ B=`[002,004,007,008,009,012,014]`（36 SP，Desktop/Scanner 链）。选择依据：全量枚举 2^13 分区，跨池依赖 5 条、跨池写范围冲突 4 条（全局 25 条写冲突中 21 条同池）、容量差 6 SP；按 SP 模拟 14/14 完成约 42 单位，B 仅在开头等 001 一次。
+- **D-K5 场景字段层级（对既有判断的纠正）**: 初判曾把「14/14 任务 `client_validation.scenarios` 缺 6 个 Schema V2 字段」列为 Kickoff 阻塞。复核 `client-validation.schema.json` 后确认该 schema 对场景项设 `additionalProperties: false`，**只允许** `scenario_id/operation/acceptance_ref`，6 字段在 `tasks.yaml` 中写入即会触发守卫 FAIL。故 6 字段的权威落点是每任务的 Task Execution Plan（DOC-44 §6.3），Kickoff 不作前置阻塞，改为每任务 claim 前的执行级 DoR 硬门。
+- **未做**: 未领取任何任务、未创建功能分支/Worktree、未产出实现代码；`initial_parallel_wave` 仍为空（schema 限定 `TASK-I0.1-*`）；CI 与分支保护维持 D-3 DEFERRED，`cas_verified` 仍为 false。
+- **残余风险**: R-1 `TASK-I1.1-012` 的 `write_scopes` 含 `docs/`、`tests/` 过宽（跨池写冲突 4 条中 3 条由它引起），可在其 Planner 阶段收窄；R-2 机 B 的 OS/工具链未记录，且 `tauri-cli` 未安装（影响 002/012，不影响 001）。
