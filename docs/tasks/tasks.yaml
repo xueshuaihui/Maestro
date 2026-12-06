@@ -178,6 +178,12 @@ tasks:
     merge_commit_sha: "9697288f0f90b0971f64edb2c3e584f90a30a9b9"
     verified_head_sha: "c10fbd29d7175a352767f0f534e436b665602bdf"
     completed_at_utc: "2026-12-06T04:55:00Z"
+    evidence_refs:
+    - "docs/spikes/i0.1/TASK-I0.1-002/evidence/SUMMARY.md"
+    - "docs/spikes/i0.1/TASK-I0.1-002/evidence/result.json"
+    - "docs/spikes/i0.1/TASK-I0.1-002/evidence/verifier/round-20261206T041517Z/VERIFIER-REPORT.md"
+    - "docs/spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json"
+    - "docs/spikes/i0.1/TASK-I0.1-002/adr/ADR-SPIKE-002-transport.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-002/
   test_commands:
@@ -291,6 +297,11 @@ tasks:
     merge_commit_sha: "1c031729af1a0220a9e83d30e9ab8817e43c2983"
     verified_head_sha: "f08bb2b08458475fa53360fe49f0b68eabed1efd"
     completed_at_utc: "2026-12-06T06:32:38Z"
+    evidence_refs:
+    - "docs/spikes/i0.1/TASK-I0.1-003/evidence/SUMMARY.md"
+    - "docs/spikes/i0.1/TASK-I0.1-003/evidence/result.json"
+    - "docs/spikes/i0.1/TASK-I0.1-003/evidence/verifier/round-20261206T055341Z/VERIFIER-REPORT.md"
+    - "docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-003/
   test_commands:
@@ -748,6 +759,11 @@ tasks:
     merge_commit_sha: "04f4071d64d5f34e89185d85c81f2ef328308473"
     verified_head_sha: "973b335415ab8f9565b5dbf3b20f9320bd97079e"
     completed_at_utc: "2026-12-06T08:00:57Z"
+    evidence_refs:
+    - "docs/spikes/i0.1/TASK-I0.1-007/evidence/SUMMARY.md"
+    - "docs/spikes/i0.1/TASK-I0.1-007/evidence/result.json"
+    - "docs/spikes/i0.1/TASK-I0.1-007/evidence/verifier/round-20261206T073514Z/VERIFIER-REPORT.md"
+    - "docs/spikes/i0.1/TASK-I0.1-007/client-scenario.yaml"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-007/
   test_commands:
