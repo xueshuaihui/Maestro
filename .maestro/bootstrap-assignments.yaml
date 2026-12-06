@@ -32,10 +32,10 @@ assignments:
 # 一个 state PR 更新本文件，机 B 才能领取任何任务；不得由机 B 自行改写本文件。
 # 每台机器由一个主 Agent 充当 Orchestrator；它可以拥有一个 task_pool，而不是只领一个 task_id。
 # task_pool 是机器授权范围，不是任务锁，也不代表任务已领取；池间必须互斥并由 Validator 做全局唯一检查。
-# 任务唯一权威状态为远程 main:tasks/tasks.yaml；仅当主分支 status=ready 时可申请 Claim。
+# 任务唯一权威状态为远程 main:docs/tasks/tasks.yaml；仅当主分支 status=ready 时可申请 Claim。
 # 必须先把 status=claimed 与 claim_id/epoch/owner 同步并确认到 origin/main，随后才可创建功能分支。
 # 任务代码合入 main 且 Merge SHA 可达后，须在 main 把 status 更新为 completed 并再次确认；否则当前 Controller 不得领取下一项。
-# 功能分支/PR 禁止修改 tasks/tasks.yaml 的 status/claim/completion 字段。
+# 功能分支/PR 禁止修改 docs/tasks/tasks.yaml 的 status/claim/completion 字段。
 # 每个 Controller 同时最多一个未完成父任务；不同 Controller 可并行领取不同任务。
 # I1.1 跨池依赖（tasks.yaml 为准，标注 ★ 的为跨池边）：
 #   001 → ★002；001 → 003；001 → 005

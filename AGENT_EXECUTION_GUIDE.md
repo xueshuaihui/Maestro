@@ -22,7 +22,7 @@ Agent 1 和 Agent 2 都必须以主 Agent Orchestrator 身份运行：
 
 ### 1.1 开始前必须检测 Subagent Runtime
 
-检测当前 CLI 是否具备 `spawn`、`wait/join`、独立 Session、传递受限上下文、收集结构化结果、独立 Worktree 和 `controller_continuation`（子 Agent 返回后主控循环继续）的能力。将每一项实测值写入本机 `.maestro/local-worker.yaml`，auto-detect/unknown 不算 PASS。优先 Native Subagent；不支持时可启动独立 Agent CLI 子进程，但必须按 `.maestro/local-worker.yaml` 的 `cli_process` 写入该 CLI 实测的 executable/argv/prompt/result/wait/session 参数，并完成双子进程演练，不得猜测命令行参数。探测报告模板见 `templates/runtime-probe-report.md`。
+检测当前 CLI 是否具备 `spawn`、`wait/join`、独立 Session、传递受限上下文、收集结构化结果、独立 Worktree 和 `controller_continuation`（子 Agent 返回后主控循环继续）的能力。将每一项实测值写入本机 `.maestro/local-worker.yaml`，auto-detect/unknown 不算 PASS。优先 Native Subagent；不支持时可启动独立 Agent CLI 子进程，但必须按 `.maestro/local-worker.yaml` 的 `cli_process` 写入该 CLI 实测的 executable/argv/prompt/result/wait/session 参数，并完成双子进程演练，不得猜测命令行参数。探测报告模板见 `docs/templates/runtime-probe-report.md`。
 
 如果二者都不支持 Spawn/Join/独立 Session/独立 Worktree，或无法保持主控持续循环/从 Run Ledger 恢复：报告 `BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE` 或 `BLOCKED_CONTROLLER_CONTINUATION_UNAVAILABLE`，不得由主 Agent 自己代做实现、CR、QA 或端测。可以继续只读调查并给出需要切换的 Runtime 能力，不得假称满足本流程。
 
@@ -31,7 +31,7 @@ Agent 1 和 Agent 2 都必须以主 Agent Orchestrator 身份运行：
 PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；README/MANIFEST/CHANGELOG/Agent Guide 版本一致；两台电脑不同 machine_alias；Git 保护策略/临时人工审核规则；首发 OS 和真实 Agent Host 条件；I0.1 Kickoff/DoR；互斥 task_pool 分配。
 
 - `readiness=ready` 只表示任务卡的机器可读契约完整。
-- `status=ready` 且当前迭代 active、依赖 Merge Commit 可达、机器 assignment/task_pool 有效，只代表可申请 Claim；最终领取成功必须在远程 `origin/main:tasks/tasks.yaml` 中确认 `status=claimed`、本次 `claim_id/epoch/owner` 完全匹配。
+- `status=ready` 且当前迭代 active、依赖 Merge Commit 可达、机器 assignment/task_pool 有效，只代表可申请 Claim；最终领取成功必须在远程 `origin/main:docs/tasks/tasks.yaml` 中确认 `status=claimed`、本次 `claim_id/epoch/owner` 完全匹配。
 - Agent 2 必须等 Agent 1 的 PROJECT_BOOTSTRAP PR 合并并取得远程 task_pool assignment 后加入。
 
 ## 3. task_pool：持续执行，不再是单任务 Worker
@@ -43,7 +43,7 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 - `controller_role`：`project_orchestrator` 或 `workstream_orchestrator`；
 - `max_parallel_subagents`：并发子 Agent 上限。
 
-每个 Task ID 只能属于一个机器 task_pool。主 Agent 不能领取池外任务。task_pool 只提供授权范围，不等于 Claim。池内任务只有在 active iteration、远程 main 中 status=ready、readiness=ready、全部依赖已合并、测试环境和写范围满足后才可申请领取。任务领取只能在 main 的 `tasks/tasks.yaml` 把 status 更新为 `claimed`，推送/合并至远程 main 并再次 fetch 确认后才算成功。确认之前严禁创建功能分支、Worktree 或启动 Implementer。每个父 Task 同时只允许一个活动 Implementer Worktree；每个 Controller 同时最多一个未完成父任务。
+每个 Task ID 只能属于一个机器 task_pool。主 Agent 不能领取池外任务。task_pool 只提供授权范围，不等于 Claim。池内任务只有在 active iteration、远程 main 中 status=ready、readiness=ready、全部依赖已合并、测试环境和写范围满足后才可申请领取。任务领取只能在 main 的 `docs/tasks/tasks.yaml` 把 status 更新为 `claimed`，推送/合并至远程 main 并再次 fetch 确认后才算成功。确认之前严禁创建功能分支、Worktree 或启动 Implementer。每个父 Task 同时只允许一个活动 Implementer Worktree；每个 Controller 同时最多一个未完成父任务。
 
 ## 4. 强制持续调度循环（Claim/Completion 双主分支门禁）
 
@@ -52,13 +52,13 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 1. `git fetch --prune origin`，同步 `origin/main`，从远程任务状态、PR、CI 和 Run Ledger 恢复现场。
 2. 重建本机 task_pool 候选队列。只筛选远程 main 中 `status=ready`、`readiness=ready`、迭代 active、依赖 Merge Commit 可达、DoR/测试环境/write scopes 满足的任务；task_pool 仅是授权范围，不是锁。
 3. 派只读 Planner Subagent 完成任务细化、执行计划、Write Scope 和六类验证矩阵；Planner 阶段不得创建功能分支、Worktree 或启动 Implementer。
-4. 在 `main:tasks/tasks.yaml` 将选中任务由 `status=ready` 更新为 `status=claimed`，生成唯一 `claim_id`、递增 `claim_epoch`，写入 owner、Lease、Base SHA 和 Task Spec SHA。提交必须仅包含目标 Task 合法状态/Claim 字段变更。
+4. 在 `main:docs/tasks/tasks.yaml` 将选中任务由 `status=ready` 更新为 `status=claimed`，生成唯一 `claim_id`、递增 `claim_epoch`，写入 owner、Lease、Base SHA 和 Task Spec SHA。提交必须仅包含目标 Task 合法状态/Claim 字段变更。
 5. 使用受限 task-state-writer 的 main fast-forward CAS，或 DOC-045 定义的串行 Main State Update PR，将 Claim 状态真正同步到远程 main。
 6. 再次 fetch `origin/main`，确认目标任务 `status=claimed` 且 `claim_id/epoch/owner` 完全匹配、Claim commit 可达。non-fast-forward/权限拒绝/网络不确定/远程不可达时，禁止创建分支/Worktree/启动 Implementer；先 fetch 并重新判定。
 7. **仅当远程 main 的 Claim 已确认，才允许**从包含 Claim commit 的 `origin/main` 创建 `feature/<TASK-ID>/<claim-id>` 分支与隔离 Worktree，并启动 Implementer Subagent。
-8. Implementer 实现、自测、push Feature Branch、开 PR；功能 PR 禁止修改 `tasks/tasks.yaml` 的 `status`、`claim`、`completion` 字段。随后由独立 CR、QA、每任务必需 Client Operation Verifier 和适用 E2E Subagent 对同一 Head SHA 验证；修复后对新 Head SHA 重跑完整必需矩阵。
+8. Implementer 实现、自测、push Feature Branch、开 PR；功能 PR 禁止修改 `docs/tasks/tasks.yaml` 的 `status`、`claim`、`completion` 字段。随后由独立 CR、QA、每任务必需 Client Operation Verifier 和适用 E2E Subagent 对同一 Head SHA 验证；修复后对新 Head SHA 重跑完整必需矩阵。
 9. 所有 Gate 通过后由 Integration/Release Subagent 通过受保护分支/Merge Queue 合并功能 PR；fetch 并验证 Merge SHA 已从 `origin/main` 可达。
-10. 在最新 `main:tasks/tasks.yaml` 单独将该任务由 `claimed` 更新为 `completed`，写入 PR URL、Merge SHA、已验证 Head SHA、完成时间和证据引用；按 main CAS/串行 Main State Update PR 同步远程，并再次 fetch 确认 completed 状态及元数据完全匹配。
+10. 在最新 `main:docs/tasks/tasks.yaml` 单独将该任务由 `claimed` 更新为 `completed`，写入 PR URL、Merge SHA、已验证 Head SHA、完成时间和证据引用；按 main CAS/串行 Main State Update PR 同步远程，并再次 fetch 确认 completed 状态及元数据完全匹配。
 11. 清理已合并远程 Feature Branch、自身创建且干净的 Worktree/本地分支，更新 Run Ledger。**只有远程 main 已确认 `status=completed` 后，当前 Controller 才允许领取下一项任务**，然后返回第 1 步。
 
 如果 Claim 已成功但执行中断，重启后必须先恢复对应 Claim 和 Worktree/PR 状态；不能新领任务。Lease 超时不自动释放，接管按 DOC-045 做维护者批准、epoch 递增和旧 Worker fencing。
@@ -78,7 +78,7 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 | 额外端测 | E2E/Device Tester Subagent | 负责额外多 OS/设备/真实 Host；不替代每任务客户端验证 |
 | 合并/清理 | Integration/Release Subagent | 先检查 Review/QA/E2E Gate，不得绕过保护分支 |
 
-所有 Subagent 使用 `templates/subagent-task.md` 接收任务、选择且仅选择一个 `templates/roles/*.md` 角色模板，用 `templates/subagent-result.md` 回报结果。父任务拆分使用 `templates/task-execution-plan.yaml`。
+所有 Subagent 使用 `docs/templates/subagent-task.md` 接收任务、选择且仅选择一个 `docs/templates/roles/*.md` 角色模板，用 `docs/templates/subagent-result.md` 回报结果。父任务拆分使用 `docs/templates/task-execution-plan.yaml`。
 
 ## 6. 分支与 PR 生命周期
 
@@ -104,14 +104,14 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 - 所有跨机器公共状态必须来自远程已合并内容；不通过聊天传递任务状态。
 - 每台机器独立 Clone；每个可写 Subagent 独立 Worktree/Branch。
 - `collaboration_enabled=false` 表示真实目标 Git Hosting 的并发/权限/保护策略尚未验收，不能跳过 Claim 状态机或回退为“仅靠 task_pool 人工认领”。未配置并验证 main 状态写入方式时保持 BLOCKED。
-- 领取和完成状态只能存在于 `main:tasks/tasks.yaml`；独立 `maestro-control` 引用不再是权威状态源。受保护 main 不能直接状态写入时，使用串行 Main State Update PR；只有该 PR 合入 main 并远程确认才算成功。
-- 功能 PR 禁止修改 `tasks/tasks.yaml` 状态/Claim/Completion 字段；完成任务必须在实现 PR 合并后单独写入 main `status=completed` 并远程确认。
+- 领取和完成状态只能存在于 `main:docs/tasks/tasks.yaml`；独立 `maestro-control` 引用不再是权威状态源。受保护 main 不能直接状态写入时，使用串行 Main State Update PR；只有该 PR 合入 main 并远程确认才算成功。
+- 功能 PR 禁止修改 `docs/tasks/tasks.yaml` 状态/Claim/Completion 字段；完成任务必须在实现 PR 合并后单独写入 main `status=completed` 并远程确认。
 - 不允许 `git reset --hard`、`git clean -fdx`、`git push --force`，不清理不明改动。
 - 下游任务依赖只有在上游 Merge Commit 可从远程默认分支到达后才算完成。
 
 ## 9. 每轮必须保留的进度记录
 
-更新 `iterations/<ITERATION>-orchestration-session.md`（首次可从 `templates/iteration-orchestration-ledger.md` 复制），至少包括：task_pool、任务状态、子 Agent role/session、branch、PR URL、Head SHA、Review/QA/E2E 结果、Merge SHA、Cleanup、Blocker、下一步和交接。禁止记录私有思维链、系统提示、密钥或完整环境变量。
+更新 `docs/iterations/<ITERATION>-orchestration-session.md`（首次可从 `docs/templates/iteration-orchestration-ledger.md` 复制），至少包括：task_pool、任务状态、子 Agent role/session、branch、PR URL、Head SHA、Review/QA/E2E 结果、Merge SHA、Cleanup、Blocker、下一步和交接。禁止记录私有思维链、系统提示、密钥或完整环境变量。
 
 主 Agent 重启时必须由 Git/PR/CI/Run Ledger 重建状态；不得依赖旧聊天会话。
 
@@ -138,7 +138,7 @@ python tests/test_agent_orchestration_contracts.py
 - Agent 1 / A：`TASK-I0.1-001, 004, 005, 006, 008`
 - Agent 2 / B：`TASK-I0.1-002, 003, 007, 009`
 
-该分区让桌面、ACP/Session、并发与结论签署归 A；IPC、CLI 安装、Worktree/权限与跨平台 Harness 归 B；所有依赖按远程 Merge Commit 解锁。task_pool 的任何变更仍须经 DoR/维护者批准后写入该文件，不由 Agent 自行改写。I0.1 任务输出仅放 `spikes/i0.1/<TASK-ID>/`。
+该分区让桌面、ACP/Session、并发与结论签署归 A；IPC、CLI 安装、Worktree/权限与跨平台 Harness 归 B；所有依赖按远程 Merge Commit 解锁。task_pool 的任何变更仍须经 DoR/维护者批准后写入该文件，不由 Agent 自行改写。I0.1 任务输出仅放 `docs/spikes/i0.1/<TASK-ID>/`。
 
 ## 12. 最终原则
 

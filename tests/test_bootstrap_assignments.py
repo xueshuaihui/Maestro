@@ -6,7 +6,7 @@ cfg=yaml.safe_load((ROOT/'.maestro/collaboration.yaml').read_text(encoding='utf-
 assign=yaml.safe_load((ROOT/'.maestro/bootstrap-assignments.yaml').read_text(encoding='utf-8'))
 schema=json.loads((ROOT/'.maestro/schemas/bootstrap-assignments.schema.json').read_text(encoding='utf-8'))
 Draft202012Validator(schema).validate(assign)
-assert cfg['state_ref']=='refs/heads/main' and cfg['task_state_path']=='tasks/tasks.yaml'
+assert cfg['state_ref']=='refs/heads/main' and cfg['task_state_path']=='docs/tasks/tasks.yaml'
 
 def validate_global(records):
     machines=set(); task_owners={}

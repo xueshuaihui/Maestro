@@ -25,8 +25,9 @@
 ## 代码构建与验证
 
 文档基线只描述流程；**代码与 CI 的实际构建说明见 `BUILD.md`**（I1.1 起生效）：
-项目根为 `docs/`，Rust workspace 在 `src-tauri/`，前端工作区在 `src/`，CI 在仓库根的
-`.github/workflows/`。干净 clone 后按 `BUILD.md` 第 2 节顺序执行即可完成构建与全部检查。
+**仓库根即项目根**，Rust workspace 在 `src-tauri/`，前端工作区在 `src/`，契约在
+`contracts/`，CI 在 `.github/workflows/`，`docs/` 只放规格、任务、迭代记录与真机证据。
+干净 clone 后按 `BUILD.md` 第 2 节顺序执行即可完成构建与全部检查。
 
 ## Agent 唯一入口
 
@@ -36,9 +37,9 @@
 
 ## 多 Agent 持续执行（V1.10.0）
 
-**V1.10.0 任务领取硬门禁**：所有 Claim/Completion 状态只以远程 `main:tasks/tasks.yaml` 为准。必须先把任务更新为 `claimed` 并确认同步到远程 main，才能创建功能分支；任务 PR 合入 main 且 Merge SHA 验证后，再在 main 更新 `completed` 并远程确认，才允许领取下一项。功能 PR 不得修改任务状态文件。详见 `docs/45_主分支任务领取与完成状态闭环规范.md`。
+**V1.10.0 任务领取硬门禁**：所有 Claim/Completion 状态只以远程 `main:docs/tasks/tasks.yaml` 为准。必须先把任务更新为 `claimed` 并确认同步到远程 main，才能创建功能分支；任务 PR 合入 main 且 Merge SHA 验证后，再在 main 更新 `completed` 并远程确认，才允许领取下一项。功能 PR 不得修改任务状态文件。详见 `docs/45_主分支任务领取与完成状态闭环规范.md`。
 
-两个启动 Agent 都是 Orchestrator，不是直接编码的 Worker。它们必须检测 Subagent/独立 CLI 子进程能力，按 task_pool 持续推进任务；每个父任务经过 Planner → Implementer → Push/PR → 独立 CR → 独立 QA → **每任务必需的 Client Operation Verifier（真实 GUI）** → 适用 E2E/专项 → Fix/全量重验循环 → Integration/Merge/分支清理后，自动继续下一项。每一条 AC 都必须映射到至少一个独立 GUI 场景。详细规范见 `docs/41`、`docs/42`、`docs/43`；20 个工种有独立角色 Prompt 模板，统一位于 `templates/roles/`。无子 Agent 创建/等待能力时必须报告 BLOCKED，不得主 Agent 自己代做。
+两个启动 Agent 都是 Orchestrator，不是直接编码的 Worker。它们必须检测 Subagent/独立 CLI 子进程能力，按 task_pool 持续推进任务；每个父任务经过 Planner → Implementer → Push/PR → 独立 CR → 独立 QA → **每任务必需的 Client Operation Verifier（真实 GUI）** → 适用 E2E/专项 → Fix/全量重验循环 → Integration/Merge/分支清理后，自动继续下一项。每一条 AC 都必须映射到至少一个独立 GUI 场景。详细规范见 `docs/41`、`docs/42`、`docs/43`；20 个工种有独立角色 Prompt 模板，统一位于 `docs/templates/roles/`。无子 Agent 创建/等待能力时必须报告 BLOCKED，不得主 Agent 自己代做。
 
 ## 关键控制文件
 - `.maestro/project-bootstrap.yaml`：项目初始化状态与当前开放迭代。
@@ -46,13 +47,13 @@
 - `.maestro/bootstrap-assignments.yaml`：每台机器的互斥 task_pool 人工分配；一个主 Agent 可连续调度池内多项任务。
 - `.maestro/agent-orchestration.yaml`：主 Agent 只编排，具体实现/CR/QA/E2E/合并由 Subagent 执行。
 - `.maestro/local-worker.yaml`：本机运行时探测；必须把 spawn/join、Session 隔离、Worktree、结构化结果和持续调度能力逐项实测，不得将 auto-detect 当作通过。
-- `templates/roles/`：产品、规划、架构、前后端、Daemon、Adapter、CR、QA、端测、集成发布等独立工种模板。
+- `docs/templates/roles/`：产品、规划、架构、前后端、Daemon、Adapter、CR、QA、端测、集成发布等独立工种模板。
 - `.maestro/collaboration.yaml`：Git-only 协作功能状态；真实 Hosting 验证前保持关闭。
-- `tasks/tasks.yaml`：机器可读任务注册表；`readiness=ready` 只表示规格完整，`status=ready` 且迭代开放才可领取。
+- `docs/tasks/tasks.yaml`：机器可读任务注册表；`readiness=ready` 只表示规格完整，`status=ready` 且迭代开放才可领取。
 
 ## I0.1 Spike 规则
 
-I0.1 的试验代码必须隔离到 `spikes/i0.1/<TASK-ID>/`；正式 Monorepo 和生产代码目录由 I1.1 建立。I0.1 的任务依赖与证据要求见 `docs/40_I0.1_技术Spike执行与证据规范.md`。
+I0.1 的试验代码必须隔离到 `docs/spikes/i0.1/<TASK-ID>/`；正式 Monorepo 和生产代码目录由 I1.1 建立。I0.1 的任务依赖与证据要求见 `docs/40_I0.1_技术Spike执行与证据规范.md`。
 
 ## 当前工程基线
 - 数据库 Schema：1.4.0；Migration：0004_v1_3_to_v1_4.sql。

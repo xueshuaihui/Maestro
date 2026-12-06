@@ -17,7 +17,7 @@
 # 原"BLOCKED —— 不得翻为 true"的结论已被 D-7 取代；保留于 ledger 作为历史记录。
 #
 # 为何 fast-forward CAS 仍不可用：CAS 模式要求"专用 task-state-writer 身份"且
-#   服务端保证只写 tasks/tasks.yaml。当前只有单一人类账号，无 bot/fine-grained
+#   服务端保证只写 docs/tasks/tasks.yaml。当前只有单一人类账号，无 bot/fine-grained
 #   PAT/GitHub App，deploy key 仅能授到仓库级、不能授到路径级；单账号下
 #   writer ≡ reviewer ≡ merger，身份隔离形同虚设。故 main_branch_fast_forward_cas
 #   在现有托管状态下不可实现，cas_verified 必须为 false（fail-closed）；
@@ -29,10 +29,10 @@ collaboration_enabled: true
 #   本文件由 D-3 的 "collaboration_enabled: false / claim_mode: disabled" 改为启用；
 #   D-3 关于 CI 与分支保护的 DEFERRED 结论不变（未做即未做）。
 #   启用后仍受流程约束：所有任务状态写入走 serialized Main State Update PR，
-#   并在 origin/main 上复核；功能分支不得修改 tasks/tasks.yaml 的状态字段。
+#   并在 origin/main 上复核；功能分支不得修改 docs/tasks/tasks.yaml 的状态字段。
 claim_mode: serialized_main_update_pr # disabled | main_branch_fast_forward_cas | serialized_main_update_pr
 state_ref: refs/heads/main
-task_state_path: tasks/tasks.yaml
+task_state_path: docs/tasks/tasks.yaml
 default_branch: main
 hosting_profile:
   provider: github

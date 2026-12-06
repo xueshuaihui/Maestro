@@ -10,7 +10,7 @@
 
 ## 1. 最先做：检测你的 Subagent Runtime
 
-读取根目录 `AGENT_EXECUTION_GUIDE.md` 和 `.maestro/agent-orchestration.yaml`。检测当前 Agent CLI 是否支持：spawn、wait/join、独立 Session、向子 Agent 传递 write_scopes、收集结构化结果。如果 Native Subagent 不可用，检查能否启动独立 Agent CLI 子进程。必须逐项实测并将 7 项 capability 写入 `.maestro/local-worker.yaml`：spawn、wait_or_join、independent_session、pass_scoped_context、capture_structured_result、isolated_worktree、controller_continuation；`unknown` 或未验证不能开工。若采用 CLI 子进程方式，必须填写 `agent_runtime.cli_process` 的真实 executable/argv/prompt/result/wait/session 配置并完成双子进程演练；不得猜测 CLI 参数。报告使用 `templates/runtime-probe-report.md`。
+读取根目录 `AGENT_EXECUTION_GUIDE.md` 和 `.maestro/agent-orchestration.yaml`。检测当前 Agent CLI 是否支持：spawn、wait/join、独立 Session、向子 Agent 传递 write_scopes、收集结构化结果。如果 Native Subagent 不可用，检查能否启动独立 Agent CLI 子进程。必须逐项实测并将 7 项 capability 写入 `.maestro/local-worker.yaml`：spawn、wait_or_join、independent_session、pass_scoped_context、capture_structured_result、isolated_worktree、controller_continuation；`unknown` 或未验证不能开工。若采用 CLI 子进程方式，必须填写 `agent_runtime.cli_process` 的真实 executable/argv/prompt/result/wait/session 配置并完成双子进程演练；不得猜测 CLI 参数。报告使用 `docs/templates/runtime-probe-report.md`。
 
 如果不能创建/等待独立子 Agent、隔离 Worktree，或主 Agent 不能保持持续调度并从 Ledger 恢复，报告 `BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE` / `BLOCKED_CONTROLLER_CONTINUATION_UNAVAILABLE`，不得自己改代码或执行实现任务；不要把自己同时当实施者、Reviewer 和 QA。
 
@@ -19,7 +19,7 @@
 1. 从 `.maestro/local-worker.example.yaml` 建立 `.maestro/local-worker.yaml`；设置唯一 `machine_alias`，并填写 `agent_runtime.cli`、`cli_version`、实际 `subagent_launch_mode`、`max_parallel_subagents` 和七项 capability 实测结果；只有 `runtime_probe.status=verified` 且七项全部 true 才能进入 Kickoff/开任务，按 Schema 校验。
 2. fetch 远程，检查 Git 默认分支、初始基线、PR 能力、分支保护和 CI。
 3. 阅读 Agent Guide、DOC-041、DOC-042、DOC-043、产品需求、架构、迭代路线图、任务依赖、I0.1 章程和 Spike 规范。
-4. spawn `Baseline Auditor`（`templates/roles/baseline-auditor.md`）做版本/文档/契约/编码基线检查；spawn `Environment Probe`（`templates/roles/environment-probe.md`）做 OS、工具链、真实 Agent Host/CLI 环境采集；spawn `Git Hosting Setup Auditor`（`templates/roles/git-hosting-auditor.md`）检查远端 PR/Review/Branch Protection/CI；spawn `Repository Bootstrap Steward`（`templates/roles/repository-bootstrap-steward.md`） 按你的协调结果更新 bootstrap 配置和初始化 PR。各角色分别返回报告。角色 Prompt 与任务路由以 `docs/43_标准研发工种角色模板与任务路由矩阵.md` 为准。
+4. spawn `Baseline Auditor`（`docs/templates/roles/baseline-auditor.md`）做版本/文档/契约/编码基线检查；spawn `Environment Probe`（`docs/templates/roles/environment-probe.md`）做 OS、工具链、真实 Agent Host/CLI 环境采集；spawn `Git Hosting Setup Auditor`（`docs/templates/roles/git-hosting-auditor.md`）检查远端 PR/Review/Branch Protection/CI；spawn `Repository Bootstrap Steward`（`docs/templates/roles/repository-bootstrap-steward.md`） 按你的协调结果更新 bootstrap 配置和初始化 PR。各角色分别返回报告。角色 Prompt 与任务路由以 `docs/43_标准研发工种角色模板与任务路由矩阵.md` 为准。
 5. 你只汇总报告、协调修复和状态，不自己修改实现内容；所有文档/配置实际修改也交给 Repository Bootstrap Steward。
 
 ## 3. 完成 PROJECT_BOOTSTRAP 与 I0.1 Kickoff
@@ -39,10 +39,10 @@ Spawn `Iteration Planner` Subagent 复核 I0.1 所有任务粒度、依赖、wri
 1. fetch 远程 `origin/main` 和 PR；若当前 Controller 有未完成 Claim，优先恢复该任务，不得领取另一个；
 2. 从本机 task_pool 选择一个远程 main 中 `status=ready`、依赖已合并、资源不冲突的候选任务；
 3. 创建只读 Task Planner Subagent 检查执行级 DoR，生成并通过 Schema V2 校验 Task Execution Plan；此阶段不得创建功能分支/Worktree；
-4. 在 `main:tasks/tasks.yaml` 将该任务 `status=ready` 更新为 `claimed`，写入唯一 claim_id、递增 claim_epoch、owner 与 Lease 元数据；使用 DOC-045 的 fast-forward CAS 或串行 Main State Update PR 同步到远程 main；
+4. 在 `main:docs/tasks/tasks.yaml` 将该任务 `status=ready` 更新为 `claimed`，写入唯一 claim_id、递增 claim_epoch、owner 与 Lease 元数据；使用 DOC-045 的 fast-forward CAS 或串行 Main State Update PR 同步到远程 main；
 5. 再次 fetch 并验证远程 main 的 status、claim_id、epoch、owner 与本次完全一致。未确认、non-fast-forward、权限拒绝或网络不确定时，禁止创建分支/Worktree/启动 Implementer，重新读取 main 并改选无人领取的任务；
 6. **只有远程 main 已确认 claimed 后**，才从含 Claim commit 的 origin/main 创建 `feature/<TASK-ID>/<claim-id>` 分支和独立 Worktree，并 spawn 专业 Implementer Subagent；
-7. Implementer 本地自测后 push feature branch 并创建 PR；功能 PR 不得修改 `tasks/tasks.yaml` 的 status/claim/completion 字段；
+7. Implementer 本地自测后 push feature branch 并创建 PR；功能 PR 不得修改 `docs/tasks/tasks.yaml` 的 status/claim/completion 字段；
 8. spawn 独立 CR Subagent、独立 QA Verifier Subagent、**每任务必需的 Client Operation Verifier**；任务/迭代要求多 OS、真实 Host 或设备额外端测时再 spawn E2E/Device Tester；
 9. 有任何 Finding/Defect 时 spawn Fix Subagent 或交 Implementer 新 Attempt；新 Head SHA 使旧证据全部失效，必须重跑 CR、自动化/集成/契约/回归、真实客户端操作和适用 E2E/专项验证全矩阵；
 10. 全部 Gate 通过后 spawn Integration/Release Subagent 更新最新基线、合并功能 PR，并验证 Merge SHA 已从 origin/main 可达；
@@ -65,7 +65,7 @@ Spawn `Iteration Planner` Subagent 复核 I0.1 所有任务粒度、依赖、wri
 
 ## 7. 最终汇报
 
-持续更新 `iterations/I0.1-orchestration-session.md`：任务池、任务状态、Subagent role/session、PR URL、Head SHA、CR/QA/E2E 状态、Merge SHA、分支清理状态、阻塞和下一步。每次响应项目维护者时汇报已经推进到哪里以及下一项正在由哪个 Subagent 执行。
+持续更新 `docs/iterations/I0.1-orchestration-session.md`：任务池、任务状态、Subagent role/session、PR URL、Head SHA、CR/QA/E2E 状态、Merge SHA、分支清理状态、阻塞和下一步。每次响应项目维护者时汇报已经推进到哪里以及下一项正在由哪个 Subagent 执行。
 
 你不是来完成一个 Spike 的，你负责确保整个迭代按标准工种持续交付。
 
@@ -80,7 +80,7 @@ Spawn `Iteration Planner` Subagent 复核 I0.1 所有任务粒度、依赖、wri
 
 
 ## 主分支领取硬门禁（不得绕过）
-- 唯一权威状态是远程 `main:tasks/tasks.yaml`。本地修改、task_pool 分配、Run Ledger、Claim PR 尚未合并均不代表已领取。
+- 唯一权威状态是远程 `main:docs/tasks/tasks.yaml`。本地修改、task_pool 分配、Run Ledger、Claim PR 尚未合并均不代表已领取。
 - Claim 更新必须只修改目标 Task 状态/Claim 元数据；普通 Agent 不可获得 main 代码直推权限。优先使用受限 `task-state-writer`；若不可用，走 DOC-045 的串行 Main State Update PR。
 - non-fast-forward/权限拒绝/网络不确定时，不创建分支、不启动 Implementer；fetch 最新 main 后重新判定。
 - 功能 PR 不得修改任务状态文件。实现合入 main 后，必须另行在 main 写入 completed 并远程确认，才能继续下一项。

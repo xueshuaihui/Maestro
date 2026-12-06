@@ -6,21 +6,21 @@ SQLite 由后续任务按卡片逐步引入。
 
 ## 0. 路径约定（先读这一段）
 
-本仓库的 Git 根是仓库目录本身，而**项目根是 `docs/`**：
+**仓库根即项目根**：cargo/pnpm 的清单、契约、迁移、CI 脚本与守卫都在这里。
 
 ```
-<repo>/                      <- git root；CI 在 <repo>/.github/workflows/
-└── docs/                    <- project root；cargo/pnpm 的清单都在这里
-    ├── src-tauri/           <- Rust workspace 根（Cargo.toml）
-    ├── src/                 <- 前端 TS 工作区（package.json）
-    ├── scripts/             <- CI 校验脚本（python3）
-    ├── tests/               <- 文档与契约守卫（python3）
-    └── iterations/          <- 迭代记录与任务计划工件
+<repo>/                      <- 项目根 = git 根；CI 在 .github/workflows/
+├── src-tauri/               <- Rust workspace 根（Cargo.toml）
+├── src/                     <- 前端 TS 工作区（package.json）
+├── contracts/  migrations/  <- IPC/事件契约、SQL 迁移
+├── scripts/                 <- CI 校验脚本（python3）
+├── tests/                   <- 文档/契约/结构守卫（python3）
+├── .maestro/                <- 项目控制面（bootstrap / assignment / schema）
+└── docs/                    <- 规格、任务卡、迭代记录与真机证据
 ```
 
-因此下文所有 `cargo` / `pnpm` / `python3` 命令**默认在 `docs/` 下执行**，除非命令里写了
-`--manifest-path` 或 `cd`。GitHub Actions 只读仓库根的 `.github/workflows/`，这是 CI 必须
-放在项目根之外的原因（D-K6）。
+下文所有命令**默认在仓库根执行**，CI 与本地使用同一组相对路径，不再有
+`--manifest-path` / `cd docs` 前缀差异。
 
 ## 1. 先决条件
 
@@ -30,21 +30,21 @@ SQLite 由后续任务按卡片逐步引入。
 | rustfmt / clippy | 随工具链组件 | fmt / lint | CI 的 `components: rustfmt, clippy` |
 | node | 22.23.4（>=22） | 前端构建与单测 | `src/package.json` `engines.node` |
 | pnpm | 12.5.1 | 前端包管理与 lockfile | `src/pnpm-lock.yaml` |
-| python3 | 3.x + `pyyaml` `jsonschema` | 文档/契约/SQL 校验 | `docs/tests/requirements.txt`（用 venv 安装，见 §2.3） |
+| python3 | 3.x + `pyyaml` `jsonschema` | 文档/契约/SQL 校验 | `tests/requirements.txt`（用 venv 安装，见 §2.3） |
 | tauri-cli | **尚未需要** | 仅在 002 引入桌面壳后使用 | 见 §7 已知限制 |
 
-版本真值与机器实测的对照记录在 `iterations/i1.1/TASK-I1.1-001/toolchain-versions.json`，
+版本真值与机器实测的对照记录在 `docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json`，
 并由 `scripts/check_toolchain.py` 在 CI 中断言——两者不一致即构建失败，不允许“文档写 A、机器跑 B”。
 
 ## 2. 干净 clone 后的完整构建
 
 ```bash
-git clone <repo-url> maestro && cd maestro/docs
+git clone <repo-url> maestro && cd maestro
 
 # 2.1 Rust workspace（7 个 crate，零第三方依赖）
-cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml --workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 
 # 2.2 前端工作区（typescript + node:test）
 pnpm --dir src install --frozen-lockfile
@@ -58,7 +58,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r tests/requirements.txt
 
-# 2.4 仓库、契约与许可证校验（cwd 仍是 docs/）
+# 2.4 仓库、契约与许可证校验（cwd = 仓库根）
 python3 scripts/check_toolchain.py
 python3 scripts/lint_sql.py
 python3 scripts/ci_plan_sync.py
@@ -71,12 +71,12 @@ python3 tests/test_client_validation_contracts.py
 python3 tests/test_ci_plan_sync_guard.py
 
 # 2.5 文本资产校验和（本机 macOS 没有 sha256sum，用 shasum；CI 在 Linux 用 sha256sum）
-shasum -a 256 -c SHA256SUMS.txt
+(cd docs && shasum -a 256 -c SHA256SUMS.txt)
 ```
 
 预期结果：上述命令全部 exit 0；`cargo test` 输出 43 个测试通过（7 个 crate 合计），
 `pnpm test` 输出 5 个测试通过，`pnpm run typecheck` 无输出，
-`shasum -a 256 -c SHA256SUMS.txt` 每行以 `: OK` 结尾。
+`shasum -a 256 -c docs/SHA256SUMS.txt`（在 `docs/` 下执行）每行以 `: OK` 结尾。
 
 > 为何没有 `rust-toolchain.toml`（D-K9）：该文件会让 rustup 在**每次** cargo 调用时尝试下载
 > 指定的完整工具链；在弱网/离线环境里表现为“cargo 长时间无输出”，使实现与验证都无法进行。
@@ -100,7 +100,7 @@ shasum -a 256 -c SHA256SUMS.txt
 ## 4. CI 做什么
 
 `.github/workflows/ci.yml` 有 6 个 job：`toolchain`、`rust`、`node`、`sql`、`yaml_json`、`doc_guards`。
-每个 `run:` 步骤与 `iterations/i1.1/TASK-I1.1-001/ci-plan.json` 一一对应（当前 17 个验证步骤），
+每个 `run:` 步骤与 `docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json` 一一对应（当前 17 个验证步骤），
 `scripts/ci_plan_sync.py` 在 CI 中强制两者一致；任何 `continue-on-error` 或 `if: false`
 （含 `if: ${{ false }}` 形态）都会让该脚本失败，且只有两条**精确名字**的 `setup:`
 步骤允许跳过（`setup: front-end dependencies`、`setup: python deps`）——把检查改名为
@@ -113,7 +113,7 @@ shasum -a 256 -c SHA256SUMS.txt
 
 | 项 | 层级 | 说明 |
 |---|---|---|
-| AC-01 构建 | 已由实现者本地实测（`HARNESS_OBSERVED`） | 命令与 exit code 见 `iterations/i1.1/TASK-I1.1-001/evidence/summary.md` |
+| AC-01 构建 | 已由实现者本地实测（`HARNESS_OBSERVED`） | 命令与 exit code 见 `docs/iterations/i1.1/TASK-I1.1-001/evidence/summary.md` |
 | AC-02 CI 检查 | 工作流文件 + 本地逐步复现 | 远端 Actions 是否运行须由 verifier 独立记录 |
 | TC-035 | **仅迁移清单门禁层**（D-K8） | 不做 SQLite 执行，不做 V1.1→V1.2 数据升级；属 TASK-I1.1-005 |
 | TC-045 | **仅依赖清点与许可证白名单层**（D-K8） | 零第三方 Rust crate；前端 `typescript@5.9.3`（Apache-2.0）、`@types/node@22.20.7`（MIT）及其传递依赖 `undici-types@6.21.0`（MIT）；清单见 `NOTICE`，`scripts/check_licenses.py` 断言白名单。未生成完整 SBOM、未做签名校验 |
@@ -138,5 +138,8 @@ shasum -a 256 -c SHA256SUMS.txt
 - **零第三方 Rust crate**（D-K7）：这是为了让 CI 基线在离线环境也能跑通；serde/sqlx/tauri
   等真实依赖由 002 起按各自卡片引入并锁定。
 - **前端没有页面**：只有可测的 `build.ts` 值对象；UI 框架与页面属 002 及后续。
-- **CI 位于仓库根**（D-K6）：若仓库按 `README.md` 第 18 行的原始设计拍平（`docs/` 内容作为
-  仓库根），该目录自动变为 `.github/workflows/`，只需同步范围声明，CI 内容无需改动。
+- **仓库根即项目根**（repo-root migration）：2026-12-06 之前 `docs/` 被当作项目根，
+  cargo/pnpm/tauri-cli/rust-analyzer 全部需要路径覆盖，CI 范围声明也要写 15 行。
+  迁移后代码、契约、工具位于仓库根，`docs/` 只保留规格、任务、迭代记录与真机证据；
+  历史证据（`docs/spikes/**`、`docs/iterations/**/evidence/**`）**不迁移、不改写**，
+  其中的路径是当时实际执行的记录。

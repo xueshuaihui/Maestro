@@ -126,7 +126,7 @@
           "const": 1
         },
         "global_claim_authority": {
-          "const": "origin/main:tasks/tasks.yaml"
+          "const": "origin/main:docs/tasks/tasks.yaml"
         },
         "feature_branch_requires_remote_claim_confirmation": {
           "const": true

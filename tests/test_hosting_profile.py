@@ -43,7 +43,7 @@ def check_hosting_gate(config, schema_):
 
 # 1) The live configuration must pass the gate.
 check_hosting_gate(cfg, schema)
-assert cfg['state_ref'] == 'refs/heads/main' and cfg['task_state_path'] == 'tasks/tasks.yaml'
+assert cfg['state_ref'] == 'refs/heads/main' and cfg['task_state_path'] == 'docs/tasks/tasks.yaml'
 
 # 2) The schema itself must still reject "enable without activating a claim mode".
 bad = copy.deepcopy(cfg)

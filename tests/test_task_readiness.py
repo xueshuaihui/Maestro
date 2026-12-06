@@ -1,11 +1,11 @@
 import pathlib, yaml
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-reg=yaml.safe_load((ROOT/'tasks/tasks.yaml').read_text(encoding='utf-8'))
+reg=yaml.safe_load((ROOT/'docs/tasks/tasks.yaml').read_text(encoding='utf-8'))
 tasks=reg['tasks']; by={t['task_id']:t for t in tasks}
 assert len(by)==len(tasks), 'duplicate task ids'
 for t in tasks:
     for dep in t.get('depends_on',[]): assert dep in by, f"{t['task_id']} missing dependency {dep}"
-    card=ROOT/'tasks/cards'/f"{t['task_id']}.md"
+    card=ROOT/'docs/tasks/cards'/f"{t['task_id']}.md"
     assert card.exists(), f"missing task card {t['task_id']}"
     readiness=t.get('readiness','needs_refinement')
     assert readiness in {'ready','conditional','needs_refinement','blocked'}
@@ -21,7 +21,7 @@ for t in tasks:
     if readiness=='ready':
         for key in ['write_scopes','test_commands','implementation_steps','acceptance_criteria','design_refs','contract_refs']:
             assert t.get(key), f"{t['task_id']} missing {key}"
-        assert all((ROOT/p).exists() or p.startswith(('src-tauri/','src/','.maestro/','.github/','deploy/','tests/','spikes/','evidence/','decisions/')) for p in t['write_scopes']), f"invalid scope path {t['task_id']}"
+        assert all((ROOT/p).exists() or p.startswith(('src-tauri/','src/','.maestro/','.github/','deploy/','tests/','docs/','contracts/','migrations/','scripts/','evidence/','decisions/')) for p in t['write_scopes']), f"invalid scope path {t['task_id']}"
         body=card.read_text(encoding='utf-8')
         status_match=__import__('re').search(r'^\| 状态 \| ([^|]+) \|$|^- Status: ([^\n]+)$', body, __import__('re').M)
         card_status=(status_match.group(1) or status_match.group(2)).strip() if status_match else None

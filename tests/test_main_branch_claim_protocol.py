@@ -8,7 +8,7 @@ def txt(p): return (ROOT/p).read_text(encoding='utf-8')
 # There is one status authority and no active secondary control ref.
 cfg=yaml.safe_load(txt('.maestro/collaboration.yaml'))
 assert cfg['state_ref']=='refs/heads/main'
-assert cfg['task_state_path']=='tasks/tasks.yaml'
+assert cfg['task_state_path']=='docs/tasks/tasks.yaml'
 assert cfg['claim_mode'] in {'disabled','main_branch_fast_forward_cas','serialized_main_update_pr'}
 assert cfg['main_claim_policy']['feature_branch_creation_requires_confirmed_claim'] is True
 assert cfg['main_claim_policy']['next_claim_requires_previous_task_completed_on_main'] is True
@@ -182,7 +182,7 @@ def check_no_silent_open(task_list, pools, owners=None):
         assert len(tids)==1, \
             f'machine {machine} holds {len(tids)} claimed tasks {tids}: DOC-045 allows one uncompleted parent task per controller'
 
-tasks=yaml.safe_load(txt('tasks/tasks.yaml'))['tasks']
+tasks=yaml.safe_load(txt('docs/tasks/tasks.yaml'))['tasks']
 ids=[x['task_id'] for x in tasks]
 assert len(ids)==len(set(ids))
 check_no_silent_open(tasks, authorized_pools, machine_of)

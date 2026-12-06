@@ -9,10 +9,10 @@ It does NOT replace the independent real-client gate: an implementer running thi
 records `HARNESS_OBSERVED` at best. Only the verifier can turn it into PASS.
 
 Usage:
-    python3 docs/scripts/run_ci_plan.py            # run every step, stop on first failure
-    python3 docs/scripts/run_ci_plan.py --keep-going
-    python3 docs/scripts/run_ci_plan.py --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
-    python3 docs/scripts/run_ci_plan.py --keep-going --tested-commit <sha> \
+    python3 scripts/run_ci_plan.py            # run every step, stop on first failure
+    python3 scripts/run_ci_plan.py --keep-going
+    python3 scripts/run_ci_plan.py --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
+    python3 scripts/run_ci_plan.py --keep-going --tested-commit <sha> \
         --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
 """
 from __future__ import annotations
@@ -24,9 +24,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]  # <repo>/docs
-REPO = ROOT.parent
-PLAN = ROOT / "iterations/i1.1/TASK-I1.1-001/ci-plan.json"
+ROOT = Path(__file__).resolve().parents[1]  # <repo>
+REPO = ROOT
+PLAN = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json"
 
 
 def run_step(step: dict, keep_going: bool) -> bool:

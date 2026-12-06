@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "iterations/i1.1/TASK-I1.1-001/toolchain-versions.json"
+MANIFEST = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json"
 
 
 def first_line(command: list[str]) -> str | None:

@@ -4,9 +4,9 @@
 Three artefacts must never disagree:
 
   1. `.github/workflows/ci.yml` — what GitHub actually runs
-  2. `iterations/i1.1/TASK-I1.1-001/ci-plan.json` — what the real-client
+  2. `docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json` — what the real-client
      verifier reads in the Harness UI and then reproduces by hand
-  3. `iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256` — the digest of
+  3. `docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256` — the digest of
      `src-tauri/Cargo.lock`
 
 A step list that drifts from the workflow turns AC-02 into fiction: the
@@ -42,9 +42,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT.parent / ".github/workflows/ci.yml"
-PLAN = ROOT / "iterations/i1.1/TASK-I1.1-001/ci-plan.json"
-DIGEST = ROOT / "iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256"
+WORKFLOW = ROOT / ".github/workflows/ci.yml"
+PLAN = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json"
+DIGEST = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256"
 LOCK = ROOT / "src-tauri/Cargo.lock"
 
 # Anchor set: the checks that must exist no matter what the workflow says.
@@ -58,22 +58,22 @@ LOCK = ROOT / "src-tauri/Cargo.lock"
 # entry to make a red build green.
 REQUIRED_STEPS: frozenset[tuple[str, str, str]] = frozenset(
     {
-        ("toolchain", "python3 docs/scripts/check_toolchain.py", "."),
-        ("rust", "cargo fmt --check", "docs/src-tauri"),
-        ("rust", "cargo clippy --workspace --all-targets -- -D warnings", "docs/src-tauri"),
-        ("rust", "cargo test --workspace", "docs/src-tauri"),
-        ("node", "pnpm install --frozen-lockfile", "docs/src"),
-        ("node", "pnpm run typecheck", "docs/src"),
-        ("node", "pnpm test", "docs/src"),
-        ("node", "python3 docs/scripts/check_licenses.py", "."),
-        ("sql", "python3 docs/scripts/lint_sql.py", "."),
-        ("yaml_json", "python3 docs/tests/test_document_contracts.py", "."),
-        ("yaml_json", "python3 docs/tests/test_schema_invariants.py", "."),
-        ("doc_guards", "python3 docs/tests/test_doc_encoding.py", "."),
-        ("doc_guards", "python3 docs/tests/test_task_readiness.py", "."),
-        ("doc_guards", "python3 docs/tests/test_client_validation_contracts.py", "."),
-        ("doc_guards", "python3 docs/scripts/ci_plan_sync.py", "."),
-        ("doc_guards", "python3 docs/tests/test_ci_plan_sync_guard.py", "."),
+        ("toolchain", "python3 scripts/check_toolchain.py", "."),
+        ("rust", "cargo fmt --check", "src-tauri"),
+        ("rust", "cargo clippy --workspace --all-targets -- -D warnings", "src-tauri"),
+        ("rust", "cargo test --workspace", "src-tauri"),
+        ("node", "pnpm install --frozen-lockfile", "src"),
+        ("node", "pnpm run typecheck", "src"),
+        ("node", "pnpm test", "src"),
+        ("node", "python3 scripts/check_licenses.py", "."),
+        ("sql", "python3 scripts/lint_sql.py", "."),
+        ("yaml_json", "python3 tests/test_document_contracts.py", "."),
+        ("yaml_json", "python3 tests/test_schema_invariants.py", "."),
+        ("doc_guards", "python3 tests/test_doc_encoding.py", "."),
+        ("doc_guards", "python3 tests/test_task_readiness.py", "."),
+        ("doc_guards", "python3 tests/test_client_validation_contracts.py", "."),
+        ("doc_guards", "python3 scripts/ci_plan_sync.py", "."),
+        ("doc_guards", "python3 tests/test_ci_plan_sync_guard.py", "."),
         ("doc_guards", "cd docs && sha256sum -c SHA256SUMS.txt", "."),
     }
 )

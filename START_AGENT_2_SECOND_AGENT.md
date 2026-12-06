@@ -11,7 +11,7 @@
 
 ## 1. 检测 Subagent Runtime
 
-阅读 `AGENT_EXECUTION_GUIDE.md`、DOC-041、DOC-042、DOC-043 和 `.maestro/agent-orchestration.yaml`。从 `.maestro/local-worker.example.yaml` 建立本机 `.maestro/local-worker.yaml`，实测并写入 spawn、wait_or_join、independent_session、pass_scoped_context、capture_structured_result、isolated_worktree、controller_continuation 七项能力和 runtime_probe。优先 Native Subagent；不支持时试独立 Agent CLI 进程。`unknown` / `auto-detect` / `runtime_probe.status != verified` 均不得开工。若走 CLI 进程 fallback，填写本机 cli_process 的实际命令模板并完成双子进程测试；结果记录到 `templates/runtime-probe-report.md` 的报告副本。二者都不支持 spawn/join/独立 Session/独立 Worktree，或主运行时无法持续调度/从 Run Ledger 恢复时，标记 `BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE` 或 `BLOCKED_CONTROLLER_CONTINUATION_UNAVAILABLE` 并停止具体任务，不得自己代做。
+阅读 `AGENT_EXECUTION_GUIDE.md`、DOC-041、DOC-042、DOC-043 和 `.maestro/agent-orchestration.yaml`。从 `.maestro/local-worker.example.yaml` 建立本机 `.maestro/local-worker.yaml`，实测并写入 spawn、wait_or_join、independent_session、pass_scoped_context、capture_structured_result、isolated_worktree、controller_continuation 七项能力和 runtime_probe。优先 Native Subagent；不支持时试独立 Agent CLI 进程。`unknown` / `auto-detect` / `runtime_probe.status != verified` 均不得开工。若走 CLI 进程 fallback，填写本机 cli_process 的实际命令模板并完成双子进程测试；结果记录到 `docs/templates/runtime-probe-report.md` 的报告副本。二者都不支持 spawn/join/独立 Session/独立 Worktree，或主运行时无法持续调度/从 Run Ledger 恢复时，标记 `BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE` 或 `BLOCKED_CONTROLLER_CONTINUATION_UNAVAILABLE` 并停止具体任务，不得自己代做。
 
 ## 2. 加入远程项目
 
@@ -20,7 +20,7 @@
 3. 读取 `.maestro/project-bootstrap.yaml`、`.maestro/agent-orchestration.yaml`、`.maestro/collaboration.yaml`、`.maestro/bootstrap-assignments.yaml`、`.maestro/resource-catalog.yaml`。
 4. 确认 `bootstrap_status=complete`、`active_iteration=I0.1` 且状态 active。
 5. 查找本机 alias 对应的唯一 assignment；读取 `task_pool[]`。`task_id` 仅是兼容首项，不能将池误判成唯一任务。
-6. 确认 task_pool 中每个任务唯一归属本机，没有其他机器重复；候选任务必须在远程 `origin/main:tasks/tasks.yaml` 中 `status=ready`、`readiness=ready`、依赖 Merge Commit 可达，且环境/写入范围就绪。task_pool 只是授权过滤器，不是锁或 Claim。
+6. 确认 task_pool 中每个任务唯一归属本机，没有其他机器重复；候选任务必须在远程 `origin/main:docs/tasks/tasks.yaml` 中 `status=ready`、`readiness=ready`、依赖 Merge Commit 可达，且环境/写入范围就绪。task_pool 只是授权过滤器，不是锁或 Claim。
 7. 若无有效 pool 或依赖未合并，报告具体阻塞，但不自行挑选池外任务。
 
 ## 3. 持续执行 task_pool（主分支领取硬门禁）
@@ -30,14 +30,14 @@
 1. fetch 远程 `origin/main` 并重建任务队列；如果当前 Controller 已有未完成 Claim，必须先恢复该任务，不得领取另一个。
 2. 忽略 `claimed`、`completed`、`blocked` 和不满足依赖的任务；仅选择远程 main 中 `status=ready`、属于本机 task_pool 且 DoR/依赖/资源就绪的无人领取项。
 3. spawn Task Planner Subagent 细化任务，输出执行计划和 DoR 结果。Planner 阶段只读检查；禁止创建功能分支、Worktree 或启动 Implementer。
-4. 在 `main:tasks/tasks.yaml` 将目标任务从 `status=ready` 更新为 `status=claimed`，写入唯一 `claim_id`、递增 `claim_epoch`、`owner_machine`、`owner_controller`、Lease、Base SHA 和 Task Spec SHA。
+4. 在 `main:docs/tasks/tasks.yaml` 将目标任务从 `status=ready` 更新为 `status=claimed`，写入唯一 `claim_id`、递增 `claim_epoch`、`owner_machine`、`owner_controller`、Lease、Base SHA 和 Task Spec SHA。
 5. 通过 DOC-045 的 main fast-forward CAS 或串行 Main State Update PR 将状态同步至远程 `main`；随后再次 fetch，验证 `origin/main` 中状态、claim_id、epoch、owner 完全匹配并且 Claim commit 可达。
 6. **只有远程 main 已确认 status=claimed 后**，才从包含 Claim commit 的 `origin/main` 创建 `feature/<TASK-ID>/<claim-id>` 分支/独立 Worktree，并启动 Implementer Session。未确认、non-fast-forward、权限拒绝、网络不确定或远程不可达时，禁止创建分支/Worktree/启动实现；刷新状态后重新选择。
-7. Implementer 自测、push 功能分支并创建实现 PR。功能 PR 禁止修改 `tasks/tasks.yaml` 中的 `status`、`claim`、`completion` 字段。
+7. Implementer 自测、push 功能分支并创建实现 PR。功能 PR 禁止修改 `docs/tasks/tasks.yaml` 中的 `status`、`claim`、`completion` 字段。
 8. spawn 独立 Code Reviewer、QA Verifier 和每任务必需的 Client Operation Verifier；真实多 OS/Host/设备额外验收时再 spawn E2E/Device Tester。
 9. 有任何阻塞 Finding 时交给 Fix Subagent/Implementer 新 Attempt 修复；对新 Head SHA 重跑完整必需验证矩阵，包含真实客户端 GUI 操作，不得只重跑失败项。
 10. Gate 全通过后 spawn Integration/Release Subagent 受控合并实现 PR；fetch 并验证 Merge SHA 已从 `origin/main` 可达。
-11. 合并代码后，单独在 `main:tasks/tasks.yaml` 将任务状态由 `claimed` 改为 `completed`，写入 PR URL、Merge SHA、已验证 Head SHA、完成时间及 CR/QA/Client/适用 E2E 证据；同步到远程 main 并再次 fetch 确认 `status=completed` 和证据匹配。
+11. 合并代码后，单独在 `main:docs/tasks/tasks.yaml` 将任务状态由 `claimed` 改为 `completed`，写入 PR URL、Merge SHA、已验证 Head SHA、完成时间及 CR/QA/Client/适用 E2E 证据；同步到远程 main 并再次 fetch 确认 `status=completed` 和证据匹配。
 12. 清理已合并远端功能分支和本机自有且干净的 Worktree/Branch，写入 Run Ledger。**只有远程 main 已确认 completed 后，当前 Controller 才能领取下一项。**
 
 **完成一个任务不代表你可以退出。** 你必须持续处理 task_pool 中后续依赖满足的任务，直到池耗尽、全部剩余任务等待 Agent 1 的上游任务、达到人类审批门禁或发生安全/数据完整性阻塞；但不得越过“远程 completed 确认后才能下一次 Claim”的硬门禁。
@@ -73,7 +73,7 @@
 
 
 ## 主分支领取硬门禁
-- 唯一权威状态为远程 `main:tasks/tasks.yaml`；本地 task_pool、聊天声明、Run Ledger 和未合并状态 PR 均不构成领取。
+- 唯一权威状态为远程 `main:docs/tasks/tasks.yaml`；本地 task_pool、聊天声明、Run Ledger 和未合并状态 PR 均不构成领取。
 - 远程 main 未确认当前 claim_id/epoch/owner 时，不得创建功能分支/Worktree、不得启动 Implementer。
-- 实现 PR 禁止改写 tasks/tasks.yaml 中的 status/claim/completion。
+- 实现 PR 禁止改写 docs/tasks/tasks.yaml 中的 status/claim/completion。
 - 功能 PR 合入并验证 Merge SHA 后，在 main 单独提交 `status=completed` 和证据；再次 fetch 确认 completed 后，才能领取下一任务。

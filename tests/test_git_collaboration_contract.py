@@ -2,7 +2,7 @@ from pathlib import Path
 import yaml
 ROOT=Path(__file__).resolve().parents[1]
 assert (ROOT/'AGENT_EXECUTION_GUIDE.md').is_file()
-for rel in ['docs/29_Git原生跨机器多Agent协作协议.md','docs/30_公共研发计划与Agent执行约束.md','docs/45_主分支任务领取与完成状态闭环规范.md','iterations/I1.9.md']:
+for rel in ['docs/29_Git原生跨机器多Agent协作协议.md','docs/30_公共研发计划与Agent执行约束.md','docs/45_主分支任务领取与完成状态闭环规范.md','docs/iterations/I1.9.md']:
     assert (ROOT/rel).is_file(), rel
 text=(ROOT/'docs/29_Git原生跨机器多Agent协作协议.md').read_text(encoding='utf-8')
 for token in ['origin/main','tasks/tasks.yaml','fast-forward','Main State Update PR','远程 main','Lease','fencing']:
@@ -13,12 +13,12 @@ for token in ['ready','claimed','completed','claim_id','claim_epoch','origin/mai
     assert token.lower() in doc.lower(), token
 assert ('禁止创建任务功能分支' in doc) or ('严禁创建任务功能分支' in doc)
 assert 'Main State Update PR' in doc
-raw=yaml.safe_load((ROOT/'tasks/tasks.yaml').read_text(encoding='utf-8'))
+raw=yaml.safe_load((ROOT/'docs/tasks/tasks.yaml').read_text(encoding='utf-8'))
 ids=[x['task_id'] for x in raw['tasks']]
 assert len(ids)==len(set(ids)), 'duplicate task IDs'
 new=[x for x in raw['tasks'] if x.get('iteration')=='I1.9']
 assert len(new)==8, len(new)
 for item in new:
-    assert (ROOT/'tasks/cards'/f"{item['task_id']}.md").is_file(), item['task_id']
+    assert (ROOT/'docs/tasks/cards'/f"{item['task_id']}.md").is_file(), item['task_id']
     for dep in item.get('depends_on',[]): assert dep in ids, (item['task_id'],dep)
 print(f'PASS main-branch Git collaboration contract; tasks={len(ids)}; I1.9={len(new)}')

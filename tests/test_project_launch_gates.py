@@ -4,7 +4,7 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 bootstrap = yaml.safe_load((ROOT / ".maestro/project-bootstrap.yaml").read_text(encoding="utf-8"))
-registry = yaml.safe_load((ROOT / "tasks/tasks.yaml").read_text(encoding="utf-8"))
+registry = yaml.safe_load((ROOT / "docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 tasks = {t["task_id"]: t for t in registry["tasks"]}
 schema = json.loads((ROOT / ".maestro/schemas/project-bootstrap.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator(schema).validate(bootstrap)
@@ -12,7 +12,14 @@ worker_schema = json.loads((ROOT / ".maestro/schemas/local-worker.schema.json").
 worker_example = yaml.safe_load((ROOT / ".maestro/local-worker.example.yaml").read_text(encoding="utf-8"))
 Draft202012Validator(worker_schema).validate(worker_example)
 assert ".maestro/local-worker.yaml" in (ROOT / ".gitignore").read_text(encoding="utf-8")
-assert not (ROOT / ".maestro/local-worker.yaml").exists(), "machine-local identity must not be shipped"
+# Intent is "must not be shipped", i.e. not tracked. Asserting on the filesystem
+# made every correctly configured machine red: BUILD §2.3 tells the operator to
+# create this file, and it is gitignored on purpose.
+import subprocess
+_tracked = subprocess.run(
+    ["git", "ls-files", "--error-unmatch", ".maestro/local-worker.yaml"],
+    cwd=ROOT, capture_output=True, text=True)
+assert _tracked.returncode != 0, "machine-local identity must not be shipped (it is tracked)"
 if bootstrap["bootstrap_status"] == "not_initialized":
     assert bootstrap["active_iteration"] is None
 assert "I0.1" in (ROOT / "docs/12_迭代路线图与里程碑.md").read_text(encoding="utf-8")

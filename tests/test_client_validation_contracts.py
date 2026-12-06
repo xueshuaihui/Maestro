@@ -3,7 +3,7 @@ import yaml, json, re
 from jsonschema import Draft202012Validator
 
 ROOT=Path(__file__).resolve().parents[1]
-reg=yaml.safe_load((ROOT/"tasks/tasks.yaml").read_text(encoding="utf-8"))
+reg=yaml.safe_load((ROOT/"docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 client_schema=json.loads((ROOT/".maestro/schemas/client-validation.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(client_schema)
 plan_schema=json.loads((ROOT/".maestro/schemas/task-execution-plan.schema.json").read_text(encoding="utf-8"))
@@ -30,7 +30,7 @@ for task in tasks:
     for sc in cv["scenarios"]:
         assert sc["scenario_id"] not in ids, sc["scenario_id"]
         ids.add(sc["scenario_id"])
-    card=(ROOT/"tasks/cards"/f"{tid}.md").read_text(encoding="utf-8")
+    card=(ROOT/"docs/tasks/cards"/f"{tid}.md").read_text(encoding="utf-8")
     assert "## 强制真实客户端操作验证（V1.9.2）" in card, tid
     assert "docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md" in card, tid
     for i, criterion in enumerate(criteria, 1):
@@ -80,7 +80,7 @@ invalid_plan=json.loads(json.dumps(valid_plan)); invalid_plan["client_validation
 assert list(Draft202012Validator(plan_schema).iter_errors(invalid_plan)), "scenario without GUI steps must fail schema"
 
 # Every iteration charter and session record has client + full verification gates.
-iterations=sorted((ROOT/"iterations").glob("I*.md"))
+iterations=sorted((ROOT/"docs/iterations").glob("I*.md"))
 charters=[p for p in iterations if not p.name.endswith("-session.md")]
 sessions=[p for p in iterations if p.name.endswith("-session.md")]
 assert len(charters)>=10, len(charters)
@@ -109,5 +109,5 @@ assert list(Draft202012Validator(result_schema).iter_errors(invalid)), "client v
 
 print(f"PASS client validation contracts: tasks={len(tasks)}, acceptance_criteria={sum(len(t.get('acceptance_criteria_items', [])) for t in tasks)}, scenarios={len(ids)}, verification_methods=6, iterations={len(charters)}, sessions={len(sessions)}")
 
-ledger=(ROOT/"templates/iteration-orchestration-ledger.md").read_text(encoding="utf-8")
+ledger=(ROOT/"docs/templates/iteration-orchestration-ledger.md").read_text(encoding="utf-8")
 assert "Per-task Six-Gate Verification Matrix (Schema V2)" in ledger

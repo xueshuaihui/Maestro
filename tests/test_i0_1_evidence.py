@@ -24,7 +24,7 @@ SUMMARY_ID = "TASK-I0.1-008"
 missing = []
 invalid = []
 
-registry = yaml.safe_load((ROOT / "tasks" / "tasks.yaml").read_text(encoding="utf-8"))
+registry = yaml.safe_load((ROOT / "docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 by_id = {t["task_id"]: t for t in registry["tasks"]}
 for tid in DEP_IDS:
     status = by_id[tid].get("status")
@@ -32,7 +32,7 @@ for tid in DEP_IDS:
         invalid.append(f"tasks.yaml: {tid} status is {status!r}, must be completed (D-10 #1)")
 
 for task_id in SPIKE_IDS:
-    base = ROOT / "spikes/i0.1" / task_id / "evidence"
+    base = ROOT / "docs/spikes/i0.1" / task_id / "evidence"
     for name in ("summary.md", "environment.json", "result.json"):
         if not (base / name).is_file():
             missing.append(f"{task_id}/evidence/{name}")
@@ -50,7 +50,7 @@ for task_id in SPIKE_IDS:
             invalid.append(f"{task_id}: invalid JSON ({exc})")
 
 # D-10 #3: the summary task itself must report PASS with every client scenario PASS.
-summary_result = ROOT / "spikes/i0.1" / SUMMARY_ID / "evidence" / "result.json"
+summary_result = ROOT / "docs/spikes/i0.1" / SUMMARY_ID / "evidence" / "result.json"
 if not summary_result.is_file():
     missing.append(f"{SUMMARY_ID}/evidence/result.json")
 else:
@@ -73,7 +73,7 @@ else:
         invalid.append(f"{SUMMARY_ID}: invalid JSON ({exc})")
 
 # D-10 #4: an ADR under the summary task must exist and carry a sign-off record.
-adr_dir = ROOT / "spikes/i0.1" / SUMMARY_ID / "adr"
+adr_dir = ROOT / "docs/spikes/i0.1" / SUMMARY_ID / "adr"
 adr_files = sorted(adr_dir.glob("ADR-*.md")) if adr_dir.is_dir() else []
 if not adr_files:
     invalid.append(f"{SUMMARY_ID}: no adr/ADR-*.md found (D-10 #4)")

@@ -26,7 +26,7 @@ def fail(message):
 # 1. Parse and validate top-level contracts.
 commands_doc = yaml.safe_load((ROOT / "contracts/commands.yaml").read_text(encoding="utf-8"))
 events_doc = yaml.safe_load((ROOT / "contracts/events.yaml").read_text(encoding="utf-8"))
-tasks_doc = yaml.safe_load((ROOT / "tasks/tasks.yaml").read_text(encoding="utf-8"))
+tasks_doc = yaml.safe_load((ROOT / "docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 schema = json.loads((ROOT / "contracts/ipc.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(schema)
 defs = schema.get("$defs", {})
@@ -64,7 +64,7 @@ for item in events:
     resolve_schema_ref(item.get("payload_schema"), item.get("event_type", "event"))
 
 # 2. Verify task cards, dependencies, and test mappings are one-to-one.
-card_files = {p.stem: p for p in (ROOT / "tasks/cards").glob("TASK-*.md")}
+card_files = {p.stem: p for p in (ROOT / "docs/tasks/cards").glob("TASK-*.md")}
 if set(task_ids) != set(card_files):
     fail(f"task/card mismatch: missing={sorted(set(task_ids)-set(card_files))}; extra={sorted(set(card_files)-set(task_ids))}")
 task_by_id = {x["task_id"]: x for x in tasks}
@@ -136,7 +136,11 @@ AUTHOR_ROOTS = {"docs", "contracts", "iterations", "tasks", "templates", "tests"
 link_pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 for md in ROOT.rglob("*.md"):
     relative_parts = md.relative_to(ROOT).parts
-    if relative_parts and relative_parts[0] not in AUTHOR_ROOTS and NON_AUTHORED_DIRS.intersection(relative_parts):
+    # After the repo-root migration every authored document lives under docs/, so
+    # anchoring the exclusion on a non-author root no longer separates authored
+    # Markdown from vendored package docs: a directory name in NON_AUTHORED_DIRS
+    # anywhere in the path is third-party output, regardless of who owns the root.
+    if NON_AUTHORED_DIRS.intersection(relative_parts):
         continue
     text = md.read_text(encoding="utf-8")
     for raw in link_pattern.findall(text):
@@ -150,7 +154,7 @@ for md in ROOT.rglob("*.md"):
 # 5. Validate prototype HTML and, where Node is available, embedded JavaScript syntax.
 class BasicHTMLParser(HTMLParser):
     pass
-for html in (ROOT / "prototype").glob("*.html"):
+for html in (ROOT / "docs/prototype").glob("*.html"):
     content = html.read_text(encoding="utf-8")
     try:
         parser = BasicHTMLParser(); parser.feed(content); parser.close()
