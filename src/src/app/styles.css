@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #1f2937;
+}
+
+*:focus-visible {
+  outline: 2px solid #2f6feb;
+  outline-offset: 2px;
+}
+
+.maestro-shell .maestro-brand {
+  font-weight: 600;
+  font-size: 16px;
+  padding: 16px;
+}
+
+.maestro-shell .maestro-content {
+  padding: 24px;
+}
+
+.maestro-shell .maestro-status {
+  margin-top: 16px;
+  max-width: 720px;
+}
+
+.maestro-shell .maestro-kv {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+
+.maestro-shell .maestro-kv dt {
+  color: #5b6472;
+}
+
+.maestro-shell .maestro-kv dd {
+  margin: 0;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.maestro-shell .maestro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.maestro-shell .maestro-raw {
+  max-height: 260px;
+  overflow: auto;
+  background: #f7f9fc;
+  border: 1px solid #e3e8ef;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 12px;
+}

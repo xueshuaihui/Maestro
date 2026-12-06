@@ -1,0 +1,173 @@
+{
+  "task_id": "TASK-I1.1-002",
+  "work_package_id": "WP-001-DESKTOP-SKELETON",
+  "role": "implementer",
+  "status": "NOT_TESTED",
+  "status_reason": "D-10 fail-closed：npm Tauri CLI 2.13.0 已产出 MSI（sha256 已记录），但 G-CLIENT/G-E2E 必须由独立角色在最终 PR head 的真实安装包上冷启动执行；实现者不代替客户端 Gate，三条客户端场景保持 NOT_TESTED。",
+  "head_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+  "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
+  "commands": [
+    {
+      "command": "pnpm --dir src install",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "Packages: +239; lockfile updated; allowBuilds esbuild=true"
+    },
+    {
+      "command": "pnpm --dir src test",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "node --test: 18 tests, 18 pass, 0 fail (TC-001 3, TC-043 6, IPC/contract 9)"
+    },
+    {
+      "command": "pnpm --dir src run lint",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "eslint . --max-warnings 0"
+    },
+    {
+      "command": "pnpm --dir src run typecheck",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json"
+    },
+    {
+      "command": "pnpm --dir src run build",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "dist/web/index.html + assets bundle produced for tauri.conf.json frontendDist"
+    },
+    {
+      "command": "cargo test --workspace --manifest-path src-tauri/Cargo.toml (src-tauri frozen workspace)",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "7 local members, 0 third-party crates; all unit/doc-tests ok; rerun at 4e32e18 (repo root alone has no Cargo.toml)"
+    },
+    {
+      "command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "2 Rust unit tests passed after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
+    },
+    {
+      "command": "cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "no warnings"
+    },
+    {
+      "command": "pnpm --dir src exec tauri build (literal, no TAURI_APP_PATH)",
+      "exit_code": 127,
+      "result": "DIAGNOSTIC",
+      "key_output": "panic: Couldn't recognize the current folder as a Tauri project; src/ has no src-tauri/ because the frozen root workspace keeps the crate in src-tauri/desktop"
+    },
+    {
+      "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "tauri-cli 2.13.0 (npm); beforeBuildCommand pnpm run build; release exe + MSI x64 en-US built; duration 991s; MSI sha256 a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b"
+    },
+    {
+      "command": "python tests/test_doc_encoding.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "PASS UTF-8 strict decode"
+    },
+    {
+      "command": "python tests/test_task_readiness.py",
+      "exit_code": 1,
+      "result": "FAIL",
+      "key_output": "Pre-existing HEAD failure: TASK-I1.1-002 card status cell is `claimed（claim-...）` while tasks.yaml lifecycle is `claimed`; fixing requires editing the task card status field, which is forbidden for this functional PR."
+    },
+    {
+      "command": "python tests/test_client_validation_contracts.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "tasks=129, acceptance_criteria=364, scenarios=364, verification_methods=6"
+    },
+    {
+      "command": "python scripts/ci_plan_sync.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "17 steps mirror ci.yml; cargo.lock digest current after restoring HEAD bytes (cargo had rewritten CRLF)"
+    },
+    {
+      "command": "python scripts/check_licenses.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "Rust: 7 local members, 0 third-party; all installed node packages in whitelist"
+    },
+    {
+      "command": "python scripts/check_toolchain.py",
+      "exit_code": 1,
+      "result": "FAIL",
+      "key_output": "Host drift: rustc/cargo 1.100.1 vs pinned 1.98.1; pnpm 12.26.0 vs pinned 12.5.1 (pnpm.exe path supplied so it is detected). 001 script/manifest and ci.yml pins intentionally unchanged."
+    },
+    {
+      "command": "cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml",
+      "exit_code": 1,
+      "result": "BLOCKED",
+      "key_output": "rustfmt component is not installed for either installed toolchain; not a source formatting failure"
+    }
+  ],
+  "test_coverage": {
+    "TC-001": [
+      "14 navigation labels match docs/03 §11 exactly",
+      "route push/back/forward and hash sync",
+      "typed IPC shape validation for getStatus/getVersion"
+    ],
+    "TC-043": [
+      "loading→Ready success",
+      "No data only when active_runs=0",
+      "Error fields + Retry",
+      "Offline only when daemon_state=DISCONNECTED",
+      "contract-extra getVersion rejection with correlation_id"
+    ],
+    "rust_unit": [
+      "build_identity_is_traceable_to_the_build",
+      "correlation_id_fits_the_contract_id_constraints"
+    ]
+  },
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-01",
+      "acceptance_ref": "AC-01",
+      "status": "NOT_TESTED",
+      "expected": "真实安装包冷启动、14 项导航可点击、Build & Runtime Commit=PR Head SHA",
+      "actual": "NOT_TESTED"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-02",
+      "acceptance_ref": "AC-02",
+      "status": "NOT_TESTED",
+      "expected": "State Matrix 四态文案与真实 IPC 状态一致，Error 四字段与 Retry 可观察",
+      "actual": "NOT_TESTED"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-03",
+      "acceptance_ref": "AC-03",
+      "status": "NOT_TESTED",
+      "expected": "进程/构建指纹/IPC/运行队列交叉证明无模拟运行状态",
+      "actual": "NOT_TESTED"
+    }
+  ],
+  "build_identity": {
+    "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "product_version": "0.1.0",
+    "contract_version": "1.2.0",
+    "source": "src-tauri/desktop/build.rs runs git rev-parse HEAD at build time; DiagnosticsPage.tsx renders system.getStatus.build.commit (no hardcoded SHA)",
+    "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
+    "installer_sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
+    "note": "Local artifact predates the final PR commit; CI/verifier rebuild at the final PR head will embed that head via build.rs."
+  },
+  "known_limitations": [
+    "Installer built but not installed/cold-started by the implementer; G-CLIENT/G-E2E remain NOT_TESTED and must run at the final PR head.",
+    "Literal `pnpm --dir src exec tauri build` needs TAURI_APP_PATH=../src-tauri/desktop because the frozen root src-tauri workspace keeps the crate in src-tauri/desktop; CI now sets this env var.",
+    "task readiness guard fails on an out-of-scope task card status annotation; not modified here.",
+    "001 toolchain pins differ from dev-machine-b (rustc/cargo 1.100.1 vs 1.98.1, pnpm 12.26.0 vs 12.5.1); check_toolchain.py exit 1 recorded without changing 001 files or CI pins.",
+    "rustfmt component missing locally; CI installs it but no local format evidence was produced."
+  ],
+  "next_role": "code_reviewer_and_qa_verifier",
+  "handoff_summary": "Tauri v2 shell, 14-nav light workbench, real IPC diagnostics, unit tests and an npm-CLI-built MSI are available; installer/client evidence remains for independent verifiers at the final PR head."
+}

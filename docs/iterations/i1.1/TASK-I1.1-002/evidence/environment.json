@@ -1,0 +1,49 @@
+{
+  "task_id": "TASK-I1.1-002",
+  "host": {
+    "os": "Windows 11 家庭版 中文版",
+    "os_version": "10.0.26200",
+    "architecture": "x86_64 (AMD64)",
+    "machine_alias": "dev-machine-b"
+  },
+  "toolchain": {
+    "node": "22.23.4",
+    "pnpm": "12.26.0",
+    "rustc": "1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+    "rust_host": "x86_64-pc-windows-gnu (default)",
+    "tauri_cli": "2.13.0 via npm @tauri-apps/cli devDependency in src/package.json; invoked as `pnpm --dir src exec tauri`; cargo install tauri-cli was not used after the dlltool/package failure",
+    "webview2_runtime": "158.0.4370.61 (host-supplied, per tauri info)"
+  },
+  "path_requirements": {
+    "rust_default_gnu": "C:/msys64/mingw64/bin was added to PATH for local cargo invocations so dlltool.exe is found by parking_lot_core. This is a host-only mitigation, not a product dependency; the npm Tauri CLI and the CI workflow no longer require cargo install tauri-cli/dlltool.",
+    "rust_msvc_toolchain": "stable-x86_64-pc-windows-msvc is installed but no cl.exe/link.exe MSVC linker was found in local PATH; GitHub windows-latest runners provide MSVC, so CI does not need dlltool.",
+    "tauri_app_path": "TAURI_APP_PATH=../src-tauri/desktop is required when running `pnpm --dir src exec tauri build` from src/, because the frozen root src-tauri workspace keeps the app crate in src-tauri/desktop."
+  },
+  "frozen_upstream_toolchain": {
+    "source": "docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json",
+    "rustc": "1.98.1",
+    "pnpm": "12.5.1",
+    "note": "Not modified by this task; host drift is recorded, not papered over."
+  },
+  "toolchain_drift": {
+    "command": "python scripts/check_toolchain.py",
+    "exit_code": 1,
+    "observed": "rustc/cargo 1.100.1 vs pinned 1.98.1; pnpm 12.26.0 vs pinned 12.5.1 (pnpm.exe path supplied so the check can detect it)",
+    "scope": "Host drift / limitation only. scripts/check_toolchain.py, TASK-I1.1-001 toolchain-versions.json and .github/workflows/ci.yml pins were intentionally left unchanged."
+  },
+  "installer_build": {
+    "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci",
+    "exit_code": 0,
+    "duration_seconds": 991,
+    "target": "x86_64-pc-windows-gnu / MSI x64 en-US",
+    "dlltool_required": false,
+    "note": "WiX binaries were downloaded and verified by the CLI during bundling; no dlltool.exe requirement was introduced by using the npm CLI."
+  },
+  "runtime_profile": {
+    "profile": "fresh local profile",
+    "dev_server": false,
+    "prototype_html": false,
+    "mock_flag": false
+  }
+}
