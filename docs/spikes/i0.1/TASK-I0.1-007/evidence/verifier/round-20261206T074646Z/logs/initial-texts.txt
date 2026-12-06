@@ -1,0 +1,32 @@
+Maestro Spike Harness — TASK-I0.1-009
+Build: 0.1.0 (cb77792)
+com.maestro.spike.i0.1-009
+Daemon: 
+RUNNING
+ · 
+pid=31356
+Diagnostics
+Diagnostics
+Daemon
+Daemon
+RUNNING
+state
+RUNNING
+pid
+31356
+started_at_utc
+2026-12-06T07:47:10Z
+last heartbeat
+2026-12-06T07:47:41Z
+heartbeat age
+846 ms
+reason
+heartbeat fresh (846 ms old)
+heartbeat.json
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\heartbeat.json
+harness.log
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+Active task protection
+Active task protection
+Active task (simulate)
+When this is ON, Quit from the tray or Cmd+Q opens the three-button confirmation instead of exiting directly. The switch only exercises the protection path; it does not start real work.

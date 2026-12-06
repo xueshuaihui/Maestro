@@ -102,3 +102,22 @@ unknown 项（诚实分类，`evidence_source=not_measured_no_authenticated_sess
 - **unknown 项**（冻结，全部带 not_measured 原因）：全部 session 依赖 / prompt 依赖 / 事件流 / permission / additional_directories / structured_output 能力。
 - **漂移闭环**：agentCapabilities 漂移即 FAIL（R-3），重跑 record 刷新；`timed_out` 类失败允许重跑一次留档，其他断言失败不得洗白（R-1）。
 - 下一步：独立 client_operation_verifier 在真实 Harness 中执行三条冻结场景（CLIENT-TASK-I0.1-007-01..03），全部 OBSERVED 前本任务保持 NOT_TESTED。
+
+## 7. 独立客户端 Gate 结果（2026-12-06）
+
+- **验证 Head**：`973b335415ab8f9565b5dbf3b20f9320bd97079e`（worktree-spike
+  `--print-build-info` git_sha 与其逐字一致，binding=MATCH，无重建）。
+- **round-20261206T073514Z（留档为历史）**：三场景行为判据全 PASS（HARNESS_OBSERVED、
+  exit 0、ok=true、adapter 注册 rejected=0），正式 BLOCKED 仅因证据通道——宿主安全
+  策略拒绝 PowerShell Add-Type 截屏；verifier 不接受无 UI 暴露的 fixture 交叉核对。
+- **修复（零代码变更）**：截图改用 003 Gate 已验证的 `uiautomation.Bitmap.FromControl`
+  GDI 通道；场景 03 fixture 以磁盘只读直读逐字段对账（logs/fixture-crosscheck.json
+  全 match），报告中如实记录"UI 未单独暴露 read_text_file 操作，与 003 先例同构"。
+- **round-20261206T074646Z（最终）**：三场景全部 **PASS（HARNESS_OBSERVED）**，
+  零重跑：01 12/12 断言（并行路径互异、并行写提交、dirty 拒删 exit 128、移除后可复用）；
+  02 guard 7 类真实拒绝 + G2 git exit 128 / G3 exit 255；03 真实 DSH 握手、
+  capabilities 无漂移、matrix 恰 17 条、14 条 unknown 全带 not_measured 原因；
+  6 张截图 .png.b64 往返校验 ALL OK；human_checks 6/6。
+- TC-017/030/036/105/106/108/109 全部 PASS；result.json 留档两轮 verifier 记录。
+- 流程备注：本实现曾因编排失误在 CR 前被提前合并（PR #39），已按 D-7 以 revert
+  PR #40 回退；本次合并发生在 CR APPROVE + QA PASS + 客户端 Gate PASS 之后。

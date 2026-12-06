@@ -1,0 +1,239 @@
+{
+  "channel": "disk direct read of git-committed fixture + reconciliation against Harness actual output (UI does not expose a standalone read_text_file operation host-matrix-fixture; isomorphic to the TASK-I0.1-003 PASS-round precedent)",
+  "fixture_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-007\\docs\\spikes\\i0.1\\TASK-I0.1-007\\fixtures\\host-enforcement-matrix.json",
+  "fixture_sha256": "0979d887fc1f2e01daa569c7ba44324e9ad59c21ee5cd5872b9fe7279c3c69a2",
+  "classification_matrix_entry_count_fixture": 17,
+  "actual_matrix_entry_count": 17,
+  "matrix_count_match": true,
+  "all_entries_match": true,
+  "mismatches": [],
+  "unknown_entries": [
+    "session.create",
+    "session.list",
+    "session.resume",
+    "session.load",
+    "session.cancel",
+    "session.close",
+    "prompt.idempotency",
+    "prompt.concurrent_acceptance",
+    "stream.state_updates",
+    "tool_events",
+    "permission_requests",
+    "file_events",
+    "additional_directories",
+    "structured_output"
+  ],
+  "unknown_evidence_source_all_not_measured": true,
+  "true_entries": [
+    "process.cwd_acceptance",
+    "transport.stdio_separation",
+    "worktree_safe"
+  ],
+  "frozen_declared_check": {
+    "fixture_frozen_declared": {
+      "mcpCapabilities": {
+        "http": true
+      },
+      "promptCapabilities": {
+        "audio": false,
+        "embeddedContext": false,
+        "image": true
+      },
+      "sessionCapabilities": {
+        "close": {},
+        "list": {},
+        "resume": {}
+      }
+    },
+    "fixture_frozen_protocol_version": 1,
+    "fixture_frozen_agent_info": {
+      "name": "deepseek-harness-acp",
+      "version": "0.0.1"
+    },
+    "actual_protocol_live": {
+      "frozen": 1,
+      "live": 1
+    },
+    "actual_agent_info_live": {
+      "name": "deepseek-harness-acp",
+      "version": "0.0.1"
+    },
+    "actual_capabilities_drift": null,
+    "drift_rule_from_fixture": "live agentCapabilities must equal frozen_declared; drift is FAIL and re-enters the fix loop (plan risk R-3)",
+    "unknown_rule_from_fixture": "anything that needs an authenticated session/prompt is observed=unknown with evidence_source=not_measured_no_authenticated_session and an explicit reason; declared-but-unmeasured keys stay best_effort, undeclared keys stay unsupported (docs/11 s5 four-level classification)",
+    "protocol_version_match": true,
+    "agent_info_match": true,
+    "capabilities_drift_null": true
+  },
+  "matrix_rules": {
+    "drift_rule": "live agentCapabilities must equal frozen_declared; drift is FAIL and re-enters the fix loop (plan risk R-3)",
+    "enforcement_levels": [
+      "enforced_by_os",
+      "enforced_by_host",
+      "best_effort",
+      "unsupported"
+    ],
+    "observed_values": [
+      "true",
+      "false",
+      "unknown",
+      "partial"
+    ],
+    "unknown_rule": "anything that needs an authenticated session/prompt is observed=unknown with evidence_source=not_measured_no_authenticated_session and an explicit reason; declared-but-unmeasured keys stay best_effort, undeclared keys stay unsupported (docs/11 s5 four-level classification)"
+  },
+  "per_entry_comparison": [
+    {
+      "k": "process.cwd_acceptance",
+      "actual_v": "true",
+      "actual_e": "enforced_by_os",
+      "fixture_observed": "true",
+      "fixture_enforcement": "enforced_by_os",
+      "fixture_evidence_source": "spawn_with_cwd_handshake_ok (this spike, initialize handshake under cwd=<temp dir>)",
+      "match": true
+    },
+    {
+      "k": "transport.stdio_separation",
+      "actual_v": "true",
+      "actual_e": "enforced_by_os",
+      "fixture_observed": "true",
+      "fixture_enforcement": "enforced_by_os",
+      "fixture_evidence_source": "TASK-I0.1-003 merged evidence (verifier round-20261206T061912Z): stdout exactly 1 NDJSON line, stderr 0 bytes",
+      "match": true
+    },
+    {
+      "k": "session.create",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "session.list",
+      "actual_v": "unknown",
+      "actual_e": "best_effort",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "best_effort",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "session.resume",
+      "actual_v": "unknown",
+      "actual_e": "best_effort",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "best_effort",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "session.load",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "session.cancel",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "session.close",
+      "actual_v": "unknown",
+      "actual_e": "best_effort",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "best_effort",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "prompt.idempotency",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "prompt.concurrent_acceptance",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "stream.state_updates",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "tool_events",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "permission_requests",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "file_events",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "additional_directories",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "structured_output",
+      "actual_v": "unknown",
+      "actual_e": "unsupported",
+      "fixture_observed": "unknown",
+      "fixture_enforcement": "unsupported",
+      "fixture_evidence_source": "not_measured_no_authenticated_session",
+      "match": true
+    },
+    {
+      "k": "worktree_safe",
+      "actual_v": "true",
+      "actual_e": "best_effort",
+      "fixture_observed": "true",
+      "fixture_enforcement": "best_effort",
+      "fixture_evidence_source": "self_test_AC-01_AC-02_worktree_scenarios (this spike: guard + git single-checkout enforcement measured)",
+      "match": true
+    }
+  ]
+}

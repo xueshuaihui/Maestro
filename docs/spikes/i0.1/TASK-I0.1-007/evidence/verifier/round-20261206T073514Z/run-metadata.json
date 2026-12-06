@@ -1,0 +1,96 @@
+{
+  "schema": "maestro.spike.verifier.round-metadata/1",
+  "round": "round-20261206T073514Z",
+  "task": "TASK-I0.1-007",
+  "role": "independent client_operation_verifier",
+  "tested_commit_sha": "973b335415ab8f9565b5dbf3b20f9320bd97079e",
+  "tested_branch": "feature/TASK-I0.1-007/claim-i0.1-007-9e17d0ea",
+  "worktree_spike_build_info": {
+    "product": "worktree-spike",
+    "version": "0.1.0",
+    "git_sha": "973b335415ab8f9565b5dbf3b20f9320bd97079e",
+    "git_sha_short": "973b335",
+    "built_at_utc": "2026-12-06T07:32:00Z",
+    "matches_head": true,
+    "rebuilt": false
+  },
+  "client_build_id_and_version": {
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "executable": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe"
+  },
+  "os": "Windows-11-10.0.26200-SP0",
+  "arch": "AMD64",
+  "tester_session_id": "independent-client-operation-verifier/round-20261206T073514Z/windows-session-2",
+  "started": "2026-12-06T07:35:14Z",
+  "finished": "2026-12-06T07:43:00Z",
+  "ui_channel": "Main-desktop Windows UI Automation via Python uiautomation; Harness launched through explorer.exe",
+  "overall_gate_status": "BLOCKED",
+  "overall_gate_reason": "All three Harness behavior runs satisfy frozen functional criteria, but mandatory result-panel screenshots could not be captured because the host security policy blocked the PowerShell Add-Type screenshot command. Scenario 03's standalone read_text_file UI step is not exposed by this Harness UI. No equivalent workaround was attempted.",
+  "harness": {
+    "launch_method": "explorer.exe <harness exe> after stopping old instances",
+    "window_title": "Maestro Spike Harness — TASK-I0.1-009",
+    "daemon_state": "RUNNING",
+    "daemon_pid": 31232,
+    "ui_pid": 43284,
+    "left_running": true,
+    "in_job_check": {
+      "pid": 31232,
+      "is_process_in_job": true,
+      "note": "Launcher method matched the prescribed explorer.exe route and the UI was interactive. IsProcessInJob still reports true; this is recorded without claiming Job Object detachment."
+    }
+  },
+  "adapter_registration": {
+    "spike_root": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-007\\docs\\spikes\\i0.1",
+    "registered_contains": "TASK-I0.1-007",
+    "rejected": 0,
+    "manifest_loaded": "TASK-I0.1-007/client-scenario.yaml",
+    "scenario_rows": 3
+  },
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-007-01",
+      "acceptance_ref": "AC-01",
+      "operation": "worktree-parallel-paths",
+      "gate_status": "BLOCKED",
+      "behavior_status": "PASS",
+      "harness_outcome": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "ok": true,
+      "blocked_reason": "Mandatory result-panel screenshot missing due host policy.",
+      "run_json": "logs/run-sc1.json"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-007-02",
+      "acceptance_ref": "AC-02",
+      "operation": "dangerous-path-rejection",
+      "gate_status": "BLOCKED",
+      "behavior_status": "PASS",
+      "harness_outcome": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "ok": true,
+      "blocked_reason": "Mandatory result-panel screenshot missing due host policy.",
+      "run_json": "logs/run-sc2.json"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-007-03",
+      "acceptance_ref": "AC-03",
+      "operation": "host-enforcement-matrix",
+      "gate_status": "BLOCKED",
+      "behavior_status": "PASS",
+      "harness_outcome": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "ok": true,
+      "timed_out": false,
+      "blocked_reason": "Mandatory result-panel screenshot missing; standalone host-matrix-fixture read_text_file operation is not exposed in the Scenario Loader UI.",
+      "run_json": "logs/run-sc3.json"
+    }
+  ],
+  "incidental_events": [
+    "Initial folder dialog appended the new root to the saved TASK-I0.1-003 path and returned 'folder name invalid'; the edit was cleared and the correct root applied. Adapter discovery then showed TASK-I0.1-007 and rejected=0.",
+    "An initial Run selected click occurred before maximizing the window and produced no persisted run/result; after maximizing, each scenario was run once and persisted. No behavior scenario was rerun.",
+    "No timed_out event occurred. Scenario 03 handshake elapsed_ms=2792 and timed_out=false."
+  ]
+}

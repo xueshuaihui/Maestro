@@ -1,0 +1,84 @@
+{
+ "note": "no DSH (@deepseek-ai/dsh) node children; all node.exe processes pre-existing WorkBuddy/orchestrator",
+ "dsh_children": 0,
+ "nodes": [
+  {
+   "pid": 16788,
+   "parent": 37520,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-i10a-wp6-collapse-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 41036,
+   "parent": 33164,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 10648,
+   "parent": 23428,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 31148,
+   "parent": 20844,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 11196,
+   "parent": 35832,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 28496,
+   "parent": 38352,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 13264,
+   "parent": 26156,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 34752,
+   "parent": 24004,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 38916,
+   "parent": 43408,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 35208,
+   "parent": 33148,
+   "cmd": "node.exe D:/WWW/Maestro/bin/orch.js core serve --project maestro-wp7-orch-*",
+   "origin": "Maestro orchestrator (pre-existing)"
+  },
+  {
+   "pid": 33724,
+   "parent": 5496,
+   "cmd": "workbuddy embedded node 22.23.4-6 (WorkBuddy host)",
+   "origin": "WorkBuddy (pre-existing)"
+  },
+  {
+   "pid": 23180,
+   "parent": 13252,
+   "cmd": "workbuddy embedded node weixinpay mcp server",
+   "origin": "WorkBuddy plugin (pre-existing)"
+  },
+  {
+   "pid": 29176,
+   "parent": 26828,
+   "cmd": "workbuddy embedded node workbuddy-sheetagent",
+   "origin": "WorkBuddy plugin (pre-existing)"
+  }
+ ]
+}

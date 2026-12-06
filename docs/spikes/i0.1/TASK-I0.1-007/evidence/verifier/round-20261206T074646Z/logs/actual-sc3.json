@@ -1,0 +1,168 @@
+{
+ "assertions": [
+  {
+   "detail": {
+    "agent": {
+     "agent_name": "deepseek-harness-acp",
+     "agent_version": "0.0.1",
+     "protocol_version": 1
+    },
+    "elapsed_ms": 2760,
+    "exit_code": 0,
+    "spawn_error": null,
+    "stderr_bytes": 0,
+    "stdout_lines": 1,
+    "timed_out": false
+   },
+   "id": "handshake-ok-with-cwd",
+   "passed": true
+  },
+  {
+   "detail": {
+    "frozen": 1,
+    "live": 1
+   },
+   "id": "protocol-version-matches-fixture",
+   "passed": true
+  },
+  {
+   "detail": {
+    "basis": "spawn with cwd=<temp dir> completed the initialize handshake",
+    "cwd": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac03-24540-18ee9ab4e65667b4",
+    "tool_level_enforcement": "unknown"
+   },
+   "id": "cwd-accepted-at-process-level",
+   "passed": true
+  },
+  {
+   "detail": {
+    "drift": null
+   },
+   "id": "agent-capabilities-match-frozen-declared",
+   "passed": true
+  },
+  {
+   "detail": {
+    "frozen": {
+     "name": "deepseek-harness-acp",
+     "version": "0.0.1"
+    },
+    "live": {
+     "name": "deepseek-harness-acp",
+     "version": "0.0.1"
+    }
+   },
+   "id": "agent-info-match-frozen",
+   "passed": true
+  },
+  {
+   "detail": {
+    "capability_key_count": 15,
+    "matrix_entries": 17,
+    "missing_or_invalid": []
+   },
+   "id": "matrix-fully-classified",
+   "passed": true
+  },
+  {
+   "detail": {
+    "cwd": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac03-24540-18ee9ab4e65667b4"
+   },
+   "id": "temp-workspace-cleaned",
+   "passed": true
+  }
+ ],
+ "cwd_accepted_process_level": true,
+ "dsh_discovery_source": "workbuddy-embedded",
+ "matrix": [
+  {
+   "e": "enforced_by_os",
+   "k": "process.cwd_acceptance",
+   "v": "true"
+  },
+  {
+   "e": "enforced_by_os",
+   "k": "transport.stdio_separation",
+   "v": "true"
+  },
+  {
+   "e": "unsupported",
+   "k": "session.create",
+   "v": "unknown"
+  },
+  {
+   "e": "best_effort",
+   "k": "session.list",
+   "v": "unknown"
+  },
+  {
+   "e": "best_effort",
+   "k": "session.resume",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "session.load",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "session.cancel",
+   "v": "unknown"
+  },
+  {
+   "e": "best_effort",
+   "k": "session.close",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "prompt.idempotency",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "prompt.concurrent_acceptance",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "stream.state_updates",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "tool_events",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "permission_requests",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "file_events",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "additional_directories",
+   "v": "unknown"
+  },
+  {
+   "e": "unsupported",
+   "k": "structured_output",
+   "v": "unknown"
+  },
+  {
+   "e": "best_effort",
+   "k": "worktree_safe",
+   "v": "true"
+  }
+ ],
+ "measured_entries": 3,
+ "ok": true,
+ "scenario": "host-enforcement-matrix",
+ "unknown_entries": 14
+}

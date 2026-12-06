@@ -1,0 +1,459 @@
+WindowControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=Tauri Window|AutoId=
+  PaneControl|Name=|Class=WRY_WEBVIEW|AutoId=
+    PaneControl|Name=|Class=Chrome_WidgetWin_0|AutoId=
+      PaneControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=Chrome_WidgetWin_1|AutoId=
+        PaneControl|Name=|Class=Intermediate D3D Window|AutoId=
+        PaneControl|Name=Maestro Spike Harness — TASK-I0.1-009 - Web 内容|Class=RootView|AutoId=
+          PaneControl|Name=|Class=NonClientView|AutoId=
+            PaneControl|Name=|Class=EmbeddedBrowserTabRootView|AutoId=
+            PaneControl|Name=|Class=NativeFrameView|AutoId=
+              PaneControl|Name=|Class=ClientView|AutoId=
+                PaneControl|Name=Chrome Legacy Window|Class=Chrome_RenderWidgetHostHWND|AutoId=12
+                  DocumentControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=|AutoId=RootWebArea
+                    GroupControl|Name=|Class=|AutoId=root
+                      GroupControl|Name=|Class=statusbar|AutoId=
+                        TextControl|Name=|Class=statusbar-title|AutoId=
+                          TextControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=|AutoId=
+                        GroupControl|Name=|Class=badge|AutoId=
+                          TextControl|Name=Build: 0.1.0 (cb77792)|Class=|AutoId=
+                        GroupControl|Name=|Class=badge badge-muted|AutoId=
+                          TextControl|Name=com.maestro.spike.i0.1-009|Class=|AutoId=
+                        GroupControl|Name=|Class=pill pill-ok|AutoId=
+                          TextControl|Name=Daemon: |Class=|AutoId=
+                          TextControl|Name=RUNNING|Class=|AutoId=
+                          TextControl|Name= · |Class=|AutoId=
+                          TextControl|Name=pid=31232|Class=|AutoId=
+                      GroupControl|Name=Pages|Class=nav-rail|AutoId=
+                        ButtonControl|Name=Diagnostics|Class=nav-item|AutoId=
+                        ButtonControl|Name=Scenario Loader|Class=nav-item nav-item-active|AutoId=
+                        ButtonControl|Name=Platform & Limitations|Class=nav-item|AutoId=
+                        GroupControl|Name=|Class=nav-rail-footer|AutoId=
+                          ButtonControl|Name=About|Class=nav-item|AutoId=
+                      GroupControl|Name=|Class=content|AutoId=
+                        GroupControl|Name=|Class=page|AutoId=
+                          TextControl|Name=Scenario Loader|Class=|AutoId=
+                            TextControl|Name=Scenario Loader|Class=|AutoId=
+                          TextControl|Name=Spike root|Class=|AutoId=
+                            TextControl|Name=Spike root|Class=|AutoId=
+                          GroupControl|Name=|Class=small|AutoId=
+                            TextControl|Name=|Class=|AutoId=
+                              TextControl|Name=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=resolution source: |Class=|AutoId=
+                            TextControl|Name=explicit (chosen now, saved for the next start)|Class=|AutoId=
+                            TextControl|Name= · order: |Class=|AutoId=
+                            TextControl|Name=MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=choice persisted: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\spike-root.json|Class=|AutoId=
+                          ButtonControl|Name=Choose spike root…|Class=btn btn-primary|AutoId=
+                          ButtonControl|Name=Choose manifest…|Class=btn btn-primary|AutoId=
+                          ButtonControl|Name=Load bundled TASK-I0.1-009 manifest|Class=btn|AutoId=
+                          ButtonControl|Name=Load bundled TASK-I0.1-002 fixture|Class=btn|AutoId=
+                          ButtonControl|Name=Load invalid fixture|Class=btn|AutoId=
+                          ButtonControl|Name=Rescan adapters|Class=btn|AutoId=
+                          ButtonControl|Name=Clear loaded manifest|Class=btn|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Registered adapters: |Class=|AutoId=
+                            TextControl|Name=TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-007, TASK-I0.1-009|Class=|AutoId=
+                            TextControl|Name=. Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Discovery: TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-007, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1|Class=|AutoId=
+                          GroupControl|Name=|Class=card small muted|AutoId=
+                            TextControl|Name=run metadata persisted: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796542750854-43284.json|Class=|AutoId=
+                          TextControl|Name=TASK-I0.1-007|Class=|AutoId=
+                            TextControl|Name=TASK-I0.1-007|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\client-scenario.yaml|Class=|AutoId=
+                            TextControl|Name= · acceptance refs |Class=|AutoId=
+                            TextControl|Name=AC-01, AC-02, AC-03|Class=|AutoId=
+                            TextControl|Name= · adapter|Class=|AutoId=
+                            TextControl|Name= |Class=|AutoId=
+                            TextControl|Name=Git Worktree & Host boundary spike (I0.1-007)|Class=|AutoId=
+                          ButtonControl|Name=Run all scenarios|Class=btn|AutoId=
+                          TableControl|Name=|Class=grid-table|AutoId=
+                            DataItemControl|Name=|Class=|AutoId=
+                              DataItemControl|Name=scenario_id|Class=|AutoId=
+                                TextControl|Name=scenario_id|Class=|AutoId=
+                              DataItemControl|Name=acceptance_ref|Class=|AutoId=
+                                TextControl|Name=acceptance_ref|Class=|AutoId=
+                              DataItemControl|Name=scenario_mode|Class=|AutoId=
+                                TextControl|Name=scenario_mode|Class=|AutoId=
+                              DataItemControl|Name=status|Class=|AutoId=
+                                TextControl|Name=status|Class=|AutoId=
+                              DataItemControl|Name=|Class=|AutoId=
+                            DataItemControl|Name=|Class=|AutoId=
+                              DataItemControl|Name=CLIENT-TASK-I0.1-007-01|Class=|AutoId=
+                                TextControl|Name=CLIENT-TASK-I0.1-007-01|Class=|AutoId=
+                              DataItemControl|Name=AC-01|Class=|AutoId=
+                                TextControl|Name=AC-01|Class=|AutoId=
+                              DataItemControl|Name=diagnostics_path|Class=|AutoId=
+                                TextControl|Name=diagnostics_path|Class=|AutoId=
+                              DataItemControl|Name=HARNESS_OBSERVED +HUMAN|Class=|AutoId=
+                                TextControl|Name=HARNESS_OBSERVED|Class=|AutoId=
+                                TextControl|Name=+HUMAN|Class=|AutoId=
+                              DataItemControl|Name=Run|Class=|AutoId=
+                                ButtonControl|Name=Run|Class=btn|AutoId=
+                            DataItemControl|Name=|Class=|AutoId=
+                              DataItemControl|Name=CLIENT-TASK-I0.1-007-02|Class=|AutoId=
+                                TextControl|Name=CLIENT-TASK-I0.1-007-02|Class=|AutoId=
+                              DataItemControl|Name=AC-02|Class=|AutoId=
+                                TextControl|Name=AC-02|Class=|AutoId=
+                              DataItemControl|Name=diagnostics_path|Class=|AutoId=
+                                TextControl|Name=diagnostics_path|Class=|AutoId=
+                              DataItemControl|Name=HARNESS_OBSERVED +HUMAN|Class=|AutoId=
+                                TextControl|Name=HARNESS_OBSERVED|Class=|AutoId=
+                                TextControl|Name=+HUMAN|Class=|AutoId=
+                              DataItemControl|Name=Run|Class=|AutoId=
+                                ButtonControl|Name=Run|Class=btn|AutoId=
+                            DataItemControl|Name=|Class=selected|AutoId=
+                              DataItemControl|Name=CLIENT-TASK-I0.1-007-03|Class=|AutoId=
+                                TextControl|Name=CLIENT-TASK-I0.1-007-03|Class=|AutoId=
+                              DataItemControl|Name=AC-03|Class=|AutoId=
+                                TextControl|Name=AC-03|Class=|AutoId=
+                              DataItemControl|Name=diagnostics_path|Class=|AutoId=
+                                TextControl|Name=diagnostics_path|Class=|AutoId=
+                              DataItemControl|Name=HARNESS_OBSERVED +HUMAN|Class=|AutoId=
+                                TextControl|Name=HARNESS_OBSERVED|Class=|AutoId=
+                                TextControl|Name=+HUMAN|Class=|AutoId=
+                              DataItemControl|Name=Run|Class=|AutoId=
+                                ButtonControl|Name=Run|Class=btn|AutoId=
+                          TextControl|Name=Checklist — CLIENT-TASK-I0.1-007-03|Class=|AutoId=
+                            TextControl|Name=Checklist — |Class=|AutoId=
+                            TextControl|Name=CLIENT-TASK-I0.1-007-03|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=在真实客户端界面操作并验证：Host 能力分类准确（验收引用：AC-03）|Class=|AutoId=
+                          TextControl|Name=PRECONDITIONS|Class=section-title|AutoId=
+                            TextControl|Name=PRECONDITIONS|Class=|AutoId=
+                          ListControl|Name=|Class=steps|AutoId=
+                            ListItemControl|Name=场景 01、02 已完成，Harness 仍运行|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=场景 01、02 已完成，Harness 仍运行|Class=|AutoId=
+                            ListItemControl|Name=fixtures/host-enforcement-matrix.json 已提交（真实探测冻结的 agentCapabilities 与分类矩阵）|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=fixtures/host-enforcement-matrix.json 已提交（真实探测冻结的 agentCapabilities 与分类矩阵）|Class=|AutoId=
+                            ListItemControl|Name=机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh|Class=|AutoId=
+                          TextControl|Name=UI STEPS|Class=section-title|AutoId=
+                            TextControl|Name=UI STEPS|Class=|AutoId=
+                          ListControl|Name=|Class=steps|AutoId=
+                            ListItemControl|Name=选中 03 点击 Run|Class=|AutoId=
+                              TextControl|Name=1. |Class=|AutoId=
+                              TextControl|Name=选中 03 点击 Run|Class=|AutoId=
+                            ListItemControl|Name=读取 actual 的 assertions 数组与 matrix 数组（每条 k/v/e 三元组）|Class=|AutoId=
+                              TextControl|Name=2. |Class=|AutoId=
+                              TextControl|Name=读取 actual 的 assertions 数组与 matrix 数组（每条 k/v/e 三元组）|Class=|AutoId=
+                            ListItemControl|Name=在 Harness 中打开 read_text_file 操作 host-matrix-fixture，交叉核对 frozen_declared 与分类规则|Class=|AutoId=
+                              TextControl|Name=3. |Class=|AutoId=
+                              TextControl|Name=在 Harness 中打开 read_text_file 操作 host-matrix-fixture，交叉核对 frozen_declared 与分类规则|Class=|AutoId=
+                          TextControl|Name=EXPECTED RESULT|Class=section-title|AutoId=
+                            TextControl|Name=EXPECTED RESULT|Class=|AutoId=
+                          GroupControl|Name=|Class=small|AutoId=
+                            TextControl|Name=resolution=OBSERVED；actual.scenario=host-enforcement-matrix；actual.ok=true；exit=0； handshake-ok-with-cwd=true（真实 DSH 实例，agent=deepseek-harness-acp、protocol_version=1）； agent-capabilities-match-frozen-declared=true；cwd-accepted-at-process-level=true（进程级）； matrix 恰 17 条；全部 session 依赖类 key 的 observed=unknown 且 evidence_source= not_measured_no_authenticated_session；仅 process.cwd_acceptance、 transport.stdio_separation、worktree_safe 为 true。|Class=|AutoId=
+                          TextControl|Name=FAILURE / RECOVERY|Class=section-title|AutoId=
+                            TextControl|Name=FAILURE / RECOVERY|Class=|AutoId=
+                          GroupControl|Name=|Class=small|AutoId=
+                            TextControl|Name=agent-capabilities-match-frozen-declared=false → FAIL（agentCapabilities 漂移，R-3， 回修复闭环并重跑 record 刷新 fixture）；任一 unknown 条目缺 not_measured 原因 → FAIL （诚实分类被破坏）；actual 含 available=false + error_code=DSH_NOT_FOUND → BLOCKED； timed_out=true → 仅 timed_out 类失败允许重跑一次留档；其他断言失败不得洗白。|Class=|AutoId=
+                          TextControl|Name=CLEANUP|Class=section-title|AutoId=
+                            TextControl|Name=CLEANUP|Class=|AutoId=
+                          ListControl|Name=|Class=steps|AutoId=
+                            ListItemControl|Name=点击 Clear loaded manifest|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=点击 Clear loaded manifest|Class=|AutoId=
+                            ListItemControl|Name=确认无残留 node.exe 进程（residual_processes=0）|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=确认无残留 node.exe 进程（residual_processes=0）|Class=|AutoId=
+                            ListItemControl|Name=结果面板与 host-enforcement-matrix fixture 对照截图写入 evidence/verifier/<run>/screenshots/|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=结果面板与 host-enforcement-matrix fixture 对照截图写入 evidence/verifier/<run>/screenshots/|Class=|AutoId=
+                          TextControl|Name=Result|Class=|AutoId=
+                            TextControl|Name=Result|Class=|AutoId=
+                          TextControl|Name=HARNESS_OBSERVED|Class=|AutoId=
+                          TextControl|Name=TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))|Class=|AutoId=
+                          TextControl|Name=NEEDS_HUMAN × |Class=|AutoId=
+                          TextControl|Name=7|Class=|AutoId=
+                          ListControl|Name=|Class=kv|AutoId=
+                            ListItemControl|Name=expected|Class=|AutoId=
+                              TextControl|Name=expected|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=resolution=OBSERVED；actual.scenario=host-enforcement-matrix；actual.ok=true；exit=0； handshake-ok-with-cwd=true（真实 DSH 实例，agent=deepseek-harness-acp、protocol_version=1）； agent-capabilities-match-frozen-declared=true；cwd-accepted-at-process-level=true（进程级）； matrix 恰 17 条；全部 session 依赖类 key 的 observed=unknown 且 evidence_source= not_measured_no_authenticated_session；仅 process.cwd_acceptance、 transport.stdio_separation、worktree_safe 为 true。|Class=|AutoId=
+                            ListItemControl|Name=actual|Class=|AutoId=
+                              TextControl|Name=actual|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\target\release\worktree-spike.exe verify --scenario host-enforcement-matrix | exit=0 | bytes=2315 | truncated=false | stdout="{\"assertions\":[{\"detail\":{\"agent\":{\"agent_name\":\"deepseek-harness-acp\",\"agent_version\":\"0.0.1\",\"protocol_version\":1},\"elapsed_ms\":2792,\"exit_code\":0,\"spawn_error\":null,\"stderr_bytes\":0,\"stdout_lines\":1,\"timed_out\":false},\"id\":\"handshake-ok-with-cwd\",\"passed\":true},{\"detail\":{\"frozen\":1,\"live\":1},\"id\":\"protocol-version-matches-fixture\",\"passed\":true},{\"detail\":{\"basis\":\"spawn with cwd=<temp dir> completed the initialize handshake\",\"cwd\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac03-34400-18ee9a1c617105d8\",\"tool_level_enforcement\":\"unknown\"},\"id\":\"cwd-accepted-at-process-level\",\"passed\":true},{\"detail\":{\"drift\":null},\"id\":\"agent-capabilities-match-frozen-declared\",\"passed\":true},{\"detail\":{\"frozen\":{\"name\":\"deepseek-harness-acp\",\"version\":\"0.0.1\"},\"live\":{\"name\":\"deepseek-harness-acp\",\"version\":\"0.0.1\"}},\"id\":\"agent-info-match-frozen\",\"passed\":true},{\"detail\":{\"capability_key_count\":15,\"matrix_entries\":17,\"missing_or_invalid\":[]},\"id\":\"matrix-fully-classified\",\"passed\":true},{\"detail\":{\"cwd\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac03-34400-18ee9a1c617105d8\"},\"id\":\"temp-workspace-cleaned\",\"passed\":true}],\"cwd_accepted_process_level\":true,\"dsh_discovery_source\":\"workbuddy-embedded\",\"matrix\":[{\"e\":\"enforced_by_os\",\"k\":\"process.cwd_acceptance\",\"v\":\"true\"},{\"e\":\"enforced_by_os\",\"k\":\"transport.stdio_separation\",\"v\":\"true\"},{\"e\":\"unsupported\",\"k\":\"session.create\",\"v\":\"unknown\"},{\"e\":\"best_effort\",\"k\":\"session.list\",\"v\":\"unknown\"},{\"e\":\"best_effort\",\"k\":\"session.resume\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"session.load\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"session.cancel\",\"v\":\"unknown\"},{\"e\":\"best_effort\",\"k\":\"session.close\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"prompt.idempotency\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"prompt.concurrent_acceptance\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"stream.state_updates\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"tool_events\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"permission_requests\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"file_events\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"additional_directories\",\"v\":\"unknown\"},{\"e\":\"unsupported\",\"k\":\"structured_output\",\"v\":\"unknown\"},{\"e\":\"best_effort\",\"k\":\"worktree_safe\",\"v\":\"true\"}],\"measured_entries\":3,\"ok\":true,\"scenario\":\"host-enforcement-matrix\",\"unknown_entries\":14}\n"|Class=|AutoId=
+                            ListItemControl|Name=error|Class=|AutoId=
+                              TextControl|Name=error|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=—|Class=|AutoId=
+                            ListItemControl|Name=resolution|Class=|AutoId=
+                              TextControl|Name=resolution|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=HARNESS_OBSERVED|Class=|AutoId=
+                              TextControl|Name= — not a client PASS; the client report owns PASS.|Class=|AutoId=
+                          TextControl|Name=STILL NEEDS A HUMAN IN THE REAL WINDOW|Class=section-title|AutoId=
+                            TextControl|Name=STILL NEEDS A HUMAN IN THE REAL WINDOW|Class=|AutoId=
+                          ListControl|Name=|Class=steps|AutoId=
+                            ListItemControl|Name=The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.|Class=|AutoId=
+                            ListItemControl|Name=Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.|Class=|AutoId=
+                            ListItemControl|Name=Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.|Class=|AutoId=
+                            ListItemControl|Name=AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.|Class=|AutoId=
+                            ListItemControl|Name=AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.|Class=|AutoId=
+                            ListItemControl|Name=Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist).|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist).|Class=|AutoId=
+                            ListItemControl|Name=the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier|Class=|AutoId=
+                              TextControl|Name=• |Class=|AutoId=
+                              TextControl|Name=the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier|Class=|AutoId=
+                          ButtonControl|Name=Run selected|Class=btn|AutoId=
+                          TextControl|Name=Evidence bundle|Class=|AutoId=
+                            TextControl|Name=Evidence bundle|Class=|AutoId=
+                          ButtonControl|Name=Choose screenshots / recordings…|Class=btn|AutoId=
+                          ButtonControl|Name=Export evidence bundle…|Class=btn btn-primary|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Runs persisted this session: |Class=|AutoId=
+                            TextControl|Name=3|Class=|AutoId=
+                            TextControl|Name=. The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into |Class=|AutoId=
+                            TextControl|Name=|Class=|AutoId=
+                              TextControl|Name=<folder>/evidence/|Class=|AutoId=
+                            TextControl|Name= next to|Class=|AutoId=
+                            TextControl|Name= |Class=|AutoId=
+                            TextControl|Name=|Class=|AutoId=
+                              TextControl|Name=run-metadata.json|Class=|AutoId=
+                            TextControl|Name=.|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Run metadata on disk: |Class=|AutoId=
+                            TextControl|Name=C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796542704709-43284.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796542737247-43284.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796542750854-43284.json|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Verifier-supplied files: |Class=|AutoId=
+                            TextControl|Name=none selected|Class=|AutoId=
+                          TextControl|Name=Logs|Class=|AutoId=
+                            TextControl|Name=Logs|Class=|AutoId=
+                          ButtonControl|Name=Open logs|Class=btn|AutoId=
+                          ButtonControl|Name=Hide logs|Class=btn|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=Source: |Class=|AutoId=
+                            TextControl|Name=C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log|Class=|AutoId=
+                            TextControl|Name= (redacted twice: Rust before IPC, UI before render)|Class=|AutoId=
+                          GroupControl|Name=|Class=pre|AutoId=
+                            TextControl|Name=2026-12-06T07:19:33Z daemon heartbeat seq=3556 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:19:38Z daemon heartbeat seq=3561 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:19:43Z daemon heartbeat seq=3566 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:19:48Z daemon heartbeat seq=3571 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:19:53Z daemon heartbeat seq=3576 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:19:58Z daemon heartbeat seq=3581 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:04Z daemon heartbeat seq=3586 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:09Z daemon heartbeat seq=3591 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:14Z daemon heartbeat seq=3596 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:19Z daemon heartbeat seq=3601 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:24Z daemon heartbeat seq=3606 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:29Z daemon heartbeat seq=3611 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:34Z daemon heartbeat seq=3616 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:39Z daemon heartbeat seq=3621 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:44Z daemon heartbeat seq=3626 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:49Z daemon heartbeat seq=3631 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:54Z daemon heartbeat seq=3636 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:20:59Z daemon heartbeat seq=3641 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:04Z daemon heartbeat seq=3646 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:09Z daemon heartbeat seq=3651 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:14Z daemon heartbeat seq=3656 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:19Z daemon heartbeat seq=3661 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:25Z daemon heartbeat seq=3666 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:30Z daemon heartbeat seq=3671 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:35Z daemon heartbeat seq=3676 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:40Z daemon heartbeat seq=3681 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:45Z daemon heartbeat seq=3686 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:50Z daemon heartbeat seq=3691 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:21:55Z daemon heartbeat seq=3696 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:00Z daemon heartbeat seq=3701 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:05Z daemon heartbeat seq=3706 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:10Z daemon heartbeat seq=3711 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:15Z daemon heartbeat seq=3716 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:20Z daemon heartbeat seq=3721 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:25Z daemon heartbeat seq=3726 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:30Z daemon heartbeat seq=3731 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:35Z daemon heartbeat seq=3736 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:41Z daemon heartbeat seq=3741 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:46Z daemon heartbeat seq=3746 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:51Z daemon heartbeat seq=3751 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:22:56Z daemon heartbeat seq=3756 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:01Z daemon heartbeat seq=3761 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:06Z daemon heartbeat seq=3766 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:11Z daemon heartbeat seq=3771 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:16Z daemon heartbeat seq=3776 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:21Z daemon heartbeat seq=3781 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:26Z daemon heartbeat seq=3786 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:31Z daemon heartbeat seq=3791 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:36Z daemon heartbeat seq=3796 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:41Z daemon heartbeat seq=3801 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:46Z daemon heartbeat seq=3806 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:51Z daemon heartbeat seq=3811 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:23:57Z daemon heartbeat seq=3816 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:02Z daemon heartbeat seq=3821 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:07Z daemon heartbeat seq=3826 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:12Z daemon heartbeat seq=3831 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:17Z daemon heartbeat seq=3836 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:22Z daemon heartbeat seq=3841 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:27Z daemon heartbeat seq=3846 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:32Z daemon heartbeat seq=3851 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:37Z daemon heartbeat seq=3856 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:42Z daemon heartbeat seq=3861 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:47Z daemon heartbeat seq=3866 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:52Z daemon heartbeat seq=3871 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:24:57Z daemon heartbeat seq=3876 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:02Z daemon heartbeat seq=3881 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:07Z daemon heartbeat seq=3886 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:13Z daemon heartbeat seq=3891 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:18Z daemon heartbeat seq=3896 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:23Z daemon heartbeat seq=3901 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:28Z daemon heartbeat seq=3906 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:33Z daemon heartbeat seq=3911 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:38Z daemon heartbeat seq=3916 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:43Z daemon heartbeat seq=3921 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:48Z daemon heartbeat seq=3926 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:53Z daemon heartbeat seq=3931 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:25:58Z daemon heartbeat seq=3936 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:03Z daemon heartbeat seq=3941 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:08Z daemon heartbeat seq=3946 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:13Z daemon heartbeat seq=3951 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:18Z daemon heartbeat seq=3956 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:23Z daemon heartbeat seq=3961 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:28Z daemon heartbeat seq=3966 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:33Z daemon heartbeat seq=3971 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:39Z daemon heartbeat seq=3976 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:44Z daemon heartbeat seq=3981 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:49Z daemon heartbeat seq=3986 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:54Z daemon heartbeat seq=3991 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:26:59Z daemon heartbeat seq=3996 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:04Z daemon heartbeat seq=4001 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:09Z daemon heartbeat seq=4006 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:14Z daemon heartbeat seq=4011 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:19Z daemon heartbeat seq=4016 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:24Z daemon heartbeat seq=4021 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:29Z daemon heartbeat seq=4026 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:34Z daemon heartbeat seq=4031 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:39Z daemon heartbeat seq=4036 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:44Z daemon heartbeat seq=4041 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:49Z daemon heartbeat seq=4046 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:27:54Z daemon heartbeat seq=4051 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:00Z daemon heartbeat seq=4056 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:05Z daemon heartbeat seq=4061 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:10Z daemon heartbeat seq=4066 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:15Z daemon heartbeat seq=4071 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:20Z daemon heartbeat seq=4076 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:25Z daemon heartbeat seq=4081 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:30Z daemon heartbeat seq=4086 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:35Z daemon heartbeat seq=4091 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:40Z daemon heartbeat seq=4096 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:45Z daemon heartbeat seq=4101 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:50Z daemon heartbeat seq=4106 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:28:55Z daemon heartbeat seq=4111 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:00Z daemon heartbeat seq=4116 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:05Z daemon heartbeat seq=4121 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:10Z daemon heartbeat seq=4126 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:15Z daemon heartbeat seq=4131 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:20Z daemon heartbeat seq=4136 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:26Z daemon heartbeat seq=4141 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:31Z daemon heartbeat seq=4146 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:36Z daemon heartbeat seq=4151 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:41Z daemon heartbeat seq=4156 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:46Z daemon heartbeat seq=4161 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:51Z daemon heartbeat seq=4166 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:29:56Z daemon heartbeat seq=4171 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:01Z daemon heartbeat seq=4176 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:06Z daemon heartbeat seq=4181 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:11Z daemon heartbeat seq=4186 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:16Z daemon heartbeat seq=4191 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:21Z daemon heartbeat seq=4196 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:26Z daemon heartbeat seq=4201 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:32Z daemon heartbeat seq=4206 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:37Z daemon heartbeat seq=4211 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:42Z daemon heartbeat seq=4216 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:47Z daemon heartbeat seq=4221 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:52Z daemon heartbeat seq=4226 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:30:57Z daemon heartbeat seq=4231 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:02Z daemon heartbeat seq=4236 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:07Z daemon heartbeat seq=4241 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:12Z daemon heartbeat seq=4246 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:17Z daemon heartbeat seq=4251 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:22Z daemon heartbeat seq=4256 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:27Z daemon heartbeat seq=4261 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:32Z daemon heartbeat seq=4266 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:37Z daemon heartbeat seq=4271 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:42Z daemon heartbeat seq=4276 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:48Z daemon heartbeat seq=4281 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:53Z daemon heartbeat seq=4286 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:31:58Z daemon heartbeat seq=4291 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:03Z daemon heartbeat seq=4296 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:08Z daemon heartbeat seq=4301 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:13Z daemon heartbeat seq=4306 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:18Z daemon heartbeat seq=4311 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:23Z daemon heartbeat seq=4316 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:28Z daemon heartbeat seq=4321 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:33Z daemon heartbeat seq=4326 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:38Z daemon heartbeat seq=4331 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:43Z daemon heartbeat seq=4336 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:48Z daemon heartbeat seq=4341 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:53Z daemon heartbeat seq=4346 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:58Z daemon heartbeat seq=4351 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:03Z daemon heartbeat seq=4356 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:09Z daemon heartbeat seq=4361 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:14Z daemon heartbeat seq=4366 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:19Z daemon heartbeat seq=4371 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:24Z daemon heartbeat seq=4376 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:29Z daemon heartbeat seq=4381 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:34Z daemon heartbeat seq=4386 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:39Z daemon heartbeat seq=4391 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:44Z daemon heartbeat seq=4396 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:49Z daemon heartbeat seq=4401 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:54Z daemon heartbeat seq=4406 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:59Z daemon heartbeat seq=4411 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:04Z daemon heartbeat seq=4416 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:09Z daemon heartbeat seq=4421 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:14Z daemon heartbeat seq=4426 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:19Z daemon heartbeat seq=4431 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:25Z daemon heartbeat seq=4436 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:30Z daemon heartbeat seq=4441 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:35Z daemon heartbeat seq=4446 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:40Z daemon heartbeat seq=4451 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:45Z daemon heartbeat seq=4456 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:50Z daemon heartbeat seq=4461 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:55Z daemon heartbeat seq=4466 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:00Z daemon heartbeat seq=4471 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:05Z daemon heartbeat seq=4476 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:10Z daemon heartbeat seq=4481 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:15Z daemon heartbeat seq=4486 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:20Z daemon heartbeat seq=4491 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:25Z daemon heartbeat seq=4496 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:30Z daemon heartbeat seq=4501 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:35Z daemon heartbeat seq=4506 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:40Z daemon heartbeat seq=4511 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:45Z app started pid=43284 build=0.1.0 sha=cb77792 correlation_id=sess-43284-1796542545139
+2026-12-06T07:35:45Z app spawned daemon pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:45Z daemon started pid=31232 parent=Some(43284) correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:45Z daemon heartbeat seq=1 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:50Z daemon heartbeat seq=6 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:55Z daemon heartbeat seq=11 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:00Z daemon heartbeat seq=16 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:05Z daemon heartbeat seq=21 pid=31232 correlation_id=sess-43284-1796542545140|Class=|AutoId=
+                PaneControl|Name=|Class=EmbeddedBrowserDownloadView|AutoId=
+  TitleBarControl|Name=|Class=|AutoId=
+    MenuBarControl|Name=系统|Class=|AutoId=MenuBar
+      MenuItemControl|Name=系统|Class=|AutoId=
+    ButtonControl|Name=最小化|Class=|AutoId=
+    ButtonControl|Name=还原|Class=|AutoId=
+    ButtonControl|Name=关闭|Class=|AutoId=
+  MenuBarControl|Name=应用程序|Class=|AutoId=MenuBar
+    MenuItemControl|Name=Maestro Spike Harness I0.1-009|Class=|AutoId=
+    MenuItemControl|Name=Edit|Class=|AutoId=

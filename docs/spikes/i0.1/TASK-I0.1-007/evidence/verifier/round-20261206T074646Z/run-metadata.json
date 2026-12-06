@@ -1,0 +1,63 @@
+{
+  "schema": "maestro.spike.verifier.round-metadata/1",
+  "round": "round-20261206T074646Z",
+  "task": "TASK-I0.1-007",
+  "role": "independent client_operation_verifier (round 2)",
+  "previous_round": "round-20261206T073514Z (behavior PASS, gate BLOCKED on evidence channel)",
+  "tested_commit_sha": "973b335415ab8f9565b5dbf3b20f9320bd97079e",
+  "tested_branch": "feature/TASK-I0.1-007/claim-i0.1-007-9e17d0ea",
+  "worktree_spike_build_info": {
+    "product": "worktree-spike",
+    "version": "0.1.0",
+    "git_sha": "973b335415ab8f9565b5dbf3b20f9320bd97079e",
+    "git_sha_short": "973b335",
+    "built_at_utc": "2026-12-06T07:32:00Z",
+    "matches_head": true,
+    "rebuilt": false
+  },
+  "client_build_id_and_version": {
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "executable": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe"
+  },
+  "os": "Windows-11-10.0.26200-SP0",
+  "arch": "AMD64",
+  "tester_session_id": "independent-client-operation-verifier/round-20261206T074646Z/windows-session-2",
+  "started": "2026-12-06T07:46:46Z",
+  "ui_channel": "Main-desktop Windows UI Automation via Python uiautomation; Harness launched through explorer.exe; screenshots via uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)",
+  "overall_gate_status": "PASS",
+  "overall_gate_reason": "All three scenarios: resolution=HARNESS_OBSERVED, exit_code=0, ok=true, all frozen assertions passed; result-panel and registration screenshots captured via the uiautomation.Bitmap channel and verified by base64 round-trip; scenario-03 fixture cross-checked by read-only disk read of the git-committed fixtures/host-enforcement-matrix.json (UI does not expose a standalone read_text_file operation; isomorphic to the TASK-I0.1-003 PASS-round precedent).",
+  "harness": {
+    "launch_method": "old PIDs 31232/43284 stopped, then explorer.exe <harness exe>",
+    "window_title": "Maestro Spike Harness — TASK-I0.1-009",
+    "daemon_state": "RUNNING",
+    "daemon_pid": 31356,
+    "ui_pid": 23160,
+    "left_running": true,
+    "in_job_check": {
+      "pid_23160": true,
+      "pid_31356": true,
+      "note": "Launcher matched the prescribed explorer.exe route and the UI was interactive. IsProcessInJob still reports true; recorded without claiming Job Object detachment."
+    },
+    "spike_root_source": "persisted from round-1 (AppData spike-root.json); the sandbox blocked the native folder-picker automation step, so the persisted root was verified via UI instead of re-entering it"
+  },
+  "adapter_registration": {
+    "spike_root": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-007\\docs\\spikes\\i0.1",
+    "registered_contains": "TASK-I0.1-007",
+    "rejected": 0,
+    "skipped_dirs": 1,
+    "manifest_loaded": "TASK-I0.1-007/client-scenario.yaml",
+    "scenario_rows": 3,
+    "screenshot": "screenshots/02-adapter-registration.png.b64"
+  },
+  "runs": {
+    "CLIENT-TASK-I0.1-007-01": {"operation": "worktree-parallel-paths", "outcome": "HARNESS_OBSERVED", "exit_code": 0, "ok": true, "assertions_passed": "12/12", "timed_out": false, "rerun": false},
+    "CLIENT-TASK-I0.1-007-02": {"operation": "dangerous-path-rejection", "outcome": "HARNESS_OBSERVED", "exit_code": 0, "ok": true, "assertions_passed": "12/12", "timed_out": false, "rerun": false},
+    "CLIENT-TASK-I0.1-007-03": {"operation": "host-enforcement-matrix", "outcome": "HARNESS_OBSERVED", "exit_code": 0, "ok": true, "assertions_passed": "all", "timed_out": false, "rerun": false}
+  },
+  "screenshots": {"count": 6, "capture_status": "OK", "channel": "uiautomation.Bitmap.FromControl", "decode_verified": true},
+  "cleanup": {"clear_loaded_manifest": true, "git_residual_processes": 0, "worktree_spike_residual_processes": 0, "dsh_node_children": 0, "harness_left_running_pids": [23160, 31356]},
+  "compliance": {"tracked_files_modified": false, "committed": false, "wrote_outside_worktree_evidence_dir": false}
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "maestro.spike.verifier.screenshots-manifest/1",
+  "round": "round-20261206T073514Z",
+  "capture_status": "BLOCKED",
+  "capture_attempt": {
+    "method": "PowerShell System.Windows.Forms/System.Drawing CopyFromScreen",
+    "result": "Command blocked by host security policy: Add-Type compiles and loads .NET code at runtime",
+    "policy_action": "No equivalent retry through another shell/tool was attempted"
+  },
+  "impact": "Required per-scenario result-panel PNG evidence is absent. UIA text/tree dumps and original Harness run JSON are archived instead.",
+  "files": []
+}
