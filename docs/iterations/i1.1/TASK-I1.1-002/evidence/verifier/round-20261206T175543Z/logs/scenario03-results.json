@@ -1,0 +1,51 @@
+{
+  "observed_at_utc": "2026-12-06T18:16:33.966+00:00",
+  "window_pid": 6068,
+  "get_version": {
+    "ui_seen": [
+      "Product Version",
+      "Version Contract",
+      "0.1.0",
+      "1.2.0"
+    ],
+    "product_version_field": "0.1.0",
+    "version_contract_field": "1.2.0",
+    "raw_response": "{\n  \"product_version\": \"0.1.0\",\n  \"contract_version\": \"1.2.0\",\n  \"db_schema_version\": \"v1.3.to.v1.4\"\n}"
+  },
+  "get_status": {
+    "ui_seen": [
+      "daemon_state",
+      "db_state",
+      "active_runs",
+      "correlation_id"
+    ],
+    "raw_response": "{\n  \"daemon_state\": \"DISCONNECTED\",\n  \"db_state\": \"NOT_CONFIGURED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18eebce59373881c-1b\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"04099e15eebadd9d1523d73bd9ad8b5c0d36e299\",\n    \"build_id\": \"6b15a136-04099e1\",\n    \"contract_version\": \"1.2.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+    "parsed": {
+      "daemon_state": "DISCONNECTED",
+      "db_state": "NOT_CONFIGURED",
+      "active_runs": 0,
+      "correlation_id": "cid-18eebce59373881c-1b"
+    }
+  },
+  "build_runtime_fields": {
+    "App": "maestro-desktop",
+    "Version": "0.1.0",
+    "Build Channel": "stable",
+    "Commit": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+    "Build ID": "6b15a136-04099e1",
+    "Contract Version": "1.2.0",
+    "Data Source": "TAURI_IPC_REAL",
+    "Mock Mode": "DISABLED"
+  },
+  "build_runtime_screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\03-build-runtime.png",
+  "build_runtime_tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario03-tree-build-runtime.txt",
+  "run_queue": {
+    "ui_seen": [
+      "NO_RUN_DATA",
+      "active_runs=0"
+    ],
+    "sample_rows_present": [],
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\03-run-queue.png",
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario03-tree-run-queue.txt"
+  }
+}

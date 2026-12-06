@@ -1,0 +1,52 @@
+﻿
+
+ProcessId       : 15664
+ParentProcessId : 3136
+Name            : maestro-desktop.exe
+ExecutablePath  : C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+                  maestro-desktop.exe
+CommandLine     : "C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client
+                  \maestro-desktop.exe" 
+
+ProcessId       : 35288
+ParentProcessId : 15664
+Name            : msedgewebview2.exe
+ExecutablePath  : C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.
+                  0.4370.61\msedgewebview2.exe
+CommandLine     : "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158
+                  .0.4370.61\msedgewebview2.exe" --embedded-browser-webview=1 -
+                  -webview-exe-name=maestro-desktop.exe --webview-exe-version=0
+                  .1.0 --user-data-dir="C:\Users\xuesh\AppData\Local\local.maes
+                  tro.desktop\EBWebView" --noerrdialogs --embedded-browser-webv
+                  iew-dpi-awareness=2 --autoplay-policy=no-user-gesture-require
+                  d --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtect
+                  ion --lang=zh-CN --mojo-named-platform-channel-pipe=15664.670
+                  0.6340367650530716967 /pfhostedapp:f7d6c3d952bd7c2d9e14591af9
+                  9242de1040becd
+
+ProcessId       : 10552
+ParentProcessId : 35288
+Name            : msedgewebview2.exe
+ExecutablePath  : C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.
+                  0.4370.61\msedgewebview2.exe
+CommandLine     : "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158
+                  .0.4370.61\msedgewebview2.exe" --type=gpu-process --gpu-recen
+                  t-crash-count=0 --noerrdialogs --user-data-dir="C:\Users\xues
+                  h\AppData\Local\local.maestro.desktop\EBWebView" --webview-ex
+                  e-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embe
+                  dded-browser-webview=1 --embedded-browser-webview-dpi-awarene
+                  ss=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAA
+                  AAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAA
+                  AAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAA
+                  CAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1
+                  820,i,9688231066087056562,7449774107185175572,262144 --field-
+                  trial-handle=2036,i,5199415240225848124,101603247961872095,26
+                  2144 --disable-features=msPdfOOUI,msSmartScreenProtection,msW
+                  ebOOUI --variations-seed-version --pseudonymization-salt-hand
+                  le=2044,i,7095621907386422775,14274366983945086589,4 --trace-
+                  process-track-uuid=3190708988185955192 --mojo-platform-channe
+                  l-handle=2032 /prefetch:2 /pfhostedapp:f7d6c3d952bd7c2d9e1459
+                  1af99242de1040becd
+
+
+

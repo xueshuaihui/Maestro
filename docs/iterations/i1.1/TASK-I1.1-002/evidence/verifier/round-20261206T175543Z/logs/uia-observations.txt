@@ -1,0 +1,293 @@
+=== 2026-12-06T18:06:00.482+00:00 screenshot 01-cold-start-ready.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-cold-start-ready.png
+bytes=30250
+sha256=2d5727ceb119885ddb749ceeb284378d0b78e12d8ec2a008a549edbd7dd0a929
+
+=== 2026-12-06T18:06:00.485+00:00 scenario01 cold start ===
+launch_started_utc=2026-12-06T18:05:25.755+00:00
+search_ready_offset_ms=3696
+enter_utc=2026-12-06T18:05:29.986+00:00
+window_found_utc=2026-12-06T18:05:30.266+00:00
+window_found_offset_ms=4498
+window_name='Maestro Desktop Client' class='CASCADIA_HOSTING_WINDOW_CLASS' pid=7288 rect=(226,234,1355,869)[1129x635]
+interactive_utc=2026-12-06T18:06:00.340+00:00
+cold_start_to_interactive_ms=34573
+enter_to_interactive_ms=30074
+missing_navigation=["启动与资源", "需求工作台", "执行中心", "团队库", "工作流库", "员工档案", "角色库", "产物与事件", "项目与仓库", "研发计划", "工作区与集成", "缺陷与返工", "运行队列", "系统设置"]
+window_title_observed='Maestro Desktop Client'
+ui_tree:
+type=50032 name='Maestro Desktop Client' class='CASCADIA_HOSTING_WINDOW_CLASS' id='' rect=(226,234,1355,869)[1129x635] pid=7288
+  type=50033 name='' class='DRAG_BAR_WINDOW_CLASS' id='' rect=(551,235,1347,275)[796x40] pid=7288
+  type=50033 name='DesktopWindowXamlSource' class='Windows.UI.Composition.DesktopWindowContentBridge' id='' rect=(234,235,1347,861)[1113x626] pid=7288
+    type=50033 name='' class='Windows.UI.Input.InputSite.WindowClass' id='' rect=(234,235,1347,861)[1113x626] pid=7288
+      type=50018 name='' class='Microsoft.UI.Xaml.Controls.TabView' id='TabView' rect=(234,243,551,275)[317x32] pid=7288
+        type=50008 name='' class='ListView' id='TabListView' rect=(236,243,488,275)[252x32] pid=7288
+          type=50019 name='Maestro Desktop Client' class='ListViewItem' id='' rect=(238,243,486,275)[248x32] pid=7288
+            type=50020 name='\ue756' class='TextBlock' id='' rect=(251,251,267,267)[16x16] pid=7288
+            type=50020 name='Maestro Desktop Client' class='TextBlock' id='HeaderTextBlock' rect=(277,251,404,267)[127x16] pid=7288
+            type=50000 name='关闭标签页' class='Button' id='CloseButton' rect=(445,247,477,271)[32x24] pid=7288
+              type=50020 name='\ue711' class='TextBlock' id='' rect=(455,253,467,265)[12x12] pid=7288
+        type=50031 name='新建标签页' class='Microsoft.UI.Xaml.Controls.SplitButton' id='NewTabButton' rect=(488,247,551,271)[63x24] pid=7288
+          type=50000 name='\ue710' class='Button' id='PrimaryButton' rect=(488,247,519,271)[31x24] pid=7288
+            type=50020 name='\ue710' class='TextBlock' id='' rect=(498,253,510,265)[12x12] pid=7288
+          type=50000 name='更多选项' class='Button' id='SecondaryButton' rect=(520,247,551,271)[31x24] pid=7288
+      type=50000 name='' class='Button' id='MinimizeButton' rect=(1209,235,1255,275)[46x40] pid=7288
+        type=50020 name='\ue921' class='TextBlock' id='' rect=(1227,250,1237,260)[10x10] pid=7288
+      type=50000 name='' class='Button' id='MaximizeButton' rect=(1255,235,1301,275)[46x40] pid=7288
+        type=50020 name='\ue922' class='TextBlock' id='' rect=(1273,250,1283,260)[10x10] pid=7288
+      type=50000 name='' class='Button' id='CloseButton' rect=(1301,235,1347,275)[46x40] pid=7288
+        type=50020 name='\ue8bb' class='TextBlock' id='' rect=(1319,250,1329,260)[10x10] pid=7288
+      type=50025 name='' class='' id='' rect=(234,275,1347,861)[1113x586] pid=7288
+        type=50020 name='Maestro Desktop Client' class='TermControl' id='' rect=(234,275,1347,861)[1113x586] pid=7288
+          type=50006 name='' class='Image' id='BackgroundImage' rect=(0,0,0,0)[0x0] pid=7288
+          type=50014 name='垂直' class='ScrollBar' id='ScrollBar' rect=(1331,275,1347,861)[16x586] pid=7288
+            type=50000 name='垂直小幅下降' class='RepeatButton' id='VerticalSmallDecrease' rect=(1331,275,1347,291)[16x16] pid=7288
+              type=50020 name='\ueddb' class='TextBlock' id='' rect=(1331,281,1347,289)[16x8] pid=7288
+            type=50000 name='垂直大幅下降' class='RepeatButton' id='VerticalLargeDecrease' rect=(0,0,0,0)[0x0] pid=7288
+            type=50000 name='垂直大幅增长' class='RepeatButton' id='VerticalLargeIncrease' rect=(1331,291,1347,845)[16x554] pid=7288
+            type=50000 name='垂直小幅增长' class='RepeatButton' id='VerticalSmallIncrease' rect=(1331,845,1347,861)[16x16] pid=7288
+              type=50020 name='\ueddc' class='TextBlock' id='' rect=(1331,847,1347,855)[16x8] pid=7288
+  type=50037 name='' class='' id='' rect=(0,0,0,0)[0x0] pid=7288
+    type=50010 name='系统' class='' id='MenuBar' rect=(234,242,256,264)[22x22] pid=7288
+      type=50011 name='系统' class='' id='' rect=(234,242,256,264)[22x22] pid=7288
+    type=50000 name='最小化' class='' id='' rect=(1208,235,1255,265)[47x30] pid=7288
+    type=50000 name='最大化' class='' id='' rect=(1255,235,1301,265)[46x30] pid=7288
+    type=50000 name='关闭' class='' id='' rect=(1301,235,1348,265)[47x30] pid=7288
+screenshot=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-cold-start-ready.png
+
+=== 2026-12-06T18:07:31.469+00:00 screenshot 01-cold-start-ready.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-cold-start-ready.png
+bytes=34343
+sha256=eb6c2ccc51f79e71a5359c6b99bfa696829bd13ac1f4d2d302a6bb2db9f7f6c9
+
+=== 2026-12-06T18:07:31.472+00:00 scenario01 cold start via Start menu app tile ===
+start_menu_suggestion=' Maestro Desktop Client, 应用, 按右键查看选项'
+start_menu_suggestion_rect=(566,434,899,494)[333x60]
+click_utc=2026-12-06T18:07:29.184+00:00
+click_offset_ms=7453
+window_found_utc=2026-12-06T18:07:31.300+00:00
+click_to_window_ms=9569
+window_name='Maestro Desktop Client' class='Tauri Window' pid=15664 rect=(104,104,1400,943)[1296x839]
+interactive_utc=2026-12-06T18:07:31.364+00:00
+cold_start_to_interactive_ms=9633
+click_to_interactive_ms=64
+missing_navigation=[]
+ui_tree:
+type=50032 name='Maestro Desktop Client' class='Tauri Window' id='' rect=(104,104,1400,943)[1296x839] pid=15664
+  type=50033 name='' class='WRY_WEBVIEW' id='' rect=(112,135,1392,935)[1280x800] pid=15664
+    type=50033 name='' class='Chrome_WidgetWin_0' id='' rect=(112,135,1392,935)[1280x800] pid=15664
+      type=50033 name='Maestro Desktop Client' class='Chrome_WidgetWin_1' id='' rect=(112,135,1392,935)[1280x800] pid=35288
+        type=50033 name='' class='Intermediate D3D Window' id='' rect=(112,135,1648,1287)[1536x1152] pid=10552
+        type=50033 name='Maestro Desktop Client - Web 内容' class='RootView' id='' rect=(112,135,1392,935)[1280x800] pid=35288
+          type=50033 name='' class='NonClientView' id='' rect=(112,135,1392,935)[1280x800] pid=35288
+            type=50033 name='' class='EmbeddedBrowserTabRootView' id='' rect=(0,0,0,0)[0x0] pid=35288
+            type=50033 name='' class='NativeFrameView' id='' rect=(112,135,1392,935)[1280x800] pid=35288
+              type=50033 name='' class='ClientView' id='' rect=(112,135,1392,935)[1280x800] pid=35288
+                type=50033 name='Chrome Legacy Window' class='Chrome_RenderWidgetHostHWND' id='12' rect=(112,135,1392,935)[1280x800] pid=35288
+                  type=50030 name='Maestro Desktop Client' class='' id='RootWebArea' rect=(112,135,1392,935)[1280x800] pid=35288
+                    type=50026 name='' class='' id='root' rect=(112,135,1392,935)[1280x800] pid=35288
+                      type=50026 name='' class='ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_' id='' rect=(112,135,352,935)[240x800] pid=35288
+                        type=50026 name='' class='maestro-brand' id='' rect=(112,135,352,188)[240x53] pid=35288
+                          type=50020 name='Maestro' class='' id='' rect=(128,151,188,172)[60x21] pid=35288
+                        type=50009 name='' class='ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var' id='' rect=(112,188,352,808)[240x620] pid=35288
+                          type=50011 name='启动与资源' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,192,347,232)[231x40] pid=35288
+                          type=50011 name='需求工作台' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,236,347,276)[231x40] pid=35288
+                          type=50011 name='执行中心' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,280,347,320)[231x40] pid=35288
+                          type=50011 name='团队库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,324,347,364)[231x40] pid=35288
+                          type=50011 name='工作流库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,368,347,408)[231x40] pid=35288
+                          type=50011 name='员工档案' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,412,347,452)[231x40] pid=35288
+                          type=50011 name='角色库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,456,347,496)[231x40] pid=35288
+                          type=50011 name='产物与事件' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,500,347,540)[231x40] pid=35288
+                          type=50011 name='项目与仓库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,544,347,584)[231x40] pid=35288
+                          type=50011 name='研发计划' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,588,347,628)[231x40] pid=35288
+                          type=50011 name='工作区与集成' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,632,347,672)[231x40] pid=35288
+                          type=50011 name='缺陷与返工' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,676,347,716)[231x40] pid=35288
+                          type=50011 name='运行队列' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,720,347,760)[231x40] pid=35288
+                          type=50011 name='系统设置' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,764,347,804)[231x40] pid=35288
+                        type=50000 name='Dev / Diagnostics' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block' id='' rect=(112,808,352,840)[240x32] pid=35288
+                      type=50026 name='' class='ant-layout-header css-nsjaak css-var-_r_0_' id='' rect=(352,135,1392,199)[1040x64] pid=35288
+                        type=50026 name='' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(402,157,552,176)[150x19] pid=35288
+                          type=50020 name='' class='' id='' rect=(402,157,552,176)[150x19] pid=35288
+                            type=50020 name='Maestro Desktop Client' class='' id='' rect=(402,157,552,176)[150x19] pid=35288
+                      type=50026 name='' class='ant-layout-content maestro-content css-nsjaak css-var-_r_0_' id='' rect=(352,199,1392,935)[1040x736] pid=35288
+                        type=50026 name='Dev / Diagnostics' class='' id='' rect=(376,249,1368,316)[992x67] pid=35288
+                          type=50020 name='Dev / Diagnostics' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288
+                            type=50020 name='Dev / Diagnostics' class='' id='' rect=(376,249,536,277)[160x28] pid=35288
+                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288
+                            type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288
+                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288
+                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288
+                type=50033 name='' class='EmbeddedBrowserDownloadView' id='' rect=(0,0,0,0)[0x0] pid=35288
+  type=50037 name='' class='' id='' rect=(128,107,1392,135)[1264x28] pid=15664
+    type=50010 name='系统' class='' id='MenuBar' rect=(112,112,134,134)[22x22] pid=15664
+      type=50011 name='系统' class='' id='' rect=(112,112,134,134)[22x22] pid=15664
+    type=50000 name='最小化' class='' id='' rect=(1253,105,1300,135)[47x30] pid=15664
+    type=50000 name='最大化' class='' id='' rect=(1300,105,1346,135)[46x30] pid=15664
+    type=50000 name='关闭' class='' id='' rect=(1346,105,1393,135)[47x30] pid=15664
+screenshot=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-cold-start-ready.png
+
+=== 2026-12-06T18:08:33.935+00:00 scenario01 14-nav clicks ===
+{"label": "启动与资源", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:20.075+00:00"}
+{"label": "需求工作台", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:20.807+00:00"}
+{"label": "执行中心", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:21.527+00:00"}
+{"label": "团队库", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:22.257+00:00"}
+{"label": "工作流库", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:22.985+00:00"}
+{"label": "员工档案", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:23.718+00:00"}
+{"label": "角色库", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:24.453+00:00"}
+{"label": "产物与事件", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:25.181+00:00"}
+{"label": "项目与仓库", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:25.907+00:00"}
+{"label": "研发计划", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:26.637+00:00"}
+{"label": "工作区与集成", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:27.370+00:00"}
+{"label": "缺陷与返工", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:28.094+00:00"}
+{"label": "运行队列", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:28.828+00:00"}
+{"label": "系统设置", "clicked": true, "selected_menu_item": true, "content_heading": true, "loading_visible_after_click": false, "observed_at_utc": "2026-12-06T18:08:29.560+00:00"}
+before_route_need_workbench_selected=True
+alt_left_heading_candidates=['启动与资源', '需求工作台', '执行中心', '团队库', '工作流库', '员工档案', '角色库', '产物与事件', '项目与仓库', '研发计划', '工作区与集成', '缺陷与返工', '运行队列', '系统设置']
+alt_right_heading_candidates=['启动与资源', '需求工作台', '执行中心', '团队库', '工作流库', '员工档案', '角色库', '产物与事件', '项目与仓库', '研发计划', '工作区与集成', '缺陷与返工', '运行队列', '系统设置']
+
+=== 2026-12-06T18:08:33.986+00:00 screenshot 01-navigation-route-checked.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-navigation-route-checked.png
+bytes=35184
+sha256=0fbdf5e0aa08ff4de7ef0189f0dbb60cd9fef748cb59192cbfb651a5008552a4
+
+=== 2026-12-06T18:08:49.804+00:00 scenario01 route key detail ===
+initial_selected=['需求工作台']
+initial_content=["                        type=50026 name='需求工作台' class='' id='' rect=(376,249,1368,316)[992x67] pid=35288", "                          type=50020 name='需求工作台' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288", "                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+
+=== 2026-12-06T18:08:54.691+00:00 scenario01 route key verification ===
+before=['需求工作台']
+before_content=["                          type=50020 name='需求工作台' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288", "                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+after_alt_left=['需求工作台']
+after_alt_left_content=["                          type=50020 name='需求工作台' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288", "                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+after_alt_right=['需求工作台']
+after_alt_right_content=["                          type=50020 name='需求工作台' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288", "                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+
+=== 2026-12-06T18:09:40.207+00:00 scenario01 route key detail ===
+initial_selected=['系统设置']
+initial_content=["                        type=50026 name='系统设置' class='' id='' rect=(376,249,1368,316)[992x67] pid=35288", "                          type=50020 name='系统设置' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=35288", "                            type=50020 name='系统设置' class='' id='' rect=(376,249,456,277)[80x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50026 name='' class='ant-tag ant-tag-filled ant-tag-green css-nsjaak css-var-_r_0_' id='' rect=(376,293,425,316)[49x23] pid=35288", "                              type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+
+=== 2026-12-06T18:09:45.142+00:00 scenario01 route key verification ===
+before=['需求工作台']
+before_content=["                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50026 name='' class='ant-tag ant-tag-filled ant-tag-green css-nsjaak css-var-_r_0_' id='' rect=(376,293,425,316)[49x23] pid=35288", "                              type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+after_alt_left=['系统设置']
+after_alt_left_content=["                            type=50020 name='系统设置' class='' id='' rect=(376,249,456,277)[80x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50026 name='' class='ant-tag ant-tag-filled ant-tag-green css-nsjaak css-var-_r_0_' id='' rect=(376,293,425,316)[49x23] pid=35288", "                              type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+after_alt_right=['需求工作台']
+after_alt_right_content=["                            type=50020 name='需求工作台' class='' id='' rect=(376,249,476,277)[100x28] pid=35288", "                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,316)[720x23] pid=35288", "                            type=50026 name='' class='ant-tag ant-tag-filled ant-tag-green css-nsjaak css-var-_r_0_' id='' rect=(376,293,425,316)[49x23] pid=35288", "                              type=50020 name='Ready' class='' id='' rect=(384,296,417,313)[33x17] pid=35288", "                            type=50020 name='active_runs=' class='' id='' rect=(424,294,502,314)[78x20] pid=35288", "                            type=50020 name='0' class='' id='' rect=(501,294,510,314)[9x20] pid=35288"]
+
+=== 2026-12-06T18:10:04.827+00:00 scenario01 close ===
+old_pid=15664
+window_gone=True
+closed_at_utc=2026-12-06T18:10:04.825+00:00
+
+=== 2026-12-06T18:10:15.233+00:00 screenshot 01-reopen-ready.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-reopen-ready.png
+bytes=36900
+sha256=8a99703cb2ae65d8d3870339bad516930fece5e7acb0ceee58583765e8e6bda4
+
+=== 2026-12-06T18:10:15.236+00:00 scenario01 reopen ===
+new_pid=42628
+reopen_to_window_ms=10269
+ready_visible=True
+screenshot=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\01-reopen-ready.png
+
+=== 2026-12-06T18:11:06.552+00:00 relaunch installed app with stdout redirect ===
+old_pid=42628
+submitted_utc=2026-12-06T18:11:06.550+00:00
+command=cmd.exe /c "C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261206T175543Z\logs\launch-with-log.cmd"
+
+=== 2026-12-06T18:11:45.060+00:00 scenario02 diagnostics entry ===
+entered_utc=2026-12-06T18:11:44.925+00:00
+seen=['State Matrix', 'Show Loading', 'Show Empty', 'Show Error', 'Show Offline']
+tree_file=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261206T175543Z\logs\scenario02-tree-entry.txt
+
+=== 2026-12-06T18:12:08.820+00:00 scenario02 loading ===
+{"button": "Show Loading", "loading_text_observed": false, "skeleton_observed": false, "ready_after_ipc": true, "ready_text": "Ready", "tree_file": null, "screenshot": null, "observed_at_utc": "2026-12-06T18:12:08.818+00:00"}
+
+=== 2026-12-06T18:12:09.912+00:00 screenshot 02-empty.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-empty.png
+bytes=57038
+sha256=18a48350f5590997890341107e62cf9eabc7408629e8064c9aef2161e9ed1a9c
+
+=== 2026-12-06T18:12:09.915+00:00 scenario02 empty ===
+{"button": "Show Empty", "texts_observed": ["No data", "No data · count 0"], "fake_business_rows_observed": false, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-empty.txt", "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-empty.png", "observed_at_utc": "2026-12-06T18:12:09.913+00:00"}
+
+=== 2026-12-06T18:12:11.052+00:00 screenshot 02-error.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-error.png
+bytes=56216
+sha256=0b181ced0ed62c2761e3ef313a0dd294274eba33054dc3c258f3032a60a86510
+
+=== 2026-12-06T18:12:11.055+00:00 scenario02 error ===
+{"button": "Show Error", "texts_observed": ["Error", "code", "message", "retryable", "correlation_id", "Retry"], "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-error.txt", "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-error.png", "observed_at_utc": "2026-12-06T18:12:11.053+00:00"}
+
+=== 2026-12-06T18:12:12.254+00:00 screenshot 02-error-retry.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-error-retry.png
+bytes=55033
+sha256=f092962b1d578308fb586b0b42a20fa72ec33bd40be2733cece93d1b0dd41348
+
+=== 2026-12-06T18:12:12.256+00:00 scenario02 error retry ===
+{"button": "Retry", "texts_observed": ["Ready", "product_version", "contract_version", "0.1.0", "1.2.0"], "returned_ready": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-error-retry.txt", "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-error-retry.png", "observed_at_utc": "2026-12-06T18:12:12.255+00:00"}
+
+=== 2026-12-06T18:12:13.476+00:00 screenshot 02-offline.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-offline.png
+bytes=58399
+sha256=06c5574f1c41329c30c2da2ec30fac90a36243cbd47de7719ccf85e4bcfd0617
+
+=== 2026-12-06T18:12:13.479+00:00 scenario02 offline ===
+{"button": "Show Offline", "texts_observed": ["Offline / Daemon Disconnected", "daemon_state=DISCONNECTED", "Retry"], "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-offline.txt", "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-offline.png", "observed_at_utc": "2026-12-06T18:12:13.477+00:00"}
+
+=== 2026-12-06T18:12:14.705+00:00 screenshot 02-offline-retry.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-offline-retry.png
+bytes=55102
+sha256=2f54d89f567379461546fbf95d3683131f1f811d1eba6a82404efad699aa9abd
+
+=== 2026-12-06T18:12:14.708+00:00 scenario02 offline retry ===
+{"button": "Retry", "texts_observed": ["Ready"], "returned_ready": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-offline-retry.txt", "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-offline-retry.png", "observed_at_utc": "2026-12-06T18:12:14.706+00:00"}
+
+=== 2026-12-06T18:15:27.990+00:00 scenario02 loading fast retry ===
+{"attempt": 1, "detected": false, "detect_latency_ms": 4026}
+{"attempt": 2, "detected": false, "detect_latency_ms": 4251}
+{"attempt": 3, "detected": false, "detect_latency_ms": 4265}
+{"attempt": 4, "detected": false, "detect_latency_ms": 4323}
+{"attempt": 5, "detected": false, "detect_latency_ms": 4278}
+
+=== 2026-12-06T18:16:35.300+00:00 scenario03 invoke system.getVersion ===
+{"ui_seen": ["Product Version", "Version Contract", "0.1.0", "1.2.0"], "product_version_field": "0.1.0", "version_contract_field": "1.2.0", "raw_response": "{\n  \"product_version\": \"0.1.0\",\n  \"contract_version\": \"1.2.0\",\n  \"db_schema_version\": \"v1.3.to.v1.4\"\n}"}
+
+=== 2026-12-06T18:16:36.283+00:00 scenario03 invoke system.getStatus ===
+{"ui_seen": ["daemon_state", "db_state", "active_runs", "correlation_id"], "raw_response": "{\n  \"daemon_state\": \"DISCONNECTED\",\n  \"db_state\": \"NOT_CONFIGURED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18eebce59373881c-1b\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"04099e15eebadd9d1523d73bd9ad8b5c0d36e299\",\n    \"build_id\": \"6b15a136-04099e1\",\n    \"contract_version\": \"1.2.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}", "parsed": {"daemon_state": "DISCONNECTED", "db_state": "NOT_CONFIGURED", "active_runs": 0, "correlation_id": "cid-18eebce59373881c-1b"}}
+
+=== 2026-12-06T18:16:39.327+00:00 screenshot 03-build-runtime.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\03-build-runtime.png
+bytes=52465
+sha256=8883e787976f8b4fff1fd021f494e15a45535cb157a1a3f825a373f2c7733860
+
+=== 2026-12-06T18:16:39.480+00:00 scenario03 Build & Runtime ===
+{"App": "maestro-desktop", "Version": "0.1.0", "Build Channel": "stable", "Commit": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299", "Build ID": "6b15a136-04099e1", "Contract Version": "1.2.0", "Data Source": "TAURI_IPC_REAL", "Mock Mode": "DISABLED"}
+
+=== 2026-12-06T18:16:40.656+00:00 screenshot 03-run-queue.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\03-run-queue.png
+bytes=36156
+sha256=7bd1308bab12a3dc681be1d6ecc3be5896f7224cead9c798a72c14bea0e60777
+
+=== 2026-12-06T18:16:40.662+00:00 scenario03 run queue ===
+{"ui_seen": ["NO_RUN_DATA", "active_runs=0"], "sample_rows_present": [], "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\03-run-queue.png", "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario03-tree-run-queue.txt"}
+
+=== 2026-12-06T18:18:23.787+00:00 screenshot 02-loading-attempt.png ===
+path=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-loading-attempt.png
+bytes=57867
+sha256=ce3f41eea8d08bc92977b56c681899d607e5e89a639a7e7f6ec151f8c92012e7
+
+=== 2026-12-06T18:18:23.917+00:00 scenario02 loading screenshot attempt ===
+note=UIA may not observe transient loading; this PNG is an attempt artifact, not proof
+loading_text_present_after_capture=False
+screenshot=C:\Users\xuesh\.maestro\tmp\verifier-round-20261206T175543Z\raw_png\02-loading-attempt.png
+
+=== 2026-12-06T18:19:41.269+00:00 final app close ===
+pid=6068
+closed_at_utc=2026-12-06T18:19:41.267+00:00
+window_gone=True
+
+=== 2026-12-06T18:20:03.615+00:00 uninstall submitted ===
+submitted_utc=2026-12-06T18:20:03.612+00:00
+command=cmd.exe /c "C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261206T175543Z\logs\uninstall.cmd"
+

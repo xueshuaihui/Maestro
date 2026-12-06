@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 
 import {
   ALLOWED_COMMANDS,
+  CONTRACT_PROBE_ARGUMENT,
   IpcContractError,
   asSystemStatus,
   asVersionInfo,
   createIpcClient,
+  newCorrelationId,
   type InvokeFn,
 } from "./shared/api/ipc.js";
 
@@ -44,27 +46,59 @@ test("TC-043 failure: malformed status and empty version fail closed", () => {
   assert.throws(() => asVersionInfo({ product_version: "", contract_version: "1.2.0" }), IpcContractError);
 });
 
-test("TC-043 boundary: contract-extra argument produces a real rejection with correlation id", async () => {
+test("TC-043 correlation id: every operation gets a fresh uuid-v4-backed id", () => {
+  const first = newCorrelationId();
+  const second = newCorrelationId();
+  assert.match(first, /^cid-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(first, second);
+  assert.ok(first.length >= 8 && first.length <= 128);
+});
+
+test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument", async () => {
+  const seen: string[] = [];
   const transport: InvokeFn = async (command, args) => {
-    if (command !== "system.getVersion") throw new Error("unexpected command");
-    if (Object.keys(args).length > 0) {
-      throw Object.assign(new Error("unexpected argument"), {
+    if (command === "system.getVersion") {
+      return { product_version: "0.1.0", contract_version: "1.2.0" };
+    }
+    assert.equal(command, "system.getStatus");
+    const probe = args[CONTRACT_PROBE_ARGUMENT];
+    assert.equal(typeof probe, "string");
+    seen.push(probe as string);
+    throw Object.assign(
+      new Error("unexpected argument diagnostic_probe for system.getStatus"),
+      {
         code: "IPC_INVALID_ARGUMENT",
         retryable: true,
-      });
-    }
-    return { product_version: "0.1.0", contract_version: "1.2.0" };
+        correlation_id: probe,
+      },
+    );
   };
   const client = createIpcClient(transport);
-  const error = await client.checkContractBoundary("cid-20261207-0202");
+  const error = await client.checkContractBoundary();
+  assert.equal(seen.length, 1);
+  assert.match(seen[0] ?? "", /^cid-[0-9a-f-]{36}$/);
   assert.equal(error.code, "IPC_INVALID_ARGUMENT");
-  assert.equal(error.correlation_id, "cid-20261207-0202");
+  assert.equal(error.correlation_id, seen[0]);
   assert.equal(error.retryable, true);
+  assert.notEqual(error.correlation_id, "PROBE-PENDING");
   assert.equal((await client.getVersion()).product_version, "0.1.0");
 });
 
-test("TC-043 recovery: a probe that unexpectedly succeeds fails closed", async () => {
-  const transport: InvokeFn = async () => ({ product_version: "0.1.0", contract_version: "1.2.0" });
+test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {
+  const transport: InvokeFn = async () => ({
+    daemon_state: "DISCONNECTED",
+    db_state: "NOT_CONFIGURED",
+    active_runs: 0,
+    correlation_id: "cid-20261207-0303",
+  });
   const client = createIpcClient(transport);
-  await assert.rejects(client.checkContractBoundary("cid-20261207-0303"), IpcContractError);
+  await assert.rejects(client.checkContractBoundary(), (reason: unknown) => {
+    assert.ok(reason instanceof IpcContractError);
+    assert.match(reason.message, /^contract boundary probe unexpectedly succeeded: cid-/);
+    assert.match(
+      (reason as unknown as { correlation_id: string }).correlation_id,
+      /^cid-[0-9a-f-]{36}$/,
+    );
+    return true;
+  });
 });

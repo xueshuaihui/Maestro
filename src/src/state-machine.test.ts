@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  MIN_LOADING_VISIBLE_MS,
   initialPageSnapshot,
   isVersionInfoComplete,
   pageReducer,
+  remainingLoadingDelay,
+  waitForLoadingWindow,
   type AppError,
   type SystemStatusView,
 } from "./features/diagnostics/state-machine.js";
@@ -33,6 +36,26 @@ test("TC-043 success: boot reaches loading then Ready from a real status", () =>
   assert.equal(ready.state, "ready");
   assert.equal(ready.label, "Ready");
   assert.equal(ready.state === "ready" && ready.activeRuns, 2);
+});
+
+test("TC-043 loading visibility: a fast real IPC still leaves a minimum pending window", () => {
+  assert.ok(MIN_LOADING_VISIBLE_MS >= 300 && MIN_LOADING_VISIBLE_MS <= 500);
+  const startedAtMs = 1_000;
+  const loading = pageReducer(initialPageSnapshot, { type: "STATUS_PENDING" });
+  assert.equal(loading.label, "Loading…");
+  const delay = remainingLoadingDelay(startedAtMs, startedAtMs + 5);
+  assert.equal(delay, MIN_LOADING_VISIBLE_MS - 5);
+  assert.ok(delay >= 300, "loading must stay observable for at least 300 ms");
+  assert.equal(remainingLoadingDelay(startedAtMs, startedAtMs + 2_000), 0);
+});
+
+test("TC-043 loading visibility: pending state really lasts the minimum window", async () => {
+  const startedAtMs = 1_000;
+  const before = performance.now();
+  await waitForLoadingWindow(startedAtMs, () => startedAtMs);
+  const elapsed = performance.now() - before;
+  assert.ok(elapsed >= 300, `loading window too short: ${elapsed} ms`);
+  assert.ok(elapsed < 2_000, `loading window too long: ${elapsed} ms`);
 });
 
 test("TC-043 empty boundary: No data is only shown when active_runs is zero", () => {

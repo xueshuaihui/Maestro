@@ -4,6 +4,7 @@
 //! Build identity comes from build.rs (git HEAD, contract file, migrations,
 //! build clock); no value is hardcoded in the UI.
 
+use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -15,10 +16,46 @@ static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 fn correlation_id() -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .expect("system clock is before UNIX epoch")
+        .unwrap_or_default()
         .as_nanos();
     let sequence = CORRELATION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     format!("cid-{nanos:x}-{sequence:x}")
+}
+
+/// One-directional stdout log writer: a closed pipe must never panic the app.
+fn emit_log(line: &str) {
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{line}");
+    let _ = stdout.flush();
+}
+
+fn success_log_line(correlation_id: &str) -> String {
+    format!(
+        "[maestro-desktop] command=system.getStatus correlation_id={correlation_id} daemon_state=DISCONNECTED active_runs=0"
+    )
+}
+
+fn probe_error_log_line(correlation_id: &str) -> String {
+    format!(
+        "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id}"
+    )
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+struct CommandError {
+    code: &'static str,
+    message: String,
+    retryable: bool,
+    correlation_id: String,
+}
+
+fn contract_probe_error(correlation_id: &str) -> CommandError {
+    CommandError {
+        code: "IPC_INVALID_ARGUMENT",
+        message: "unexpected argument diagnostic_probe for system.getStatus".to_string(),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -71,13 +108,16 @@ struct SystemStatus {
     build: BuildIdentity,
 }
 
-#[command(rename = "system.getStatus")]
-fn system_get_status() -> SystemStatus {
+fn status_result(diagnostic_probe: Option<String>) -> Result<SystemStatus, CommandError> {
+    if let Some(correlation_id) = diagnostic_probe {
+        let error = contract_probe_error(&correlation_id);
+        emit_log(&probe_error_log_line(&error.correlation_id));
+        return Err(error);
+    }
+
     let correlation_id = correlation_id();
-    println!(
-        "[maestro-desktop] command=system.getStatus correlation_id={correlation_id} daemon_state=DISCONNECTED active_runs=0"
-    );
-    SystemStatus {
+    emit_log(&success_log_line(&correlation_id));
+    Ok(SystemStatus {
         // I1.1-002 does not start a Daemon or a database: these are the real
         // current states, not a simulated run.
         daemon_state: "DISCONNECTED",
@@ -86,13 +126,20 @@ fn system_get_status() -> SystemStatus {
         scan_state: "NOT_RUN",
         correlation_id,
         build: build_identity(),
-    }
+    })
+}
+
+#[command(rename = "system.getStatus")]
+fn system_get_status(diagnostic_probe: Option<String>) -> Result<SystemStatus, CommandError> {
+    status_result(diagnostic_probe)
 }
 
 #[command(rename = "system.getVersion")]
 fn system_get_version() -> VersionInfo {
     let correlation_id = correlation_id();
-    println!("[maestro-desktop] command=system.getVersion correlation_id={correlation_id}");
+    emit_log(&format!(
+        "[maestro-desktop] command=system.getVersion correlation_id={correlation_id}"
+    ));
     version_info()
 }
 
@@ -126,6 +173,35 @@ mod tests {
         assert!(id.len() >= 8 && id.len() <= 128, "unexpected id: {id}");
         assert!(id.starts_with("cid-"));
         assert_ne!(id, correlation_id());
+    }
+
+    #[test]
+    fn contract_probe_error_and_stdout_log_share_the_same_correlation_id() {
+        let id = correlation_id();
+        let error = status_result(Some(id.clone())).expect_err("probe must be rejected");
+        assert_eq!(error.code, "IPC_INVALID_ARGUMENT");
+        assert_eq!(error.correlation_id, id);
+        assert_eq!(error.retryable, true);
+        assert!(error.message.contains("diagnostic_probe"));
+
+        let line = probe_error_log_line(&error.correlation_id);
+        assert!(line.contains(&id), "stdout log must carry the UI correlation id");
+        assert!(line.contains("command=system.getStatus"));
+        assert!(line.contains("outcome=error"));
+        assert!(!line.to_ascii_lowercase().contains("secret"));
+        assert!(!line.to_ascii_lowercase().contains("token"));
+    }
+
+    #[test]
+    fn normal_status_keeps_the_verified_success_log_format() {
+        let status = status_result(None).expect("normal getStatus must succeed");
+        let line = success_log_line(&status.correlation_id);
+        assert!(line.contains(&status.correlation_id));
+        assert!(line.contains("command=system.getStatus"));
+        assert!(line.contains("daemon_state=DISCONNECTED"));
+        assert!(line.contains("active_runs=0"));
+        assert_eq!(status.active_runs, 0);
+        assert_eq!(status.daemon_state, "DISCONNECTED");
     }
 }
 

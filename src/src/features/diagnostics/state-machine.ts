@@ -44,6 +44,29 @@ export type PageEvent =
 
 export const initialPageSnapshot: PageSnapshot = { state: "initial", label: "Initializing" };
 
+/**
+ * Minimum time the real pending state stays mounted after STATUS_PENDING.
+ * The wait only holds the UI state; the value committed afterwards still comes
+ * exclusively from the resolved IPC promise, never from a timer or fixture.
+ */
+export const MIN_LOADING_VISIBLE_MS = 400;
+
+export function remainingLoadingDelay(startedAtMs: number, finishedAtMs: number): number {
+  const elapsed = finishedAtMs - startedAtMs;
+  if (!Number.isFinite(elapsed)) return 0;
+  return Math.max(0, MIN_LOADING_VISIBLE_MS - elapsed);
+}
+
+export async function waitForLoadingWindow(
+  startedAtMs: number,
+  now: () => number = () => performance.now(),
+): Promise<void> {
+  const delay = remainingLoadingDelay(startedAtMs, now());
+  if (delay > 0) {
+    await new Promise<void>((resolve) => setTimeout(resolve, delay));
+  }
+}
+
 function readyOrEmpty(status: SystemStatusView): PageSnapshot {
   return {
     state: "ready",

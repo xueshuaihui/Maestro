@@ -1,0 +1,30 @@
+{
+  "pass": false,
+  "attempts": [
+    {
+      "attempt": 1,
+      "detected": false,
+      "detect_latency_ms": 4026
+    },
+    {
+      "attempt": 2,
+      "detected": false,
+      "detect_latency_ms": 4251
+    },
+    {
+      "attempt": 3,
+      "detected": false,
+      "detect_latency_ms": 4265
+    },
+    {
+      "attempt": 4,
+      "detected": false,
+      "detect_latency_ms": 4323
+    },
+    {
+      "attempt": 5,
+      "detected": false,
+      "detect_latency_ms": 4278
+    }
+  ]
+}

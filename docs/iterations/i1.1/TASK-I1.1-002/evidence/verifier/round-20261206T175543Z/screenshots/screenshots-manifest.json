@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "encoding": "base64 of original PNG bytes",
+  "restored_by": "scripts/decode_screenshots.py",
+  "screenshots": [
+    {
+      "filename": "01-cold-start-ready.png",
+      "bytes": 34343,
+      "sha256": "eb6c2ccc51f79e71a5359c6b99bfa696829bd13ac1f4d2d302a6bb2db9f7f6c9",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "01-navigation-route-checked.png",
+      "bytes": 35184,
+      "sha256": "0fbdf5e0aa08ff4de7ef0189f0dbb60cd9fef748cb59192cbfb651a5008552a4",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "01-reopen-ready.png",
+      "bytes": 36900,
+      "sha256": "8a99703cb2ae65d8d3870339bad516930fece5e7acb0ceee58583765e8e6bda4",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-empty.png",
+      "bytes": 57038,
+      "sha256": "18a48350f5590997890341107e62cf9eabc7408629e8064c9aef2161e9ed1a9c",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-error-retry.png",
+      "bytes": 55033,
+      "sha256": "f092962b1d578308fb586b0b42a20fa72ec33bd40be2733cece93d1b0dd41348",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-error.png",
+      "bytes": 56216,
+      "sha256": "0b181ced0ed62c2761e3ef313a0dd294274eba33054dc3c258f3032a60a86510",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-loading-attempt.png",
+      "bytes": 57867,
+      "sha256": "ce3f41eea8d08bc92977b56c681899d607e5e89a639a7e7f6ec151f8c92012e7",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-offline-retry.png",
+      "bytes": 55102,
+      "sha256": "2f54d89f567379461546fbf95d3683131f1f811d1eba6a82404efad699aa9abd",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "02-offline.png",
+      "bytes": 58399,
+      "sha256": "06c5574f1c41329c30c2da2ec30fac90a36243cbd47de7719ccf85e4bcfd0617",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "03-build-runtime.png",
+      "bytes": 52465,
+      "sha256": "8883e787976f8b4fff1fd021f494e15a45535cb157a1a3f825a373f2c7733860",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    },
+    {
+      "filename": "03-run-queue.png",
+      "bytes": 36156,
+      "sha256": "7bd1308bab12a3dc681be1d6ecc3be5896f7224cead9c798a72c14bea0e60777",
+      "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path)"
+    }
+  ]
+}

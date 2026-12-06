@@ -1,0 +1,103 @@
+{
+  "round": "round-20261206T175543Z",
+  "task_id": "TASK-I1.1-002",
+  "work_package_id": "WP-003-REAL-CLIENT",
+  "gate_id": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "independence": "no implementation, CR, or QA role in this session",
+  "tester_session_id": "914f3579-bf9d-4c64-baee-8603d2286a4c",
+  "started": "2026-12-06T17:55:43Z",
+  "finished": "2026-12-06T18:20:18Z",
+  "tested_commit_sha": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+  "pr_head_sha": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+  "tested_commit_sha_equal_pr_head_sha": true,
+  "client_build_id_and_version": {
+    "product_version": "0.1.0",
+    "ui_version": "0.1.0",
+    "build_channel": "stable",
+    "contract_version": "1.2.0",
+    "build_id": "6b15a136-04099e1",
+    "commit": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+    "data_source": "TAURI_IPC_REAL",
+    "mock_mode": "DISABLED"
+  },
+  "installer": {
+    "path": "C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-002/src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+    "sha256": "f6d1695d522e6c2039734157fc37986bae5e03062e69b4140749fa6f35e273f8",
+    "size_bytes": 6090752,
+    "build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-04099e1-r2.log",
+    "build_log_exit": 0,
+    "install_mode": "per-user (ALLUSERS=2 MSIINSTALLPERUSER=1)",
+    "install_attempt_machinewide_exit": 1603,
+    "install_attempt_machinewide_error": "1925 insufficient privileges for all users",
+    "install_exit_code": 0,
+    "install_location": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\",
+    "uninstall_exit_code": 0
+  },
+  "os": "Windows 11 家庭版 中文版",
+  "os_version": "10.0.26200",
+  "arch": "x86_64 (AMD64)",
+  "runtime_profile": {
+    "profile": "fresh local WebView2 profile at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView",
+    "dev_server": false,
+    "prototype_html": false,
+    "mock_flag": false,
+    "webview2_runtime": "158.0.4370.61"
+  },
+  "ui_channel": {
+    "desktop": "Windows main desktop",
+    "method": "Python uiautomation UI Automation: real Start menu tile click, real menu/button clicks, real Alt+Left/Alt+Right keystrokes, UIA text reads",
+    "screenshot_method": "uiautomation.Bitmap.FromControl(control).ToFile(path)",
+    "prohibited_substitutes_used": false,
+    "screenshot_review_used_as_evidence": false
+  },
+  "process_info": {
+    "primary_pid_cold_start": 15664,
+    "primary_pid_reopen": 42628,
+    "primary_pid_logged_run": 6068,
+    "process_name": "maestro-desktop.exe",
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+    "command_line": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"",
+    "webview2_pid": 25140,
+    "webview2_executable": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe",
+    "prototype_or_mock_process_found": false,
+    "final_process_exited": true
+  },
+  "scenario_results": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-01",
+      "acceptance_ref": "AC-01",
+      "pass_fail": "PASS",
+      "cold_start_to_interactive_ms": 9633,
+      "reopen_to_interactive_ms": 10269,
+      "key_actual": "窗口标题 Maestro Desktop Client；14/14 导航点击后可观察选中态与页面标题；Alt+Left/Alt+Right 选中态 需求工作台→系统设置→需求工作台；关闭 PID 15664 后重开 PID 42628 可交互",
+      "screenshots": ["01-cold-start-ready.png", "01-navigation-route-checked.png", "01-reopen-ready.png"]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-02",
+      "acceptance_ref": "AC-02",
+      "pass_fail": "FAIL",
+      "key_actual": "Empty/Offline 与恢复路径 PASS；Show Loading 未观察到 Loading…/skeleton（多次快速 UIA 轮询均未捕获）；Error 面板 correlation_id=PROBE-PENDING，在脱敏 Rust stdout 日志中 0 匹配",
+      "screenshots": ["02-loading-attempt.png", "02-empty.png", "02-error.png", "02-error-retry.png", "02-offline.png", "02-offline-retry.png"]
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-03",
+      "acceptance_ref": "AC-03",
+      "pass_fail": "PASS",
+      "key_actual": "进程来自安装目录；Commit=04099e15...；Build ID=6b15a136-04099e1；system.getStatus correlation_id=cid-18eebce59373881c-1b 与日志 1 匹配；运行队列 NO_RUN_DATA/active_runs=0；无样例运行行；Mock Mode=DISABLED",
+      "screenshots": ["03-build-runtime.png", "03-run-queue.png"]
+    }
+  ],
+  "evidence_artifact_refs": {
+    "report": "VERIFIER-REPORT.md",
+    "screenshots": "screenshots/*.png.b64",
+    "manifest": "screenshots/screenshots-manifest.json",
+    "decode_script": "scripts/decode_screenshots.py",
+    "restore_verification": "logs/screenshot-restore-verification.txt",
+    "ui_observations": "logs/uia-observations.txt",
+    "sanitized_logs": ["logs/client-stdout.sanitized.log", "logs/correlation-reconciliation.txt"],
+    "process_snapshot": "logs/process-snapshot-03.txt",
+    "git_snapshot": "logs/git-snapshot.txt",
+    "cleanup_check": "logs/cleanup-check.txt"
+  }
+}

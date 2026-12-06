@@ -1,0 +1,72 @@
+{
+  "loading": {
+    "button": "Show Loading",
+    "loading_text_observed": false,
+    "skeleton_observed": false,
+    "ready_after_ipc": true,
+    "ready_text": "Ready",
+    "tree_file": null,
+    "screenshot": null,
+    "observed_at_utc": "2026-12-06T18:12:08.818+00:00"
+  },
+  "empty": {
+    "button": "Show Empty",
+    "texts_observed": [
+      "No data",
+      "No data · count 0"
+    ],
+    "fake_business_rows_observed": false,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-empty.txt",
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-empty.png",
+    "observed_at_utc": "2026-12-06T18:12:09.913+00:00"
+  },
+  "error": {
+    "button": "Show Error",
+    "texts_observed": [
+      "Error",
+      "code",
+      "message",
+      "retryable",
+      "correlation_id",
+      "Retry"
+    ],
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-error.txt",
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-error.png",
+    "observed_at_utc": "2026-12-06T18:12:11.053+00:00"
+  },
+  "error_retry": {
+    "button": "Retry",
+    "texts_observed": [
+      "Ready",
+      "product_version",
+      "contract_version",
+      "0.1.0",
+      "1.2.0"
+    ],
+    "returned_ready": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-error-retry.txt",
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-error-retry.png",
+    "observed_at_utc": "2026-12-06T18:12:12.255+00:00"
+  },
+  "offline": {
+    "button": "Show Offline",
+    "texts_observed": [
+      "Offline / Daemon Disconnected",
+      "daemon_state=DISCONNECTED",
+      "Retry"
+    ],
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-offline.txt",
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-offline.png",
+    "observed_at_utc": "2026-12-06T18:12:13.477+00:00"
+  },
+  "offline_retry": {
+    "button": "Retry",
+    "texts_observed": [
+      "Ready"
+    ],
+    "returned_ready": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261206T175543Z\\logs\\scenario02-tree-offline-retry.txt",
+    "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\02-offline-retry.png",
+    "observed_at_utc": "2026-12-06T18:12:14.706+00:00"
+  }
+}

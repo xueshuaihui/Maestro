@@ -10,11 +10,11 @@
 - `build.rs` 从 `git rev-parse HEAD`、`contracts/ipc.schema.json` title、`migrations/` 最新编号和构建时钟生成真实 Commit/版本/Build ID；`tauri_build::AppManifest` 只声明 `system.getStatus`、`system.getVersion`，capability 未授予 shell/fs/plugin/core API 权限。
 - `src/` 使用 React 19 + antd v6 + Maestro 浅色 tokens + Vite；逻辑层为纯 TS 状态机，视图层只呈现真实 IPC 回包。三条命令原样落地为 `pnpm --dir src …`，新增 ESLint flat config。
 - 依赖选择避开冻结许可白名单外的传递包：pin `typescript-eslint@8.48.0`、移除 Babel 系 `@vitejs/plugin-react`、override `argparse@1.0.10`；pnpm 12 用 `allowBuilds.esbuild=true`。
-- 四态触发：BOOT/STATUS_PENDING→`Loading…`；STATUS_SUCCESS→`Ready`；SHOW_EMPTY 且 `active_runs===0`→`No data`；契约外参数触发 `system.getVersion` 真实拒绝→`Error`（四字段+Retry，correlation_id 来自同次真实 `system.getStatus` 日志）；`daemon_state=DISCONNECTED`→`Offline / Daemon Disconnected`，否则不伪造离线。
+- 四态触发：BOOT/STATUS_PENDING→`Loading…`（真实 IPC pending 期间至少驻留 400 ms，结果仍只来自 IPC 回包）；STATUS_SUCCESS→`Ready`；SHOW_EMPTY 且 `active_runs===0`→`No data`；契约外 `diagnostic_probe` 参数触发 `system.getStatus` 真实拒绝→`Error`（四字段+Retry，前端 `crypto.randomUUID()` 生成的 correlation_id 与 Rust error 路径 stdout 日志逐字一致）；`daemon_state=DISCONNECTED`→`Offline / Daemon Disconnected`，否则不伪造离线。
 
 ## 结果
 
-- 重跑三条任务命令与 `cargo test --workspace --manifest-path src-tauri/Cargo.toml` 全部 exit 0：`pnpm --dir src test` 18/18 通过；`pnpm --dir src run lint` exit 0 且无 ESLint 告警输出；`pnpm --dir src run typecheck` exit 0；Rust 根 workspace 单测/doc-test 全通过。
+- 重跑三条任务命令与两条 `cargo test` 全部 exit 0：`pnpm --dir src test` 21/21 通过；`pnpm --dir src run lint` exit 0 且无 ESLint 告警输出；`pnpm --dir src run typecheck` exit 0；Rust 根 workspace 单测/doc-test 与 `src-tauri/desktop` 5/5 单测全通过。
 - 安装包已用 npm 版 Tauri CLI 2.13.0 实构成功：`TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci` exit 0，耗时 991s，产物 `src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi`，sha256 `a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b`。
 - CI 设计已按 PCR-002 完成（`pnpm install --frozen-lockfile` 含 npm CLI devDependency + `pnpm --dir src exec tauri build --ci`，移除 `cargo install tauri-cli`，windows-latest/MSVC 下无需 dlltool）；但 token 缺 `workflow` scope，**本 PR 不含 workflow 文件**，待有 scope 的维护者提交。
 - 构建身份逐字核对：`src-tauri/desktop/build.rs` 每次构建执行 `git rev-parse HEAD`；本地 HEAD `4e32e18ffef45221b9cc11de300992c18502288a` 与 release exe 内嵌 commit 一致，内嵌 Build ID `6b15967a-4e32e18`；`DiagnosticsPage.tsx` 的 Commit 字段只取自 `system.getStatus.build.commit`。最终 PR head 需在 PR 构建后由独立角色冷启动复核。

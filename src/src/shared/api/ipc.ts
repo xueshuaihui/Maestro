@@ -7,6 +7,9 @@
 
 export const ALLOWED_COMMANDS = ["system.getStatus", "system.getVersion"] as const;
 
+/** Out-of-contract argument used only by the diagnostics boundary probe. */
+export const CONTRACT_PROBE_ARGUMENT = "diagnostic_probe";
+
 export type AllowedCommand = (typeof ALLOWED_COMMANDS)[number];
 
 export interface BuildIdentityView {
@@ -114,6 +117,18 @@ export function asVersionInfo(value: unknown): VersionInfoView {
   };
 }
 
+/**
+ * Fresh correlation id for the current UI operation. WebView2 and Node 22 both
+ * expose `crypto.randomUUID`; there is deliberately no fallback constant.
+ */
+export function newCorrelationId(): string {
+  const source = globalThis.crypto;
+  if (source === undefined || typeof source.randomUUID !== "function") {
+    throw new IpcContractError("secure random source is unavailable for correlation_id");
+  }
+  return `cid-${source.randomUUID()}`;
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -131,7 +146,7 @@ export function toAppError(reason: unknown, correlationId: string): AppError {
 export interface IpcClient {
   readonly getStatus: () => Promise<SystemStatusView>;
   readonly getVersion: () => Promise<VersionInfoView>;
-  readonly checkContractBoundary: (correlationId: string) => Promise<AppError>;
+  readonly checkContractBoundary: () => Promise<AppError>;
 }
 
 export function createIpcClient(invoke: InvokeFn): IpcClient {
@@ -145,15 +160,20 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
   return {
     getStatus: async () => asSystemStatus(await call("system.getStatus", {})),
     getVersion: async () => asVersionInfo(await call("system.getVersion", {})),
-    checkContractBoundary: async (correlationId: string) => {
+    checkContractBoundary: async () => {
+      const correlationId = newCorrelationId();
       try {
-        // An out-of-contract argument sent to the Empty-parameter command.
-        // A real rejection is required here; a successful reply fails closed.
-        await call("system.getVersion", { diagnostic_probe: true });
+        // The Rust system.getStatus error path rejects this out-of-contract
+        // argument and logs the exact same correlation id to stdout.
+        await call("system.getStatus", { [CONTRACT_PROBE_ARGUMENT]: correlationId });
       } catch (reason: unknown) {
-        return toAppError(reason, correlationId);
+        const error = toAppError(reason, correlationId);
+        return { ...error, correlation_id: correlationId };
       }
-      throw new IpcContractError("contract boundary probe unexpectedly succeeded");
+      throw Object.assign(
+        new IpcContractError(`contract boundary probe unexpectedly succeeded: ${correlationId}`),
+        { correlation_id: correlationId },
+      );
     },
   };
 }
