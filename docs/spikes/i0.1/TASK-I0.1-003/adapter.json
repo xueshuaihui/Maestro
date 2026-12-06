@@ -1,7 +1,7 @@
 {
   "task_id": "TASK-I0.1-003",
   "label": "DSH CLI install & launch probe (Host Profile spike)",
-  "description": "DOC-044 section 9 descriptor. Each AC binding runs one self-contained verify scenario of the thin executor target/release/dsh-probe.exe: it spawns two real node.exe + @deepseek-ai/dsh lib/bin.js instances in parallel (a single DSH boot needs ~3.4 s, so parallelism fits the 5 s operation timeout), performs real ACP initialize handshakes over stdio NDJSON, reclaims every child, and prints one NDJSON line (exit 0 = all assertions passed). verify is read-only: it writes no file. One read_text_file operation exposes the recorded Host Profile fixture.",
+  "description": "DOC-044 section 9 descriptor. Each AC binding runs the local dsh-probe binary in one self-contained verify scenario: it spawns two real DSH ACP instances in parallel, measures one property (repeatable startup, stdout/stderr separation, or env-leak sanitation), reclaims the children, and prints one NDJSON line (exit 0 = assertions passed). One read_text_file exposes the host profile.",
   "operations": [
     {
       "name": "repeatable-startup",
