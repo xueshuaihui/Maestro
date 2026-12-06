@@ -3,6 +3,7 @@
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
+# 2026-12-06 repo-root migration (PR #51): the ten completed task cards changed only in path references (docs/ prefix, docs/docs flattening). Their claim.task_spec_sha256 values were recomputed on main by this state PR — the same treatment as the D-9/D-11 status mirrors; no status/claim/completion values changed.
 catalog_version: 1.11.0
 product_release: V1.0
 estimate_unit: story_points (suggested; re-estimate at kickoff)
@@ -42,7 +43,7 @@ tasks:
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-001.md (DOC-045 §2.3 "<sha256 of frozen task spec>" does not specify a finer granularity)
     # 2026-12-05 D-9: the card's `| 状态 |` row changed ready -> claimed (state mirror only), so the hash is refreshed to the post-D-9 card bytes.
     # 2026-12-05 completion (D-11): the card's `| 状态 |` row changed claimed -> completed (state mirror only), so the hash is refreshed again.
-    task_spec_sha256: 881c49ac7f1441e78209e4b62c3d9f57561dc9b426985446b9b2a99bb561b725
+    task_spec_sha256: b8c1c898cb9eba7217bfec5d2f1350eac30291cda65cfee9540360025b959ab9
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/9"
     merge_commit_sha: "d1f5fa5de1524ed42cdcea42a9040d12c8e6ec61"
@@ -172,7 +173,7 @@ tasks:
     # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-002.md
     # 2026-12-06 completion: the card's `| 状态 |` row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
-    task_spec_sha256: 5b42ad296345312bf6c48077fefbd97239055c716ce6d9e072020fc698a7b597
+    task_spec_sha256: 0ed716cc62f8c2105fef1f95fd41192dce56a281d721a2e788aab1f63dfd36d6
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/33"
     merge_commit_sha: "9697288f0f90b0971f64edb2c3e584f90a30a9b9"
@@ -291,7 +292,7 @@ tasks:
     # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-003.md
     # 2026-12-06 completion: the card's `| 状态 |` row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
-    task_spec_sha256: 09837d80c796b03658063f3c057211355390254cb9102f0517c1df64bf2d9dc8
+    task_spec_sha256: efd31cdc168ed62732df818d5620fa1030622f63931823aa8f0c14bad69c8858
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/36"
     merge_commit_sha: "1c031729af1a0220a9e83d30e9ab8817e43c2983"
@@ -407,7 +408,7 @@ tasks:
     heartbeat_at_utc: "2026-12-05T18:09:48Z"
     lease_expires_at_utc: "2026-12-05T18:29:48Z"
     base_sha: e48b655d0e1896ac1a230d44e3c332c6b0d24a1d
-    task_spec_sha256: 841e5ec6885a3278d132a38f6c232dd276f4e8bf143785f1189910fb4c2378de
+    task_spec_sha256: 6453dc5f44badd9caf4d79bca5815851852f065703f4bf2738a11ec840053fe3
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/20"
     merge_commit_sha: "46ec14feba1558f941c6f098d6ff857fabe8a2a5"
@@ -522,7 +523,7 @@ tasks:
     heartbeat_at_utc: "2026-12-05T19:42:55Z"
     lease_expires_at_utc: "2026-12-05T19:52:55Z"
     base_sha: 7dbd19e1196120b76412abed22bcf13498f3f4d1
-    task_spec_sha256: 8067f247ba3a82d24cb92bcd5e85224f3b43e345e8934ec73a332dc5e7f80bc2
+    task_spec_sha256: 8e5ddb799a3917387e6f5db438aecc530f915c0d483e100c848c700d9026c114
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/27"
     merge_commit_sha: "b974337addaf68c6a4a4e3f1a8d6afab1d74bbe2"
@@ -630,7 +631,7 @@ tasks:
     heartbeat_at_utc: "2026-12-06T02:12:56Z"
     lease_expires_at_utc: "2026-12-06T02:22:56Z"
     base_sha: d2cd677444dbf3837f97ba140a11ffe4e1c6f0bb
-    task_spec_sha256: 4a2d60214073c9ebd0ae2ffc3e9474986fa466223a9405ea3eb77ebf36dde37b
+    task_spec_sha256: 0a0853b224a53dff1dc78c31e974d8d31db76c6107369c9ee1af84a527dc1580
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/31"
     merge_commit_sha: "4743f2d9a246487f8ad4393ee26371ebf1251e38"
@@ -749,7 +750,7 @@ tasks:
     # Claimed at the same time as the card state mirror (ready -> claimed, state row only), so
     # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
     # 2026-12-06 completion: the card's status row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
-    task_spec_sha256: 086aa5b3d1e4b7a2b8a389b2c113a198fb92612c81c7153a57360cd9ba082eb5
+    task_spec_sha256: dd464b4fbd6ef914116c92e5a428b34e238951c4f3c5d1c839b4fde19834f454
   completion:
     # Process remediation note: the implementation head was prematurely merged as PR #39 and
     # reverted via PR #40 before CR; the re-merge (PR #41) happened after CR APPROVE + QA PASS
@@ -874,7 +875,7 @@ tasks:
     heartbeat_at_utc: "2026-12-06T08:39:56Z"
     lease_expires_at_utc: "2026-12-06T08:49:56Z"
     base_sha: 5f2774543c59914eab1fd600be34b3e5ceb9bd07
-    task_spec_sha256: a58ed86eb6f63b7f7716f7e5b87cfe64f7b7ad3ada9713b898c88df65f5d89da
+    task_spec_sha256: 5d2a51799bd96ee75e6bf41a6674f4dd3d7c3e084d01d314f46423859c64e94b
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/45"
     merge_commit_sha: "b129746e60bf5b7b4ae94d259efe0ef0bc370175"
@@ -993,7 +994,7 @@ tasks:
     base_sha: fe4fb61e73b1121732f402f287ed826c87a87a64
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-009.md
     # 2026-12-05 completion: the card's `| 状态 |` row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
-    task_spec_sha256: d3390a89d8e041794fe998d0e567fe21c72a85a4d11e3f68dda9ee754def20a2
+    task_spec_sha256: f02415d543960df7c156f890daf02fbb884a2bed8f0a68575fb731b82bf6f9f5
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/25"
     merge_commit_sha: "a68b5b60787702a3d8b48484eb7da1898ead96a9"
@@ -1117,7 +1118,7 @@ tasks:
     heartbeat_at_utc: '2026-12-06T10:45:43Z'
     lease_expires_at_utc: '2026-12-06T10:55:43Z'
     base_sha: ce65e79ab8d0cf308966ebd9b3c33eb1fbd25881
-    task_spec_sha256: 30cfbcf668ab2bdf89586a54072cc6efe00261063134d7d61105f8303565d665  # sha256 of the frozen card bytes after the claimed mirror (D-9)
+    task_spec_sha256: ad6e5c644580dc87893a28e562dc63007e46589defc62fef9580a33f9eb6e57f  # sha256 of the frozen card bytes after the claimed mirror (D-9); refreshed by state PR for the repo-root migration (path-only card edit)
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/49"
     merge_commit_sha: "bf8f7ec2500c53f58f2859a85cb4e586e4541f90"
