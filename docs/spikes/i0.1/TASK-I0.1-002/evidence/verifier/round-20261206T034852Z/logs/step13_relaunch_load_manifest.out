@@ -1,0 +1,31 @@
+PRE| Spike root
+PRE| Spike root
+PRE| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1
+PRE| resolution source: 
+PRE| Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+PRE| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+PRE| 2026-12-06T03:40:38Z daemon heartbeat seq=1381 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:43Z daemon heartbeat seq=1386 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:48Z daemo
+choose btn True
+dialogs [(6882976, 'Choose a Scenario Manifest')]
+VALUE C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+dialogs after []
+POST| Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+POST| loaded TASK-I0.1-002 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+POST| AC-01, AC-02, AC-03
+POST| CLIENT-TASK-I0.1-002-01
+POST| AC-01
+POST| CLIENT-TASK-I0.1-002-02
+POST| AC-02
+POST| CLIENT-TASK-I0.1-002-03
+POST| AC-03
+POST| CLIENT-TASK-I0.1-002-01
+POST| 在真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）
+POST| 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03
+POST| resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_princip
+POST| 任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer； acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失， 先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后
+POST| 点击 Clear loaded manifest
+POST| 2026-12-06T03:40:38Z daemon heartbeat seq=1381 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:43Z daemon heartbeat seq=1386 pid=41136 correlation_id=sess-19576-1796527038718
+2026-1

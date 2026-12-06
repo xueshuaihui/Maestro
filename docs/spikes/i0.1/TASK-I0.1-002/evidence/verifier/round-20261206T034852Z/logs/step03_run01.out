@@ -1,0 +1,106 @@
+run btn found True (1659,614,1708,642)[49x28]
+clicked 11:52:48
+final status FAIL after 3 s
+T| CLIENT-TASK-I0.1-002-01
+T| AC-01
+T| diagnostics_path
+T| FAIL
+T| CLIENT-TASK-I0.1-002-02
+T| AC-02
+T| diagnostics_path
+T| IDLE
+T| CLIENT-TASK-I0.1-002-03
+T| AC-03
+T| diagnostics_path
+T| IDLE
+T| Checklist — CLIENT-TASK-I0.1-002-01
+T| Checklist — 
+T| CLIENT-TASK-I0.1-002-01
+T| 在真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 独立 client_operation_verifier 会话，未参与本任务实现
+T| • 
+T| Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1
+T| • 
+T| docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已由 `cargo build --release` 构建（Windows 下实际文件为 ipc-spike.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开
+T| 2. 
+T| 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03
+T| 3. 
+T| 选中 01 并点击 Run，读取 actual 中 unauthorized_attempts 数组与 acl 对象
+T| 4. 
+T| 用 Harness 的 auth-matrix 操作打开 fixtures/auth-matrix.json，与 actual 的 dacl_principals 逐条比对
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl.has_anonymous=false； daemon 进程在场景结束时已回收（residual_processes=0）。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| 任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer； acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失， 先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后全量重验。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认无残留 ipc-spike 进程与 %TEMP% 下的 maestro-ipc-* 文件
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| FAIL
+T| TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)
+T| expected
+T| resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl.has_anonymous=false； daemon 进程在场景结束时已回收（residual_processes=0）。
+T| actual
+T| kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\release\ipc-spike.exe verify --scenario auth-reject | exit=5 | bytes=0 | truncated=false | stdout=""
+T| error
+T| TASK-I0.1-002/auth-reject exited 5
+T| resolution
+T| FAIL
+T|  — not a client PASS; the client report owns PASS.
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 1
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796529168498-19576.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T03:35:08Z daemon heartbeat seq=1056 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:13Z daemon heartbeat seq=1061 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:19Z daemon heartbeat seq=1066 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:24Z daemon heartbeat seq=1071 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:29Z daemon heartbeat seq=1076 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:34Z daemon heartbeat seq=1081 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:39Z daemon heartbeat seq=1086 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:44Z daemon heartbeat seq=1091 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:49Z daemon heartbeat seq=1096 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:54Z daemon heartbeat seq=1101 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:59Z daemon heartbeat seq=1106 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:04Z daemon heartbeat seq=1111 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:09Z daemon heartbeat seq=1116 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:14Z daemon heartbeat seq=1121 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:19Z daemon heartbeat seq=1126 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:25Z daemon heartbeat seq=1131 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:30Z daemon heartbeat seq=1136 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:35Z daemon heartbeat seq=1141 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:40Z daemon heartbeat seq=1146 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:45Z daemon heartbeat seq=1151 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:36:50Z daemon heartbeat seq=1156 pid=41136 cor
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T034852Z\logs\run-sc1-1796529168498-19576.json
+shot ok

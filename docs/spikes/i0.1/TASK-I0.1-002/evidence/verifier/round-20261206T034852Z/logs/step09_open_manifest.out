@@ -1,0 +1,19 @@
+MANIFEST C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+choose btn True
+dialogs [(9765340, 'Choose a Scenario Manifest')]
+edit True (204,566,715,583)[511x17]
+VALUE C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+open btn True 打开(O)
+dialogs after []
+T| Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+T| loaded TASK-I0.1-002 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+T| CLIENT-TASK-I0.1-002-01
+T| CLIENT-TASK-I0.1-002-02
+T| CLIENT-TASK-I0.1-002-03
+T| CLIENT-TASK-I0.1-002-01
+T| resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_princip
+T| 任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer； acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失， 先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后
+T| 点击 Clear loaded manifest
+T| 2026-12-06T03:35:08Z daemon heartbeat seq=1056 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:35:13Z daemon heartbeat seq=1061 pid=41136 correlation_id=sess-19576-1796527038718
+2026-1

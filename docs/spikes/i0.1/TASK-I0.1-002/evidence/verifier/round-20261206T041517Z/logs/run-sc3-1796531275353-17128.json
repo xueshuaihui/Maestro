@@ -1,0 +1,62 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T04:27:55.351Z",
+  "task_id": "TASK-I0.1-002",
+  "scenario_id": "CLIENT-TASK-I0.1-002-03",
+  "acceptance_ref": "AC-03",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：选择唯一首发 transport（验收引用：AC-03）",
+  "steps": {
+    "preconditions": [
+      "场景 01、02 已完成，Harness 仍运行",
+      "fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交",
+      "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+    ],
+    "ui_steps": [
+      "选中 03 点击 Run",
+      "读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen",
+      "在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整",
+      "确认 chosen 只有一个值，且其 acl_enforceable=true，rationale 同时引用 ACL 可强制性与时延两项实测"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认 residual_processes=0",
+      "结果面板与 latency-matrix 对照截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数； chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false 并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均 >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合 与 fixture 一致；residual_processes=0。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\release\\ipc-spike.exe verify --scenario transport-decision | exit=0 | bytes=3206 | truncated=false | stdout=\"{\\\"assertions\\\":{\\\"count\\\":10,\\\"failed\\\":[],\\\"items\\\":[{\\\"check\\\":\\\"all three transports were probed\\\",\\\"detail\\\":[\\\"pipe\\\",\\\"tcp\\\",\\\"unix\\\"],\\\"ok\\\":true},{\\\"check\\\":\\\"exactly one transport is chosen\\\",\\\"detail\\\":\\\"pipe\\\",\\\"ok\\\":true},{\\\"check\\\":\\\"the chosen transport reports the peer process id (token binding)\\\",\\\"detail\\\":{\\\"peer_pid_sample\\\":38080,\\\"transport\\\":\\\"pipe\\\"},\\\"ok\\\":true},{\\\"check\\\":\\\"the chosen transport is within 3x of the fastest median\\\",\\\"detail\\\":44,\\\"ok\\\":true},{\\\"check\\\":\\\"the chosen transport is available and ACL-enforceable\\\",\\\"detail\\\":{\\\"acl_enforceable\\\":true,\\\"available\\\":true,\\\"transport\\\":\\\"pipe\\\"},\\\"ok\\\":true},{\\\"check\\\":\\\"the chosen transport has >= 200 latency samples\\\",\\\"detail\\\":200,\\\"ok\\\":true},{\\\"check\\\":\\\"every available transport produced >= 200 samples\\\",\\\"detail\\\":[{\\\"samples\\\":200,\\\"transport\\\":\\\"pipe\\\"},{\\\"samples\\\":200,\\\"transport\\\":\\\"tcp\\\"},{\\\"samples\\\":200,\\\"transport\\\":\\\"unix\\\"}],\\\"ok\\\":true},{\\\"check\\\":\\\"loopback TCP never claims an enforceable ACL (when TCP is available)\\\",\\\"detail\\\":{\\\"acl_enforceable\\\":false,\\\"acl_reason\\\":\\\"loopback TCP carries no per-user ACL and never reports the peer pid; any local process may connect and only the short-lived token can refuse it\\\",\\\"available\\\":true,\\\"error_code\\\":null,\\\"note\\\":\\\"when the TCP probe is unavailable this assertion is vacuous; the failure is carried by error_code instead of a null field\\\"},\\\"ok\\\":true},{\\\"check\\\":\\\"residual_processes == 0\\\",\\\"detail\\\":0,\\\"ok\\\":true},{\\\"check\\\":\\\"no chosen transport leaks the DACL to Everyone/Anonymous\\\",\\\"detail\\\":[{\\\"has_anonymous\\\":false,\\\"has_everyone\\\":false,\\\"transport\\\":\\\"pipe\\\"},{\\\"has_anonymous\\\":false,\\\"has_everyone\\\":false,\\\"transport\\\":\\\"tcp\\\"},{\\\"has_anonymous\\\":false,\\\"has_everyone\\\":false,\\\"transport\\\":\\\"unix\\\"}],\\\"ok\\\":true}]},\\\"build\\\":{\\\"git_sha\\\":\\\"c10fbd29d7175a352767f0f534e436b665602bdf\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"chosen\\\":\\\"pipe\\\",\\\"elapsed_ms\\\":158,\\\"fixtures\\\":{\\\"latency_matrix\\\":\\\"latency-matrix.json\\\",\\\"transport_decision\\\":\\\"transport-decision.json\\\",\\\"written\\\":false},\\\"rationale\\\":\\\"pipe is the transport that keeps all three required properties: (1) the DACL is read back from the live object and names only SYSTEM and the current user (has_everyone=false, has_anonymous=false), (2) the daemon can name the connecting process (peer_pid=Some(38080) via GetNamedPipeClientProcessId), which is what AC-01's token-to-process binding needs, and (3) it is reachable with no filesystem artefact. Its measured p50 is 44 us (p95 85 us) over 200 round-trips, i.e. within measurement noise of the fastest median and far inside the 3x band. The losing candidates: tcp (acl_enforceable=false, peer_pid_reported=false, p50 43 us / p95 143 us); unix (acl_enforceable=true, peer_pid_reported=false, p50 31 us / p95 78 us).\\\",\\\"residual_processes\\\":0,\\\"scenario\\\":\\\"transport-decision\\\",\\\"status\\\":\\\"PASS\\\",\\\"transports\\\":[{\\\"acl_enforceable\\\":true,\\\"available\\\":true,\\\"error_code\\\":null,\\\"p50_us\\\":44,\\\"p95_us\\\":85,\\\"p99_us\\\":132,\\\"samples\\\":200,\\\"status\\\":\\\"MEASURED\\\",\\\"transport\\\":\\\"pipe\\\"},{\\\"acl_enforceable\\\":false,\\\"available\\\":true,\\\"error_code\\\":null,\\\"p50_us\\\":43,\\\"p95_us\\\":143,\\\"p99_us\\\":226,\\\"samples\\\":200,\\\"status\\\":\\\"MEASURED\\\",\\\"transport\\\":\\\"tcp\\\"},{\\\"acl_enforceable\\\":true,\\\"available\\\":true,\\\"error_code\\\":null,\\\"p50_us\\\":31,\\\"p95_us\\\":78,\\\"p99_us\\\":114,\\\"samples\\\":200,\\\"status\\\":\\\"MEASURED\\\",\\\"transport\\\":\\\"unix\\\"}]}\\n\" | stderr=\"verify-started scenario=transport-decision git_sha=c10fbd2\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)",
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Compare the actual DACL principals against the committed auth-matrix fixture: has_everyone and has_anonymous must both be false.",
+    "Cross-check the transport-decision actual against fixtures/latency-matrix.json via the latency-matrix operation: transport set, sample counts and chosen must match; p50/p95 drift is recorded as observation, not FAIL.",
+    "Confirm chosen is a single value, that its acl_enforceable is true, and that the rationale cites both the ACL audit and the measured latency.",
+    "Confirm residual_processes is 0 in every scenario actual; a surviving daemon means the scenario leaked a child process.",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T04:27:55.135Z",
+  "finished_at_utc": "2026-12-06T04:27:55.351Z",
+  "duration_ms": 216,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 9580,
+    "last_heartbeat_utc": "2026-12-06T04:19:05Z",
+    "heartbeat_age_ms": 326,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

@@ -1,0 +1,21 @@
+exists True pid 34780
+2026-12-06 11:16:29.770 step06_postrestart.py[13] texts -> Find Control Timeout(10s): {ClassName: 'statusbar', ControlType: GroupControl}
+Traceback (most recent call last):
+  File "C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T031140Z\logs\step06_postrestart.py", line 17, in <module>
+    out=[]; texts(sb,out); print('SB:',out)
+            ~~~~~^^^^^^^^
+  File "C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T031140Z\logs\step06_postrestart.py", line 13, in texts
+    if x.ControlTypeName=='TextControl' and x.Name: out.append(x.Name)
+       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\xuesh\AppData\Roaming\Python\Python313\site-packages\uiautomation\uiautomation.py", line 6943, in ControlTypeName
+    return ControlTypeNames[self.ControlType]
+                            ^^^^^^^^^^^^^^^^
+  File "C:\Users\xuesh\AppData\Roaming\Python\Python313\site-packages\uiautomation\uiautomation.py", line 6638, in ControlType
+    return self.Element.CurrentControlType
+           ^^^^^^^^^^^^
+  File "C:\Users\xuesh\AppData\Roaming\Python\Python313\site-packages\uiautomation\uiautomation.py", line 6935, in Element
+    self.Refind(maxSearchSeconds=TIME_OUT_SECOND, searchIntervalSeconds=self.searchInterval)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\xuesh\AppData\Roaming\Python\Python313\site-packages\uiautomation\uiautomation.py", line 7185, in Refind
+    raise LookupError('Find Control Timeout({}s): {}'.format(maxSearchSeconds, self.GetSearchPropertiesStr()))
+LookupError: Find Control Timeout(10s): {ClassName: 'statusbar', ControlType: GroupControl}

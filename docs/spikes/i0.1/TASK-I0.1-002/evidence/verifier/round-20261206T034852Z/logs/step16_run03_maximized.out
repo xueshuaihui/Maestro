@@ -1,0 +1,7 @@
+rect after max (-8,-8,1928,1160)[1936x1168]
+text rect (259,696,397,713)[138x17] win bottom 1160
+runselected True (1080,836,1177,864)[97x28]
+clicked Run selected 12:08:43
+final FAIL after 3 s
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T034852Z\logs\run-sc3-1796530122984-38780.json
+shot ok

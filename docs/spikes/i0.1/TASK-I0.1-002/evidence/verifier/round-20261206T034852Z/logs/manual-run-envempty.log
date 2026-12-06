@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    p=subprocess.run([cmd,'verify','--scenario','auth-reject'],env={},capture_output=True,timeout=120)
+  File "C:\Users\xuesh\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\xuesh\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\xuesh\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 1554, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。
+cmd \\?\C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike.exe

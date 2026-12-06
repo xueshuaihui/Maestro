@@ -1,0 +1,5 @@
+333c2f7c389ec1679a8e06e266de8c6e031d700a6d5064974970423f954743a5 *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/fixtures/auth-matrix.json
+e1c78205132d9a0963bac2e5ee38cecceb49ce21276a084fd4db327739ffd964 *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/fixtures/latency-matrix.json
+b857dc2837d9cf9e8e7dbf63b3ed89edb30708c21d3671ca9b0234e9a34f43d4 *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json
+050a6b162d09fd6f6162a5f10789840a64e68198b4bec8f56fd5dab7f67bdf0c *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml
+a30bcf716957ece05416b6e4b7424bb454da0b5cb3f4a1e1ac50c53fe57f2842 *C:/Users/xuesh/.maestro/worktrees/maestro-i0.1-002/docs/spikes/i0.1/TASK-I0.1-002/adapter.json

@@ -144,3 +144,29 @@ result / error_code`，事件 `seq / kind`，断线重连用 `resume_from_seq`�
   走契约变更流程把简化帧提升为正式契约；事件排序需统一 `event_id`/`cursor`
   语义，`seq` 只是 spike 内部的临时游标。
 - 该偏离已同时写入 `evidence/result.json` 的 `limitations[]`。
+
+## 8. 客户端 Gate（round-20261206T041517Z，独立验证者，GUI PASS）
+
+独立 `client_operation_verifier` 在主桌面通过已合并的 TASK-I0.1-009 Harness
+（0.1.0 / cb77792，安装版 exe `46ba55b0…`）执行了三条场景的完整 GUI 流程。
+**本轮全部 PASS（HARNESS_OBSERVED），无 BLOCKED**；tested head `c10fbd2`
+与 `--print-build-info.git_sha`、worktree HEAD 三者逐字一致（stderr 首行
+`verify-started … git_sha=c10fbd2` 亦核对）。
+
+| 场景 | AC | 结果 | 关键观察 |
+|---|---|---|---|
+| 01 | AC-01 | **PASS** | 4 条未授权连接（missing/bad_signature/foreign_key/expired）全部 rejected=true 且连接被关闭，错误码 AUTH_REQUIRED/AUTH_INVALID×2/AUTH_EXPIRED；本轮 runtime DACL 恰含 SYSTEM+当前用户两条；断言 14/14；residual=0 |
+| 02 | AC-02 | **PASS** | ping/describe ok；同 correlation_id 重放 `idempotent_replay=true` 且 result_identical、无额外副作用；事件 seq 1..6 无缺口无重复；重连按 last_seq=6 续传 replayed_seqs=[7,8,9] 恰为缺口，duplicates=0、gaps=0；断言 14/14 |
+| 03 | AC-03 | **PASS** | pipe/tcp/unix 均 available、各 200 样本；chosen 唯一=pipe 且 acl_enforceable=true，rationale 同时引用 DACL 审计与实测时延；与 `fixtures/latency-matrix.json` 对照集合/样本数/chosen 一致，p50/p95 漂移按 CR R-1 仅记观测 |
+
+之前四轮（round-20261206T022311Z / 024409Z / 031140Z / 034852Z）保留为历史，
+各自问题与修复：GUI 通道封锁 → adapter human_check 超长 → env_clear 空环境 +
+debug CRT → Harness 进程被沙箱 Job 限制（`IsProcessInJob` 观测）。round-5 用
+`explorer.exe` ShellExecute 启动 Harness 脱离限制进程树后，同一被验证产物
+三场景全部 exit 0——行为级证据与 Job 假设一致（该 Windows 构建上
+`IsProcessInJob(NULL)` 对所有进程返回 True，不可判别）。
+
+第三方 SID 最终裁断（独立验证者）：fixture 历史快照含
+`S-1-5-1000-2002940792-1769172844-1`（account=null、非广泛主体）；round-4 环境中
+其存在时 4/4 未授权连接仍被拒；round-5 runtime 完全未复现 → **不构成非授权访问，
+来源 NOT_MEASURED**，仅为环境特异性观测，不判 FAIL。

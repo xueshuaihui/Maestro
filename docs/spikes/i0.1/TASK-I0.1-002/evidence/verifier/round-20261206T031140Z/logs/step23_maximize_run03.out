@@ -1,0 +1,87 @@
+maxbtn True
+win rect (-8,-8,1928,1160)[1936x1168]
+rects ['(1659,614,1708,642)[49x28]', '(1659,655,1708,683)[49x28]', '(1659,696,1708,724)[49x28]']
+clickable (1683, 710, True)
+clicked run03 11:29:47
+T| CLIENT-TASK-I0.1-002-03
+T| AC-03
+T| diagnostics_path
+T| FAIL
+T| Checklist — CLIENT-TASK-I0.1-002-03
+T| Checklist — 
+T| CLIENT-TASK-I0.1-002-03
+T| 在真实客户端界面操作并验证：选择唯一首发 transport（验收引用：AC-03）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 场景 01、02 已完成，Harness 仍运行
+T| • 
+T| fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交
+T| • 
+T| docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已构建（Windows 下为 ipc-spike.exe）
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| 选中 03 点击 Run
+T| 2. 
+T| 读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen
+T| 3. 
+T| 在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整
+T| 4. 
+T| 确认 chosen 只有一个值，且其 acl_enforceable=true，rationale 同时引用 ACL 可强制性与时延两项实测
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数； chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false 并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均 >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合 与 fixture 一致；residual_processes=0。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一首发 transport，此判定不弱化）；chosen 的 acl_enforceable=false → FAIL（选了一个无法鉴权的 transport）；fixture 与 actual 的 chosen 不一致或 transport 集合不一致 → FAIL（决策矛盾）；样本数 <200 且无 NOT_MEASURED 原因 → FAIL（结构缺失）； p50/p95 等时延数字与 fixture 有差异 → 仅记录为观测差异（fixture 是历史实测快照，共享构建机上 时延每次运行必然漂移），不判 FAIL；exit!=0 → FAIL。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认 residual_processes=0
+T| • 
+T| 结果面板与 latency-matrix 对照截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| FAIL
+T| TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)
+T| expected
+T| resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数； chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false 并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均 >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合 与 fixture 一致；residual_processes=0。
+T| actual
+T| kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\debug\ipc-spike.exe verify --scenario transport-decision | exit=5 | bytes=0 | truncated=false | stdout=""
+T| error
+T| TASK-I0.1-002/transport-decision exited 5
+T| resolution
+T| FAIL
+T|  — not a client PASS; the client report owns PASS.
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 3
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527139834-19576.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527432187-19576.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527787380-19576.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T03:01:39Z daemon heartbeat seq=2251 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:42Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526102909
+2026-12-06T03:01:44Z daemon heartbeat seq=2256 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:47Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526107841
+2026-12-06T03:01:49Z daemon heartbeat seq=2261 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:52Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526112782
+2026-12-06T03:01:54Z daemon heartbeat seq=2266 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:57Z ui scenario CLIENT-TASK-I0.1-002-03 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526117727
+2026-12-06T03:01:59Z daemon heartbeat seq=2271 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:02:02Z ui scenario CLIENT-TASK-I0.1-002-03 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAI

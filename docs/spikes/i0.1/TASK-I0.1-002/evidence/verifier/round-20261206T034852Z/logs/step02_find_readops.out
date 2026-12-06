@@ -1,0 +1,11 @@
+NAV BUTTONS: ['Diagnostics', 'Scenario Loader', 'Platform & Limitations', 'About']
+=== PAGE Diagnostics texts 28
+=== PAGE Scenario Loader texts 44
+=== PAGE Platform & Limitations texts 85
+   H| machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03)
+   H|  Dispatcher: machine A Orchestrator → dispatch Client Operation Verifier on this PR head SHA → archive evidence/macos-regression/<run-id>/index.json
+   H| client_operation_gate
+=== PAGE About texts 85
+   H| machine A has not dispatched an independent Client Operation Verifier on this PR head SHA; maintainer approval required (card AC-03)
+   H|  Dispatcher: machine A Orchestrator → dispatch Client Operation Verifier on this PR head SHA → archive evidence/macos-regression/<run-id>/index.json
+   H| client_operation_gate

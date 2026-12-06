@@ -1,0 +1,128 @@
+win exists True 19576
+0 | Scenario Loader
+1 | Scenario Loader
+2 | Spike root
+3 | Spike root
+4 | \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1
+5 | resolution source: 
+6 | saved (last choice, app config dir)
+7 |  · order: 
+8 | MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+9 | BTN:Choose spike root…
+10 | BTN:Choose manifest…
+11 | BTN:Load bundled TASK-I0.1-009 manifest
+12 | BTN:Load bundled TASK-I0.1-002 fixture
+13 | BTN:Load invalid fixture
+14 | BTN:Rescan adapters
+15 | BTN:Clear loaded manifest
+16 | Registered adapters: 
+17 | TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009
+18 | . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+19 | HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+20 | Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+21 | run metadata persisted: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527787380-19576.json
+22 | TASK-I0.1-002
+23 | TASK-I0.1-002
+24 | C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+25 |  · acceptance refs 
+26 | AC-01, AC-02, AC-03
+27 |  · adapter
+28 |  
+29 | Daemon IPC transport, ACL and short-lived-token spike
+30 | BTN:Run all scenarios
+31 | scenario_id
+32 | acceptance_ref
+33 | scenario_mode
+34 | status
+35 | CLIENT-TASK-I0.1-002-01
+36 | AC-01
+37 | diagnostics_path
+38 | FAIL
+39 | BTN:Run
+40 | CLIENT-TASK-I0.1-002-02
+41 | AC-02
+42 | diagnostics_path
+43 | FAIL
+44 | BTN:Run
+45 | CLIENT-TASK-I0.1-002-03
+46 | AC-03
+47 | diagnostics_path
+48 | FAIL
+49 | BTN:Run
+50 | Checklist — CLIENT-TASK-I0.1-002-03
+51 | Checklist — 
+52 | CLIENT-TASK-I0.1-002-03
+53 | 在真实客户端界面操作并验证：选择唯一首发 transport（验收引用：AC-03）
+54 | PRECONDITIONS
+55 | PRECONDITIONS
+56 | • 
+57 | 场景 01、02 已完成，Harness 仍运行
+58 | • 
+59 | fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交
+60 | • 
+61 | docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已构建（Windows 下为 ipc-spike.exe）
+62 | UI STEPS
+63 | UI STEPS
+64 | 1. 
+65 | 选中 03 点击 Run
+66 | 2. 
+67 | 读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen
+68 | 3. 
+69 | 在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整
+70 | 4. 
+71 | 确认 chosen 只有一个值，且其 acl_enforceable=true，rationale 同时引用 ACL 可强制性与时延两项实测
+72 | EXPECTED RESULT
+73 | EXPECTED RESULT
+74 | resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数； chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false 并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均 >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致
+75 | FAILURE / RECOVERY
+76 | FAILURE / RECOVERY
+77 | chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一首发 transport，此判定不弱化）；chosen 的 acl_enforceable=false → FAIL（选了一个无法鉴权的 transport）；fixture 与 actual 的 chosen 不一致或 transport 集合不一致 → FAIL（决策矛盾）；样本数 <200 且无 NOT_MEASURED 原因 → FAIL（结构缺失）； p50/p95 等时延数字与 fixture 有差异 → 仅记录为观测差异（fixture 是历史实测快照，共享构建机上 时延每次运行必然漂移），不判 FAIL；exi
+78 | CLEANUP
+79 | CLEANUP
+80 | • 
+81 | 点击 Clear loaded manifest
+82 | • 
+83 | 确认 residual_processes=0
+84 | • 
+85 | 结果面板与 latency-matrix 对照截图写入 evidence/verifier/<run>/screenshots/
+86 | Result
+87 | Result
+88 | FAIL
+89 | TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)
+90 | expected
+91 | resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数； chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false 并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均 >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致
+92 | actual
+93 | kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\debug\ipc-spike.exe verify --scenario transport-decision | exit=5 | bytes=0 | truncated=false | stdout=""
+94 | error
+95 | TASK-I0.1-002/transport-decision exited 5
+96 | resolution
+97 | FAIL
+98 |  — not a client PASS; the client report owns PASS.
+99 | BTN:Run selected
+100 | Evidence bundle
+101 | Evidence bundle
+102 | BTN:Choose screenshots / recordings…
+103 | BTN:Export evidence bundle…
+104 | Runs persisted this session: 
+105 | 3
+106 | . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+107 | <folder>/evidence/
+108 |  next to
+109 |  
+110 | run-metadata.json
+111 | .
+112 | Run metadata on disk: 
+113 | C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527139834-19576.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527432187-19576.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527787380-19576.json
+114 | Verifier-supplied files: 
+115 | none selected
+116 | Logs
+117 | Logs
+118 | BTN:Open logs
+119 | BTN:Hide logs
+120 | Source: 
+121 | C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+122 |  (redacted twice: Rust before IPC, UI before render)
+123 | 2026-12-06T03:01:39Z daemon heartbeat seq=2251 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:42Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526102909
+2026-12-06T03:01:44Z daemon heartbeat seq=2256 p
+shot ok

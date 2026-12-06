@@ -1,0 +1,4 @@
+exe exists True C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\release\ipc-spike.exe
+V1 plain+env={} exit 0 stdout_bytes 5903 stderr b'verify-started scenario=auth-reject git_sha=c10fbd2\n'
+V2 cmd \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\release\ipc-spike.exe
+V2 verbatim+env={} exit 0 stdout_bytes 5896 stderr b'verify-started scenario=auth-reject git_sha=c10fbd2\n'
