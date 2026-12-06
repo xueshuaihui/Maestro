@@ -56,6 +56,18 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if args.tested_commit is None:
+        # A silent null makes the artifact untraceable to any tree (CR round 1, n-01).
+        probe = subprocess.run(
+            ["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True
+        )
+        sha = probe.stdout.strip()
+        if probe.returncode == 0 and sha:
+            args.tested_commit = sha
+            print(f"[info] --tested-commit omitted; recording git HEAD {sha[:12]}")
+        else:
+            print("[warn] --tested-commit omitted and git HEAD unreadable; artifact records null")
+
     plan = json.loads(PLAN.read_text(encoding="utf-8"))
     results = []
     failures = 0
