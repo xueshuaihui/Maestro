@@ -628,3 +628,22 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - `TASK-I0.1-007`：completion 补 `evidence_refs`（4 条真实路径：SUMMARY/result/verifier round-20261206T073514Z/VERIFIER-REPORT/client-scenario）；卡片状态行归一为 `completed`。
 
 未改任何任务 status/claim/verified_head/merge_commit/completed_at，未改任何 spike 内容。修复后 10/10 文档守卫在本 worktree exit 0。
+
+## Claim TASK-I0.1-008 — Claimed
+
+| 字段 | 值 |
+|---|---|
+| Task ID | TASK-I0.1-008 |
+| `claim_id` | `claim-i0.1-008-a-3ae71775` |
+| `claim_epoch` | `1`（改动前 008 无 `claim` 键） |
+| `owner_machine` / `owner_controller` | `dev-machine-a` / `project_orchestrator` |
+| `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测） |
+| `base_sha` | `5f2774543c59914eab1fd600be34b3e5ceb9bd07`（`origin/main` 全 40 位，PR #43 修复后） |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-06T08:39:56Z`（`date -u` 实测） |
+| `lease_expires_at_utc` | `2026-12-06T08:49:56Z`（claimed_at + `lease_ttl_seconds: 600`） |
+| `task_spec_sha256` | `a58ed86eb6f63b7f7716f7e5b87cfe64f7b7ad3ada9713b898c88df65f5d89da`（状态镜像后任务卡原始字节 sha256） |
+| 状态 | `ready` → `claimed`（`readiness`、AC、write_scopes、依赖均未改；卡片仅 `\| 状态 \|` 行镜像） |
+
+**DoR 前置已满足**：008 的 DoR CONDITION 即 D-10 PCR（强化"完成"判定），已 APPROVED 并在「Leftover Resolution」节落地为 `test_i0_1_evidence.py` 强化门（#1 八依赖 completed；#2 各自 result ∈ {PASS,UNSUPPORTED}；#3 008 result PASS + 全部 client scenario PASS；#4 ADR 含签署）。八项依赖（001/002/003/004/005/006/007/009）在 main 均 `completed` 且 result 均 `PASS`；`test_i0_1_evidence.py` 当前仅报 008 自身 result.json 与 ADR 缺失，符合预期。Planner 已产出 `TASK-EXECUTION-PLAN.yaml`（Schema V2，3 AC → SC-01..03）、`client-scenario.yaml`（3 场景）、`adapter.json`（AC-01/02→`conclusions-matrix`，AC-03→`adr-signoff`）与 `fixtures/conclusions-matrix.json` 草案（24 条能力 + 15 条风险 + 6 条 I1.1 入口条件，0 条 Unknown 升格，evidence_ref 全部存在），通过 schema/场景/adapter 校验，待实现 PR 一并入库。
+
+**依赖与并发核对**：008 的八个依赖均已 completed（机 B 完成 002/003/007/009；机 A 完成 001/004/005/006）。`dev-machine-a` 无其他 `claimed` 任务。心跳按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。

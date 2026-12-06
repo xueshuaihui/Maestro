@@ -862,8 +862,19 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready
+  status: claimed
   readiness: ready
+  claim:
+    claim_id: claim-i0.1-008-a-3ae71775
+    claim_epoch: 1
+    owner_machine: dev-machine-a
+    owner_controller: project_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-06T08:39:56Z"
+    heartbeat_at_utc: "2026-12-06T08:39:56Z"
+    lease_expires_at_utc: "2026-12-06T08:49:56Z"
+    base_sha: 5f2774543c59914eab1fd600be34b3e5ceb9bd07
+    task_spec_sha256: a58ed86eb6f63b7f7716f7e5b87cfe64f7b7ad3ada9713b898c88df65f5d89da
   write_scopes:
   - spikes/i0.1/TASK-I0.1-008/
   - docs/17_ADR架构决策与待决事项.md
