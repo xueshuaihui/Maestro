@@ -1,12 +1,12 @@
 {
   "task_id": "TASK-I1.1-001",
   "generated_from": "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
-  "tested_commit": "3551f664cce93a3972e1c3b2cfa4338f47572fe7",
+  "tested_commit": "40784f4e21d348084be24567a3dc31f4aed0385b",
   "worktree_clean": true,
   "dirty_paths": [],
-  "worktree_describe": "3551f66",
+  "worktree_describe": "40784f4",
   "worktree_status_source": "git status --porcelain",
-  "ran_at_utc": "2026-12-06T14:37:48+00:00",
+  "ran_at_utc": "2026-12-06T14:45:22+00:00",
   "host": "darwin",
   "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; only an independent client_operation_verifier may judge PASS.",
   "steps": [
