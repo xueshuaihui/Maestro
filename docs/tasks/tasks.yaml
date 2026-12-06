@@ -1225,12 +1225,20 @@ tasks:
   - TC-109
   status: ready
   readiness: ready
+  # 2026-12-07 PCR-I1.1-002-001/002 (maintainer-approved D2): the original scope
+  # `src/features/` was not a real path under the repo-root layout (pnpm workspace
+  # root is `src/`; sources live in `src/src/`), and the original pnpm commands were
+  # not executable from the repo root. See docs/iterations/i1.1/TASK-I1.1-002/PCR-*.md.
   write_scopes:
-  - src/features/
+  - src/src/features/
+  - src/
+  - src-tauri/
+  - .github/workflows/
+  - docs/iterations/i1.1/TASK-I1.1-002/
   test_commands:
-  - pnpm test -- --runInBand
-  - pnpm lint
-  - pnpm typecheck
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现主窗体、浅色简洁工作台布局、导航、路由和启动占位状态。
   - 在声明的写入路径内实现：可安装 Desktop skeleton。

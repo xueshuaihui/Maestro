@@ -85,13 +85,17 @@ Tauri Desktop 应用骨架与导航 的目标是为 Maestro V1.0 提供可验收
 **Readiness:** `ready`
 
 ### Write Scopes
-- `src/features/`
+- `src/src/features/`（原卡 `src/features/` 在 repo-root 布局下不存在；pnpm 根为 `src/`，源码在 `src/src/`）
+- `src/`
+- `src-tauri/`
+- `.github/workflows/`
+- `docs/iterations/i1.1/TASK-I1.1-002/`
 
 ### Test Commands
 ```bash
-pnpm test -- --runInBand
-pnpm lint
-pnpm typecheck
+pnpm --dir src test
+pnpm --dir src run lint
+pnpm --dir src run typecheck
 ```
 
 ### Implementation Steps
@@ -122,3 +126,10 @@ pnpm typecheck
 - `contracts/events.yaml`
 - `contracts/ipc.schema.json`
 
+
+## 计划变更记录（2026-12-07，维护者批准 D2）
+
+- `PCR-I1.1-002-001`：写范围/路径语义修正为以上五项（原 `src/features/` 不可交付可安装 Tauri skeleton）。
+- `PCR-I1.1-002-002`：测试命令改为 `pnpm --dir src …`，并由实现期补 `lint` script/config。
+- `PCR-I1.1-002-003`：冻结真实 in-app 诊断页的三条客户端场景（详见 TASK-EXECUTION-PLAN.yaml）；原型 HTML 仅作交互示意，不得作证。
+- 三项均不改 AC，不触发 D3；批准记录见 `docs/iterations/i1.1/TASK-I1.1-002/PCR-*.md`。
