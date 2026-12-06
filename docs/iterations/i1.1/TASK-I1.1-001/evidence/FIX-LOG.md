@@ -97,7 +97,8 @@
 | `1db3d2e` | Round 2 修复：N-01（`result.json` 被测树改为 `efa42f3` 并删掉两句不实表述）、N-04（`ci.yml` `paths` 补 3 条）、N-05/D2-03（artifact 增 `worktree_clean`/`dirty_paths` 等字段 + 脏树告警；`.gitignore` 补 `.venv/`）、N-06（PCR 补批准载体）、N-07（setup 白名单加安装器命令前缀断言 + 负例）、N-08（summary 口径统一为 37 分 40 秒、删掉已失效的待办；`ci.yml` 注释改真实用法）、D2-01（`ci_plan_sync.py` 加 argparse，未知参数 exit 2，实现 `--check`）；重算 `SHA256SUMS.txt` |
 | 第二次提交（即本文件所在提交） | 把 `result.json` 的 `tested_commit_sha` 改为本轮 17/17 实测所在树 `1db3d2e`；重生成 `ci-run.json`（`worktree_clean: true`）；补本 Round 2 记录；重算 `SHA256SUMS.txt`。**其 SHA 因自引用不写死，`git rev-parse HEAD` 即为最终 Head** |
 
-最终 Head = 本 Round 2 记录所在的第二次提交（`git log -1 --format=%H`）。
+`a8e04da` 是 Round 2 记录所在的第二次提交（当时的分支 Head）。**此后已有 Round 3 提交**（见下节），
+故本句不再代表最终 Head；当前分支 Head 一律以 `git log -1 --format=%H` 为准。
 
 ### 2.3 逐项状态
 
@@ -127,10 +128,85 @@
 | 同上，在 `1db3d2e` 的干净 `git worktree` 上、写 artifact | `/tmp/ci-wt-1db3d2e` | 0 | **17/17**，artifact `worktree_clean: true`、`dirty_paths: []`、`worktree_describe: 1db3d2e` |
 | `python3 docs/scripts/ci_plan_sync.py` / `--check` / `--chekc` | 工作树 | 0 / 0 / **2** | 17 步镜像一致；未知参数 exit 2 |
 | `python3 docs/tests/test_ci_plan_sync_guard.py` | 工作树 | 0 | 7 条 fixture（含新增同名换命令负例与 2 条 CLI）全过 |
-| `shasum -a 256 -c SHA256SUMS.txt`（`docs/`） | 工作树 | 0 | 318/318 `: OK` |
+| `shasum -a 256 -c SHA256SUMS.txt`（`docs/`） | 工作树 | 0 | 318/318 `: OK`（`1db3d2e` 树上的实测值；Round 3 后因新增 1 个 README 为 320/320） |
 
 ### 2.5 本轮已知偏差与限制（主动披露）
 
 1. **冷副本直接跑第 1 步会失败**：`ci-plan.json` 第 1 步是 `check_toolchain.py`，它断言 `src/node_modules` 里已装 `typescript`；而 17 步不含 `setup: front-end dependencies`（CI 的 `toolchain` job 是先跑该 setup 再跑 `check_toolchain`）。故在一个全新 `git archive` 副本上**直接**跑 `run_ci_plan.py` 会得 16/17，先执行与 CI 相同的 setup（`cd docs/src && pnpm install --frozen-lockfile`）后为 17/17。本次记录采用后者，并在报告里登记为待下一轮裁定的观察项（未改任何守卫或 plan 顺序）。
 2. **`ci-run.json` 的 `tested_commit` 与本记录所在提交不同**：artifact 记录的是 `1db3d2e`（17/17 实测所在树）；本记录与 `result.json` 的最终字段在其后的第二次提交里改指该树，两者一致（N-01 的核心要求）。
 3. **D2-02 未修**：见 §2.3。工作树内 2 步失败纯属本机 spike 构建产物，`spikes/` 本轮未改动、未删除。
+
+## Round 3 — 2026-12-06
+
+### 3.1 问题来源（第三轮独立复审）
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Code Reviewer（round 3） | `CR3-I1.1-001-20261206T132434Z` | `8d2d961` | `CHANGES_REQUESTED`：1 MAJOR（`R3-01`，阻塞合并）+ 5 MINOR（`R3-02`..`R3-06`）+ 2 NIT（`R3-07`、`R3-08`）；round 2 的 N-01 被判**已修**，N-02..N-08 逐条复核 |
+
+报告原件在仓库外（`/tmp/maestro-verif/CR3-I1.1-001-20261206T132434Z/report.md`），本文件只登记编号与结论；
+**它不是本文件的证据**，复核须读原件或由下一轮独立角色重跑。
+
+### 3.2 上一轮的 `8d2d961`（此前漏记，此处补登）
+
+| 提交 | 内容 |
+|---|---|
+| `8d2d961` | 应用 `PCR-I1.1-001-002`（D-07 / 卡片 D-K10）：改写两条场景的 `ui_steps`/`expected_result`/`failure_or_recovery`、补 `mode_rationale` 边界段、计划 `decision_briefs` 增 `D-07`；修正 `tests/test_doc_encoding.py`（按后缀跳过二进制载荷）与 `tests/test_document_contracts.py`（不扫非作者目录）的扫描范围；归档 4 张边界观察截图到 `evidence/runs/VERIF-I1.1-001-01/screens/` |
+
+**该提交的问题（即 `R3-01`）**：它改了 17 步的执行体与输入（两个守卫脚本、任务卡、新增 PCR），却**没有重生成
+`evidence/ci-run.json`**，artifact 仍停在 `1db3d2e`；同时 `result.json` 的 note 仍称"最终 Head 与 `1db3d2e`
+仅差 4 个证据/清单文件""17 步的输入两者相同"——实测 `1db3d2e..8d2d961` 差 16 个文件，该表述为假。本轮修此两处。
+
+### 3.3 本轮修复提交
+
+| 提交 | 内容 |
+|---|---|
+| `e90908b` | `R3-02`（计划 `WP-003` 的 `objective`/`scope[1]` 改为 PCR-002 后的真实流程）、`R3-03`（两份 manifest 的 `mode_rationale` 不再称界面展示 Cargo.lock 摘要；`expected_result` 增 `cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致、由 `ci_plan_sync.py` 断言）、`R3-04`（`evidence/runs/VERIF-I1.1-001-01/README.md` + `PCR-002` §2 引用 4 张截图）、`R3-07`（守卫注释与后缀清单收窄、非作者目录排除锚定到作者根之下）；`FILE_INDEX.txt` 318→319 条，`SHA256SUMS.txt` 重算 |
+| 第二次提交（**本文件所在提交**） | `R3-01`：`ci-run.json` 在 `e90908b` 的干净 `git worktree` 上重生成（17/17，`worktree_clean: true`，`worktree_describe: e90908b`）；`result.json` 的 `tested_commit_sha` 与 note 改为 `e90908b` 并删除被 diff 证伪的两句；`R3-05`：本 Round 3 节与前文 `:101` 的"最终 Head"表述；`SHA256SUMS.txt` 重算。**其 SHA 因自引用不写死** |
+
+> **最终 Head** = 上表的第二次提交 = `git log -1 --format=%H`。第二次提交相对 `e90908b` **只改 4 个证据/记录路径**
+> （`ci-run.json`、`result.json`、`FIX-LOG.md`、`SHA256SUMS.txt`），不含 17 步的执行体、计划文件或任何资产；
+> 该差异由本轮 fix 报告的 `git diff --name-status` 实测记录（仓库外 `/tmp/maestro-verif/FIX3-I1.1-001-*/report.md`）。
+
+### 3.4 逐项状态
+
+| ID | 来源 | 状态 | 处理 |
+|---|---|---|---|
+| `R3-01` | CR3（MAJOR，阻塞） | FIXED | 在 `e90908b` 干净 worktree 上重生成 `ci-run.json`（17/17、`worktree_clean: true`）；`result.json` 的 `tested_commit_sha`=`e90908b` 且与 artifact 一致；删除"仅差 4 个文件""输入相同"两句，改为逐条历史链 + "两轮不可混用" |
+| `R3-02` | CR3（MINOR） | FIXED | `TASK-EXECUTION-PLAN.yaml` 的 `WP-003.objective` 去掉"与 Harness 展示的清单逐项比对"；`scope[1]` 改为"载入 manifest 核 2 行 → Diagnostics 核 Daemon 与 heartbeat → 点 Run 逐字记录 `ADAPTER_UNAVAILABLE` → 从仓库直读三件工件并由 verifier 独立复现命令"，并写明不得把"面板无工件"判 FAIL；schema 复校 0 errors |
+| `R3-03` | CR3（MINOR） | FIXED（取"写进 `expected_result`"方案） | 两份文件的 `mode_rationale` 改为"verifier 从仓库直读清单与 `cargo-lock.sha256`，一致性由 `ci_plan_sync.py` 断言"；两份 `expected_result` 同句补入 `cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致的断言，口径一致 |
+| `R3-04` | CR3（MINOR） | FIXED | 新增 `evidence/runs/VERIF-I1.1-001-01/README.md`：写明这是 PCR-002 在树 `a8e04da`（`Build 0.1.0 (a8e04da)`）上的边界观察证据、**不是**客户端验证结论、两场景仍 `NOT_TESTED`、Head 证据须由独立 verifier 另存，并逐图登记 sha256；`PCR-002` §2 以相对路径引用 4 张图；README 入册（`FILE_INDEX`/`SHA256SUMS`），4 张 PNG 仍按声明不入册 |
+| `R3-05` | CR3（MINOR） | FIXED | 补本节（含 `8d2d961` 与未重生成 artifact 的事实）；`:100-101`（原 `:56`）"最终 Head = 第二次提交"改为"`a8e04da` 是当时 Head，此后已有 Round 3，当前 Head 以 `git log` 为准" |
+| `R3-06` | CR3（MINOR） | **未做（如实登记）** | `ADAPTER_UNAVAILABLE` 的机器断言属新建校验逻辑，交下一轮或由 CR 裁定，本轮不实现；现状仍是"程序性约束 + 人审" |
+| `R3-07` | CR3（NIT） | FIXED | `test_doc_encoding.py:3-14` 注释同时说明"非作者二进制载荷按后缀跳过"，后缀清单去掉 `.pdf`/`.zip`（实测仓库 0 个被跟踪的 pdf/zip）；`test_document_contracts.py` 的排除改为"仅当路径不在声明作者根之下"才跳过（实测被跟踪 md 中 0 个落在被排除目录名下，判定不变） |
+| `R3-08` | CR3（NIT） | **未做（如实登记）** | 把 plan schema 校验接进 CI（17→18 步）属计划变更，走 D2，本轮不做；本轮只手工复校 schema 0 errors |
+
+### 3.5 本轮自测（实现者自测，**不构成 Gate 通过**）
+
+干净副本 = `/tmp/fix3-clean`（`git worktree add --detach e90908b`，`git status --porcelain` 为空）。
+
+| 命令 | 工作树 / 副本 | 退出码 | 观测 |
+|---|---|---|---|
+| `cargo fmt --all --check` | 副本 `docs/src-tauri` | 0 | 无输出 |
+| `cargo clippy --all-targets -- -D warnings` | 副本 `docs/src-tauri` | 0 | 零警告 |
+| `cargo test --workspace` | 副本 `docs/src-tauri` | 0 | **43 个测试通过**（14 个 `test result:` 段合计） |
+| `pnpm --dir src install --frozen-lockfile` / `typecheck` / `test` | 副本 `docs/` | 0 / 0 / 0 | node:test **5 pass / 0 fail** |
+| `python3 docs/scripts/run_ci_plan.py --keep-going --tested-commit e90908b` | 副本 | 0 | **17/17**；artifact `worktree_clean: true`、`dirty_paths: []`、`worktree_describe: e90908b` |
+| `python3 docs/tests/test_*.py`（18 个） | 副本 | 18×0 | `test_project_launch_gates` 在干净副本为 0 |
+| 同上（18 个） | 工作树 | 17×0 + 1×1 | 唯一失败仍是 `test_project_launch_gates`（本机 gitignored 的 `docs/.maestro/local-worker.yaml`），环境副作用，非豁免 |
+| `shasum -a 256 -c SHA256SUMS.txt` | 副本 / 工作树 | 0 / 0 | **320/320 `: OK`** |
+| `scripts/ci_plan_sync.py` / `check_toolchain.py` / `check_licenses.py` / `lint_sql.py` | 副本 | 0 / 0 / 0 / 0 | 17 步镜像；5 工具 + 7 成员；Rust 0 第三方 + 3 个 node 包；6 个 SQL |
+| `jsonschema` 校验 `TASK-EXECUTION-PLAN.yaml` | 工作树 | 0 | **0 errors**（顶层 `additionalProperties: false` 未被破坏） |
+| `python3 docs/tests/test_doc_encoding.py` | 副本 | 0 | `1535 files … skipped 4 binary payload(s) by suffix`（恰为 4 张已提交 PNG） |
+| `python3 docs/tests/test_document_contracts.py` | 副本 | 0 | `commands=139 … cards=129 pages=30` |
+
+### 3.6 本轮已知偏差与限制（主动披露）
+
+1. **本 Round 3 节写在第二次提交而非第一次**：因为它必须引用第一次提交 `e90908b` 的 SHA，而第一次提交时该 SHA 还不存在。
+   因此 `FIX-LOG.md` 与 `result.json` 属第二次提交；两者都是守卫脚本的**只读扫描对象**（`test_doc_encoding` 只校验 UTF-8、
+   `test_document_contracts` 只校验 md 链接），其内容变化不改变任何步骤的判定条件，且本轮已在最终树上复跑两条守卫为 0。
+2. **`R3-06`/`R3-08` 未做**：见 §3.4，均如实登记，不得据此声称"`ADAPTER_UNAVAILABLE` 已有机器约束"或"plan schema 已进 CI"。
+3. **未观测远端 Actions**：D-3 仍 DEFERRED；`ci-run.json` 是本地干净副本复现，不是 GitHub Actions 运行结果。
+4. **本轮未改 `docs/spikes/`**，工作树里的 spike 构建产物（`node_modules`/`icons`/`target`，gitignored）未删、未 add。
+5. **本文件不含任何 Gate 结论**：`result.json` 的 `status` 仍为 `NOT_TESTED`，`gate_results.real_client_operation` 仍为 `NOT_TESTED`；
+   `tasks.yaml` 的 `status`/`claim`/`completion` 本轮零改动。
