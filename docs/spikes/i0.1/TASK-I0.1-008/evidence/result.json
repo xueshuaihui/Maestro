@@ -1,0 +1,166 @@
+{
+  "task_id": "TASK-I0.1-008",
+  "status": "NOT_TESTED",
+  "status_reason": "客户端 Gate 未执行前不得 PASS（D-10 fail-closed / D-15 独立验证）。本包是 I0.1 结论汇总 ADR 与可复现验证包：结论矩阵与 ADR 已按 8 项依赖的真实证据核对，但 CLIENT-TASK-I0.1-008-01..03 仍需独立 client_operation_verifier 在真实 001 Harness 执行，因此整体状态保持 NOT_TESTED。任何实现者自测（HARNESS_OBSERVED）都不构成 PASS。",
+  "tested_at_utc": "2026-12-06T08:46:32Z",
+  "claim_id": "claim-i0.1-008-a-3ae71775",
+  "claim_epoch": 1,
+  "role": "adapter_implementer（Tech Lead 汇总），非 client_operation_verifier",
+  "base_commit": "0d92c5c19cc15d0acaff3764a8371fa1d2989b09",
+  "environment_ref": "evidence/environment.json",
+  "conclusions_matrix_ref": "fixtures/conclusions-matrix.json",
+  "adr_ref": "adr/ADR-008-i0.1-conclusions.md",
+  "client_scenario_ref": "client-scenario.yaml",
+  "adapter_ref": "adapter.json",
+  "dependency_result_refs": [
+    "spikes/i0.1/TASK-I0.1-001/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-002/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-003/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-004/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-005/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-006/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-007/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-009/evidence/result.json"
+  ],
+  "conclusion_summary": {
+    "entries_total": 24,
+    "by_conclusion": {
+      "Supported": 2,
+      "PASS": 6,
+      "Unsupported": 2,
+      "UNSUPPORTED": 1,
+      "Unknown": 13
+    },
+    "risk_register_total": 15,
+    "risk_by_conclusion": {
+      "PASS": 5,
+      "Unknown": 10,
+      "Unsupported": 0
+    },
+    "i1_1_entry_conditions": 6,
+    "note": "计数由 fixtures/conclusions-matrix.json 的 counts 段给出，可由 scripts/check_conclusions_matrix.py 复算。任务级 PASS（8 项依赖）不构成任何能力级 Supported。"
+  },
+  "test_cases": [
+    {
+      "id": "TC-015",
+      "name": "真实单节点执行（UI→Daemon→Adapter→Host→Result 完整可追踪）",
+      "status": "HARNESS_OBSERVED",
+      "basis": "本任务无自研运行时：TC-015 在本任务的口径为'沿用 8 项依赖的真实单节点链路证据并逐条核对'。已核对 001（真实 .app + daemon + Scenario Loader）、002（真实管道/子进程）、003（真实 dsh --profile acp）、004（真实 initialize）、005/006（真实 host 进程探测）、007（真实 git worktree）、009（真实 Windows 安装包）。",
+      "evidence": [
+        "spikes/i0.1/TASK-I0.1-001/evidence/result.json",
+        "spikes/i0.1/TASK-I0.1-003/evidence/result.json",
+        "spikes/i0.1/TASK-I0.1-009/evidence/result.json",
+        "fixtures/conclusions-matrix.json"
+      ],
+      "note": "实现者自测/文档核对，仅 HARNESS_OBSERVED，不构成 PASS。真实客户端操作留待 CLIENT-TASK-I0.1-008-01..03。"
+    },
+    {
+      "id": "TC-035",
+      "name": "Migration Upgrade（备份、真实数据迁移、Revision 引用回填、索引/外键/schema version 检查）",
+      "status": "HARNESS_OBSERVED",
+      "basis": "本任务不引入任何 Schema/Migration/IPC 契约变更：`git diff --stat origin/main...HEAD -- docs/migrations/ docs/contracts/` 为空（见 limitations.no_contract_or_migration_change）。因此 TC-035 在本任务的口径是'确认无迁移面变更'，而不是执行迁移。",
+      "evidence": [
+        "fixtures/conclusions-matrix.json"
+      ],
+      "note": "实现者自测/文档核对，仅 HARNESS_OBSERVED，不构成 PASS。若后续修复引入 Schema/Migration，必须重新按 TC-035 真实执行并出新 Head SHA。"
+    },
+    {
+      "id": "TC-105",
+      "name": "每任务真实客户端操作验证",
+      "status": "REQUIRED_NOT_TESTED",
+      "basis": "需独立 client_operation_verifier 在真实 001 Harness GUI 执行 CLIENT-TASK-I0.1-008-01..03，归档 tested_commit_sha / client_build_id / 截图 / 脱敏日志。",
+      "evidence": [],
+      "note": "未执行。实现者自测、CLI-only、截图审阅均不可替代（DOC-044 §7-8）。"
+    },
+    {
+      "id": "TC-106",
+      "name": "开发/修复 → 全验证闭环",
+      "status": "REQUIRED_NOT_TESTED",
+      "basis": "本 PR 尚未经历任何修复轮次；任何修复产生新 Head SHA 后，必须在新 SHA 上全量重跑六类 Gate（含客户端场景）。",
+      "evidence": [],
+      "note": "未执行。"
+    },
+    {
+      "id": "TC-108",
+      "name": "I0.1 Spike Client Harness（adapter 发现与场景加载）",
+      "status": "REQUIRED_NOT_TESTED",
+      "basis": "008/adapter.json（2 个 read_text_file 操作，label 40 / description 200 字符）与 client-scenario.yaml（3 场景，AC-01/02/03 一一映射）已由实现者做静态核对，但 Harness 中的实际发现与注册必须由独立 verifier 观测并归档。",
+      "evidence": [
+        "adapter.json",
+        "client-scenario.yaml"
+      ],
+      "note": "未在 Harness 中执行，仅静态核对；不得记为 PASS。"
+    },
+    {
+      "id": "TC-109",
+      "name": "Task Execution Plan V2 验证矩阵",
+      "status": "REQUIRED_NOT_TESTED",
+      "basis": "TASK-EXECUTION-PLAN.yaml 已由 Planner 冻结（schema V2、六类 Gate、real_client_operation=required/client_operation_verifier）；CR/QA 的逐项核对尚未发生。",
+      "evidence": [
+        "TASK-EXECUTION-PLAN.yaml"
+      ],
+      "note": "CR/QA 未执行；不得记为 PASS。"
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-008-01",
+      "acceptance_ref": "AC-01",
+      "status": "NOT_TESTED",
+      "expected": "矩阵与 ADR 覆盖 8 项依赖与 RISK-001..RISK-015，每条有 conclusion 与 evidence_ref，Unknown/Unsupported 均有回退，evidence_ref 指向真实文件。",
+      "actual": null,
+      "reason": "等待独立 client_operation_verifier 在真实 001 Harness 执行（macos_x86_64，tested_commit_sha 必须等于 PR Head SHA）。"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-008-02",
+      "acceptance_ref": "AC-02",
+      "status": "NOT_TESTED",
+      "expected": "不存在任何 Unknown / -32000 / -32602 / -32601 / -32603 / NOT_OBSERVED 被写成 Supported 或 PASS 的条目；005 保持 1/3/7，006 保持 0/0/3。",
+      "actual": null,
+      "reason": "等待独立 verifier。实现者已用 scripts/check_conclusions_matrix.py 做过机器自检（exit 0），但自检不构成客户端验收。"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-008-03",
+      "acceptance_ref": "AC-03",
+      "status": "NOT_TESTED",
+      "expected": "ADR-008 列出 I1.1 入口条件并映射矩阵条目与 evidence_ref，含签署记录；Unknown 项以门禁方式进入。",
+      "actual": null,
+      "reason": "等待独立 verifier。注意本 ADR 的签署为代理汇总记录，正式签字位仍待人工补签。"
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "cd docs && python3 tests/test_i0_1_evidence.py",
+      "exit_code": 1,
+      "expected_in_this_state": true,
+      "diagnostic": "只剩两项：TASK-I0.1-008 result.status 必须为 PASS（当前 NOT_TESTED），以及三条 client scenario 必须 PASS（当前 NOT_TESTED）。ADR 签署记录可被对应分支识别但状态判定仍取决于 result。验证轮在新 Head SHA 通过后才转绿。",
+      "note": "未把 result.json 改为 PASS 以免骗过门禁。"
+    },
+    {
+      "command": "cd docs && python3 spikes/i0.1/TASK-I0.1-008/scripts/check_conclusions_matrix.py",
+      "exit_code": 0,
+      "diagnostic": "PASS conclusions-matrix self-check：entries=24、risks=15、i1_1_entry_conditions=6、i1_1_must_not_claim=12，无升格，所有 evidence_ref 存在。"
+    }
+  ],
+  "limitations": [
+    "整体状态 NOT_TESTED：客户端 Gate（CLIENT-TASK-I0.1-008-01..03）未执行，独立 verifier 未介入。",
+    "实现者自测只能记 HARNESS_OBSERVED：TC-015/TC-035 为文档/证据核对，TC-105/106/108/109 为 REQUIRED_NOT_TESTED。",
+    "ADR 的签署为 Orchestrator 代理汇总（依据维护者对 D-7/D-10/D-12/D-14/D-15 的既有批准），Tech Lead / Product 正式签字位待人工补签，未虚构自然人签名。",
+    "结论矩阵只汇总 8 项依赖已归档的证据；`python3 tests/test_i0_1_evidence.py` 在实现阶段预期 exit 1，不得为了让门禁变绿而修改 result 状态。",
+    "no_contract_or_migration_change：本 PR 只新增/更新 008 目录内的文档与 JSON 证据工件，并追加 17/18/iteration 三处文档章节；未触碰 tasks.yaml、任务卡、contracts/、migrations/、其他 spike 目录与 001 Harness 源码。",
+    "未知未被消除：auth 阻断（-32000）、NOT_OBSERVED、NOT_TESTED 项在矩阵中保持 Unknown/Unsupported/UNSUPPORTED，I1.1 只能以门禁方式使用。",
+    "跨平台结论不得合并：001（macOS x86_64）与 009（Windows x64）各自绑定本平台 PR Head SHA；009 的 macOS E2E 为 UNSUPPORTED。",
+    "环境限制：机 A 为 macOS 26.6.2 x86_64，无 Apple Silicon 与 Developer ID；001 Harness 为 ad-hoc 签名且 spctl rejected，首次启动需人工放行。"
+  ],
+  "evidence_refs": [
+    "adr/ADR-008-i0.1-conclusions.md",
+    "fixtures/conclusions-matrix.json",
+    "evidence/summary.md",
+    "evidence/environment.json",
+    "README.md",
+    "TASK-EXECUTION-PLAN.yaml",
+    "client-scenario.yaml",
+    "adapter.json",
+    "scripts/check_conclusions_matrix.py"
+  ]
+}

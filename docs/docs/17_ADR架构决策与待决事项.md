@@ -62,3 +62,45 @@
 ## ADR-KNOW-001：项目知识必须审核后复用（待用户审核后批准）
 - Decision: Knowledge Candidate 经人工/授权审核成为 approved version 后，才能进入默认 Context Pack。
 - Consequence: Context Pack 冻结来源版本/Hash、权限过滤和 Token 预算；不引入必需的向量数据库，首期 FTS5。
+
+## I0.1 Spike 结论汇总（ADR-008 / TASK-I0.1-008）
+汇总工件：`docs/spikes/i0.1/TASK-I0.1-008/adr/ADR-008-i0.1-conclusions.md`（签署状态：代理汇总已记录 `APPROVED` 2026-12-06，**Tech Lead / Product 正式签字位待人工补签**）；数据源：`docs/spikes/i0.1/TASK-I0.1-008/fixtures/conclusions-matrix.json`。注意与上方 `ADR-0008 本地 IPC` 是不同对象，二者编号不可互换。
+
+| # | Spike | 验证主题 | 能力结论 | 任务级 | 证据来源 |
+|---|---|---|---|---|---|
+| 1 | TASK-I0.1-001 | macOS x86_64 Tauri Spike Client Harness | `PASS`（Intel x86_64；客户端 Gate 4/4） | `PASS` | `spikes/i0.1/TASK-I0.1-001/evidence/result.json` |
+| 2 | TASK-I0.1-002 | IPC transport（Named Pipe / TCP / AF_UNIX） | Named Pipe = `Supported`；跨用户 ACL 拒绝 = `Unknown`(NOT_MEASURED)；帧契约 = `Unsupported`(DEVIATION) | `PASS` | `spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json`、`.../SUMMARY.md` |
+| 3 | TASK-I0.1-003 | DSH Host Profile（命令/退出码/stdio） | `PASS`；desktop profile = `Unknown`(NOT_MEASURED) | `PASS` | `spikes/i0.1/TASK-I0.1-003/fixtures/host-profile.json`、`.../SUMMARY.md` |
+| 4 | TASK-I0.1-004 | ACP 版本协商与能力快照 | v1 协商 = `PASS`；v2-only 语义 = `Unknown`(NOT_TESTED)；`host_verified` = `Unknown`(空数组) | `PASS` | `spikes/i0.1/TASK-I0.1-004/evidence/result.json`、`.../summary.md` |
+| 5 | TASK-I0.1-005 | Session 生命周期 | initialize/重启握手 = `Supported`；cancel/close/list = `Unsupported`(-32601)；其余 7 项 `Unknown` | `PASS` | `spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json`（1/3/7） |
+| 6 | TASK-I0.1-006 | 多会话并发与事件路由隔离 | 三条均 `Unknown`（0/0/3）；仅请求级隔离 OBSERVED | `PASS` | `spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json` |
+| 7 | TASK-I0.1-007 | Git Worktree 隔离与 Host 权限边界 | worktree 隔离/guard 拒绝 = `PASS`；Host 权限强制 = `Unknown`（15/17 键 unknown） | `PASS` | `spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json`、`.../host-enforcement-matrix.json` |
+| 8 | TASK-I0.1-009 | 跨平台 Harness（Windows x64） | Windows Harness = `PASS`（4/4，含 WebView2 caveat + 1 OS 级 BLOCKED 子步骤）；macOS E2E = `UNSUPPORTED` | `PASS` | `spikes/i0.1/TASK-I0.1-009/evidence/result.json`、`.../SUMMARY.md` |
+
+结论分布（能力条目 24 条）：`Supported` 2 / `PASS` 6 / `Unsupported` 2 / `UNSUPPORTED` 1 / `Unknown` 13。任务级 `PASS` 只表示验证执行闭环完成，**不提升任何能力为 `Supported`**。
+
+### Unknown / Unsupported 与回退（摘要）
+| 项 | 结论 | 回退 / 后续条件 |
+|---|---|---|
+| Apple Silicon | `Unknown` | 首发仅 Intel x86_64；补构建 + 独立客户端 Gate |
+| 跨用户 ACL 拒绝（002） | `Unknown` | 在可建第二用户的主机复测；当前只主张 DACL 无 Everyone/Anonymous |
+| IPC 帧与 `contracts/ipc.schema.json` 一致 | `Unsupported` | I1.x 迁移 JSON-RPC 2.0 信封，或提 PCR 升契约 |
+| desktop profile 可观测性（003） | `Unknown` | 桌面侧探针/产品级观测 |
+| ACP v2-only 语义 / `host_verified` 能力 | `Unknown` | v2 默认关闭；真实 session 执行后才可升级 |
+| session new/prompt/completion/permission/resume/load（005） | `Unknown` | 凭据可用后复测；以能力门禁进入，resume 每次为新 Attempt |
+| cancel / close / list（005） | `Unsupported` | 关闭对应 UX 路径，取消语义改由 Host 确认停止承担 |
+| 真实 Session 路由/隔离/Profile 写入边界（006） | `Unknown` | 仅请求级隔离进入 I1.1；真实 session 复测 |
+| Host 权限强制（007） | `Unknown` | 按 profile 分级并限制任务类型；不宣称统一强沙箱 |
+| macOS 端到端回归（009） | `UNSUPPORTED` | 机 A 派发独立 verifier 归档 `evidence/macos-regression/` |
+| Gatekeeper 首启放行 / 公证（001） | `Unknown` / `UNSUPPORTED` | 人工放行实测；如要求公证需补签名资产 |
+
+### I1.1 入口条件（与矩阵 `i1_1_entry_conditions` 一致，6 条）
+1. ACP v1 handshake + stdio NDJSON 可作支持基线进入（`spikes/i0.1/TASK-I0.1-004/evidence/result.json`）。
+2. Windows Named Pipe（per-user ACL）进入；loopback TCP 仅受控回退（`.../TASK-I0.1-002/fixtures/transport-decision.json`）。
+3. DSH Host Profile 契约进入，绑定 `dsh 0.2.2-rc.5`（`.../TASK-I0.1-003/fixtures/host-profile.json`）。
+4. Git Worktree 并行隔离与越界拒绝进入（`.../TASK-I0.1-007/fixtures/worktree-behavior.json`）。
+5. Session 语义与 v2 仅以 `Unknown` + 能力门禁进入，无默认支持声明（`.../TASK-I0.1-005/fixtures/capability-matrix.json`）。
+6. 多会话隔离仅以请求级观测进入，真实 Session 隔离保持 `Unknown`（`.../TASK-I0.1-006/fixtures/isolation-matrix.json`）。
+
+### 验证状态
+`TASK-I0.1-008` 自身 `evidence/result.json` 为 `NOT_TESTED`，`CLIENT-TASK-I0.1-008-01..03` 均未执行；`python tests/test_i0_1_evidence.py` 在当前 Head 预期 `exit 1`（仅剩 008 result 与三条场景需 PASS）。该 gate 的转绿必须由独立 `client_operation_verifier` 在真实 001 Harness 执行并归档证据后完成，不得通过改状态绕过。

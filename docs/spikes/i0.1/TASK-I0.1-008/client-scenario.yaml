@@ -1,0 +1,73 @@
+# Client Scenario Manifest — TASK-I0.1-008
+#
+# Loadable by the I0.1 Harness (Scenario Loader → Choose manifest…). The Harness
+# discovers spikes/i0.1/TASK-I0.1-008/adapter.json from the spike root and binds
+# AC-01/AC-02 to conclusions-matrix and AC-03 to the signed ADR. This is a frozen
+# Planner DoR artifact; it does not claim the task is claimed or its verification
+# has passed. Three independent AC map one-to-one to SC-01..SC-03 below.
+# No mock, API-only, CLI-only, screenshot-only or implementer self-run counts as
+# client operation evidence. Unknown/NOT_OBSERVED must never be promoted.
+
+task_id: TASK-I0.1-008
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-008-01
+    operation: '从真实客户端界面操作并验证 AC-01/SC-01：所有 I0.1 风险都有结论/回退（验收引用：AC-01）'
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    preconditions:
+      - '独立 client_operation_verifier 会话，未参与本任务实现；当前 PR Head SHA 与 client_build_id 已记录。'
+      - '001 Harness 真实运行，spike root 指向 <repo>/docs/spikes/i0.1，可发现 008/adapter.json；macos_x86_64。'
+      - 'fixtures/conclusions-matrix.json、adr/ADR-008-i0.1-conclusions.md 与 evidence/result.json 已生成。'
+      - '8 项依赖在 tasks.yaml 均为 completed，各自 result.json 为 PASS；结论矩阵草案已按真实证据核对。'
+    ui_steps:
+      - 'Harness → Scenario Loader → Choose manifest… → 选择 <repo>/docs/spikes/i0.1/TASK-I0.1-008/client-scenario.yaml。'
+      - '确认恰有 3 行，ID 为 CLIENT-TASK-I0.1-008-01..03，acceptance_ref 依次 AC-01/AC-02/AC-03。'
+      - '选中 CLIENT-TASK-I0.1-008-01 → Run，记录结果面板的 kind/command/exit/stdout 与 HARNESS_OBSERVED 徽标。'
+      - '打开 conclusions-matrix.json，逐项核对 capability 条目：目标 OS/Harness、IPC、Host Profile、ACP、Session、并发隔离、Worktree/权限边界的 conclusion 与 evidence_ref。'
+      - '核对 risk_register 覆盖 RISK-001..RISK-015，逐项确认 Unknown/Unsupported 均有 fallback。'
+      - '打开 ADR-008，核对每条风险的结论/回退与矩阵一致。'
+    expected_result: 'AC-01/SC-01 结论为 PASS：矩阵与 ADR 对 8 项依赖与 RISK-001..RISK-015 全覆盖，每项有 conclusion 与 evidence_ref，Unknown/Unsupported 均有回退或后续条件；evidence_ref 指向 spikes/i0.1/TASK-I0.1-00x/evidence/ 下真实文件与 fixtures。缺任一风险结论/回退即 FAIL；不得以任务级 PASS 掩盖能力级 Unknown。'
+    failure_or_recovery: '若任一 RISK-001..RISK-015 缺结论或回退、evidence_ref 指向不存在文件 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+    cleanup_steps:
+      - '点击 Clear loaded manifest，关闭矩阵与 ADR 文本窗口。'
+      - '归档截图/录屏与脱敏 host 日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-01/。'
+
+  - scenario_id: CLIENT-TASK-I0.1-008-02
+    operation: '从真实客户端界面操作并验证 AC-02/SC-02：不把未知写成已支持（验收引用：AC-02）'
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+      - '场景 01 已完成，Harness 与 spike root 保持稳定。'
+      - '矩阵已知项：005 Supported=1/Unsupported=3/Unknown=7；006 counts 0/0/3；002 跨用户 ACL NOT_MEASURED；004 host_verified 为空。'
+    ui_steps:
+      - '选中 CLIENT-TASK-I0.1-008-02 → Run，记录实际 kind/command/exit/stdout 与徽标。'
+      - '在 conclusions-matrix.json 中检索所有 conclusion 为 Supported/PASS 的条目，逐条核对源证据确实支持。'
+      - '核对 005 的 session_new/prompt/completion/permission/resume/load/restart-continuity 均保持 Unknown，cancel/close/list 为 Unsupported（-32601）。'
+      - '核对 006 三条均为 Unknown（SC-02 仅 request_level_isolation=OBSERVED），不得写成真实 Session 无污染。'
+      - '核对 007 权限/事件类保持 Unknown，009 macOS 回归为 UNSUPPORTED。'
+    expected_result: 'AC-02/SC-02 结论为 PASS：不存在 Unknown、-32000、-32602、-32601、-32603 或 NOT_OBSERVED 被写成 Supported/PASS 的条目；任务级 PASS 与能力级 Supported 明确区分；evidence_ref 指向 005/006/007/009 的真实 evidence 文件。'
+    failure_or_recovery: '若出现任何升格（Unknown→Supported、NOT_OBSERVED→PASS、-32000→成功）→ FAIL；若矩阵计数与源证据不一致 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+    cleanup_steps:
+      - '点击 Clear loaded manifest，关闭矩阵文本窗口，不修改矩阵。'
+      - '归档升格检查对照截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-02/。'
+
+  - scenario_id: CLIENT-TASK-I0.1-008-03
+    operation: '从真实客户端界面操作并验证 AC-03/SC-03：I1.1 入口条件满足（验收引用：AC-03）'
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    preconditions:
+      - '场景 02 已完成，Harness 与 spike root 保持稳定。'
+      - 'ADR-008 已列出 I1.1 入口条件：ACP v1 handshake、IPC transport、Host Profile、Worktree 隔离可直接进入；v2/session/权限类以 Unknown 门禁与回退进入。'
+      - 'ADR-008 含 APPROVED/已签署 记录与签署角色。'
+    ui_steps:
+      - '选中 CLIENT-TASK-I0.1-008-03 → Run，记录 actual 的 kind/command/exit/stdout。'
+      - '打开 adr/ADR-008-i0.1-conclusions.md，定位 I1.1 入口条件章节，核对每项是否引用矩阵条目与证据。'
+      - '核对 ADR 的签署记录包含 APPROVED/已签署、签署角色与日期。'
+      - '核对 ADR 与矩阵对 Unknown 项的门禁一致：未满足前不得在 I1.1 宣称对应能力。'
+    expected_result: 'AC-03/SC-03 结论为 PASS：ADR-008 明确 I1.1 入口条件并映射矩阵条目与 evidence_ref，含 APPROVED/已签署 记录；Unknown 项以能力门禁/回退进入，不以默认支持进入。'
+    failure_or_recovery: '若 ADR 缺 I1.1 入口条件或缺签署记录 → FAIL；若入口条件宣称 Unknown 能力已支持 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+    cleanup_steps:
+      - '点击 Clear loaded manifest，关闭 ADR 文本窗口。'
+      - '归档 ADR 签署页截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-03/。'
