@@ -143,9 +143,15 @@
 | 来源 | Run ID | 对象 SHA | 结论 |
 |---|---|---|---|
 | 独立 Code Reviewer（round 3） | `CR3-I1.1-001-20261206T132434Z` | `8d2d961` | `CHANGES_REQUESTED`：1 MAJOR（`R3-01`，阻塞合并）+ 5 MINOR（`R3-02`..`R3-06`）+ 2 NIT（`R3-07`、`R3-08`）；round 2 的 N-01 被判**已修**，N-02..N-08 逐条复核 |
+| 独立 QA Verifier（round 3） | `QA3-I1.1-001-qa3-20261206-212201` | `8d2d961` | **`PASS`**：AC-01 `PASS`（干净副本按 BUILD.md 全序列 exit 0，Rust 43 / TS 5 / 320-319 校验和全 OK）、AC-02 `PASS`（远端 run `47654487579` 6/6 success）；`G-CLIENT` 记 `NOT_TESTED`（非本角色职权）；遗留 `D-QA3-01`（Low，artifact 陈旧）。**本轮补登**：此前 Round 3 只登记 CR3，而 `summary.md` 的两门 PASS 与 `session.md` 的客户端段都以 QA3 为依据，缺此行使台账自述与实际不符（QA4-06） |
 
-报告原件在仓库外（`/tmp/maestro-verif/CR3-I1.1-001-20261206T132434Z/report.md`），本文件只登记编号与结论；
-**它不是本文件的证据**，复核须读原件或由下一轮独立角色重跑。
+报告原件在仓库外：CR3 见 `/tmp/maestro-verif/CR3-I1.1-001-20261206T132434Z/report.md`，
+QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文件只登记编号与结论；
+**它们不是本文件的证据**，复核须读原件或由下一轮独立角色重跑。
+
+> 未入库说明：CR3 / QA3 的 `report.md` 与日志留在 `/tmp`，**没有**进入仓库。因此任何人
+> "依据 FIX-LOG 复核"实际只能复核编号与结论，不能复核逐条证据。要把它们变成可核验证据，
+> 须另开一次入库动作（涉及 `FILE_INDEX`/`SHA256SUMS` 范围声明），本轮不做。
 
 ### 3.2 上一轮的 `8d2d961`（此前漏记，此处补登）
 
@@ -164,7 +170,9 @@
 | `e90908b` | `R3-02`（计划 `WP-003` 的 `objective`/`scope[1]` 改为 PCR-002 后的真实流程）、`R3-03`（两份 manifest 的 `mode_rationale` 不再称界面展示 Cargo.lock 摘要；`expected_result` 增 `cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致、由 `ci_plan_sync.py` 断言）、`R3-04`（`evidence/runs/VERIF-I1.1-001-01/README.md` + `PCR-002` §2 引用 4 张截图）、`R3-07`（守卫注释与后缀清单收窄、非作者目录排除锚定到作者根之下）；`FILE_INDEX.txt` 318→319 条，`SHA256SUMS.txt` 重算 |
 | 第二次提交（**本文件所在提交**） | `R3-01`：`ci-run.json` 在 `e90908b` 的干净 `git worktree` 上重生成（17/17，`worktree_clean: true`，`worktree_describe: e90908b`）；`result.json` 的 `tested_commit_sha` 与 note 改为 `e90908b` 并删除被 diff 证伪的两句；`R3-05`：本 Round 3 节与前文 `:101` 的"最终 Head"表述；`SHA256SUMS.txt` 重算。**其 SHA 因自引用不写死** |
 
-> **最终 Head** = 上表的第二次提交 = `git log -1 --format=%H`。第二次提交相对 `e90908b` **只改 4 个证据/记录路径**
+> **当时的 Head**（Round 3 结束时）= 上表的第二次提交 = `e90908b` 之后那一个；**不是**当前 Head——
+> 当前 Head 请跑 `git log -1 --format=%H`，Round 4 已在其后又产生多个提交（见 §4.2）。
+> 第二次提交相对 `e90908b` **只改 4 个证据/记录路径**
 > （`ci-run.json`、`result.json`、`FIX-LOG.md`、`SHA256SUMS.txt`），不含 17 步的执行体、计划文件或任何资产；
 > 该差异由本轮 fix 报告的 `git diff --name-status` 实测记录（仓库外 `/tmp/maestro-verif/FIX3-I1.1-001-*/report.md`）。
 
@@ -206,7 +214,78 @@
    因此 `FIX-LOG.md` 与 `result.json` 属第二次提交；两者都是守卫脚本的**只读扫描对象**（`test_doc_encoding` 只校验 UTF-8、
    `test_document_contracts` 只校验 md 链接），其内容变化不改变任何步骤的判定条件，且本轮已在最终树上复跑两条守卫为 0。
 2. **`R3-06`/`R3-08` 未做**：见 §3.4，均如实登记，不得据此声称"`ADAPTER_UNAVAILABLE` 已有机器约束"或"plan schema 已进 CI"。
-3. **未观测远端 Actions**：D-3 仍 DEFERRED；`ci-run.json` 是本地干净副本复现，不是 GitHub Actions 运行结果。
+3. ~~**未观测远端 Actions**：D-3 仍 DEFERRED；`ci-run.json` 是本地干净副本复现，不是 GitHub Actions 运行结果。~~
+   **更正（Round 4）**：该表述与事实不符，远端一直在真实运行。Round 3 对应的 `8d2d961` 上
+   run `47654487579` 为 `success` 6/6（QA3 已实测记录）。仍成立的部分只有一句：
+   `ci-run.json` 是本地干净副本复现，**不得**替代远端 run 作为 AC-02 的证据。
 4. **本轮未改 `docs/spikes/`**，工作树里的 spike 构建产物（`node_modules`/`icons`/`target`，gitignored）未删、未 add。
-5. **本文件不含任何 Gate 结论**：`result.json` 的 `status` 仍为 `NOT_TESTED`，`gate_results.real_client_operation` 仍为 `NOT_TESTED`；
-   `tasks.yaml` 的 `status`/`claim`/`completion` 本轮零改动。
+5. **本文件不含任何 Gate 结论**（此句在 Round 3 时点为真，现按 CR4 `R4-04` 更正为当时的快照，不再声称"仍"）：
+   Round 3 当时 `result.json` 的 `status` 为 `NOT_TESTED`、`gate_results.real_client_operation` 为 `NOT_TESTED`；
+   此后 `c9347a6` 依 VERIF-02 把它改成 `PASS`（`8e72f3d`），`c6360e3` 又按 fail-closed 把整体收回到 `NOT_TESTED`。
+   **当前值一律以 `result.json` 为准，本文件不复述。**
+   `tasks.yaml` 的 `status`/`claim`/`completion` 在 Round 1..4 全程零改动。
+
+## Round 4 — 2026-12-06
+
+### 4.1 问题来源（第四轮独立角色产出）
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Security Reviewer（G-SEC） | `SEC-I1.1-001-20261206T134710Z` | `55abdd5` | **`PASS`**，三条 `evidence_requirement` 全部独立取证（workflow 最小权限 `contents: read`、无 `pull_request_target`/`secrets.*`、1548 个 tracked 文件零真实凭据）。但带 **2 条 MAJOR**：`S-01`（CI 裸 `pip install` 无版本、不在许可证白名单内）、`S-02`（`ci_plan_sync.py` 无必备命令锚点，`R-01` 的攻击**实测成立**）；另有 MINOR `S-03`..`S-05`、NIT `S-06`..`S-08` |
+| 独立 QA Verifier（round 4） | `QA4-I1.1-001-qa4-20261206-135128` | `4873e41` | AC-01 `PASS`、AC-02 `PASS`、**全局 `FAIL`**（仅因 Head 在验证期间前进到 `9818a33`，按 DOC-44 旧轮证据失效）。7 条台账级 finding：`QA4-01`..`QA4-07`（+ `QA4-09`），无阻断性代码缺陷 |
+
+两份原件在仓库外（`/tmp/maestro-verif/SEC-I1.1-001-20261206T134710Z/report.md`、
+`/tmp/maestro-verif/QA4-I1.1-001-qa4-20261206-135128/report.md`），**未入库**。
+
+### 4.2 本轮修复提交
+
+| 提交 | 内容 |
+|---|---|
+| `c6360e3` | 台账收口：`result.json` 的 `status` 由虚高 `PASS` 收回 `FAIL`（`code_review` 最新裁定仍为 `CHANGES_REQUESTED`、`G-SEC` 未执行、两项 QA PASS 只对 `8d2d961` 有效）；`gate_results` 改为对当前 Head 的口径；删除"远端 Actions 未观测"，改为 `gh` 实测 run 表（`b6c506e` 是**红灯**，不是未观测）；`summary.md` 新增 §8；`I1.1-session.md` 的六类矩阵/两张修复循环表/客户端验证记录由空台账补齐 |
+| `545e6c3` | `ci-run.json` 字段口径更正（该 artifact 只记 `passed` 布尔，**不记实际 exit code**）；补"干净树必须先跑 setup 再跑 17 步"的前提，否则必然 `16/17` |
+| `4873e41` | 在 `545e6c3` 干净 worktree 重生成 `ci-run.json`（17/17，`worktree_clean=true`）；`result.json` 改为"以 `ci-run.json` 自身字段为权威"，消除自引用循环 |
+| `9818a33` | G-SEC 修复：`S-01` 改 `pip install -r docs/tests/requirements.txt` 并精确 pin（SPDX 取自 wheel 内许可证**正文**）；`S-02` 新增 `REQUIRED_STEPS` 锚点 + 3 条负例自测；`S-04` 6 处 checkout 加 `persist-credentials: false`；`S-05` paths 补 `docs/tasks/**`、`docs/.maestro/**` 等；`S-06`/`S-07`/`S-08` NOTICE、`check_licenses`、`.gitignore` |
+| `61f372c` | 在 `9818a33`（`ci_plan_sync.py` 已变，属 17 步输入）重生成 `ci-run.json`，`tested_commit` 记完整 40 位 SHA（首次误记 7 位短 SHA，已重做） |
+
+### 4.3 逐项状态
+
+| ID | 来源 | 状态 | 说明 |
+|---|---|---|---|
+| `S-01` | SEC（MAJOR） | FIXED | 两处裸 `pip install` → `-r docs/tests/requirements.txt`；`requirements.txt` 由范围改精确 pin。**残余风险如实登记：只 pin 版本、未 pin hash**，`check_licenses.py` 不扫 Python 包 |
+| `S-02` | SEC（MAJOR） | FIXED | 新增 `REQUIRED_STEPS`（17 条 `(category, command, cwd)` 锚点）+ `missing_required_steps()`。反证：`/tmp/r01b` 双边删 `cargo test` → FAIL；`/tmp/r01d` 双边换 `true` → FAIL；**两次对称检查均无告警**，说明抓到的是新锚点 |
+| `S-03` / `m-06` | SEC（MINOR） | **未做（如实登记）** | 12 处 `uses:` 仍为可变 ref。SEC 自身裁定"可合并，引入带 secret 的 workflow 时升级 BLOCKER"；固定 commit SHA 需联网解析上游 ref，盲改有把 CI 改红的实际风险，留待后续轮次或 D2 |
+| `S-04` | SEC（MINOR） | FIXED | 6 处 `actions/checkout` 均 `persist-credentials: false`（YAML 解析后逐 job 断言通过） |
+| `S-05` | SEC（MINOR） | FIXED | paths 由 13 条扩到 20 条，覆盖 `docs/tasks/**`、`docs/.maestro/**`、`docs/templates/**`、`docs/prototype/**`、`docs/references/**`、`docs/.gitignore`、`.gitignore`，并把 `docs/iterations/i1.1/**` 放宽为 `docs/iterations/**` |
+| `S-06` | SEC（NIT） | FIXED | `NOTICE` 显式声明 `spikes/**` 不在清单范围；"无第三方 Rust crate"限定为 `src-tauri/` |
+| `S-07` | SEC（NIT） | FIXED | `check_licenses.py` 合并 `dependencies` + `devDependencies` |
+| `S-08` | SEC（NIT） | FIXED（部分） | `docs/.gitignore` 加 `.env`/`.env.*`（保留 `!.env.example`）；证据文件内本机路径的脱敏规范**未做**，属后续规范 |
+| `QA4-01` | QA（Low） | FIXED | 已在 `9818a33` 刷新（`61f372c`）；并把"改 17 步输入必须同提交刷新 artifact"写入 §4.5 检查项 |
+| `QA4-02` | QA（Low） | FIXED | `client_operation_validation.note` 中"顶层 `tested_commit_sha` 仍是 `e90908b`"已删（该句是 `55abdd5` 改字段时的漏改） |
+| `QA4-03` | QA（Low） | FIXED | `I1.1-session.md` 不再写死"当前 Head = 某 SHA"，改为"以 `git log` 为准 + 写表时的快照" |
+| `QA4-04` | QA（Low） | FIXED | 两门在 `result.json` 与矩阵中统一为 `NOT_TESTED`（对当前 Head 无裁定），历史 `PASS @8d2d961` 只作为注记 |
+| `QA4-05` | QA（Low） | FIXED | 中英两表 Round 3 格改为等价；删去"`D-QA3-01` 已处置"这类偏乐观措辞，改为"已部分处置，见 QA4-01" |
+| `QA4-06` | QA（**Medium**） | FIXED | §3.1 补登 QA3 行（此前 Round 3 只有 CR3，而两门 PASS 以 QA3 为依据）；并标注 CR3/QA3 原件未入库 |
+| `QA4-07` | QA（Low） | FIXED | `summary.md` run 表补 `4873e41`、`9818a33` 等实测 run |
+| `QA4-09` | QA（Low） | FIXED | `result.json` note 的 diff 列举改为实测值 |
+
+### 4.4 本轮自测（实现者自测，**不构成 Gate 通过**）
+
+| 命令 | 结果 |
+|---|---|
+| `python3 scripts/ci_plan_sync.py` | 0，`17 steps mirror ci.yml` |
+| `python3 tests/test_ci_plan_sync_guard.py` | 0（7 → 10 条用例） |
+| `python3 scripts/check_licenses.py` | 0 |
+| 5 个文档守卫 + `test_schema_invariants` | 全 0 |
+| `run_ci_plan.py --keep-going`（`9818a33` 干净 worktree，先 setup） | **17/17** |
+| `shasum -a 256 -c SHA256SUMS.txt` | 320/320 `: OK` |
+| 远端 Actions `4873e41` / `9818a33` | `success`（`47657374770` / `47657760809`），6/6 job |
+
+### 4.5 本轮已知偏差与限制，以及新增检查项
+
+1. **新增检查项（由 QA4-01 逼出）**：任何改动 17 个步骤**输入**的提交（`ci-plan.json`、`ci.yml` 的 `run:`、
+   `scripts/*.py`、`tests/test_*.py`、`Cargo.lock`、`SHA256SUMS.txt`），**必须在同一轮里重生成
+   `ci-run.json`**，否则 `tested_commit` 与 Head 脱节——这正是 `R3-01` 与 `QA4-01` 的同一模式，已两次复发。
+2. **`S-03`/`m-06` 未做**：见 §4.3，不得据此声称"供应链已固定"。
+3. **`R3-06`/`R3-08` 仍未做**：`ADAPTER_UNAVAILABLE` 无机器断言、plan schema 未进 CI。不得声称已解决。
+4. **CR3 / QA3 / SEC / QA4 原件均未入库**：本文件只登记编号与结论。凡"依据 FIX-LOG 复核"实际无法复核逐条证据。
+5. **G-SEC 的 `PASS` 针对 `55abdd5`**；其两条 MAJOR 的修复落在 `9818a33`，该修复本身**未经第二轮安全复审**。

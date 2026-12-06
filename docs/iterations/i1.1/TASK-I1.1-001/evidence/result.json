@@ -1,9 +1,9 @@
 {
   "task_id": "TASK-I1.1-001",
-  "status": "FAIL",
-  "status_reason": "整体判 FAIL（不可合并），原因是存在未闭合的门禁：（1）`code_review`：最新独立裁定为 `CR3-I1.1-001-20261206T132434Z` 在 `8d2d961` 上的 `CHANGES_REQUESTED`（`R3-01` MAJOR 阻塞）；其修复已落 `e90908b` + `8e72f3d`（在 `e90908b` 干净 worktree 重生成 `ci-run.json`，`tested_commit=e90908b`），但**尚未经第四轮独立 CR 复核**，故不得记为 PASS。（2）`security_performance_accessibility`：G-SEC 三项 evidence_requirement（workflow 权限 / 许可证白名单 / 密钥扫描）未产出。（3）`automated_unit_lint_typecheck` 与 `integration_contract_regression`：`QA3-I1.1-001-qa3-20261206-212201` 在 `8d2d961` 判 PASS，但该 SHA 之后修改过 `test_doc_encoding.py`、`test_document_contracts.py` 与多份文档，**对当前 Head 已过期**，须重跑。已成立的正面结论仅一条：`real_client_operation` 由独立 `client_operation_verifier`（session `VERIF-I1.1-001-02`）在 `8e72f3d` 判 PASS——客户端 `--print-build-info` 的 git_sha 等于该 SHA、manifest 恰 2 行且 AC 映射正确、Daemon RUNNING 且 heartbeat 新鲜、ci-plan 17 步与场景 01 指定的 6 条命令独立复现全部 exit 0、远端 Actions 在该 SHA 上真实运行且 6/6 success（run 47655774876）。`ADAPTER_UNAVAILABLE` 按 `PCR-I1.1-001-002` 记为 adapter 注册域边界，既未判 FAIL、也未冒充 adapter 执行 PASS（逐字原文见 `evidence/runs/VERIF-I1.1-001-02/report.md`）。fail-closed 保留：该 PASS 仅覆盖 G-CLIENT 且仅对 `8e72f3d` 有效，Head 前进即失效须重跑；adapter 绑定执行层（残余风险 R-08）未覆盖，须由 TASK-I1.1-002 的真客户端重新验证，不得据此声称客户端全链路已验。",
+  "status": "NOT_TESTED",
+  "status_reason": "对当前 Head 不存在任何一道门成立的有效裁定，故记 `NOT_TESTED`（按 `docs/44_…:148`「未执行或没有证据」与 `docs/39_…:49`「无实测证据、证据过期或组合不匹配」）。**不是** `FAIL`——本任务已执行的操作全部符合预期（客户端门在 `8e72f3d` 判 PASS、QA3 在 `8d2d961` 判 AC-01/AC-02 PASS、本地 17/17 与远端 run 均绿）。未闭合项只有三类，逐条列出来源以免被误读为「曾判失败」：① **未复核**：`code_review` 最近一次独立裁定是 `CR3-I1.1-001-20261206T132434Z` 在 `8d2d961` 上的 `CHANGES_REQUESTED`（`R3-01` MAJOR 阻塞）；修复已落 `e90908b`/`8e72f3d`，但**没有第四轮 CR 复核**以确认闭合（CR4 在 `4873e41` 上仍判 `CHANGES_REQUESTED`，见 `R4-01`；其修复在 `c6360e3`..`61f372c` 之后，同样未复核）。② **已过期**：`automated_unit_lint_typecheck` 与 `integration_contract_regression` 的 PASS 只对 `8d2d961` 有效，`real_client_operation` 的 PASS 只对 `8e72f3d` 有效，`security_performance_accessibility`（G-SEC）的 PASS 只对 `55abdd5` 有效；按 `docs/39_…:49`，证据过期的门一律记 `NOT_TESTED`。③ **未执行**：`security_performance_accessibility` 在其 PASS 所对应的树之后又落了两条 MAJOR 的修复（`S-01`/`S-02`），该修复本身从未经过第二轮安全复审。`e2e_os_host` 为 `NOT_APPLICABLE`（计划 `G-E2E.non_applicability_reason`，非降级）。结论：整体**不可合并**。",
   "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
-  "tested_commit_sha_note": "本字段的唯一含义：**G-CLIENT 那次真实客户端验证跑在哪棵树上**，值 = `8e72f3d63d8380cbe133a1798061b59430eed1d4`。客户端按该 SHA 构建，`--print-build-info` 的 git_sha 与之一致，二进制 sha256 = c8c37073…402a9f。两个容易误读的点，逐条说清：① `evidence/ci-run.json` 的 `tested_commit` 是**17 步自测所在的树**，与本字段不是同一次运行；该值以 `ci-run.json` 自身的 `tested_commit` 字段为唯一权威（本次为 `545e6c3`），本文件不复述其字面值，以免每次重生成 artifact 都要改本文件而形成自引用循环。② `code_review` 第三轮（CR3）与 `automated_unit_lint_typecheck` / `integration_contract_regression` 的 QA 第三轮（`QA3-I1.1-001-qa3-20261206-212201`）都跑在更早的 `8d2d961` 上，**不是**本字段这个 SHA；故本文件把这两类门记为 `FAIL` / `NOT_TESTED`，不得张冠李戴。复核方法：`git diff --name-status <ci-run.tested_commit> HEAD` 应只含 evidence/ 与 docs/SHA256SUMS.txt 等非构建输入；当前该 diff 为 evidence/{ci-run,result,summary}.json|md、iterations/I1.1-session.md、docs/SHA256SUMS.txt 与 evidence/runs/VERIF-I1.1-001-02/ 下新增文件，**不含 src/ 与 src-tauri/**，故 `8e72f3d` 的客户端 PASS 在本轮台账更新后仍指向同一份构建产物；任何触及 src/ 或 src-tauri/ 的提交都会使该 PASS 失效，必须重跑。",
+  "tested_commit_sha_note": "本字段的唯一含义：**G-CLIENT 那次真实客户端验证跑在哪棵树上**，值 = `8e72f3d63d8380cbe133a1798061b59430eed1d4`。客户端按该 SHA 构建，`--print-build-info` 的 git_sha 与之一致，二进制 sha256 = c8c37073…402a9f。**本字段刻意不复述 `ci-run.json` 的 `tested_commit`**：那是 17 步自测所在的树，与这里不是同一次运行，其值以 `ci-run.json` 自身的 `tested_commit` 字段为唯一权威。把该值抄进本字段，等于每重生成一次 artifact 就要改一次本文件，而\"改本文件\"本身又会改动 17 步的输入（它被 `SHA256SUMS.txt` 覆盖），形成自引用循环——前两轮的 stale note 都是这么来的，故不抄。复核方法（只给命令与判据，不枚举文件名，避免枚举随 Head 过期）：取 `ci-run.json` 的 `tested_commit` 记为 T，跑 `git diff --name-status T HEAD`，结果应**仅限** `docs/SHA256SUMS.txt` 与 `evidence/` 下的文件；一旦出现 `tests/`、`scripts/`、`src/`、`src-tauri/`、任务卡或 PCR，就说明 17 步的输入变了，必须在当前 Head 重跑并重生成 artifact。同理，`code_review` 的第三轮（CR3）与 QA 第三轮（QA3）跑在更早的 `8d2d961` 上，不是本字段这个 SHA，故本文件把这两类门记为 `NOT_TESTED`，具体裁定与 SHA 见 `gate_last_verdicts`。",
   "client_build_id": "com.maestro.spike.i0.1-001 / 0.1.0 (8e72f3d)",
   "client_kind": "spike_client_harness",
   "entrypoint": "spikes/i0.1/TASK-I0.1-001/client-harness/",
@@ -103,10 +103,10 @@
       "screens/04-platform-limitations.png",
       "screens/05-verifier-live-recheck.png"
     ],
-    "note": "本对象只承载 G-CLIENT 的绑定；顶层 tested_commit_sha 仍是 CR/QA 那轮的 e90908b（finding F-01），e2e_os_host 与 security_performance_accessibility 不由本角色判定。"
+    "note": "本对象只承载 G-CLIENT 的绑定，字段 `tested_commit_sha` = `8e72f3d63d8380cbe133a1798061b59430eed1d4`，与顶层同名字段一致（两层指向同一棵树），也与 `evidence/runs/VERIF-I1.1-001-02/report.md` 的记录一致。原文此处写\"顶层 tested_commit_sha 仍是 CR/QA 那轮的 e90908b（finding F-01）\"，是 `55abdd5` 按 VERIF-02 的 F-01 改动顶层字段时漏改的同期说明，已与实际值互斥，按 CR4 `R4-02` 删除。`e2e_os_host` 与 `security_performance_accessibility` 不由本角色判定。"
   },
   "gate_results": {
-    "code_review": "FAIL",
+    "code_review": "NOT_TESTED",
     "automated_unit_lint_typecheck": "NOT_TESTED",
     "integration_contract_regression": "NOT_TESTED",
     "real_client_operation": "PASS",
@@ -121,5 +121,52 @@
     "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
     "本文件由实现者写入，**实现者不得为任何门写 PASS**。当前 `status=FAIL` 与 `gate_results` 是如实台账，不是裁定：`code_review` 记 FAIL 表示最新独立裁定为 `CHANGES_REQUESTED`（`R3-01`）且修复未被复核；`automated_unit_lint_typecheck` / `integration_contract_regression` 记 NOT_TESTED 表示**对当前 Head**无独立裁定（`QA3-…212201` 的 PASS 只对 `8d2d961` 有效）；`real_client_operation` 的 PASS 有独立 run 目录支撑（`evidence/runs/VERIF-I1.1-001-02/`）。任何状态升格都必须由对应角色的独立 run 目录给出证据。",
     "计划变更与未处理项：工具链固定机制（D-K9）属 D2 计划变更，已由维护者 2026-12-06 批准并记录于 PCR-I1.1-001-001；本任务不交付 rust-toolchain.toml 的残余风险见该 PCR 的 R-07（本地可绕过、CI 不可绕过），不得表述为与 rust-toolchain.toml 等价。CR round 1 的 m-04（7 个 crate 之间无 path 依赖边，分层当前为空成立）与 m-06（GitHub Actions uses 未固定到 commit SHA）本轮未处理，分别交 TASK-I1.1-002 与 G-SEC，不得据此声称「分层已论证」或「供应链已固定」。"
+  ],
+  "gate_last_verdicts": [
+    {
+      "gate": "code_review",
+      "verdict": "CHANGES_REQUESTED",
+      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
+      "run_id": "CR3-I1.1-001-20261206T132434Z",
+      "evidence": "/tmp/maestro-verif/CR3-I1.1-001-20261206T132434Z/report.md（未入库）",
+      "applies_to_current_head": false,
+      "note": "R3-01 MAJOR 阻塞；修复已落 e90908b/8e72f3d，第四轮 CR4 在 4873e41 上仍判 CHANGES_REQUESTED（R4-01），仍未复核闭合"
+    },
+    {
+      "gate": "automated_unit_lint_typecheck",
+      "verdict": "PASS",
+      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
+      "run_id": "QA3-I1.1-001-qa3-20261206-212201",
+      "evidence": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（未入库）",
+      "applies_to_current_head": false,
+      "note": "43 Rust / 5 TS / 17-17 全绿；该 SHA 之后 test_doc_encoding.py、test_document_contracts.py、ci_plan_sync.py 有改动"
+    },
+    {
+      "gate": "integration_contract_regression",
+      "verdict": "PASS",
+      "sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
+      "run_id": "QA3-I1.1-001-qa3-20261206-212201",
+      "evidence": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（未入库）",
+      "applies_to_current_head": false,
+      "note": "同上"
+    },
+    {
+      "gate": "real_client_operation",
+      "verdict": "PASS",
+      "sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+      "run_id": "VERIF-I1.1-001-02",
+      "evidence": "evidence/runs/VERIF-I1.1-001-02/report.md（已入库）",
+      "applies_to_current_head": true,
+      "note": "其后所有提交均不含 src/ 与 src-tauri/，故本次 PASS 仍指向同一份构建产物；任何触及构建输入的提交都会使其失效"
+    },
+    {
+      "gate": "security_performance_accessibility",
+      "verdict": "PASS",
+      "sha": "55abdd5d30e93e95ebb1d8c15c858a4b65ff289e",
+      "run_id": "SEC-I1.1-001-20261206T134710Z",
+      "evidence": "/tmp/maestro-verif/SEC-I1.1-001-20261206T134710Z/report.md（未入库）",
+      "applies_to_current_head": false,
+      "note": "带 2 条 MAJOR（S-01/S-02），其修复落 9818a33 后未再经安全复审"
+    }
   ]
 }
