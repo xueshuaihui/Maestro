@@ -1223,8 +1223,21 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: ready
+  status: claimed
   readiness: ready
+  claim:
+    claim_id: claim-i1.1-002-7eae884f-a5e4-4f83-8bee-df2bbccca05d
+    claim_epoch: 1
+    owner_machine: dev-machine-b
+    owner_controller: workstream_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-06T16:40:11Z"
+    heartbeat_at_utc: "2026-12-06T16:40:11Z"
+    lease_expires_at_utc: "2026-12-06T18:40:11Z"
+    base_sha: 6e4d8ab13882f674887375974264cba7cab65bfe
+    # task_spec_sha256 = sha256 of the claim-freezing task card bytes (D-9),
+    # computed after the card state mirror ready -> claimed in this same PR.
+    task_spec_sha256: ababdf297bddc66ac5a8d611c0fc5221811351ba52deedb8da7a046b85b1bb0f
   # 2026-12-07 PCR-I1.1-002-001/002 (maintainer-approved D2): the original scope
   # `src/features/` was not a real path under the repo-root layout (pnpm workspace
   # root is `src/`; sources live in `src/src/`), and the original pnpm commands were
