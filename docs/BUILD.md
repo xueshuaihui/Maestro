@@ -42,7 +42,7 @@ SQLite 由后续任务按卡片逐步引入。
 git clone <repo-url> maestro && cd maestro/docs
 
 # 2.1 Rust workspace（7 个 crate，零第三方依赖）
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --workspace
 
