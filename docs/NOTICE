@@ -39,8 +39,10 @@ CI-only Python dependencies (`tests/requirements.txt`)
 These are not part of any shipped artefact; they only run the documentation and
 schema guards. They are pinned exactly so CI and a local verifier parse with the
 same versions, and their SPDX identifiers are taken from the license *text*
-shipped in each wheel's `dist-info`, not from the package metadata (jsonschema
-declares no `License:` field at all):
+shipped in each wheel's `dist-info`, not from the package metadata. The metadata
+is not trustworthy as a source here: `jsonschema` has no `License:` field (it
+carries only a `License-Expression:` key), so the identifier below was read from
+`COPYING`, not from `METADATA`:
 
   PyYAML==6.0.4       MIT   (pyyaml-6.0.4.dist-info/licenses/LICENSE)
   jsonschema==4.26.0  MIT   (jsonschema-4.26.0.dist-info/licenses/COPYING)

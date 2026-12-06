@@ -11,7 +11,11 @@ fixtures prove five escape hatches stay closed:
      rejected instead of being skipped;
   5. a check deleted from the workflow AND the plan at the same time is still
      caught by the `REQUIRED_STEPS` anchor (case 5 was added after the G-SEC
-     review showed symmetry alone can be satisfied by deleting both sides).
+     review showed symmetry alone can be satisfied by deleting both sides);
+  6. whitespace-only differences between the hand-written anchors and the plan
+     commands do not cause false reports;
+  7. a `run:` value that YAML resolves to a non-string (bare `true`) fails with a
+     readable diagnostic instead of an AttributeError traceback.
 
 The CLI is exercised too: a typo such as `--chekc` must exit 2 (argparse), not
 0, while the documented `--check` exits 0.
@@ -104,6 +108,15 @@ def test_exempt_setup_name_with_verification_command_is_rejected() -> None:
     )
 
 
+def test_non_string_run_is_rejected_readably() -> None:
+    # YAML turns bare `true`/`yes`/`on` into non-strings; that must produce the
+    # normal FAIL diagnostic and exit 1, not an AttributeError traceback (QA5-05).
+    expect_rejection(
+        "bare true as run",
+        "      - name: rust test\n        run: true\n",
+    )
+
+
 def test_cli_rejects_unknown_flags() -> None:
     completed = subprocess.run(
         [sys.executable, str(ROOT / "scripts/ci_plan_sync.py"), "--chekc"],
@@ -148,8 +161,26 @@ def real_plan_steps() -> list[dict[str, str]]:
 def test_real_plan_satisfies_every_anchor() -> None:
     missing = MODULE.missing_required_steps(real_plan_steps())
     assert not missing, f"shipped ci-plan.json misses anchored checks: {missing}"
-    # An empty plan must miss everything — proves the check is not vacuous.
-    assert MODULE.missing_required_steps([]) == sorted(MODULE.REQUIRED_STEPS)
+    # Non-vacuity needs an anchor count this test does NOT derive from the same
+    # set it is checking: `missing_required_steps([]) == sorted(REQUIRED_STEPS)`
+    # degenerates to `[] == []` once the set is emptied, so it could never fail
+    # (G-SEC review, SEC5-04). A floor on the set size can.
+    assert len(MODULE.REQUIRED_STEPS) >= 17, (
+        "anchor set shrank or was emptied; the anchored checks no longer cover AC-02",
+        len(MODULE.REQUIRED_STEPS),
+    )
+    assert len(MODULE.missing_required_steps([])) == len(MODULE.REQUIRED_STEPS)
+
+
+def test_whitespace_differences_do_not_cause_false_reports() -> None:
+    # The anchor constants are hand-written; a stray double or trailing space
+    # must not turn into a permanent red build (SEC5-05).
+    steps = real_plan_steps()
+    for step in steps:
+        step["command"] = f"  {step['command'].replace(' ', '  ')}  "
+    assert MODULE.missing_required_steps(steps) == [], (
+        "whitespace-only differences must not be reported as missing checks"
+    )
 
 
 def test_step_deleted_from_both_sides_is_rejected() -> None:
@@ -176,9 +207,11 @@ if __name__ == "__main__":
     test_if_false_expression_is_rejected()
     test_whitelisted_setup_steps_are_excluded_without_error()
     test_exempt_setup_name_with_verification_command_is_rejected()
+    test_non_string_run_is_rejected_readably()
     test_cli_rejects_unknown_flags()
     test_cli_documented_check_flag_is_accepted()
     test_real_plan_satisfies_every_anchor()
+    test_whitespace_differences_do_not_cause_false_reports()
     test_step_deleted_from_both_sides_is_rejected()
     test_command_swapped_for_a_harmless_noop_is_rejected()
     print("PASS ci plan sync guard: disguised setup, wrong-command setup name, "

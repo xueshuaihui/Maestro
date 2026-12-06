@@ -8,11 +8,10 @@
 - 分支：`feature/TASK-I1.1-001/impl`
 - Claim：`claim-i1.1-001-a-1`（`dev-machine-a`，base `ce65bcf…` 见 tasks.yaml）
 - 实现者：机 A Implementer 会话（非 verifier）
-- 状态：**整体不可判 `PASS`**（门禁现状见 §8）。本文件只记录实现者自测，最高
-  `HARNESS_OBSERVED`；`real_client_operation` 已由独立 `client_operation_verifier` 在
-  `8e72f3d` 判 `PASS`；`code_review` 最新独立裁定为 `CHANGES_REQUESTED`（R3-01 阻塞，
-  修复已落 `e90908b`/`8e72f3d` 但**尚未经第四轮复核**）；`security_performance_accessibility`
-  截至本次更新未执行。任一门都不得由本文件授予 `PASS`。
+- 状态：**逐门状态只有一个权威来源：本文件 §8 与 `result.json` 的 `gate_results`**。
+  本抬头**刻意不复述**各门裁定——每复述一次就多一处会随 Head 过期而自相矛盾的副本
+  （`QA4-04`、`QA5-01` 都是这么来的）。本文件只记录实现者自测，最高 `HARNESS_OBSERVED`；
+  任一门都不得由本文件授予 `PASS`。
 
 ## 1. 环境（实测）
 
@@ -95,10 +94,11 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 > `cd docs/src && pnpm install --frozen-lockfile` → 再跑 `run_ci_plan.py`。
 > `pnpm install` 只写被 gitignore 的 `node_modules/`，不会让 `worktree_clean` 变 false。
 
-远端 GitHub Actions（`gh run list` 实测，下表 9 条按创建时间倒序）：
+远端 GitHub Actions（`gh run list` 实测，下表 10 条按创建时间倒序）：
 
 | run ID | head SHA | 结论 | 创建时间 (UTC) |
 |---|---|---|---|
+| `47658354754` | `d52cd83` | success | 2026-12-06T14:01:25Z |
 | `47657943952` | `61f372c` | success | 2026-12-06T13:57:10Z |
 | `47657760809` | `9818a33` | success | 2026-12-06T13:55:12Z |
 | `47657374770` | `4873e41` | success | 2026-12-06T13:51:06Z |
@@ -113,7 +113,7 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 > 该表述**与事实不符**——远端一直在真实运行（PR event），且 `b6c506e` 那一轮是**红灯**
 > （失败 job `documentation guards` / 失败步 `checksum manifest`，与本地同一处摘要过期同源）。
 > 用"未观测"替代"已运行且失败"会把红灯藏起来，属于方向性错误，故此处改为逐条实测记录。
-> 上表 9 条均为 `gh run list` / `gh run view` 实测所得（含 `b6c506e` 的红灯）；未列出的中间提交不推断其 run 状态。
+> 上表 10 条均为 `gh run list` / `gh run view` 实测所得（含 `b6c506e` 的红灯）；未列出的中间提交不推断其 run 状态。
 > 远端 run 不得由本地 17/17 替代。
 
 ## 5. 生成产物的索引边界
@@ -173,7 +173,7 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 | `integration_contract_regression` | qa_verifier | `NOT_TESTED` | `PASS` @ `8d2d961` | 同上一行 |
 | `real_client_operation` | client_operation_verifier | `PASS` | `PASS` @ `8e72f3d` | `evidence/runs/VERIF-I1.1-001-02/`（报告 + 5 图 + 二进制 sha256 `c8c37073…`）。**唯一仍成立的一门**：其后所有提交都不含 `src/` 与 `src-tauri/`，故仍指向同一份构建产物；触及构建输入即失效。边界见 §6.5 |
 | `e2e_os_host` | e2e_device_tester | `NOT_APPLICABLE` | `NOT_APPLICABLE` @ — | 计划 `G-E2E.non_applicability_reason`：本任务不改运行时行为、不新增 OS 交互面 |
-| `security_performance_accessibility` | security_reviewer_or_specialist | `NOT_TESTED` | `PASS` @ `55abdd5` | G-SEC `SEC-…T134710Z` 三条 evidence_requirement 全部取证，但带 2 条 MAJOR（`S-01`/`S-02`）；其修复落 `9818a33` 后**未再经安全复审**，故证据过期 |
+| `security_performance_accessibility` | security_reviewer_or_specialist | `NOT_TESTED` | `PASS` @ `d52cd83`（第二轮复审） | 第一轮 `SEC-…T134710Z` @ `55abdd5` 判 PASS 带 2 MAJOR；第二轮 `SEC5-…T140240Z` 在上述树复核：`S-01` 降 MINOR（精确 pin 已消除裸包名安装，残余为未 hash pin）、`S-02` **闭合**（双边删步 / 双边换 `true` / 双边换校验和命令，三种攻击实测均 FAIL）。该树之后仍有一个只改诊断可读性的提交，故对当前 Head 记 `NOT_TESTED` |
 
 **结论**：对当前 Head，六门中只有 `real_client_operation` 一门成立（`PASS`），
 `e2e_os_host` 为 `NOT_APPLICABLE`，其余四门均 `NOT_TESTED`。按 DOC-44 状态表，整体**不可合并**。

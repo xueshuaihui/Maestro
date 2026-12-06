@@ -79,6 +79,17 @@ REQUIRED_STEPS: frozenset[tuple[str, str, str]] = frozenset(
 )
 
 
+def _normalize_command(command: object) -> str:
+    """Collapse internal whitespace so the anchor comparison is not whitespace-sensitive.
+
+    The plan side is already normalized in `main()`, but this helper normalizes
+    both sides itself rather than trusting the caller: a hand-edited
+    `REQUIRED_STEPS` entry with a double or trailing space would otherwise turn
+    into a permanent red build (G-SEC review, SEC5-05).
+    """
+    return " ".join(str(command).strip().split())
+
+
 def missing_required_steps(plan_steps: list[dict[str, str]]) -> list[tuple[str, str, str]]:
     """Required (category, command, working_directory) triples the plan omits.
 
@@ -88,12 +99,13 @@ def missing_required_steps(plan_steps: list[dict[str, str]]) -> list[tuple[str, 
     present = {
         (
             str(step["category"]),
-            str(step["command"]),
+            _normalize_command(step["command"]),
             str(step.get("working_directory", ".")),
         )
         for step in plan_steps
     }
-    return sorted(REQUIRED_STEPS - present)
+    anchors = {(category, _normalize_command(command), wd) for category, command, wd in REQUIRED_STEPS}
+    return sorted(anchors - present)
 
 # Exact names of the runner-preparation steps. They install dependencies and
 # are intentionally not reproduced by the verifier. Anything else that presents
@@ -142,7 +154,17 @@ def workflow_steps(path: Path = WORKFLOW) -> list[dict[str, object]]:
                     f"ci_plan_sync: FAIL job {job_name} step {name!r} has "
                     "continue-on-error/if:false — silent skips are not allowed"
                 )
-            command = " ".join(run.strip().split())
+            if not isinstance(run, str):
+                # YAML resolves bare `true`/`false`/`yes`/`on` to non-strings.
+                # Falling through to `.strip()` raised AttributeError with a
+                # traceback: exit 1 was still fail-closed, but the diagnostic was
+                # unreadable and the anchor set was never consulted (QA5-05).
+                raise SystemExit(
+                    f"ci_plan_sync: FAIL job {job_name} step {name!r} has a "
+                    f"non-string `run:` value {run!r} ({type(run).__name__}) — "
+                    "quote the command so the step can be compared and executed"
+                )
+            command = _normalize_command(run)
             if name.startswith("setup:"):
                 if name not in SETUP_STEPS:
                     raise SystemExit(

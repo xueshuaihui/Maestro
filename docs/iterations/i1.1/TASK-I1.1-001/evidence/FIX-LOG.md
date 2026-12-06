@@ -263,7 +263,7 @@ QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文
 | `QA4-02` | QA（Low） | FIXED | `client_operation_validation.note` 中"顶层 `tested_commit_sha` 仍是 `e90908b`"已删（该句是 `55abdd5` 改字段时的漏改） |
 | `QA4-03` | QA（Low） | FIXED | `I1.1-session.md` 不再写死"当前 Head = 某 SHA"，改为"以 `git log` 为准 + 写表时的快照" |
 | `QA4-04` | QA（Low） | FIXED | 两门在 `result.json` 与矩阵中统一为 `NOT_TESTED`（对当前 Head 无裁定），历史 `PASS @8d2d961` 只作为注记 |
-| `QA4-05` | QA（Low） | FIXED | 中英两表 Round 3 格改为等价；删去"`D-QA3-01` 已处置"这类偏乐观措辞，改为"已部分处置，见 QA4-01" |
+| `QA4-05` | QA（Low） | FIXED（**记录已按 QA5-04 更正**） | 实际做法是**删掉英文的 `Fix → Full Reverification Loop` 整张表、改为指向中文表的指针**，而不是"把两表格改成等价"——本行原文那样写属台账描述失真（`QA5-04`）。去重后"两表不等价"问题从根上消失，同时消除了一处双写漂移源（该双写已制造 `QA4-05` 与 `CR4-07` 两次 finding）。中文表 `:92` 单元格仍保留"`D-QA3-01` 已由 `e90908b` 重生成 artifact 处置"的表述，该表述**不准确**：`e90908b` 只刷新到 `e90908b`，`D-QA3-01` 直到 `545e6c3`/`9818a33`/`c420e08` 才被真正逐轮刷新，见 `QA4-01` |
 | `QA4-06` | QA（**Medium**） | FIXED | §3.1 补登 QA3 行（此前 Round 3 只有 CR3，而两门 PASS 以 QA3 为依据）；并标注 CR3/QA3 原件未入库 |
 | `QA4-07` | QA（Low） | FIXED | `summary.md` run 表补 `4873e41`、`9818a33` 等实测 run |
 | `QA4-09` | QA（Low） | FIXED | `result.json` note 的 diff 列举改为实测值 |
@@ -289,3 +289,55 @@ QA3 见 `/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md`。本文
 3. **`R3-06`/`R3-08` 仍未做**：`ADAPTER_UNAVAILABLE` 无机器断言、plan schema 未进 CI。不得声称已解决。
 4. **CR3 / QA3 / SEC / QA4 原件均未入库**：本文件只登记编号与结论。凡"依据 FIX-LOG 复核"实际无法复核逐条证据。
 5. **G-SEC 的 `PASS` 针对 `55abdd5`**；其两条 MAJOR 的修复落在 `9818a33`，该修复本身**未经第二轮安全复审**。
+
+## Round 5 — 2026-12-06
+
+### 5.1 问题来源（第五轮独立角色产出）
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Security Reviewer（G-SEC round 2） | `SEC5-I1.1-001-20261206T140240Z` | `d52cd83` | **`PASS`**。`S-01` 由 MAJOR **降 MINOR**（精确 pin 已消除裸包名安装，残余为"未 hash pin"，与可变 action ref 同级且更低）；`S-02` **闭合**——4 种攻击实测：双边删 `cargo test`、双边换 `true`、双边换 `sha256sum -c` 均 `EXIT=1`，清空 `REQUIRED_STEPS` 后自测套件整体红。新增 4 条 NIT（`SEC5-04`..`SEC5-07`） |
+| 独立 QA Verifier（round 5） | `QA5-I1.1-001-20261206-140149` | `d52cd83` | AC-01 `PASS`、AC-02 `PASS`、**全局 `FAIL`**（因 `code_review` 对当前 Head 无 PASS 裁定、`security` 证据随后过期，非 AC 缺陷）。6 条探针全按期望方向；`QA4-01`..`QA4-06` 判闭合，`QA4-07` 部分闭合。新 finding `QA5-01`（**Medium**，台账自相矛盾）..`QA5-06` |
+| 独立 Code Reviewer（round 5） | 见 §5.6 | — | 本轮结束时尚未返回，其结论与处置在下一轮记录，**不得据此声称已通过评审** |
+
+原件在仓库外（`/tmp/maestro-verif/SEC5-…/report.md`、`/tmp/maestro-verif/QA5-…/report.md`），**未入库**。
+
+### 5.2 本轮修复提交
+
+| 提交 | 内容 |
+|---|---|
+| 本轮提交 | `missing_required_steps()` 就地规范化 command（`SEC5-05`）；非空性断言改为对锚点数量设下限 + 新增空白差异用例（`SEC5-04`/`SEC5-05`）；`run:` 为非字符串时给出可读 FAIL 而非 `AttributeError` traceback，并加回归用例（`QA5-05`）；`NOTICE` 更正 jsonschema 元数据措辞（`SEC5-06`）；根 `.gitignore` 补 `.env`（`SEC5-07`）；台账按双列口径消除重复叙述（`QA5-01`）、补 run 表（`QA5-02`）、更正 `status=FAIL` 残留（`QA5-03`）、更正 `QA4-05` 处置记录（`QA5-04`）、`status_reason` 分组措辞（`QA5-06`）；登记三条安全残余 |
+
+### 5.3 逐项状态
+
+| ID | 来源 | 严重度 | 状态 | 说明 |
+|---|---|---|---|---|
+| `SEC5-01` | SEC | MAJOR → **MINOR（降级）** | OPEN（残余，不修） | 版本 pin、未 hash pin。降级理由：pinned 版本 PyPI 文件级近似不可变，威胁模型上限 `contents: read` + 无 secrets。**措辞约束：不得表述为"供应链已审计"**；已写入 `result.json` limitations |
+| `SEC5-02` | SEC | MINOR | OPEN（残余，不修） | 锚点不可抵御"自改 `REQUIRED_STEPS` + 重算 `SHA256SUMS.txt`"（`checksum` 步晚于 `ci plan sync` 执行）。纯对称绕过已闭合；剩余面仅 review 兜底 |
+| `SEC5-03` | SEC | MINOR | OPEN（残余，不修） | 12 处 `uses:` 可变 ref。裁定：可合并；引入带 secret / 写权限 workflow 时升 BLOCKER |
+| `SEC5-04` | SEC | NIT | FIXED | 自测非空性断言原为自指（清空锚点时退化成 `[]==[]` 恒过）；改为锚点数量下限，实测清空后抛 `AssertionError` |
+| `SEC5-05` | SEC | NIT | FIXED | `missing_required_steps()` 就地规范化两侧 command；新增"空白差异不得误报"用例 |
+| `SEC5-06` | SEC | NIT | FIXED | `NOTICE` 由"jsonschema declares no `License:` field"改为说明其有 `License-Expression:`、SPDX 取自 `COPYING` 正文 |
+| `SEC5-07` | SEC | NIT | FIXED | 根 `.gitignore` 补 `.env`/`.env.*`，保留 `!.env.example`；实测 `.env` 被忽略、`.env.example` 不被忽略 |
+| `QA5-01` | QA | **Medium** | FIXED | `summary.md` 抬头与 `I1.1-session.md` Review 段仍写"第四轮未复核""G-SEC 从未执行""3 轮"。**根因不是漏改，而是同一事实被复述了两次**：§8 表已改而抬头没改。处置改为"重复叙述一律删除，状态只留一个权威来源"（`summary.md` 抬头指向 §8 与 `result.json`；`session.md` Review 段指向矩阵表） |
+| `QA5-02` | QA | Low | FIXED | run 表补 `d52cd83` 的 run `47658354754`，条数改 10 |
+| `QA5-03` | QA | Low | FIXED | `limitations` 中"当前 `status=FAIL`"改为 `NOT_TESTED`（由 `FAIL` 改 `NOT_TESTED` 时漏改） |
+| `QA5-04` | QA | Low | FIXED | `QA4-05` 处置记录失真已更正：实际是删英文表改指针，不是"两表改为等价" |
+| `QA5-05` | QA | Low | FIXED | `run:` 为非字符串（YAML 裸 `true`/`yes`）时原抛 `AttributeError`；改为可读 `FAIL`，并加回归用例。方向原本即 fail-closed（exit 1），故非安全缺陷 |
+| `QA5-06` | QA | Low | FIXED | `status_reason` 的"已过期"分组把 `real_client_operation` 与三门并列，易误读；已显式排除并说明其仍成立的判据 |
+
+### 5.4 本轮自测（实现者自测，**不构成 Gate 通过**）
+
+`ci_plan_sync` 0；守卫自测 0（10 条用例）；`check_licenses` 0；5 个文档守卫 0；`shasum -a 256 -c` 320/320 OK。
+非字符串 `run` 负例实测输出：`ci_plan_sync: FAIL job j step 'rust test' has a non-string `run:` value True (bool)`。
+
+### 5.5 本轮已知偏差与限制
+
+1. **CR5 未返回**：见 §5.6 占位，本轮不得声称"已通过第四/五轮评审"。
+2. **`SEC5-01`/`SEC5-02`/`SEC5-03` 三条残余未修**：分别是未 hash pin、锚点自改绕过、actions 可变 ref。三者均已进 `result.json` limitations，措辞约束一并写入。
+3. **安全 PASS 绑定 `d52cd83`**：本轮提交改了 `ci_plan_sync.py`（17 步输入）与 `NOTICE`，故对最终 Head 该 PASS 过期，须重跑或按上述残余接受。
+4. **`real_client_operation` 是唯一保持 `PASS` 的门**：依据是 `8e72f3d` 之后所有提交均不含 `src/` 与 `src-tauri/`。该判据可被任何触及构建输入的提交推翻。
+
+### 5.6 CR5（占位）
+
+本轮结束时 CR5 尚未返回。**在它返回并逐条处置前，`code_review` 门保持 `NOT_TESTED`，不得合并。**
