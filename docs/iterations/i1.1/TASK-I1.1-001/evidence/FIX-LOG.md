@@ -71,7 +71,66 @@
 
 ### 6. 下一步（不由实现者执行）
 
-1. 在 `7436c58`（或其后续文档提交）上重跑 **独立 CR** 与 **独立 QA**。
+1. 在最终 Head（见「Round 2 §2.2」的提交表）上重跑 **独立 CR** 与 **独立 QA**。
 2. 在**同一 SHA** 上执行 `G-CLIENT` 两条 `client_regression_smoke` 场景（`CLIENT-TASK-I1.1-001-01/02`）。
 3. 执行 `G-SEC`。
 4. 全部通过后，才由主分支状态 PR 写 `completion` 并把 `tasks.yaml` 的 `status` 由 `claimed` 改为 `completed`。
+
+## Round 2 — 2026-12-06
+
+### 2.1 问题来源（第二轮独立角色产出）
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Code Reviewer（round 2） | `CR2-I1.1-001-20261206T121059Z` | `81c1beb` | `CHANGES_REQUESTED`：1 MAJOR（N-01，阻塞合并）+ 4 MINOR + 4 NIT；round 1 的 1 BLOCKER + 6 MAJOR 全部复核为已修 |
+| 独立 QA Verifier（round 2） | `QA2-I1.1-001-20261206T120542Z` | `81c1beb` | AC-01 / AC-02 均 `PASS`；缺陷 D2-01..D2-04（Minor）+ R-01（残余风险）+ I-01（Info） |
+
+两份报告原件在仓库外（`/tmp/maestro-verif/`），本文件只登记其编号与结论；**它们不是本文件的证据**，复核须读原件或由下一轮独立角色重跑。
+
+### 2.2 修复提交
+
+| 提交 | 内容 |
+|---|---|
+| `71b2008` | 归档 round 1 的 CR/QA 报告；新增 `PCR-I1.1-001-001`（D-K9 计划变更）；更正 ledger 中三处不实表述 |
+| `efa42f3` | `run_ci_plan.py` 的 `--tested-commit` 缺省回落到 `git HEAD`，去掉 artifact 里的 null |
+| `81c1beb` | 在 `efa42f3` 干净树上重生成 `ci-run.json`（17/17），`tested_commit` 指向该树 |
+| `1db3d2e` | Round 2 修复：N-01（`result.json` 被测树改为 `efa42f3` 并删掉两句不实表述）、N-04（`ci.yml` `paths` 补 3 条）、N-05/D2-03（artifact 增 `worktree_clean`/`dirty_paths` 等字段 + 脏树告警；`.gitignore` 补 `.venv/`）、N-06（PCR 补批准载体）、N-07（setup 白名单加安装器命令前缀断言 + 负例）、N-08（summary 口径统一为 37 分 40 秒、删掉已失效的待办；`ci.yml` 注释改真实用法）、D2-01（`ci_plan_sync.py` 加 argparse，未知参数 exit 2，实现 `--check`）；重算 `SHA256SUMS.txt` |
+| 第二次提交（即本文件所在提交） | 把 `result.json` 的 `tested_commit_sha` 改为本轮 17/17 实测所在树 `1db3d2e`；重生成 `ci-run.json`（`worktree_clean: true`）；补本 Round 2 记录；重算 `SHA256SUMS.txt`。**其 SHA 因自引用不写死，`git rev-parse HEAD` 即为最终 Head** |
+
+最终 Head = 本 Round 2 记录所在的第二次提交（`git log -1 --format=%H`）。
+
+### 2.3 逐项状态
+
+| ID | 来源 | 状态 | 处理 |
+|---|---|---|---|
+| N-01 | CR2（MAJOR，阻塞） | FIXED | `result.json:5` 现为 `1db3d2e…`（= 本轮 17/17 实测树），`ci-run.json:4` 与之一致；`:6` 改为如实说明历史链（`fca6910` 的树差 `BUILD.md`/`run_ci_plan.py` 两文件，`efa42f3` 是 round 1 的最终被测树），不再出现“同一 SHA/完全一致” |
+| N-02 | CR2（MINOR） | FIXED | 本 Round 2 节 + §6 的“重跑轮次”改为指向最终 Head |
+| N-03 | CR2（MINOR） | FIXED | `summary.md` §6.7 改为“已由 `PCR-I1.1-001-001` 与 `71b2008` 更正”，与 §6.6 一致 |
+| N-04 | CR2（MINOR） | FIXED | `ci.yml` `paths` 补 `docs/NOTICE`、`docs/SHA256SUMS.txt`、`docs/FILE_INDEX.txt`；job/step 数未变，`ci_plan_sync.py` 仍 PASS（17 步） |
+| N-05 | CR2（MINOR） | FIXED | `run_ci_plan.py` artifact 增 `worktree_clean`、`dirty_paths`（≤20 条）、`worktree_describe`、`worktree_status_source`；脏树时 stdout 打 `[WARN]` 块并在取 `git HEAD` 回落时二次告警。字段只增不删 |
+| N-06 | CR2（NIT） | FIXED | `PCR-001` 表格新增“批准记录载体：`iterations/I1.1-session.md` 的「执行期计划变更（D2，已批准）」节”，未使用“签字/签章”措辞 |
+| N-07 | CR2（NIT） | FIXED | `SETUP_COMMAND_PREFIXES`：`setup: front-end dependencies` 必须以 `pnpm install` 开头、`setup: python deps` 必须以 `python3 -m pip install` 开头；自测补负例（同名但跑 `cargo test` → FAIL），并补 CLI 两条（`--chekc`→2、`--check`→0） |
+| N-08 | CR2（NIT） | FIXED（`--check` 采用“实现该参数”而非删除文档写法） | `summary.md:24` 与 §7 统一为“37 分 40 秒后因 rustfmt 组件冲突失败（`detected conflict: 'bin/cargo-fmt'`）”，并保留“失败原因不是单纯网络慢”；`ci.yml:9` 注释改为 `docs/scripts/ci_plan_sync.py`。计划 `D-04` 等处的 `--check` 写法**保留**，因为本轮已真正实现该参数（改冻结计划需再审一次 D2） |
+| D2-01 | QA2（Minor） | FIXED | 同上：`argparse` 严格解析，未知参数 exit 2；`--check` 已实现（等价于无参） |
+| D2-03 | QA2（Minor） | FIXED | `docs/.gitignore` 补 `.venv/`（与 N-05 同一处，改一次） |
+| D2-02 | QA2（Minor，环境） | **DEFERRED（如实登记）** | 文档守卫扫描未跟踪构建产物：**干净 `git archive` 副本 17/17；工作树存在 Harness 构建产物时 2 步失败（`test_document_contracts`、`test_doc_encoding`），属环境**。本轮不修守卫逻辑，也不改测试 |
+| D2-04 | QA2（Minor） | FIXED | 与 N-03 同一处（`summary.md` §6.7） |
+| m-04 | CR1（MINOR，非阻塞） | DEFERRED | 7 个 crate 间无 `path` 依赖边，交 `TASK-I1.1-002`；不得据此声称“分层已论证” |
+| m-06 | CR1（MINOR，非阻塞） | DEFERRED | Actions `uses:` 未固定到 commit SHA，交 `G-SEC`；不得据此声称“供应链已固定” |
+| R-01 | QA2（Info，残余风险） | 已登记（未闭合） | 已知绕过面：**同时**把某个检查步从 `ci.yml` 与 `ci-plan.json` 删除（或把该步改成真正的安装命令）可让 `ci_plan_sync` 仍 PASS——脚本只校验两文件一致，不校验固定步数/固定命令清单。N-07 已堵住“同名 setup 跑检查命令”的窄缝，但“双文件协同删除”仍是残余风险 |
+
+### 2.4 本轮自测（实现者自测，**不构成 Gate 通过**）
+
+| 命令 | 工作树 / 副本 | 退出码 | 观测 |
+|---|---|---|---|
+| `python3 docs/scripts/run_ci_plan.py --keep-going`（干净 `git archive HEAD` 副本，先按 CI 的 setup 步骤 `pnpm install --frozen-lockfile`） | `/tmp/ci-clean`（`1db3d2e`） | 0 | **17/17** |
+| 同上，在 `1db3d2e` 的干净 `git worktree` 上、写 artifact | `/tmp/ci-wt-1db3d2e` | 0 | **17/17**，artifact `worktree_clean: true`、`dirty_paths: []`、`worktree_describe: 1db3d2e` |
+| `python3 docs/scripts/ci_plan_sync.py` / `--check` / `--chekc` | 工作树 | 0 / 0 / **2** | 17 步镜像一致；未知参数 exit 2 |
+| `python3 docs/tests/test_ci_plan_sync_guard.py` | 工作树 | 0 | 7 条 fixture（含新增同名换命令负例与 2 条 CLI）全过 |
+| `shasum -a 256 -c SHA256SUMS.txt`（`docs/`） | 工作树 | 0 | 318/318 `: OK` |
+
+### 2.5 本轮已知偏差与限制（主动披露）
+
+1. **冷副本直接跑第 1 步会失败**：`ci-plan.json` 第 1 步是 `check_toolchain.py`，它断言 `src/node_modules` 里已装 `typescript`；而 17 步不含 `setup: front-end dependencies`（CI 的 `toolchain` job 是先跑该 setup 再跑 `check_toolchain`）。故在一个全新 `git archive` 副本上**直接**跑 `run_ci_plan.py` 会得 16/17，先执行与 CI 相同的 setup（`cd docs/src && pnpm install --frozen-lockfile`）后为 17/17。本次记录采用后者，并在报告里登记为待下一轮裁定的观察项（未改任何守卫或 plan 顺序）。
+2. **`ci-run.json` 的 `tested_commit` 与本记录所在提交不同**：artifact 记录的是 `1db3d2e`（17/17 实测所在树）；本记录与 `result.json` 的最终字段在其后的第二次提交里改指该树，两者一致（N-01 的核心要求）。
+3. **D2-02 未修**：见 §2.3。工作树内 2 步失败纯属本机 spike 构建产物，`spikes/` 本轮未改动、未删除。
