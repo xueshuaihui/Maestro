@@ -8,7 +8,7 @@
 | 负责角色 | Tech Lead |
 | 验收角色 | QA |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I0.1-008 |
 | 测试 | TC-035、TC-045、TC-105、TC-106、TC-109 |
 
