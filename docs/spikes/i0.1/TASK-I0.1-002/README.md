@@ -21,12 +21,16 @@ export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc
 
 cargo test   --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
 cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
-cargo build  --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
+# adapter.json 指向 release 产物（GUI Gate 真实验证用的就是这个）：
+cargo build --release --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
 ```
 
-产物：`docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike.exe`
+产物：`docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike.exe`
 （`adapter.json` 里写的正是这个带 `.exe` 的路径——Windows 上 Harness 会 `canonicalize`，
-无后缀的路径会 `FILE_NOT_FOUND`。）
+无后缀的路径会 `FILE_NOT_FOUND`。用 **release** 而非 debug：release 的 CRT
+（ucrtbase.dll 等）在 System32，Harness 以 `env_clear()` 启动子进程时也能解析；
+debug CRT（vcruntime140d.dll）不在 System32，空环境下 DLL 解析失败会变成
+`exit=5, stdout=""`。）
 
 ## 跑三个验收场景
 
@@ -36,17 +40,17 @@ cargo build  --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
 
 ```bash
 cd docs/spikes/i0.1/TASK-I0.1-002
-./target/debug/ipc-spike.exe verify --scenario auth-reject                # AC-01，约 0.3 s
-./target/debug/ipc-spike.exe verify --scenario command-rpc-event-stream   # AC-02，约 1.2 s
-./target/debug/ipc-spike.exe verify --scenario transport-decision         # AC-03，约 0.4 s
+./target/release/ipc-spike.exe verify --scenario auth-reject                # AC-01，约 0.3 s
+./target/release/ipc-spike.exe verify --scenario command-rpc-event-stream   # AC-02，约 1.2 s
+./target/release/ipc-spike.exe verify --scenario transport-decision         # AC-03，约 0.4 s
 ```
 
 其余子命令：
 
 ```bash
-./target/debug/ipc-spike.exe --print-build-info        # 构建时间/版本/git_sha（等于构建时 HEAD）
-./target/debug/ipc-spike.exe daemon --transport pipe --token-ttl-secs 30   # 前台 daemon
-./target/debug/ipc-spike.exe client --session <id> --op ping               # 手动发一条命令
+./target/release/ipc-spike.exe --print-build-info        # 构建时间/版本/git_sha（等于构建时 HEAD）
+./target/release/ipc-spike.exe daemon --transport pipe --token-ttl-secs 30   # 前台 daemon
+./target/release/ipc-spike.exe client --session <id> --op ping               # 手动发一条命令
 ```
 
 ## 设计要点
@@ -68,7 +72,11 @@ cd docs/spikes/i0.1/TASK-I0.1-002
   一个挂起的阻塞 `ReadFile`（命名管道）会阻塞同进程另一线程的 `WriteFile`，
   会死锁；因此改成"发布者入队 + 所有者线程非阻塞 flush/poll"。
 - **环境健壮性**：`util::temp_root()` 在 `TEMP`/`TMP` 缺失时回退
-  `SHGetKnownFolderPath(FOLDERID_LocalAppData)\Temp`（Harness 会 `env_clear()`）。
+  `SHGetKnownFolderPath(FOLDERID_LocalAppData)\Temp`（Harness 会 `env_clear()`）；
+  `main` 入口最早处 `util::ensure_minimal_win32_environment()` 用
+  `GetSystemDirectoryW` 自补 `SystemRoot`/`windir`，否则 Winsock `WSAStartup`
+  在空环境下失败，TCP/AF_UNIX 探测会拿到不可用结论（009 Harness 自适应，
+  非沙箱削弱）。
 - **路径安全**：`util::sanitize_session()` 把 `--session` 收敛为单段
   `[A-Za-z0-9_-]{0,48}`，防止 `..`/分隔符/盘符逃出 `%TEMP%` 或污染管道命名空间（TC-036）。
 

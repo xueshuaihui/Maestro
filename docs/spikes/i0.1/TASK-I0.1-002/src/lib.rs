@@ -23,6 +23,7 @@ pub mod error_code {
     pub const UNKNOWN_METHOD: &str = "UNKNOWN_METHOD";
     pub const UNKNOWN_OP: &str = "UNKNOWN_OP";
     pub const TRANSPORT_UNSUPPORTED: &str = "TRANSPORT_UNSUPPORTED";
+    pub const WINSOCK_UNAVAILABLE: &str = "WINSOCK_UNAVAILABLE";
     pub const UNIX_SOCKET_UNSUPPORTED: &str = "UNIX_SOCKET_UNSUPPORTED";
     pub const TCP_PORT_IN_USE: &str = "TCP_PORT_IN_USE";
     pub const UNIX_SOCKET_PATH_IN_USE: &str = "UNIX_SOCKET_PATH_IN_USE";

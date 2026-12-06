@@ -6,7 +6,7 @@
     {
       "name": "auth-reject",
       "kind": "binary_fingerprint",
-      "executable": "target/debug/ipc-spike.exe",
+      "executable": "target/release/ipc-spike.exe",
       "argv": [
         "verify",
         "--scenario",
@@ -17,7 +17,7 @@
     {
       "name": "command-rpc-event-stream",
       "kind": "binary_fingerprint",
-      "executable": "target/debug/ipc-spike.exe",
+      "executable": "target/release/ipc-spike.exe",
       "argv": [
         "verify",
         "--scenario",
@@ -28,7 +28,7 @@
     {
       "name": "transport-decision",
       "kind": "binary_fingerprint",
-      "executable": "target/debug/ipc-spike.exe",
+      "executable": "target/release/ipc-spike.exe",
       "argv": [
         "verify",
         "--scenario",

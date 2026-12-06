@@ -39,12 +39,12 @@
     "raw_sddl": "D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)(A;;FA;;;S-1-5-1000-2002940792-1769172844-1)",
     "reason": null,
     "sddl_requested": "D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)",
-    "target": "\\\\.\\pipe\\maestro-ipc-spike-16396-52aeb8f2",
+    "target": "\\\\.\\pipe\\maestro-ipc-spike-34264-83f8741e",
     "transport": "pipe"
   },
   "authorized_control": {
     "auth_type": "auth_ok",
-    "peer_pid_reported_by_daemon": 16396,
+    "peer_pid_reported_by_daemon": 34264,
     "ping_status": "ok",
     "transport": "pipe"
   },
@@ -73,7 +73,7 @@
     ]
   },
   "key_channel": "the HMAC key is only readable from the per-session handshake.json under %TEMP%, whose DACL is SYSTEM + the current user",
-  "recorded_at_utc": "2026-12-06T02:18:40Z",
+  "recorded_at_utc": "2026-12-06T03:45:39Z",
   "residual_processes": 0,
   "status": "PASS",
   "task_id": "TASK-I0.1-002",
@@ -86,7 +86,7 @@
       "connection_closed_after_rejection": true,
       "error_code": "AUTH_REQUIRED",
       "peer": {
-        "client_pid": 16396,
+        "client_pid": 34264,
         "transport": "pipe"
       },
       "reason": "missing_token",
@@ -97,7 +97,7 @@
       "connection_closed_after_rejection": true,
       "error_code": "AUTH_INVALID",
       "peer": {
-        "client_pid": 16396,
+        "client_pid": 34264,
         "transport": "pipe"
       },
       "reason": "bad_signature",
@@ -108,7 +108,7 @@
       "connection_closed_after_rejection": true,
       "error_code": "AUTH_INVALID",
       "peer": {
-        "client_pid": 16396,
+        "client_pid": 34264,
         "transport": "pipe"
       },
       "reason": "bad_signature",
@@ -119,7 +119,7 @@
       "connection_closed_after_rejection": true,
       "error_code": "AUTH_EXPIRED",
       "peer": {
-        "client_pid": 16396,
+        "client_pid": 34264,
         "transport": "pipe"
       },
       "reason": "expired_token",

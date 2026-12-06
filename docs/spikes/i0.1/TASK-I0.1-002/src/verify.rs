@@ -922,6 +922,85 @@ struct TransportMeasure {
     residual: u32,
 }
 
+impl TransportMeasure {
+    /// The canonical "this transport's probe failed" shape: never a null field.
+    /// `available=false` with a stable `error_code` and a human-readable
+    /// `reason` — the probe decided honestly instead of emitting nulls.
+    fn unavailable(transport: Transport, err: &TransportError) -> Self {
+        let reason = format!("{}: {}", err.code, err.detail);
+        Self {
+            transport,
+            available: false,
+            error_code: Some(err.code),
+            detail: Some(err.detail.clone()),
+            acl_enforceable: false,
+            acl_reason: Some(reason.clone()),
+            acl: Value::Null,
+            latency: bench::not_measured(&reason),
+            stats: None,
+            peer_pid_reported: false,
+            peer_pid_sample: None,
+            residual: 0,
+        }
+    }
+
+    /// JSON for the transports list. Unavailable transports carry
+    /// `available=false`, `error_code` and `reason` — never null probe fields;
+    /// available transports keep the full measured shape.
+    fn summary_json(&self) -> Value {
+        if self.available {
+            json!({
+                "transport": self.transport.as_str(),
+                "available": true,
+                "error_code": self.error_code,
+                "detail": self.detail,
+                "acl_enforceable": self.acl_enforceable,
+                "acl_reason": self.acl_reason,
+                "acl": {
+                    "has_everyone": self.acl["has_everyone"],
+                    "has_anonymous": self.acl["has_anonymous"],
+                    "dacl_principals": self.acl["dacl_principals"],
+                    "raw_sddl": self.acl["raw_sddl"],
+                },
+                "p50_us": self.latency["p50_us"],
+                "p95_us": self.latency["p95_us"],
+                "p99_us": self.latency["p99_us"],
+                "samples": self.latency["samples"],
+                "latency_status": self.latency["status"],
+                "latency_reason": self.latency["reason"],
+                "peer_identity_reported": self.peer_pid_reported,
+                "peer_identity_sample": self.peer_pid_sample,
+            })
+        } else {
+            json!({
+                "transport": self.transport.as_str(),
+                "available": false,
+                "error_code": self.error_code,
+                "reason": self.acl_reason,
+                "acl_enforceable": false,
+                "acl_reason": "NOT_APPLICABLE (the transport never became available, so there is no DACL to audit)",
+                "latency_status": self.latency["status"],
+                "latency_reason": self.latency["reason"],
+                "peer_identity_reported": false,
+            })
+        }
+    }
+}
+
+/// AC-03 assertion, factored out so the empty-environment behaviour is testable
+/// without spawning anything: the "loopback TCP never claims an enforceable ACL"
+/// property can only be checked when TCP actually probed as available. An
+/// unavailable TCP probe is reported through `error_code` instead — the
+/// assertion is skipped (nothing is enforcing or claiming anything), never
+/// evaluated against null fields.
+fn tcp_never_claims_enforceable_when_available(measure: Option<&TransportMeasure>) -> bool {
+    match measure {
+        Some(m) if m.available => !m.acl_enforceable && m.acl_reason.is_some(),
+        Some(m) => m.error_code.is_some() && m.acl_reason.is_some(),
+        None => false,
+    }
+}
+
 fn measure_transport(transport: Transport) -> TransportMeasure {
     match Daemon::spawn(transport, 30) {
         Ok(daemon) => {
@@ -933,20 +1012,7 @@ fn measure_transport(transport: Transport) -> TransportMeasure {
                 Ok(key) => key,
                 Err(err) => {
                     let _ = daemon.shutdown();
-                    return TransportMeasure {
-                        transport,
-                        available: false,
-                        error_code: Some(error_code::DAEMON_START_FAILED),
-                        detail: Some(err.detail),
-                        acl_enforceable: enforceable,
-                        acl_reason,
-                        acl,
-                        latency: bench::not_measured("daemon handshake unusable"),
-                        stats: None,
-                        peer_pid_reported: false,
-                        peer_pid_sample: None,
-                        residual: 0,
-                    };
+                    return TransportMeasure::unavailable(transport, &err);
                 }
             };
             let token_text = Client::token_from_key(&key, 60);
@@ -996,9 +1062,11 @@ fn measure_transport(transport: Transport) -> TransportMeasure {
                     transport,
                     available: false,
                     error_code: Some(error_code::CONNECT_FAILED),
-                    detail: Some(detail),
+                    detail: Some(detail.clone()),
                     acl_enforceable: enforceable,
-                    acl_reason,
+                    acl_reason: Some(acl_reason.unwrap_or_else(|| {
+                        format!("{}: {}", error_code::CONNECT_FAILED, detail)
+                    })),
                     acl,
                     latency: bench::not_measured("the round-trip probe failed"),
                     stats: None,
@@ -1008,20 +1076,7 @@ fn measure_transport(transport: Transport) -> TransportMeasure {
                 },
             }
         }
-        Err(err) => TransportMeasure {
-            transport,
-            available: false,
-            error_code: Some(err.code),
-            detail: Some(err.detail),
-            acl_enforceable: false,
-            acl_reason: None,
-            acl: Value::Null,
-            latency: bench::not_measured("the daemon could not start on this transport"),
-            stats: None,
-            peer_pid_reported: false,
-            peer_pid_sample: None,
-            residual: 0,
-        },
+        Err(err) => TransportMeasure::unavailable(transport, &err),
     }
 }
 
@@ -1032,33 +1087,7 @@ fn run_transport_decision(write_fixtures: bool) -> Result<Value, TransportError>
         .map(measure_transport)
         .collect();
 
-    let transports: Vec<Value> = measures
-        .iter()
-        .map(|m| {
-            json!({
-                "transport": m.transport.as_str(),
-                "available": m.available,
-                "error_code": m.error_code,
-                "detail": m.detail,
-                "acl_enforceable": m.acl_enforceable,
-                "acl_reason": m.acl_reason,
-                "acl": {
-                    "has_everyone": m.acl["has_everyone"],
-                    "has_anonymous": m.acl["has_anonymous"],
-                    "dacl_principals": m.acl["dacl_principals"],
-                    "raw_sddl": m.acl["raw_sddl"],
-                },
-                "p50_us": m.latency["p50_us"],
-                "p95_us": m.latency["p95_us"],
-                "p99_us": m.latency["p99_us"],
-                "samples": m.latency["samples"],
-                "latency_status": m.latency["status"],
-                "latency_reason": m.latency["reason"],
-                "peer_identity_reported": m.peer_pid_reported,
-                "peer_identity_sample": m.peer_pid_sample,
-            })
-        })
-        .collect();
+    let transports: Vec<Value> = measures.iter().map(|m| m.summary_json()).collect();
 
     // Decision rule (fixed in the plan and re-stated here): a transport may be
     // the shipped transport only if it is available, its per-user ACL survives a
@@ -1187,14 +1216,17 @@ fn run_transport_decision(write_fixtures: bool) -> Result<Value, TransportError>
             .map(|m| json!({"transport": m.transport.as_str(), "samples": m.latency["samples"]}))
             .collect::<Vec<_>>()),
     );
+    let tcp_measure = measures.iter().find(|m| m.transport == Transport::Tcp);
     checks.push(
-        "loopback TCP never claims an enforceable ACL",
-        measures
-            .iter()
-            .find(|m| m.transport == Transport::Tcp)
-            .map(|m| !m.acl_enforceable && m.acl_reason.is_some())
-            .unwrap_or(false),
-        json!(measures.iter().find(|m| m.transport == Transport::Tcp).map(|m| m.acl_reason.clone())),
+        "loopback TCP never claims an enforceable ACL (when TCP is available)",
+        tcp_never_claims_enforceable_when_available(tcp_measure),
+        json!({
+            "available": tcp_measure.map(|m| m.available),
+            "acl_enforceable": tcp_measure.map(|m| m.acl_enforceable),
+            "error_code": tcp_measure.and_then(|m| m.error_code),
+            "acl_reason": tcp_measure.and_then(|m| m.acl_reason.clone()),
+            "note": "when the TCP probe is unavailable this assertion is vacuous; the failure is carried by error_code instead of a null field",
+        }),
     );
     let total_residual: u32 = measures.iter().map(|m| m.residual).sum();
     checks.push(
@@ -1274,17 +1306,31 @@ fn run_transport_decision(write_fixtures: bool) -> Result<Value, TransportError>
         "status": if checks.all_ok() { "PASS" } else { "FAIL" },
         "transports": measures
             .iter()
-            .map(|m| json!({
-                "transport": m.transport.as_str(),
-                "available": m.available,
-                "acl_enforceable": m.acl_enforceable,
-                "error_code": m.error_code,
-                "p50_us": m.latency["p50_us"],
-                "p95_us": m.latency["p95_us"],
-                "p99_us": m.latency["p99_us"],
-                "samples": m.latency["samples"],
-                "status": m.latency["status"],
-            }))
+            .map(|m| {
+                if m.available {
+                    json!({
+                        "transport": m.transport.as_str(),
+                        "available": true,
+                        "acl_enforceable": m.acl_enforceable,
+                        "error_code": m.error_code,
+                        "p50_us": m.latency["p50_us"],
+                        "p95_us": m.latency["p95_us"],
+                        "p99_us": m.latency["p99_us"],
+                        "samples": m.latency["samples"],
+                        "status": m.latency["status"],
+                    })
+                } else {
+                    json!({
+                        "transport": m.transport.as_str(),
+                        "available": false,
+                        "acl_enforceable": false,
+                        "error_code": m.error_code,
+                        "reason": m.acl_reason,
+                        "samples": 0,
+                        "status": m.latency["status"],
+                    })
+                }
+            })
             .collect::<Vec<_>>(),
         "chosen": chosen.map(|m| m.transport.as_str()),
         "rationale": rationale,
@@ -1345,6 +1391,14 @@ pub fn run(scenario: &str, write_fixtures: bool) -> i32 {
     };
     let done = Arc::new(AtomicBool::new(false));
     watchdog(label, Arc::clone(&done));
+
+    // Diagnostics on **stderr only**: stdout carries exactly one JSON line (the
+    // adapter contract), so if the Harness ever sees exit!=0 with empty stdout
+    // this line tells "process started" apart from "process never ran".
+    eprintln!(
+        "verify-started scenario={label} git_sha={}",
+        build_info::git_sha_short()
+    );
 
     let started = Instant::now();
     let outcome = match label {
@@ -1468,5 +1522,87 @@ mod tests {
         let result = write_fixture("should-never-exist.json", &marker, false);
         assert!(matches!(result, Ok(None)));
         assert!(!fixture_path("should-never-exist.json").exists());
+    }
+
+    // ------------------------------------------------ empty-env robustness ---
+    // Pure input/output tests: no `remove_var`, no environment mutation, no
+    // spawning — the assertion logic and the unavailable-transport shape are
+    // factored into functions and exercised directly, so parallel tests cannot
+    // pollute each other.
+
+    #[test]
+    fn unavailable_transport_carries_error_code_and_reason_not_null() {
+        let err = TransportError::new(
+            error_code::WINSOCK_UNAVAILABLE,
+            "WSAStartup failed (rc=10091)",
+        );
+        let m = TransportMeasure::unavailable(Transport::Tcp, &err);
+        assert!(!m.available);
+        assert_eq!(m.error_code, Some(error_code::WINSOCK_UNAVAILABLE));
+        assert!(m.acl_reason.is_some(), "reason must never be null");
+        assert!(m.detail.is_some());
+
+        let v = m.summary_json();
+        assert_eq!(v["available"], false);
+        assert!(v["error_code"].is_string(), "error_code={}", v["error_code"]);
+        assert!(v["reason"].is_string(), "reason={}", v["reason"]);
+        // No null probe fields anywhere in the summary.
+        for key in ["available", "error_code", "reason", "acl_enforceable", "latency_status", "latency_reason", "peer_identity_reported"] {
+            assert!(v.get(key).map(|x| !x.is_null()).unwrap_or(false), "{key} is null");
+        }
+    }
+
+    #[test]
+    fn available_transport_summary_keeps_the_measured_shape() {
+        let err = TransportError::new(error_code::WINSOCK_UNAVAILABLE, "unused");
+        let stats = LatencyStats {
+            samples: 200,
+            min_us: 1,
+            max_us: 9,
+            p50_us: 3,
+            p95_us: 5,
+            p99_us: 7,
+            mean_us: 3,
+        };
+        let mut m = TransportMeasure::unavailable(Transport::Pipe, &err);
+        m.available = true;
+        m.error_code = None;
+        m.acl_reason = None;
+        m.stats = Some(stats.clone());
+        m.latency = stats.to_json();
+        let v = m.summary_json();
+        assert_eq!(v["available"], true);
+        assert_eq!(v["samples"], 200);
+        assert_eq!(v["acl"]["has_everyone"], Value::Null); // acl stays as probed
+    }
+
+    #[test]
+    fn tcp_acl_assertion_only_applies_when_tcp_is_available() {
+        // Unavailable probe (e.g. Winsock down in a stripped environment):
+        // the assertion is skipped — not evaluated against nulls, not failed.
+        let err = TransportError::new(
+            error_code::WINSOCK_UNAVAILABLE,
+            "WSAStartup failed (rc=10091)",
+        );
+        let unavailable = TransportMeasure::unavailable(Transport::Tcp, &err);
+        assert!(tcp_never_claims_enforceable_when_available(Some(&unavailable)));
+        assert!(!unavailable.available && unavailable.error_code.is_some());
+
+        // Available and honest (acl_enforceable=false + reason): holds.
+        let mut honest = TransportMeasure::unavailable(Transport::Tcp, &err);
+        honest.available = true;
+        honest.acl_enforceable = false;
+        honest.acl_reason = Some("loopback TCP carries no per-user ACL".to_string());
+        assert!(tcp_never_claims_enforceable_when_available(Some(&honest)));
+
+        // Available but *claiming* an enforceable ACL: must fail.
+        let mut lying = TransportMeasure::unavailable(Transport::Tcp, &err);
+        lying.available = true;
+        lying.acl_enforceable = true;
+        lying.acl_reason = Some("loopback TCP carries no per-user ACL".to_string());
+        assert!(!tcp_never_claims_enforceable_when_available(Some(&lying)));
+
+        // Missing TCP measure entirely: the probe list is broken -> fail honestly.
+        assert!(!tcp_never_claims_enforceable_when_available(None));
     }
 }

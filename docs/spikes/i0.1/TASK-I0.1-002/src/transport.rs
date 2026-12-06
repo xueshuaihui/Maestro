@@ -723,7 +723,10 @@ pub fn start_tcp(handler: AcceptHandler) -> Result<Listener, TransportError> {
         let code = if err.kind() == io::ErrorKind::AddrInUse {
             error_code::TCP_PORT_IN_USE
         } else {
-            error_code::TRANSPORT_UNSUPPORTED
+            // A loopback bind that fails for any other reason is, on Windows,
+            // a Winsock-level refusal (e.g. no WSAStartup possible in a
+            // stripped environment): report it with a stable probe code.
+            error_code::WINSOCK_UNAVAILABLE
         };
         TransportError::new(code, format!("bind 127.0.0.1:0 failed: {err}"))
     })?;
@@ -788,7 +791,7 @@ fn wsa_startup() -> Result<(), TransportError> {
     let rc = unsafe { WSAStartup(0x0202, &mut data) };
     if rc != 0 {
         return Err(TransportError::new(
-            error_code::UNIX_SOCKET_UNSUPPORTED,
+            error_code::WINSOCK_UNAVAILABLE,
             format!("WSAStartup failed (rc={rc})"),
         ));
     }

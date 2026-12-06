@@ -277,9 +277,99 @@ fn local_app_data_string() -> Option<String> {
     Some(value)
 }
 
+// ------------------------------------------------- empty-environment bootstrap
+
+/// Derive the Windows root from the system directory reported by
+/// `GetSystemDirectoryW` (e.g. `C:\Windows\System32` -> `C:\Windows`).
+/// Pure string logic so it is testable without touching process state.
+#[cfg(windows)]
+pub fn system_root_from_system_dir(system_dir: &str) -> Option<String> {
+    const SUFFIX: &str = "\\system32";
+    let lower = system_dir.to_ascii_lowercase();
+    let stem = lower.strip_suffix(SUFFIX)?;
+    if stem.is_empty() {
+        return None;
+    }
+    Some(system_dir[..stem.len()].to_string())
+}
+
+/// Windows-only: make sure `SystemRoot`/`windir` exist in the process
+/// environment, restoring them from `GetSystemDirectoryW` when a launcher
+/// stripped the environment (TASK-I0.1-009's Harness starts adapters with
+/// `env_clear()`).
+///
+/// This is an *adaptation* to the Harness, not a weakening of the sandbox: a
+/// normal Win32 process already knows where the system directory is (the loader
+/// resolves it without environment variables), but several subsystems read
+/// these variables directly — most notably Winsock, whose `WSAStartup` fails
+/// with `WSASYSNOTREADY` when `SystemRoot` is absent, which would make the TCP
+/// and AF_UNIX probes report a failure that the OS itself does not have. We
+/// only tell the process what Windows already knows.
+///
+/// Must be called before any Winsock/COM call (i.e. first thing in `main`).
+#[cfg(windows)]
+pub fn ensure_minimal_win32_environment() {
+    use windows_sys::Win32::System::Environment::SetEnvironmentVariableW;
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+
+    fn wide(text: &str) -> Vec<u16> {
+        use std::os::windows::ffi::OsStrExt;
+        let mut out: Vec<u16> = std::ffi::OsStr::new(text).encode_wide().collect();
+        out.push(0);
+        out
+    }
+
+    if std::env::var_os("SystemRoot").is_some() {
+        return;
+    }
+    // SAFETY: `buf` is a writable buffer of `buf.len()` u16s for the duration
+    // of the call; `GetSystemDirectoryW` NUL-terminates its output.
+    let mut buf = [0u16; 512];
+    let len = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) };
+    if len == 0 || len as usize >= buf.len() {
+        return;
+    }
+    let system_dir = String::from_utf16_lossy(&buf[..len as usize]);
+    let Some(root) = system_root_from_system_dir(&system_dir) else {
+        return;
+    };
+    // SAFETY: both strings are NUL-terminated UTF-16 buffers that outlive the call.
+    unsafe {
+        SetEnvironmentVariableW(wide("SystemRoot").as_ptr(), wide(&root).as_ptr());
+    }
+    if std::env::var_os("windir").is_none() {
+        // SAFETY: as above.
+        unsafe {
+            SetEnvironmentVariableW(wide("windir").as_ptr(), wide(&root).as_ptr());
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn ensure_minimal_win32_environment() {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn system_root_is_derived_from_the_system_directory() {
+        assert_eq!(
+            system_root_from_system_dir(r"C:\Windows\System32").as_deref(),
+            Some(r"C:\Windows")
+        );
+        // Case-insensitive suffix match (NTFS paths are case-preserving).
+        assert_eq!(
+            system_root_from_system_dir(r"C:\wInDoWs\SYSTEM32").as_deref(),
+            Some(r"C:\wInDoWs")
+        );
+        // A plain drive root would map to an empty string: refuse, never guess.
+        assert_eq!(system_root_from_system_dir(r"\System32"), None);
+        // No suffix at all: leave the environment alone.
+        assert_eq!(system_root_from_system_dir(r"C:\Windows"), None);
+        assert_eq!(system_root_from_system_dir(""), None);
+    }
 
     #[test]
     fn utc_epoch_and_known_instants() {

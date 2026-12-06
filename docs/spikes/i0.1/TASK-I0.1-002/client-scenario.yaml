@@ -21,7 +21,7 @@ scenarios:
     preconditions:
       - "独立 client_operation_verifier 会话，未参与本任务实现"
       - "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1"
-      - "docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已由卡片 test_commands 构建（Windows 下实际文件为 ipc-spike.exe）"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已由 `cargo build --release` 构建（Windows 下实际文件为 ipc-spike.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）"
     ui_steps:
       - "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开"
       - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03"
@@ -48,7 +48,7 @@ scenarios:
     preconditions:
       - "场景 01 已完成，Harness 仍运行"
       - "daemon 未残留（上一场景已回收）"
-      - "docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
     ui_steps:
       - "选中 02 点击 Run"
       - "读取 actual 的 commands 数组、events 数组与 reconnect 对象"
@@ -73,7 +73,7 @@ scenarios:
     preconditions:
       - "场景 01、02 已完成，Harness 仍运行"
       - "fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交"
-      - "docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
     ui_steps:
       - "选中 03 点击 Run"
       - "读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen"

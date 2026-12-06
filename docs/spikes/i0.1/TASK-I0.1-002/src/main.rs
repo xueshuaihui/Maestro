@@ -30,6 +30,12 @@ ipc-spike verify  --scenario <auth-reject|command-rpc-event-stream|transport-dec
 ipc-spike client  --session <id> --op <auth|ping|describe|subscribe|unauthorized> [--resume-from <seq>] [--hold-ms <n>] [--token <token>]";
 
 fn main() -> ExitCode {
+    // First thing, before any Winsock/COM call: when the launcher stripped the
+    // environment (TASK-I0.1-009 Harness runs adapters with `env_clear()`),
+    // restore SystemRoot/windir from GetSystemDirectoryW so WSAStartup and
+    // friends behave the way they do in any normal Win32 process.
+    ipc_spike::util::ensure_minimal_win32_environment();
+
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first().map(String::as_str) else {
         eprintln!("{USAGE}");
