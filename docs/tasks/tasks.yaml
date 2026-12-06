@@ -1236,8 +1236,8 @@ tasks:
     lease_expires_at_utc: "2026-12-06T18:40:11Z"
     base_sha: 6e4d8ab13882f674887375974264cba7cab65bfe
     # task_spec_sha256 = sha256 of the claim-freezing task card bytes (D-9),
-    # computed after the card state mirror ready -> claimed in this same PR.
-    task_spec_sha256: ababdf297bddc66ac5a8d611c0fc5221811351ba52deedb8da7a046b85b1bb0f
+    # computed after the card state mirror ready -> claimed (state row only, exact value required by test_task_readiness).
+    task_spec_sha256: 5c9af98740962873709872c4d3a9edab5d718c51181fef186f6c5e3c08925967
   # 2026-12-07 PCR-I1.1-002-001/002 (maintainer-approved D2): the original scope
   # `src/features/` was not a real path under the repo-root layout (pnpm workspace
   # root is `src/`; sources live in `src/src/`), and the original pnpm commands were
