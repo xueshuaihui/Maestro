@@ -18,7 +18,7 @@
 
 ## V1.10.0 领取机制基线
 
-- `tasks/tasks.yaml` 在远程 `main` 是唯一任务状态权威。
+- `docs/tasks/tasks.yaml` 在远程 `main` 是唯一任务状态权威。
 - Claim 必须先在 main 写入 `claimed` 并远程确认，之后才可创建功能分支。
 - 功能 PR 合入 main 并核验 Merge SHA 后，在 main 写入 `completed` 并远程确认；确认前不得 Claim 下一任务。
 - `collaboration_enabled=false` 保持关闭状态，等待目标 Git Hosting 真实双机验收。

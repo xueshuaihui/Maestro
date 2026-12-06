@@ -1,7 +1,7 @@
 # Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 were opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). All nine I0.1 tasks are now status: completed on main — the I0.1 Exit Gate (`python3 tests/test_i0_1_evidence.py`) is exit 0 at merge commit 2ba1b2f (TASK-I0.1-008 closed by PR #46 via independent verifier run VERIF008-20261206T085748Z-d690). I1.1 opened on 2026-12-06 by the maintainer's Kickoff approval: TASK-I1.1-001..014 were set to status: ready (iteration charter ITER-I1.1, entry conditions met — every dependency resolves to a completed task on main); TASK-I1.1-001 is now claimed by dev-machine-a (claim-i1.1-001-a-1, epoch 1) under the D-045 serialized state PR. The remaining 106 baseline tasks remain ready_for_refinement until their own iteration Kickoff/DoR is approved.
 # Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 129 tasks now: 13 ready (TASK-I1.1-002..014) + 1 claimed (TASK-I1.1-001, dev-machine-a, claim-i1.1-001-a-1) + 9 completed (all TASK-I0.1-001..009) + 106 ready_for_refinement.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
-# Feature branches must not modify tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
+# Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
 catalog_version: 1.11.0
 product_release: V1.0
@@ -55,14 +55,14 @@ tasks:
       - "docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml"
       - "docs/spikes/i0.1/TASK-I0.1-001/evidence/runs/VERIF-20261205T135700Z/VERIFIER-REPORT.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-001/
+  - docs/spikes/i0.1/TASK-I0.1-001/
   test_commands:
-  - pnpm --dir spikes/i0.1/TASK-I0.1-001 test
-  - pnpm --dir spikes/i0.1/TASK-I0.1-001 lint
-  - pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck
+  - pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 test
+  - pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 lint
+  - pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 typecheck
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：验证主窗口启动/关闭、系统托盘、自动启动 Daemon、应用显式退出和活动任务保护提示。
-  - I0.1 是技术 Spike 阶段；所有可运行试验代码和证据只能放在 `spikes/i0.1/TASK-I0.1-001/`，不得提前创建或修改正式生产代码目录。
+  - I0.1 是技术 Spike 阶段；所有可运行试验代码和证据只能放在 `docs/spikes/i0.1/TASK-I0.1-001/`，不得提前创建或修改正式生产代码目录。
   - 在声明的写入路径内实现：可运行 Spike、平台行为矩阵和录屏/日志。
   - 按验收条件逐条实现和自检：目标 OS 上安装运行通过；窗口关闭/退出行为可复现；目标 OS 与限制写入 ADR。
   - 为测试 ID TC-043 增加成功、失败、边界和恢复测试
@@ -92,8 +92,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-001/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - every_additional_os_affected_by_this_task
@@ -185,13 +185,13 @@ tasks:
     - "docs/spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json"
     - "docs/spikes/i0.1/TASK-I0.1-002/adr/ADR-SPIKE-002-transport.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-002/
+  - docs/spikes/i0.1/TASK-I0.1-002/
   test_commands:
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml
-  - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
+  - cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：比较 UDS/Named Pipe 和 loopback fallback；验证用户 ACL、短期 token、Command RPC、Event Stream 和断线重连。
-  - I0.1 是技术 Spike 阶段；所有试验代码、鉴权测试和证据只能放在 `spikes/i0.1/TASK-I0.1-002/`，不得提前创建或修改正式生产代码目录或共享 IPC 契约。
+  - I0.1 是技术 Spike 阶段；所有试验代码、鉴权测试和证据只能放在 `docs/spikes/i0.1/TASK-I0.1-002/`，不得提前创建或修改正式生产代码目录或共享 IPC 契约。
   - 在声明的写入路径内实现：IPC 试验程序、时延与鉴权记录。
   - 按验收条件逐条实现和自检：非授权本机进程连接被拒；命令响应和事件订阅通过；选择唯一首发 transport。
   - 为测试 ID TC-024, TC-036 增加成功、失败、边界和恢复测试
@@ -219,8 +219,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-002/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-009/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - windows_10_x64
@@ -303,14 +303,14 @@ tasks:
     - "docs/spikes/i0.1/TASK-I0.1-003/evidence/verifier/round-20261206T055341Z/VERIFIER-REPORT.md"
     - "docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-003/
+  - docs/spikes/i0.1/TASK-I0.1-003/
   test_commands:
-  - python -m unittest discover -s spikes/i0.1/TASK-I0.1-003/tests
-  - python spikes/i0.1/TASK-I0.1-003/probe.py --self-check
+  - python -m unittest discover -s docs/spikes/i0.1/TASK-I0.1-003/tests
+  - python docs/spikes/i0.1/TASK-I0.1-003/probe.py --self-check
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：记录真实 DSH 可执行路径、版本、启动参数、退出码、stdio 约定、环境变量和安装 fingerprint。本步骤必须在实际装有 DSH 的机器（机 B）上执行，机 A 无 DSH 不得执行或编造该证据。
   - 本任务不探测 WorkBuddy Code CLI：不得执行 `codebuddy` 或任何 `codebuddy --acp` 探测，也不得用 WorkBuddy 产出替代 DSH Host Profile；WorkBuddy 侧证据属于机 A 的 TASK-I0.1-004。
-  - I0.1 是技术 Spike 阶段；CLI 探测程序、脱敏 Host Profile 和证据只能放在 `spikes/i0.1/TASK-I0.1-003/`，不得提前实现正式 Adapter。
+  - I0.1 是技术 Spike 阶段；CLI 探测程序、脱敏 Host Profile 和证据只能放在 `docs/spikes/i0.1/TASK-I0.1-003/`，不得提前实现正式 Adapter。
   - 在声明的写入路径内实现：DSH Host Profile 原始脱敏记录。
   - 按验收条件逐条实现和自检：在指定测试机可重复启动；stdout/stderr 分离；无未经授权环境变量泄漏。
   - 为测试 ID TC-001, TC-015 增加成功、失败、边界和恢复测试
@@ -340,8 +340,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-003/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-009/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - windows_10_x64
@@ -419,13 +419,13 @@ tasks:
       - "evidence/runs/VERIF004-20261205T181032Z/VERIFIER-REPORT.md"
       - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-004/
+  - docs/spikes/i0.1/TASK-I0.1-004/
   test_commands:
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml
-  - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-004/Cargo.toml
+  - cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-004/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 initialize 探测，记录实际协商版本、Agent/Client capabilities 和未知扩展行为。参考 host 为机 A 上的 WorkBuddy Code CLI（以 codebuddy --acp 启动）；TASK-I0.1-003 的 DSH Host Profile 是比较输入而非硬依赖，缺失时只记录为 deferred 结论。
-  - 本任务以 TASK-I0.1-003 的真实 DSH Host Profile 作为比较输入（D-6 起不再阻塞依赖）；I0.1 仅实现 ACP 协商 Spike，试验代码和 fixture 只能放在 `spikes/i0.1/TASK-I0.1-004/`，不得提前实现正式
+  - 本任务以 TASK-I0.1-003 的真实 DSH Host Profile 作为比较输入（D-6 起不再阻塞依赖）；I0.1 仅实现 ACP 协商 Spike，试验代码和 fixture 只能放在 `docs/spikes/i0.1/TASK-I0.1-004/`，不得提前实现正式
     Adapter。
   - 在声明的写入路径内实现：ACP negotiation fixtures 和 Host Profile。
   - 按验收条件逐条实现和自检：v1/v2 语义差异有独立 fixture；不声明未实测能力；协议版本写入证据。
@@ -456,8 +456,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-004/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-004/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - every_additional_os_affected_by_this_task
@@ -535,13 +535,13 @@ tasks:
       - "docs/spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json"
       - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-005/
+  - docs/spikes/i0.1/TASK-I0.1-005/
   test_commands:
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml
-  - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-005/Cargo.toml
+  - cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：验证新建、prompt、完成事件、权限请求、cancel、close、list/resume/load 和 Host 进程重启。
-  - 本任务依赖 TASK-I0.1-004 的协商和能力证据；生命周期试验代码只能放在 `spikes/i0.1/TASK-I0.1-005/`，不得提前实现正式 Session Manager。
+  - 本任务依赖 TASK-I0.1-004 的协商和能力证据；生命周期试验代码只能放在 `docs/spikes/i0.1/TASK-I0.1-005/`，不得提前实现正式 Session Manager。
   - 在声明的写入路径内实现：Session 生命周期测试记录和 capability matrix。
   - 按验收条件逐条实现和自检：每项能力均标 Supported/Unsupported/Unknown，提供请求/事件证据和失败行为。
   - 为测试 ID TC-013, TC-027, TC-034 增加成功、失败、边界和恢复测试
@@ -573,8 +573,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-005/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-005/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - every_additional_os_affected_by_this_task
@@ -643,13 +643,13 @@ tasks:
     - "docs/spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json"
     - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-006/
+  - docs/spikes/i0.1/TASK-I0.1-006/
   test_commands:
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml
-  - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-006/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-006/Cargo.toml
+  - cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-006/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：至少 3 个并发 Session，测试 cwd、取消、事件、错误和 Host 进程退出是否串扰。
-  - 本任务依赖 TASK-I0.1-005 的 Session 生命周期结论；并发试验代码只能放在 `spikes/i0.1/TASK-I0.1-006/`，不得提前实现正式事件路由服务。
+  - 本任务依赖 TASK-I0.1-005 的 Session 生命周期结论；并发试验代码只能放在 `docs/spikes/i0.1/TASK-I0.1-006/`，不得提前实现正式事件路由服务。
   - 在声明的写入路径内实现：并发实验脚本、日志和结果。
   - 按验收条件逐条实现和自检：会话事件按 Host Session 正确路由；异常不会污染其他 Session；限制写入 Profile。
   - 为测试 ID TC-014, TC-041 增加成功、失败、边界和恢复测试
@@ -679,8 +679,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-006/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-006/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - every_additional_os_affected_by_this_task
@@ -765,13 +765,13 @@ tasks:
     - "docs/spikes/i0.1/TASK-I0.1-007/evidence/verifier/round-20261206T073514Z/VERIFIER-REPORT.md"
     - "docs/spikes/i0.1/TASK-I0.1-007/client-scenario.yaml"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-007/
+  - docs/spikes/i0.1/TASK-I0.1-007/
   test_commands:
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-007/Cargo.toml
-  - cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-007/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-007/Cargo.toml
+  - cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-007/Cargo.toml --all-targets -- -D warnings
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：使用临时仓库验证 worktree add/list/remove、dirty 状态、冲突和路径授权；识别 Host 是否强制 cwd/permission。
-  - I0.1 是技术 Spike 阶段；Git Worktree 和 Host 权限实验程序只能放在 `spikes/i0.1/TASK-I0.1-007/`，不得提前实现正式 Workspace Manager。
+  - I0.1 是技术 Spike 阶段；Git Worktree 和 Host 权限实验程序只能放在 `docs/spikes/i0.1/TASK-I0.1-007/`，不得提前实现正式 Workspace Manager。
   - 在声明的写入路径内实现：Worktree Spike 和 Host enforcement matrix。
   - 按验收条件逐条实现和自检：并行工作区路径互异；危险路径拒绝；Host 能力分类准确。
   - 为测试 ID TC-017, TC-030, TC-036 增加成功、失败、边界和恢复测试
@@ -802,8 +802,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-007/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-009/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-007/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - windows_10_x64
@@ -887,10 +887,10 @@ tasks:
     - "docs/spikes/i0.1/TASK-I0.1-008/adr/ADR-008-i0.1-conclusions.md"
     - "docs/spikes/i0.1/TASK-I0.1-008/fixtures/conclusions-matrix.json"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-008/
+  - docs/spikes/i0.1/TASK-I0.1-008/
   - docs/17_ADR架构决策与待决事项.md
   - docs/18_风险登记簿.md
-  - iterations/I0.1-session.md
+  - docs/iterations/I0.1-session.md
   test_commands:
   - python tests/test_i0_1_evidence.py
   implementation_steps:
@@ -923,8 +923,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-008/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-008/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - every_additional_os_affected_by_this_task
@@ -967,10 +967,10 @@ tasks:
   - TASK-I0.1-001
   scope: 把 TASK-I0.1-001 的 macOS 专用 Spike Client Harness 演进为跨平台可运行版本（Tauri v2 + Windows WebView2 主用、既有 macOS
     路径保留），提供 Windows 构建/安装脚本、Scenario Manifest 加载、真实组件调用、结果与脱敏日志展示，使机 B（Windows）能在本机执行自己的客户端 Gate。
-    决策 D-14（维护者 2026-12-05 批准）；DOC-044 §9 要求扩展 Harness 公共 API 必须走独立依赖任务，本任务即该独立依赖任务。复用方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/`，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空）。
+    决策 D-14（维护者 2026-12-05 批准）；DOC-044 §9 要求扩展 Harness 公共 API 必须走独立依赖任务，本任务即该独立依赖任务。复用方式是**复制** 001 的 Harness 到 `docs/spikes/i0.1/TASK-I0.1-009/client-harness/`，绝不修改 `docs/spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空）。
   deliverables: 跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制 ADR 增补，以及 `ADR-009`（记录 DOC-044 §6 "统一迭代候选客户端" 与按平台 Harness 的张力；由 Tech Lead 签署、以 TASK-I0.1-008 为汇总归集点，遵循独立验证与 ADR-SPIKE-001 先例，009 不自签）。
   acceptance_criteria: Windows 10 x64 上可构建、安装并真实启动 Harness；同一 Scenario Manifest 在 Windows 上可加载并通过 GUI 触发真实组件、展示实际结果/错误/脱敏日志；
-    共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS；平台差异与限制写入 ADR，且不得把未实测平台写成已支持。
+    共享平台抽象层在 Windows 单测通过，且 `docs/spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `docs/spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS；平台差异与限制写入 ADR，且不得把未实测平台写成已支持。
   test_ids:
   - TC-001
   - TC-015
@@ -1005,14 +1005,14 @@ tasks:
       - "docs/spikes/i0.1/TASK-I0.1-009/evidence/verifier/screenshots-manifest.json"
       - "docs/spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md"
   write_scopes:
-  - spikes/i0.1/TASK-I0.1-009/
+  - docs/spikes/i0.1/TASK-I0.1-009/
   test_commands:
-  - pnpm --dir spikes/i0.1/TASK-I0.1-009 test
-  - pnpm --dir spikes/i0.1/TASK-I0.1-009 typecheck
-  - cargo test --manifest-path spikes/i0.1/TASK-I0.1-009/src-tauri/Cargo.toml
+  - pnpm --dir docs/spikes/i0.1/TASK-I0.1-009 test
+  - pnpm --dir docs/spikes/i0.1/TASK-I0.1-009 typecheck
+  - cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-009/src-tauri/Cargo.toml
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：把 001 的 macOS 专用 Harness 演进为跨平台可运行版本（Windows 主用、macOS 保留），使机 B 能自行执行客户端 Gate。
-  - I0.1 是技术 Spike 阶段；跨平台 Harness 源码、脚本和证据只能放在 `spikes/i0.1/TASK-I0.1-009/`。实现方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/` 后改造，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空），也不得写入 `src/`、`src-tauri/` 或任何生产目录。
+  - I0.1 是技术 Spike 阶段；跨平台 Harness 源码、脚本和证据只能放在 `docs/spikes/i0.1/TASK-I0.1-009/`。实现方式是**复制** 001 的 Harness 到 `docs/spikes/i0.1/TASK-I0.1-009/client-harness/` 后改造，绝不修改 `docs/spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空），也不得写入 `src/`、`src-tauri/` 或任何生产目录。
   - 在声明的写入路径内实现：跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵、平台限制 ADR 增补。
   - 按验收条件逐条实现和自检：Windows 10 x64 上可构建、安装并真实启动 Harness；Manifest 可加载并触发真实组件、展示实际结果/错误/脱敏日志；共享平台抽象层在 Windows 单测通过且 001 目录 diff 为空；macOS 端到端回归状态按独立 verifier 记录（未执行即 `UNSUPPORTED`，需维护者批准）；平台限制写入 ADR-009。
   - 为测试 ID TC-001, TC-015, TC-101 增加成功、失败、边界和恢复测试
@@ -1041,8 +1041,8 @@ tasks:
     required: true
     verifier_role: client_operation_verifier
     client_kind: spike_client_harness
-    entrypoint: spikes/i0.1/TASK-I0.1-009/client-harness/
-    scenario_manifest: spikes/i0.1/TASK-I0.1-009/client-scenario.yaml
+    entrypoint: docs/spikes/i0.1/TASK-I0.1-009/client-harness/
+    scenario_manifest: docs/spikes/i0.1/TASK-I0.1-009/client-scenario.yaml
     platform_scope:
     - primary_supported_os
     - windows_10_x64
@@ -1084,7 +1084,7 @@ tasks:
   acceptance_criteria_items:
   - Windows 10 x64 上构建、安装并真实启动 Harness
   - Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
-  - 共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
+  - 共享平台抽象层在 Windows 单测通过，且 `docs/spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `docs/spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
   - 机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
 - task_id: TASK-I1.1-001
   iteration: I1.1
@@ -1131,7 +1131,7 @@ tasks:
   write_scopes:
   - src-tauri/
   - src/
-  - ../.github/workflows/
+  - .github/workflows/
   - tests/
   - docs/
   test_commands:
@@ -11105,7 +11105,7 @@ tasks:
   readiness: ready
   write_scopes:
   - docs/
-  - templates/
+  - docs/templates/
   - tests/
   test_commands:
   - python tests/test_document_contracts.py
@@ -11240,7 +11240,7 @@ tasks:
       operation: 从真实客户端界面操作并验证：失败者不覆盖成功者
       acceptance_ref: AC-02
     - scenario_id: CLIENT-TASK-I1.9-003-03
-      operation: 从真实客户端界面操作并验证：普通 Agent 无法向 main 推送功能代码；受限 task-state-writer 只能更新合法的 tasks/tasks.yaml 状态字段，超范围更新必须拒绝
+      operation: 从真实客户端界面操作并验证：普通 Agent 无法向 main 推送功能代码；受限 task-state-writer 只能更新合法的 docs/tasks/tasks.yaml 状态字段，超范围更新必须拒绝
       acceptance_ref: AC-03
     evidence_required:
     - tested_commit_sha_equal_pr_head_sha
@@ -11271,7 +11271,7 @@ tasks:
   estimate_points: 5
   depends_on:
   - TASK-I1.9-001
-  scope: 在主分支 tasks/tasks.yaml 中原子更新 claimed/completed 状态；主分支不允许直接状态写入时使用仅修改任务状态的 Main State Update PR，并通过 Merge Queue 或单一维护者串行合并。
+  scope: 在主分支 docs/tasks/tasks.yaml 中原子更新 claimed/completed 状态；主分支不允许直接状态写入时使用仅修改任务状态的 Main State Update PR，并通过 Merge Queue 或单一维护者串行合并。
   deliverables: main 状态 CAS/串行状态更新 PR 流程、Claim/Completion Schema、并发测试、CI 检查和操作手册。
   acceptance_criteria: 领取必须在远程 main 确认 status=claimed 后才允许创建功能分支；并发竞争同一任务最多一个成功；实现 PR 合入 main 并确认 Merge SHA 后，必须在 main 更新 status=completed；远程 completed 未确认前当前 Controller 不得领取下一项；功能 PR 不得修改任务状态字段。
   test_ids:
@@ -11338,7 +11338,7 @@ tasks:
       operation: 从真实客户端界面操作并验证：远程 main 未确认 completed 时，同一 Controller 无法领取下一项任务
       acceptance_ref: AC-04
     - scenario_id: CLIENT-TASK-I1.9-004-05
-      operation: 从真实客户端界面操作并验证：功能 PR 修改 tasks/tasks.yaml 的状态/Claim/Completion 字段会被 CI 或合并门禁拒绝
+      operation: 从真实客户端界面操作并验证：功能 PR 修改 docs/tasks/tasks.yaml 的状态/Claim/Completion 字段会被 CI 或合并门禁拒绝
       acceptance_ref: AC-05
     evidence_required:
     - tested_commit_sha_equal_pr_head_sha
@@ -11360,7 +11360,7 @@ tasks:
   - 两个 Agent 并发领取同一 Task 时最多一个成功；失败方必须 fetch main 并跳过该 Task
   - 功能 PR 合入 main 且 Merge SHA 可达后，必须在 main 将任务状态更新为 completed 并远程确认
   - 远程 main 未确认 status=completed 前，同一 Controller 不得领取下一项任务
-  - 功能 PR 修改 tasks/tasks.yaml 的 status、claim 或 completion 字段时必须被 CI/合并门禁拒绝
+  - 功能 PR 修改 docs/tasks/tasks.yaml 的 status、claim 或 completion 字段时必须被 CI/合并门禁拒绝
 - task_id: TASK-I1.9-005
   iteration: I1.9
   title: Git Preflight、分支和 Worktree 标准化
@@ -11384,7 +11384,7 @@ tasks:
   readiness: ready
   write_scopes:
   - docs/
-  - templates/
+  - docs/templates/
   - tests/
   test_commands:
   - python tests/test_document_contracts.py

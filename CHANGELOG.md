@@ -1,0 +1,67 @@
+# Changelog
+
+## V1.10.1 — 2026-12-06 仓库根即项目根（布局迁移）
+
+- 把 `src/`、`src-tauri/`、`contracts/`、`migrations/`、`scripts/`、`tests/`、`.maestro/` 从 `docs/` 下移到仓库根；根级入口文档（`README`、`BUILD`、`CHANGELOG`、`NOTICE`、`AGENT_EXECUTION_GUIDE`、两个 `START_AGENT`）上移。cargo / pnpm / tauri-cli / rust-analyzer 不再需要 `--manifest-path` 或 `working-directory` 覆盖。
+- 扁平化 `docs/docs/*.md` → `docs/*.md`。这一步是功能性的：任务卡与 `tasks.yaml` 的 740 条 `design_refs` 写成 `docs/NN_*.md`，只有在规格位于 `docs/` 且解析基准为仓库根时才成立。
+- 任务写入范围、CI 步骤、守卫脚本、`.maestro` 配置值与 JSON Schema 常量统一改为仓库根相对路径；`test_task_readiness` 的 scope 白名单相应更新，`../.github/workflows/` 越界写法随之消失。
+- 冻结边界：`docs/spikes/**` 与 `docs/iterations/**/evidence/**` 是"当时在这棵树上实际跑过什么"的记录，**不迁移、不改写**；`ci-plan.json` 重新基于新路径，`ci-run.json`（实际运行记录）保持原样，并在 `note` 中声明该证据描述的是迁移前的树。
+- `SHA256SUMS.txt` / `FILE_INDEX.txt` 重算，范围收敛为 `docs/` 文本资产（代码、契约、工具由各自 CI job 与守卫覆盖）。
+- 修复一个与迁移无关但阻塞本地回归的守卫缺陷：`test_project_launch_gates` 用"文件是否存在"判断 `local-worker.yaml` 是否被发布，导致每台按 `BUILD.md` 正确配置的机器都是红的；改为判断是否被 Git 跟踪。
+
+## V1.10.0 — 主分支任务领取与完成闭环
+
+- 将 `origin/main:tasks/tasks.yaml` 设为跨机器任务状态唯一权威；废弃独立 `maestro-control` Claim 状态权威。
+- 强制执行 main `ready → claimed`、远程 Claim 确认、随后创建功能分支的顺序；未确认前禁止 Worktree/Implementer。
+- 实现 PR 合入 main 并确认 Merge SHA 后，必须在 main 更新 `completed`、同步远程并二次确认；未确认前 Controller 不得领取下一任务。
+- 新增 DOC-045、Task Claim Schema、主分支 Claim 顺序测试和双 Worker bare remote CAS 测试；同步两台 Agent 启动指令、Agent Guide、编排配置和任务说明。
+- 保持 `collaboration_enabled=false`，直到目标 Git Hosting 的真实双机/双 Controller/权限/分支保护/合并队列验证完成；文档与本地 bare remote 测试不代表托管平台已认证。
+
+
+## V1.9.2 — 2026-12-04
+- 将 DOC-040/041/042/043/044 分别升级到与新门禁一致的文档版本；将 Task Execution Plan Schema 升级为 V2，新增机器强制的六类 `verification_matrix`：CR、自动化、集成/契约/回归、真实客户端、适用 E2E/OS/Host、安全/性能/可访问性；每类必须明确 required/not_applicable、角色、理由和证据要求。
+- 真实客户端操作 Gate 永远 required，Schema 禁止将其设为 not_applicable；所有其他 not_applicable 必须在开发前填写理由；验证矩阵未通过 Schema 校验不得启动 Implementer。
+- 为 128 个任务明确 360 条结构化 AC 与 360 个真实客户端 GUI 场景的逐条映射；场景执行计划必须包含 GUI 前置条件、操作步骤、预期结果、失败/恢复和清理步骤。
+- 将新 Head SHA 的验证规则统一为旧证据全部失效、完整必需矩阵全量重跑；修复、客户端验证和迭代级 Demo/Smoke/Regression 形成循环，直至全部通过。
+- 新增 TC-109 与自动化 Schema 反例测试，更新 128 张任务卡、任务注册表、两个 Orchestrator 启动指令、Agent Guide、I0.1 章程和所有迭代门禁。
+
+## V1.9.1 — 2026-12-04
+- 新增 DOC-044《每迭代真实客户端验证与开发修复全验证闭环规范》：每个研发任务必须由独立 Client Operation Verifier 在真实桌面客户端通过 GUI 操作验证；I0.1 先交付并使用真实 Tauri Spike Client Harness。
+- 将开发/修复/验证定义为强制循环：CR、自动化、集成/契约/回归、真实客户端操作和适用专项验证绑定同一个 PR Head SHA；任何修复产生新 SHA 后，旧证据失效，完整必需验证矩阵全部重跑直至通过。
+- 所有迭代章程新增任务级客户端验证门禁和迭代级真实客户端 Demo/Smoke/Regression 退出门禁；无证据/Mock/API-only 不得通过。
+- 为 128 张任务卡及 tasks.yaml 增加 client_validation、场景 ID、验收映射和证据要求；I0.1 其他 Spike 任务依赖 TASK-I0.1-001 Harness。
+- 新增 Client Operation Verifier 工种模板、结构化验证结果 Schema、执行计划验证字段和自动化契约测试。
+
+## V1.9.0 — 2026-12-04
+- 修正主 Agent 执行模式：Agent 1/Agent 2 都是 Orchestrator，只负责进度、计划、依赖和子 Agent 调度；禁止主 Agent 直接编码、自审、自测和自行合并。
+- 新增 DOC-041《主 Agent 持续调度与 Subagent 编排规范》，定义 Planner、Architect、Implementer、独立 CR、QA、E2E/端测、Integration/Release 等工种及完整流水线。
+- 新增 DOC-042《任务细化、决策分级与人类审批边界》和 DOC-043《标准研发工种角色模板与任务路由矩阵》；提供 19 个角色专用 Subagent Prompt 模板；要求先由专业 Subagent 细化任务；普通可逆技术细节不再频繁询问用户，只有明确 D2/D3 门禁才升级。
+- 增加 `.maestro/agent-orchestration.yaml` 及 JSON Schema，配置 Subagent Spawn/Join、持续控制器循环、角色隔离、并发和分支生命周期；本机 profile 增加逐项能力探测和 CLI 子进程真实 argv/等待/结果回收配置，禁止 auto-detect 未验证即开工。
+- 将人工分配从单个 task_id 扩展为互斥 task_pool；每个主 Agent 在自己的池内持续调度多个任务，任务完成后自动继续下一项。
+- 强制功能分支 push/PR 后由独立 CR、QA 和必要的 E2E 子 Agent 对相同 Head SHA 验证；由 Integration/Release 子 Agent 合并，核验 Merge SHA 后删除远端分支和自有本地 Worktree。
+- 重写 Agent 1 / Agent 2 启动指令，增加 Host 子 Agent 能力检测；不支持 Spawn/Join 时明确 BLOCKED，不允许主 Agent 自己代做。
+- 新增 Subagent Task/Result、Task Execution Plan、Iteration Run Ledger 模板及 JSON Schema；扩展本机 local-worker profile 以记录 Subagent Runtime Launch Mode，并新增自动化协作契约测试。
+
+
+## V1.8.2 — 2026-12-03
+- 修复新项目错误从 I2.0 启动的问题，明确 PROJECT_BOOTSTRAP → I0.1 → I1.1–I1.8 → V1.0 Gate → I1.9 → I2.0 的顺序。
+- 修复根目录 AGENT_EXECUTION_GUIDE 版本过期和 readiness/status 语义混淆：规格完整不等于迭代开放或可领取。
+- 新增 `.maestro/project-bootstrap.yaml`，作为新仓库初始化和当前迭代开放状态门禁。
+- 新增 Agent 1（初始化/技术负责人）和 Agent 2（独立 Worker）启动指令，并加入每台机器独立的本地 machine_alias 配置模板/Schema 与 Git 忽略规则。
+- 将 I0.1 Spike 写入范围从尚未存在的生产目录隔离到 `spikes/i0.1/<TASK-ID>/`，修正各卡测试命令和证据要求。
+- 新增 DOC-040，定义 I0.1 Spike 目录、证据格式、任务依赖、DoR 和 I1.1 退出门禁。
+- 更新路线图、启动清单、Agent 约束、README、Manifest 和任务/文档校验。
+
+## V1.8.1 — 2026-12-03
+- 新增 ACP Host × OS 兼容性测试规范：Mock Agent、Adapter Test Harness、Linux/macOS/Windows CI、真实 Host Smoke、能力状态和证据报告。
+- 同步 ACP Adapter 规范、I2.0 阶段门禁、TASK-I2.0-001/009 和测试策略，明确 Mock/CI 结果不得替代真实 Host 验收。
+
+## V1.8.0 — 2026-12-03
+- 引入官方 ACP Rust SDK `agent-client-protocol`，稳定 ACP v1 作为生产协议；v2 unstable 默认关闭。
+- 新增执行 Journal 三层记录：Domain Event、Execution Journal、Artifact Blob；支持角色/员工/Session/Attempt 全链路关联、每 Stream 单调序号、幂等和 Hash Chain。
+- 新增项目研发资产生命周期：Artifact 版本、Issue、Decision/ADR、Knowledge Version、Context Pack。
+- 新增 SQLite migration 0004、Schema、IPC commands/events、JSON Schema 和 I2.0 九项任务；统一 128 张任务卡的实现契约字段。
+- 明确不采集模型私有思维链；正式知识仅审核通过后进入 Agent Context Pack。
+
+## V1.4.0 基线
+- Git-only 跨机器协作与现有 Maestro 产品/工程文档。

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/collaboration.schema.json",
+  "title": "Maestro Git collaboration main-branch claim protocol configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "collaboration_enabled",
+    "claim_mode",
+    "state_ref",
+    "task_state_path",
+    "default_branch",
+    "hosting_profile",
+    "main_claim_policy",
+    "lease_policy",
+    "preflight"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "collaboration_enabled": {
+      "type": "boolean"
+    },
+    "claim_mode": {
+      "enum": [
+        "disabled",
+        "main_branch_fast_forward_cas",
+        "serialized_main_update_pr"
+      ]
+    },
+    "state_ref": {
+      "const": "refs/heads/main"
+    },
+    "task_state_path": {
+      "const": "docs/tasks/tasks.yaml"
+    },
+    "default_branch": {
+      "const": "main"
+    },
+    "hosting_profile": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "main_claim_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_status",
+        "completion_status",
+        "require_remote_main_claim_confirmation",
+        "require_remote_main_completion_confirmation",
+        "feature_branch_creation_requires_confirmed_claim",
+        "next_claim_requires_previous_task_completed_on_main",
+        "max_active_claims_per_controller",
+        "allow_different_controllers_to_claim_different_tasks",
+        "feature_branch_may_modify_task_state",
+        "only_task_state_writer_may_direct_update_main",
+        "require_path_restricted_task_state_writer",
+        "fallback_requires_serialized_main_update_pr"
+      ],
+      "properties": {
+        "claim_status": {
+          "const": "claimed"
+        },
+        "completion_status": {
+          "const": "completed"
+        },
+        "require_remote_main_claim_confirmation": {
+          "const": true
+        },
+        "require_remote_main_completion_confirmation": {
+          "const": true
+        },
+        "feature_branch_creation_requires_confirmed_claim": {
+          "const": true
+        },
+        "next_claim_requires_previous_task_completed_on_main": {
+          "const": true
+        },
+        "max_active_claims_per_controller": {
+          "const": 1
+        },
+        "allow_different_controllers_to_claim_different_tasks": {
+          "const": true
+        },
+        "feature_branch_may_modify_task_state": {
+          "const": false
+        },
+        "only_task_state_writer_may_direct_update_main": {
+          "const": true
+        },
+        "require_path_restricted_task_state_writer": {
+          "const": true
+        },
+        "fallback_requires_serialized_main_update_pr": {
+          "const": true
+        }
+      }
+    },
+    "lease_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heartbeat_interval_seconds",
+        "lease_ttl_seconds",
+        "takeover_requires_maintainer_approval",
+        "offline_claim_allowed"
+      ],
+      "properties": {
+        "heartbeat_interval_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lease_ttl_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "takeover_requires_maintainer_approval": {
+          "const": true
+        },
+        "offline_claim_allowed": {
+          "const": false
+        }
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_clean_worktree",
+        "require_latest_default_branch",
+        "require_dependency_merge_reachability",
+        "require_task_spec_hash_match",
+        "require_no_active_claim_for_controller",
+        "require_claim_id_epoch_match"
+      ],
+      "properties": {
+        "require_clean_worktree": {
+          "const": true
+        },
+        "require_latest_default_branch": {
+          "const": true
+        },
+        "require_dependency_merge_reachability": {
+          "const": true
+        },
+        "require_task_spec_hash_match": {
+          "const": true
+        },
+        "require_no_active_claim_for_controller": {
+          "const": true
+        },
+        "require_claim_id_epoch_match": {
+          "const": true
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "collaboration_enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "collaboration_enabled"
+        ]
+      },
+      "then": {
+        "properties": {
+          "claim_mode": {
+            "enum": [
+              "main_branch_fast_forward_cas",
+              "serialized_main_update_pr"
+            ]
+          },
+          "hosting_profile": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

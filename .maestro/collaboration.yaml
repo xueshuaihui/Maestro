@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# 2026-12-05 Git Hosting 审计结论（历史；字段值未改动，仅记录事实）
+# 审计：/tmp/maestro-audit/git-hosting-audit-report.md
+# 现状（审计时）：repo PUBLIC；main 未保护（rulesets=[]，classic protection 404）；
+#       0 个 workflow（Actions 已启用）；delete_branch_on_merge=false；
+#       仅 1 个人类账号、无 bot/deploy key；token 缺 workflow scope。
+#
+# 2026-12-05 状态变更：GO-LIVE（D-7）。维护者明确批准以 serialized_main_update_pr
+#   模式全量放开 I0.1，并接受下列限制（这些限制没有被"解决"，只是被接受）：
+#     (a) main 未受保护（rulesets=[]）；
+#     (b) 仓库内无任何 CI / required status checks；
+#     (c) 单一人类账号拥有仓库，因此不存在独立审批人，writer ≡ reviewer ≡ merger；
+#     (d) 因此状态写入是"流程强制"（serialized PR + 在 origin/main 上复核结果），
+#         而非"权限强制"。任何声称该协议已被权限/服务端强制隔离的说法都是错的。
+#   CI 与 main 分支保护仍按 D-3 推迟（DEFERRED），不属于本次放开的前置。
+#
+# 原"BLOCKED —— 不得翻为 true"的结论已被 D-7 取代；保留于 ledger 作为历史记录。
+#
+# 为何 fast-forward CAS 仍不可用：CAS 模式要求"专用 task-state-writer 身份"且
+#   服务端保证只写 docs/tasks/tasks.yaml。当前只有单一人类账号，无 bot/fine-grained
+#   PAT/GitHub App，deploy key 仅能授到仓库级、不能授到路径级；单账号下
+#   writer ≡ reviewer ≡ merger，身份隔离形同虚设。故 main_branch_fast_forward_cas
+#   在现有托管状态下不可实现，cas_verified 必须为 false（fail-closed）；
+#   唯一可行模式为 serialized_main_update_pr（D-7）。
+# ---------------------------------------------------------------------------
+schema_version: 2
+collaboration_enabled: true
+# 2026-12-05 维护者决策 D-7：全量放开 I0.1（serialized_main_update_pr）。
+#   本文件由 D-3 的 "collaboration_enabled: false / claim_mode: disabled" 改为启用；
+#   D-3 关于 CI 与分支保护的 DEFERRED 结论不变（未做即未做）。
+#   启用后仍受流程约束：所有任务状态写入走 serialized Main State Update PR，
+#   并在 origin/main 上复核；功能分支不得修改 docs/tasks/tasks.yaml 的状态字段。
+claim_mode: serialized_main_update_pr # disabled | main_branch_fast_forward_cas | serialized_main_update_pr
+state_ref: refs/heads/main
+task_state_path: docs/tasks/tasks.yaml
+default_branch: main
+hosting_profile:
+  provider: github
+  repository: xueshuaihui/Maestro
+  default_branch: main
+  state_write_path: serialized_main_update_pr
+  # fail-closed：本模式未经服务端 CAS 验证，因此必须显式为 false。
+  cas_verified: false
+  maintainer_approval_ref: "2026-12-05 maintainer go-live decision (I0.1, serialized mode)"
+  limitations:
+    - "main 未受保护（rulesets=[]）：无必需 PR、无禁 force-push、无禁删除。"
+    - "仓库内无 CI / required status checks：没有任何机器门禁在 PR 上运行。"
+    - "单一人类账号拥有仓库：不存在独立审批人，writer ≡ reviewer ≡ merger。"
+    - "结论：状态写入是流程强制（serialized PR + 在 origin/main 上复核），不是权限强制。"
+main_claim_policy:
+  claim_status: claimed
+  completion_status: completed
+  require_remote_main_claim_confirmation: true
+  require_remote_main_completion_confirmation: true
+  feature_branch_creation_requires_confirmed_claim: true
+  next_claim_requires_previous_task_completed_on_main: true
+  max_active_claims_per_controller: 1
+  allow_different_controllers_to_claim_different_tasks: true
+  feature_branch_may_modify_task_state: false
+  only_task_state_writer_may_direct_update_main: true
+  require_path_restricted_task_state_writer: true
+  fallback_requires_serialized_main_update_pr: true
+lease_policy:
+  heartbeat_interval_seconds: 120
+  lease_ttl_seconds: 600
+  takeover_requires_maintainer_approval: true
+  offline_claim_allowed: false
+preflight:
+  require_clean_worktree: true
+  require_latest_default_branch: true
+  require_dependency_merge_reachability: true
+  require_task_spec_hash_match: true
+  require_no_active_claim_for_controller: true
+  require_claim_id_epoch_match: true

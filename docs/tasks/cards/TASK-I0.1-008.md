@@ -31,8 +31,8 @@
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-001/client-harness/`
-- **场景清单：** `spikes/i0.1/TASK-I0.1-008/client-scenario.yaml`
+- **入口：** `docs/spikes/i0.1/TASK-I0.1-001/client-harness/`
+- **场景清单：** `docs/spikes/i0.1/TASK-I0.1-008/client-scenario.yaml`
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I0.1-008-01` — 从真实客户端界面操作并验证：所有 I0.1 风险都有结论/回退（验收引用：AC-01）
@@ -86,10 +86,10 @@
 **Readiness:** `ready`
 
 ### Write Scopes
-- `spikes/i0.1/TASK-I0.1-008/`
+- `docs/spikes/i0.1/TASK-I0.1-008/`
 - `docs/17_ADR架构决策与待决事项.md`
 - `docs/18_风险登记簿.md`
-- `iterations/I0.1-session.md`
+- `docs/iterations/I0.1-session.md`
 ### Test Commands
 ```bash
 python tests/test_i0_1_evidence.py

@@ -1,8 +1,19 @@
-# Agent/WorkBuddy 本地工作目录，不入库
+# Per-machine Agent worker identity; never commit this file.
+.maestro/local-worker.yaml
+
+# Local tool and build outputs.
+.DS_Store
+Thumbs.db
+**/__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+target/
+dist/
 .workbuddy/
 
-# 本地环境文件：密钥只放机器环境，不进仓库（预防性，当前无 .env 文件）
-# docs/.gitignore 已单独覆盖 docs/ 子树；这一份覆盖仓库根。
+# Local environment files (preventive: no .env is tracked today).
+# Secrets must live in the machine environment, never in the repository.
 .env
 .env.*
 !.env.example

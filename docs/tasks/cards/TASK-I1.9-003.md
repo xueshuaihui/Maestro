@@ -81,7 +81,7 @@ python tests/test_git_collaboration_contract.py
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I1.9-003-01` — 从真实客户端界面操作并验证：两个 Worker 同时领取同一任务只有一个 CAS 成功（验收引用：AC-01）
 - `CLIENT-TASK-I1.9-003-02` — 从真实客户端界面操作并验证：失败者不覆盖成功者（验收引用：AC-02）
-- `CLIENT-TASK-I1.9-003-03` — 从真实客户端界面操作并验证：普通 Agent 无法向 main 推送功能代码；受限 task-state-writer 只能更新合法的 tasks/tasks.yaml 状态字段，超范围更新必须拒绝（验收引用：AC-03）
+- `CLIENT-TASK-I1.9-003-03` — 从真实客户端界面操作并验证：普通 Agent 无法向 main 推送功能代码；受限 task-state-writer 只能更新合法的 docs/tasks/tasks.yaml 状态字段，超范围更新必须拒绝（验收引用：AC-03）
 - **证据：** `tested_commit_sha_equal_pr_head_sha`、`client_build_id_and_version`、`os_version_architecture_and_runtime_profile`、`tester_session_id_and_timestamp`、`scenario_steps_expected_actual_and_pass_fail`、`screenshots_or_screen_recording`、`sanitized_client_daemon_host_logs`、`evidence_artifact_refs`。
 - **修复闭环：** 任一验证方式发现问题均回交 Fix Implementer；每次修复产生新 Head SHA 后，旧证据全部失效，必须在新 SHA 上重跑完整必需验证矩阵直至全部 PASS。
 
