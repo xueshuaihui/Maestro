@@ -47,7 +47,7 @@
       "command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "2 Rust unit tests passed after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
+      "key_output": "3 Rust unit tests passed (including capabilities_allow_only_the_two_registered_system_commands) after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
     },
     {
       "command": "cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings",
@@ -75,9 +75,9 @@
     },
     {
       "command": "python tests/test_task_readiness.py",
-      "exit_code": 1,
-      "result": "FAIL",
-      "key_output": "Pre-existing HEAD failure: TASK-I1.1-002 card status cell is `claimed（claim-...）` while tasks.yaml lifecycle is `claimed`; fixing requires editing the task card status field, which is forbidden for this functional PR."
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "PASS task contracts: total=129 spec_ready=129 lifecycle_ready=12 lifecycle_claimed=1 lifecycle_completed=10 in_refinement=106; supersedes the earlier FAIL recorded when the card status cell was `claimed（claim-...）`, fixed by the card mirror on main."
     },
     {
       "command": "python tests/test_client_validation_contracts.py",
@@ -125,7 +125,8 @@
     ],
     "rust_unit": [
       "build_identity_is_traceable_to_the_build",
-      "correlation_id_fits_the_contract_id_constraints"
+      "correlation_id_fits_the_contract_id_constraints",
+      "capabilities_allow_only_the_two_registered_system_commands"
     ]
   },
   "client_scenarios": [
@@ -163,8 +164,8 @@
   },
   "known_limitations": [
     "Installer built but not installed/cold-started by the implementer; G-CLIENT/G-E2E remain NOT_TESTED and must run at the final PR head.",
-    "Literal `pnpm --dir src exec tauri build` needs TAURI_APP_PATH=../src-tauri/desktop because the frozen root src-tauri workspace keeps the crate in src-tauri/desktop; CI now sets this env var.",
-    "task readiness guard fails on an out-of-scope task card status annotation; not modified here.",
+    "Literal `pnpm --dir src exec tauri build` needs TAURI_APP_PATH=../src-tauri/desktop because the frozen root src-tauri workspace keeps the crate in src-tauri/desktop; CI design sets this env var, but the workflow is not in this PR (token lacks workflow scope; maintainer to submit).",
+    "Task readiness guard now passes (exit 0); the earlier FAIL is superseded by the card mirror fix on main and is not modified in this PR.",
     "001 toolchain pins differ from dev-machine-b (rustc/cargo 1.100.1 vs 1.98.1, pnpm 12.26.0 vs 12.5.1); check_toolchain.py exit 1 recorded without changing 001 files or CI pins.",
     "rustfmt component missing locally; CI installs it but no local format evidence was produced."
   ],

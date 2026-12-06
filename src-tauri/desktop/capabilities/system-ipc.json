@@ -3,5 +3,5 @@
   "identifier": "system-ipc",
   "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are system.getStatus and system.getVersion.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["allow-system-get-status", "allow-system-get-version"]
 }
