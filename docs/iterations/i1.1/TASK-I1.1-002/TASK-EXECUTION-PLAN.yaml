@@ -1,6 +1,6 @@
 schema_version: 2
 parent_task_id: TASK-I1.1-002
-task_spec_sha256: ababdf297bddc66ac5a8d611c0fc5221811351ba52deedb8da7a046b85b1bb0f
+task_spec_sha256: 5c9af98740962873709872c4d3a9edab5d718c51181fef186f6c5e3c08925967
 base_commit: 5a8f704a9944982a547635f0e39b0bc9febbb143
 work_packages:
 - work_package_id: WP-001-DESKTOP-SKELETON
