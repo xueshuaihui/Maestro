@@ -1,0 +1,315 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-001
+task_spec_sha256: 30cfbcf668ab2bdf89586a54072cc6efe00261063134d7d61105f8303565d665
+base_commit: ce65e79ab8d0cf308966ebd9b3c33eb1fbd25881
+
+# 路径约定：本仓库的 tasks ROOT = <repo>/docs（各守卫 tests/ROOT 的 parents[1]）。
+# 因此 write_scopes 中的 src-tauri/ 指 <repo>/docs/src-tauri/；唯一例外是
+# ../.github/workflows/（GitHub 只读仓库根，见 D-K6）。
+# 本文件是 TASK-I1.1-001 的 Schema V2 DoR 前置工件：不领取任务、不改任务状态、
+# 不代表实现已完成或验证已通过。
+
+work_packages:
+  - work_package_id: WP-001
+    required_role: build_engineer
+    objective: '在 src-tauri/ 建立 7 crate 的 Rust workspace、在 src/ 建立前端 TS 工作区、固定工具链版本、交付 CI workflow 与构建说明，使干净 clone 可按 BUILD.md 构建且 CI 检查可完整执行。'
+    scope:
+      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 rust-toolchain.toml 与 Cargo.lock。'
+      - '每个 crate 至少含一个真实可测的公开 API 与单测（成功路径 + 至少一个失败/冲突路径）；maestro-infrastructure 交付迁移清单门禁（TC-035 骨架层）。'
+      - '建立 src/ 前端工作区（package.json + pnpm-workspace.yaml + tsconfig.json）：固定 TypeScript 版本，typecheck/build/test 脚本可用；测试用 Node 内置 node:test。'
+      - '交付 ../.github/workflows/ci.yml，覆盖 Rust（fmt/clippy/test）、TS（install/typecheck/test）、SQL/YAML/JSON 与文档守卫检查。'
+      - '交付 docs/BUILD.md（构建与验证说明）与 ci-plan.json/toolchain-versions.json/cargo-lock.sha256（供真实客户端场景核对），并提供 scripts/ci_plan_sync.py 断言 ci-plan.json 与 workflow 步骤不漂移、cargo-lock.sha256 与真实 Cargo.lock 一致。'
+      - '交付开源合规清单（TC-045 骨架层）：依赖清点 + 许可证白名单断言 + NOTICE 文件。'
+    non_goals:
+      - '不实现任何业务功能（Work Item、Run、Session、IPC handler、UI 页面）；这些属 I1.1-002 及后续任务。'
+      - '不引入第三方 Rust crate（D-K7）；不引入 vitest/eslint。'
+      - '不执行 SQLite 迁移，不修改 contracts/、migrations/、tasks.yaml 的状态字段或既有编号文档的治理内容。'
+      - '不以任何方式声称客户端验证、CR、QA 已通过——这些只能由独立角色在新会话语义下判定。'
+    write_scopes:
+      - src-tauri/
+      - src/
+      - ../.github/workflows/
+      - tests/
+      - docs/
+    depends_on:
+      - TASK-I0.1-008
+    input_refs:
+      - tasks/cards/TASK-I1.1-001.md
+      - tasks/tasks.yaml#TASK-I1.1-001
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+      - docs/14_开发任务拆分与依赖.md
+      - docs/15_测试策略与验收计划.md
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+      - docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    output_contract:
+      - 'src-tauri/Cargo.lock 仅含 7 个本地成员；cargo test/clippy/fmt 三条命令 exit 0；cargo-lock.sha256 与之一致。'
+      - 'src/pnpm-lock.yaml 存在且 pnpm install --frozen-lockfile 可复现；typecheck/test 两条脚本 exit 0。'
+      - '../.github/workflows/ci.yml 的每一步都能在本地按 ci-plan.json 复现并给出真实 exit code；ci_plan_sync.py --check exit 0。'
+      - 'docs/BUILD.md 从干净 clone 出发可完整走通（含依赖前置、命令、预期输出）。'
+      - 'docs/iterations/i1.1/TASK-I1.1-001/evidence/result.json 初始 status=NOT_TESTED，由独立 verifier 判定后才可改。'
+    acceptance_criteria:
+      - 'AC-01：干净 clone 后按 docs/BUILD.md 顺序执行，cargo 与 pnpm 两条链均成功；BUILD.md 中每条命令均有实测 exit code 记录。'
+      - 'AC-02：ci.yml 对 Rust/TS/SQL/YAML/JSON 五类资产均有可执行检查步骤，且每一步在本地实测 exit 0（无跳过、无未安装即通过的伪步骤）。'
+    test_commands:
+      - cargo test --manifest-path src-tauri/Cargo.toml --workspace
+      - cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+    test_environment:
+      - cwd=<repo>/docs
+      - 'macOS 26.6.2 x86_64；rustc/cargo 1.98.1；node v22.23.4；pnpm 12.5.1'
+      - 离线可用：Rust 侧零第三方 crate；前端仅 typescript 一个 devDependency
+    parallel_group: P1-scaffold-001
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-002
+    required_role: code_reviewer_and_qa_verifier
+    objective: '独立审查 PR Head SHA 的骨架与 CI，核对范围合规（仅声明路径被写）、零业务实现、版本锁定与测试覆盖，并复核五类检查的实测 exit code。'
+    scope:
+      - 'CR 核对 task_spec_sha256、base_commit、write_scopes 实际改动集合、Cargo.lock 仅本地成员、无第三方 crate。'
+      - 'CR 核对未改动 contracts/、migrations/、既有编号文档治理内容、tasks.yaml 状态字段。'
+      - 'QA 独立执行 cargo fmt --check、cargo clippy、cargo test、pnpm typecheck、pnpm test，记录 exit code 与测试 ID 覆盖。'
+      - 'QA 复核 ci.yml 的每个 step 与 ci-plan.json 一一对应，且无 continue-on-error / if:false 之类静默跳过。'
+      - 'QA 核对 TC-035/TC-045 的覆盖层级未被夸大（D-K8）。'
+    non_goals:
+      - '不实现、不修复代码。'
+      - '不代替 client_operation_verifier 判定真实客户端门。'
+      - '不修改 tasks.yaml、卡片或共享文档。'
+    write_scopes:
+      - docs/iterations/i1.1/TASK-I1.1-001/evidence/
+    depends_on:
+      - WP-001
+    input_refs:
+      - docs/iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
+      - docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json
+      - docs/BUILD.md
+      - ../.github/workflows/ci.yml
+    output_contract:
+      - 'CR 结论（review_id/reviewed_head_sha/findings/decision）写入 evidence/reviews/。'
+      - 'QA 结论（commands/exit_codes/reports/tested_head_sha）写入 evidence/qa/。'
+      - 'CR/QA 报告明确写出是否存在范围外改动、是否有静默跳过步骤。'
+    acceptance_criteria:
+      - '实际改动集合 ⊆ write_scopes，且 ../.github/workflows/ 仅含 ci.yml。'
+      - '五类检查命令均有真实 exit code 记录，无一条为“未安装即通过”。'
+      - 'TC-035/TC-045 覆盖层级与 D-K8 一致，无夸大表述。'
+    test_commands:
+      - cargo test --manifest-path src-tauri/Cargo.toml --workspace
+      - cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+    test_environment:
+      - cwd=<repo>/docs
+      - 独立 CR/QA 会话，不复用 Implementer 的自测输出
+    parallel_group: P2-cr-qa
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-003
+    required_role: client_operation_verifier
+    objective: '以独立 client_operation_verifier 会话，在真实 Tauri Harness 上逐条执行 CLIENT-TASK-I1.1-001-01/02，独立复现构建与 CI 步骤并与 Harness 展示的清单逐项比对。'
+    scope:
+      - '在 Harness 设定 spike root=<repo>/docs/iterations/i1.1，选 CLIENT-TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一。'
+      - '逐条 Run CLIENT-TASK-I1.1-001-01/02，读取 toolchain-versions.json、ci-plan.json、Cargo.lock 指纹并对照自己独立执行的结果。'
+      - '归档 tested_commit_sha（等于 PR Head SHA）、client_build_id、OS/运行时档案、tester session 与时间戳、逐步 expected/actual、截图、脱敏日志。'
+    non_goals:
+      - '不实现、不修复、不修改 evidence 内容以迎合结果。'
+      - '不以 curl / 直接 API / Mock UI / 截图审阅 / Implementer 自测替代。'
+      - '不把“CI 文件存在”当作“CI 检查已执行”。'
+    write_scopes:
+      - docs/iterations/i1.1/TASK-I1.1-001/evidence/
+    depends_on:
+      - WP-001
+      - WP-002
+    input_refs:
+      - docs/iterations/i1.1/TASK-I1.1-001/client-scenario.yaml
+      - docs/iterations/i1.1/TASK-I1.1-001/adapter.json
+      - docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json
+      - docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
+      - docs/spikes/i0.1/TASK-I0.1-001/client-harness/
+    output_contract:
+      - 'evidence/result.json 的 scenario_results 含 CLIENT-TASK-I1.1-001-01/02，每条有 expected/actual/pass_fail/evidence_ref。'
+      - 'evidence/runs/<verifier>/ 归档截图（.b64 + manifest）、脱敏日志与 VERIFIER-REPORT.md。'
+      - '未观测项保持 NOT_OBSERVED / NOT_RUN，不得写成 PASS。'
+    acceptance_criteria:
+      - '两条场景各有真实 GUI 执行与证据，tested_commit_sha 等于 PR Head SHA。'
+      - 'verifier 独立复现的 exit code 与 ci-plan.json 声明一致；不一致即 FAIL。'
+      - 'GitHub Actions 若未实际运行，必须在报告中写 NOT_RUN 并说明原因，不得用本地复现冒充远端 CI 绿。'
+    test_commands:
+      - 'Harness Scenario Loader → Choose manifest… → CLIENT-TASK-I1.1-001-01/02 → Run，逐条归档'
+    test_environment:
+      - cwd=<repo>/docs
+      - entrypoint=spikes/i0.1/TASK-I0.1-001/client-harness/
+      - 'platform_scope=macos_x86_64；独立 verifier 会话'
+    parallel_group: P3-client-verifier
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-004
+    required_role: fix_implementer
+    objective: '任一门禁发现问题后修复，并在新 Head SHA 上重跑完整必需验证矩阵，直至全部通过。'
+    scope:
+      - '接收 CR/QA/client FAIL 项，只在 write_scopes 内改动；每次修复产生新 Head SHA。'
+      - '新 SHA 上重跑六类 Gate 全量（含客户端场景），不得只重跑失败项。'
+      - '若修复触及 ci.yml 步骤，必须同步 ci-plan.json 并重跑 ci_plan_sync.py --check。'
+    non_goals:
+      - '不复用旧 SHA 证据；不通过删除/放宽测试让门禁变绿。'
+      - '不把 NOT_RUN 改写成 PASS。'
+    write_scopes:
+      - src-tauri/
+      - src/
+      - ../.github/workflows/
+      - tests/
+      - docs/
+    depends_on:
+      - WP-002
+      - WP-003
+    input_refs:
+      - docs/iterations/i1.1/TASK-I1.1-001/evidence/reviews/
+      - docs/iterations/i1.1/TASK-I1.1-001/evidence/qa/
+      - docs/iterations/i1.1/TASK-I1.1-001/evidence/runs/
+    output_contract:
+      - 'evidence/FIX-LOG.md 记录问题来源、修复、新 Head SHA、全量重验命令与结果。'
+      - '新 evidence/runs/<verifier>/<new_sha>/ 覆盖两条场景与全部六类 Gate。'
+    acceptance_criteria:
+      - '六类 Gate 在新 Head SHA 上各一条且通过，客户端门不得 not_applicable。'
+      - 'tested_commit_sha 等于新 PR Head SHA。'
+    test_commands:
+      - cargo test --manifest-path src-tauri/Cargo.toml --workspace
+      - cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+    test_environment:
+      - cwd=<repo>/docs
+      - 新 Head SHA 对应的 PR worktree
+    parallel_group: P4-fix-loop
+    decision_level: D1
+    human_approval_required: false
+
+risks:
+  - 'R-01 仓库根与项目根不一致：Git 根为 <repo>/，项目根为 <repo>/docs/。GitHub 只读仓库根的 .github/workflows/，故 CI 必须落在 ../.github/workflows/（D-K6）。若维护者后续拍平仓库，路径与范围声明需同步修改，否则 CI 静默失效。'
+  - 'R-02 CI 在远端可能根本不执行：D-3 记录的 CI/分支保护仍为 DEFERRED。此时 AC-02 只能由“工作流文件存在 + 本地逐步复现”证明，必须在报告中写明远端 NOT_RUN，不得伪装为 Actions 绿。'
+  - 'R-03 前端依赖需要网络：pnpm install 若在受限环境失败，属 BLOCKED（环境前置）而非 AC FAIL；不得为了变绿而删除 typecheck/test 步骤。'
+  - 'R-04 零第三方 crate 是刻意约束（D-K7）：评审可能认为“骨架不真实”。本计划明确记录该取舍，真实依赖由 002+ 引入。'
+  - 'R-05 TC-035/TC-045 在本任务只到“门禁/清单”层（D-K8）。若 CR 要求端到端迁移合规，应判定为超范围并转 005。'
+  - 'R-06 docs/ 在 001 的 write_scope 中较宽，存在误改既有编号文档的风险；CR 必须实际比对 diff，治理内容零改动是硬条件。'
+
+decision_briefs:
+  - 'D-01 | D1（可逆） | 项目根取 <repo>/docs/（与 13 项任务已声明的 src-tauri/、src/ 一致）；CI 单独落在 ../.github/workflows/ 并在 write_scopes 显式声明。可逆：删目录 + 改范围声明即可回退。'
+  - 'D-02 | D1（可逆） | 001 只交付骨架与门禁，零第三方 Rust 依赖、前端仅 typescript + node:test。可逆：后续任务按需引入。'
+  - 'D-03 | D1（可逆） | 两条客户端场景均判 client_regression_smoke：001 不新增可操作页面，正式客户端 002 才存在；用 I0.1 真实 Tauri Harness 展示并核对构建元数据与 CI 步骤清单，verifier 独立复现。可逆：002 起改用 maestro_desktop_client。'
+  - 'D-04 | D1（可逆） | ci-plan.json 作为 workflow 的机器可读镜像，并由 scripts/ci_plan_sync.py --check 在 CI 中强制同步，防止“文档说跑了、实际没跑”。'
+  - 'D-05 | D1（可逆） | TC-035 只到迁移清单门禁层、TC-045 到依赖清点/许可证层；不做任何“已完成迁移/已通过合规审计”的表述。'
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+    - scenario_id: CLIENT-TASK-I1.1-001-01
+      operation: '在真实客户端界面操作并验证 AC-01：干净 clone 可按 BUILD.md 构建（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: client_regression_smoke
+      mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增任何可操作的生产页面（正式客户端要到 TASK-I1.1-002 才存在）。按 DOC-44 对“不改运行时/构建类任务”的规定，判为 client_regression_smoke：在 I0.1 已交付的真实 Tauri Spike Client Harness 上加载 adapter.json，展示固定工具链版本清单与 Cargo.lock 摘要，并由 verifier 独立复现构建命令后与界面展示逐项比对。禁止以 curl / 直接 API / Mock UI 替代。'
+      preconditions:
+        - '独立 client_operation_verifier 会话，未参与本任务实现'
+        - 'Harness spike root 指向 <repo>/docs/iterations/i1.1，可发现 TASK-I1.1-001/adapter.json；tasks.yaml 中本任务 AC 集合为 [AC-01, AC-02]'
+        - 'PR Head SHA 的 worktree 已就绪；src-tauri/ 与 src/ 已按 BUILD.md 完成依赖安装'
+      ui_steps:
+        - '启动 I0.1 Tauri Harness，设 spike root=<repo>/docs/iterations/i1.1'
+        - 'Scenario Loader → Choose manifest… → 选 CLIENT-TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一条'
+        - '选 CLIENT-TASK-I1.1-001-01 → Run，读取结果面板展示的 toolchain-versions.json 内容与 Cargo.lock 指纹'
+        - '在终端独立执行 cargo fmt --check / cargo clippy / cargo test --manifest-path src-tauri/Cargo.toml --workspace，记录 exit code'
+        - '在终端独立执行 pnpm --dir src install --frozen-lockfile && pnpm --dir src run typecheck && pnpm --dir src test，记录 exit code'
+        - '把独立执行结果与界面展示的版本/指纹逐项对照，写入 evidence/result.json'
+      expected_result: '结果面板显示 HARNESS_OBSERVED；toolchain-versions.json 的 rust/node/pnpm/typescript 版本与 verifier 在本机实测一致；Cargo.lock 指纹与工作树一致；上述 6 条命令 exit code 全为 0。任何一条 nonzero 即判 FAIL。'
+      failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；版本/指纹不一致 → FAIL。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest 恢复初始态'
+        - '关闭打开的 JSON/文本查看窗口'
+    - scenario_id: CLIENT-TASK-I1.1-001-02
+      operation: '在真实客户端界面操作并验证 AC-02：CI 对 Rust/TS/SQL/YAML/JSON 运行检查（验收引用：AC-02）'
+      acceptance_ref: AC-02
+      scenario_mode: client_regression_smoke
+      mode_rationale: '同 01：001 无可操作页面，用真实 Harness 展示 ci-plan.json（由 workflow 派生的机器可读步骤清单），verifier 逐步独立执行并核对 exit code；同时如实记录 GitHub Actions 远端是否实际运行（D-3 期间为 NOT_RUN）。'
+      preconditions:
+        - '独立 client_operation_verifier 会话'
+        - 'Harness spike root=<repo>/docs/iterations/i1.1；ci-plan.json 与 ../.github/workflows/ci.yml 已通过 ci_plan_sync.py --check'
+        - 'Python 3 + PyYAML + jsonschema 可用（YAML/JSON 检查步骤依赖）'
+      ui_steps:
+        - '选 CLIENT-TASK-I1.1-001-02 → Run，读取结果面板展示的 ci-plan.json 全量步骤（method/command/expected_exit）'
+        - '按 ci-plan.json 顺序逐步独立执行 5 类检查：Rust、TS、SQL、YAML/JSON、文档守卫'
+        - '对每一步记录命令、exit code、关键输出摘要，与 expected_exit 比对'
+        - '打开 GitHub PR 页面查看 Actions 状态，记录 run 是否发生（发生则记录 run URL 与结论；未发生记录 NOT_RUN 与原因）'
+        - '在 Harness 中核对 adapter binding：AC-02 → ci-plan，确认展示内容与独立执行一致'
+      expected_result: 'ci-plan.json 五类检查各自有非空 command 与 expected_exit=0；verifier 独立执行全部 exit 0；adapter 展示内容与实际执行一一对应。远端 Actions 若未运行，报告写 NOT_RUN + 原因（D-3 DEFERRED），不得写 PASS。'
+      failure_or_recovery: '任一步 nonzero → FAIL；ci-plan.json 与 ci.yml 不一致（ci_plan_sync 报错）→ FAIL；出现 continue-on-error/if:false 等静默跳过 → FAIL；远端未运行但报告写成绿 → FAIL。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest'
+        - '关闭 ci-plan/日志窗口'
+
+  evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+verification_matrix:
+  - gate_id: G-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: '骨架与 CI 是后续 13 项任务的共同基线，范围合规与“零业务实现”必须由独立 reviewer 核对。'
+    evidence_requirements:
+      - review_id
+      - reviewed_head_sha
+      - findings
+      - decision
+  - gate_id: G-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: 'cargo fmt/clippy/test 与 pnpm typecheck/test 是本任务的主要交付面。'
+    evidence_requirements:
+      - commands
+      - exit_codes
+      - test_id_coverage
+  - gate_id: G-INT
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: '迁移清单门禁（TC-035 骨架层）与 contracts/ 文档契约守卫的回归必须在改动后仍为绿。'
+    evidence_requirements:
+      - migration_manifest_test_results
+      - document_contracts_guard_exit
+  - gate_id: G-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: 'DOC-44 V1.9.2 硬门：每条 AC 至少一个真实客户端场景，禁止以本地命令或 Mock 替代。'
+    evidence_requirements:
+      - tested_commit_sha
+      - client_build_id
+      - scenario_results
+      - screenshots_or_recording
+      - sanitized_client_daemon_host_logs
+  - gate_id: G-E2E
+    method: e2e_os_host
+    applicability: not_applicable
+    required_role: e2e_device_tester
+    non_applicability_reason: '本任务不改运行时行为（无 IPC handler、无进程编排、无文件系统行为），不新增 OS 交互面；跨 OS 宿主行为与 Windows/Linux 目标是 TASK-I1.1-002 及后续任务的验证范围。'
+    rationale: '仅在 macOS 单平台执行构建与检查，无跨 OS 宿主差异可验。'
+    evidence_requirements:
+      - scope_review
+  - gate_id: G-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: '本任务引入 CI 供应链面（workflow 权限、pin 版本、许可证合规、无密钥入库），必须做供应链与许可证审查。'
+    evidence_requirements:
+      - workflow_permissions_review
+      - license_whitelist_report
+      - secrets_scan

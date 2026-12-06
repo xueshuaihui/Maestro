@@ -1,0 +1,50 @@
+# Client Scenario Manifest — TASK-I1.1-001
+# 冻结的 Planner DoR 工件，可由 I0.1 Harness（spikes/i0.1/TASK-I0.1-001/client-harness/）
+# 的 Scenario Loader 加载。不声称任务已领取或验证 PASS。
+# 两条 AC 固定对应 01/02，均为 client_regression_smoke：本任务无可操作页面（D-K3）。
+
+task_id: TASK-I1.1-001
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-001-01
+    operation: '从真实客户端界面操作并验证 AC-01：干净 clone 可按 README/BUILD.md 构建（验收引用：AC-01）'
+    acceptance_ref: AC-01
+    scenario_mode: client_regression_smoke
+    mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增生产页面；正式客户端到 TASK-I1.1-002 才存在。按 DOC-44 对构建类任务的规定判为 client_regression_smoke，在真实 Tauri Harness 展示工具链版本清单与 Cargo.lock 指纹，并由 verifier 独立复现命令后逐项比对。'
+    preconditions:
+      - '独立 client_operation_verifier 会话，未参与本任务实现；当前 PR Head SHA 已记录。'
+      - 'Harness 真实运行，spike root 指向 <repo>/docs/iterations/i1.1，可发现 TASK-I1.1-001/adapter.json；macos_x86_64。'
+      - 'PR Head SHA 的 worktree 已就绪；toolchain-versions.json 与 Cargo.lock 存在。'
+    ui_steps:
+      - 'Harness → Scenario Loader → Choose manifest… → 选择 <repo>/docs/iterations/i1.1/TASK-I1.1-001/client-scenario.yaml。'
+      - '确认恰有 2 行，ID 为 CLIENT-TASK-I1.1-001-01..02，acceptance_ref 依次 AC-01/AC-02。'
+      - '选中 CLIENT-TASK-I1.1-001-01 → Run，记录结果面板的 kind/command/exit/bytes 与 HARNESS_OBSERVED 徽标。'
+      - '读取面板展示的 toolchain-versions.json，逐字段与本机实测版本比对。'
+      - '在终端独立执行 cargo fmt --check（src-tauri）、cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings、cargo test --manifest-path src-tauri/Cargo.toml --workspace。'
+      - '在终端独立执行 pnpm --dir src install --frozen-lockfile、pnpm --dir src run typecheck、pnpm --dir src test，逐条记录 exit code。'
+    expected_result: '结果面板显示 HARNESS_OBSERVED；toolchain-versions.json 的 rustc/cargo/node/pnpm/typescript 版本与 verifier 本机实测一致；Cargo.lock 指纹与工作树一致；上述 6 条命令 exit code 全为 0。任一 nonzero 即 FAIL。'
+    failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤或改 --frozen-lockfile 为 install 以绕过；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；版本或指纹不一致 → FAIL。'
+    cleanup_steps:
+      - '点击 Clear loaded manifest，关闭 JSON 查看窗口。'
+      - '确认未修改任何受版本控制文件；截图归档到 evidence/runs/<verifier>/CLIENT-TASK-I1.1-001-01/。'
+
+  - scenario_id: CLIENT-TASK-I1.1-001-02
+    operation: '从真实客户端界面操作并验证 AC-02：CI 对 Rust/TS/SQL/YAML/JSON 运行检查（验收引用：AC-02）'
+    acceptance_ref: AC-02
+    scenario_mode: client_regression_smoke
+    mode_rationale: '同 01：用真实 Harness 展示由 workflow 派生的 ci-plan.json，verifier 逐步独立执行并核对 exit code；远端 Actions 是否实际运行必须如实记录（D-3 期间为 NOT_RUN），不得以本地复现冒充远端 CI 绿。'
+    preconditions:
+      - '独立 client_operation_verifier 会话。'
+      - 'Harness spike root=<repo>/docs/iterations/i1.1；ci-plan.json 与 ../.github/workflows/ci.yml 已通过 scripts/ci_plan_sync.py --check。'
+      - 'Python 3 + PyYAML + jsonschema 可用（YAML/JSON 与文档守卫步骤依赖）。'
+    ui_steps:
+      - '选中 CLIENT-TASK-I1.1-001-02 → Run，读取面板展示的 ci-plan.json 全量步骤（category/command/expected_exit）。'
+      - '按 ci-plan.json 顺序独立执行 5 类检查：rust、node、sql、yaml_json、doc_guards，逐步记录 exit code。'
+      - '核对 adapter binding：AC-02 → ci-plan，确认展示内容与实际执行一一对应。'
+      - '打开 GitHub PR 页面查看 Actions 状态，记录是否发生 run；发生则记录 run URL 与结论，未发生则记录 NOT_RUN 与原因。'
+    expected_result: 'ci-plan.json 五类检查各有非空 command 且 expected_exit=0；verifier 独立执行全部 exit 0；adapter 展示与实际执行一一对应。远端 Actions 若未运行，报告写 NOT_RUN + 原因（CI/分支保护按 D-3 DEFERRED），不得写 PASS。'
+    failure_or_recovery: '任一步 nonzero → FAIL；ci-plan.json 与 ci.yml 不一致（ci_plan_sync 报错）→ FAIL；出现 continue-on-error / if:false 等静默跳过 → FAIL；远端未运行却写成绿 → FAIL。'
+    cleanup_steps:
+      - '点击 Clear loaded manifest，关闭 ci-plan 与日志窗口。'
+      - '归档截图与脱敏输出到 evidence/runs/<verifier>/CLIENT-TASK-I1.1-001-02/。'

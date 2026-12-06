@@ -1,0 +1,38 @@
+{
+  "task_id": "TASK-I1.1-001",
+  "label": "I1.1 monorepo scaffold, pinned toolchain and CI baseline",
+  "description": "DOC-044 §9 descriptor discovered by the I0.1 Harness without editing 001. AC-01 binds the pinned toolchain manifest plus the committed Cargo.lock digest; AC-02 binds the machine-readable CI step plan derived from ../.github/workflows/ci.yml. read_text_file only, no spawn, no auth bypass, and no claim that CI already ran remotely.",
+  "operations": [
+    {
+      "name": "toolchain-versions",
+      "kind": "read_text_file",
+      "relative_path": "toolchain-versions.json",
+      "description": "AC-01: pinned rustc/cargo/node/pnpm/typescript versions plus the seven workspace members; the verifier compares each field against an independent local measurement."
+    },
+    {
+      "name": "ci-plan",
+      "kind": "read_text_file",
+      "relative_path": "ci-plan.json",
+      "description": "AC-02: machine-readable mirror of the CI steps (rust, node, sql, yaml_json, doc_guards) with expected_exit; kept in sync by scripts/ci_plan_sync.py --check. A step list is not evidence that a remote run happened."
+    },
+    {
+      "name": "cargo-lock-digest",
+      "kind": "read_text_file",
+      "relative_path": "cargo-lock.sha256",
+      "description": "AC-01: committed sha256 of src-tauri/Cargo.lock, verified against the real lockfile by scripts/ci_plan_sync.py --check so the digest cannot silently drift."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "toolchain-versions",
+    "AC-02": "ci-plan"
+  },
+  "human_checks": [
+    "an independent client_operation_verifier must run CLIENT-TASK-I1.1-001-01..02 in a session that did not implement the task",
+    "every version in toolchain-versions.json must match an independent local measurement; a mismatch is a FAIL, not a rounding note",
+    "cargo-lock.sha256 must equal sha256 of the real src-tauri/Cargo.lock on the PR head; a stale digest is a FAIL even if both files look plausible",
+    "ci-plan.json is a step manifest, not proof of a GitHub Actions run; if no remote run happened, record NOT_RUN with the reason (D-3 DEFERRED) instead of PASS",
+    "a nonzero exit code in any declared step is a FAIL even if the file layout looks correct",
+    "zero third-party Rust crates is a deliberate constraint (D-K7); the reviewer must not read it as an incomplete dependency set",
+    "TC-035 covers only the migration manifest gate and TC-045 only the dependency/license inventory (D-K8); claiming end-to-end migration or a completed compliance audit is a FAIL"
+  ]
+}
