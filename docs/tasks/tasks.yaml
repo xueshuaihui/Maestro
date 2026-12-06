@@ -579,7 +579,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-006-a-b444973e
@@ -592,6 +592,17 @@ tasks:
     lease_expires_at_utc: "2026-12-06T02:22:56Z"
     base_sha: d2cd677444dbf3837f97ba140a11ffe4e1c6f0bb
     task_spec_sha256: 4a2d60214073c9ebd0ae2ffc3e9474986fa466223a9405ea3eb77ebf36dde37b
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/31"
+    merge_commit_sha: "4743f2d9a246487f8ad4393ee26371ebf1251e38"
+    verified_head_sha: "4743f2d9a246487f8ad4393ee26371ebf1251e38"
+    completed_at_utc: "2026-12-06T02:57:39Z"
+    evidence_refs:
+    - "docs/spikes/i0.1/TASK-I0.1-006/evidence/summary.md"
+    - "docs/spikes/i0.1/TASK-I0.1-006/evidence/result.json"
+    - "docs/spikes/i0.1/TASK-I0.1-006/evidence/runs/VERIF006-20261206T024828Z-bc0e/VERIFIER-REPORT.md"
+    - "docs/spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json"
+    - "docs/iterations/PROJECT_BOOTSTRAP-ledger.md"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-006/
   test_commands:
