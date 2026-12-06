@@ -1,7 +1,7 @@
 {
   "task_id": "TASK-I0.1-008",
   "status": "PASS",
-  "status_reason": "客户端 Gate 未执行前不得 PASS（D-10 fail-closed / D-15 独立验证）。本包是 I0.1 结论汇总 ADR 与可复现验证包：结论矩阵与 ADR 已按 8 项依赖的真实证据核对，但 CLIENT-TASK-I0.1-008-01..03 仍需独立 client_operation_verifier 在真实 001 Harness 执行，因此整体状态保持 NOT_TESTED。任何实现者自测（HARNESS_OBSERVED）都不构成 PASS。",
+  "status_reason": "客户端 Gate 未执行前不得 PASS（D-10 fail-closed / D-15 独立验证）。本包在实现阶段（PR #45，head b129746）曾保持 NOT_TESTED：结论矩阵与 ADR 虽已按 8 项依赖的真实证据核对，但 CLIENT-TASK-I0.1-008-01..03 尚未由独立 verifier 执行。该状态已由独立 client_operation_verifier run VERIF008-20261206T085748Z-d690 在真实 001 Harness 逐条执行并 3/3 PASS 后，经 state PR #46 合法转为 PASS。实现者自测（HARNESS_OBSERVED）单独不构成 PASS。",
   "tested_at_utc": "2026-12-06T08:57:48Z",
   "claim_id": "claim-i0.1-008-a-3ae71775",
   "claim_epoch": 1,
@@ -68,7 +68,7 @@
       "id": "TC-105",
       "name": "每任务真实客户端操作验证",
       "status": "PASS",
-      "basis": "需独立 client_operation_verifier 在真实 001 Harness GUI 执行 CLIENT-TASK-I0.1-008-01..03，归档 tested_commit_sha / client_build_id / 截图 / 脱敏日志。",
+      "basis": "由独立 client_operation_verifier 在真实 001 Harness GUI 执行 CLIENT-TASK-I0.1-008-01..03，归档 tested_commit_sha / client_build_id / 截图 / 脱敏日志（实现阶段记为待执行，验证轮 VERIF008-20261206T085748Z-d690 已完成）。",
       "evidence": [],
       "note": "Independent verifier run VERIF008-20261206T085748Z-d690 executed the three frozen GUI scenarios; no fix was required."
     },
@@ -76,7 +76,7 @@
       "id": "TC-106",
       "name": "开发/修复 → 全验证闭环",
       "status": "PASS",
-      "basis": "本 PR 尚未经历任何修复轮次；任何修复产生新 Head SHA 后，必须在新 SHA 上全量重跑六类 Gate（含客户端场景）。",
+      "basis": "本任务经 CR/QA 6 条非阻断建议在 head eaa6e83 修正；无缺陷修复轮。任何修复产生新 Head SHA 后，必须在新 SHA 上全量重跑六类 Gate（含客户端场景）。",
       "evidence": [],
       "note": "Independent verifier run VERIF008-20261206T085748Z-d690 executed the three frozen GUI scenarios; no fix was required."
     },
@@ -84,7 +84,7 @@
       "id": "TC-108",
       "name": "I0.1 Spike Client Harness（adapter 发现与场景加载）",
       "status": "PASS",
-      "basis": "008/adapter.json（2 个 read_text_file 操作，label 40 / description 200 字符）与 client-scenario.yaml（3 场景，AC-01/02/03 一一映射）已由实现者做静态核对，但 Harness 中的实际发现与注册必须由独立 verifier 观测并归档。",
+      "basis": "008/adapter.json（2 个 read_text_file 操作，label 40 / description 200 字符）与 client-scenario.yaml（3 场景，AC-01/02/03 一一映射）；实现者先做静态核对，Harness 中的实际发现与注册由独立 verifier 在 VERIF008-20261206T085748Z-d690 观测并归档（adapter 需 GUI Rescan 后可见，已如实记录）。",
       "evidence": [
         "adapter.json",
         "client-scenario.yaml"
@@ -95,7 +95,7 @@
       "id": "TC-109",
       "name": "Task Execution Plan V2 验证矩阵",
       "status": "PASS",
-      "basis": "TASK-EXECUTION-PLAN.yaml 已由 Planner 冻结（schema V2、六类 Gate、real_client_operation=required/client_operation_verifier）；CR/QA 的逐项核对尚未发生。",
+      "basis": "TASK-EXECUTION-PLAN.yaml 已由 Planner 冻结（schema V2、六类 Gate、real_client_operation=required/client_operation_verifier）；实现阶段 CR/QA 逐项核对待执行，验证轮前 CR/QA 已 APPROVE 10/10。",
       "evidence": [
         "TASK-EXECUTION-PLAN.yaml"
       ],
@@ -136,8 +136,8 @@
       "command": "cd docs && python3 tests/test_i0_1_evidence.py",
       "exit_code": 1,
       "expected_in_this_state": true,
-      "diagnostic": "只剩两项：TASK-I0.1-008 result.status 必须为 PASS（当前 NOT_TESTED），以及三条 client scenario 必须 PASS（当前 NOT_TESTED）。ADR 签署记录可被对应分支识别但状态判定仍取决于 result。验证轮在新 Head SHA 通过后才转绿。",
-      "note": "未把 result.json 改为 PASS 以免骗过门禁。"
+      "diagnostic": "实现阶段（PR #45）实测 exit 1：当时 TASK-I0.1-008 result.status 与三条 client scenario 均为 NOT_TESTED；ADR 签署记录可被对应分支识别但状态判定仍取决于 result。独立 verifier PASS 后由 state PR #46 更新状态，同一命令在 main 2ba1b2f 复测 exit 0。",
+      "note": "实现阶段未把 result.json 改为 PASS，以免在无独立客户端证据时骗过门禁；验证轮取得 VERIF008 证据后才合法转 PASS。"
     },
     {
       "command": "cd docs && python3 spikes/i0.1/TASK-I0.1-008/scripts/check_conclusions_matrix.py",
@@ -146,11 +146,11 @@
     }
   ],
   "limitations": [
-    "整体状态 NOT_TESTED：客户端 Gate（CLIENT-TASK-I0.1-008-01..03）未执行，独立 verifier 未介入。",
-    "实现者自测只能记 HARNESS_OBSERVED：TC-015/TC-035 为文档/证据核对，TC-105/106/108/109 为 REQUIRED_NOT_TESTED。",
+    "实现阶段整体状态曾为 NOT_TESTED（客户端 Gate CLIENT-TASK-I0.1-008-01..03 未执行、独立 verifier 未介入）；验证轮 VERIF008-20261206T085748Z-d690 执行 3/3 PASS 后转为当前 PASS。",
+    "实现者自测只能记 HARNESS_OBSERVED：TC-015/TC-035 为文档/证据核对；TC-105/106/108/109 实现阶段为 REQUIRED_NOT_TESTED，验证轮由独立 verifier 证据支撑转 PASS（见 client_gate_verifier_run）。",
     "ADR 的签署为 Orchestrator 代理汇总（依据维护者对 D-7/D-10/D-12/D-14/D-15 的既有批准），Tech Lead / Product 正式签字位待人工补签，未虚构自然人签名。",
-    "结论矩阵只汇总 8 项依赖已归档的证据；`python3 tests/test_i0_1_evidence.py` 在实现阶段预期 exit 1，不得为了让门禁变绿而修改 result 状态。",
-    "no_contract_or_migration_change：本 PR 只新增/更新 008 目录内的文档与 JSON 证据工件，并追加 17/18/iteration 三处文档章节；未触碰 tasks.yaml、任务卡、contracts/、migrations/、其他 spike 目录与 001 Harness 源码。",
+    "结论矩阵只汇总 8 项依赖已归档的证据；`python3 tests/test_i0_1_evidence.py` 实现阶段 exit 1（禁止在无独立客户端证据时改状态骗门），验证轮取得 VERIF008 证据后由 state PR #46 转 PASS，同一命令在 main 2ba1b2f 实测 exit 0。",
+    "no_contract_or_migration_change：008 任务本身只新增/更新 008 目录内的文档与 JSON 证据工件，并追加 17/18/iteration 三处文档章节；状态与 tasks.yaml/任务卡由独立 state PR #46 更新，contracts/、migrations/、其他 spike 目录与 001 Harness 源码未因本任务变更。（后续文档基线一致性修复仅改 tasks.yaml 的两行顶部注释，不触碰任何 status 字段。）",
     "未知未被消除：auth 阻断（-32000）、NOT_OBSERVED、NOT_TESTED 项在矩阵中保持 Unknown/Unsupported/UNSUPPORTED，I1.1 只能以门禁方式使用。",
     "跨平台结论不得合并：001（macOS x86_64）与 009（Windows x64）各自绑定本平台 PR Head SHA；009 的 macOS E2E 为 UNSUPPORTED。",
     "环境限制：机 A 为 macOS 26.6.2 x86_64，无 Apple Silicon 与 Developer ID；001 Harness 为 ad-hoc 签名且 spctl rejected，首次启动需人工放行。"

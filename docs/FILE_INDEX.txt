@@ -1,6 +1,6 @@
-# Maestro Engineering Docs V1.11.0 File Index
+# Maestro Engineering Docs V1.10.0 File Index
 
-File count: 294
+File count: 295
 
 .gitignore
 .maestro/README.md
@@ -81,6 +81,7 @@ docs/42_任务细化决策分级与人类审批边界.md
 docs/43_标准研发工种角色模板与任务路由矩阵.md
 docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
 docs/45_主分支任务领取与完成状态闭环规范.md
+iterations/PROJECT_BOOTSTRAP-ledger.md
 iterations/I0.1-session.md
 iterations/I0.1.md
 iterations/I1.1-session.md
