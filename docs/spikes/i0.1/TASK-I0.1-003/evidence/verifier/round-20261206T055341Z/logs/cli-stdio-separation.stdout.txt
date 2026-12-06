@@ -1,0 +1,1 @@
+{"discovery_source":"workbuddy-embedded","failure_path":{"exit_code":1,"ok":true,"stderr_bytes":1570,"stderr_last_line":"Node.js v22.23.4","stdout_bytes":0},"ok":true,"scenario":"stdio-separation","success_path":{"agent":"deepseek-harness-acp","exit_code":0,"ok":true,"stderr_bytes":0,"stdout_lines":1,"valid_ndjson":true}}

@@ -1,0 +1,22 @@
+choose btn True
+dialogs [(10028452, 'Choose a Scenario Manifest')]
+edit exists True
+dialogs after []
+POST| loaded TASK-I0.1-003 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\client-scenario.yaml
+POST| AC-01, AC-02, AC-03
+POST| CLIENT-TASK-I0.1-003-01
+POST| AC-01
+POST| CLIENT-TASK-I0.1-003-02
+POST| AC-02
+POST| CLIENT-TASK-I0.1-003-03
+POST| AC-03
+POST| Checklist — CLIENT-TASK-I0.1-003-01
+POST| CLIENT-TASK-I0.1-003-01
+POST| 在真实客户端界面操作并验证：在指定测试机可重复启动（验收引用：AC-01）
+POST| 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03
+POST| 点击 Clear loaded manifest
+POST| 2026-12-06T04:16:27Z daemon heartbeat seq=6 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:32Z daemon heartbeat seq=11 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:37Z daemon heartbeat seq=16 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:42
+shot ok

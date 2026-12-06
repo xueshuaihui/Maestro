@@ -1,0 +1,47 @@
+[
+ {
+  "filename": "01-explorer-launch.png",
+  "original_bytes": 55396,
+  "sha256": "ac83d2eb701c602299eebada1975448f1d42c1b0f8d9caf57f7d92c2f13908d2"
+ },
+ {
+  "filename": "02-loader-initial.png",
+  "original_bytes": 101036,
+  "sha256": "a3408950880d10d6980fa4c5f15a524e873a99b55305ba164caff36d129a9e09"
+ },
+ {
+  "filename": "03-spike-root-set.png",
+  "original_bytes": 97587,
+  "sha256": "94c56698c6add8875f1a0b966d801f9b3128e492004eec709a80ce046eddb1d2"
+ },
+ {
+  "filename": "04-manifest-loaded.png",
+  "original_bytes": 97620,
+  "sha256": "2a2bb83d0c44aef138532d0180f573006e31b9408577ee93d873a7fb00164376"
+ },
+ {
+  "filename": "05-run-sc01.png",
+  "original_bytes": 97403,
+  "sha256": "9d106adff27941a20e7b11b2cd5dcf252ae4ab9ab214a260d8460d4a965e67fb"
+ },
+ {
+  "filename": "06-run-sc02.png",
+  "original_bytes": 96525,
+  "sha256": "a05b0411d44014815a37cd75bb3268a2270572e7dc81139181278d6305eaff1a"
+ },
+ {
+  "filename": "06b-panel-sc02.png",
+  "original_bytes": 96717,
+  "sha256": "98da5cf7507085ff4fd64e0b46f1f5cd804182a4dc08a589f0976dd6511e8144"
+ },
+ {
+  "filename": "07-run-sc03-result.png",
+  "original_bytes": 96525,
+  "sha256": "a05b0411d44014815a37cd75bb3268a2270572e7dc81139181278d6305eaff1a"
+ },
+ {
+  "filename": "08-clear-manifest.png",
+  "original_bytes": 108419,
+  "sha256": "13c1f748d5800cf426685b1e787dbd06020933e19d64d010f567ecf6c59b01cb"
+ }
+]

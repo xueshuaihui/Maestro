@@ -1,0 +1,176 @@
+C|  GroupControl |Name=  |Class= content |AutoId=  |val= 
+C|    GroupControl |Name=  |Class= page |AutoId=  |val= 
+C|      TextControl |Name= Scenario Loader |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Scenario Loader |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Spike root |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Spike root |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= small |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1 |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= resolution source:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= saved (last choice, app config dir) |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  · order:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Choose spike root… |Class= btn btn-primary |AutoId=  |val= 
+C|      ButtonControl |Name= Choose manifest… |Class= btn btn-primary |AutoId=  |val= 
+C|      ButtonControl |Name= Load bundled TASK-I0.1-009 manifest |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Load bundled TASK-I0.1-002 fixture |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Load invalid fixture |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Rescan adapters |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Clear loaded manifest |Class= btn |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Registered adapters:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute. |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click b |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Discovery: TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejecte |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= card small muted |AutoId=  |val= 
+C|        TextControl |Name= loaded TASK-I0.1-003 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003 |Class=  |AutoId=  |val= 
+C|      TextControl |Name= TASK-I0.1-003 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= TASK-I0.1-003 |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\client-scenario.yaml |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  · acceptance refs  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= AC-01, AC-02, AC-03 |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  · adapter |Class=  |AutoId=  |val= 
+C|        TextControl |Name=   |Class=  |AutoId=  |val= 
+C|        TextControl |Name= DSH CLI install & launch probe (Host Profile spike) |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Run all scenarios |Class= btn |AutoId=  |val= 
+C|      TableControl |Name=  |Class= grid-table |AutoId=  |val= 
+C|        DataItemControl |Name=  |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= scenario_id |Class=  |AutoId=  |val= 
+C|            TextControl |Name= scenario_id |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= acceptance_ref |Class=  |AutoId=  |val= 
+C|            TextControl |Name= acceptance_ref |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= scenario_mode |Class=  |AutoId=  |val= 
+C|            TextControl |Name= scenario_mode |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= status |Class=  |AutoId=  |val= 
+C|            TextControl |Name= status |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name=  |Class=  |AutoId=  |val= 
+C|        DataItemControl |Name=  |Class= selected |AutoId=  |val= 
+C|          DataItemControl |Name= CLIENT-TASK-I0.1-003-01 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= CLIENT-TASK-I0.1-003-01 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= AC-01 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= AC-01 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|            TextControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|            TextControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= Run |Class=  |AutoId=  |val= 
+C|            ButtonControl |Name= Run |Class= btn |AutoId=  |val= 
+C|        DataItemControl |Name=  |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= CLIENT-TASK-I0.1-003-02 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= CLIENT-TASK-I0.1-003-02 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= AC-02 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= AC-02 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|            TextControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|            TextControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= Run |Class=  |AutoId=  |val= 
+C|            ButtonControl |Name= Run |Class= btn |AutoId=  |val= 
+C|        DataItemControl |Name=  |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= CLIENT-TASK-I0.1-003-03 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= CLIENT-TASK-I0.1-003-03 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= AC-03 |Class=  |AutoId=  |val= 
+C|            TextControl |Name= AC-03 |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|            TextControl |Name= diagnostics_path |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|            TextControl |Name= IDLE |Class=  |AutoId=  |val= 
+C|          DataItemControl |Name= Run |Class=  |AutoId=  |val= 
+C|            ButtonControl |Name= Run |Class= btn |AutoId=  |val= 
+C|      TextControl |Name= Checklist — CLIENT-TASK-I0.1-003-01 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Checklist —  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= CLIENT-TASK-I0.1-003-01 |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= 在真实客户端界面操作并验证：在指定测试机可重复启动（验收引用：AC-01） |Class=  |AutoId=  |val= 
+C|      TextControl |Name= PRECONDITIONS |Class= section-title |AutoId=  |val= 
+C|        TextControl |Name= PRECONDITIONS |Class=  |AutoId=  |val= 
+C|      ListControl |Name=  |Class= steps |AutoId=  |val= 
+C|        ListItemControl |Name= 独立 client_operation_verifier 会话，未参与本任务实现 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 独立 client_operation_verifier 会话，未参与本任务实现 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（Windows 下实际文件为 dsh- |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（Windows 下实际文件为 dsh- |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh |Class=  |AutoId=  |val= 
+C|      TextControl |Name= UI STEPS |Class= section-title |AutoId=  |val= 
+C|        TextControl |Name= UI STEPS |Class=  |AutoId=  |val= 
+C|      ListControl |Name=  |Class= steps |AutoId=  |val= 
+C|        ListItemControl |Name= Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 1.  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 2.  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 3.  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 4.  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对 |Class=  |AutoId=  |val= 
+C|      TextControl |Name= EXPECTED RESULT |Class= section-title |AutoId=  |val= 
+C|        TextControl |Name= EXPECTED RESULT |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= small |AutoId=  |val= 
+C|        TextControl |Name= resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、 protocol_version=1、exit_code=0、t |Class=  |AutoId=  |val= 
+C|      TextControl |Name= FAILURE / RECOVERY |Class= section-title |AutoId=  |val= 
+C|        TextControl |Name= FAILURE / RECOVERY |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= small |AutoId=  |val= 
+C|        TextControl |Name= 任一 attempt 的 ok=false、agent 名不符、exit_code!=0 或 timed_out=true → FAIL，回交 Fix Implementer； actual 含 available=false + erro |Class=  |AutoId=  |val= 
+C|      TextControl |Name= CLEANUP |Class= section-title |AutoId=  |val= 
+C|        TextControl |Name= CLEANUP |Class=  |AutoId=  |val= 
+C|      ListControl |Name=  |Class= steps |AutoId=  |val= 
+C|        ListItemControl |Name= 点击 Clear loaded manifest |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 点击 Clear loaded manifest |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 确认无残留 node.exe / dsh-probe 进程 |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 确认无残留 node.exe / dsh-probe 进程 |Class=  |AutoId=  |val= 
+C|        ListItemControl |Name= 结果面板截图写入 evidence/verifier/<run>/screenshots/ |Class=  |AutoId=  |val= 
+C|          TextControl |Name= •  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= 结果面板截图写入 evidence/verifier/<run>/screenshots/ |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Result |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Result |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Not run in this session. |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Run selected |Class= btn |AutoId=  |val= 
+C|      TextControl |Name= Evidence bundle |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Evidence bundle |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Choose screenshots / recordings… |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Export evidence bundle… |Class= btn btn-primary |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Runs persisted this session:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= 0 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into  |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= <folder>/evidence/ |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  next to |Class=  |AutoId=  |val= 
+C|        TextControl |Name=   |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= run-metadata.json |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= No run metadata written yet — run a scenario first. |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Verifier-supplied files:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= none selected |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Logs |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Logs |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Open logs |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Hide logs |Class= btn |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Source:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  (redacted twice: Rust before IPC, UI before render) |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= pre |AutoId=  |val= 
+C|        TextControl |Name= 2026-12-06T06:03:14Z daemon heartbeat seq=541 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:19Z daemo |Class=  |AutoId=  |val= 

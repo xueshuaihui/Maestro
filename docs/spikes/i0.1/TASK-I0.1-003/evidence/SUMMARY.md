@@ -87,3 +87,18 @@ stdio 约定、环境变量行为和安装 fingerprint。这些只能在实际�
    （AC-03 语义）。
 6. **并行约束**：单实例 ~3.4s，Adapter 侧任何对 DSH 的探活/握手必须按并行或
    常驻复用设计，串行多实例会超出 5s 操作窗口。
+
+## 7. 独立客户端 Gate 结果（2026-12-06）
+
+- **最终验证 Head**：`f08bb2b08458475fa53360fe49f0b68eabed1efd`（dsh-probe
+  `--print-build-info` git_sha 与其逐字一致，binding=MATCH）。
+- **round-20261206T055341Z（留档为历史）**：三场景全 BLOCKED——adapter.json
+  顶层 description 551 字符超出 009 Harness `ADAPTER_DESCRIPTOR_INVALID_DESCRIPTION`
+  （≤400）限制；CLI 直跑补充证据三场景 exit 0，PASS 不预支。
+- **修复**：commit `f08bb2b` 将 description 缩至 385 字符；新 Head 上全量重跑
+  必需矩阵（unittest 21 OK、self-check 0、cargo test 14 OK、clippy -D warnings
+  干净、3 场景正常+真空环境 exit 0、编码契约 1301 文件 PASS）。
+- **round-20261206T061912Z（最终）**：三场景全部 **PASS（HARNESS_OBSERVED）**，
+  adapter 注册 rejected=0，human_checks 5/5 人工核对通过，R-1 偶发超时未复现；
+  证据含 8 张截图（.png.b64 往返校验 ALL OK）、run JSON 与 UIA 日志。
+- TC-001/015/105/106/108/109 全部 PASS；result.json 留档两轮 verifier 记录。

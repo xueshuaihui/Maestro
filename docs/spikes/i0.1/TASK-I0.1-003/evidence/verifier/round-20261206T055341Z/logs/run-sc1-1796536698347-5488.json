@@ -1,0 +1,56 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T05:58:18.347Z",
+  "task_id": "TASK-I0.1-003",
+  "scenario_id": "CLIENT-TASK-I0.1-003-01",
+  "acceptance_ref": "AC-01",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：在指定测试机可重复启动（验收引用：AC-01）",
+  "steps": {
+    "preconditions": [
+      "独立 client_operation_verifier 会话，未参与本任务实现",
+      "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1",
+      "在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（Windows 下实际文件为 dsh-probe.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）",
+      "机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh"
+    ],
+    "ui_steps": [
+      "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开",
+      "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03",
+      "选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔",
+      "对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认无残留 node.exe / dsh-probe 进程",
+      "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、 protocol_version=1、exit_code=0、timed_out=false；repeatable=true；scenario 为 repeatable-startup； DSH 进程在场景结束时已回收（residual_processes=0）。",
+  "actual": "ADAPTER_UNAVAILABLE: TASK-I0.1-003 — no scenario adapter is registered in this Harness build for TASK-I0.1-003. The scenario was not executed.",
+  "error": "ADAPTER_UNAVAILABLE: TASK-I0.1-003",
+  "outcome": "ADAPTER_UNAVAILABLE",
+  "adapter": null,
+  "human_checks": [],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T05:58:18.346Z",
+  "finished_at_utc": "2026-12-06T05:58:18.347Z",
+  "duration_ms": 1,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 9612,
+    "last_heartbeat_utc": "2026-12-06T05:55:08Z",
+    "heartbeat_age_ms": 19,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

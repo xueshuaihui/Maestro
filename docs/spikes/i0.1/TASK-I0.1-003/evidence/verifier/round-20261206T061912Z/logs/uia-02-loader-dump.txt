@@ -1,0 +1,38 @@
+text count 33
+T| Scenario Loader
+T| Scenario Loader
+T| Spike root
+T| Spike root
+T| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1
+T| resolution source: 
+T| saved (last choice, app config dir)
+T|  · order: 
+T| MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+T| Registered adapters: 
+T| TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009
+T| . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+T| HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+T| Discovery: TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 0
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| No run metadata written yet — run a scenario first.
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T06:03:14Z daemon heartbeat seq=541 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:19Z daemon heartbeat seq=546 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:24Z daemon heartbeat seq=551 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:2
+shot ok

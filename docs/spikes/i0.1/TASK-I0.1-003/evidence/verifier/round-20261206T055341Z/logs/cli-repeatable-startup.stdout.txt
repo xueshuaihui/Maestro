@@ -1,0 +1,1 @@
+{"attempts":[{"agent":"deepseek-harness-acp","elapsed_ms":3902,"exit_code":0,"index":1,"ok":true,"protocol_version":1,"timed_out":false},{"agent":"deepseek-harness-acp","elapsed_ms":3900,"exit_code":0,"index":2,"ok":true,"protocol_version":1,"timed_out":false}],"discovery_source":"workbuddy-embedded","ok":true,"repeatable":true,"scenario":"repeatable-startup"}

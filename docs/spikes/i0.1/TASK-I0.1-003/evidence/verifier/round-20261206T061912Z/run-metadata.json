@@ -1,0 +1,92 @@
+{
+  "round": "round-20261206T061912Z",
+  "task": "TASK-I0.1-003",
+  "role": "client_operation_verifier (independent session, round 2; did not participate in implementation)",
+  "tested_commit_sha": "f08bb2b08458475fa53360fe49f0b68eabed1efd",
+  "dsh_probe_build_info": {
+    "built_at_utc": "2026-12-06T06:15:41Z",
+    "git_sha": "f08bb2b08458475fa53360fe49f0b68eabed1efd",
+    "git_sha_short": "f08bb2b",
+    "product": "dsh-probe",
+    "version": "0.1.0",
+    "build_identity_match": "git_sha == worktree HEAD f08bb2b08458475fa53360fe49f0b68eabed1efd, exact match; no rebuild required (binary already rebuilt at 06:15:41Z for the fix commit)"
+  },
+  "client_build_id_and_version": {
+    "bundle": "com.maestro.spike.i0.1-009",
+    "version": "0.1.0",
+    "build": "cb77792",
+    "ui_header": "Maestro Spike Harness — TASK-I0.1-009  Build: 0.1.0 (cb77792)"
+  },
+  "os": "Windows 10.0.26200 x86_64 (dev-machine-b, 机 B)",
+  "arch": "x86_64",
+  "tester_session_id": "sess-verifier-i01-003-20261206T061912Z",
+  "started_at_utc": "2026-12-06T06:19:12Z",
+  "finished_at_utc": "2026-12-06T06:34:30Z",
+  "round1_reference": {
+    "round": "round-20261206T055341Z",
+    "verdict": "all three scenarios BLOCKED — adapter.json description 551 chars > 400 → ADAPTER_DESCRIPTOR_INVALID_DESCRIPTION",
+    "fix_commit": "f08bb2b fix(i0.1): shorten TASK-I0.1-003 adapter description to satisfy harness 400-char limit (description now 385 chars)"
+  },
+  "ui_channel": {
+    "launch_method": "old harness instances (round-1 PIDs 5488/9612) stopped via Stop-Process, then explorer.exe ShellExecute (detached from verifier process tree), per TASK-I0.1-002 precedent; schtasks blocked by session security policy, not used",
+    "window": "Maestro Spike Harness — TASK-I0.1-009",
+    "diagnostics_page": "daemon RUNNING, pid 12032, started_at_utc=2026-12-06T06:19:35Z, heartbeat fresh (25 ms old) at check time",
+    "in_job_behavior_evidence": "IsProcessInJob=True for harness PIDs 12032/26852 and verifier 1648 — identical signature to round-1 (5488/9612 True) and 002 round-20261206T041517Z precedent; daemon, manifest load and GUI Runs all executed normally (logs/injob-check.txt)",
+    "harness_processes_at_finish": "maestro-spike-harness.exe PID 12032 (main window) + PID 26852 (daemon), intentionally left running"
+  },
+  "adapter_registration": {
+    "spike_root": "\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-003\\docs\\spikes\\i0.1",
+    "discovery": "TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1",
+    "registered_adapters_line": "TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009",
+    "rejection": null,
+    "round1_failure_point_resolved": "rejected 1 → 0; ADAPTER_DESCRIPTOR_INVALID_DESCRIPTION no longer present (adapter.json description shortened 551 → 385 chars by commit f08bb2b)",
+    "manifest_load": "loaded TASK-I0.1-003 · 3 scenario(s) · client-scenario.yaml; table exactly 3 rows CLIENT-TASK-I0.1-003-01..03 / AC-01..03; header adapter line = TASK-I0.1-003 (round-1 showed 'adapter none')"
+  },
+  "scenario_summaries": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-01",
+      "acceptance_ref": "AC-01",
+      "operation": "repeatable-startup",
+      "verdict": "PASS",
+      "resolution": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "run_metadata_file": "logs/run-sc1-1796538047893-26852.json (first Run) + logs/run-all-1796538505653-26852.json (Run all)",
+      "actual": "attempts exactly 2, both ok=true, agent=deepseek-harness-acp, protocol_version=1, exit_code=0, timed_out=false (elapsed_ms 2888/2902 first run, 3019/3017 run-all); repeatable=true; discovery_source=workbuddy-embedded",
+      "cross_check": "fixtures/host-profile.json exit_code_matrix.handshake_ok_exit=0 consistent"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-02",
+      "acceptance_ref": "AC-02",
+      "operation": "stdio-separation",
+      "verdict": "PASS",
+      "resolution": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "run_metadata_file": "logs/run-sc2-1796538057975-26852.json (first Run) + logs/run-all-1796538508624-26852.json (Run all)",
+      "actual": "success_path: ok=true, stdout_lines=1, valid_ndjson=true, agent=deepseek-harness-acp, exit_code=0, stderr_bytes=0; failure_path: ok=true, exit_code=1, stdout_bytes=0, stderr_bytes=1570>0, stderr_last_line='Node.js v22.23.4'",
+      "cross_check": "fixtures/host-profile.json exit_code_matrix.bad_profile_exit=1 and bad_profile_stderr_tail='Node.js v22.23.4' consistent"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-03",
+      "acceptance_ref": "AC-03",
+      "operation": "env-leak-sanitation",
+      "verdict": "PASS",
+      "resolution": "HARNESS_OBSERVED",
+      "exit_code": 0,
+      "run_metadata_file": "logs/run-all-1796538511747-26852.json (via Run all scenarios)",
+      "actual": "canary_found=false; canary_env_name=MAESTRO_CANARY_SECRET_003; attempts exactly 2, both ok=true, agent=deepseek-harness-acp, protocol_version=1, exit_code=0, timed_out=false (elapsed_ms 3045/3047)",
+      "cross_check": "fixtures/host-profile.json env_behavior.canary_env_name='MAESTRO_CANARY_SECRET_003' and canary_leaked=false consistent"
+    }
+  ],
+  "occasional_timeout_incident": "none — no attempt in any run reported timed_out=true; R-1 rerun protocol not triggered",
+  "cleanup": {
+    "clear_loaded_manifest": "clicked after all scenarios; no CLIENT-TASK rows / 'loaded' text remained (screenshot 08)",
+    "residual_dsh_probe_processes": 0,
+    "residual_node_children_from_scenarios": "none observed; unrelated node.exe belongs to WorkBuddy host, untouched",
+    "harness_left_running": "PID 12032 (+daemon 26852) intentionally kept alive"
+  },
+  "evidence_integrity": {
+    "screenshots": "8 PNG converted to .png.b64 (UTF-8 text), round-trip decode verified: byte counts and sha256 all OK (ALL OK)",
+    "tracked_files_modified": false,
+    "git_status_after_round": "only untracked docs/spikes/i0.1/TASK-I0.1-003/evidence/verifier/ ; HEAD unchanged at f08bb2b08458475fa53360fe49f0b68eabed1efd; no commit made"
+  }
+}

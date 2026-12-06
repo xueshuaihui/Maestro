@@ -1,0 +1,60 @@
+C|  GroupControl |Name=  |Class= content |AutoId=  |val= 
+C|    GroupControl |Name=  |Class= page |AutoId=  |val= 
+C|      TextControl |Name= Scenario Loader |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Scenario Loader |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Spike root |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Spike root |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= small |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1 |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= resolution source:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= saved (last choice, app config dir) |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  · order:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Choose spike root… |Class= btn btn-primary |AutoId=  |val= 
+C|      ButtonControl |Name= Choose manifest… |Class= btn btn-primary |AutoId=  |val= 
+C|      ButtonControl |Name= Load bundled TASK-I0.1-009 manifest |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Load bundled TASK-I0.1-002 fixture |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Load invalid fixture |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Rescan adapters |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Clear loaded manifest |Class= btn |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Registered adapters:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute. |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click b |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 0 · skipped  |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Evidence bundle |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Evidence bundle |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Choose screenshots / recordings… |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Export evidence bundle… |Class= btn btn-primary |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Runs persisted this session:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= 0 |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into  |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= <folder>/evidence/ |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  next to |Class=  |AutoId=  |val= 
+C|        TextControl |Name=   |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  |Class=  |AutoId=  |val= 
+C|          TextControl |Name= run-metadata.json |Class=  |AutoId=  |val= 
+C|        TextControl |Name= . |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= No run metadata written yet — run a scenario first. |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Verifier-supplied files:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= none selected |Class=  |AutoId=  |val= 
+C|      TextControl |Name= Logs |Class=  |AutoId=  |val= 
+C|        TextControl |Name= Logs |Class=  |AutoId=  |val= 
+C|      ButtonControl |Name= Open logs |Class= btn |AutoId=  |val= 
+C|      ButtonControl |Name= Hide logs |Class= btn |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= muted small |AutoId=  |val= 
+C|        TextControl |Name= Source:  |Class=  |AutoId=  |val= 
+C|        TextControl |Name= C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log |Class=  |AutoId=  |val= 
+C|        TextControl |Name=  (redacted twice: Rust before IPC, UI before render) |Class=  |AutoId=  |val= 
+C|      GroupControl |Name=  |Class= pre |AutoId=  |val= 
+C|        TextControl |Name= 2026-12-06T04:16:27Z daemon heartbeat seq=6 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:32Z daemon |Class=  |AutoId=  |val= 

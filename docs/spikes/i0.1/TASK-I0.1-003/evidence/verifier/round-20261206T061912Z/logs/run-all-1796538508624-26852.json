@@ -1,0 +1,60 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T06:28:28.624Z",
+  "task_id": "TASK-I0.1-003",
+  "scenario_id": "CLIENT-TASK-I0.1-003-02",
+  "acceptance_ref": "AC-02",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：stdout/stderr 分离（验收引用：AC-02）",
+  "steps": {
+    "preconditions": [
+      "场景 01 已完成，Harness 仍运行",
+      "docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已构建（Windows 下为 dsh-probe.exe）"
+    ],
+    "ui_steps": [
+      "选中 02 点击 Run",
+      "读取 actual 的 success_path 与 failure_path 两个对象",
+      "对照 expected 逐项核对：成功路径 stdout 行数与合法性、stderr 字节数；失败路径退出码与 stderr 独占"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认 residual_processes=0",
+      "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；success_path.ok=true 且 stdout_lines=1、valid_ndjson=true、agent=deepseek-harness-acp、 exit_code=0、stderr_bytes=0；failure_path.ok=true 且 exit_code=1、stdout_bytes=0、stderr_bytes>0 （stderr_last_line 形如 Node.js v22.x）；scenario 为 stdio-separation；residual_processes=0。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-003\\docs\\spikes\\i0.1\\TASK-I0.1-003\\target\\release\\dsh-probe.exe verify --scenario stdio-separation | exit=0 | bytes=324 | truncated=false | stdout=\"{\\\"discovery_source\\\":\\\"workbuddy-embedded\\\",\\\"failure_path\\\":{\\\"exit_code\\\":1,\\\"ok\\\":true,\\\"stderr_bytes\\\":1570,\\\"stderr_last_line\\\":\\\"Node.js v22.23.4\\\",\\\"stdout_bytes\\\":0},\\\"ok\\\":true,\\\"scenario\\\":\\\"stdio-separation\\\",\\\"success_path\\\":{\\\"agent\\\":\\\"deepseek-harness-acp\\\",\\\"exit_code\\\":0,\\\"ok\\\":true,\\\"stderr_bytes\\\":0,\\\"stdout_lines\\\":1,\\\"valid_ndjson\\\":true}}\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-003 (DSH CLI install & launch probe (Host Profile spike))",
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "AC-02 actual must show stdout_lines=1 with valid_ndjson=true and stderr_bytes=0 on the success path, and exit_code=1 with stdout_bytes=0 and stderr_bytes>0 on the failure path.",
+    "AC-03 actual must show canary_found=false while both attempts still report ok=true; a canary hit in stdout or stderr is a FAIL (env leak).",
+    "Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.",
+    "Confirm residual_processes is 0 after every scenario; a surviving node.exe child means the scenario leaked a process.",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T06:28:25.656Z",
+  "finished_at_utc": "2026-12-06T06:28:28.624Z",
+  "duration_ms": 2968,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 12032,
+    "last_heartbeat_utc": "2026-12-06T06:20:57Z",
+    "heartbeat_age_ms": 383,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

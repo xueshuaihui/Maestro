@@ -1,0 +1,116 @@
+run btn found True (1409,947,1458,975)[49x28]
+clicked 14:20:55
+final status HARNESS_OBSERVED after 3 s
+T| CLIENT-TASK-I0.1-003-02
+T| AC-02
+T| diagnostics_path
+T| HARNESS_OBSERVED
+T| +HUMAN
+T| CLIENT-TASK-I0.1-003-03
+T| AC-03
+T| diagnostics_path
+T| IDLE
+T| Checklist — CLIENT-TASK-I0.1-003-02
+T| Checklist — 
+T| CLIENT-TASK-I0.1-003-02
+T| 在真实客户端界面操作并验证：stdout/stderr 分离（验收引用：AC-02）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 场景 01 已完成，Harness 仍运行
+T| • 
+T| docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已构建（Windows 下为 dsh-probe.exe）
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| 选中 02 点击 Run
+T| 2. 
+T| 读取 actual 的 success_path 与 failure_path 两个对象
+T| 3. 
+T| 对照 expected 逐项核对：成功路径 stdout 行数与合法性、stderr 字节数；失败路径退出码与 stderr 独占
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；success_path.ok=true 且 stdout_lines=1、valid_ndjson=true、agent=deepseek-harness-acp、 exit_code=0、stderr_bytes=0；failure_path.ok=true 且 exit_code=1、stdout_bytes=0、stderr_bytes>0 （stderr_last_line 形如 Node.js v22.x）；scenario 为 stdio-separation；residual_processes=0。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| success_path 的 stdout 行数 !=1、NDJSON 不合法、或 stderr_bytes!=0 → FAIL（成功路径被污染）； failure_path 的 exit_code!=1、stdout_bytes!=0 或 stderr_bytes=0 → FAIL（错误未走 stderr）； actual 含 available=false → BLOCKED（前置条件缺失）；exit!=0 且非 DSH_NOT_FOUND → FAIL。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认 residual_processes=0
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| HARNESS_OBSERVED
+T| TASK-I0.1-003 (DSH CLI install & launch probe (Host Profile spike))
+T| NEEDS_HUMAN × 
+T| 6
+T| expected
+T| resolution=OBSERVED；success_path.ok=true 且 stdout_lines=1、valid_ndjson=true、agent=deepseek-harness-acp、 exit_code=0、stderr_bytes=0；failure_path.ok=true 且 exit_code=1、stdout_bytes=0、stderr_bytes>0 （stderr_last_line 形如 Node.js v22.x）；scenario 为 stdio-separation；residual_processes=0。
+T| actual
+T| kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\target\release\dsh-probe.exe verify --scenario stdio-separation | exit=0 | bytes=324 | truncated=false | stdout="{\"discovery_source\":\"workbuddy-embedded\",\"failure_path\":{\"exit_code\":1,\"ok\":true,\"stderr_bytes\":1570,\"stderr_last_line\":\"Node.js v22.23.4\",\"stdout_bytes\":0},\"ok\":true,\"scenario\":\"stdio-separation\",\"success_path\":{\"agent\":\"deepseek-harness-acp\",\"exit_code\":0,\"ok\":true,\"stderr_bytes\":0,\"stdout_lines\":1,\"valid_ndjson\":true}}\n"
+T| error
+T| —
+T| resolution
+T| HARNESS_OBSERVED
+T|  — not a client PASS; the client report owns PASS.
+T| STILL NEEDS A HUMAN IN THE REAL WINDOW
+T| STILL NEEDS A HUMAN IN THE REAL WINDOW
+T| • 
+T| The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.
+T| • 
+T| AC-02 actual must show stdout_lines=1 with valid_ndjson=true and stderr_bytes=0 on the success path, and exit_code=1 with stdout_bytes=0 and stderr_bytes>0 on the failure path.
+T| • 
+T| AC-03 actual must show canary_found=false while both attempts still report ok=true; a canary hit in stdout or stderr is a FAIL (env leak).
+T| • 
+T| Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.
+T| • 
+T| Confirm residual_processes is 0 after every scenario; a surviving node.exe child means the scenario leaked a process.
+T| • 
+T| the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 2
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796538047893-26852.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796538057975-26852.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T06:03:14Z daemon heartbeat seq=541 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:19Z daemon heartbeat seq=546 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:24Z daemon heartbeat seq=551 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:29Z daemon heartbeat seq=556 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:34Z daemon heartbeat seq=561 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:39Z daemon heartbeat seq=566 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:44Z daemon heartbeat seq=571 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:49Z daemon heartbeat seq=576 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:03:54Z daemon heartbeat seq=581 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:00Z daemon heartbeat seq=586 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:05Z daemon heartbeat seq=591 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:10Z daemon heartbeat seq=596 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:15Z daemon heartbeat seq=601 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:20Z daemon heartbeat seq=606 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:25Z daemon heartbeat seq=611 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:30Z daemon heartbeat seq=616 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:35Z daemon heartbeat seq=621 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:40Z daemon heartbeat seq=626 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:45Z daemon heartbeat seq=631 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:50Z daemon heartbeat seq=636 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:04:55Z daemon heartbeat seq=641 pid=9612 correlation_id=sess-5488-1796536448902
+2026-12-06T06:05:00Z daemo
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\evidence\verifier\round-20261206T061912Z\logs\run-sc2-1796538057975-26852.json
+shot ok

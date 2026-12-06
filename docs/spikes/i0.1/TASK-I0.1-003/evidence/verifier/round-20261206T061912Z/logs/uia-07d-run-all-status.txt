@@ -1,0 +1,86 @@
+final statuses {'CLIENT-TASK-I0.1-003-01': 'HARNESS_OBSERVED', 'CLIENT-TASK-I0.1-003-02': 'HARNESS_OBSERVED', 'CLIENT-TASK-I0.1-003-03': 'HARNESS_OBSERVED'} after 3 s
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\evidence\verifier\round-20261206T061912Z\logs\run-all-1796538508624-26852.json
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\evidence\verifier\round-20261206T061912Z\logs\run-all-1796538511747-26852.json
+T| CLIENT-TASK-I0.1-003-01
+T| AC-01
+T| diagnostics_path
+T| HARNESS_OBSERVED
+T| +HUMAN
+T| CLIENT-TASK-I0.1-003-02
+T| AC-02
+T| diagnostics_path
+T| HARNESS_OBSERVED
+T| +HUMAN
+T| CLIENT-TASK-I0.1-003-03
+T| AC-03
+T| diagnostics_path
+T| HARNESS_OBSERVED
+T| +HUMAN
+T| Checklist — CLIENT-TASK-I0.1-003-02
+T| Checklist — 
+T| CLIENT-TASK-I0.1-003-02
+T| 在真实客户端界面操作并验证：stdout/stderr 分离（验收引用：AC-02）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 场景 01 已完成，Harness 仍运行
+T| • 
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| 选中 02 点击 Run
+T| 2. 
+T| 读取 actual 的 success_path 与 failure_path 两个对象
+T| 3. 
+T| 对照 expected 逐项核对：成功路径 stdout 行数与合法性、stderr 字节数；失败路径退出码与 stderr 独占
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认 residual_processes=0
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| HARNESS_OBSERVED
+T| TASK-I0.1-003 (DSH CLI install & launch probe (Host Profile spike))
+T| NEEDS_HUMAN × 
+T| 6
+T| expected
+T| actual
+T| error
+T| —
+T| resolution
+T| HARNESS_OBSERVED
+T|  — not a client PASS; the client report owns PASS.
+T| STILL NEEDS A HUMAN IN THE REAL WINDOW
+T| STILL NEEDS A HUMAN IN THE REAL WINDOW
+T| • 
+T| • 
+T| • 
+T| • 
+T| • 
+T| • 
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 5
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+shot ok
