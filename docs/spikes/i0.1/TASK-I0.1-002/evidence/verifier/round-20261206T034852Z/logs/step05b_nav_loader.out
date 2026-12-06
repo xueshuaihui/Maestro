@@ -1,0 +1,3 @@
+nav exists True
+first texts: ['Platform & Limitations', 'Platform & Limitations', 'Source: adr/platform-behavior-matrix.yam', '2026-12-06']
+has 002-01: False

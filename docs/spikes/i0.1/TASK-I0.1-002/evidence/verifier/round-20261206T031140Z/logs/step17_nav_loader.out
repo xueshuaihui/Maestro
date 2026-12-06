@@ -1,0 +1,83 @@
+rects ['(1387,106,1436,134)[49x28]', '(1387,147,1436,175)[49x28]', '(1387,188,1436,216)[49x28]']
+enabled [True, True, True]
+clicked run03 11:26:50
+T| CLIENT-TASK-I0.1-002-03
+T| AC-03
+T| diagnostics_path
+T| IDLE
+T| Checklist — CLIENT-TASK-I0.1-002-02
+T| Checklist — 
+T| CLIENT-TASK-I0.1-002-02
+T| 在真实客户端界面操作并验证：命令响应和事件订阅通过（验收引用：AC-02）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 场景 01 已完成，Harness 仍运行
+T| • 
+T| daemon 未残留（上一场景已回收）
+T| • 
+T| docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已构建（Windows 下为 ipc-spike.exe）
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| 选中 02 点击 Run
+T| 2. 
+T| 读取 actual 的 commands 数组、events 数组与 reconnect 对象
+T| 3. 
+T| 对照 expected 逐项核对 correlation_id、seq 单调性、重连后的 last_seq 续传
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、 两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端 emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件， duplicates=0、gaps=0。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| 出现重复副作用、seq 缺口、重连丢事件或重复事件 → FAIL，回交 Fix Implementer； 若 commands/events 为空 → FAIL（未真实执行）；exit!=0 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认 residual_processes=0 且无 %TEMP% 残留
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| FAIL
+T| TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)
+T| expected
+T| resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、 两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端 emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件， duplicates=0、gaps=0。
+T| actual
+T| kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\debug\ipc-spike.exe verify --scenario command-rpc-event-stream | exit=5 | bytes=0 | truncated=false | stdout=""
+T| error
+T| TASK-I0.1-002/command-rpc-event-stream exited 5
+T| resolution
+T| FAIL
+T|  — not a client PASS; the client report owns PASS.
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 2
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527139834-19576.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796527432187-19576.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T03:01:39Z daemon heartbeat seq=2251 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:42Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526102909
+2026-12-06T03:01:44Z daemon heartbeat seq=2256 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:47Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526107841
+2026-12-06T03:01:49Z daemon heartbeat seq=2261 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:52Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526112782
+2026-12-06T03:01:54Z daemon heartbeat seq=2266 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:57Z ui scenario CLIENT-TASK-I0.1-002-03 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526117727
+2026-12-06T03:01:59Z daemon heartbeat seq=2271 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:02:02Z ui scenario CLIENT-TASK-I0.1-002-03 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAI

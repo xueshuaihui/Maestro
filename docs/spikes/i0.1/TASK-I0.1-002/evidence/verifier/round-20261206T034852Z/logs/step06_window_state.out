@@ -1,0 +1,6 @@
+exists True pid 19576
+rect (-8,-8,1928,1160)[1936x1168]
+IsWindowVisible 1 IsIconic 0
+rect2 (-8,-8,1928,1160)[1936x1168]
+nav exists True rect (12,135,197,168)[185x33]
+has 002-01: False ntexts 79

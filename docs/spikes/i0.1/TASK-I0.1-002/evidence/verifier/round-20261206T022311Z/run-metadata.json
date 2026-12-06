@@ -1,0 +1,37 @@
+{
+  "run_id": "verifier-round-20261206T022311Z",
+  "tested_commit_sha": "93ed700633c9276a688e9485d62ec7336895cf74",
+  "tested_commit_sha_short": "93ed700",
+  "client_build_id_and_version": {
+    "product": "Maestro Spike Harness I0.1-009",
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "source": "install.ps1 smoke test: maestro-spike-harness.exe --print-build-info (see logs/install.log)",
+    "installer_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\src-tauri\\target\\release\\bundle\\nsis\\Maestro Spike Harness I0.1-009_0.1.0_x64-setup.exe"
+  },
+  "installer_sha256": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+  "installer_size_bytes": 3373720,
+  "installer_sha256_match": true,
+  "ipc_spike_build_info": "{\"built_at_utc\":\"2026-12-06T02:19:03Z\",\"default_transport\":\"pipe\",\"git_sha\":\"93ed700633c9276a688e9485d62ec7336895cf74\",\"git_sha_short\":\"93ed700\",\"product\":\"ipc-spike\",\"version\":\"0.1.0\"}",
+  "ipc_spike_build_info_exit_code": 0,
+  "ipc_spike_git_sha_matches_head": true,
+  "os_version_architecture_and_runtime_profile": {
+    "os": "see logs/os-info.txt (captured verbatim)",
+    "note": "Windows 11 26200 x64 per WebView2 user-agent strings; runtime: WebView2 158.0.4370.61 embedded in Tauri 0.1.0 harness",
+    "webview2_workaround": "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox was set as a host-level environment variable before launching the Harness. This is the diagnostic workaround recorded in VERIFY.md for the known white-screen (no renderer) limitation, NOT a product default. Its effect is visible in logs/harness-process-tree.json: the WebView2 host and renderer processes carry --no-sandbox."
+  },
+  "tester_session_id_and_timestamp": {
+    "tester_session_id": "verifier-round-20261206T022311Z",
+    "tester_role": "independent client_operation_verifier (not an implementer of TASK-I0.1-002)",
+    "recorded_at_utc": "2026-12-06T02:35:39Z"
+  },
+  "started_at_utc": "2026-12-06T02:23:11Z",
+  "finished_at_utc": "2026-12-06T02:35:39Z",
+  "verdicts": {
+    "CLIENT-TASK-I0.1-002-01": "BLOCKED (client GUI channel unavailable; supplementary CLI run of the identical adapter operation exited 0 with all 14 assertions ok)",
+    "CLIENT-TASK-I0.1-002-02": "BLOCKED (client GUI channel unavailable; supplementary CLI run of the identical adapter operation exited 0 with all 14 assertions ok)",
+    "CLIENT-TASK-I0.1-002-03": "BLOCKED (client GUI channel unavailable; supplementary CLI run of the identical adapter operation exited 0 with all 10 assertions ok)"
+  },
+  "blocking_reason_summary": "Every channel able to drive the Harness GUI was unavailable in this session: (1) the WorkBuddy computer-use isolated desktop requires one-time user password authorization (credential_required); the authorization card was not completed after ~6 minutes of polling and repeated gui_setup_permission calls (4+ attempts); (2) the skill policy forbids downgrading to the user's main desktop ('screen') targets; (3) main-desktop window screenshot via PowerShell Add-Type (CopyFromScreen) was blocked by the security policy. The Harness itself IS installed and running on the main desktop (see logs/harness-process-tree.json: maestro-spike-harness.exe PID 13544, window title 'Maestro Spike Harness — TASK-I0.1-009' observed via Get-Process MainWindowTitle, WebView2 renderer PID 22860 alive with --no-sandbox), but no permitted tool could click/read/screenshot it. Per D-10 fail-closed, the three scenarios are recorded BLOCKED, not PASS."
+}

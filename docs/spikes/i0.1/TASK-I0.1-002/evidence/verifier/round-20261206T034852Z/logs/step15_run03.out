@@ -1,0 +1,9 @@
+win True 38780
+rect (362,160,1558,999)[1196x839]
+targets 1
+text rect (629,988,767,1005)[138x17]
+runselected True (1080,1429,1177,1457)[97x28]
+clicked Run selected 12:05:11
+final None after 180 s
+actual snippet: no run json
+shot ok

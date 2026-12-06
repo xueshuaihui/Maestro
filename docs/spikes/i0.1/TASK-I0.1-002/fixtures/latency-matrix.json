@@ -1,0 +1,48 @@
+{
+  "generator": "ipc-spike",
+  "generator_version": "0.1.0",
+  "method": "sequential request/response ping on one authenticated connection; each sample is one full NDJSON frame round-trip including client-side JSON encode/decode; 200 rounds per transport",
+  "recorded_at_utc": "2026-12-06T03:45:40Z",
+  "task_id": "TASK-I0.1-002",
+  "transports": [
+    {
+      "available": true,
+      "max_us": 68,
+      "mean_us": 29,
+      "min_us": 18,
+      "p50_us": 28,
+      "p95_us": 49,
+      "p99_us": 59,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "pipe"
+    },
+    {
+      "available": true,
+      "max_us": 228,
+      "mean_us": 96,
+      "min_us": 54,
+      "p50_us": 102,
+      "p95_us": 153,
+      "p99_us": 201,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "tcp"
+    },
+    {
+      "available": true,
+      "max_us": 188,
+      "mean_us": 57,
+      "min_us": 36,
+      "p50_us": 44,
+      "p95_us": 109,
+      "p99_us": 153,
+      "reason": null,
+      "samples": 200,
+      "status": "MEASURED",
+      "transport": "unix"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"built_at_utc":"2026-12-06T03:10:19Z","default_transport":"pipe","git_sha":"70c3b358fa9e419936bbc6625331ecf6f7473f99","git_sha_short":"70c3b35","product":"ipc-spike","version":"0.1.0"}

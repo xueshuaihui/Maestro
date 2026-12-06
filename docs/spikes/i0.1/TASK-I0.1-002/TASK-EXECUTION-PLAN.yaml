@@ -1,0 +1,174 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-002
+task_spec_sha256: 74d931839853f760f8976b2926d752b3d1fb48e53049df3edb897c582cb6a03f
+base_commit: 16e9add720e382448367094b1643a57a3907d7f0
+claim_id: claim-i0.1-002-2036f7bf-f642-4062-b0b6-ad7e48e99d3e
+
+# 路径约定：docs 包根 = <repo>/docs（仓库测试的 ROOT）。
+# 卡片 test_commands 文本逐字使用 `spikes/i0.1/TASK-I0.1-002/...`；该前缀相对 docs 包根，
+# 因此真实路径是 docs/spikes/i0.1/TASK-I0.1-002/（与 001/004/009 的既有布局一致）。
+
+work_packages:
+  - work_package_id: WP-001
+    required_role: daemon_implementer
+    objective: >-
+      在机 B（Windows 10.0.26200 / x86_64）实现一个自包含的 IPC 试验程序 `ipc-spike`：
+      真实启动本地 daemon，实测 Named Pipe / loopback TCP / AF_UNIX 三种 transport 的
+      可用性、ACL 可验证性与往返时延，实现短期 token 鉴权、Command RPC、Event Stream
+      与断线重连，并据此冻结唯一首发 transport。全部结论必须来自本机真实执行。
+    scope:
+      - "Rust crate：Cargo.toml + src/main.rs + src/lib.rs + 模块（transport / auth / rpc / events / acl / bench / report）"
+      - "daemon 模式：`ipc-spike daemon --transport <pipe|tcp|unix> --token-ttl-secs <n>` 前台运行，接受多客户端"
+      - "client 模式：`ipc-spike verify --scenario <auth-reject|command-rpc|event-stream|reconnect|latency|transport-decision>`，内部自行拉起 daemon 子进程并在结束时回收"
+      - "鉴权：短期 token（HMAC-SHA256 over nonce+pid+issued_at，TTL 秒级），握手首帧必须是 token；无 token / 错 token / 过期 token 一律拒绝并给出稳定错误码"
+      - "ACL：Named Pipe 安全描述符只授予当前进程用户 SID 与 SYSTEM；读取真实 DACL 并断言不含 Everyone / Anonymous / Authenticated Users 的读写权"
+      - "Command RPC：JSON 单行帧（长度前缀或 NDJSON），命令含 correlation_id，响应含 status/result/error_code"
+      - "Event Stream：服务端按单调递增 seq 推送事件，订阅者有 backlog 上限，断线重连按 last_seq 续传且不重不漏"
+      - "时延基准：每种 transport 至少 200 次 round-trip，输出 p50/p95/p99 与样本数，写 fixtures/latency-matrix.json"
+      - "产出 fixtures/transport-decision.json、fixtures/auth-matrix.json、fixtures/latency-matrix.json、evidence/result.json、evidence/environment.json、evidence/SUMMARY.md"
+      - "产出 adapter.json 与 client-scenario.yaml（3 场景绑定 AC-01..AC-03），可被已合并的 TASK-I0.1-009 Harness 发现"
+    non_goals:
+      - "不实现正式生产 daemon，不修改 contracts/、docs/ 共享契约、tasks.yaml"
+      - "不实现跨机器 IPC、不做远程网络监听、不做 TLS"
+      - "不把 loopback TCP 端口暴露到 0.0.0.0；只允许 127.0.0.1"
+      - "不改动 docs/spikes/i0.1/TASK-I0.1-001/ 与 TASK-I0.1-009/（两者 diff 必须为空）"
+      - "不伪造任何鉴权失败/时延数字：拿不到的指标写 NOT_MEASURED"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-002/
+    depends_on: []
+    input_refs:
+      - tasks/cards/TASK-I0.1-002.md
+      - docs/40_I0.1_技术Spike执行与证据规范.md
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+      - contracts/ipc.schema.json
+      - contracts/commands.yaml
+      - contracts/events.yaml
+      - spikes/i0.1/TASK-I0.1-004/adapter.json
+    output_contract:
+      - "`cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml` exit 0，覆盖 TC-024/TC-036 成功路径与至少一个失败/冲突路径"
+      - "`cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings` exit 0"
+      - "`target/release/ipc-spike --print-build-info` 输出 JSON，git_sha 等于构建时 HEAD"
+      - "`target/release/ipc-spike verify --scenario auth-reject` exit 0 且 stdout 含 unauthorized_attempts>=3 全部 rejected=true"
+      - "`target/release/ipc-spike verify --scenario command-rpc-event-stream` exit 0，含真实命令响应与事件序列"
+      - "`target/release/ipc-spike verify --scenario transport-decision` exit 0，含三 transport 的可用性/ACL/时延与唯一首发结论"
+      - "fixtures/latency-matrix.json 的每种 transport 样本数 >= 200 或显式 NOT_MEASURED 并说明原因"
+      - "evidence/result.json 初始 status=NOT_TESTED，三条 client_scenarios 均为 NOT_TESTED（D-10）"
+      - "adapter.json 只使用 binary_fingerprint / read_text_file 两种 kind"
+    acceptance_criteria:
+      - "AC-01: 非授权本机进程连接被拒"
+      - "AC-02: 命令响应和事件订阅通过"
+      - "AC-03: 选择唯一首发 transport"
+    test_commands:
+      - "cargo test --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml  # 期望 exit 0"
+      - "cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings  # 期望 exit 0"
+    test_environment:
+      - "cwd=<repo>/docs"
+      - "Windows 10.0.26200 x86_64；rustc stable-x86_64-pc-windows-msvc"
+      - "无管理员权限；Named Pipe 与 AF_UNIX 均为 per-user 资源"
+      - "TEMP 用于 socket/pipe 名与日志；测试结束必须清理"
+    parallel_group: P1-ipc
+    decision_level: D1
+    human_approval_required: false
+
+# ── 判据修订说明（2026-12-06，CR R-1）────────────────────────────────────────
+# 场景 03 的 frozen cross-check 原先要求 actual 的 p50/p95 时延数字与 fixtures/latency-matrix.json
+# 逐字一致，否则 FAIL。该判据不合理：fixture 是某次真实运行的观测快照（历史实测），
+# 而共享构建机上每次运行的时延必然漂移 ±10–30%，逐字一致在数学上不可持续。
+# 同时，`ipc-spike verify` 已改为默认只输出 stdout、不写 fixtures（新增显式开关
+# `--write-fixtures`），因此 Harness/Verifier 运行时不会再把当次运行覆盖进 fixture ——
+# fixture 从此是历史观测而非当次运行副本。修订后的判据：
+#   1. fixture 的 samples>=200（或 NOT_MEASURED 带原因）、字段完整；
+#   2. runtime 的 chosen 与 fixture 的 chosen 一致；
+#   3. runtime 的 transport 集合与 fixture 一致；
+#   4. 时延数字有差异时记录为观测差异，不判 FAIL；只有结构缺失、样本数不足、
+#      或决策矛盾才判 FAIL。
+# AC-03 的"唯一首发 transport"判定（chosen 为空或多值 → FAIL）不受此次修订影响，保持不变。
+
+# 客户端场景冻结（DOC-044 §9）。UI 步骤只能经由已合并的 009 Harness 执行，
+# 每条 AC 对应一条独立 scenario；预期结果必须能由结果面板的 actual 字段逐字核对。
+client_scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-002-01
+    acceptance_ref: AC-01
+    adapter_operation: auth-reject
+    frozen_preconditions:
+      - "独立 client_operation_verifier 会话，未参与本任务实现"
+      - "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已由 `cargo build --release` 构建（release CRT 在 System32，空环境可解析）"
+    frozen_ui_steps:
+      - "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开"
+      - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03"
+      - "选中 01 并点击 Run，读取 actual 中 unauthorized_attempts 数组与 acl 对象"
+    frozen_expected: >-
+      resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token /
+      expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED；
+      acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl.has_anonymous=false；
+      daemon 进程在场景结束时已回收（residual_processes=0）。
+    frozen_failure_recovery: >-
+      任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer；
+      acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失，
+      先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后全量重验。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认无残留 ipc-spike 进程与 %TEMP% 下的 maestro-ipc-* 文件"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-002-02
+    acceptance_ref: AC-02
+    adapter_operation: command-rpc-event-stream
+    frozen_preconditions:
+      - "场景 01 已完成，Harness 仍运行"
+      - "daemon 未残留（上一场景已回收）"
+    frozen_ui_steps:
+      - "选中 02 点击 Run"
+      - "读取 actual 的 commands 数组、events 数组与 reconnect 对象"
+      - "对照 expected 逐项核对 correlation_id、seq 单调性、重连后的 last_seq 续传"
+    frozen_expected: >-
+      resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、
+      两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端
+      emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件，
+      duplicates=0、gaps=0。
+    frozen_failure_recovery: >-
+      出现重复副作用、seq 缺口、重连丢事件或重复事件 → FAIL，回交 Fix Implementer；
+      若 commands/events 为空 → FAIL（未真实执行）；exit!=0 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0 且无 %TEMP% 残留"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-002-03
+    acceptance_ref: AC-03
+    adapter_operation: transport-decision
+    frozen_preconditions:
+      - "场景 01、02 已完成，Harness 仍运行"
+      - "fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交"
+    frozen_ui_steps:
+      - "选中 03 点击 Run"
+      - "读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen"
+      - "在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整"
+    frozen_expected: >-
+      resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数；
+      chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false
+      并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均
+      >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合
+      与 fixture 一致；residual_processes=0。
+    frozen_failure_recovery: >-
+      chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一首发 transport，此判定不弱化）；chosen 的
+      acl_enforceable=false → FAIL（选了一个无法鉴权的 transport）；fixture 与 actual 的 chosen 不一致或
+      transport 集合不一致 → FAIL（决策矛盾）；样本数 <200 且无 NOT_MEASURED 原因 → FAIL（结构缺失）；
+      p50/p95 等时延数字与 fixture 有差异 → 仅记录为观测差异，不判 FAIL（fixture 是历史实测快照，
+      时延每次运行必然漂移）；exit!=0 → FAIL。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板与 latency-matrix 对照截图写入 evidence/verifier/<run>/screenshots/"
+
+risks:
+  - id: R-1
+    description: "本机只有单一用户（xuesh），无法真实以第二个 OS 用户身份发起连接，ACL 的『跨用户』路径只能在安全描述符层面断言。"
+    mitigation: "把 AC-01 的判定口径固定为『未持有有效短期 token 的本机进程被拒 + DACL 不含 Everyone/Anonymous』，并在 evidence/SUMMARY.md 明确写出未覆盖的跨用户实测项（NOT_MEASURED）。"
+  - id: R-2
+    description: "Windows AF_UNIX 在 10.0.26200 上可用，但 Rust std 无 UnixListener；需 WinSock 原生调用或放弃。"
+    mitigation: "优先用 windows-sys 直调 AF_UNIX；若实现成本过高则记 available=false + 明确 error_code，仍满足『比较后选择』的要求。"
+  - id: R-3
+    description: "Harness 的 binary_fingerprint 操作有执行超时，verify 子命令若长时间跑基准会被判超时。"
+    mitigation: "每个 verify 场景控制在 5 秒内（时延样本 200 次 × 3 transport 用单连接流水线测量），必要时把基准拆到独立 hidden 开关。"

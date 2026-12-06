@@ -1,0 +1,154 @@
+{
+ "assertions": {
+  "count": 10,
+  "failed": [],
+  "items": [
+   {
+    "check": "all three transports were probed",
+    "detail": [
+     "pipe",
+     "tcp",
+     "unix"
+    ],
+    "ok": true
+   },
+   {
+    "check": "exactly one transport is chosen",
+    "detail": "pipe",
+    "ok": true
+   },
+   {
+    "check": "the chosen transport reports the peer process id (token binding)",
+    "detail": {
+     "peer_pid_sample": 38080,
+     "transport": "pipe"
+    },
+    "ok": true
+   },
+   {
+    "check": "the chosen transport is within 3x of the fastest median",
+    "detail": 44,
+    "ok": true
+   },
+   {
+    "check": "the chosen transport is available and ACL-enforceable",
+    "detail": {
+     "acl_enforceable": true,
+     "available": true,
+     "transport": "pipe"
+    },
+    "ok": true
+   },
+   {
+    "check": "the chosen transport has >= 200 latency samples",
+    "detail": 200,
+    "ok": true
+   },
+   {
+    "check": "every available transport produced >= 200 samples",
+    "detail": [
+     {
+      "samples": 200,
+      "transport": "pipe"
+     },
+     {
+      "samples": 200,
+      "transport": "tcp"
+     },
+     {
+      "samples": 200,
+      "transport": "unix"
+     }
+    ],
+    "ok": true
+   },
+   {
+    "check": "loopback TCP never claims an enforceable ACL (when TCP is available)",
+    "detail": {
+     "acl_enforceable": false,
+     "acl_reason": "loopback TCP carries no per-user ACL and never reports the peer pid; any local process may connect and only the short-lived token can refuse it",
+     "available": true,
+     "error_code": null,
+     "note": "when the TCP probe is unavailable this assertion is vacuous; the failure is carried by error_code instead of a null field"
+    },
+    "ok": true
+   },
+   {
+    "check": "residual_processes == 0",
+    "detail": 0,
+    "ok": true
+   },
+   {
+    "check": "no chosen transport leaks the DACL to Everyone/Anonymous",
+    "detail": [
+     {
+      "has_anonymous": false,
+      "has_everyone": false,
+      "transport": "pipe"
+     },
+     {
+      "has_anonymous": false,
+      "has_everyone": false,
+      "transport": "tcp"
+     },
+     {
+      "has_anonymous": false,
+      "has_everyone": false,
+      "transport": "unix"
+     }
+    ],
+    "ok": true
+   }
+  ]
+ },
+ "build": {
+  "git_sha": "c10fbd29d7175a352767f0f534e436b665602bdf",
+  "version": "0.1.0"
+ },
+ "chosen": "pipe",
+ "elapsed_ms": 158,
+ "fixtures": {
+  "latency_matrix": "latency-matrix.json",
+  "transport_decision": "transport-decision.json",
+  "written": false
+ },
+ "rationale": "pipe is the transport that keeps all three required properties: (1) the DACL is read back from the live object and names only SYSTEM and the current user (has_everyone=false, has_anonymous=false), (2) the daemon can name the connecting process (peer_pid=Some(38080) via GetNamedPipeClientProcessId), which is what AC-01's token-to-process binding needs, and (3) it is reachable with no filesystem artefact. Its measured p50 is 44 us (p95 85 us) over 200 round-trips, i.e. within measurement noise of the fastest median and far inside the 3x band. The losing candidates: tcp (acl_enforceable=false, peer_pid_reported=false, p50 43 us / p95 143 us); unix (acl_enforceable=true, peer_pid_reported=false, p50 31 us / p95 78 us).",
+ "residual_processes": 0,
+ "scenario": "transport-decision",
+ "status": "PASS",
+ "transports": [
+  {
+   "acl_enforceable": true,
+   "available": true,
+   "error_code": null,
+   "p50_us": 44,
+   "p95_us": 85,
+   "p99_us": 132,
+   "samples": 200,
+   "status": "MEASURED",
+   "transport": "pipe"
+  },
+  {
+   "acl_enforceable": false,
+   "available": true,
+   "error_code": null,
+   "p50_us": 43,
+   "p95_us": 143,
+   "p99_us": 226,
+   "samples": 200,
+   "status": "MEASURED",
+   "transport": "tcp"
+  },
+  {
+   "acl_enforceable": true,
+   "available": true,
+   "error_code": null,
+   "p50_us": 31,
+   "p95_us": 78,
+   "p99_us": 114,
+   "samples": 200,
+   "status": "MEASURED",
+   "transport": "unix"
+  }
+ ]
+}

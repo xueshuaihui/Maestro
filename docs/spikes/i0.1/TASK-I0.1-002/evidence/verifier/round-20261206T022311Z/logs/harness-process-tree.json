@@ -1,0 +1,50 @@
+﻿[
+    {
+        "ProcessId":  13544,
+        "ParentProcessId":  18784,
+        "Name":  "maestro-spike-harness.exe",
+        "CommandLine":  "\"C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe\" "
+    },
+    {
+        "ProcessId":  15020,
+        "ParentProcessId":  13544,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=maestro-spike-harness.exe --webview-exe-version=0.1.0 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --no-sandbox --lang=zh-CN --mojo-named-platform-channel-pipe=13544.17300.17062568485639334658 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8"
+    },
+    {
+        "ProcessId":  29324,
+        "ParentProcessId":  15020,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView /prefetch:4 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=332,65568 --database=C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=158.0.4370.61 --initial-client-data=0x18c,0x190,0x194,0x16c,0x1a0,0x7ffc87064670,0x7ffc87064680,0x7ffc87064690"
+    },
+    {
+        "ProcessId":  37696,
+        "ParentProcessId":  15020,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --no-sandbox --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\" --webview-exe-name=maestro-spike-harness.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1812,i,3486460696889794529,2671731072010554066,262144 --field-trial-handle=1996,i,25464406405710866,3889392781568111937,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1960,i,7419247662963968120,13322933328522476711,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1988 /prefetch:2 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8"
+    },
+    {
+        "ProcessId":  30944,
+        "ParentProcessId":  15020,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --no-sandbox --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\" --webview-exe-name=maestro-spike-harness.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=1932,i,16611995680311338725,4029531685717113119,524288 --field-trial-handle=1996,i,25464406405710866,3889392781568111937,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1960,i,7419247662963968120,13322933328522476711,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2164 /prefetch:11 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8"
+    },
+    {
+        "ProcessId":  31488,
+        "ParentProcessId":  15020,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --no-sandbox --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\" --webview-exe-name=maestro-spike-harness.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2428,i,13106738888237830247,10670001633080847688,524288 --field-trial-handle=1996,i,25464406405710866,3889392781568111937,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1960,i,7419247662963968120,13322933328522476711,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2444 /prefetch:13 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8"
+    },
+    {
+        "ProcessId":  22860,
+        "ParentProcessId":  15020,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView\" --webview-exe-name=maestro-spike-harness.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --no-sandbox --autoplay-policy=no-user-gesture-required --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=1286591529285 --metrics-shmem-handle=3864,i,11695507711346507484,9045463484695747789,1048576 --field-trial-handle=1996,i,25464406405710866,3889392781568111937,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1960,i,7419247662963968120,13322933328522476711,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3888 /pfhostedapp:ff7f05c91e5ad21291ee52feb2f20849bb71e0a8 /prefetch:1"
+    },
+    {
+        "ProcessId":  20856,
+        "ParentProcessId":  13544,
+        "Name":  "maestro-spike-harness.exe",
+        "CommandLine":  "\"C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe\" --daemon --data-dir C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009 --correlation-id sess-13544-1796523817955 --parent-pid 13544"
+    }
+]

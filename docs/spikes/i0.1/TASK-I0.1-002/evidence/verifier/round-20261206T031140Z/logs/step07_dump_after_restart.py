@@ -1,0 +1,19 @@
+# -*- coding: utf-8 -*-
+import sys, time
+sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
+import uiautomation as auto
+BS=chr(92)
+ROUND=BS.join(['C:','Users','xuesh','.maestro','worktrees','maestro-i0.1-002','docs','spikes','i0.1','TASK-I0.1-002','evidence','verifier','round-20261206T031140Z'])
+win=auto.WindowControl(searchDepth=1, Name='Maestro Spike Harness — TASK-I0.1-009')
+win.Exists(10,1); win.SetActive(); win.SetFocus(); time.sleep(3)
+doc=win.PaneControl(searchDepth=1,ClassName='WRY_WEBVIEW').DocumentControl(searchDepth=15,AutomationId='RootWebArea')
+print('doc exists', doc.Exists(10,1))
+def dump(x,d=0,maxd=16):
+    if d>maxd:return
+    try: print('  '*d+'['+str(x.ControlTypeName)+'] Name='+repr(x.Name)[:150]+' Class='+repr(x.ClassName))
+    except Exception:return
+    try:
+      for c in x.GetChildren(): dump(c,d+1,maxd)
+    except Exception: pass
+dump(win)
+auto.Bitmap.FromControl(win).ToFile(ROUND+BS+'screenshots'+BS+'05-harness-post-restart.png')

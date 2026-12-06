@@ -1,0 +1,7 @@
+C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T034852Z\logs\step14_repro_exact.py:11: SyntaxWarning: invalid escape sequence '\W'
+  ('V5 +cwd=D:\WWW\Maestro', dict(env={}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=r'D:\WWW\Maestro')),
+canon \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\release\ipc-spike.exe
+V3 stdin=null+env={} exit 0 stdout first80: b'{"acl":{"ace_count":3,"current_user_present":true,"dacl_principals":[{"access_ma' stderr: b'verify-started scenario=auth-reject git_sha=c10fbd2\n'
+V4 +cwd=taskdir exit 0 stdout first80: b'{"acl":{"ace_count":3,"current_user_present":true,"dacl_principals":[{"access_ma' stderr: b'verify-started scenario=auth-reject git_sha=c10fbd2\n'
+V5 +cwd=D:\WWW\Maestro exit 0 stdout first80: b'{"acl":{"ace_count":3,"current_user_present":true,"dacl_principals":[{"access_ma' stderr: b'verify-started scenario=auth-reject git_sha=c10fbd2\n'
+V6 no-env-kw(inherit) exit 0 stdout first80: b'{"acl":{"ace_count":3,"current_user_present":true,"dacl_principals":[{"access_ma' stderr: b'verify-started scenario=auth-reject git_sha=c10fbd2\n'

@@ -1,0 +1,10 @@
+btn exists True
+T| Registered adapters: 
+T| . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+T| Discovery: TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 1 · skipped dirs: 1
+T| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\adapter.json: TASK-I0.1-002: ADAPTER_DESCRIPTOR_INVALID_HUMAN_CHECK[2]
+T| 2026-12-06T02:47:18Z daemon heartbeat seq=1401 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T02:47:23Z daemon heartbeat seq=1406 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T02:47:28Z daemon heartbeat seq=1411 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T02:47:33Z daemon heartbeat seq=1416 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T0

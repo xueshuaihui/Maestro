@@ -1,0 +1,11 @@
+btn True
+T| Spike root
+T| Spike root
+T| resolution source: 
+T| Registered adapters: 
+T| . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+T| Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+T| 2026-12-06T03:01:39Z daemon heartbeat seq=2251 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:42Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526102909
+2026-12-06T03:01:44Z daemon heartbeat seq=2256 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:47Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-1796526107

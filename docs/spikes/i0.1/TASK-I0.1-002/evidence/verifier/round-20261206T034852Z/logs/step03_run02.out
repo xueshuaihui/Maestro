@@ -1,0 +1,100 @@
+run btn found True (1387,947,1436,975)[49x28]
+clicked 12:00:54
+final status FAIL after 3 s
+T| CLIENT-TASK-I0.1-002-02
+T| AC-02
+T| diagnostics_path
+T| FAIL
+T| CLIENT-TASK-I0.1-002-03
+T| AC-03
+T| diagnostics_path
+T| IDLE
+T| Checklist — CLIENT-TASK-I0.1-002-02
+T| Checklist — 
+T| CLIENT-TASK-I0.1-002-02
+T| 在真实客户端界面操作并验证：命令响应和事件订阅通过（验收引用：AC-02）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 场景 01 已完成，Harness 仍运行
+T| • 
+T| daemon 未残留（上一场景已回收）
+T| • 
+T| docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| 选中 02 点击 Run
+T| 2. 
+T| 读取 actual 的 commands 数组、events 数组与 reconnect 对象
+T| 3. 
+T| 对照 expected 逐项核对 correlation_id、seq 单调性、重连后的 last_seq 续传
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、 两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端 emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件， duplicates=0、gaps=0。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| 出现重复副作用、seq 缺口、重连丢事件或重复事件 → FAIL，回交 Fix Implementer； 若 commands/events 为空 → FAIL（未真实执行）；exit!=0 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认 residual_processes=0 且无 %TEMP% 残留
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| FAIL
+T| TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)
+T| expected
+T| resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、 两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端 emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件， duplicates=0、gaps=0。
+T| actual
+T| kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\target\release\ipc-spike.exe verify --scenario command-rpc-event-stream | exit=5 | bytes=0 | truncated=false | stdout=""
+T| error
+T| TASK-I0.1-002/command-rpc-event-stream exited 5
+T| resolution
+T| FAIL
+T|  — not a client PASS; the client report owns PASS.
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 2
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796529445575-38780.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796529654106-38780.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T03:40:38Z daemon heartbeat seq=1381 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:43Z daemon heartbeat seq=1386 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:48Z daemon heartbeat seq=1391 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:53Z daemon heartbeat seq=1396 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:40:59Z daemon heartbeat seq=1401 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:04Z daemon heartbeat seq=1406 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:09Z daemon heartbeat seq=1411 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:14Z daemon heartbeat seq=1416 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:19Z daemon heartbeat seq=1421 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:24Z daemon heartbeat seq=1426 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:29Z daemon heartbeat seq=1431 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:34Z daemon heartbeat seq=1436 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:39Z daemon heartbeat seq=1441 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:44Z daemon heartbeat seq=1446 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:49Z daemon heartbeat seq=1451 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:54Z daemon heartbeat seq=1456 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:41:59Z daemon heartbeat seq=1461 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:42:05Z daemon heartbeat seq=1466 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:42:10Z daemon heartbeat seq=1471 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:42:15Z daemon heartbeat seq=1476 pid=41136 correlation_id=sess-19576-1796527038718
+2026-12-06T03:42:20Z daemon heartbeat seq=1481 pid=41136 cor
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\evidence\verifier\round-20261206T034852Z\logs\run-sc2-1796529654106-38780.json
+shot ok

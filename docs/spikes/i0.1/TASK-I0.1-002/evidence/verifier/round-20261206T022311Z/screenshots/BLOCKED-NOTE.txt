@@ -1,0 +1,10 @@
+BLOCKED — 本目录无任何截图（round-20261206T022311Z）。
+
+原因：本会话所有被许可的 GUI/截图通道均不可用——
+1) computer-use 隔离桌面需用户密码授权（credential_required），授权卡片约 6 分钟内未完成（gui_setup_permission 已重试 4+ 次）；
+2) 技能规则禁止降级操作用户主桌面（screen 目标）；
+3) 主桌面窗口截图（PowerShell Add-Type + CopyFromScreen）被安全策略拦截。
+
+未伪造任何截图。Harness 实际运行证据见 ../logs/harness-process-tree.json
+（maestro-spike-harness.exe PID 13544，窗口标题 "Maestro Spike Harness — TASK-I0.1-009"，
+WebView2 renderer PID 22860 带 --no-sandbox 存活）。

@@ -1,0 +1,115 @@
+# Client Scenario Manifest — TASK-I0.1-002（Daemon IPC 传输与鉴权 Spike）
+#
+# 由 I0.1 Harness（TASK-I0.1-009 构建）的 Scenario Loader 载入。Harness 从 spike root
+# 发现 TASK-I0.1-002/adapter.json，把每条 acceptance_ref 绑定到一个确定性的
+# binary_fingerprint / read_text_file 操作（DOC-044 §9）。实现者自跑一律记为
+# NOT_TESTED；只有独立 client_operation_verifier 会话在真实客户端里跑出的
+# resolution=OBSERVED 才算客户端证据（DOC-044 §8 / D-10）。
+#
+# 三条场景的判定口径与关键数字来自 TASK-EXECUTION-PLAN.yaml 的冻结字段
+# （frozen_preconditions / frozen_ui_steps / frozen_expected / frozen_failure_recovery），
+# 只做措辞整理，不削弱任何判定条件。
+
+task_id: TASK-I0.1-002
+manifest_version: 1
+
+scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-002-01
+    operation: "在真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）"
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "独立 client_operation_verifier 会话，未参与本任务实现"
+      - "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已由 `cargo build --release` 构建（Windows 下实际文件为 ipc-spike.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）"
+    ui_steps:
+      - "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开"
+      - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03"
+      - "选中 01 并点击 Run，读取 actual 中 unauthorized_attempts 数组与 acl 对象"
+      - "用 Harness 的 auth-matrix 操作打开 fixtures/auth-matrix.json，与 actual 的 dacl_principals 逐条比对"
+    expected_result: >-
+      resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token /
+      expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED；
+      acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl.has_anonymous=false；
+      daemon 进程在场景结束时已回收（residual_processes=0）。
+    failure_or_recovery: >-
+      任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer；
+      acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失，
+      先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后全量重验。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认无残留 ipc-spike 进程与 %TEMP% 下的 maestro-ipc-* 文件"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-002-02
+    operation: "在真实客户端界面操作并验证：命令响应和事件订阅通过（验收引用：AC-02）"
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01 已完成，Harness 仍运行"
+      - "daemon 未残留（上一场景已回收）"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+    ui_steps:
+      - "选中 02 点击 Run"
+      - "读取 actual 的 commands 数组、events 数组与 reconnect 对象"
+      - "对照 expected 逐项核对 correlation_id、seq 单调性、重连后的 last_seq 续传"
+    expected_result: >-
+      resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、
+      两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端
+      emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件，
+      duplicates=0、gaps=0。
+    failure_or_recovery: >-
+      出现重复副作用、seq 缺口、重连丢事件或重复事件 → FAIL，回交 Fix Implementer；
+      若 commands/events 为空 → FAIL（未真实执行）；exit!=0 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0 且无 %TEMP% 残留"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-002-03
+    operation: "在真实客户端界面操作并验证：选择唯一首发 transport（验收引用：AC-03）"
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    preconditions:
+      - "场景 01、02 已完成，Harness 仍运行"
+      - "fixtures/latency-matrix.json 与 fixtures/transport-decision.json 已提交"
+      - "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+    ui_steps:
+      - "选中 03 点击 Run"
+      - "读取 actual 的 transports 数组（每种 transport 的 available / acl_enforceable / p50_us / p95_us / samples）与 chosen"
+      - "在 Harness 中打开 read_text_file 操作 latency-matrix 的结果，做结构交叉核对：fixture 每种 transport 的 samples>=200（或 NOT_MEASURED 带原因）且字段完整"
+      - "确认 chosen 只有一个值，且其 acl_enforceable=true，rationale 同时引用 ACL 可强制性与时延两项实测"
+    expected_result: >-
+      resolution=OBSERVED；transports 恰含 pipe、tcp、unix 三种，各带 available 布尔与样本数；
+      chosen 只有一个值且给出 rationale（引用 ACL 可强制性与时延两项实测），unix 若在本机不可用则 available=false
+      并写明 error_code；chosen 的 transport 其 acl_enforceable=true；fixture 与 actual 的 latency 样本数均
+      >=200 或 NOT_MEASURED 带原因；runtime 的 chosen 与 fixture 的 chosen 一致；runtime 的 transport 集合
+      与 fixture 一致；residual_processes=0。
+    failure_or_recovery: >-
+      chosen 为空或同时给出多个 → FAIL（AC-03 要求唯一首发 transport，此判定不弱化）；chosen 的
+      acl_enforceable=false → FAIL（选了一个无法鉴权的 transport）；fixture 与 actual 的 chosen 不一致或
+      transport 集合不一致 → FAIL（决策矛盾）；样本数 <200 且无 NOT_MEASURED 原因 → FAIL（结构缺失）；
+      p50/p95 等时延数字与 fixture 有差异 → 仅记录为观测差异（fixture 是历史实测快照，共享构建机上
+      时延每次运行必然漂移），不判 FAIL；exit!=0 → FAIL。
+    cleanup_steps:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板与 latency-matrix 对照截图写入 evidence/verifier/<run>/screenshots/"
+
+# 说明（不属于 Harness 解析字段）：scenario_mode 统一为 diagnostics_path —— 本任务
+# 交付的是本地诊断型 spike（自起 daemon、读 DACL、量时延），没有可复用的产品功能路径；
+# 这也是 PLAN 中三条场景共同冻结的模式。
+
+# ── 判据修订说明（2026-12-06，CR R-1）────────────────────────────────────────
+# 场景 03 的 cross-check 原先要求 actual 的 p50/p95 时延数字与 fixtures/latency-matrix.json
+# 逐字一致，否则 FAIL。该判据不合理：fixture 是某次真实运行的观测快照（历史实测），
+# 而共享构建机上每次运行的时延必然漂移 ±10–30%，逐字一致在数学上不可持续。
+# 同时，`ipc-spike verify` 已改为默认只输出 stdout、不写 fixtures（新增显式开关
+# `--write-fixtures`），因此 Harness/Verifier 运行时不会再把当次运行覆盖进 fixture。
+# 修订后的判据：
+#   1. fixture 的 samples>=200（或 NOT_MEASURED 带原因）、字段完整；
+#   2. runtime 的 chosen 与 fixture 的 chosen 一致；
+#   3. runtime 的 transport 集合与 fixture 一致；
+#   4. 时延数字有差异时记录为观测差异，不判 FAIL；只有结构缺失、样本数不足、
+#      或决策矛盾才判 FAIL。
+# AC-03 的"唯一首发 transport"判定（chosen 为空或多值 → FAIL）不受此次修订影响，保持不变。

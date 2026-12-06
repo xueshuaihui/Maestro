@@ -1,0 +1,98 @@
+0 | Scenario Loader
+1 | Scenario Loader
+2 | Spike root
+3 | Spike root
+4 | \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1
+5 | resolution source: 
+6 | saved (last choice, app config dir)
+7 |  · order: 
+8 | MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+9 | Registered adapters: 
+10 | TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009
+11 | . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+12 | HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+13 | Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+14 | loaded TASK-I0.1-002 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+15 | TASK-I0.1-002
+16 | TASK-I0.1-002
+17 | C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1\TASK-I0.1-002\client-scenario.yaml
+18 |  · acceptance refs 
+19 | AC-01, AC-02, AC-03
+20 |  · adapter
+21 |  
+22 | Daemon IPC transport, ACL and short-lived-token spike
+23 | scenario_id
+24 | acceptance_ref
+25 | scenario_mode
+26 | status
+27 | CLIENT-TASK-I0.1-002-01
+28 | AC-01
+29 | diagnostics_path
+30 | IDLE
+31 | CLIENT-TASK-I0.1-002-02
+32 | AC-02
+33 | diagnostics_path
+34 | IDLE
+35 | CLIENT-TASK-I0.1-002-03
+36 | AC-03
+37 | diagnostics_path
+38 | IDLE
+39 | Checklist — CLIENT-TASK-I0.1-002-01
+40 | Checklist — 
+41 | CLIENT-TASK-I0.1-002-01
+42 | 在真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）
+43 | PRECONDITIONS
+44 | PRECONDITIONS
+45 | • 
+46 | 独立 client_operation_verifier 会话，未参与本任务实现
+47 | • 
+48 | Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1
+49 | • 
+50 | docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已由卡片 test_commands 构建（Windows 下实际文件为 ipc-spike.exe）
+51 | UI STEPS
+52 | UI STEPS
+53 | 1. 
+54 | Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开
+55 | 2. 
+56 | 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03
+57 | 3. 
+58 | 选中 01 并点击 Run，读取 actual 中 unauthorized_attempts 数组与 acl 对象
+59 | 4. 
+60 | 用 Harness 的 auth-matrix 操作打开 fixtures/auth-matrix.json，与 actual 的 dacl_principals 逐条比对
+61 | EXPECTED RESULT
+62 | EXPECTED RESULT
+63 | resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl
+64 | FAILURE / RECOVERY
+65 | FAILURE / RECOVERY
+66 | 任一条 unauthorized attempt 的 rejected=false → FAIL，回交 Fix Implementer； acl 出现 Everyone/Anonymous → FAIL（ACL 泄漏）；ADAPTER_UNAVAILABLE → BLOCKED（spike root 或二进制缺失， 先修前置条件）；exit!=0 → FAIL。每次修复产生新 Head SHA 后全量重验。
+67 | CLEANUP
+68 | CLEANUP
+69 | • 
+70 | 点击 Clear loaded manifest
+71 | • 
+72 | 确认无残留 ipc-spike 进程与 %TEMP% 下的 maestro-ipc-* 文件
+73 | • 
+74 | 结果面板截图写入 evidence/verifier/<run>/screenshots/
+75 | Result
+76 | Result
+77 | Not run in this session.
+78 | Evidence bundle
+79 | Evidence bundle
+80 | Runs persisted this session: 
+81 | 0
+82 | . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+83 | <folder>/evidence/
+84 |  next to
+85 |  
+86 | run-metadata.json
+87 | .
+88 | No run metadata written yet — run a scenario first.
+89 | Verifier-supplied files: 
+90 | none selected
+91 | Logs
+92 | Logs
+93 | Source: 
+94 | C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+95 |  (redacted twice: Rust before IPC, UI before render)
+96 | 2026-12-06T03:01:39Z daemon heartbeat seq=2251 pid=20856 correlation_id=sess-13544-1796523817955
+2026-12-06T03:01:42Z ui scenario CLIENT-TASK-I0.1-002-02 -> ADAPTER_UNAVAILABLE (ADAPTER_UNAVAILABLE: TASK-I0.1-002) correlation_id=ui-13544-179652610290

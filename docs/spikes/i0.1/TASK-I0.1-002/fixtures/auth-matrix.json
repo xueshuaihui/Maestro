@@ -1,0 +1,129 @@
+{
+  "acl": {
+    "ace_count": 3,
+    "current_user_present": true,
+    "dacl_principals": [
+      {
+        "access_mask": "0x001f01ff",
+        "account": "NT AUTHORITY\\SYSTEM",
+        "ace_type": "ACCESS_ALLOWED",
+        "in_current_token": false,
+        "is_broad_principal": false,
+        "sid": "S-1-5-18"
+      },
+      {
+        "access_mask": "0x001f01ff",
+        "account": "XUESH\\xuesh",
+        "ace_type": "ACCESS_ALLOWED",
+        "in_current_token": true,
+        "is_broad_principal": false,
+        "sid": "S-1-5-21-4053245183-438292912-633722948-1001"
+      },
+      {
+        "access_mask": "0x001f01ff",
+        "account": null,
+        "ace_type": "ACCESS_ALLOWED",
+        "in_current_token": false,
+        "is_broad_principal": false,
+        "sid": "S-1-5-1000-2002940792-1769172844-1"
+      }
+    ],
+    "enforceable": true,
+    "has_anonymous": false,
+    "has_authenticated_users": false,
+    "has_builtin_users": false,
+    "has_everyone": false,
+    "has_interactive": false,
+    "has_system": true,
+    "only_trusted_principals": false,
+    "raw_sddl": "D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)(A;;FA;;;S-1-5-1000-2002940792-1769172844-1)",
+    "reason": null,
+    "sddl_requested": "D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-4053245183-438292912-633722948-1001)",
+    "target": "\\\\.\\pipe\\maestro-ipc-spike-34264-83f8741e",
+    "transport": "pipe"
+  },
+  "authorized_control": {
+    "auth_type": "auth_ok",
+    "peer_pid_reported_by_daemon": 34264,
+    "ping_status": "ok",
+    "transport": "pipe"
+  },
+  "generator": "ipc-spike",
+  "generator_version": "0.1.0",
+  "handshake_file_acl": {
+    "has_anonymous": false,
+    "has_everyone": false,
+    "principals": [
+      {
+        "access_mask": "0x001f01ff",
+        "account": "NT AUTHORITY\\SYSTEM",
+        "ace_type": "ACCESS_ALLOWED",
+        "in_current_token": false,
+        "is_broad_principal": false,
+        "sid": "S-1-5-18"
+      },
+      {
+        "access_mask": "0x001f01ff",
+        "account": "XUESH\\xuesh",
+        "ace_type": "ACCESS_ALLOWED",
+        "in_current_token": true,
+        "is_broad_principal": false,
+        "sid": "S-1-5-21-4053245183-438292912-633722948-1001"
+      }
+    ]
+  },
+  "key_channel": "the HMAC key is only readable from the per-session handshake.json under %TEMP%, whose DACL is SYSTEM + the current user",
+  "recorded_at_utc": "2026-12-06T03:45:39Z",
+  "residual_processes": 0,
+  "status": "PASS",
+  "task_id": "TASK-I0.1-002",
+  "token_binding": "claims.pid must equal the pid the kernel reports for the connected pipe client (GetNamedPipeClientProcessId)",
+  "token_format": "<base64url(claims json)>.<hex(hmac_sha256(key, payload_b64))>",
+  "transport": "pipe",
+  "unauthorized_attempts": [
+    {
+      "attempt": "missing_token",
+      "connection_closed_after_rejection": true,
+      "error_code": "AUTH_REQUIRED",
+      "peer": {
+        "client_pid": 34264,
+        "transport": "pipe"
+      },
+      "reason": "missing_token",
+      "rejected": true
+    },
+    {
+      "attempt": "invalid_token",
+      "connection_closed_after_rejection": true,
+      "error_code": "AUTH_INVALID",
+      "peer": {
+        "client_pid": 34264,
+        "transport": "pipe"
+      },
+      "reason": "bad_signature",
+      "rejected": true
+    },
+    {
+      "attempt": "foreign_key_token",
+      "connection_closed_after_rejection": true,
+      "error_code": "AUTH_INVALID",
+      "peer": {
+        "client_pid": 34264,
+        "transport": "pipe"
+      },
+      "reason": "bad_signature",
+      "rejected": true
+    },
+    {
+      "attempt": "expired_token",
+      "connection_closed_after_rejection": true,
+      "error_code": "AUTH_EXPIRED",
+      "peer": {
+        "client_pid": 34264,
+        "transport": "pipe"
+      },
+      "reason": "expired_token",
+      "rejected": true
+    }
+  ]
+}

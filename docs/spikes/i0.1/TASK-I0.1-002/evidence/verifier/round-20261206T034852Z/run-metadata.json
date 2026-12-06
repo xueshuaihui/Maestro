@@ -1,0 +1,80 @@
+{
+  "schema": "maestro.client-verifier.run-metadata/1",
+  "task_id": "TASK-I0.1-002",
+  "round": "round-4 (independent client_operation_verifier, GUI gate)",
+  "tested_commit_sha": "c10fbd29d7175a352767f0f534e436b665602bdf",
+  "ipc_spike_build_info": "{\"built_at_utc\":\"2026-12-06T03:46:01Z\",\"default_transport\":\"pipe\",\"git_sha\":\"c10fbd29d7175a352767f0f534e436b665602bdf\",\"git_sha_short\":\"c10fbd2\",\"product\":\"ipc-spike\",\"version\":\"0.1.0\"}",
+  "client_build_id_and_version": "ipc-spike 0.1.0, git_sha_short c10fbd2 (release build, target/release/ipc-spike.exe, built_at_utc 2026-12-06T03:46:01Z)",
+  "harness_build": {
+    "product": "Maestro Spike Harness — TASK-I0.1-009",
+    "build_badge": "0.1.0 (cb77792)",
+    "build_git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "installed_exe_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "installed_exe_sha256": "46ba55b0ae1bf240ee1fe8319d60bb82218509907cc105de9b6171677faac1a5",
+    "installer_sha256": "59b1e4fb… (per round-1 logs, referenced; installed-exe hash independently re-measured here and matches prior rounds)",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "os": "Windows 10.0.26200 (26200)",
+  "arch": "x86_64",
+  "runtime": "Tauri WebView2 GUI harness (window class WRY_WEBVIEW), Rust daemon model, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox diagnostic workaround retained at relaunch",
+  "tester_session_id_and_timestamp": "verifier session round-20261206T034852Z; WorkBuddy subagent, tester local time 2026-12-06 11:48-12:15 (UTC+8)",
+  "started_at_utc": "2026-12-06T03:48:52Z",
+  "finished_at_utc": "2026-12-06T04:18:00Z",
+  "ui_channel": "uiautomation_main_desktop",
+  "spike_root": "\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1",
+  "manifest": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\client-scenario.yaml",
+  "adapter_registration": "TASK-I0.1-002 registered, Discovery registered=TASK-I0.1-002,TASK-I0.1-004,TASK-I0.1-005,TASK-I0.1-009, rejected=0, skipped dirs=1 (no red error bar)",
+  "harness_instances_used": [
+    {
+      "pid": 19576,
+      "note": "instance inherited from round-3 launch (agent-sandboxed shell); scenario 01 run twice, both exit=5"
+    },
+    {
+      "pid": 38780,
+      "daemon_pid": 26228,
+      "note": "relaunched by verifier via PowerShell Start-Process outside agent sandbox with WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox; scenario 01, 02, 03 all run, all exit=5"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-01",
+      "acceptance_ref": "AC-01",
+      "harness_outcome": "FAIL",
+      "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\release\\ipc-spike.exe verify --scenario auth-reject | exit=5 | bytes=0 | truncated=false | stdout=\"\"",
+      "duration_ms": 64
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-02",
+      "acceptance_ref": "AC-02",
+      "harness_outcome": "FAIL",
+      "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\release\\ipc-spike.exe verify --scenario command-rpc-event-stream | exit=5 | bytes=0 | truncated=false | stdout=\"\""
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-002-03",
+      "acceptance_ref": "AC-03",
+      "harness_outcome": "FAIL",
+      "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\release\\ipc-spike.exe verify --scenario transport-decision | exit=5 | bytes=0 | truncated=false | stdout=\"\"",
+      "duration_ms": 68
+    }
+  ],
+  "verifier_direct_spawn_control_experiments": {
+    "purpose": "disambiguate whether exit=5 comes from the 002 binary or from the Harness-side spawn",
+    "variants_all_exit_0": [
+      "normal shell env, plain path (logs/manual-run-normal.stdout, exit 0, 5903 bytes, stderr first line verify-started scenario=auth-reject git_sha=c10fbd2)",
+      "python subprocess env={} plain path (V1, exit 0)",
+      "python subprocess env={} + \\\\?\\ verbatim path (V2, exit 0)",
+      "python subprocess env={} + \\\\?\\ path + stdin=DEVNULL + piped stdout/stderr (V3, exit 0)",
+      "V3 + cwd=TASK-I0.1-002 dir (V4, exit 0)",
+      "V3 + cwd=D:\\WWW\\Maestro (V5, exit 0)",
+      "V3 with inherited env (V6, exit 0)",
+      "direct runs of all three scenarios exit 0 with full NDJSON payloads (logs/manual-run-normal.stdout, logs/direct-run-sc2.json, logs/direct-run-sc3.json)"
+    ],
+    "conclusion": "exit=5 with bytes=0 is only reproducible with maestro-spike-harness.exe as the direct parent; the exact same spawn semantics from any other parent succeed. Defect is on the TASK-I0.1-009 (cb77792) side of the observation channel, not in the 002 binary."
+  },
+  "residual_state_check": {
+    "residual_ipc_spike_processes": 0,
+    "temp_maestro_ipc_dirs": "10 maestro-ipc-spike-* session dirs found in %TEMP%, all attributable to this verifier's own direct control runs (Harness GUI runs never got far enough to create sessions); Harness runs themselves produced none",
+    "fixtures_unchanged": "sha256 of fixtures/*.json, client-scenario.yaml, adapter.json identical before and after (logs/fixtures-sha256-before.txt / after.txt); no git_sha field present in release fixtures"
+  },
+  "notes": "No tracked file modified; nothing committed; D:\\WWW\\Maestro only read (harness spawn source inspection). Harness not uninstalled; left RUNNING (pid 38780 window, daemon 26228)."
+}

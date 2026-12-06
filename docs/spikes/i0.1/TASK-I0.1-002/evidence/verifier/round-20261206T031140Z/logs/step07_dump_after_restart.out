@@ -1,0 +1,9 @@
+doc exists False
+[WindowControl] Name='Maestro Spike Harness — TASK-I0.1-009' Class='Tauri Window'
+  [PaneControl] Name='' Class='WRY_WEBVIEW'
+  [TitleBarControl] Name='' Class=''
+    [MenuBarControl] Name='系统' Class=''
+      [MenuItemControl] Name='系统' Class=''
+    [ButtonControl] Name='最小化' Class=''
+    [ButtonControl] Name='最大化' Class=''
+    [ButtonControl] Name='关闭' Class=''

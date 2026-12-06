@@ -1,0 +1,54 @@
+{
+  "round_id": "round-20261206T031140Z",
+  "task_id": "TASK-I0.1-002",
+  "verifier_role": "independent_client_operation_verifier",
+  "ui_channel": "uiautomation_main_desktop",
+  "ui_channel_version": "uiautomation 2.0.29 (Python 3.13.14), WebView2 accessibility tree via AutomationId=RootWebArea",
+  "tested_commit_sha": "70c3b358fa9e419936bbc6625331ecf6f7473f99",
+  "ipc_spike_build_info": {
+    "raw": "{\"built_at_utc\":\"2026-12-06T03:10:19Z\",\"default_transport\":\"pipe\",\"git_sha\":\"70c3b358fa9e419936bbc6625331ecf6f7473f99\",\"git_sha_short\":\"70c3b35\",\"product\":\"ipc-spike\",\"version\":\"0.1.0\"}",
+    "binary_path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\debug\\ipc-spike.exe"
+  },
+  "client_build_id_and_version": {
+    "harness_window_title": "Maestro Spike Harness — TASK-I0.1-009",
+    "harness_ui_build_badge": "Build: 0.1.0 (cb77792)",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "harness_pid": 19576,
+    "daemon_pid": 41136,
+    "daemon_state": "RUNNING",
+    "harness_installed_exe_sha256": "46ba55b0ae1bf240ee1fe8319d60bb82218509907cc105de9b6171677faac1a5",
+    "installer_sha256_claimed": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+    "note": "claimed sha is of the installer package; installed exe hash recorded separately"
+  },
+  "os_version_architecture_and_runtime_profile": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "python_runtime": "3.13.14",
+    "webview": "WebView2 (WRY_WEBVIEW), accessibility tree readable"
+  },
+  "tester_session_id_and_timestamp": {
+    "session_id": "verifier-round-20261206T031140Z",
+    "started_at_utc": "2026-12-06T03:11:40Z",
+    "finished_at_utc": "2026-12-06T03:31:00Z"
+  },
+  "spike_root_used": "\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1",
+  "spike_root_resolution_source": "saved (last choice, app config dir)",
+  "manifest_loaded": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\client-scenario.yaml",
+  "adapter_registration": "SUCCESS — Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1",
+  "fixture_sha256": {
+    "auth-matrix.json": "0f880b039bde2944e88671d04f332aa97bdd2ec36debf587c991aa2f24bb1997",
+    "latency-matrix.json": "5d0e230ae0ad2927bb30f6d8cf0dfe93905e7cd848cd2f2a0abd7e5e6de88b6d",
+    "transport-decision.json": "f0e3681c9ecf43cdaa3610ba4478ba16cc36bc80b39d304daae625807e752935"
+  },
+  "outcome": "FAIL",
+  "blocker": null,
+  "failure_summary": "All three GUI scenario Runs resolved the adapter successfully but the binary_fingerprint operation exited 5 with stdout=\"\" and stderr absent from the Harness observation string. The same binary on the same head returns exit 0 with full JSON stdout when run directly from the shell. This looks like a Harness-side child-process invocation defect (canonicalized \\\\?\\ executable path + env_clear) and blocks client-side PASS for AC-01..AC-03.",
+  "worktree_integrity": {
+    "002_worktree_git_status_porcelain": "?? docs/spikes/i0.1/TASK-I0.1-002/evidence/verifier/ (untracked evidence only; tracked files unchanged)",
+    "fixtures_untouched": true
+  },
+  "harness_left_running": true,
+  "residual_ipc_spike_processes": 0,
+  "screenshots_dir": "screenshots/",
+  "logs_dir": "logs/"
+}

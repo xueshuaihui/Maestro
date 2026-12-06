@@ -1,0 +1,61 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T04:19:05.390Z",
+  "task_id": "TASK-I0.1-002",
+  "scenario_id": "CLIENT-TASK-I0.1-002-02",
+  "acceptance_ref": "AC-02",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：命令响应和事件订阅通过（验收引用：AC-02）",
+  "steps": {
+    "preconditions": [
+      "场景 01 已完成，Harness 仍运行",
+      "daemon 未残留（上一场景已回收）",
+      "docs/spikes/i0.1/TASK-I0.1-002/target/release/ipc-spike 已构建（Windows 下为 ipc-spike.exe）"
+    ],
+    "ui_steps": [
+      "选中 02 点击 Run",
+      "读取 actual 的 commands 数组、events 数组与 reconnect 对象",
+      "对照 expected 逐项核对 correlation_id、seq 单调性、重连后的 last_seq 续传"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认 residual_processes=0 且无 %TEMP% 残留",
+      "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；commands 至少含 ping 与 describe 两条，每条 status=ok 且 correlation_id 非空、 两次同 id 请求不产生重复副作用（idempotent=true）；events 的 seq 严格递增无缺口，事件数与服务端 emitted_count 相等且无重复；reconnect 显示断开后按 last_seq 续传，replayed_events 恰好是断线期间产生的事件， duplicates=0、gaps=0。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1\\TASK-I0.1-002\\target\\release\\ipc-spike.exe verify --scenario command-rpc-event-stream | exit=0 | bytes=3844 | truncated=false | stdout=\"{\\\"assertions\\\":{\\\"count\\\":14,\\\"failed\\\":[],\\\"items\\\":[{\\\"check\\\":\\\"commands include ping and describe\\\",\\\"detail\\\":[\\\"ping\\\",\\\"describe\\\",\\\"ping\\\",\\\"describe\\\"],\\\"ok\\\":true},{\\\"check\\\":\\\"every command answered status=ok with a correlation_id\\\",\\\"detail\\\":[{\\\"correlation_id\\\":\\\"cmd-ping\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"ping\\\",\\\"result_summary\\\":{\\\"server_time_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"transport\\\":\\\"pipe\\\"},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-describe\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"describe\\\",\\\"result_summary\\\":{\\\"pid\\\":16428,\\\"transport\\\":\\\"pipe\\\",\\\"transport_acl_enforceable\\\":true,\\\"transport_acl_principals\\\":2,\\\"version\\\":\\\"0.1.0\\\"},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-ping\\\",\\\"idempotent_replay\\\":true,\\\"method\\\":\\\"ping\\\",\\\"result_summary\\\":{\\\"same_result_as_first_call\\\":true},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-describe-2\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"describe\\\",\\\"result_summary\\\":{\\\"commands_executed\\\":2,\\\"idempotent_replays\\\":1},\\\"status\\\":\\\"ok\\\"}],\\\"ok\\\":true},{\\\"check\\\":\\\"duplicate correlation_id is served idempotently\\\",\\\"detail\\\":{\\\"idempotent_replay\\\":true,\\\"result_identical\\\":true},\\\"ok\\\":true},{\\\"check\\\":\\\"a replay produces no extra side effect\\\",\\\"detail\\\":{\\\"commands_executed\\\":2,\\\"idempotent_replays\\\":1},\\\"ok\\\":true},{\\\"check\\\":\\\"event seq is strictly increasing with no gap and no duplicate\\\",\\\"detail\\\":{\\\"range_1_to_emitted\\\":5,\\\"received\\\":6,\\\"unique\\\":6},\\\"ok\\\":true},{\\\"check\\\":\\\"inside the subscribed range every seq is present exactly once\\\",\\\"detail\\\":{\\\"covered\\\":5,\\\"emitted\\\":5},\\\"ok\\\":true},{\\\"check\\\":\\\"at least 3 events from at least 2 kinds\\\",\\\"detail\\\":[\\\"daemon.started\\\",\\\"command.completed\\\",\\\"command.completed\\\",\\\"command.completed\\\",\\\"daemon.heartbeat\\\",\\\"command.completed\\\"],\\\"ok\\\":true},{\\\"check\\\":\\\"daemon.started / command.completed / daemon.heartbeat all observed\\\",\\\"detail\\\":[\\\"command.completed\\\",\\\"daemon.heartbeat\\\",\\\"daemon.started\\\"],\\\"ok\\\":true},{\\\"check\\\":\\\"subscribe reported the replayed backlog\\\",\\\"detail\\\":{\\\"correlation_id\\\":\\\"sub-initial\\\",\\\"events_emitted\\\":4,\\\"from_seq\\\":0,\\\"replayed\\\":4,\\\"type\\\":\\\"subscribed\\\",\\\"upto_seq\\\":4},\\\"ok\\\":true},{\\\"check\\\":\\\"reconnect replayed a non-empty gap\\\",\\\"detail\\\":{\\\"last_seq_before_disconnect\\\":6,\\\"replayed\\\":3},\\\"ok\\\":true},{\\\"check\\\":\\\"replayed events are exactly the gap interval\\\",\\\"detail\\\":{\\\"expected\\\":[7,8,9],\\\"replayed_seqs\\\":[7,8,9]},\\\"ok\\\":true},{\\\"check\\\":\\\"duplicates == 0\\\",\\\"detail\\\":0,\\\"ok\\\":true},{\\\"check\\\":\\\"gaps == 0\\\",\\\"detail\\\":0,\\\"ok\\\":true},{\\\"check\\\":\\\"residual_processes == 0\\\",\\\"detail\\\":0,\\\"ok\\\":true}]},\\\"build\\\":{\\\"git_sha\\\":\\\"c10fbd29d7175a352767f0f534e436b665602bdf\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"commands\\\":[{\\\"correlation_id\\\":\\\"cmd-ping\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"ping\\\",\\\"result_summary\\\":{\\\"server_time_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"transport\\\":\\\"pipe\\\"},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-describe\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"describe\\\",\\\"result_summary\\\":{\\\"pid\\\":16428,\\\"transport\\\":\\\"pipe\\\",\\\"transport_acl_enforceable\\\":true,\\\"transport_acl_principals\\\":2,\\\"version\\\":\\\"0.1.0\\\"},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-ping\\\",\\\"idempotent_replay\\\":true,\\\"method\\\":\\\"ping\\\",\\\"result_summary\\\":{\\\"same_result_as_first_call\\\":true},\\\"status\\\":\\\"ok\\\"},{\\\"correlation_id\\\":\\\"cmd-describe-2\\\",\\\"idempotent_replay\\\":false,\\\"method\\\":\\\"describe\\\",\\\"result_summary\\\":{\\\"commands_executed\\\":2,\\\"idempotent_replays\\\":1},\\\"status\\\":\\\"ok\\\"}],\\\"elapsed_ms\\\":1054,\\\"events\\\":{\\\"count\\\":6,\\\"first_seq\\\":1,\\\"kinds\\\":[\\\"command.completed\\\",\\\"daemon.heartbeat\\\",\\\"daemon.started\\\"],\\\"last_seq\\\":6,\\\"sample_before_disconnect\\\":[{\\\"at_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"kind\\\":\\\"daemon.started\\\",\\\"seq\\\":1},{\\\"at_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"kind\\\":\\\"command.completed\\\",\\\"seq\\\":2},{\\\"at_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"kind\\\":\\\"command.completed\\\",\\\"seq\\\":3},{\\\"at_utc\\\":\\\"2026-12-06T04:19:04Z\\\",\\\"kind\\\":\\\"command.completed\\\",\\\"seq\\\":4}]},\\\"reconnect\\\":{\\\"duplicates\\\":0,\\\"gap_first_seq\\\":7,\\\"gap_last_seq\\\":9,\\\"gaps\\\":0,\\\"last_seq_before_disconnect\\\":6,\\\"replayed_events\\\":3},\\\"residual_processes\\\":0,\\\"scenario\\\":\\\"command-rpc-event-stream\\\",\\\"status\\\":\\\"PASS\\\",\\\"transport\\\":\\\"pipe\\\"}\\n\" | stderr=\"verify-started scenario=command-rpc-event-stream git_sha=c10fbd2\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-002 (Daemon IPC transport, ACL and short-lived-token spike)",
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Compare the actual DACL principals against the committed auth-matrix fixture: has_everyone and has_anonymous must both be false.",
+    "Cross-check the transport-decision actual against fixtures/latency-matrix.json via the latency-matrix operation: transport set, sample counts and chosen must match; p50/p95 drift is recorded as observation, not FAIL.",
+    "Confirm chosen is a single value, that its acl_enforceable is true, and that the rationale cites both the ACL audit and the measured latency.",
+    "Confirm residual_processes is 0 in every scenario actual; a surviving daemon means the scenario leaked a child process.",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T04:19:04.263Z",
+  "finished_at_utc": "2026-12-06T04:19:05.390Z",
+  "duration_ms": 1127,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 9580,
+    "last_heartbeat_utc": "2026-12-06T04:18:50Z",
+    "heartbeat_age_ms": 268,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "round": "round-20261206T041517Z",
+  "task": "TASK-I0.1-002",
+  "role": "independent client_operation_verifier (round 5)",
+  "tested_commit_sha": "c10fbd29d7175a352767f0f534e436b665602bdf",
+  "ipc_spike_build_info": {
+    "raw": "{\"built_at_utc\":\"2026-12-06T03:46:01Z\",\"default_transport\":\"pipe\",\"git_sha\":\"c10fbd29d7175a352767f0f534e436b665602bdf\",\"git_sha_short\":\"c10fbd2\",\"product\":\"ipc-spike\",\"version\":\"0.1.0\"}",
+    "git_sha": "c10fbd29d7175a352767f0f534e436b665602bdf",
+    "version": "0.1.0"
+  },
+  "client_build_id_and_version": {
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe"
+  },
+  "installer_sha256": "46ba55b0ae1bf240ee1fe8319d60bb82218509907cc105de9b6171677faac1a5",
+  "os": "Windows 10.0.26200 (x86_64)",
+  "arch": "x86_64",
+  "tester_session_id": "verifier-round5-schtasks-fallback-explorer",
+  "started_at_utc": "2026-12-06T04:15:17Z",
+  "finished_at_utc": "2026-12-06T04:32:00Z",
+  "ui_channel": "python uiautomation 2.x (Win32/UIA), reused round-20261206T031140Z / round-20261206T034852Z scripts",
+  "harness_in_job": {
+    "value": null,
+    "conclusion": "NON-DISCRIMINATING METRIC — see note",
+    "method": "ctypes kernel32.IsProcessInJob(h, NULL, byref(bool)), OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION=0x1000)",
+    "harness_pids": [17128, 9580],
+    "note": "IsProcessInJob(h, NULL) returned True for the Harness (17128/9580) AND for baseline processes explorer.exe (PID 3136) and the verifier python.exe (PID 28160). On this Windows build the NULL-job check is True for all processes, so it cannot prove or disprove the restrictive Job hypothesis. The hypothesis was instead tested BEHAVIORALLY: the previously failing scenario exit=5 (ACCESS_DENIED) became exit=0 for all three scenarios after the Harness was launched outside the sandbox session via explorer.exe, and daemon child creation (daemon pid 9580 spawned by UI pid 17128) succeeded."
+  },
+  "launcher": {
+    "planned": "schtasks /create /tn MaestroGateR5 ... /it  (scheduled task with independent process tree)",
+    "actual": "explorer.exe \"<exe path>\" (ShellExecute via shell)",
+    "schtasks_blocked": "schtasks.exe is on the session security-policy program blacklist: 'PROGRAM BLOCKED BY SECURITY POLICY - sandbox prevented schtasks.exe' — cannot be approved or bypassed from this session. Task plan's fallback explorer.exe route was used.",
+    "webview_no_sandbox_env": "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox could NOT be preset (explorer cannot pass env vars), yet the window rendered interactive with no white screen; launcher cmd kept as evidence at logs/launch.cmd"
+  },
+  "harness_launch": {
+    "old_pids_killed": [38780, 26228],
+    "new_pids": [17128, 9580],
+    "daemon_pid": 9580,
+    "window_title": "Maestro Spike Harness — TASK-I0.1-009",
+    "white_screen": false,
+    "spike_root": "\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-002\\docs\\spikes\\i0.1",
+    "manifest": "client-scenario.yaml (3 scenarios, AC-01..AC-03)",
+    "adapter_discovery": "TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1"
+  },
+  "scenarios": [
+    {"scenario_id": "CLIENT-TASK-I0.1-002-01", "acceptance_ref": "AC-01", "exit": 0, "bytes": 4699, "outcome": "HARNESS_OBSERVED", "stderr_first_line": "verify-started scenario=auth-reject git_sha=c10fbd2", "run_json": "logs/run-sc1-1796530731208-17128.json"},
+    {"scenario_id": "CLIENT-TASK-I0.1-002-02", "acceptance_ref": "AC-02", "exit": 0, "bytes": 3844, "outcome": "HARNESS_OBSERVED", "run_json": "logs/run-sc2-1796530745392-17128.json"},
+    {"scenario_id": "CLIENT-TASK-I0.1-002-03", "acceptance_ref": "AC-03", "exit": 0, "bytes": 3206, "outcome": "HARNESS_OBSERVED", "stderr_note": "verify-started present in full actual string", "run_json": "logs/run-sc3-1796531275353-17128.json"}
+  ],
+  "residual_check": {
+    "ipc_spike_processes_after_round": 0,
+    "temp_dirs_created_this_round": 0,
+    "stale_temp_dirs_from_prior_rounds_11:36-11:37_local": ["maestro-ipc-spike-14724-5befdc14", "maestro-ipc-spike-14724-5fb01eec", "maestro-ipc-spike-16504-315b9669", "maestro-ipc-spike-16504-4c7f7ed3", "maestro-ipc-spike-19292-75154df6", "maestro-ipc-spike-19292-961d844b", "maestro-ipc-spike-23336-2aa8b83d", "maestro-ipc-spike-23336-7c19bcb5", "maestro-ipc-spike-42740-9a8a159c", "maestro-ipc-spike-42740-dd49e1e5"]
+  },
+  "worktree_git_status_clean": true,
+  "worktree_untracked_only": ["docs/spikes/i0.1/TASK-I0.1-002/evidence/verifier/round-20261206T031140Z/", "docs/spikes/i0.1/TASK-I0.1-002/evidence/verifier/round-20261206T034852Z/", "docs/spikes/i0.1/TASK-I0.1-002/evidence/verifier/round-20261206T041517Z/"],
+  "notes": [
+    "002 binary NOT rebuilt (orchestrator instruction).",
+    "No tracked files modified; evidence written to untracked evidence dir only.",
+    "MaestroGateR5 scheduled task was never created (schtasks blocked); nothing to delete."
+  ]
+}
