@@ -35,8 +35,8 @@ DSH_AVAILABLE = bool(_DSH.get("available"))
 REASON = "DSH (node + @deepseek-ai/dsh) not available on this machine"
 
 
-def _handshake(node: str, bin_js: str):
-    return probe.handshake_once(node, bin_js)
+def _handshake(node: str, bin_js: str, env: dict | None = None):
+    return probe.handshake_once(node, bin_js, env=env)
 
 
 class NdjsonFrameTests(unittest.TestCase):
@@ -186,9 +186,10 @@ class EnvLeakSanitationTests(unittest.TestCase):
     def test_handshake_still_succeeds_with_canary_present(self):
         env = probe.minimal_child_env(
             extra={probe.CANARY_ENV_NAME: probe.CANARY_VALUE})
-        run = _handshake(_DSH["node"], _DSH["bin_js"])
+        run = _handshake(_DSH["node"], _DSH["bin_js"], env=env)
         self.assertTrue(run["ok"])
-        self.assertTrue(env)  # sanity: env was built
+        self.assertNotIn(probe.CANARY_VALUE.encode(), run["stdout"])
+        self.assertNotIn(probe.CANARY_VALUE.encode(), run["stderr"])
 
 
 @unittest.skipUnless(DSH_AVAILABLE, REASON)

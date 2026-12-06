@@ -44,6 +44,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -531,8 +532,7 @@ def cmd_record(argv: list[str]) -> int:
     scratch = Path(tempfile.mkdtemp(prefix="dsh-probe-home-"))
     redirected = run_dsh(node, bin_js, ["--profile", "acp", "--dump-config"],
                          env={**dsh_home_redirect, "DSH_HOME": str(scratch)})
-    redirected_ok = redirected["exit_code"] == 0 and redirected["exit_code"] is not None
-    import shutil
+    redirected_ok = redirected["exit_code"] == 0
     shutil.rmtree(scratch, ignore_errors=True)
 
     canary_env = minimal_child_env(extra={CANARY_ENV_NAME: CANARY_VALUE})
