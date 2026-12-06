@@ -647,3 +647,14 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 **DoR 前置已满足**：008 的 DoR CONDITION 即 D-10 PCR（强化"完成"判定），已 APPROVED 并在「Leftover Resolution」节落地为 `test_i0_1_evidence.py` 强化门（#1 八依赖 completed；#2 各自 result ∈ {PASS,UNSUPPORTED}；#3 008 result PASS + 全部 client scenario PASS；#4 ADR 含签署）。八项依赖（001/002/003/004/005/006/007/009）在 main 均 `completed` 且 result 均 `PASS`；`test_i0_1_evidence.py` 当前仅报 008 自身 result.json 与 ADR 缺失，符合预期。Planner 已产出 `TASK-EXECUTION-PLAN.yaml`（Schema V2，3 AC → SC-01..03）、`client-scenario.yaml`（3 场景）、`adapter.json`（AC-01/02→`conclusions-matrix`，AC-03→`adr-signoff`）与 `fixtures/conclusions-matrix.json` 草案（24 条能力 + 15 条风险 + 6 条 I1.1 入口条件，0 条 Unknown 升格，evidence_ref 全部存在），通过 schema/场景/adapter 校验，待实现 PR 一并入库。
 
 **依赖与并发核对**：008 的八个依赖均已 completed（机 B 完成 002/003/007/009；机 A 完成 001/004/005/006）。`dev-machine-a` 无其他 `claimed` 任务。心跳按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。
+
+## Claim TASK-I0.1-008 — Completion（I0.1 Exit Gate 关闭）
+
+- **Claim**: `claim-i0.1-008-a-3ae71775` epoch 1，dev-machine-a，base `5f27745…`（PR #44 合入 `0d92c5c…`）。
+- **DoR**: D-10 PCR（APPROVED）已落地为 `test_i0_1_evidence.py` 强化门；八依赖 completed 且 result 均 PASS。Planner 先产出 Schema V2 计划（3 AC → SC-01..03）+ 3 场景 + adapter（AC-01/02→conclusions-matrix，AC-03→adr-signoff）+ 结论矩阵草案。
+- **Implementation**: PR #45 merged `b129746…`（head `eaa6e83…`，首提交 `3a8563d…` + CR 修正）。交付：ADR-008（八项结论 + Unknown/Unsupported 回退 + 6 条 I1.1 入口条件 + 签署段）、结论矩阵（24 能力 + 15 风险 + 6 条件，0 升格）、evidence、README/auth 自检脚本；更新 ADR 索引（docs/docs/17 追加节）、风险登记簿（docs/docs/18 追加节，RISK-009 按 CR 意见改列"未关闭/需书面接受"）、I0.1 会话记录。
+- **CR / QA**: 独立 CR/QA 子代理 APPROVE（10/10）：范围零越界、plan schema 0 错误、adapter 合法、ADR 无虚构签名、矩阵无升格、result 实现阶段 NOT_TESTED 正确、干净 worktree 10 守卫 exit 0；6 条非阻断建议均按 TC-106 在合并前修正（新 Head SHA `eaa6e83`）。
+- **Client gate**: 独立 client_operation_verifier run `VERIF008-20261206T085748Z-d690` — 3/3 场景 PASS（`VERIFIER VERDICT: PASS`），真实 001 Harness（Build 0.1.0 (b542feb)），tested_commit_sha = `b129746…`；8/8 截图 sha256/bytes 复核一致（`.b64` + manifest 入库）。`result.json` 由本 state PR 置 PASS 并携带 `client_gate_verifier_run` 溯源。
+- **I0.1 Exit Gate**: 本 state PR 使 `python tests/test_i0_1_evidence.py`（cwd=docs）**exit 0**：八依赖 completed + result ∈ {PASS,UNSUPPORTED}、008 result PASS 且三场景 PASS、ADR 含签署记录。
+- **诚实结论**: PASS 仅指 I0.1 收口验证闭环完成；能力结论保持 13 条 Unknown / 3 条 Unsupported（未升格）；ADR 签署为 Orchestrator 代理汇总（依据维护者既有批准 D-7/D-10/D-12/D-14/D-15），Tech Lead / Product 正式签字位待人工补签，未虚构自然人签名。
+- **迭代状态**: I0.1 全部 9 项任务（001–009，含 009）completed；机 A / 机 B 任务池均已清空。

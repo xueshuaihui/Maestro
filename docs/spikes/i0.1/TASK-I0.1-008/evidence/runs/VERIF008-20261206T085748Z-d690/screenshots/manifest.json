@@ -1,0 +1,77 @@
+{
+  "tester_session_id": "VERIF008-20261206T085748Z-d690",
+  "screenshots": [
+    {
+      "file": "screenshots/00-spike-root-before-rescan.png.b64",
+      "bytes": 551141,
+      "sha256": "8a7ec2e4103582390cab85559d289483a936f3c20049b6e06ad6b597d405fae7",
+      "encoding": "base64",
+      "base64_chars": 734856,
+      "decoded_sha256_matches": true,
+      "source": "00-spike-root-before-rescan.png"
+    },
+    {
+      "file": "screenshots/01-spike-root-rescan.png.b64",
+      "bytes": 482460,
+      "sha256": "1bf112dab4a2723fdf15b5310c8c1cea06ca782b065d474affa23fca5c0db842",
+      "encoding": "base64",
+      "base64_chars": 643280,
+      "decoded_sha256_matches": true,
+      "source": "01-spike-root-rescan.png"
+    },
+    {
+      "file": "screenshots/02-manifest-picker.png.b64",
+      "bytes": 523027,
+      "sha256": "e84de45f028b283db25829e17051444d14f34f5f3ba7f17d7183f12b11ed9e14",
+      "encoding": "base64",
+      "base64_chars": 697372,
+      "decoded_sha256_matches": true,
+      "source": "02-manifest-picker.png"
+    },
+    {
+      "file": "screenshots/03-manifest-table.png.b64",
+      "bytes": 484262,
+      "sha256": "ddc5a3db69f7959e380c2955261e67c0387195b6afeef838a3eb9175a496ae67",
+      "encoding": "base64",
+      "base64_chars": 645684,
+      "decoded_sha256_matches": true,
+      "source": "03-manifest-table.png"
+    },
+    {
+      "file": "screenshots/04-result-01.png.b64",
+      "bytes": 1006284,
+      "sha256": "38426da57df12a3d6edf9ab9f36e8f962f19a4738e359ddf5f200741d0c70801",
+      "encoding": "base64",
+      "base64_chars": 1341712,
+      "decoded_sha256_matches": true,
+      "source": "04-result-01.png"
+    },
+    {
+      "file": "screenshots/05-result-02.png.b64",
+      "bytes": 934491,
+      "sha256": "ee1dcdfc867210dbc111688e41244187ea0b20df84d4fe4b22e98eb51b6c778e",
+      "encoding": "base64",
+      "base64_chars": 1245988,
+      "decoded_sha256_matches": true,
+      "source": "05-result-02.png"
+    },
+    {
+      "file": "screenshots/06-result-03.png.b64",
+      "bytes": 690468,
+      "sha256": "ac2e201948ab2efe7be8ef3e2c773a15ebc1fb987f761229dbc61081e2944cfe",
+      "encoding": "base64",
+      "base64_chars": 920624,
+      "decoded_sha256_matches": true,
+      "source": "06-result-03.png"
+    },
+    {
+      "file": "screenshots/07-about-build.png.b64",
+      "bytes": 712604,
+      "sha256": "cab7fb2224ecc116dc4dadf0e744faedece9ae97045c723fc87a2fed0e05ea8e",
+      "encoding": "base64",
+      "base64_chars": 950140,
+      "decoded_sha256_matches": true,
+      "source": "07-about-build.png"
+    }
+  ]
+}
