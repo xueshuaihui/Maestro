@@ -1,0 +1,55 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T02:58:02.865Z",
+  "task_id": "TASK-I0.1-002",
+  "scenario_id": "CLIENT-TASK-I0.1-002-01",
+  "acceptance_ref": "AC-01",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）",
+  "steps": {
+    "preconditions": [
+      "独立 client_operation_verifier 会话，未参与本任务实现",
+      "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1",
+      "docs/spikes/i0.1/TASK-I0.1-002/target/debug/ipc-spike 已由卡片 test_commands 构建（Windows 下实际文件为 ipc-spike.exe）"
+    ],
+    "ui_steps": [
+      "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml → 打开",
+      "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-002-01..03，acceptance_ref 为 AC-01..03",
+      "选中 01 并点击 Run，读取 actual 中 unauthorized_attempts 数组与 acl 对象",
+      "用 Harness 的 auth-matrix 操作打开 fixtures/auth-matrix.json，与 actual 的 dacl_principals 逐条比对"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认无残留 ipc-spike 进程与 %TEMP% 下的 maestro-ipc-* 文件",
+      "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；actual 含 unauthorized_attempts 至少 3 条（missing_token / invalid_token / expired_token），每条 rejected=true 且 error_code 分别为 AUTH_REQUIRED / AUTH_INVALID / AUTH_EXPIRED； acl.dacl_principals 只含当前用户 SID 与 SYSTEM；acl.has_everyone=false、acl.has_anonymous=false； daemon 进程在场景结束时已回收（residual_processes=0）。",
+  "actual": "ADAPTER_UNAVAILABLE: TASK-I0.1-002 — no scenario adapter is registered in this Harness build for TASK-I0.1-002. The scenario was not executed.",
+  "error": "ADAPTER_UNAVAILABLE: TASK-I0.1-002",
+  "outcome": "ADAPTER_UNAVAILABLE",
+  "adapter": null,
+  "human_checks": [],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T02:58:02.864Z",
+  "finished_at_utc": "2026-12-06T02:58:02.865Z",
+  "duration_ms": 1,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 20856,
+    "last_heartbeat_utc": "2026-12-06T02:44:48Z",
+    "heartbeat_age_ms": 202,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

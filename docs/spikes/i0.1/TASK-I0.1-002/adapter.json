@@ -7,21 +7,33 @@
       "name": "auth-reject",
       "kind": "binary_fingerprint",
       "executable": "target/debug/ipc-spike.exe",
-      "argv": ["verify", "--scenario", "auth-reject"],
+      "argv": [
+        "verify",
+        "--scenario",
+        "auth-reject"
+      ],
       "description": "AC-01: four unauthorized handshakes (missing / bad signature / foreign key / expired) plus a positive control and a read-back DACL audit."
     },
     {
       "name": "command-rpc-event-stream",
       "kind": "binary_fingerprint",
       "executable": "target/debug/ipc-spike.exe",
-      "argv": ["verify", "--scenario", "command-rpc-event-stream"],
+      "argv": [
+        "verify",
+        "--scenario",
+        "command-rpc-event-stream"
+      ],
       "description": "AC-02: ping/describe with correlation_id idempotency, monotonic event seq, and a reconnect that replays exactly the gap."
     },
     {
       "name": "transport-decision",
       "kind": "binary_fingerprint",
       "executable": "target/debug/ipc-spike.exe",
-      "argv": ["verify", "--scenario", "transport-decision"],
+      "argv": [
+        "verify",
+        "--scenario",
+        "transport-decision"
+      ],
       "description": "AC-03: measures pipe / loopback tcp / AF_UNIX (availability, ACL enforceability, peer identity, 200 round-trips each) and decides one first transport."
     },
     {
@@ -47,7 +59,7 @@
   "human_checks": [
     "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
     "Compare the actual DACL principals against the committed auth-matrix fixture: has_everyone and has_anonymous must both be false.",
-    "Cross-check the transport-decision actual against fixtures/latency-matrix.json by opening it with the latency-matrix operation: samples>=200 (or NOT_MEASURED with a reason) and complete fields are required; the chosen transport and the transport set must match the fixture; p50/p95 drift is recorded as an observed difference, not a FAIL (fixtures are historical observations and latency drifts between runs).",
+    "Cross-check the transport-decision actual against fixtures/latency-matrix.json via the latency-matrix operation: transport set, sample counts and chosen must match; p50/p95 drift is recorded as observation, not FAIL.",
     "Confirm chosen is a single value, that its acl_enforceable is true, and that the rationale cites both the ACL audit and the measured latency.",
     "Confirm residual_processes is 0 in every scenario actual; a surviving daemon means the scenario leaked a child process."
   ]

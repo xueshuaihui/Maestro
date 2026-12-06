@@ -1,0 +1,72 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-05T19:37:13.892Z",
+  "task_id": "TASK-I0.1-009",
+  "scenario_id": "CLIENT-TASK-I0.1-009-02",
+  "acceptance_ref": "AC-02",
+  "scenario_mode": "diagnostics_path",
+  "operation": "从真实客户端界面操作并验证：Windows 上加载 Scenario Manifest、触发真实组件、展示实际结果/错误与脱敏日志（验收引用：AC-02）",
+  "steps": {
+    "preconditions": [
+      "场景 01 已 PASS，应用运行中，窗口可见",
+      "Diagnostics 页 Daemon 徽标为 RUNNING，pid 为具体数字，heartbeat age < 5000 ms",
+      "存在 spikes/i0.1/TASK-I0.1-009/client-harness/client-scenario.yaml（4 个场景）与 adapter.json（operations: harness_fingerprint / read_text_file）",
+      "存在 spikes/i0.1/TASK-I0.1-009/client-harness/fixtures/manifests/TASK-I0.1-002.client-scenario.yaml 与 invalid-missing-ui-steps.yaml",
+      "构建产物 ...\\client-harness\\src-tauri\\target\\release\\maestro-spike-harness.exe 存在（供 harness_fingerprint 真实调用）；日志中不得含真实密钥，测试用假 token 由 fixture 注入"
+    ],
+    "ui_steps": [
+      "在 Diagnostics 页记录 Daemon 的 state / pid / started_at_utc / heartbeat age / reason 五个字段与心跳文件路径（应为 %APPDATA%\\com.maestro.spike.i0.1-009\\heartbeat.json）",
+      "点击 \"Kill Daemon\"，观察徽标由 RUNNING 变 STOPPED 且显示最后心跳时间与 reason；点击 \"Start Daemon\"，观察恢复 RUNNING 且 pid 与记录值不同",
+      "点击左侧导航 \"Scenario Loader\"；读取顶部 \"Spike root\" 面板：若显示 \"not set\"，点击右侧 \"Choose spike root…\"，在文件对话框中进入 D:\\WWW\\Maestro\\docs\\spikes\\i0.1 并确认选择；确认面板显示该路径且 resolution source 为 explicit 或 saved",
+      "点击 \"Choose manifest…\"，在文件对话框中选择 D:\\WWW\\Maestro\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\client-scenario.yaml，点击 \"打开\"",
+      "观察场景表格恰 4 行，逐行记录 scenario_id（CLIENT-TASK-I0.1-009-01..04）与 acceptance_ref（AC-01..04）",
+      "选中 02 行，点击该行右侧 \"Run\"：等待结果面板出现 expected / actual / error / resolution 四段",
+      "在 Result 面板核对 actual 中是否出现真实进程输出（--print-build-info 的 JSON：product、version、git_sha、built_at_utc）与 exit_code=0；resolution 徽标不得为绿色 PASS",
+      "点击 \"Choose manifest…\" 选择 fixtures\\manifests\\TASK-I0.1-002.client-scenario.yaml，选中任一场景点击 \"Run\"，确认显示 ADAPTER_UNAVAILABLE: TASK-I0.1-002",
+      "点击 \"Load invalid fixture\"，确认出现红色错误条 MANIFEST_INVALID at scenarios[0].ui_steps",
+      "点击 \"Choose manifest…\"，在文件对话框中先进入已存在的目录 <repo>\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness， 再在文件名框输入不存在的文件名 no-such-manifest.yaml 并打开（目录必须已存在，否则 Windows 文件对话框会直接拒绝该路径， 应用收不到任何事件），确认出现 MANIFEST_NOT_FOUND: <该绝对路径> 且应用不崩溃",
+      "点击 \"Open logs\"，逐行滚动日志面板，确认每行含 correlation_id=、行内 C:\\Users\\<你的用户名> 已变为 <redacted>、无 token/password/api_key 明文",
+      "点击 \"Hide logs\"，再点击 \"Clear loaded manifest\""
+    ],
+    "cleanup_steps": [
+      "点击 \"Clear loaded manifest\"，确认表格与结果面板清空",
+      "点击 \"Hide logs\" 关闭日志面板",
+      "把本次加载路径、错误码、resolution 与 pid 变化写入 scenario_steps_expected_actual",
+      "导出脱敏日志片段（含 correlation_id 与 <redacted> 行）到 evidence_artifact_refs",
+      "保持应用运行，供场景 03/04 使用"
+    ]
+  },
+  "expected": "① Kill Daemon 后 STOPPED 并保留最后心跳与 reason，Start Daemon 后 pid 变化（真实新进程）；② 加载 009 manifest 后表格恰 4 行且 AC-01..04 一一对应；③ Run 场景 02 的结果面板同时给出 expected 与 actual，actual 含真实 --print-build-info 输出（git_sha 与 About 一致、exit_code=0），resolution 为 HARNESS_OBSERVED 类非绿色徽标；④ 002 fixture Run 后为 ADAPTER_UNAVAILABLE，不是 PASS；⑤ 非法 manifest 为 MANIFEST_INVALID at scenarios[0].ui_steps；⑥ 在已存在目录下输入不存在的文件名得 MANIFEST_NOT_FOUND 且不崩溃；⑦ 日志每行有 correlation_id=，Windows home 路径与密钥均已替换为 <redacted>，界面未出现 \"redaction violation\" 红条。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-009\\docs\\spikes\\i0.1\\TASK-I0.1-009\\client-harness\\src-tauri\\target\\release\\maestro-spike-harness.exe --print-build-info | exit=0 | bytes=185 | truncated=false | stdout=\"{\\\"built_at_utc\\\":\\\"2026-12-06T03:09:43+08:00\\\",\\\"git_sha\\\":\\\"cb7779298a6942fe4c9fb4893aea5b214cf06b14\\\",\\\"git_sha_short\\\":\\\"cb77792\\\",\\\"product\\\":\\\"Maestro Spike Harness I0.1-009\\\",\\\"version\\\":\\\"0.1.0\\\"}\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-009 (cross-platform harness self-fingerprint)",
+  "human_checks": [
+    "Windows install / SmartScreen manual allow / About panel comparison",
+    "macOS regression stays UNSUPPORTED until machine A dispatches a verifier",
+    "PR head SHA binding must MATCH before exporting evidence",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-05T19:37:13.833Z",
+  "finished_at_utc": "2026-12-05T19:37:13.892Z",
+  "duration_ms": 59,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 6004,
+    "last_heartbeat_utc": "2026-12-05T19:34:21Z",
+    "heartbeat_age_ms": 267,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

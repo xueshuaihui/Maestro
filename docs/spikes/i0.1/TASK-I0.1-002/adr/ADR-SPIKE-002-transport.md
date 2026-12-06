@@ -83,17 +83,21 @@ Maestro 需要一个本机 daemon 与其 GUI 客户端之间的 IPC 通道，并
   读回审计确认只有 SYSTEM 与当前用户，`has_everyone=false`、`has_anonymous=false`。
 - `GetNamedPipeClientProcessId` 直接给出连接方 pid，token 可绑定到进程。
 - 无文件系统产物，会话结束即消失。
-- 实测 p50 与最快的 unix 处于同一噪声带内（52 vs 60 µs），并未因安全性付出性能代价。
+- 实测 p50 与最快的 unix 处于同一噪声带内，并未因安全性付出性能代价
+  （具体数字见 `fixtures/latency-matrix.json` 与 `evidence/SUMMARY.md`；
+  每次运行的观测会漂移 ±10-30%，决策依据是结构性规则而非绝对数值）。
 
 ## 已知偏差与限制
 
 - **额外 ACE**：本机安全环境在 `CreateNamedPipeW` 返回前就注入了第三个 ACE
-  （`S-1-5-1000-2002940792-1769172844-1`），它同样出现在本进程 token 的默认 DACL 里。
-  `SetSecurityInfo` 在非管理员下返回 ACCESS_DENIED(5)，无法删除。该主体不是
-  Everyone/Anonymous/Authenticated Users，也不在任何广泛组内；它不使 AC-01 失效
-  （未持 token 的进程仍被拒），但确实使"dacl_principals 只含 SYSTEM + 当前用户"这句
-  冻结措辞在本机不完全成立。`verify` 把它写进 `deviations[]` 并置
-  `frozen_expectation_met=false`，由验证者判定。
+  （`S-1-5-1000-2002940792-1769172844-1`）：`sddl_requested` 只请求了 SYSTEM 与
+  当前用户，但读回的 `raw_sddl` 多出该 SID；夹具字段 `in_current_token=false`
+  表明它并不在本进程 token 的组里，其注入来源**未实测（NOT_MEASURED）**。
+  实现未尝试删除它（没有任何 `SetSecurityInfo` 删除路径）；非管理员下能否删除
+  同样未实测。该主体不是 Everyone/Anonymous/Authenticated Users，也不在任何
+  广泛组内；它不使 AC-01 失效（未持 token 的进程仍被拒），但确实使
+  "dacl_principals 只含 SYSTEM + 当前用户"这句冻结措辞在本机不完全成立。
+  `verify` 把它写进 `deviations[]` 并置 `frozen_expectation_met=false`，由验证者判定。
 - **跨 OS 用户**：本机只有一个交互用户，无法真实以第二个 OS 用户身份连接；
   "ACL 阻止他人连接"只能在安全描述符层面断言（NOT_MEASURED，见 evidence/SUMMARY.md）。
 

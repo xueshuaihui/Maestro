@@ -1,0 +1,4 @@
+2026-12-06 10:45:18.448 step4_spikeroot.py[23] <module> -> Find Control Timeout(10s): {Name: 'Choose spike root…', ControlType: ButtonControl}
+2026-12-06 10:48:34.844 step13_retype.py[70] <module> -> Find Control Timeout(10s): {AutomationId: '1152', ControlType: EditControl}
+2026-12-06 10:49:03.874 step14_ok.py[58] <module> -> Find Control Timeout(10s): {AutomationId: '1152', ControlType: EditControl}
+2026-12-06 10:50:08.886 <stdin>[24] <module> -> Find Control Timeout(10s): {AutomationId: '1152', ControlType: EditControl}

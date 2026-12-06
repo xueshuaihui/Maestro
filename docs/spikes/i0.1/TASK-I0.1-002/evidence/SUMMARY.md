@@ -16,11 +16,10 @@
 | `cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings` | `Finished dev profile` | 0 |
 | `cargo build --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml` | `Finished dev profile` | 0 |
 
-`--print-build-info` 实测输出（构建于 base commit，作为 `build.rs` 正确性的证明）：
-
-```json
-{"built_at_utc":"2026-12-05T20:56:12Z","default_transport":"pipe","git_sha":"16e9add720e382448367094b1643a57a3907d7f0","git_sha_short":"16e9add","product":"ipc-spike","version":"0.1.0"}
-```
+`--print-build-info` 是构建身份绑定的唯一权威：`git_sha` 等于构建时 HEAD，
+`build.rs` 监听 HEAD，重建后必然指向新提交。它的具体值随 HEAD 变化，因此本文件
+不写死某个快照值——被验证 head 的实测原文记录在 verifier 的
+`run-metadata.json`（`ipc_spike_build_info` 字段），并与该 head 逐字比对。
 
 **关于 `git_sha` 的自指（CR nit-2，已修复）**：`fixtures/*.json` **不再包含
 `git_sha` 字段**。任何"提交 fixture → HEAD 变化 → 重建二进制 → fixture 里的 SHA
@@ -129,3 +128,19 @@ Harness 用 `.env_clear()` 启动适配器，`TEMP`/`TMP`/`USERPROFILE` 全部�
 每个场景结束时 `residual_processes=0`（已作为断言项，非口头声明）。`%TEMP%` 下
 `maestro-ipc-spike-<session>/` 与 `m<session>.sock` 由 daemon 退出时删除；
 daemon 还会在 `--parent-pid` 指向的父进程消失时自行退出（watchdog 线程）。
+
+## 7. 与正式契约的帧形偏离（QA F-3，显式记录）
+
+本 spike 的线上帧是**简化 NDJSON**：命令帧 `op / correlation_id / status /
+result / error_code`，事件 `seq / kind`，断线重连用 `resume_from_seq`。
+`docs/contracts/ipc.schema.json` 定义的是 JSON-RPC 2.0 信封
+（`CommandEnvelope`：jsonrpc/id/method/params；`SuccessResponse` /
+`ErrorResponse`），`docs/contracts/events.yaml` 的排序语义是
+`event_id` + `after_cursor`。两者**不一致**——这是冻结的
+`TASK-EXECUTION-PLAN.yaml` 有意授权的 spike 简化，不是疏忽：
+
+- I0.1 规则禁止修改正式契约；本任务只在 `spikes/i0.1/TASK-I0.1-002/` 内试验。
+- 正式实现（I1.x）必须二选一：迁移到 JSON-RPC 信封（命令/响应映射直接），或
+  走契约变更流程把简化帧提升为正式契约；事件排序需统一 `event_id`/`cursor`
+  语义，`seq` 只是 spike 内部的临时游标。
+- 该偏离已同时写入 `evidence/result.json` 的 `limitations[]`。

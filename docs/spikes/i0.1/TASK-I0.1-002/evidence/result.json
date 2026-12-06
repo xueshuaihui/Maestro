@@ -12,37 +12,50 @@
       "capability": "named_pipe_transport_with_per_user_acl",
       "status": "SELF_RUN_OBSERVED",
       "summary": "DACL built from SDDL D:P(A;;FA;;;SY)(A;;FA;;;S-1-5-21-...-1001), read back from the live pipe object; has_everyone=false, has_anonymous=false.",
-      "evidence_refs": ["fixtures/auth-matrix.json", "fixtures/transport-decision.json"]
+      "evidence_refs": [
+        "fixtures/auth-matrix.json",
+        "fixtures/transport-decision.json"
+      ]
     },
     {
       "capability": "loopback_tcp_transport",
       "status": "SELF_RUN_OBSERVED",
       "summary": "Binds 127.0.0.1:0 only, 200 round-trips measured, acl_enforceable=false with a written reason.",
-      "evidence_refs": ["fixtures/latency-matrix.json"]
+      "evidence_refs": [
+        "fixtures/latency-matrix.json"
+      ]
     },
     {
       "capability": "af_unix_transport_on_windows",
       "status": "SELF_RUN_OBSERVED",
       "summary": "Real WinSock AF_UNIX listener/connector; socket file carries an explicit SYSTEM + current-user DACL; no SO_PEERCRED so no peer pid.",
-      "evidence_refs": ["fixtures/transport-decision.json"]
+      "evidence_refs": [
+        "fixtures/transport-decision.json"
+      ]
     },
     {
       "capability": "short_lived_token_auth",
       "status": "SELF_RUN_OBSERVED",
       "summary": "HMAC-SHA256 token bound to nonce+pid+issued_at+expires_at; missing/invalid/expired each produce a distinct error code and the connection is closed immediately.",
-      "evidence_refs": ["fixtures/auth-matrix.json"]
+      "evidence_refs": [
+        "fixtures/auth-matrix.json"
+      ]
     },
     {
       "capability": "idempotent_command_rpc_and_event_stream",
       "status": "SELF_RUN_OBSERVED",
       "summary": "ping/describe with correlation_id dedupe (idempotent_replay=true, no extra side effect); monotonic event seq with no gap or duplicate; reconnect replays exactly the gap.",
-      "evidence_refs": ["verify --scenario command-rpc-event-stream stdout"]
+      "evidence_refs": [
+        "verify --scenario command-rpc-event-stream stdout"
+      ]
     },
     {
       "capability": "cross_os_user_acl_enforcement",
       "status": "NOT_MEASURED",
       "summary": "The host has a single interactive user; a second OS user cannot be created without administrator rights, so 'another user is blocked' is only assertable at the security-descriptor level.",
-      "evidence_refs": ["evidence/SUMMARY.md#uncovered"]
+      "evidence_refs": [
+        "evidence/SUMMARY.md#uncovered"
+      ]
     }
   ],
   "test_cases": [
@@ -51,21 +64,29 @@
       "name": "Event 补拉：after_cursor 补齐，无重复投影",
       "status": "PASS",
       "basis": "cargo test (server::tests): seq monotonic/no-gap/no-duplicate, subscribe replays the exact backlog, reconnect replays exactly the gap interval with duplicates=0 and gaps=0; plus verify --scenario command-rpc-event-stream exit 0.",
-      "evidence": ["src/server.rs", "verify --scenario command-rpc-event-stream stdout"]
+      "evidence": [
+        "src/server.rs",
+        "verify --scenario command-rpc-event-stream stdout"
+      ]
     },
     {
       "id": "TC-036",
       "name": "Path Traversal：.. / symlink / UNC / volume 逃逸被拒绝",
       "status": "PASS",
       "basis": "cargo test (transport::tests::tc_036_*): a hostile session id cannot escape the temp root, cannot leave the pipe namespace, and cannot escape the socket directory (checked with '..', '../../evil', 'a/b', 'a\\b', 'C:\\...', '\\\\server\\share', NUL, 200-char). Fixed in util::sanitize_session.",
-      "evidence": ["src/util.rs", "src/transport.rs"]
+      "evidence": [
+        "src/util.rs",
+        "src/transport.rs"
+      ]
     },
     {
       "id": "TC-105",
       "name": "每任务真实客户端操作验证",
       "status": "NOT_TESTED",
       "basis": "Requires an independent client_operation_verifier session running the frozen scenarios in the real client. Implementer self-run does not count.",
-      "evidence": ["client-scenario.yaml"]
+      "evidence": [
+        "client-scenario.yaml"
+      ]
     },
     {
       "id": "TC-106",
@@ -79,14 +100,19 @@
       "name": "I0.1 Spike Client Harness",
       "status": "NOT_TESTED",
       "basis": "Harness belongs to TASK-I0.1-001/009. This task only supplies a descriptor and manifest that the harness can discover.",
-      "evidence": ["adapter.json", "client-scenario.yaml"]
+      "evidence": [
+        "adapter.json",
+        "client-scenario.yaml"
+      ]
     },
     {
       "id": "TC-109",
       "name": "Task Execution Plan V2 验证矩阵",
       "status": "NOT_TESTED",
       "basis": "Plan-schema conformance is checked before an implementer is spawned; the frozen plan was consumed read-only here.",
-      "evidence": ["TASK-EXECUTION-PLAN.yaml"]
+      "evidence": [
+        "TASK-EXECUTION-PLAN.yaml"
+      ]
     }
   ],
   "client_scenarios": [
@@ -144,6 +170,7 @@
     "Single interactive OS user: cross-user ACL blocking is asserted only at the DACL level (NOT_MEASURED as a live cross-user test).",
     "Non-administrator: a host-injected third ACE on the pipe DACL is not removed by the implementation (no removal was attempted); whether it can be removed without administrator rights is NOT_MEASURED. The frozen 'only SYSTEM + current user' clause is therefore reported as a deviation (frozen_expectation_met=false) for the verifier to judge.",
     "Latency numbers are from a shared build machine and drift ±10-30% between runs; they support the structural decision, not an absolute performance budget.",
-    "Implementation correctness (cargo test 47 passed, clippy exit 0, three verify scenarios exit 0) is the implementer's own evidence, not client acceptance."
+    "cargo test 49 passed",
+    "Frame-shape deviation (recorded, not hidden): this spike uses simplified NDJSON frames (op/correlation_id/status/result/error_code; events seq/kind + resume_from_seq) that differ from docs/contracts/ipc.schema.json (JSON-RPC CommandEnvelope/SuccessResponse/ErrorResponse) and events.yaml (event_id/cursor ordering). I0.1 forbids touching formal contracts; this frame shape is authorized by the frozen TASK-EXECUTION-PLAN, and the production implementation in I1.x must either adopt the JSON-RPC envelopes or file a contract change request."
   ]
 }
