@@ -4,6 +4,10 @@ task_spec_sha256: b693cd1b865ddf327535c1e8df03af96a7d10bec2fa3a60e8ac62682433762
 base_commit: f2a86277da76016688f46f26e68786716e8277fd
 claim_id: claim-i0.1-003-b13ec0aa-b0b8-4f2a-8285-f3dba61e0a53
 
+# base_commit 口径说明（QA O-4）：tasks.yaml claim 块的 base_sha=2712316c… 是 claim 时刻的
+# origin/main head（claim PR #35 合并前）；本文件的 base_commit=f2a86277… 是 claim PR #35 的
+# merge commit，即实现分支真正的工作基点。二者相差一个 claim 状态提交，语义不同、均正确。
+
 # 路径约定：docs 包根 = <repo>/docs（仓库测试的 ROOT）。
 # 卡片 test_commands 文本逐字使用 `spikes/i0.1/TASK-I0.1-003/...`；该前缀相对 docs 包根，
 # 因此真实路径是 docs/spikes/i0.1/TASK-I0.1-003/（与 001/002/004/009 的既有布局一致）。
