@@ -579,8 +579,19 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: ready
+  status: claimed
   readiness: ready
+  claim:
+    claim_id: claim-i0.1-006-a-b444973e
+    claim_epoch: 1
+    owner_machine: dev-machine-a
+    owner_controller: project_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-06T02:12:56Z"
+    heartbeat_at_utc: "2026-12-06T02:12:56Z"
+    lease_expires_at_utc: "2026-12-06T02:22:56Z"
+    base_sha: d2cd677444dbf3837f97ba140a11ffe4e1c6f0bb
+    task_spec_sha256: 4a2d60214073c9ebd0ae2ffc3e9474986fa466223a9405ea3eb77ebf36dde37b
   write_scopes:
   - spikes/i0.1/TASK-I0.1-006/
   test_commands:

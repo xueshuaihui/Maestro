@@ -587,3 +587,24 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **诚实结论**: initialize/重启握手 Supported；cancel/close/list Unsupported（-32601）；new/prompt/completion/permission/resume/load/restart_continuity Unknown（auth 阻断或 NOT_OBSERVED，未升格）；无录屏、AX 模拟输入、验证者 honest_gaps 原样入档。
 - **解锁**: TASK-I0.1-006（依赖 001+005）在机 A 池内解锁；机 A 池剩余 006、008（008 另须等待 002/003/007/009 全部完成）。
 - **同 PR 状态修复（跨机先例 60e9fed）**: 机 B 的 TASK-I0.1-009 completion（PR #26 合入）缺 schema 必填的 `evidence_refs`，导致 `test_main_branch_claim_protocol` 在 main 上 FAIL。本 state PR 仅补齐该字段的 4 条真实证据路径（009 的 SUMMARY/result/screenshots-manifest/ADR-009），不改 009 的 status/claim/merge 字段，也不触碰其任务内容。
+
+## Claim TASK-I0.1-006 — Claimed
+
+| 字段 | 值 |
+|---|---|
+| Task ID | TASK-I0.1-006 |
+| `claim_id` | `claim-i0.1-006-a-b444973e` |
+| `claim_epoch` | `1`（改动前 006 无 `claim` 键） |
+| `owner_machine` / `owner_controller` | `dev-machine-a` / `project_orchestrator` |
+| `agent_runtime` | `native_subagent`（本机 `.maestro/local-worker.yaml` 实测） |
+| `base_sha` | `d2cd677444dbf3837f97ba140a11ffe4e1c6f0bb`（`origin/main` 全 40 位） |
+| `claimed_at_utc` / `heartbeat_at_utc` | `2026-12-06T02:12:56Z`（`date -u` 实测） |
+| `lease_expires_at_utc` | `2026-12-06T02:22:56Z`（claimed_at + `lease_ttl_seconds: 600`） |
+| `task_spec_sha256` | `4a2d60214073c9ebd0ae2ffc3e9474986fa466223a9405ea3eb77ebf36dde37b`（D-9 约定：状态镜像后任务卡原始字节 sha256） |
+| 状态 | `ready` → `claimed`（`readiness`、AC、write_scopes、依赖均未改；卡片仅 `\| 状态 \|` 行镜像） |
+
+**DoR 前置已满足**：006 不在 Ledger 两个特殊 DoR CONDITION（仅 005/008）之列，依赖 001+005 均已 completed。Planner 子代理在本 Claim 之前产出 `spikes/i0.1/TASK-I0.1-006/TASK-EXECUTION-PLAN.yaml`（Schema V2，3 个独立 AC 固定映射 SC-01/SC-02/SC-03）、`client-scenario.yaml`（3 场景一一对应）、`adapter.json`（AC-01/02/03 均绑定 `isolation-matrix`）。三件工件通过 `task-execution-plan.schema.json`（0 错误）、3 场景连续性、`client-validation.schema.json` 与 adapter allow-list 校验；本 Claim PR 不包含它们，待实现 PR 一并提交。
+
+**真实并发探测先行**：DoR 阶段用 `codebuddy --acp` 2.189.0（stdio NDJSON，ACP v1）对真实 host 做并发隔离探测（脚本不入库）：并发 4 批 JSON-RPC id 关联全部精确匹配；错误隔离（-32602/-32601/-32603）未污染同批请求；不同 cwd 无串扰；进程重启后 initialize OK 且 session/new 仍 auth 阻断。据此冻结诚实基线：AC-01 Unknown（仅代理层 id 关联 OBSERVED、session/update NOT_OBSERVED）、AC-02 请求级 OBSERVED 而真实 Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED。auth 失败与 NOT_OBSERVED 一律不升格 PASS。
+
+**依赖与并发核对**：001（`d1f5fa5…`）、004（`7dbd19e…`）、005（`b974337…`）均在 `origin/main` 可达；`dev-machine-a` 当前无其他 `claimed` 任务。机 B 的 `TASK-I0.1-002` 为 `dev-machine-b` 的 Claim，不占用机 A 名额，也不构成 006 的依赖。心跳按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。
