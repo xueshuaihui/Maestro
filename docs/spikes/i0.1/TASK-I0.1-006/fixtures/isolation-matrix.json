@@ -1,0 +1,47 @@
+{
+  "schema": "isolation-matrix/1",
+  "task_id": "TASK-I0.1-006",
+  "claim_id": "claim-i0.1-006-a-b444973e",
+  "aggregation_rule": "Aggregated only from fixtures/concurrency-observations.json. All three entries stay Unknown: JSON-RPC id correlation and request-level error isolation are proxy-layer observations; -32000/-32602/-32601/-32603 and NOT_OBSERVED are never capability success. Real Host Session routing, real Session pollution and Profile write restriction were not verified.",
+  "rule": "Unknown 不得升 Supported/PASS；id 关联不得推断真实 session 路由。",
+  "counts": {
+    "supported": 0,
+    "unsupported": 0,
+    "unknown": 3
+  },
+  "entries": [
+    {
+      "id": "SC-01",
+      "acceptance_ref": "AC-01",
+      "name": "会话事件按 Host Session 正确路由",
+      "status": "Unknown",
+      "proxy_layer_id_correlation": "OBSERVED",
+      "session_update": "NOT_OBSERVED",
+      "error_code": null,
+      "failure_behavior": "只能代理层观测不能声称真实路由已验证：四批 JSON-RPC id 精确关联，但 auth 阻断真实 session 建立且 session/update 全程 NOT_OBSERVED。",
+      "evidence_ref": "fixtures/concurrency-observations.json#scenario_a/b/c/d + evidence/result.json"
+    },
+    {
+      "id": "SC-02",
+      "acceptance_ref": "AC-02",
+      "name": "异常不会污染其他 Session",
+      "status": "Unknown",
+      "request_level_isolation": "OBSERVED",
+      "session_level_isolation": "Unknown",
+      "error_codes": [-32602, -32601, -32603],
+      "ids_exact_match": true,
+      "failure_behavior": "只能判定请求级隔离：-32602/-32601/-32603 未污染同批其他请求且 ids_returned 精确匹配，但无真实 session，不能升级为真实 Session 间无污染。",
+      "evidence_ref": "fixtures/concurrency-observations.json#scenario_b/c/d + evidence/result.json"
+    },
+    {
+      "id": "SC-03",
+      "acceptance_ref": "AC-03",
+      "name": "限制写入 Profile",
+      "status": "Unknown",
+      "permission_events": "NOT_OBSERVED",
+      "error_code": null,
+      "failure_behavior": "无真实权限/Profile 写入触发路径：auto-deny 策略从未被调用，不能编造 request_permission、grant/deny 或 Profile 写入事件。",
+      "evidence_ref": "fixtures/concurrency-observations.json#spontaneous_events + evidence/result.json"
+    }
+  ]
+}

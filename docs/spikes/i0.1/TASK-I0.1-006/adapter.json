@@ -1,0 +1,34 @@
+{
+  "task_id": "TASK-I0.1-006",
+  "label": "Multi-session isolation matrix",
+  "description": "Discovered by the 001 Harness without editing 001. AC-01/02/03 share isolation-matrix; the verifier compares different entries. concurrency-evidence is a local fingerprint, not GUI evidence.",
+  "operations": [
+    {
+      "name": "isolation-matrix",
+      "kind": "read_text_file",
+      "relative_path": "fixtures/isolation-matrix.json",
+      "description": "Three entries SC-01/SC-02/SC-03 with honest status, failure_behavior and evidence_ref; all three AC bindings read this same matrix."
+    },
+    {
+      "name": "concurrency-evidence",
+      "kind": "binary_fingerprint",
+      "executable": "target/debug/acp-concurrency-probe",
+      "argv": ["--print-evidence"],
+      "description": "Deterministic local fingerprint of concurrency observations; no network, no prompt, no auth bypass, and no substitute for GUI observation."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "isolation-matrix",
+    "AC-02": "isolation-matrix",
+    "AC-03": "isolation-matrix"
+  },
+  "human_checks": [
+    "independent client_operation_verifier must execute CLIENT-TASK-I0.1-006-01/-02/-03 and compare SC-01/SC-02/SC-03 separately in fixtures/isolation-matrix.json",
+    "never treat -32000 Authentication required, -32602 Invalid params, -32601 Method not found, -32603 Session not found or NOT_OBSERVED as PASS",
+    "AC-01 stays Unknown: JSON-RPC id correlation is observed only at the proxy layer; session/update was NOT_OBSERVED and auth blocked real sessions",
+    "do not claim real Host Session event routing is verified from id correlation alone; no real session/update event was observed",
+    "AC-02 request-level error isolation is OBSERVED, but real Session pollution remains Unknown because no real session exists",
+    "AC-03 stays Unknown/NOT_OBSERVED: auto-deny was never invoked; do not invent request_permission, grant/deny or Profile write events",
+    "HARNESS_OBSERVED only reports the adapter operation result; it is not the scenario verdict and does not replace GUI evidence"
+  ]
+}
