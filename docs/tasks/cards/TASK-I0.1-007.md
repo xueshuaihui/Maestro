@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed（claim-i0.1-007-9e17d0ea，dev-machine-b） |
 | 依赖 | TASK-I0.1-001、TASK-I0.1-009 |
 | 测试 | TC-017、TC-030、TC-036、TC-105、TC-106、TC-109、TC-108 |
 
