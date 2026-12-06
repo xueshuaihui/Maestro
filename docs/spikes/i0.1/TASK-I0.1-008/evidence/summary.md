@@ -36,7 +36,7 @@ I0.1 的 8 项 Spike 各自产出了任务级 `result.json` 与能力级 fixture
 | 合计 | 24 | 15 |
 
 - `Supported`（2）：Windows Named Pipe + per-user ACL（002，SELF_RUN_OBSERVED 的真实测量）、Session initialize/重启握手（005，1/3/7 中唯一 Supported）。
-- `PASS`（6）：001 macOS Harness、009 Windows Harness、003 DSH Host Profile、004 ACP v1 协商、007 worktree 并行隔离与 guard 拒绝。
+- `PASS`（6）：001 macOS Harness、009 Windows Harness、003 DSH Host Profile、004 ACP v1 协商、007 worktree 并行隔离、007 guard 拒绝。
 - `Unsupported`（2）：002 IPC 帧与 `ipc.schema.json` 偏离（简化 NDJSON）、005 cancel/close/list（-32601）。
 - `UNSUPPORTED`（1）：009 的 macOS 端到端回归。
 - `Unknown`（13）：Apple Silicon、跨用户 ACL 拒绝、desktop profile、ACP v2-only、`host_verified` 能力、session/new、prompt/completion、permission、resume/load/continuity、真实 Session 路由、真实 Session 隔离、Profile 写入边界、Host 权限强制。
