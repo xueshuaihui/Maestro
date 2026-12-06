@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready_for_refinement |
+| 状态 | ready |
 | 依赖 | TASK-I1.1-001 |
 | 测试 | TC-025、TC-034、TC-042、TC-105、TC-106、TC-109 |
 
