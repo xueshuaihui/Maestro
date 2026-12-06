@@ -722,7 +722,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-007-9e17d0ea-8f13-40f4-a4ff-2bfe2d9e0c71
@@ -737,7 +737,17 @@ tasks:
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-007.md
     # Claimed at the same time as the card state mirror (ready -> claimed, state row only), so
     # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
-    task_spec_sha256: cabcf72d90cf97c48f733c1b06b067156ba81afba723fd4508f0e3714b29b74d
+    # 2026-12-06 completion: the card's status row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
+    task_spec_sha256: 086aa5b3d1e4b7a2b8a389b2c113a198fb92612c81c7153a57360cd9ba082eb5
+  completion:
+    # Process remediation note: the implementation head was prematurely merged as PR #39 and
+    # reverted via PR #40 before CR; the re-merge (PR #41) happened after CR APPROVE + QA PASS
+    # + client Gate PASS. Gate evidence commit (9934970) postdates the verified head; the spike
+    # tree at the merge (restore commit 3b0fafe) is byte-identical to the verified head 973b335.
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/41"
+    merge_commit_sha: "04f4071d64d5f34e89185d85c81f2ef328308473"
+    verified_head_sha: "973b335415ab8f9565b5dbf3b20f9320bd97079e"
+    completed_at_utc: "2026-12-06T08:00:57Z"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-007/
   test_commands:
