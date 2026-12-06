@@ -46,7 +46,7 @@
 | 构建说明 | `docs/BUILD.md` | AC-01 的可执行入口；README 增加指针 |
 | 校验脚本 | `scripts/lint_sql.py`、`scripts/check_toolchain.py`、`scripts/check_licenses.py`、`scripts/run_ci_plan.py` | SQL、工具链、许可证、CI 复现 |
 | 开源合规 | `docs/NOTICE` + `scripts/check_licenses.py` | TC-045 依赖清点 + 许可证白名单断言 |
-| 证据 | `evidence/ci-run.json`、`evidence/result.json`、`evidence/summary.md` | 逐步 exit code；**门禁状态以 `result.json` 的 `gate_results` 为准**，本文件不授予任何 `PASS` |
+| 证据 | `evidence/ci-run.json`、`evidence/result.json`、`evidence/summary.md` | `ci-run.json` 逐步骤记录 `command` / `expected_exit` / `passed` **布尔**（**不记录实际 exit code**，实际值只出现在运行日志里）；**门禁状态以 `result.json` 的 `gate_results` 为准**，本文件不授予任何 `PASS` |
 
 ## 3. 命令与 exit code（实测）
 
@@ -85,6 +85,15 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 `scripts/run_ci_plan.py` 按 `ci-plan.json` 在各自 `working_directory` 逐步执行 `ci.yml` 的
 **17 个验证步骤**（`setup:` 步骤只装依赖，不计入），结果写入 `evidence/ci-run.json`：
 **17/17 与 `expected_exit` 一致**。
+
+> **复现前提（实测踩到的坑，务必先读）**：17 步里的第 1 步 `check_toolchain.py` 会断言
+> `src/node_modules` 下已装好 `typescript`，而 `pnpm install` 在 `ci.yml` 里属于
+> `setup: front-end dependencies` 这类**不计入 17 步的 setup 步**（CI 的 `toolchain` job 也是先 setup
+> 再 check，见 `.github/workflows/ci.yml`）。因此在一棵**全新 clone / 全新 worktree** 上直接跑
+> `run_ci_plan.py`，第 1 步必然 `exit 1`（报 `typescript: not installed under src/node_modules`），
+> 得到 **16/17**——这是**顺序前提缺失**，不是代码缺陷。正确顺序：
+> `cd docs/src && pnpm install --frozen-lockfile` → 再跑 `run_ci_plan.py`。
+> `pnpm install` 只写被 gitignore 的 `node_modules/`，不会让 `worktree_clean` 变 false。
 
 远端 GitHub Actions（实测，`gh run list --limit 6`）：
 
