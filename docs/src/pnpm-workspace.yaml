@@ -1,0 +1,5 @@
+# Single-package workspace for the I1.1 scaffold. Additional packages (e.g.
+# features/*) are added by TASK-I1.1-002 and later; the workspace file exists now
+# so `pnpm install --frozen-lockfile` is reproducible from a clean clone.
+packages:
+  - '.'

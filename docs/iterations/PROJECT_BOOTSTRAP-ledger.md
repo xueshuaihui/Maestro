@@ -702,3 +702,20 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 - **新增决策**: D-K6（CI 落点，见上）、D-K7（零第三方 Rust crate + 前端仅 typescript/node:test 的依赖边界）、D-K8（TC-035 只到迁移清单门禁层、TC-045 只到依赖清点/许可证层，不夸大为端到端）。三条均写入 001 卡面「Kickoff 决策」节。
 - **未做**: 未创建功能分支/Worktree、未产出任何实现代码、未置 `completion`、未把任何 Gate 记为通过。客户端门在实现 PR 合并前保持 `NOT_TESTED`。
 - **残余风险**: R-01（仓库根/项目根不一致，拍平后需同步范围声明）、R-02（远端 Actions 可能不执行，届时只能记 `NOT_RUN`）、R-03（`pnpm install` 依赖网络，失败属 BLOCKED 而非 AC FAIL）。
+
+## TASK-I1.1-001 Implementation（2026-12-06，dev-machine-a）
+
+- **阶段心跳**（DOC-045 §9，按阶段边界续写）：`heartbeat_at_utc=2026-12-06T11:12:00Z`、`lease_expires_at_utc=2026-12-06T11:22:00Z`。这是对 120s 节奏的显式偏离（同 I0.1 001/005 的先例：serialized_main_update_pr 模式下每次心跳都是独立状态 PR，无意义）。
+- **分支**: `feature/TASK-I1.1-001/impl`，base = main `594b45c`（claim PR #48 merge）。
+- **交付**: 7 个 Rust crate（零第三方依赖，D-K7）+ 前端 TS 工作区（typescript 5.9.3 + `node:test`）+ `.github/workflows/ci.yml`（6 job）+ `BUILD.md` + 3 个校验脚本（`check_toolchain.py` / `lint_sql.py` / `ci_plan_sync.py`）+ `run_ci_plan.py` 复现器。
+- **实测（b6c506e，已被修复轮取代，见下条）**: `cargo fmt --check` / `clippy --all-targets -D warnings` / `test --workspace` 全 exit 0（31 个测试）；`pnpm install --frozen-lockfile` / `typecheck` / `test` 全 exit 0（5 个测试）。**本行原有两处不实数字，已按独立 QA 复核更正**：原写 `run_ci_plan.py` 15/15 一致，实为 **14/15**（`sha256sum -c SHA256SUMS.txt` 该步 exit 1，因 ledger 追加后未重算摘要）；原写 `sha256sum -c` 310/310 OK，实为 **309 OK / 1 FAILED**（`iterations/PROJECT_BOOTSTRAP-ledger.md`）。守卫实测为 16 个 exit 0 **+ `test_project_launch_gates` exit 1**——该失败源于本机存在 gitignored 的 `.maestro/local-worker.yaml`（干净 clone 中 exit 0），属环境副作用，但**不是「豁免通过」**。
+- **实现期计划变更 D-K9（D2「计划/契约变更」，维护者 2026-12-06 批准，`PCR-I1.1-001-001`）**: 删除 `src-tauri/rust-toolchain.toml`。实测该文件使 rustup 在每次 `cargo` 调用时尝试整包下载固定 1.98.1，本机 **37 分 40 秒**后因 `rustfmt` 组件冲突（`detected conflict: 'bin/cargo-fmt'`）失败，仅得约 53 MB 且缺 `rustc`，导致实现与 verifier 复现都会挂起。改为双重固定：CI `dtolnay/rust-toolchain@1.98.1` + `scripts/check_toolchain.py` 断言机器**实际**版本等于清单值；`Cargo.toml` 的 `rust-version` 提升为 `1.98` 作 MSRV 下限。断言「实际在跑哪个」严格于 rustup 文件「装哪个」。残余风险 R-07（本地可绕过、CI 不可绕过），完全可逆，完整记录见 `iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md`。
+- **诚实边界（b6c506e 轮）**: 原写「远端 GitHub Actions 未观测」**与事实不符**——远端确实运行过，run `47643398943`（`headSha=b6c506e`，`conclusion=failure`，失败 job `documentation guards` / 失败步 `checksum manifest`），根因与本地同一处摘要过期。`e2e_os_host` 为 `not_applicable`；TC-035/TC-045 仅到门禁/清单层（D-K8）；客户端两条场景与 CR/QA/安全门在该轮全部 `NOT_TESTED`。
+
+### 修复轮 1（2026-12-06，Fix Implementer）
+
+- **触发**: 独立 CR run `CR-I1.1-001-20261206T113124Z`（`CHANGES_REQUESTED`：1 BLOCKER + 6 MAJOR + 6 MINOR + 3 NIT）与独立 QA run `QA-I1.1-001-20261206T113124Z`（`FAIL`：AC-01/AC-02 均 FAIL）在 `b6c506e` 上的结论。
+- **修复提交**: `fca6910`（F-01..F-11：摘要、BUILD.md 序列、adapters 路径校验、`MAX_CONCURRENT_RUNS` 4→3、`ci_plan_sync` 静默跳过、TC-045 NOTICE + `check_licenses.py`、迁移门禁边界、`lint_sql` 覆盖面、IPC 契约方法名、`paths` 过滤）→ `a901e09`（`ci-run.json` 在 `fca6910` 干净树生成 + `result.json` 仍 `NOT_TESTED`、`tested_commit_sha=fca6910` + 摘要重算）→ `7436c58`（干净副本实跑发现虚拟 workspace 下 `cargo fmt` 需 `--all`，文档单行更正 + 摘要重算）。
+- **修复后实测（`7436c58`，Fix Implementer 自测，**不构成任何 Gate 通过**）**: `cargo fmt --all --check` / `clippy --all-targets -D warnings` / `test --workspace` 全 exit 0，**43 个测试**（原 31 + F-03/F-07 新增 12）；`pnpm install --frozen-lockfile` / `typecheck` / `test` 全 exit 0（5 个测试）；`run_ci_plan.py --keep-going` **17/17** 与 `expected_exit` 一致（新增 `check_licenses` 步骤）；`shasum -a 256 -c SHA256SUMS.txt` **313 条全 OK**；`git archive` 干净副本全序列全 0。
+- **诚实边界**: 43 个测试与 17 个 ci-plan 步骤是修复后的真实数字，**不是**对 `b6c506e` 那轮「31 个测试 / 15 步」的追认，两轮不可混用。修复后 `7436c58` 上的 CR/QA/客户端门仍需独立角色重跑，`completion` 仍未写、`tasks.yaml` 状态仍为 `claimed`。
+- **未在本轮处理的 Review 项（已登记，不隐藏）**: `m-04`（7 个 crate 之间无任何 path 依赖边，「依赖方向单向」当前为空成立，建议 002 接线时加边 + 反向边守卫）、`m-06`（GitHub Actions `uses:` 仍用可变 tag，未固定到 commit SHA，交 G-SEC 判定）。两项 CR 均标为非阻塞，但不得据此声称「分层已论证」或「供应链已固定」。

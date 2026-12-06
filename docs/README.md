@@ -22,6 +22,12 @@
 5. 只有当 Agent 1 的 PROJECT_BOOTSTRAP PR 已合并、远程 `project-bootstrap.yaml` 开放 I0.1，且 assignment 明确分配到第二台机器 alias 后，才把 `START_AGENT_2_SECOND_AGENT.md` 交给第二台电脑的 Agent CLI。
 6. 两台电脑各自读取互斥 `task_pool`，主 Agent 持续调度池内多项任务；每个具体角色由独立 Subagent/CLI 子进程在独立 Worktree/分支执行。所有成果通过 PR 合并进入公共默认分支。没有远程 task_pool assignment 时，Agent 2 必须等待，不得自行挑池外任务。
 
+## 代码构建与验证
+
+文档基线只描述流程；**代码与 CI 的实际构建说明见 `BUILD.md`**（I1.1 起生效）：
+项目根为 `docs/`，Rust workspace 在 `src-tauri/`，前端工作区在 `src/`，CI 在仓库根的
+`.github/workflows/`。干净 clone 后按 `BUILD.md` 第 2 节顺序执行即可完成构建与全部检查。
+
 ## Agent 唯一入口
 
 根目录 `AGENT_EXECUTION_GUIDE.md`。首次启动提示见：

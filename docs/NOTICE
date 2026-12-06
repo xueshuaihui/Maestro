@@ -1,0 +1,61 @@
+Maestro — Third-Party Notices
+=============================
+
+Scope: the TASK-I1.1-001 scaffold as committed. This NOTICE is a dependency
+inventory with SPDX license identifiers, generated from the lockfiles and the
+installed package metadata (`src-tauri/Cargo.lock`, `src/package.json`,
+`src/node_modules/*/package.json`). It is **not** a full SBOM and carries no
+signature verification. `docs/scripts/check_licenses.py` asserts the list below
+against the installed tree and fails CI when a package leaves the license
+whitelist {Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0,
+MPL-2.0}.
+
+Rust workspace
+--------------
+
+Zero third-party crates (decision D-K7). `src-tauri/Cargo.lock` contains only
+the seven local workspace members, all `license = "UNLICENSED"` and
+`publish = false`:
+
+  maestro-domain, maestro-ports, maestro-application, maestro-infrastructure,
+  maestro-ipc, maestro-adapters, maestro-daemon
+
+Front-end workspace (`src/`)
+----------------------------
+
+  typescript@5.9.3        Apache-2.0   (declared devDependency; tsc)
+  @types/node@22.20.7     MIT          (declared devDependency; type definitions)
+  undici-types@6.21.0     MIT          (transitive dependency of @types/node)
+
+The upstream license texts ship inside each package under
+`src/node_modules/` (for example `typescript/LICENSE.txt`,
+`@types/node/LICENSE`, `undici-types/LICENSE`); they are not duplicated here.
+If a future task adds a dependency, it must be added to this file and to the
+whitelist assertion in the same change.
+
+CI-only Python dependencies (`tests/requirements.txt`)
+------------------------------------------------------
+
+These are not part of any shipped artefact; they only run the documentation and
+schema guards. They are pinned exactly so CI and a local verifier parse with the
+same versions, and their SPDX identifiers are taken from the license *text*
+shipped in each wheel's `dist-info`, not from the package metadata. The metadata
+is not trustworthy as a source here: `jsonschema` has no `License:` field (it
+carries only a `License-Expression:` key), so the identifier below was read from
+`COPYING`, not from `METADATA`:
+
+  PyYAML==6.0.4       MIT   (pyyaml-6.0.4.dist-info/licenses/LICENSE)
+  jsonschema==4.26.0  MIT   (jsonschema-4.26.0.dist-info/licenses/COPYING)
+
+Residual risk, stated so it is not mistaken for a solved problem: these pins are
+versions only, **not** hashes. A compromised PyPI release of a pinned version
+would still be installed. `check_licenses.py` does not scan Python packages.
+
+Out of scope (deliberate)
+-------------------------
+
+`spikes/i0.1/**` holds archived I0.1 evidence, including its own `Cargo.lock`
+files with third-party crates. Those are historical evidence payloads, not the
+shipped surface of this task, and they are **not** covered by the inventory
+above or by `check_licenses.py`. Any claim that "the repository has no
+third-party Rust crates" must be read as "`src-tauri/` has none".

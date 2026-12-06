@@ -1,0 +1,150 @@
+{
+  "task_id": "TASK-I1.1-001",
+  "generated_from": "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
+  "tested_commit": "40784f4e21d348084be24567a3dc31f4aed0385b",
+  "worktree_clean": true,
+  "dirty_paths": [],
+  "worktree_describe": "40784f4",
+  "worktree_status_source": "git status --porcelain",
+  "ran_at_utc": "2026-12-06T14:45:22+00:00",
+  "host": "darwin",
+  "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; only an independent client_operation_verifier may judge PASS.",
+  "steps": [
+    {
+      "category": "toolchain",
+      "name": "verify pinned toolchain manifest",
+      "command": "python3 docs/scripts/check_toolchain.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "rust",
+      "name": "rust format",
+      "command": "cargo fmt --check",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri",
+      "passed": true
+    },
+    {
+      "category": "rust",
+      "name": "rust clippy",
+      "command": "cargo clippy --workspace --all-targets -- -D warnings",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri",
+      "passed": true
+    },
+    {
+      "category": "rust",
+      "name": "rust test",
+      "command": "cargo test --workspace",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri",
+      "passed": true
+    },
+    {
+      "category": "node",
+      "name": "install",
+      "command": "pnpm install --frozen-lockfile",
+      "expected_exit": 0,
+      "working_directory": "docs/src",
+      "passed": true
+    },
+    {
+      "category": "node",
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "expected_exit": 0,
+      "working_directory": "docs/src",
+      "passed": true
+    },
+    {
+      "category": "node",
+      "name": "unit test",
+      "command": "pnpm test",
+      "expected_exit": 0,
+      "working_directory": "docs/src",
+      "passed": true
+    },
+    {
+      "category": "node",
+      "name": "license whitelist",
+      "command": "python3 docs/scripts/check_licenses.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "sql",
+      "name": "lint migrations",
+      "command": "python3 docs/scripts/lint_sql.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "yaml_json",
+      "name": "document contracts",
+      "command": "python3 docs/tests/test_document_contracts.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "yaml_json",
+      "name": "schema invariants",
+      "command": "python3 docs/tests/test_schema_invariants.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "encoding guard",
+      "command": "python3 docs/tests/test_doc_encoding.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "task readiness guard",
+      "command": "python3 docs/tests/test_task_readiness.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "client validation guard",
+      "command": "python3 docs/tests/test_client_validation_contracts.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard",
+      "command": "python3 docs/scripts/ci_plan_sync.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard self-test",
+      "command": "python3 docs/tests/test_ci_plan_sync_guard.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "checksum manifest",
+      "command": "cd docs && sha256sum -c SHA256SUMS.txt",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    }
+  ]
+}

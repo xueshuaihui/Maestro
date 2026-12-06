@@ -1,0 +1,126 @@
+{
+  "task_id": "TASK-I1.1-001",
+  "generated_from": ".github/workflows/ci.yml",
+  "note": "Machine-readable mirror of the CI verification steps. Steps named 'setup:' (pip/npm installs) are excluded because they only prepare the runner. docs/scripts/ci_plan_sync.py fails the build when this file and ci.yml disagree. This list is a step manifest, NOT evidence that a remote GitHub Actions run happened.",
+  "steps": [
+    {
+      "category": "toolchain",
+      "name": "verify pinned toolchain manifest",
+      "command": "python3 docs/scripts/check_toolchain.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "rust",
+      "name": "rust format",
+      "command": "cargo fmt --check",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri"
+    },
+    {
+      "category": "rust",
+      "name": "rust clippy",
+      "command": "cargo clippy --workspace --all-targets -- -D warnings",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri"
+    },
+    {
+      "category": "rust",
+      "name": "rust test",
+      "command": "cargo test --workspace",
+      "expected_exit": 0,
+      "working_directory": "docs/src-tauri"
+    },
+    {
+      "category": "node",
+      "name": "install",
+      "command": "pnpm install --frozen-lockfile",
+      "expected_exit": 0,
+      "working_directory": "docs/src"
+    },
+    {
+      "category": "node",
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "expected_exit": 0,
+      "working_directory": "docs/src"
+    },
+    {
+      "category": "node",
+      "name": "unit test",
+      "command": "pnpm test",
+      "expected_exit": 0,
+      "working_directory": "docs/src"
+    },
+    {
+      "category": "node",
+      "name": "license whitelist",
+      "command": "python3 docs/scripts/check_licenses.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "sql",
+      "name": "lint migrations",
+      "command": "python3 docs/scripts/lint_sql.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "yaml_json",
+      "name": "document contracts",
+      "command": "python3 docs/tests/test_document_contracts.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "yaml_json",
+      "name": "schema invariants",
+      "command": "python3 docs/tests/test_schema_invariants.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "encoding guard",
+      "command": "python3 docs/tests/test_doc_encoding.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "task readiness guard",
+      "command": "python3 docs/tests/test_task_readiness.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "client validation guard",
+      "command": "python3 docs/tests/test_client_validation_contracts.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard",
+      "command": "python3 docs/scripts/ci_plan_sync.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard self-test",
+      "command": "python3 docs/tests/test_ci_plan_sync_guard.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
+      "name": "checksum manifest",
+      "command": "cd docs && sha256sum -c SHA256SUMS.txt",
+      "expected_exit": 0,
+      "working_directory": "."
+    }
+  ]
+}

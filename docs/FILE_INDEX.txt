@@ -1,6 +1,9 @@
 # Maestro Engineering Docs V1.10.0 File Index
+# Scope: docs/ text assets; excludes spikes/ (evidence payloads), src-tauri/ and src/ (code trees),
+#        generated run artifacts (evidence/*/ci-run.json), binary client-verification
+#        screenshots (evidence/runs/**/screens/), and .maestro/local-worker.yaml.
 
-File count: 299
+File count: 319
 
 .gitignore
 .maestro/README.md
@@ -20,8 +23,10 @@ File count: 299
 .maestro/schemas/task-claim.schema.json
 .maestro/schemas/task-execution-plan.schema.json
 AGENT_EXECUTION_GUIDE.md
+BUILD.md
 CHANGELOG.md
 MANIFEST.md
+NOTICE
 README.md
 START_AGENT_1_FIRST_AGENT.md
 START_AGENT_2_SECOND_AGENT.md
@@ -103,9 +108,21 @@ iterations/I1.8.md
 iterations/I1.9.md
 iterations/I2.0.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
+iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md
+iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md
 iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-001/adapter.json
+iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256
+iterations/i1.1/TASK-I1.1-001/ci-plan.json
 iterations/i1.1/TASK-I1.1-001/client-scenario.yaml
+iterations/i1.1/TASK-I1.1-001/evidence/FIX-LOG.md
+iterations/i1.1/TASK-I1.1-001/evidence/qa/QA-I1.1-001-20261206T113124Z/report.md
+iterations/i1.1/TASK-I1.1-001/evidence/result.json
+iterations/i1.1/TASK-I1.1-001/evidence/reviews/CR-I1.1-001-20261206T113124Z/report.md
+iterations/i1.1/TASK-I1.1-001/evidence/runs/FIX-I1.1-001-20261206T194752Z/report.md
+iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-01/README.md
+iterations/i1.1/TASK-I1.1-001/evidence/summary.md
+iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 migrations/0001_initial.sql
 migrations/0002_v1_1_to_v1_2.sql
 migrations/0003_v1_2_to_v1_3.sql
@@ -116,6 +133,11 @@ prototype/README.md
 prototype/maestro_v3_2_prototype.html
 prototype/maestro_v3_3_supplemental_pages.html
 references/技术资料与外部协议来源.md
+scripts/check_licenses.py
+scripts/check_toolchain.py
+scripts/ci_plan_sync.py
+scripts/lint_sql.py
+scripts/run_ci_plan.py
 tasks/cards/TASK-I0.1-001.md
 tasks/cards/TASK-I0.1-002.md
 tasks/cards/TASK-I0.1-003.md
@@ -286,6 +308,7 @@ tests/privacy/README.md
 tests/requirements.txt
 tests/test_agent_orchestration_contracts.py
 tests/test_bootstrap_assignments.py
+tests/test_ci_plan_sync_guard.py
 tests/test_client_validation_contracts.py
 tests/test_doc_encoding.py
 tests/test_document_contracts.py

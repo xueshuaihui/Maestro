@@ -1,0 +1,160 @@
+# CI baseline for Maestro (TASK-I1.1-001).
+#
+# LOCATION MATTERS: this file lives in the **repository root** .github/workflows/,
+# not in docs/.github/workflows/. The git root is <repo>/, the project root is
+# <repo>/docs/, and GitHub Actions only reads the repository root (D-K6).
+#
+# Every `run:` command below is mirrored in
+# docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json so the real-client verifier can
+# reproduce the exact same steps by hand; docs/scripts/ci_plan_sync.py
+# fails the build when the two disagree. Do not add continue-on-error or
+# `if: false` here: a silently skipped check is worse than a red build.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "docs/src-tauri/**"
+      - "docs/src/**"
+      - "docs/scripts/**"
+      - "docs/iterations/**"
+      - "docs/tasks/**"
+      - "docs/.maestro/**"
+      - "docs/templates/**"
+      - "docs/prototype/**"
+      - "docs/references/**"
+      - "docs/.gitignore"
+      - ".gitignore"
+      - "docs/tests/**"
+      - "docs/docs/**"
+      - "docs/contracts/**"
+      - "docs/migrations/**"
+      - "docs/*.md"
+      - "docs/NOTICE"
+      - "docs/SHA256SUMS.txt"
+      - "docs/FILE_INDEX.txt"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toolchain:
+    name: toolchain pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+      - uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          components: rustfmt, clippy
+      - name: "setup: front-end dependencies"
+        working-directory: docs/src
+        run: pnpm install --frozen-lockfile
+      - name: verify pinned toolchain manifest
+        run: python3 docs/scripts/check_toolchain.py
+
+  rust:
+    name: rust workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          components: rustfmt, clippy
+      - name: rust format
+        working-directory: docs/src-tauri
+        run: cargo fmt --check
+      - name: rust clippy
+        working-directory: docs/src-tauri
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: rust test
+        working-directory: docs/src-tauri
+        run: cargo test --workspace
+
+  node:
+    name: front-end workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+      - name: install
+        working-directory: docs/src
+        run: pnpm install --frozen-lockfile
+      - name: typecheck
+        working-directory: docs/src
+        run: pnpm run typecheck
+      - name: unit test
+        working-directory: docs/src
+        run: pnpm test
+      - name: license whitelist
+        run: python3 docs/scripts/check_licenses.py
+
+  sql:
+    name: sql assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: lint migrations
+        run: python3 docs/scripts/lint_sql.py
+
+  yaml_json:
+    name: yaml and json contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "setup: python deps"
+        run: python3 -m pip install --quiet -r docs/tests/requirements.txt
+      - name: document contracts
+        run: python3 docs/tests/test_document_contracts.py
+      - name: schema invariants
+        run: python3 docs/tests/test_schema_invariants.py
+
+  doc_guards:
+    name: documentation guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "setup: python deps"
+        run: python3 -m pip install --quiet -r docs/tests/requirements.txt
+      - name: encoding guard
+        run: python3 docs/tests/test_doc_encoding.py
+      - name: task readiness guard
+        run: python3 docs/tests/test_task_readiness.py
+      - name: client validation guard
+        run: python3 docs/tests/test_client_validation_contracts.py
+      - name: ci plan sync guard
+        run: python3 docs/scripts/ci_plan_sync.py
+      - name: ci plan sync guard self-test
+        run: python3 docs/tests/test_ci_plan_sync_guard.py
+      - name: checksum manifest
+        run: cd docs && sha256sum -c SHA256SUMS.txt

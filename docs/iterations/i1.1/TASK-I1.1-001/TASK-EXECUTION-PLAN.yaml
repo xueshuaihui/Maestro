@@ -14,7 +14,7 @@ work_packages:
     required_role: build_engineer
     objective: '在 src-tauri/ 建立 7 crate 的 Rust workspace、在 src/ 建立前端 TS 工作区、固定工具链版本、交付 CI workflow 与构建说明，使干净 clone 可按 BUILD.md 构建且 CI 检查可完整执行。'
     scope:
-      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 rust-toolchain.toml 与 Cargo.lock。'
+      - '建立 src-tauri/Cargo.toml（workspace，7 个成员：maestro-domain/-ports/-application/-infrastructure/-ipc/-adapters/-daemon），锁定 Cargo.lock，并按 D-K9（D2 计划变更，PCR-I1.1-001-001 已批准）用 CI 固定版本 + check_toolchain.py 运行时断言代替 rust-toolchain.toml。'
       - '每个 crate 至少含一个真实可测的公开 API 与单测（成功路径 + 至少一个失败/冲突路径）；maestro-infrastructure 交付迁移清单门禁（TC-035 骨架层）。'
       - '建立 src/ 前端工作区（package.json + pnpm-workspace.yaml + tsconfig.json）：固定 TypeScript 版本，typecheck/build/test 脚本可用；测试用 Node 内置 node:test。'
       - '交付 ../.github/workflows/ci.yml，覆盖 Rust（fmt/clippy/test）、TS（install/typecheck/test）、SQL/YAML/JSON 与文档守卫检查。'
@@ -56,7 +56,7 @@ work_packages:
       - cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
     test_environment:
       - cwd=<repo>/docs
-      - 'macOS 26.6.2 x86_64；rustc/cargo 1.98.1；node v22.23.4；pnpm 12.5.1'
+      - 'macOS 26.6.2 x86_64；rustc/cargo 1.98.1（D-K9：无 rust-toolchain.toml，由 check_toolchain.py 断言）；node v22.23.4；pnpm 12.5.1'
       - 离线可用：Rust 侧零第三方 crate；前端仅 typescript 一个 devDependency
     parallel_group: P1-scaffold-001
     decision_level: D1
@@ -89,7 +89,7 @@ work_packages:
       - 'QA 结论（commands/exit_codes/reports/tested_head_sha）写入 evidence/qa/。'
       - 'CR/QA 报告明确写出是否存在范围外改动、是否有静默跳过步骤。'
     acceptance_criteria:
-      - '实际改动集合 ⊆ write_scopes，且 ../.github/workflows/ 仅含 ci.yml。'
+      - '实际改动集合 ⊆ write_scopes，且 ../.github/workflows/ 仅含 ci.yml 与 README.md（后者仅供 write_scopes 路径解析，不参与 CI 执行，见 D-K6）。'
       - '五类检查命令均有真实 exit code 记录，无一条为“未安装即通过”。'
       - 'TC-035/TC-045 覆盖层级与 D-K8 一致，无夸大表述。'
     test_commands:
@@ -104,10 +104,10 @@ work_packages:
 
   - work_package_id: WP-003
     required_role: client_operation_verifier
-    objective: '以独立 client_operation_verifier 会话，在真实 Tauri Harness 上逐条执行 CLIENT-TASK-I1.1-001-01/02，独立复现构建与 CI 步骤并与 Harness 展示的清单逐项比对。'
+    objective: '以独立 client_operation_verifier 会话，在真实 Tauri Harness 上逐条执行 CLIENT-TASK-I1.1-001-01/02，独立复现构建与 CI 步骤，并按 PCR-I1.1-001-002 的边界口径把界面上真实可见的信号与仓库直读工件、独立执行结果逐项对照。'
     scope:
       - '在 Harness 设定 spike root=<repo>/docs/iterations/i1.1，选 CLIENT-TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一。'
-      - '逐条 Run CLIENT-TASK-I1.1-001-01/02，读取 toolchain-versions.json、ci-plan.json、Cargo.lock 指纹并对照自己独立执行的结果。'
+      - '对 CLIENT-TASK-I1.1-001-01/02 逐条执行：载入 manifest 核 2 行 → Diagnostics 核 Daemon 与 heartbeat → 点击 Run 并逐字记录 `ADAPTER_UNAVAILABLE` → 从仓库直读 toolchain-versions.json/ci-plan.json/cargo-lock.sha256 并由 verifier 独立复现命令（界面按 PCR-I1.1-001-002 不展示清单与摘要，不得把“面板无工件”判为 FAIL）。'
       - '归档 tested_commit_sha（等于 PR Head SHA）、client_build_id、OS/运行时档案、tester session 与时间戳、逐步 expected/actual、截图、脱敏日志。'
     non_goals:
       - '不实现、不修复、不修改 evidence 内容以迎合结果。'
@@ -188,6 +188,7 @@ risks:
   - 'R-04 零第三方 crate 是刻意约束（D-K7）：评审可能认为“骨架不真实”。本计划明确记录该取舍，真实依赖由 002+ 引入。'
   - 'R-05 TC-035/TC-045 在本任务只到“门禁/清单”层（D-K8）。若 CR 要求端到端迁移合规，应判定为超范围并转 005。'
   - 'R-06 docs/ 在 001 的 write_scope 中较宽，存在误改既有编号文档的风险；CR 必须实际比对 diff，治理内容零改动是硬条件。'
+  - 'R-07 工具链固定的残余风险（D-K9 / PCR-I1.1-001-001）：仓库不提供 rust-toolchain.toml，本地开发者在未运行 scripts/check_toolchain.py 时可用更高 Rust 版本编译；Cargo.toml 的 rust-version = "1.98" 只是 MSRV 下限，不能阻止 1.99。缓解：check_toolchain.py 是 CI 必跑步骤，BUILD.md §2 将其排在 cargo 命令之前。任何文档不得把 D-K9 表述为等价于 rust-toolchain.toml。'
 
 decision_briefs:
   - 'D-01 | D1（可逆） | 项目根取 <repo>/docs/（与 13 项任务已声明的 src-tauri/、src/ 一致）；CI 单独落在 ../.github/workflows/ 并在 write_scopes 显式声明。可逆：删目录 + 改范围声明即可回退。'
@@ -195,6 +196,8 @@ decision_briefs:
   - 'D-03 | D1（可逆） | 两条客户端场景均判 client_regression_smoke：001 不新增可操作页面，正式客户端 002 才存在；用 I0.1 真实 Tauri Harness 展示并核对构建元数据与 CI 步骤清单，verifier 独立复现。可逆：002 起改用 maestro_desktop_client。'
   - 'D-04 | D1（可逆） | ci-plan.json 作为 workflow 的机器可读镜像，并由 scripts/ci_plan_sync.py --check 在 CI 中强制同步，防止“文档说跑了、实际没跑”。'
   - 'D-05 | D1（可逆） | TC-035 只到迁移清单门禁层、TC-045 到依赖清点/许可证层；不做任何“已完成迁移/已通过合规审计”的表述。'
+  - 'D-06 | D2（计划变更，已获维护者批准 2026-12-06） | 本计划在 claim PR d60e8fc 冻结后，实现期提出工具链固定机制变更（D-K9）：不交付 src-tauri/rust-toolchain.toml，改为 CI dtolnay/rust-toolchain@1.98.1 固定 + scripts/check_toolchain.py 断言机器实际版本 + Cargo.toml rust-version="1.98" 作 MSRV 下限。事实依据：交付该文件时 rustup 在每次 cargo 调用前整包安装独立 1.98.1，本机实测 37分40秒后因 rustfmt 组件冲突失败，阻塞实现与 verifier 复现。影响：版本一致性由可执行断言而非工具链文件隐式行为保证；残余风险见 R-07（本地可绕过，CI 不可绕过）。可逆：加回一个文件 + 回退 rust-version + 删脚本与 ci-plan 步骤。完整记录见 PCR-I1.1-001-001（iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md）。'
+  - 'D-07 | D2（计划变更，已获维护者批准 2026-12-06） | D-K3 原假设“用 I0.1 Harness 执行本任务两条 client regression smoke”在结构上不可行：Harness 的 adapter 注册硬编码只接受 TASK-I0.1-### 目录（src/discovery.rs 的 strip_prefix("TASK-I0.1-")），故 TASK-I1.1-001 无法注册，Run 必然返回 ADAPTER_UNAVAILABLE。已批准把两条场景的 expected_result 从“结果面板显示 HARNESS_OBSERVED / adapter 展示与实际执行一一对应”改为“真实客户端在该 SHA 启动 + manifest 正确解析 2 条场景 + Daemon 运行 + 工件由 verifier 独立命令复现 + ADAPTER_UNAVAILABLE 逐字记录为注册域边界”。影响：客户端门仍为真实客户端操作（非 Mock、非 API），但不再声称 adapter 绑定执行；adapter 绑定执行顺延到 TASK-I1.1-002 的真客户端。可逆：恢复原 expected_result 即可（但会重新阻塞）。完整记录见 PCR-I1.1-001-002（iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md）。'
 
 client_validation:
   required: true
@@ -208,20 +211,21 @@ client_validation:
       operation: '在真实客户端界面操作并验证 AC-01：干净 clone 可按 BUILD.md 构建（验收引用：AC-01）'
       acceptance_ref: AC-01
       scenario_mode: client_regression_smoke
-      mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增任何可操作的生产页面（正式客户端要到 TASK-I1.1-002 才存在）。按 DOC-44 对“不改运行时/构建类任务”的规定，判为 client_regression_smoke：在 I0.1 已交付的真实 Tauri Spike Client Harness 上加载 adapter.json，展示固定工具链版本清单与 Cargo.lock 摘要，并由 verifier 独立复现构建命令后与界面展示逐项比对。禁止以 curl / 直接 API / Mock UI 替代。'
+      mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增任何可操作的生产页面（正式客户端要到 TASK-I1.1-002 才存在）。按 DOC-44 对“不改运行时/构建类任务”的规定，判为 client_regression_smoke：在 I0.1 已交付的真实 Tauri Spike Client Harness 上完成真实启动、manifest 载入与 Daemon 观测；固定工具链版本清单与 `cargo-lock.sha256` 摘要由 verifier 从仓库直读，其中 `cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 的一致性由 `scripts/ci_plan_sync.py` 断言，构建与 CI 命令由 verifier 独立复现后逐项比对。禁止以 curl / 直接 API / Mock UI 替代。**边界（PCR-I1.1-001-002）**：I0.1 Harness 的 adapter 注册硬编码只接受 `TASK-I0.1-###` 目录（`spikes/i0.1/TASK-I0.1-001/src-tauri/src/discovery.rs` 的 `strip_prefix("TASK-I0.1-")`），因此 `TASK-I1.1-001` 在结构上无法注册，点 Run 必然返回 `ADAPTER_UNAVAILABLE`。故本条 client_regression_smoke 的“受影响核心流程”定义为：该 SHA 构建的真实客户端启动、manifest 载入并正确解析 2 条场景、Daemon 真实运行、工件由 verifier 独立命令复现；adapter 绑定执行不在本任务范围（属 002 的真客户端）。'
       preconditions:
         - '独立 client_operation_verifier 会话，未参与本任务实现'
-        - 'Harness spike root 指向 <repo>/docs/iterations/i1.1，可发现 TASK-I1.1-001/adapter.json；tasks.yaml 中本任务 AC 集合为 [AC-01, AC-02]'
+        - 'Harness spike root=<repo>/docs/iterations/i1.1，仅用于 manifest 载入与页面导航；adapter 自动注册对 I1.1 任务不可用（边界见 mode_rationale 的 PCR-I1.1-001-002）；tasks.yaml 中本任务 AC 集合为 [AC-01, AC-02]'
         - 'PR Head SHA 的 worktree 已就绪；src-tauri/ 与 src/ 已按 BUILD.md 完成依赖安装'
       ui_steps:
-        - '启动 I0.1 Tauri Harness，设 spike root=<repo>/docs/iterations/i1.1'
-        - 'Scenario Loader → Choose manifest… → 选 CLIENT-TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一条'
-        - '选 CLIENT-TASK-I1.1-001-01 → Run，读取结果面板展示的 toolchain-versions.json 内容与 Cargo.lock 指纹'
-        - '在终端独立执行 cargo fmt --check / cargo clippy / cargo test --manifest-path src-tauri/Cargo.toml --workspace，记录 exit code'
+        - '启动 I0.1 Tauri Harness，确认标题栏 Build 指纹里的 git_sha 等于 PR Head SHA（install.sh 的 build_fingerprint 亦须一致）'
+        - 'Scenario Loader → Choose manifest… → 选 TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一条'
+        - '打开 Diagnostics 页，确认 Daemon RUNNING 且 heartbeat 新鲜'
+        - '点击 Run all scenarios，**逐字记录**结果面板返回的 ADAPTER_UNAVAILABLE（PCR-I1.1-001-002 已批准边界，不得记为 adapter 执行 PASS，也不得据此判 FAIL）'
+        - '在终端独立执行 cargo fmt --all --check / cargo clippy / cargo test --manifest-path src-tauri/Cargo.toml --workspace，记录 exit code'
         - '在终端独立执行 pnpm --dir src install --frozen-lockfile && pnpm --dir src run typecheck && pnpm --dir src test，记录 exit code'
-        - '把独立执行结果与界面展示的版本/指纹逐项对照，写入 evidence/result.json'
-      expected_result: '结果面板显示 HARNESS_OBSERVED；toolchain-versions.json 的 rust/node/pnpm/typescript 版本与 verifier 在本机实测一致；Cargo.lock 指纹与工作树一致；上述 6 条命令 exit code 全为 0。任何一条 nonzero 即判 FAIL。'
-      failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；版本/指纹不一致 → FAIL。'
+        - '把独立执行结果与 BUILD.md、toolchain-versions.json 的声明值逐项对照，写入 evidence/result.json'
+      expected_result: '客户端在 PR Head SHA 上真实启动且构建指纹 git_sha 与 Head 一致；manifest 载入后恰 2 行场景、ID 与 AC 映射正确；Daemon 运行且 heartbeat 新鲜；上述 6 条命令 exit code 全为 0 且与 toolchain-versions.json 声明一致；`cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致（由 `scripts/ci_plan_sync.py` 断言）；结果面板的 ADAPTER_UNAVAILABLE 作为该 Harness adapter 注册域（仅 TASK-I0.1-###）的边界被逐字记录——它既不构成 adapter 执行 PASS，也不构成 FAIL。任一命令 nonzero、指纹不符、或场景行数/映射错误即 FAIL。'
+      failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤；ADAPTER_UNAVAILABLE 属 PCR-I1.1-001-002 已批准边界，必须逐字记录并说明，不得判 FAIL 也不得冒充 adapter 执行 PASS；构建指纹 git_sha 与 Head 不符 → FAIL；版本/指纹不一致 → FAIL。'
       cleanup_steps:
         - '点击 Clear loaded manifest 恢复初始态'
         - '关闭打开的 JSON/文本查看窗口'
@@ -229,19 +233,19 @@ client_validation:
       operation: '在真实客户端界面操作并验证 AC-02：CI 对 Rust/TS/SQL/YAML/JSON 运行检查（验收引用：AC-02）'
       acceptance_ref: AC-02
       scenario_mode: client_regression_smoke
-      mode_rationale: '同 01：001 无可操作页面，用真实 Harness 展示 ci-plan.json（由 workflow 派生的机器可读步骤清单），verifier 逐步独立执行并核对 exit code；同时如实记录 GitHub Actions 远端是否实际运行（D-3 期间为 NOT_RUN）。'
+      mode_rationale: '同 01：001 无可操作页面，用真实 Harness 展示 ci-plan.json（由 workflow 派生的机器可读步骤清单），verifier 逐步独立执行并核对 exit code；同时如实记录 GitHub Actions 远端是否实际运行。**边界（PCR-I1.1-001-002）**：与 01 相同的 adapter 注册域限制，Run 必然返回 `ADAPTER_UNAVAILABLE`，故本条的“受影响核心流程”是 ci-plan 清单的独立复现与远端状态核对，而非 adapter 绑定执行。'
       preconditions:
         - '独立 client_operation_verifier 会话'
         - 'Harness spike root=<repo>/docs/iterations/i1.1；ci-plan.json 与 ../.github/workflows/ci.yml 已通过 ci_plan_sync.py --check'
         - 'Python 3 + PyYAML + jsonschema 可用（YAML/JSON 检查步骤依赖）'
       ui_steps:
-        - '选 CLIENT-TASK-I1.1-001-02 → Run，读取结果面板展示的 ci-plan.json 全量步骤（method/command/expected_exit）'
-        - '按 ci-plan.json 顺序逐步独立执行 5 类检查：Rust、TS、SQL、YAML/JSON、文档守卫'
+        - '点击 Run all scenarios 触发本条，**逐字记录**结果面板返回的 ADAPTER_UNAVAILABLE（PCR-I1.1-001-002 已批准边界）'
+        - '由 verifier 从仓库直接读取 ci-plan.json 全量步骤（category/command/expected_exit），按顺序独立执行 5 类检查：Rust、TS、SQL、YAML/JSON、文档守卫'
         - '对每一步记录命令、exit code、关键输出摘要，与 expected_exit 比对'
-        - '打开 GitHub PR 页面查看 Actions 状态，记录 run 是否发生（发生则记录 run URL 与结论；未发生记录 NOT_RUN 与原因）'
-        - '在 Harness 中核对 adapter binding：AC-02 → ci-plan，确认展示内容与独立执行一致'
-      expected_result: 'ci-plan.json 五类检查各自有非空 command 与 expected_exit=0；verifier 独立执行全部 exit 0；adapter 展示内容与实际执行一一对应。远端 Actions 若未运行，报告写 NOT_RUN + 原因（D-3 DEFERRED），不得写 PASS。'
-      failure_or_recovery: '任一步 nonzero → FAIL；ci-plan.json 与 ci.yml 不一致（ci_plan_sync 报错）→ FAIL；出现 continue-on-error/if:false 等静默跳过 → FAIL；远端未运行但报告写成绿 → FAIL。'
+        - '复跑 ci_plan_sync 确认 ci-plan.json 与 ci.yml 仍一一对应、无 continue-on-error/if:false 静默跳过'
+        - '查 GitHub PR/Actions 状态，记录该 Head SHA 上是否发生 run（发生则记录 run URL 与结论；未发生记录 NOT_RUN 与原因）'
+      expected_result: 'ci-plan.json 五类检查各有非空 command 与 expected_exit=0；verifier 独立执行全部步骤且 exit code 与 expected_exit 一致；ci_plan_sync 通过；远端 Actions 若发生则记录 run URL 与结论，未发生则写 NOT_RUN（D-3 期间），不得以本地复现冒充远端绿；ADAPTER_UNAVAILABLE 边界被逐字记录。'
+      failure_or_recovery: '任一步 nonzero → FAIL；ci-plan.json 与 ci.yml 不一致（ci_plan_sync 报错）→ FAIL；出现 continue-on-error/if:false 等静默跳过 → FAIL；远端未运行但报告写成绿 → FAIL；ADAPTER_UNAVAILABLE 同上，属已批准边界，不得判 FAIL 也不得冒充 adapter 执行 PASS。'
       cleanup_steps:
         - '点击 Clear loaded manifest'
         - '关闭 ci-plan/日志窗口'

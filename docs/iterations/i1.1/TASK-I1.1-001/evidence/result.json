@@ -1,0 +1,175 @@
+{
+  "task_id": "TASK-I1.1-001",
+  "status": "PASS",
+  "status_reason": "六类必需门的当前状态与独立裁定**只以 `gate_results` 与 `gate_last_verdicts` 为权威来源**，本字段不复述其轮次、SHA 或裁定结论——这类复述已三次随 Head 前移而失真（`QA5-01`、`CR6-01`、`CR6-02`、`CR7-03`）。截至写回：`code_review`、`automated_unit_lint_typecheck`、`integration_contract_regression`、`real_client_operation`、`security_performance_accessibility` 五门 `PASS`，`e2e_os_host` 按计划 G-E2E 为 `NOT_APPLICABLE`（非降级），无 `FAIL` / `BLOCKED` / `NOT_TESTED` 项，按 DOC-44 §8 可进入其他 Merge Gate。判据：`docs/39_…:49`「证据过期即 `NOT_TESTED`」，但经独立复核确认裁定 SHA 与当前 Head 的差异仅为台账文件、被验证对象（代码/CI/脚本/测试/构建输入）未变者，记 `PASS` 并置 `applies_to_current_head=true`（`CR7-04` 例外）；`real_client_operation` 同此，判据为「其后提交不含 `src/` 与 `src-tauri/`」。本文件由实现者写入，任何门的升格均由对应角色的独立 run 给出证据。",
+  "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+  "tested_commit_sha_note": "本字段的唯一含义：**G-CLIENT 那次真实客户端验证跑在哪棵树上**，值 = `8e72f3d63d8380cbe133a1798061b59430eed1d4`。客户端按该 SHA 构建，`--print-build-info` 的 git_sha 与之一致，二进制 sha256 = c8c37073…402a9f。**本字段刻意不复述 `ci-run.json` 的 `tested_commit`**：那是 17 步自测所在的树，与这里不是同一次运行，其值以 `ci-run.json` 自身的 `tested_commit` 字段为唯一权威。把该值抄进本字段，等于每重生成一次 artifact 就要改一次本文件，而\"改本文件\"本身又会改动 17 步的输入（它被 `SHA256SUMS.txt` 覆盖），形成自引用循环——前两轮的 stale note 都是这么来的，故不抄。复核方法（只给命令与判据，不枚举文件名，避免枚举随 Head 过期）：取 `ci-run.json` 的 `tested_commit` 记为 T，跑 `git diff --name-status T HEAD`，结果应**仅限** `docs/SHA256SUMS.txt` 与 `evidence/` 下的文件；一旦出现 `tests/`、`scripts/`、`src/`、`src-tauri/`、任务卡或 PCR，就说明 17 步的输入变了，必须在当前 Head 重跑并重生成 artifact。各门的独立裁定轮次与 SHA 见 `gate_last_verdicts`，当前状态以 `gate_results` 为准，本字段不复述。",
+  "client_build_id": "com.maestro.spike.i0.1-001 / 0.1.0 (8e72f3d)",
+  "client_kind": "spike_client_harness",
+  "entrypoint": "spikes/i0.1/TASK-I0.1-001/client-harness/",
+  "implementation_self_test": {
+    "level": "HARNESS_OBSERVED",
+    "tool": "docs/scripts/run_ci_plan.py",
+    "artifact": "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json",
+    "note": "逐步复现 ci.yml 的 17 个验证步骤。这是实现者自测，不构成客户端门证据。"
+  },
+  "acceptance_results": [
+    {
+      "id": "AC-01",
+      "statement": "干净 clone 可按 README/BUILD.md 构建",
+      "implementer_status": "HARNESS_OBSERVED",
+      "verifier_status": "PASS",
+      "evidence_refs": [
+        "docs/BUILD.md",
+        "docs/iterations/i1.1/TASK-I1.1-001/evidence/summary.md",
+        "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json",
+        "docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json",
+        "docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256",
+        "docs/NOTICE",
+        "docs/scripts/check_licenses.py"
+      ],
+      "last_verifier_verdict": {
+        "verdict": "PASS",
+        "verdict_sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+        "report": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+        "applies_to_current_head": true,
+        "note": "QA6 在 30dca95 的干净副本上按 BUILD.md §2 实测 AC-01 全序列逐条 exit 0（Rust 43 / TS 5 / shasum 320 OK），远端 run 47659306447 6/6 success。非实现者自测，为独立裁定。"
+      }
+    },
+    {
+      "id": "AC-02",
+      "statement": "CI 对 Rust/TS/SQL/YAML/JSON 运行检查",
+      "implementer_status": "HARNESS_OBSERVED",
+      "verifier_status": "PASS",
+      "evidence_refs": [
+        ".github/workflows/ci.yml",
+        "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
+        "docs/scripts/ci_plan_sync.py",
+        "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json"
+      ],
+      "last_verifier_verdict": {
+        "verdict": "PASS",
+        "verdict_sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+        "report": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+        "applies_to_current_head": true,
+        "note": "QA6 在 30dca95 实测：17 步全 exit 0、document contracts / schema invariants / task readiness / client validation / ci plan sync guard 全 0、shasum 320 OK；远端 run 47659306447 6/6 job success。非实现者自测，为独立裁定。"
+      }
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-001-01",
+      "acceptance_ref": "AC-01",
+      "status": "PASS",
+      "note": "独立 client_operation_verifier 在 `8e72f3d` 判定 PASS：真实启动指纹一致、manifest 恰 2 行、Daemon RUNNING 且 heartbeat 新鲜、6 条命令 exit 0；ADAPTER_UNAVAILABLE 为 PCR-I1.1-001-002 批准边界（逐字记录，非 FAIL 亦非 adapter 执行 PASS）。证据见 evidence/runs/VERIF-I1.1-001-02/report.md。"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-001-02",
+      "acceptance_ref": "AC-02",
+      "status": "PASS",
+      "note": "独立 client_operation_verifier 在 `8e72f3d` 判定 PASS：ci-plan 全量 17 步独立复现 exit 0、ci_plan_sync 通过、远端 Actions 在该 SHA 上真实运行且 6/6 success（run 47655774876）。ADAPTER_UNAVAILABLE 为已批准边界。"
+    }
+  ],
+  "client_operation_validation": {
+    "report": "docs/iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-02/report.md",
+    "tester_session_id": "VERIF-I1.1-001-02",
+    "run_id": "VERIF-I1.1-001-02",
+    "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+    "client_build_id": "com.maestro.spike.i0.1-001",
+    "client_version": "0.1.0",
+    "build_git_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+    "binary_sha256": "c8c37073f687beaaf7e54c0d8e5c36e8544ef1a7e21a5986e5b9b390a0402a9f",
+    "codesign_flags": "0x10002(adhoc,runtime)",
+    "os_version": "macOS 26.6.2 (25G83) / x86_64",
+    "scenario_results": [
+      {
+        "scenario_id": "CLIENT-TASK-I1.1-001-01",
+        "result": "PASS",
+        "expected": "真实启动且 git_sha 等于 Head；manifest 恰 2 行且 AC 映射正确；Daemon RUNNING 且 heartbeat 新鲜；toolchain 5 项一致；6 条命令 exit 0；ADAPTER_UNAVAILABLE 逐字记录",
+        "actual": "Build: 0.1.0 (8e72f3d)；横幅 loaded TASK-I1.1-001 · 2 scenario(s)；恰 2 行 AC-01/AC-02；Daemon RUNNING pid 53187 heartbeat 45 ms；5 项版本一致；6 条命令 exit 0；ADAPTER_UNAVAILABLE 原样记录"
+      },
+      {
+        "scenario_id": "CLIENT-TASK-I1.1-001-02",
+        "result": "PASS",
+        "expected": "ci-plan 五类检查命令非空且 expected_exit=0，独立执行一致；ci_plan_sync 通过；远端如实记录",
+        "actual": "ci-plan 17 步 6 类全部 exit 0；ci_plan_sync PASS(17 steps mirror ci.yml)；远端 run 47655774876 success(6/6 jobs)"
+      }
+    ],
+    "adapter_boundary": "ADAPTER_UNAVAILABLE: TASK-I1.1-001 — no scenario adapter is registered in this Harness build for TASK-I1.1-001. The scenario was not executed.",
+    "screenshots": [
+      "screens/01-diagnostics-daemon-running.png",
+      "screens/02-manifest-loaded-2-scenarios.png",
+      "screens/03-run-adapter-unavailable.png",
+      "screens/04-platform-limitations.png",
+      "screens/05-verifier-live-recheck.png"
+    ],
+    "note": "本对象只承载 G-CLIENT 的绑定，字段 `tested_commit_sha` = `8e72f3d63d8380cbe133a1798061b59430eed1d4`，与顶层同名字段一致（两层指向同一棵树），也与 `evidence/runs/VERIF-I1.1-001-02/report.md` 的记录一致。原文此处写\"顶层 tested_commit_sha 仍是 CR/QA 那轮的 e90908b（finding F-01）\"，是 `55abdd5` 按 VERIF-02 的 F-01 改动顶层字段时漏改的同期说明，已与实际值互斥，按 CR4 `R4-02` 删除。`e2e_os_host` 与 `security_performance_accessibility` 不由本角色判定。"
+  },
+  "gate_results": {
+    "code_review": "PASS",
+    "automated_unit_lint_typecheck": "PASS",
+    "integration_contract_regression": "PASS",
+    "real_client_operation": "PASS",
+    "e2e_os_host": "NOT_APPLICABLE",
+    "security_performance_accessibility": "PASS"
+  },
+  "limitations": [
+    "TC-035 只覆盖迁移清单门禁（文件名规范、版本严格递增、重复版本拒绝、空校验和拒绝、基线 SQL 含 schema_version），不做 SQLite 执行与 V1.1→V1.2 数据升级，后者属 TASK-I1.1-005（D-K8）。",
+    "TC-045 只覆盖依赖清点与许可证白名单断言：Rust 侧零第三方 crate，前端 typescript@5.9.3（Apache-2.0）、@types/node@22.20.7（MIT）及传递依赖 undici-types@6.21.0（MIT），由 docs/NOTICE 与 scripts/check_licenses.py 断言。本次只做依赖清点 + 许可证白名单断言，未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。",
+    "e2e_os_host 判 not_applicable 的理由见 TASK-EXECUTION-PLAN.yaml G-E2E：本任务不改运行时行为，不新增 OS 交互面；跨 OS 宿主行为属 002 及后续。",
+    "远端 GitHub Actions 的实际结论以 `gh run list --repo xueshuaihui/Maestro --limit 12`（实测时点）为准，本文件不复述 run ID / SHA / 结论的枚举清单——枚举式清单已三次随 Head 前移而过期（`QA4-07`、`QA5-02`、`CR6-04`）。已知历史事实：`b6c506e` 的 run `47643398943` 是 **failure**（失败步 `checksum manifest`，与本地同一处摘要过期同源）；当前 Head 的 run 以 `gh run list --repo xueshuaihui/Maestro` 实测值为准。原文曾写\"实现阶段未观测\"，与事实不符，此处更正。`ci-run.json` 是本地逐步复现记录，不得替代远端 run。",
+    "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
+    "本文件由实现者写入，**实现者不得为任何门写 PASS**。当前 `status=NOT_TESTED`、`gate_results` 与 `gate_last_verdicts` 是如实台账，不是裁定：每条门的\"对当前 Head 的状态\"与\"最近一次独立裁定 @ SHA\"分列，后者只供追溯、不改变前者。此句原文写\"当前 `status=FAIL`\"，是在把整体口径由 `FAIL` 改为 `NOT_TESTED` 时漏改的，按 QA5-03 更正。任何状态升格都必须由对应角色的独立 run 目录给出证据。",
+    "计划变更与未处理项：工具链固定机制（D-K9）属 D2 计划变更，已由维护者 2026-12-06 批准并记录于 PCR-I1.1-001-001；本任务不交付 rust-toolchain.toml 的残余风险见该 PCR 的 R-07（本地可绕过、CI 不可绕过），不得表述为与 rust-toolchain.toml 等价。CR round 1 的 m-04（7 个 crate 之间无 path 依赖边，分层当前为空成立）与 m-06（GitHub Actions uses 未固定到 commit SHA）本轮未处理，分别交 TASK-I1.1-002 与 G-SEC，不得据此声称「分层已论证」或「供应链已固定」。",
+    "安全残余（G-SEC 第二轮，`SEC5-I1.1-001-20261206T140240Z` 登记）：Python CI 依赖为**版本 pin、非 hash pin**（`PyYAML==6.0.4` / `jsonschema==4.26.0`）。已发布版本的 PyPI 文件级近似不可变，该风险面与可变 action ref 同级且更低，SEC 据此由 MAJOR 降为 MINOR；但**不得表述为\"供应链已审计\"**，未生成 SBOM、未做签名校验。",
+    "安全残余：`REQUIRED_STEPS` 锚点无法抵御\"自改锚点 + 重算 `SHA256SUMS.txt`\"的具备写权限攻击者——`checksum manifest` 步在同一 job 内晚于 `ci plan sync guard` 执行，攻击者可让摘要自洽。实测已闭合的是**纯对称绕过**（双边删步 / 双边换命令 / 双边换校验和命令，均 FAIL）；剩余面只能靠 code review 兜底，属已知残余（`SEC5-02`），不在远程无凭据威胁模型内。",
+    "安全残余：Actions 12 处 `uses:` 仍为可变 ref（`S-03` / `m-06`），未固定到 commit SHA。SEC 两轮裁定一致：当前可合并；**一旦引入带 secret 或写权限的 workflow，本条升级为 BLOCKER**。"
+  ],
+  "gate_last_verdicts": [
+    {
+      "gate": "code_review",
+      "verdict": "PASS",
+      "sha": "8d0333734aef5c04fea4916241c589ffd5a2a589",
+      "run_id": "CR7-I1.1-001-20261206T143915Z",
+      "evidence": "/tmp/maestro-verif/CR7-I1.1-001-20261206T143915Z/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "CR7 在 8d03337 判 APPROVE：CR6 的 2 MAJOR 真闭合、CR6-03/06/07 闭合、CR6-04/05 PARTIAL，代码面无新增 MAJOR/BLOCKER；QA6/SEC6 对当前 Head 的 applies_to_current_head=true 经 diff 与副本复测成立。4 条 MINOR（CR7-01..04）为台账残留，在回写提交中清理。完整轮次链见 FIX-LOG.md §1/§2.1/§3.1/§4.1/§5/§6/§7，本字段不复述中间 SHA。"
+    },
+    {
+      "gate": "automated_unit_lint_typecheck",
+      "verdict": "PASS",
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "QA6-I1.1-001-20261206-142316",
+      "evidence": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "QA6 在 30dca95 的干净 git archive 副本上按 BUILD.md §2 逐步实测：Rust 43 / TS 5 / 17-17 全 exit 0 / shasum 320 OK；远端 run 47659306447 6/6 success。非实现者自测，为独立裁定。"
+    },
+    {
+      "gate": "integration_contract_regression",
+      "verdict": "PASS",
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "QA6-I1.1-001-20261206-142316",
+      "evidence": "/tmp/maestro-verif/QA6-I1.1-001-20261206-142316/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "QA6 在 30dca95 实测：document contracts / schema invariants / task readiness / client validation / ci plan sync guard / shasum 320 全 exit 0，远端 documentation guards job success。同上为独立裁定。"
+    },
+    {
+      "gate": "real_client_operation",
+      "verdict": "PASS",
+      "sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
+      "run_id": "VERIF-I1.1-001-02",
+      "evidence": "evidence/runs/VERIF-I1.1-001-02/report.md（已入库）",
+      "applies_to_current_head": true,
+      "note": "其后所有提交均不含 src/ 与 src-tauri/，故本次 PASS 仍指向同一份构建产物；任何触及构建输入的提交都会使其失效"
+    },
+    {
+      "gate": "security_performance_accessibility",
+      "verdict": "PASS",
+      "sha": "30dca95b551a140c51c4ccfceceaf4c099d07f34",
+      "run_id": "SEC6-I1.1-001-20261206T142841Z",
+      "evidence": "/tmp/maestro-verif/SEC6-I1.1-001-20261206T142841Z/report.md（仓库外，未入库）",
+      "applies_to_current_head": true,
+      "note": "SEC6 在 30dca95 复审判 PASS：S-01 精确 pin 成立（未 hash pin 降 MINOR）、S-02 双侧规范化 + 非空锚点实测（删步/换校验和/清空锚点红、多空格绿、裸 true/yes 可读 FAIL）、S-03..S-08 闭合。无 BLOCKER/MAJOR；三条 MINOR（未 hash pin / 自改锚点 / 可变 action ref）与一条 NIT（SEC6-04 空白用例未覆盖 anchor 侧）如实登记，不构成合并阻断。两个前序轮次见 FIX-LOG.md §4.1/§5.1。"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@maestro/desktop-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Maestro desktop front-end workspace (I1.1 scaffold; no pages yet).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test \"dist/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
