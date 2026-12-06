@@ -390,3 +390,37 @@ CR5 派发因 429 频率限制未产出（无裁定，目录 `/tmp/maestro-verif
 2. **四条安全残余（SEC6-01..04）维持**：均为 MINOR/NIT，SEC6 判可合并；引入带 secret 或写权限 workflow 时 `SEC6-03` 升 BLOCKER。
 3. **远端 run 表已指针化**：不再枚举，以 `gh run list` 实测为准，避免第四次复发。
 4. **判据式表述的边界**：`real_client_operation` 的 PASS 依赖"其后提交不含 `src/`/`src-tauri/`"；任何触及构建输入的提交都会使其失效并触发全量重验。
+
+## Round 7 — 2026-12-06（最终复核与回写）
+
+### 7.1 独立裁定来源
+
+| 来源 | Run ID | 对象 SHA | 结论 |
+|---|---|---|---|
+| 独立 Code Reviewer（CR7，最终复核） | `CR7-I1.1-001-20261206T143915Z` | `8d03337` | **APPROVE**：`code_review` 建议升 `PASS`。CR6 两条 MAJOR 真闭合；CR6-03/06/07 闭合、CR6-04/05 PARTIAL；无新增 MAJOR/BLOCKER。QA6/SEC6 的 `applies_to_current_head=true` 经 diff 与副本复测成立；artifact 与远端 run 自洽 |
+
+原件在仓库外 `/tmp/maestro-verif/CR7-I1.1-001-20261206T143915Z/report.md`，探针 `probes/00..15` 同目录，**未入库**。
+
+### 7.2 本轮修复提交
+
+| 提交 | 内容 |
+|---|---|
+| 回写提交 | 按 CR7 APPROVE 升 `code_review=PASS`、顶层 `status=PASS`；清理 CR7-01..04（result.json:6/:120、summary.md §4 更正段/§8 规则句、session.md Round 6 行/规则句/矩阵 code_review 格/英文段）；重算 `SHA256SUMS.txt`、重生成 `ci-run.json` |
+
+### 7.3 逐项状态
+
+| ID | 来源 | 严重度 | 状态 | 说明 |
+|---|---|---|---|---|
+| `CR7-01` | CR | MINOR | FIXED | `result.json` `tested_commit_sha_note` 删除"把两类门记为 NOT_TESTED"，改为指向 `gate_last_verdicts` / `gate_results` |
+| `CR7-02` | CR | MINOR | FIXED | 删除"上表 10 条"与"见 summary.md §4 实测表"幽灵引用，统一为 `gh run list` 实测指针 |
+| `CR7-03` | CR | MINOR | FIXED | session.md Round 6 行改记本轮裁定；英文段删除状态复述，仅保留指针 |
+| `CR7-04` | CR | MINOR | FIXED | `result.json` / `summary.md` / `session.md` 的"SHA≠Head 一律 NOT_TESTED"规则补 `applies_to_current_head` 例外（经独立复核确认差异仅台账、被验证对象未变者记 PASS） |
+
+### 7.4 终态
+
+六类 Gate：`code_review`、`automated_unit_lint_typecheck`、`integration_contract_regression`、
+`real_client_operation`、`security_performance_accessibility` 五门 `PASS`，`e2e_os_host` =
+`NOT_APPLICABLE`（计划批准，非降级）；无 `FAIL` / `BLOCKED` / `NOT_TESTED`。顶层 `status=PASS`。
+远端 run `47662067972`（`8d03337`）success、6/6 job 全绿。`DOC-045`：`tasks.yaml` 功能 PR 全程零改动；
+完成状态在功能 PR 合并后单独在 main 写。安全残余 `SEC6-01..04`（未 hash pin / 自改锚点 / 可变 action ref /
+空白用例未覆盖 anchor 侧）均为 MINOR/NIT，SEC6 判可合并；`SEC6-03` 在引入带 secret 或写权限 workflow 时升 BLOCKER。

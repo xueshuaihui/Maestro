@@ -99,8 +99,8 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 > **更正**：本文件早期版本曾写"远端 GitHub Actions：未观测（D-3 期间 CI/分支保护仍 DEFERRED）"。
 > 该表述**与事实不符**——远端一直在真实运行（PR event），且 `b6c506e` 那一轮是**红灯**
 > （失败 job `documentation guards` / 失败步 `checksum manifest`，与本地同一处摘要过期同源）。
-> 用"未观测"替代"已运行且失败"会把红灯藏起来，属于方向性错误，故此处改为逐条实测记录。
-> 上表 10 条均为 `gh run list` / `gh run view` 实测所得（含 `b6c506e` 的红灯）；未列出的中间提交不推断其 run 状态。
+> 用"未观测"替代"已运行且失败"会把红灯藏起来，属于方向性错误，故此处改为以 `gh run list` 实测为准。
+> 历史 run 均经 `gh run list` / `gh run view` 实测（含 `b6c506e` 的红灯）；未列出的中间提交不推断其 run 状态。
 > 远端 run 不得由本地 17/17 替代。
 
 ## 5. 生成产物的索引边界
@@ -150,19 +150,19 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 两列必须分开读，上一版把它们混成一列，导致同一道门在不同文件里出现不同状态词（CR4 `R4-05`）：
 
 - **`对当前 Head 的状态`** —— 严格按 `docs/39_…:49`（"`NOT_TESTED` = 无实测证据、**证据过期**或组合不匹配"）
-  与 `docs/44_…:148`。裁定所在 SHA 不等于当前 Head 的，一律记 `NOT_TESTED`，**不记** `PASS`。
+  与 `docs/44_…:148`。裁定所在 SHA 不等于当前 Head 的，默认记 `NOT_TESTED`；**例外**：经独立复核确认差异仅为台账文件、被验证对象（代码/CI/脚本/测试/构建输入）未变者，记 `PASS` 并置 `applies_to_current_head=true`（`CR7-04`）。每格裁定依据见 `result.json` `gate_last_verdicts`。
 - **`最近一次独立裁定`** —— 仅供追溯。为避免"最近一次"随 Head 前移而反复失真（`CR6-02`），本列**不复述裁定编号、SHA 与轮次**，统一指向 `result.json` 的 `gate_last_verdicts` 与 `evidence/FIX-LOG.md` 的逐轮表；其存在不改变左列。
 
 | Gate | 角色 | 对当前 Head 的状态 | 最近一次独立裁定 | 证据 / 说明 |
 |---|---|---|---|---|
-| `code_review` | code_reviewer | `NOT_TESTED` | 见 `gate_last_verdicts` / `FIX-LOG.md` | CR6 判 `CHANGES_REQUESTED`（2 MAJOR：台账表述失真 `CR6-01`/`CR6-02`，无 BLOCKER）；`R3-01`/`R4-01` 头号问题已 CLOSED。修复后须由下一轮独立 CR 复核闭合。原件在仓库外，**未入库** |
+| `code_review` | code_reviewer | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | CR7 判 `APPROVE`（@ 最终 Head，独立复核）：CR6 的 2 MAJOR 真闭合、代码面无新增 MAJOR/BLOCKER；4 条 MINOR 台账残留已清理。原件在仓库外，**未入库** |
 | `automated_unit_lint_typecheck` | qa_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | QA6 在 30dca95 干净副本按 BUILD.md §2 实测：Rust 43 / TS 5 / 17-17 全 exit 0 / shasum 320 OK；远端 run 47659306447 6/6 success。独立裁定，非实现者自测 |
 | `integration_contract_regression` | qa_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | QA6 在 30dca95 实测：document contracts / schema invariants / task readiness / client validation / ci plan sync guard / shasum 320 全 0，远端 documentation guards job success |
 | `real_client_operation` | client_operation_verifier | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | `evidence/runs/VERIF-I1.1-001-02/`（报告 + 5 图 + 二进制 sha256 `c8c37073…`）。判据式：其后所有提交都不含 `src/` 与 `src-tauri/`，故仍指向同一份构建产物；触及构建输入即失效。边界见 §6.5 |
 | `e2e_os_host` | e2e_device_tester | `NOT_APPLICABLE` | `NOT_APPLICABLE` | 计划 `G-E2E.non_applicability_reason`：本任务不改运行时行为、不新增 OS 交互面 |
 | `security_performance_accessibility` | security_reviewer_or_specialist | `PASS` | 见 `gate_last_verdicts` / `FIX-LOG.md` | SEC6 在 30dca95 复审 PASS：S-01 精确 pin 成立（未 hash pin 降 MINOR）、S-02 双侧规范化 + 非空锚点实测（删步/换命令/清空锚点红、多空格绿、裸 true/yes 可读 FAIL）、S-03..S-08 闭合。三条 MINOR + 一条 NIT（SEC6-04）如实登记，不构成阻断 |
 
-**结论**：对当前 Head，六门中 `automated_unit_lint_typecheck`、`integration_contract_regression`、
-`real_client_operation`、`security_performance_accessibility` 四门成立（`PASS`），`e2e_os_host` 为
-`NOT_APPLICABLE`，仅 `code_review` 一门 `NOT_TESTED`（CR6 的 2 MAJOR 修复后待独立复核）。按 DOC-44
-状态表，整体**不可合并**。`result.json` 的 `status` 同为 `NOT_TESTED`，并与本表逐格一致。
+**结论**：对当前 Head，五门（`code_review`、`automated_unit_lint_typecheck`、
+`integration_contract_regression`、`real_client_operation`、`security_performance_accessibility`）成立
+（`PASS`），`e2e_os_host` 为 `NOT_APPLICABLE`，无 `FAIL` / `BLOCKED` / `NOT_TESTED` 项。按 DOC-44 §8
+可进入其他 Merge Gate。`result.json` 的 `status` 为 `PASS`，并与本表逐格一致。
