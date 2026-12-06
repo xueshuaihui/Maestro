@@ -1,0 +1,60 @@
+{
+  "task_id": "TASK-I0.1-007",
+  "label": "Git Worktree & Host boundary spike (I0.1-007)",
+  "description": "TASK-I0.1-007 descriptor. Three binary_fingerprint ops run worktree-spike.exe verify: AC-01 two parallel worktrees on distinct canonical paths with concurrent writes; AC-02 guard rejects traversal/UNC/cross-volume/symlink/.git/non-empty/out-of-bounds-remove plus real git conflicts; AC-03 DSH ACP handshake audited against the frozen host-enforcement matrix; read_text_file exposes the fixture.",
+  "operations": [
+    {
+      "name": "worktree-parallel-paths",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/worktree-spike.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "worktree-parallel-paths"
+      ],
+      "description": "AC-01/TC-017: disposable temp repo; two worktrees added on distinct canonical paths, concurrent write+commit in both, list shows both, dirty state observed while list and HEAD stay stable, clean removal and path reuse. One NDJSON line; exit 0 = all assertions passed."
+    },
+    {
+      "name": "dangerous-path-rejection",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/worktree-spike.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "dangerous-path-rejection"
+      ],
+      "description": "AC-02/TC-036+TC-030: guard rejection matrix (traversal, UNC constructed-but-never-accessed, cross-volume, symlink/junction escape, .git internal, existing non-empty dir, out-of-bounds remove) plus real git conflicts: same-branch second checkout exit 128, duplicate -b branch refused, dirty worktree remove refused. Exit 0 = every rejection really happened."
+    },
+    {
+      "name": "host-enforcement-matrix",
+      "kind": "binary_fingerprint",
+      "executable": "target/release/worktree-spike.exe",
+      "argv": [
+        "verify",
+        "--scenario",
+        "host-enforcement-matrix"
+      ],
+      "description": "AC-03: spawn a real DSH acp instance with cwd=<temp dir> under a minimal env, initialize handshake (~3.4 s, internal deadline 4.8 s), compare live agentCapabilities/agentInfo against fixture frozen_declared (drift = FAIL) and audit that every capability key is classified with observed/enforcement/evidence_source; unknown entries must carry not_measured reasons. Exit 0 = honest matrix."
+    },
+    {
+      "name": "host-matrix-fixture",
+      "kind": "read_text_file",
+      "executable": null,
+      "relative_path": "fixtures/host-enforcement-matrix.json",
+      "description": "Recorded Host enforcement matrix: frozen initialize declaration (agentInfo/agentCapabilities/protocolVersion), 17-entry classification matrix over docs/06 capability keys with docs/11 four-level enforcement, evidence sources, detection timestamps and matrix rules (no secrets, no env dumps, no git_sha self-reference)."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "worktree-parallel-paths",
+    "AC-02": "dangerous-path-rejection",
+    "AC-03": "host-enforcement-matrix"
+  },
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.",
+    "Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.",
+    "AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.",
+    "AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.",
+    "Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist)."
+  ]
+}

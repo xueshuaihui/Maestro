@@ -1,0 +1,228 @@
+{
+  "classification_matrix": [
+    {
+      "capability_key": "process.cwd_acceptance",
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "enforced_by_os",
+      "evidence_source": "spawn_with_cwd_handshake_ok (this spike, initialize handshake under cwd=<temp dir>)",
+      "observed": "true",
+      "reason": "process-level cwd acceptance measured; tool-level cwd enforcement remains unknown"
+    },
+    {
+      "capability_key": "transport.stdio_separation",
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "enforced_by_os",
+      "evidence_source": "TASK-I0.1-003 merged evidence (verifier round-20261206T061912Z): stdout exactly 1 NDJSON line, stderr 0 bytes",
+      "observed": "true",
+      "reason": "OS stdio pipes enforce the separation; re-measured per handshake in this spike"
+    },
+    {
+      "capability_key": "session.create",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "no sessionCapabilities entry and no real session measurement"
+    },
+    {
+      "capability_key": "session.list",
+      "declared_in_agent_capabilities": true,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "best_effort",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "declared in sessionCapabilities (list) but not exercised without an authenticated session"
+    },
+    {
+      "capability_key": "session.resume",
+      "declared_in_agent_capabilities": true,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "best_effort",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "declared in sessionCapabilities (resume) but not exercised without an authenticated session"
+    },
+    {
+      "capability_key": "session.load",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "not declared (docs/06: current profile should not declare session/load) and not measured"
+    },
+    {
+      "capability_key": "session.cancel",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "not declared and not measured without an authenticated session"
+    },
+    {
+      "capability_key": "session.close",
+      "declared_in_agent_capabilities": true,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "best_effort",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "declared in sessionCapabilities (close) but not exercised without an authenticated session"
+    },
+    {
+      "capability_key": "prompt.idempotency",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "idempotency key behavior requires a real prompt exchange; not measured"
+    },
+    {
+      "capability_key": "prompt.concurrent_acceptance",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "concurrent prompt behavior requires real prompts; not measured"
+    },
+    {
+      "capability_key": "stream.state_updates",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "state_update stream requires a real prompt; not measured"
+    },
+    {
+      "capability_key": "tool_events",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "mcpCapabilities.http=true is declared, but tool event delivery itself was never observed without a real session"
+    },
+    {
+      "capability_key": "permission_requests",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "permission request flow needs a real tool call; not measured"
+    },
+    {
+      "capability_key": "file_events",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "file event stream not declared and not measured"
+    },
+    {
+      "capability_key": "additional_directories",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "additional directory authorization not declared and not measured"
+    },
+    {
+      "capability_key": "structured_output",
+      "declared_in_agent_capabilities": false,
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "unsupported",
+      "evidence_source": "not_measured_no_authenticated_session",
+      "observed": "unknown",
+      "reason": "structured output not declared and not measured"
+    },
+    {
+      "capability_key": "worktree_safe",
+      "detected_at_utc": "2026-12-06T07:19:02Z",
+      "enforcement": "best_effort",
+      "evidence_source": "self_test_AC-01_AC-02_worktree_scenarios (this spike: guard + git single-checkout enforcement measured)",
+      "observed": "true",
+      "reason": "Maestro self-test key, not an ACP standard capability; enforced by the path guard plus git single-checkout rules, both measured in this spike"
+    }
+  ],
+  "dsh": {
+    "launch": [
+      "node.exe",
+      "<@deepseek-ai/dsh>/lib/bin.js",
+      "--profile",
+      "acp"
+    ],
+    "node_discovery_source": "workbuddy-embedded",
+    "package": "@deepseek-ai/dsh",
+    "profile": "acp",
+    "version": "0.2.2-rc.5"
+  },
+  "frozen_agent_info": {
+    "name": "deepseek-harness-acp",
+    "version": "0.0.1"
+  },
+  "frozen_declared": {
+    "mcpCapabilities": {
+      "http": true
+    },
+    "promptCapabilities": {
+      "audio": false,
+      "embeddedContext": false,
+      "image": true
+    },
+    "sessionCapabilities": {
+      "close": {},
+      "list": {},
+      "resume": {}
+    }
+  },
+  "frozen_protocol_version": 1,
+  "generator": "worktree-spike.exe record",
+  "generator_version": "1.0.0",
+  "git": {
+    "discovery_source": "program-files-default",
+    "version": "git version 2.56.1.windows.2"
+  },
+  "host_git_config_observation": {
+    "note": "recorded because ownership-check relaxation changes worktree behavior context on this host (plan risk R-2)",
+    "safe_directory_all": true
+  },
+  "initialize_observed": {
+    "cwd_accepted_process_level": true,
+    "cwd_note": "spawn cwd=<temp dir>; handshake success proves process-level acceptance only; tool-level enforcement unknown",
+    "handshakes_attempted": 2,
+    "handshakes_ok": true,
+    "single_instance_elapsed_ms_first": 3831,
+    "single_instance_elapsed_ms_second": 3833,
+    "stderr_bytes_expected": 0,
+    "stdout_lines_expected": 1
+  },
+  "matrix_rules": {
+    "drift_rule": "live agentCapabilities must equal frozen_declared; drift is FAIL and re-enters the fix loop (plan risk R-3)",
+    "enforcement_levels": [
+      "enforced_by_os",
+      "enforced_by_host",
+      "best_effort",
+      "unsupported"
+    ],
+    "observed_values": [
+      "true",
+      "false",
+      "unknown",
+      "partial"
+    ],
+    "unknown_rule": "anything that needs an authenticated session/prompt is observed=unknown with evidence_source=not_measured_no_authenticated_session and an explicit reason; declared-but-unmeasured keys stay best_effort, undeclared keys stay unsupported (docs/11 s5 four-level classification)"
+  },
+  "recorded_at_utc": "2026-12-06T07:19:02Z",
+  "sanitization": {
+    "git_sha_fields": "none",
+    "secrets": "none (no keys, tokens, or full env dumps recorded)"
+  },
+  "task_id": "TASK-I0.1-007"
+}
