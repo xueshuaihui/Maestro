@@ -119,8 +119,16 @@ if page_headers != expected_pages:
     fail(f"page sections mismatch: missing={sorted(expected_pages-page_headers)}, extra={sorted(page_headers-expected_pages)}")
 
 # 4. Validate all local Markdown links.
+# Third-party package docs pulled in by a local build (node_modules/, target/) are
+# not authored content; scanning them makes the guard fail on any dev tree that ran
+# `pnpm install` for the spike harness (QA round-2 defect D2-02). Same exclusion set
+# as tests/test_doc_encoding.py so both guards agree on what counts as a document.
+NON_AUTHORED_DIRS = {".git", "node_modules", "target", "dist", "build", "__pycache__",
+                     ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 link_pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 for md in ROOT.rglob("*.md"):
+    if NON_AUTHORED_DIRS.intersection(md.parts):
+        continue
     text = md.read_text(encoding="utf-8")
     for raw in link_pattern.findall(text):
         target = raw.strip().split()[0].strip("<>")

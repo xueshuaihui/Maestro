@@ -1,8 +1,9 @@
 # Maestro Engineering Docs V1.10.0 File Index
 # Scope: docs/ text assets; excludes spikes/ (evidence payloads), src-tauri/ and src/ (code trees),
-#        generated run artifacts (evidence/*/ci-run.json), and .maestro/local-worker.yaml.
+#        generated run artifacts (evidence/*/ci-run.json), binary client-verification
+#        screenshots (evidence/runs/**/screens/), and .maestro/local-worker.yaml.
 
-File count: 317
+File count: 318
 
 .gitignore
 .maestro/README.md
@@ -108,6 +109,7 @@ iterations/I1.9.md
 iterations/I2.0.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
 iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md
+iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md
 iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-001/adapter.json
 iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256
