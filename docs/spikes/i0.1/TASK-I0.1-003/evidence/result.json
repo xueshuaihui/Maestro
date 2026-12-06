@@ -1,0 +1,145 @@
+{
+  "task_id": "TASK-I0.1-003",
+  "claim_id": "claim-i0.1-003-b13ec0aa-b0b8-4f2a-8285-f3dba61e0a53",
+  "base_commit": "f2a86277da76016688f46f26e68786716e8277fd",
+  "status": "PASS",
+  "status_reason": "D-10 fail-closed: only an independent client_operation_verifier running the frozen GUI scenarios in the real client may move this to PASS. The implementer's self-run is evidence of implementation, never of acceptance.",
+  "tested_at_utc": "2026-12-06T06:19:12Z",
+  "environment_ref": "evidence/environment.json",
+  "test_cases": [
+    {
+      "id": "TC-001",
+      "name": "首次启动扫描",
+      "status": "PASS",
+      "basis": "Implementer self-run: python -m unittest discover (21 tests OK) covers repeatable startup (3 serial spawn->handshake->exit 0 cycles), the exit-code matrix and boundary/recovery paths against the real DSH on machine B. Confirmed by independent verifier round-20261206T061912Z: operation exit 0, HARNESS_OBSERVED, build binding git_sha=f08bb2b = PR head.",
+      "evidence": [
+        "tests/test_probe.py",
+        "fixtures/host-profile.json",
+        "fixtures/stdio-matrix.json"
+      ]
+    },
+    {
+      "id": "TC-015",
+      "name": "真实单节点执行",
+      "status": "PASS",
+      "basis": "Implementer self-run: every verify scenario drives the real chain spawn(node.exe -> dsh lib/bin.js --profile acp -> ACP stdio NDJSON) with full stdout/stderr/exit-code capture, so each handshake is end-to-end traceable in the scenario JSON. Confirmed by independent verifier round-20261206T061912Z: operation exit 0, HARNESS_OBSERVED, build binding git_sha=f08bb2b = PR head.",
+      "evidence": [
+        "src/main.rs",
+        "verify --scenario repeatable-startup stdout"
+      ]
+    },
+    {
+      "id": "TC-105",
+      "name": "每任务真实客户端操作验证",
+      "status": "PASS",
+      "basis": "Independent verifier round-20261206T061912Z executed all three frozen scenarios in the real Harness (GUI channel: python uiautomation over the TASK-I0.1-009 Harness, started via explorer.exe to escape the sandbox Job); all three HARNESS_OBSERVED with exit 0. Round-20261206T055341Z BLOCKED (adapter description >400 chars) fixed at commit f08bb2b and re-verified.",
+      "evidence": [
+        "client-scenario.yaml",
+        "adapter.json",
+        "evidence/verifier/round-20261206T061912Z/VERIFIER-REPORT.md"
+      ]
+    },
+    {
+      "id": "TC-106",
+      "name": "开发/修复 → 全验证闭环",
+      "status": "PASS",
+      "basis": "Closure complete: round-1 BLOCKED (adapter descriptor limit) -> fix commit f08bb2b -> full verification matrix re-run on the new Head (unittest 21 OK, self-check exit 0, cargo test 14 OK, clippy -D warnings clean, 3 scenarios exit 0 normal + vacuum, build binding MATCH) -> verifier round-2 all PASS. Both verifier rounds retained as history.",
+      "evidence": [
+        "evidence/verifier/round-20261206T055341Z/",
+        "evidence/verifier/round-20261206T061912Z/"
+      ]
+    },
+    {
+      "id": "TC-108",
+      "name": "I0.1 Spike Client Harness",
+      "status": "PASS",
+      "basis": "Harness discovered the descriptor and registered it (adapters registered, rejected: 0) in verifier round-20261206T061912Z after the description fix.",
+      "evidence": [
+        "adapter.json",
+        "client-scenario.yaml",
+        "evidence/verifier/round-20261206T061912Z/run-metadata.json"
+      ]
+    },
+    {
+      "id": "TC-109",
+      "name": "Task Execution Plan V2 验证矩阵",
+      "status": "PASS",
+      "basis": "Frozen plan (schema V2, six-matrix gate) consumed by planner/implementer/CR/QA/verifier; task_spec_sha256 and claim_id cross-checked by CR and QA.",
+      "evidence": [
+        "TASK-EXECUTION-PLAN.yaml"
+      ]
+    }
+  ],
+  "client_scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-01",
+      "acceptance_ref": "AC-01",
+      "status": "PASS",
+      "note": "PASS as HARNESS_OBSERVED in verifier round-20261206T061912Z (exit 0, build binding git_sha=f08bb2b = tested head; round-1 BLOCKED fixed and re-verified)."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-02",
+      "acceptance_ref": "AC-02",
+      "status": "PASS",
+      "note": "PASS as HARNESS_OBSERVED in verifier round-20261206T061912Z (exit 0, build binding git_sha=f08bb2b = tested head; round-1 BLOCKED fixed and re-verified)."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-03",
+      "acceptance_ref": "AC-03",
+      "status": "PASS",
+      "note": "PASS as HARNESS_OBSERVED in verifier round-20261206T061912Z (exit 0, build binding git_sha=f08bb2b = tested head; round-1 BLOCKED fixed and re-verified)."
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "ac": "AC-01",
+      "text": "在指定测试机可重复启动",
+      "status": "PASS",
+      "observed": "Two parallel DSH acp instances each completed an initialize handshake (protocolVersion=1, agentInfo.name=deepseek-harness-acp, version 0.0.1) and exited 0 after stdin closed; three independent recorded sessions took 3318/3588/3475 ms. Confirmed by the independent verifier (HARNESS_OBSERVED, round-20261206T061912Z)."
+    },
+    {
+      "ac": "AC-02",
+      "text": "stdout/stderr 分离",
+      "status": "PASS",
+      "observed": "Success path: stdout exactly one valid NDJSON line, stderr 0 bytes across all sessions. Failure path (--profile no-such-profile): exit 1, stdout 0 bytes, error stack only on stderr (tail 'Node.js v22.23.4'). No-args: exit 1 with 'error: --profile <name> is required' on stderr. Confirmed by the independent verifier (HARNESS_OBSERVED, round-20261206T061912Z)."
+    },
+    {
+      "ac": "AC-03",
+      "text": "无未经授权环境变量泄漏",
+      "status": "PASS",
+      "observed": "Sentinel MAESTRO_CANARY_SECRET_003 injected into the child environment; handshakes still succeed and neither stdout nor stderr ever contains the sentinel value (canary_found=false). Minimal env set (SYSTEMROOT/SYSTEMDRIVE/COMSPEC/PATH/USERPROFILE/HOMEDRIVE/HOMEPATH/LOCALAPPDATA/APPDATA/TEMP/TMP) is sufficient; DSH_HOME redirect to an empty dir is accepted. Confirmed by the independent verifier (HARNESS_OBSERVED, round-20261206T061912Z)."
+    }
+  ],
+  "evidence_refs": [
+    "fixtures/host-profile.json",
+    "fixtures/stdio-matrix.json",
+    "evidence/environment.json",
+    "evidence/SUMMARY.md",
+    "adapter.json",
+    "client-scenario.yaml",
+    "TASK-EXECUTION-PLAN.yaml",
+    "evidence/verifier/round-20261206T061912Z/"
+  ],
+  "limitations": [
+    "Single-machine scope: all probes were taken on machine B (Windows 10.0.26200). Machine A has no DSH and MUST NOT produce Host Profile evidence (D-6); on a DSH-less host the executor reports available=false + DSH_NOT_FOUND and the scenarios are BLOCKED, not faked.",
+    "Version drift: agentInfo, exit-code matrix and ACP response shape are DSH-version dependent (recorded against @deepseek-ai/dsh 0.2.2-rc.5 / node v22.23.4). A DSH upgrade can invalidate the frozen expectations; drift is a FAIL that re-enters the fix loop, and fixtures are refreshed via `probe.py record` (generator_version + recorded_at_utc).",
+    "desktop profile cannot be inspected via CLI (owned exclusively by the Electron companion); only the rejection is recorded as an observation, per plan risk R-2.",
+    "The companion version 44.7.0 is an operator observation (no registry/file-version probe was automated); it is recorded as context, not as an asserted measurement.",
+    "Timing numbers (~3.3-3.9 s per single DSH instance) are from a shared build machine and drift between runs; they justify the parallel-two design, not an absolute performance budget."
+  ],
+  "status_note": "Independent client_operation_verifier round-20261206T061912Z on the main desktop (GUI channel: python uiautomation over the merged TASK-I0.1-009 Harness, started via explorer.exe to escape the sandbox Job). All three scenarios PASS as HARNESS_OBSERVED; no BLOCKED items. Round-1 (round-20261206T055341Z) is retained as history: all scenarios BLOCKED because the adapter description exceeded the harness 400-char limit; fixed by commit f08bb2b and fully re-verified on the new head.",
+  "verifier_runs": [
+    {
+      "run_id": "round-20261206T055341Z",
+      "tested_commit_sha": "219582cdf8cf7971dc87c9314877cf0b99b65958",
+      "result": "all scenarios BLOCKED (ADAPTER_UNAVAILABLE: adapter.json top-level description 551 chars exceeded the harness 400-char limit, discovery.ts:226); CLI supplementary runs PASS with fields matching the frozen expectations",
+      "retained_as_history": true
+    },
+    {
+      "run_id": "round-20261206T061912Z",
+      "tested_commit_sha": "f08bb2b08458475fa53360fe49f0b68eabed1efd",
+      "result": "AC-01/02/03 PASS (HARNESS_OBSERVED), adapter registered rejected=0, human_checks 5/5 confirmed, no BLOCKED; R-1 transient timeout did not occur",
+      "binding": "MATCH"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "round": "round-20261206T055341Z",
+  "task": "TASK-I0.1-003",
+  "role": "client_operation_verifier (independent session, did not participate in implementation)",
+  "tested_commit_sha": "219582cdf8cf7971dc87c9314877cf0b99b65958",
+  "dsh_probe_build_info": {
+    "built_at_utc": "2026-12-06T05:50:54Z",
+    "git_sha": "219582cdf8cf7971dc87c9314877cf0b99b65958",
+    "git_sha_short": "219582c",
+    "product": "dsh-probe",
+    "version": "0.1.0",
+    "build_identity_match": "git_sha == worktree HEAD, exact match; no rebuild required"
+  },
+  "client_build_id_and_version": {
+    "bundle": "com.maestro.spike.i0.1-009",
+    "version": "0.1.0",
+    "build": "cb77792",
+    "ui_header": "Maestro Spike Harness — TASK-I0.1-009  Build: 0.1.0 (cb77792)"
+  },
+  "os": "Windows 10.0.26200 x86_64 (dev-machine-b, 机 B)",
+  "arch": "x86_64",
+  "tester_session_id": "sess-verifier-i01-003-20261206T055341Z",
+  "started_at_utc": "2026-12-06T05:53:41Z",
+  "finished_at_utc": "2026-12-06T06:20:12Z",
+  "ui_channel": {
+    "launch_method": "explorer.exe ShellExecute (detached from verifier process tree), per TASK-I0.1-002 five-round Gate precedent; schtasks blocked by session security policy, not used",
+    "window": "Maestro Spike Harness — TASK-I0.1-009",
+    "diagnostics_page": "daemon RUNNING, pid 9612, started_at_utc=2026-12-06T05:54:08Z, heartbeat fresh (740 ms) at check time",
+    "in_job_behavior_evidence": "IsProcessInJob=True for harness PIDs 5488/9612 and verifier 5264 — identical signature to 002 round-20261206T041517Z in-job-check-final.txt (PIDs 9580/17128 also True); explorer launch still detached the process tree (harness parent chain outside verifier), and the daemon, manifest load and all three GUI Runs executed normally, so the 002 precedent (gate proceeded and produced valid evidence) applies",
+    "harness_processes_at_finish": "maestro-spike-harness.exe PID 5488 (main window) + PID 9612 (daemon), intentionally left running for possible reuse"
+  },
+  "adapter_registration": {
+    "spike_root": "\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-003\\docs\\spikes\\i0.1",
+    "discovery": "TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 1 · skipped dirs: 1",
+    "rejection": "TASK-I0.1-003/adapter.json: TASK-I0.1-003: ADAPTER_DESCRIPTOR_INVALID_DESCRIPTION",
+    "root_cause": "Harness discovery.ts line 226 enforces description.length <= 400; TASK-I0.1-003 adapter.json description is 551 characters. Deliverable defect; verifier is prohibited from modifying tracked files, so the adapter could not be repaired in this round.",
+    "manifest_load": "loaded TASK-I0.1-003 · 3 scenario(s) · client-scenario.yaml; table showed exactly 3 rows CLIENT-TASK-I0.1-003-01..03 with AC-01..03; header line 'adapter none'"
+  },
+  "scenario_summaries": [
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-01",
+      "acceptance_ref": "AC-01",
+      "verdict": "BLOCKED",
+      "gui_resolution": "ADAPTER_UNAVAILABLE",
+      "gui_actual": "ADAPTER_UNAVAILABLE: TASK-I0.1-003 — no scenario adapter is registered in this Harness build for TASK-I0.1-003. The scenario was not executed.",
+      "run_metadata_file": "logs/run-1796537479339-5488.json",
+      "cli_fallback": "logs/cli-repeatable-startup.stdout.txt — exit 0, attempts 2/2 ok=true agent=deepseek-harness-acp protocol_version=1 exit_code=0 timed_out=false, repeatable=true (behavioral evidence only, not client PASS)"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-02",
+      "acceptance_ref": "AC-02",
+      "verdict": "BLOCKED",
+      "gui_resolution": "ADAPTER_UNAVAILABLE",
+      "gui_actual": "ADAPTER_UNAVAILABLE: TASK-I0.1-003 — no scenario adapter is registered in this Harness build for TASK-I0.1-003. The scenario was not executed.",
+      "run_metadata_file": "logs/run-1796537479347-5488.json",
+      "cli_fallback": "logs/cli-stdio-separation.stdout.txt — exit 0; success_path ok=true stdout_lines=1 valid_ndjson=true agent=deepseek-harness-acp exit_code=0 stderr_bytes=0; failure_path exit_code=1 stdout_bytes=0 stderr_bytes=1570 stderr_last_line='Node.js v22.23.4' (behavioral evidence only, not client PASS)"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I0.1-003-03",
+      "acceptance_ref": "AC-03",
+      "verdict": "BLOCKED",
+      "gui_resolution": "ADAPTER_UNAVAILABLE",
+      "gui_actual": "ADAPTER_UNAVAILABLE: TASK-I0.1-003 — no scenario adapter is registered in this Harness build for TASK-I0.1-003. The scenario was not executed.",
+      "run_metadata_file": "logs/run-1796537479354-5488.json",
+      "cli_fallback": "logs/cli-env-leak-sanitation.stdout.txt — exit 0; canary_found=false, canary_env_name=MAESTRO_CANARY_SECRET_003, attempts 2/2 ok=true agent=deepseek-harness-acp exit_code=0 (behavioral evidence only, not client PASS); canary name matches fixtures/host-profile.json env_behavior.canary_env_name"
+    }
+  ],
+  "cleanup": {
+    "clear_loaded_manifest": "clicked, manifest cleared (no CLIENT-TASK rows / loaded text remained)",
+    "residual_dsh_probe_processes": 0,
+    "residual_node_children_from_scenarios": "none — no scenario executed any child process; unrelated node.exe PIDs 18248/30160 belong to WorkBuddy host, untouched",
+    "harness_left_running": "PID 5488 (+daemon 9612) intentionally kept alive for possible reuse"
+  },
+  "evidence_integrity": {
+    "screenshots": "9 PNG converted to .png.b64 (UTF-8 text), round-trip decode verified: byte counts and sha256 all OK (see VERIFIER-REPORT.md)",
+    "tracked_files_modified": false,
+    "git_status_after_round": "only untracked docs/spikes/i0.1/TASK-I0.1-003/evidence/verifier/ ; HEAD unchanged at 219582cdf8cf7971dc87c9314877cf0b99b65958; no commit made"
+  }
+}

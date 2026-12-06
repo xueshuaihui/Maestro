@@ -1,0 +1,42 @@
+[
+ {
+  "filename": "01-explorer-launch.png",
+  "original_bytes": 55067,
+  "sha256": "d0917b4f40308f9931b877e28e16a819672a786004f950e94d25582a79afd38f"
+ },
+ {
+  "filename": "02-loader-initial.png",
+  "original_bytes": 101181,
+  "sha256": "0fbfb5b28e1ddccd89810cbb00d5c5a59a73b2f50b85ea9a4d8191a5bec32cf0"
+ },
+ {
+  "filename": "04-manifest-loaded.png",
+  "original_bytes": 97092,
+  "sha256": "283b739d0e535bbc81d558595eea24cb2c49fdeb1111393dc6dbda72871c475c"
+ },
+ {
+  "filename": "05-run-sc01.png",
+  "original_bytes": 97522,
+  "sha256": "2d801cac6b9799072327f722521e2ed04c322fa7455f884cbdac4c1d156437a2"
+ },
+ {
+  "filename": "06-run-sc02.png",
+  "original_bytes": 98512,
+  "sha256": "ce6bf69235627f36abe4e69c72a4967cb28e265eefe04666992dc15a8d54a8e6"
+ },
+ {
+  "filename": "06b-panel-sc03-click-ineffective.png",
+  "original_bytes": 98188,
+  "sha256": "8a0b4a2574aacc1a479566353f7837c05efef00c133f122aa479a5146793e511"
+ },
+ {
+  "filename": "07-run-sc03.png",
+  "original_bytes": 98207,
+  "sha256": "e6a4c87582958f329725ff32a7e05999c76004a9d20a3bfb4cf85e5ae201d0d4"
+ },
+ {
+  "filename": "08-clear-manifest.png",
+  "original_bytes": 112255,
+  "sha256": "a50dc222d7d92819cc6e5626a2201e60052545aa214f9dd8e91532f3d88ae9ca"
+ }
+]

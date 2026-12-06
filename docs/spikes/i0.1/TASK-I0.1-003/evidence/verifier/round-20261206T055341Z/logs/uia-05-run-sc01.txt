@@ -1,0 +1,107 @@
+run btn found True (1387,955,1436,983)[49x28]
+clicked 13:58:18
+final status None after 180 s
+T| CLIENT-TASK-I0.1-003-01
+T| AC-01
+T| diagnostics_path
+T| ADAPTER_UNAVAILABLE
+T| CLIENT-TASK-I0.1-003-02
+T| AC-02
+T| diagnostics_path
+T| IDLE
+T| CLIENT-TASK-I0.1-003-03
+T| AC-03
+T| diagnostics_path
+T| IDLE
+T| Checklist — CLIENT-TASK-I0.1-003-01
+T| Checklist — 
+T| CLIENT-TASK-I0.1-003-01
+T| 在真实客户端界面操作并验证：在指定测试机可重复启动（验收引用：AC-01）
+T| PRECONDITIONS
+T| PRECONDITIONS
+T| • 
+T| 独立 client_operation_verifier 会话，未参与本任务实现
+T| • 
+T| Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1
+T| • 
+T| 在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（Windows 下实际文件为 dsh-probe.exe；release CRT 在 System32，Harness `env_clear()` 空环境下可解析）
+T| • 
+T| 机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh
+T| UI STEPS
+T| UI STEPS
+T| 1. 
+T| Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开
+T| 2. 
+T| 确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03
+T| 3. 
+T| 选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔
+T| 4. 
+T| 对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对
+T| EXPECTED RESULT
+T| EXPECTED RESULT
+T| resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、 protocol_version=1、exit_code=0、timed_out=false；repeatable=true；scenario 为 repeatable-startup； DSH 进程在场景结束时已回收（residual_processes=0）。
+T| FAILURE / RECOVERY
+T| FAILURE / RECOVERY
+T| 任一 attempt 的 ok=false、agent 名不符、exit_code!=0 或 timed_out=true → FAIL，回交 Fix Implementer； actual 含 available=false + error_code=DSH_NOT_FOUND → BLOCKED（本机无 DSH 或二进制缺失，先修前置条件， 不得移机伪造）；exit!=0 且非 DSH_NOT_FOUND → FAIL。每次修复产生新 Head SHA 后全量重验。
+T| CLEANUP
+T| CLEANUP
+T| • 
+T| 点击 Clear loaded manifest
+T| • 
+T| 确认无残留 node.exe / dsh-probe 进程
+T| • 
+T| 结果面板截图写入 evidence/verifier/<run>/screenshots/
+T| Result
+T| Result
+T| ADAPTER_UNAVAILABLE
+T| no adapter
+T| expected
+T| resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、 protocol_version=1、exit_code=0、timed_out=false；repeatable=true；scenario 为 repeatable-startup； DSH 进程在场景结束时已回收（residual_processes=0）。
+T| actual
+T| ADAPTER_UNAVAILABLE: TASK-I0.1-003 — no scenario adapter is registered in this Harness build for TASK-I0.1-003. The scenario was not executed.
+T| error
+T| ADAPTER_UNAVAILABLE: TASK-I0.1-003
+T| resolution
+T| ADAPTER_UNAVAILABLE
+T|  — not a client PASS; the client report owns PASS.
+T| Evidence bundle
+T| Evidence bundle
+T| Runs persisted this session: 
+T| 1
+T| . The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+T| <folder>/evidence/
+T|  next to
+T|  
+T| run-metadata.json
+T| .
+T| Run metadata on disk: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796536698347-5488.json
+T| Verifier-supplied files: 
+T| none selected
+T| Logs
+T| Logs
+T| Source: 
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T|  (redacted twice: Rust before IPC, UI before render)
+T| 2026-12-06T04:16:27Z daemon heartbeat seq=6 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:32Z daemon heartbeat seq=11 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:37Z daemon heartbeat seq=16 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:42Z daemon heartbeat seq=21 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:47Z daemon heartbeat seq=26 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:52Z daemon heartbeat seq=31 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:57Z daemon heartbeat seq=36 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:02Z daemon heartbeat seq=41 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:07Z daemon heartbeat seq=46 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:12Z daemon heartbeat seq=51 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:18Z daemon heartbeat seq=56 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:23Z daemon heartbeat seq=61 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:28Z daemon heartbeat seq=66 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:33Z daemon heartbeat seq=71 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:38Z daemon heartbeat seq=76 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:43Z daemon heartbeat seq=81 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:48Z daemon heartbeat seq=86 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:53Z daemon heartbeat seq=91 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:17:57Z ui adapter discovery root=\\?\<redacted>\.maestro\worktrees\maestro-i0.1-002\docs\spikes\i0.1 registered=TASK-I0.1-002,TASK-I0.1-004,TASK-I0.1-005,TASK-I0.1-009 rejected=0 skipped=1 correlation_id=ui-17128-1796530677478
+2026-12-06T04:17:58Z daemon heartbeat seq=96 pid=9580 correlation_id
+copied C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\evidence\verifier\round-20261206T055341Z\logs\run-sc1-1796536698347-5488.json
+shot ok

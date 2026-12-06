@@ -1,0 +1,100 @@
+{
+  "task_id": "TASK-I0.1-003",
+  "generator": "probe.py",
+  "generator_version": "1.0.0",
+  "recorded_at_utc": "2026-12-06T05:25:42Z",
+  "host_os": {
+    "platform": "win32",
+    "name": "Windows_NT",
+    "note": "Windows 10.0.26200 x86_64 (dev-machine-b)"
+  },
+  "dsh": {
+    "package": "@deepseek-ai/dsh",
+    "version": "0.2.2-rc.5",
+    "install_channel": "npm registry (global package under embedded node prefix)",
+    "node": {
+      "version": "v22.23.4",
+      "path": "C:\\Users\\xuesh\\.workbuddy\\binaries\\node\\versions\\22.23.4-6\\node.exe",
+      "distribution": "WorkBuddy embedded Node",
+      "global_shim_on_system_path": false,
+      "note": "'where dsh' finds no global shim: the embedded node directory is not on the system PATH"
+    },
+    "bin_js": "C:\\Users\\xuesh\\.workbuddy\\binaries\\node\\versions\\22.23.4-6\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js",
+    "bin_type": "ES module (type: module)",
+    "cli_description": "dsh CLI: profile launch, plugin management, and configuration inspection",
+    "discovery_source": "workbuddy-embedded"
+  },
+  "launch": {
+    "command": [
+      "node.exe",
+      "lib/bin.js",
+      "--profile",
+      "acp"
+    ],
+    "dsh_home_default": "C:\\Users\\xuesh\\.dsh",
+    "runtime_form": "serve ACP until the client disconnects (stdio NDJSON)",
+    "acp_help_stdout": "Usage: dsh --profile acp [options]\n\nServe automation clients over Agent Client Protocol stdio.\n\nOptions:\n  -h, --help  show this help\n\nExample:\n  dsh --profile acp     serve ACP until the client disconnects",
+    "acp_help_stderr_bytes": 0,
+    "acp_help_exit_code": 0,
+    "version_flag_stdout": "0.2.2-rc.5"
+  },
+  "profiles": {
+    "present": [
+      "acp",
+      "desktop"
+    ],
+    "acp_bundles": [
+      "@deepseek-ai/dsh-acp-app",
+      "@deepseek-ai/dsh-base"
+    ],
+    "acp_referenced_package_count": 99,
+    "acp_user_layer_overrides": [
+      "cordis.patch.yml"
+    ],
+    "desktop_note": "profile 'desktop' is managed exclusively by the Electron application; CLI --dump-config rejected (observed, per plan risk R-2, not a FAIL item)",
+    "desktop_dump_exit_code": 1,
+    "desktop_stderr_last_line": "error: profile \"desktop\" is managed exclusively by the Electron application"
+  },
+  "exit_code_matrix": {
+    "handshake_ok_exit": 0,
+    "bad_profile_exit": 1,
+    "no_args_exit": 1,
+    "no_args_stderr_first_line": "error: --profile <name> is required",
+    "unknown_flag_exit": 1,
+    "bad_profile_stderr_tail": "Node.js v22.23.4"
+  },
+  "env_behavior": {
+    "dsh_home_redirect_accepted": true,
+    "minimal_env_handshake_ok": true,
+    "minimal_env_vars": [
+      "SYSTEMROOT",
+      "SYSTEMDRIVE",
+      "COMSPEC",
+      "PATH",
+      "USERPROFILE",
+      "HOMEDRIVE",
+      "HOMEPATH",
+      "LOCALAPPDATA",
+      "APPDATA",
+      "TEMP",
+      "TMP"
+    ],
+    "canary_env_name": "MAESTRO_CANARY_SECRET_003",
+    "canary_leaked": false
+  },
+  "install_fingerprint": {
+    "npm_package": "@deepseek-ai/dsh@0.2.2-rc.5",
+    "electron_companion": {
+      "name": "DeepSeek Harness.exe",
+      "path": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe",
+      "present": true,
+      "version_observed": "44.7.0",
+      "version_source": "operator observation recorded in evidence/environment.json"
+    },
+    "user_layer_override_note": "acp profile carries a user-layer cordis.patch.yml override on this host"
+  },
+  "sanitization": {
+    "secrets": "none (no keys, tokens, or full env dumps recorded)",
+    "user_paths_allowed": "per TASK-I0.1-002 precedent"
+  }
+}

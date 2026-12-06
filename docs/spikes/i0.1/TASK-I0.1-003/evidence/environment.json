@@ -1,0 +1,44 @@
+{
+  "task_id": "TASK-I0.1-003",
+  "claim_id": "claim-i0.1-003-b13ec0aa-b0b8-4f2a-8285-f3dba61e0a53",
+  "base_commit": "f2a86277da76016688f46f26e68786716e8277fd",
+  "captured_at_utc": "2026-12-06T05:40:00Z",
+  "captured_by": "implementer (dev-machine-b) — self-run, not client verification",
+  "machine_role": "dev-machine-b (the machine that actually has DSH installed; machine A has no DSH per D-6)",
+  "host_os": "windows",
+  "os_caption": "Windows 10.0.26200 x86_64 (dev-machine-b)",
+  "os_version": "10.0.26200",
+  "arch": "x86_64",
+  "privilege": "non-administrator interactive user",
+  "python": "Python 3.13.14",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "target": "x86_64-pc-windows-msvc",
+  "dsh": {
+    "package": "@deepseek-ai/dsh",
+    "version": "0.2.2-rc.5",
+    "install_channel": "npm registry (global package under the WorkBuddy embedded node prefix)",
+    "node": "v22.23.4 (WorkBuddy embedded, ~/.workbuddy/binaries/node/versions/22.23.4-6/node.exe)",
+    "bin_js": "~/.workbuddy/binaries/node/versions/22.23.4-6/node_modules/@deepseek-ai/dsh/lib/bin.js",
+    "global_shim_on_system_path": false,
+    "dsh_home": "~/.dsh (profiles: acp, desktop)",
+    "acp_profile_bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-acp-app"]
+  },
+  "electron_companion": {
+    "name": "DeepSeek Harness.exe",
+    "kind": "Electron desktop companion (owns the desktop profile exclusively)",
+    "version_observed": "44.7.0",
+    "path": "%LOCALAPPDATA%\\Programs\\DeepSeek Harness"
+  },
+  "crate": {
+    "name": "dsh-probe",
+    "version": "0.1.0",
+    "binary": "docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe.exe",
+    "dependencies": ["serde_json 1", "windows-sys 0.59 (windows only)"]
+  },
+  "environment_notes": [
+    "The I0.1 harness launches adapters with env_clear(); dsh-probe.exe reconstructs SystemRoot/windir via GetSystemDirectoryW and USERPROFILE/LOCALAPPDATA/APPDATA via SHGetFolderPathW, then hands node a minimal environment (SYSTEMROOT, SYSTEMDRIVE, COMSPEC, PATH, USERPROFILE, HOMEDRIVE, HOMEPATH, LOCALAPPDATA, APPDATA, TEMP, TMP). All three verify scenarios were re-run under `subprocess env={}` and still exit 0.",
+    "No secrets, tokens, or full environment dumps are recorded anywhere in this spike; fixtures carry paths only (user name xuesh allowed per TASK-I0.1-002 precedent).",
+    "WorkBuddy Code CLI (codebuddy) was deliberately NOT probed: WorkBuddy-side evidence belongs to machine A's TASK-I0.1-004."
+  ]
+}

@@ -1,0 +1,20 @@
+T| Scenario Loader
+T| Scenario Loader
+T| Spike root
+T| Spike root
+T| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1
+T| resolution source: 
+T| saved (last choice, app config dir)
+T|  · order: 
+T| MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+T| Registered adapters: 
+T| TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009
+T| . Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+T| HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+T| Discovery: TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+T| loaded TASK-I0.1-003 · 3 scenario(s) · C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\client-scenario.yaml
+T| TASK-I0.1-003
+T| TASK-I0.1-003
+T| C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\client-scenario.yaml
+T|  · acceptance refs 
+T| AC-01, AC-02, AC-03

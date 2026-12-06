@@ -1,0 +1,14 @@
+dialogs [(22874104, 'Choose a spike root (contains TASK-I0.1-*/adapter.json)')]
+edit exists True
+dialogs after [(22874104, 'Choose a spike root (contains TASK-I0.1-*/adapter.json)')]
+dialogs after confirm []
+POST| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1
+POST| resolution source: 
+POST| Registered adapters: 
+POST| Discovery: TASK-I0.1-002, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-009 registered · rejected: 1 · skipped dirs: 1
+POST| \\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1\TASK-I0.1-003\adapter.json: TASK-I0.1-003: ADAPTER_DESCRIPTOR_INVALID_DESCRIPTION
+POST| 2026-12-06T04:16:27Z daemon heartbeat seq=6 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:32Z daemon heartbeat seq=11 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:37Z daemon heartbeat seq=16 pid=9580 correlation_id=sess-17128-1796530582475
+2026-12-06T04:16:42
+shot ok

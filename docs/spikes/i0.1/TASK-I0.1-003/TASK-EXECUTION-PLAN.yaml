@@ -1,0 +1,159 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-003
+task_spec_sha256: b693cd1b865ddf327535c1e8df03af96a7d10bec2fa3a60e8ac62682433762f4
+base_commit: f2a86277da76016688f46f26e68786716e8277fd
+claim_id: claim-i0.1-003-b13ec0aa-b0b8-4f2a-8285-f3dba61e0a53
+
+# base_commit 口径说明（QA O-4）：tasks.yaml claim 块的 base_sha=2712316c… 是 claim 时刻的
+# origin/main head（claim PR #35 合并前）；本文件的 base_commit=f2a86277… 是 claim PR #35 的
+# merge commit，即实现分支真正的工作基点。二者相差一个 claim 状态提交，语义不同、均正确。
+
+# 路径约定：docs 包根 = <repo>/docs（仓库测试的 ROOT）。
+# 卡片 test_commands 文本逐字使用 `spikes/i0.1/TASK-I0.1-003/...`；该前缀相对 docs 包根，
+# 因此真实路径是 docs/spikes/i0.1/TASK-I0.1-003/（与 001/002/004/009 的既有布局一致）。
+
+work_packages:
+  - work_package_id: WP-001
+    required_role: adapter_implementer
+    objective: >-
+      在机 B（Windows 10.0.26200 / x86_64，装有 DSH）真实探测 DSH CLI 的安装位置、
+      版本、启动命令、退出码、stdio 约定、环境变量行为和安装 fingerprint，产出脱敏的
+      DSH Host Profile fixtures，并提供可在 TASK-I0.1-009 Harness 中由独立 verifier
+      复跑的三条 AC 场景执行器。全部结论必须来自本机真实执行（D-6）；机 A 无 DSH，
+      不得代为记录或编造。
+    scope:
+      - "Python 探测程序 probe.py（仅标准库）：record（真实探测并生成/刷新 fixtures）、verify --scenario（与 exe 相同语义的串行版，只读）、--self-check；真空环境自适应（SYSTEMROOT/USERPROFILE/LOCALAPPDATA 缺失时经 Win32 API 自补）"
+      - "Rust 薄执行器 dsh-probe（Cargo.toml + build.rs + src/main.rs）：verify --scenario 三场景，每场景并行双实例（单实例启动 ~3.4s，5s 操作超时内只能并行），--print-build-info 输出 bake 的 git_sha；verify 默认只读不写"
+      - "node.exe 与 dsh bin.js 定位：内置探测（WorkBuddy 内嵌 Node 最高版本目录 → 系统 nodejs + npm 全局），支持 --node/--dsh-bin 覆盖；失败显式 available=false + error_code，不产 null 不伪造"
+      - "fixtures/host-profile.json 与 fixtures/stdio-matrix.json：由 record 从真实探测生成（generator/generator_version/recorded_at_utc，无 git_sha/自引用 sha；脱敏无密钥无 env dump）"
+      - "tests/：unittest 覆盖 TC-001/TC-015 成功/失败/边界/恢复；DSH 不可用显式 skip"
+      - "adapter.json + client-scenario.yaml（3 场景绑定 AC-01..AC-03），可被已合并的 TASK-I0.1-009 Harness 发现"
+      - "evidence/environment.json、evidence/result.json、evidence/SUMMARY.md"
+    non_goals:
+      - "不实现正式 Adapter，不修改 contracts/、docs/ 共享文档、tasks.yaml、cards/"
+      - "不探测 WorkBuddy Code CLI：不得执行 codebuddy 或任何 codebuddy --acp 探测，不得用 WorkBuddy 产出替代 DSH Host Profile（WorkBuddy 侧证据属于机 A 的 TASK-I0.1-004）"
+      - "不在机 A 执行本任务；不在无 DSH 的机器上伪造探测结果"
+      - "不记录任何密钥、token 或完整环境变量 dump"
+      - "desktop profile 由 Electron 桌面伴生应用独占，CLI 拒绝 dump——只记观测，不作为 FAIL 项，不尝试绕过"
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-003/
+    depends_on: []
+    input_refs:
+      - tasks/cards/TASK-I0.1-003.md
+      - docs/06_CLI扫描与ACP适配器方案.md
+      - docs/40_I0.1_技术Spike执行与证据规范.md
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+      - spikes/i0.1/TASK-I0.1-002/src/util.rs（env_clear 自补模式参考，只读）
+    output_contract:
+      - "`cd <repo>/docs && python -m unittest discover -s spikes/i0.1/TASK-I0.1-003/tests` exit 0"
+      - "`cd <repo>/docs && python spikes/i0.1/TASK-I0.1-003/probe.py --self-check` exit 0"
+      - "`cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-003/Cargo.toml` exit 0"
+      - "`cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-003/Cargo.toml --all-targets -- -D warnings` exit 0"
+      - "`target/release/dsh-probe.exe --print-build-info` 输出 JSON，git_sha 等于构建时 HEAD"
+      - "三个 verify 场景（正常环境与 env={} 真空模拟）均 exit 0"
+      - "fixtures 由 record 真实生成：无 git_sha 字段、无密钥/token/完整 env dump；路径含用户名按 002 先例允许"
+      - "evidence/result.json 初始 status=NOT_TESTED，三条 client_scenarios 均为 NOT_TESTED（D-10）"
+    acceptance_criteria:
+      - "AC-01: 在指定测试机可重复启动"
+      - "AC-02: stdout/stderr 分离"
+      - "AC-03: 无未经授权环境变量泄漏"
+    test_commands:
+      - "python -m unittest discover -s spikes/i0.1/TASK-I0.1-003/tests  # 期望 exit 0"
+      - "python spikes/i0.1/TASK-I0.1-003/probe.py --self-check  # 期望 exit 0"
+    test_environment:
+      - "cwd=<repo>/docs"
+      - "机 B：Windows 10.0.26200 x86_64；WorkBuddy 内嵌 Node v22.23.4；@deepseek-ai/dsh 0.2.2-rc.5"
+      - "rustc stable-x86_64-pc-windows-msvc；无管理员权限"
+      - "Harness 以 env_clear() 启动适配器；probe/exe 必须在真空环境自补最小变量集"
+    parallel_group: P1-adapter
+    decision_level: D1
+    human_approval_required: false
+
+# 客户端场景冻结（DOC-044 §9）。UI 步骤只能经由已合并的 009 Harness 执行，
+# 每条 AC 对应一条独立 scenario；预期结果必须能由结果面板的 actual 字段逐字核对。
+client_scenarios:
+  - scenario_id: CLIENT-TASK-I0.1-003-01
+    acceptance_ref: AC-01
+    adapter_operation: repeatable-startup
+    frozen_preconditions:
+      - "独立 client_operation_verifier 会话，未参与本任务实现"
+      - "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1"
+      - "在装有 DSH 的机 B 上：docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已由 `cargo build --release` 构建（release CRT 在 System32，空环境可解析）"
+      - "机 B 存在 WorkBuddy 内嵌 Node 与全局包 @deepseek-ai/dsh"
+    frozen_ui_steps:
+      - "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-003/client-scenario.yaml → 打开"
+      - "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-003-01..03，acceptance_ref 为 AC-01..03"
+      - "选中 01 并点击 Run，读取 actual 的 attempts 数组与 repeatable 布尔"
+      - "对照 fixtures/host-profile.json 的 launch.command 与 exit_code_matrix 交叉核对"
+    frozen_expected: >-
+      resolution=OBSERVED；actual.attempts 恰 2 条（并行双实例），每条 ok=true、agent=deepseek-harness-acp、
+      protocol_version=1、exit_code=0、timed_out=false；repeatable=true；scenario 为 repeatable-startup；
+      DSH 进程在场景结束时已回收（residual_processes=0）。
+    frozen_failure_recovery: >-
+      任一 attempt 的 ok=false、agent 名不符、exit_code!=0 或 timed_out=true → FAIL，回交 Fix Implementer；
+      actual 含 available=false + error_code=DSH_NOT_FOUND → BLOCKED（本机无 DSH 或二进制缺失，先修前置条件，
+      不得移机伪造）；exit!=0 且非 DSH_NOT_FOUND → FAIL。每次修复产生新 Head SHA 后全量重验。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认无残留 node.exe / dsh-probe 进程"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-003-02
+    acceptance_ref: AC-02
+    adapter_operation: stdio-separation
+    frozen_preconditions:
+      - "场景 01 已完成，Harness 仍运行"
+      - "docs/spikes/i0.1/TASK-I0.1-003/target/release/dsh-probe 已构建（Windows 下为 dsh-probe.exe）"
+    frozen_ui_steps:
+      - "选中 02 点击 Run"
+      - "读取 actual 的 success_path 与 failure_path 两个对象"
+      - "对照 expected 逐项核对：成功路径 stdout 行数与合法性、stderr 字节数；失败路径退出码与 stderr 独占"
+    frozen_expected: >-
+      resolution=OBSERVED；success_path.ok=true 且 stdout_lines=1、valid_ndjson=true、agent=deepseek-harness-acp、
+      exit_code=0、stderr_bytes=0；failure_path.ok=true 且 exit_code=1、stdout_bytes=0、stderr_bytes>0
+      （stderr_last_line 形如 Node.js v22.x）；scenario 为 stdio-separation；residual_processes=0。
+    frozen_failure_recovery: >-
+      success_path 的 stdout 行数 !=1、NDJSON 不合法、或 stderr_bytes!=0 → FAIL（成功路径被污染）；
+      failure_path 的 exit_code!=1、stdout_bytes!=0 或 stderr_bytes=0 → FAIL（错误未走 stderr）；
+      actual 含 available=false → BLOCKED（前置条件缺失）；exit!=0 且非 DSH_NOT_FOUND → FAIL。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+
+  - scenario_id: CLIENT-TASK-I0.1-003-03
+    acceptance_ref: AC-03
+    adapter_operation: env-leak-sanitation
+    frozen_preconditions:
+      - "场景 01、02 已完成，Harness 仍运行"
+      - "fixtures/host-profile.json 已提交（env_behavior.canary_leaked=false 的历史实测快照）"
+    frozen_ui_steps:
+      - "选中 03 点击 Run"
+      - "读取 actual 的 canary_found、canary_env_name 与 attempts 数组"
+      - "在 Harness 中打开 read_text_file 操作 host-profile 的结果，交叉核对 env_behavior.canary_env_name 与本次 actual.canary_env_name 一致"
+    frozen_expected: >-
+      resolution=OBSERVED；actual.canary_found=false，canary_env_name=MAESTRO_CANARY_SECRET_003；
+      attempts 恰 2 条且每条 ok=true、agent=deepseek-harness-acp、exit_code=0；scenario 为
+      env-leak-sanitation；residual_processes=0。
+    frozen_failure_recovery: >-
+      canary_found=true → FAIL（哨兵值泄漏进 stdout/stderr，环境隔离被破坏）；任一 attempt ok=false → FAIL
+      （注入哨兵后 DSH 不可用，属环境适配回归）；fixture 与 actual 的 canary_env_name 不一致 → FAIL
+      （哨兵语义漂移）；actual 含 available=false → BLOCKED；exit!=0 且非 DSH_NOT_FOUND → FAIL。
+    frozen_cleanup:
+      - "点击 Clear loaded manifest"
+      - "确认 residual_processes=0"
+      - "结果面板与 host-profile fixture 对照截图写入 evidence/verifier/<run>/screenshots/"
+
+risks:
+  - id: R-1
+    description: "单实例 DSH 启动 ~3.4s（node 启动为主），贴近 Harness binary_fingerprint 的 5s 操作硬超时；串行双实例必然超时。"
+    mitigation: "每个 verify 场景内部用并行双实例（两个 DSH 进程同时 spawn），总耗时 ~3.5s 留 ~1.5s 余量；exe 内另设 4.2s 实例级 deadline，超时 kill 子进程并输出 timed_out=true，绝不悬挂。"
+  - id: R-2
+    description: "desktop profile 被 Electron 桌面伴生应用独占，CLI 拒绝 dump（error: profile \"desktop\" is managed exclusively by the Electron application）。"
+    mitigation: "只记录观测（desktop_dump_exit_code=1 与 stderr 尾行进 fixture），不作为 FAIL 项，不尝试绕过；AC 判定只覆盖 acp profile。"
+  - id: R-3
+    description: "DSH 版本升级后 agentInfo（agent 名/版本）、退出码矩阵或 ACP 响应形状可能漂移，旧 fixture 失真。"
+    mitigation: "fixture 记 generator_version + recorded_at_utc；probe --self-check 用当前环境实时探测与 fixture 比对，漂移即报不一致；漂移属于 FAIL，回修复闭环后重跑 record 刷新快照。"
+  - id: R-4
+    description: "Harness 以 env_clear() 启动适配器，真空环境下 node 子进程缺 SystemRoot/USERPROFILE 会启动失败（002 已踩过 env_clear 坑）。"
+    mitigation: "exe/probe 最早处用 GetSystemDirectoryW 自补 SystemRoot/windir，SHGetFolderPathW 自补 USERPROFILE/LOCALAPPDATA/APPDATA，并给 node 子进程构造最小环境（SYSTEMROOT/SYSTEMDRIVE/USERPROFILE/HOMEDRIVE/HOMEPATH/LOCALAPPDATA/APPDATA/TEMP/TMP/COMSPEC/PATH）；三个场景已在 env={} 真空模拟下全部 exit 0。"

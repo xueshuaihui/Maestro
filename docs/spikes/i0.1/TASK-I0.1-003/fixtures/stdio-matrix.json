@@ -1,0 +1,89 @@
+{
+  "task_id": "TASK-I0.1-003",
+  "generator": "probe.py",
+  "generator_version": "1.0.0",
+  "recorded_at_utc": "2026-12-06T05:25:42Z",
+  "protocol": "NDJSON over stdio (Agent Client Protocol)",
+  "request_template": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": 1,
+      "clientCapabilities": {}
+    }
+  },
+  "sessions": [
+    {
+      "session": 1,
+      "request_frame": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": 1,
+          "clientCapabilities": {}
+        }
+      },
+      "stdout_lines": 1,
+      "stdout_single_line": true,
+      "response_valid": true,
+      "protocol_version": 1,
+      "agent_name": "deepseek-harness-acp",
+      "agent_version": "0.0.1",
+      "stderr_bytes": 0,
+      "exit_code": 0,
+      "elapsed_ms": 3318
+    },
+    {
+      "session": 2,
+      "request_frame": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": 1,
+          "clientCapabilities": {}
+        }
+      },
+      "stdout_lines": 1,
+      "stdout_single_line": true,
+      "response_valid": true,
+      "protocol_version": 1,
+      "agent_name": "deepseek-harness-acp",
+      "agent_version": "0.0.1",
+      "stderr_bytes": 0,
+      "exit_code": 0,
+      "elapsed_ms": 3588
+    },
+    {
+      "session": 3,
+      "request_frame": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": 1,
+          "clientCapabilities": {}
+        }
+      },
+      "stdout_lines": 1,
+      "stdout_single_line": true,
+      "response_valid": true,
+      "protocol_version": 1,
+      "agent_name": "deepseek-harness-acp",
+      "agent_version": "0.0.1",
+      "stderr_bytes": 0,
+      "exit_code": 0,
+      "elapsed_ms": 3475
+    }
+  ],
+  "stderr_across_sessions_bytes": 0,
+  "summary": {
+    "sessions": 3,
+    "all_single_line_stdout": true,
+    "all_valid_response": true,
+    "all_exit_zero": true,
+    "agent_name": "deepseek-harness-acp"
+  }
+}

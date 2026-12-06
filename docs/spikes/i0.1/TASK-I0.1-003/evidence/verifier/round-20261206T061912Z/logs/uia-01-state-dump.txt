@@ -1,0 +1,29 @@
+window exists True
+doc exists True
+text count 25
+T| Diagnostics
+T| Diagnostics
+T| Daemon
+T| Daemon
+T| RUNNING
+T| state
+T| RUNNING
+T| pid
+T| 12032
+T| started_at_utc
+T| 2026-12-06T06:19:35Z
+T| last heartbeat
+T| 2026-12-06T06:19:45Z
+T| heartbeat age
+T| 25 ms
+T| reason
+T| heartbeat fresh (25 ms old)
+T| heartbeat.json
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\heartbeat.json
+T| harness.log
+T| C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+T| Active task protection
+T| Active task protection
+T| Active task (simulate)
+T| When this is ON, Quit from the tray or Cmd+Q opens the three-button confirmation instead of exiting directly. The switch only exercises the protection path; it does not start real work.
+shot ok
