@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\evidence\verifier\round-20261206T074646Z\scripts\decode_screenshots.py", line 10, in <module>
+    for item in manifest.get('files',[]):
+                ^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'

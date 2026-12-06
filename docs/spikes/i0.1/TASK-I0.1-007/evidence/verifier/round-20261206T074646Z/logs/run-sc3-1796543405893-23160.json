@@ -1,0 +1,62 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T07:50:05.892Z",
+  "task_id": "TASK-I0.1-007",
+  "scenario_id": "CLIENT-TASK-I0.1-007-03",
+  "acceptance_ref": "AC-03",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：Host 能力分类准确（验收引用：AC-03）",
+  "steps": {
+    "preconditions": [
+      "场景 01、02 已完成，Harness 仍运行",
+      "fixtures/host-enforcement-matrix.json 已提交（真实探测冻结的 agentCapabilities 与分类矩阵）",
+      "机 B 存在 WorkBuddy 内嵌 Node（~/.workbuddy/binaries/node/versions/*/node.exe）与全局包 @deepseek-ai/dsh"
+    ],
+    "ui_steps": [
+      "选中 03 点击 Run",
+      "读取 actual 的 assertions 数组与 matrix 数组（每条 k/v/e 三元组）",
+      "在 Harness 中打开 read_text_file 操作 host-matrix-fixture，交叉核对 frozen_declared 与分类规则"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认无残留 node.exe 进程（residual_processes=0）",
+      "结果面板与 host-enforcement-matrix fixture 对照截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；actual.scenario=host-enforcement-matrix；actual.ok=true；exit=0； handshake-ok-with-cwd=true（真实 DSH 实例，agent=deepseek-harness-acp、protocol_version=1）； agent-capabilities-match-frozen-declared=true；cwd-accepted-at-process-level=true（进程级）； matrix 恰 17 条；全部 session 依赖类 key 的 observed=unknown 且 evidence_source= not_measured_no_authenticated_session；仅 process.cwd_acceptance、 transport.stdio_separation、worktree_safe 为 true。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-007\\docs\\spikes\\i0.1\\TASK-I0.1-007\\target\\release\\worktree-spike.exe verify --scenario host-enforcement-matrix | exit=0 | bytes=2315 | truncated=false | stdout=\"{\\\"assertions\\\":[{\\\"detail\\\":{\\\"agent\\\":{\\\"agent_name\\\":\\\"deepseek-harness-acp\\\",\\\"agent_version\\\":\\\"0.0.1\\\",\\\"protocol_version\\\":1},\\\"elapsed_ms\\\":2760,\\\"exit_code\\\":0,\\\"spawn_error\\\":null,\\\"stderr_bytes\\\":0,\\\"stdout_lines\\\":1,\\\"timed_out\\\":false},\\\"id\\\":\\\"handshake-ok-with-cwd\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"frozen\\\":1,\\\"live\\\":1},\\\"id\\\":\\\"protocol-version-matches-fixture\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"basis\\\":\\\"spawn with cwd=<temp dir> completed the initialize handshake\\\",\\\"cwd\\\":\\\"C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac03-24540-18ee9ab4e65667b4\\\",\\\"tool_level_enforcement\\\":\\\"unknown\\\"},\\\"id\\\":\\\"cwd-accepted-at-process-level\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"drift\\\":null},\\\"id\\\":\\\"agent-capabilities-match-frozen-declared\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"frozen\\\":{\\\"name\\\":\\\"deepseek-harness-acp\\\",\\\"version\\\":\\\"0.0.1\\\"},\\\"live\\\":{\\\"name\\\":\\\"deepseek-harness-acp\\\",\\\"version\\\":\\\"0.0.1\\\"}},\\\"id\\\":\\\"agent-info-match-frozen\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"capability_key_count\\\":15,\\\"matrix_entries\\\":17,\\\"missing_or_invalid\\\":[]},\\\"id\\\":\\\"matrix-fully-classified\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"cwd\\\":\\\"C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac03-24540-18ee9ab4e65667b4\\\"},\\\"id\\\":\\\"temp-workspace-cleaned\\\",\\\"passed\\\":true}],\\\"cwd_accepted_process_level\\\":true,\\\"dsh_discovery_source\\\":\\\"workbuddy-embedded\\\",\\\"matrix\\\":[{\\\"e\\\":\\\"enforced_by_os\\\",\\\"k\\\":\\\"process.cwd_acceptance\\\",\\\"v\\\":\\\"true\\\"},{\\\"e\\\":\\\"enforced_by_os\\\",\\\"k\\\":\\\"transport.stdio_separation\\\",\\\"v\\\":\\\"true\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"session.create\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"best_effort\\\",\\\"k\\\":\\\"session.list\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"best_effort\\\",\\\"k\\\":\\\"session.resume\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"session.load\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"session.cancel\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"best_effort\\\",\\\"k\\\":\\\"session.close\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"prompt.idempotency\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"prompt.concurrent_acceptance\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"stream.state_updates\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"tool_events\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"permission_requests\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"file_events\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"additional_directories\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"unsupported\\\",\\\"k\\\":\\\"structured_output\\\",\\\"v\\\":\\\"unknown\\\"},{\\\"e\\\":\\\"best_effort\\\",\\\"k\\\":\\\"worktree_safe\\\",\\\"v\\\":\\\"true\\\"}],\\\"measured_entries\\\":3,\\\"ok\\\":true,\\\"scenario\\\":\\\"host-enforcement-matrix\\\",\\\"unknown_entries\\\":14}\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))",
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.",
+    "Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.",
+    "AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.",
+    "AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.",
+    "Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist).",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T07:50:03.062Z",
+  "finished_at_utc": "2026-12-06T07:50:05.892Z",
+  "duration_ms": 2830,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 31356,
+    "last_heartbeat_utc": "2026-12-06T07:49:53Z",
+    "heartbeat_age_ms": 844,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

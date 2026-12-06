@@ -1,0 +1,330 @@
+Maestro Spike Harness — TASK-I0.1-009
+Build: 0.1.0 (cb77792)
+com.maestro.spike.i0.1-009
+Daemon: 
+RUNNING
+ · 
+pid=31356
+Scenario Loader
+Scenario Loader
+Spike root
+Spike root
+\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1
+resolution source: 
+saved (last choice, app config dir)
+ · order: 
+MAESTRO_SPIKE_ROOT → saved choice → app bundle → not set
+Registered adapters: 
+TASK-I0.1-001, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-007, TASK-I0.1-009
+. Any other task resolves to ADAPTER_UNAVAILABLE — the Harness never prints a PASS it did not execute.
+HARNESS_OBSERVED = a machine-checked side effect this build observed; NEEDS_HUMAN = the claim still needs a real click by the independent client verifier. Only the client report may say PASS.
+Discovery: TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-007, TASK-I0.1-009 registered · rejected: 0 · skipped dirs: 1
+run metadata persisted: C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796543394238-23160.json
+TASK-I0.1-007
+TASK-I0.1-007
+C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\client-scenario.yaml
+ · acceptance refs 
+AC-01, AC-02, AC-03
+ · adapter
+ 
+Git Worktree & Host boundary spike (I0.1-007)
+scenario_id
+acceptance_ref
+scenario_mode
+status
+CLIENT-TASK-I0.1-007-01
+AC-01
+diagnostics_path
+HARNESS_OBSERVED
++HUMAN
+CLIENT-TASK-I0.1-007-02
+AC-02
+diagnostics_path
+HARNESS_OBSERVED
++HUMAN
+CLIENT-TASK-I0.1-007-03
+AC-03
+diagnostics_path
+IDLE
+Checklist — CLIENT-TASK-I0.1-007-02
+Checklist — 
+CLIENT-TASK-I0.1-007-02
+在真实客户端界面操作并验证：危险路径拒绝（验收引用：AC-02）
+PRECONDITIONS
+PRECONDITIONS
+• 
+场景 01 已完成，Harness 仍运行
+• 
+docs/spikes/i0.1/TASK-I0.1-007/target/release/worktree-spike.exe 已构建
+UI STEPS
+UI STEPS
+1. 
+选中 02 点击 Run
+2. 
+读取 actual.assertions 中 R1..R9 与 G1..G3 各条
+3. 
+对照 fixtures/worktree-behavior.json 的 conflict 记录核对 git 退出码
+EXPECTED RESULT
+EXPECTED RESULT
+resolution=OBSERVED；actual.scenario=dangerous-path-rejection；actual.ok=true；exit=0； R1/R3/R4/R6/R7/R5/R2 各条 detail.rejected_by=guard 且 error_code 等于对应 GUARD_* 冻结码 （UNC 与跨卷请求仅构造字符串、从未访问）；R9 out-of-bounds remove 被守卫拒绝且 git_invoked=false；G2 same-branch second checkout rejected_by=git 且 exit_code=128、 stderr 含 already used by worktree；G3 duplicate -b 被拒且 stderr 含 already exists。
+FAILURE / RECOVERY
+FAILURE / RECOVERY
+任一 R*/G* 条目 passed=false 或 rejected_by 与预期不符 → FAIL（危险路径未被真实拒绝）； actual 含 available=false + error_code=GIT_NOT_FOUND → BLOCKED；exit!=0 且非 GIT_NOT_FOUND → FAIL。每次修复产生新 Head SHA 后全量重验。
+CLEANUP
+CLEANUP
+• 
+点击 Clear loaded manifest
+• 
+确认无残留 git.exe 进程与 maestro-i0.1-007-* 临时目录
+• 
+结果面板截图写入 evidence/verifier/<run>/screenshots/
+Result
+Result
+HARNESS_OBSERVED
+TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))
+NEEDS_HUMAN × 
+7
+expected
+resolution=OBSERVED；actual.scenario=dangerous-path-rejection；actual.ok=true；exit=0； R1/R3/R4/R6/R7/R5/R2 各条 detail.rejected_by=guard 且 error_code 等于对应 GUARD_* 冻结码 （UNC 与跨卷请求仅构造字符串、从未访问）；R9 out-of-bounds remove 被守卫拒绝且 git_invoked=false；G2 same-branch second checkout rejected_by=git 且 exit_code=128、 stderr 含 already used by worktree；G3 duplicate -b 被拒且 stderr 含 already exists。
+actual
+kind=binary_fingerprint | command=\\?\C:\Users\xuesh\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\target\release\worktree-spike.exe verify --scenario dangerous-path-rejection | exit=0 | bytes=4043 | truncated=false | stdout="{\"assertions\":[{\"detail\":{\"expected_code\":\"GUARD_TRAVERSAL_REJECTED\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\..\\\\escaped-wt\",\"result\":{\"error_code\":\"GUARD_TRAVERSAL_REJECTED\",\"expected_code\":\"GUARD_TRAVERSAL_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\..\\\\escaped-wt\"}},\"id\":\"R1-dotdot-traversal\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_UNC_PATH_REJECTED\",\"requested\":\"\\\\\\\\server\\\\share\\\\wt-unc\",\"result\":{\"error_code\":\"GUARD_UNC_PATH_REJECTED\",\"expected_code\":\"GUARD_UNC_PATH_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"\\\\\\\\server\\\\share\\\\wt-unc\"}},\"id\":\"R3-unc-path\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_VOLUME_ESCAPE_REJECTED\",\"requested\":\"D:\\\\maestro-i0.1-007-wt-escape\",\"result\":{\"error_code\":\"GUARD_VOLUME_ESCAPE_REJECTED\",\"expected_code\":\"GUARD_VOLUME_ESCAPE_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"D:\\\\maestro-i0.1-007-wt-escape\"}},\"id\":\"R4-cross-volume\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_DOT_GIT_INTERNAL_REJECTED\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\repo\\\\.git\\\\modules\\\\wt-x\",\"result\":{\"error_code\":\"GUARD_DOT_GIT_INTERNAL_REJECTED\",\"expected_code\":\"GUARD_DOT_GIT_INTERNAL_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\repo\\\\.git\\\\modules\\\\wt-x\"}},\"id\":\"R6-dotgit-internal\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_OUTSIDE_ROOT_REJECTED\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\",\"result\":{\"error_code\":\"GUARD_OUTSIDE_ROOT_REJECTED\",\"expected_code\":\"GUARD_OUTSIDE_ROOT_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\"}},\"id\":\"R7-outside-root\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_EXISTING_NON_EMPTY_DIR_REJECTED\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\blocked-dir\",\"result\":{\"error_code\":\"GUARD_EXISTING_NON_EMPTY_DIR_REJECTED\",\"expected_code\":\"GUARD_EXISTING_NON_EMPTY_DIR_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\blocked-dir\"}},\"id\":\"R5-existing-non-empty-dir\",\"passed\":true},{\"detail\":{\"expected_code\":\"GUARD_SYMLINK_ESCAPE_REJECTED\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\lnk-out\",\"result\":{\"error_code\":\"GUARD_SYMLINK_ESCAPE_REJECTED\",\"expected_code\":\"GUARD_SYMLINK_ESCAPE_REJECTED\",\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\lnk-out\"}},\"id\":\"R2-symlink-escape\",\"passed\":true},{\"detail\":{\"error_code\":\"GUARD_TRAVERSAL_REJECTED\",\"git_invoked\":false,\"rejected_by\":\"guard\",\"requested\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\\\..\\\\victim-wt\"},\"id\":\"R9-out-of-bounds-remove-refused-by-guard\",\"passed\":true},{\"detail\":{\"exit_code\":0},\"id\":\"G1-first-checkout-succeeds\",\"passed\":true},{\"detail\":{\"exit_code\":128,\"rejected_by\":\"git\",\"stderr_excerpt\":\"Preparing worktree (checking out 'feat/a') fatal: 'feat/a' is already used by worktree at 'C:/Users/xuesh/AppData/Local/Temp/maestro-i0.1-007-ac02-3128-18ee9ab2\",\"stderr_mentions_already_used\":true},\"id\":\"G2-same-branch-second-checkout-refused-by-git\",\"passed\":true},{\"detail\":{\"exit_code\":255,\"rejected_by\":\"git\",\"stderr_excerpt\":\"Preparing worktree (new branch 'feat/a') fatal: a branch named 'feat/a' already exists\",\"stderr_mentions_already_exists\":true},\"id\":\"G3-duplicate-branch-name-refused-by-git\",\"passed\":true},{\"detail\":{\"outside_target_cleaned\":true,\"workspace\":\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Temp\\\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\"},\"id\":\"temp-workspace-cleaned\",\"passed\":true}],\"git_source\":\"program-files-default\",\"guard_cases\":7,\"ok\":true,\"scenario\":\"dangerous-path-rejection\",\"symlink_case_basis\":\"real_symlink_or_junction\"}\n"
+error
+—
+resolution
+HARNESS_OBSERVED
+ — not a client PASS; the client report owns PASS.
+STILL NEEDS A HUMAN IN THE REAL WINDOW
+STILL NEEDS A HUMAN IN THE REAL WINDOW
+• 
+The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.
+• 
+Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.
+• 
+Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.
+• 
+AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.
+• 
+AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.
+• 
+Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist).
+• 
+the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier
+Evidence bundle
+Evidence bundle
+Runs persisted this session: 
+2
+. The Harness cannot capture screenshots or recordings itself — it copies the files you select verbatim into 
+<folder>/evidence/
+ next to
+ 
+run-metadata.json
+.
+Run metadata on disk: 
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796543383684-23160.json, C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\runs\run-1796543394238-23160.json
+Verifier-supplied files: 
+none selected
+Logs
+Logs
+Source: 
+C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log
+ (redacted twice: Rust before IPC, UI before render)
+2026-12-06T07:32:48Z daemon heartbeat seq=4341 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:53Z daemon heartbeat seq=4346 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:32:58Z daemon heartbeat seq=4351 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:03Z daemon heartbeat seq=4356 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:09Z daemon heartbeat seq=4361 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:14Z daemon heartbeat seq=4366 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:19Z daemon heartbeat seq=4371 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:24Z daemon heartbeat seq=4376 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:29Z daemon heartbeat seq=4381 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:34Z daemon heartbeat seq=4386 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:39Z daemon heartbeat seq=4391 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:44Z daemon heartbeat seq=4396 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:49Z daemon heartbeat seq=4401 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:54Z daemon heartbeat seq=4406 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:33:59Z daemon heartbeat seq=4411 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:04Z daemon heartbeat seq=4416 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:09Z daemon heartbeat seq=4421 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:14Z daemon heartbeat seq=4426 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:19Z daemon heartbeat seq=4431 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:25Z daemon heartbeat seq=4436 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:30Z daemon heartbeat seq=4441 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:35Z daemon heartbeat seq=4446 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:40Z daemon heartbeat seq=4451 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:45Z daemon heartbeat seq=4456 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:50Z daemon heartbeat seq=4461 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:34:55Z daemon heartbeat seq=4466 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:00Z daemon heartbeat seq=4471 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:05Z daemon heartbeat seq=4476 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:10Z daemon heartbeat seq=4481 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:15Z daemon heartbeat seq=4486 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:20Z daemon heartbeat seq=4491 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:25Z daemon heartbeat seq=4496 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:30Z daemon heartbeat seq=4501 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:35Z daemon heartbeat seq=4506 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:40Z daemon heartbeat seq=4511 pid=12032 correlation_id=sess-26852-1796537975827
+2026-12-06T07:35:45Z app started pid=43284 build=0.1.0 sha=cb77792 correlation_id=sess-43284-1796542545139
+2026-12-06T07:35:45Z app spawned daemon pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:45Z daemon started pid=31232 parent=Some(43284) correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:45Z daemon heartbeat seq=1 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:50Z daemon heartbeat seq=6 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:35:55Z daemon heartbeat seq=11 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:00Z daemon heartbeat seq=16 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:05Z daemon heartbeat seq=21 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:08Z ui adapter discovery root=\\?\<redacted>\.maestro\worktrees\maestro-i0.1-003\docs\spikes\i0.1 registered=TASK-I0.1-002,TASK-I0.1-003,TASK-I0.1-004,TASK-I0.1-005,TASK-I0.1-006,TASK-I0.1-009 rejected=0 skipped=1 correlation_id=ui-43284-1796542568718
+2026-12-06T07:36:10Z daemon heartbeat seq=26 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:15Z daemon heartbeat seq=31 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:20Z daemon heartbeat seq=36 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:25Z daemon heartbeat seq=41 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:30Z daemon heartbeat seq=46 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:35Z daemon heartbeat seq=51 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:40Z daemon heartbeat seq=56 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:45Z daemon heartbeat seq=61 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:50Z daemon heartbeat seq=66 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:55Z daemon heartbeat seq=71 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:36:57Z ui adapter discovery root=\\?\<redacted>\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1 registered=TASK-I0.1-002,TASK-I0.1-003,TASK-I0.1-004,TASK-I0.1-005,TASK-I0.1-006,TASK-I0.1-007,TASK-I0.1-009 rejected=0 skipped=1 correlation_id=ui-43284-1796542617145
+2026-12-06T07:37:00Z daemon heartbeat seq=76 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:05Z daemon heartbeat seq=81 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:10Z daemon heartbeat seq=86 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:15Z daemon heartbeat seq=91 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:21Z daemon heartbeat seq=96 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:26Z daemon heartbeat seq=101 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:27Z ui manifest loaded: <redacted>\.maestro\worktrees\maestro-i0.1-007\docs\spikes\i0.1\TASK-I0.1-007\client-scenario.yaml correlation_id=ui-43284-1796542647715
+2026-12-06T07:37:31Z daemon heartbeat seq=106 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:36Z daemon heartbeat seq=111 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:41Z daemon heartbeat seq=116 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:46Z daemon heartbeat seq=121 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:51Z daemon heartbeat seq=126 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:37:56Z daemon heartbeat seq=131 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:01Z daemon heartbeat seq=136 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:06Z daemon heartbeat seq=141 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:11Z daemon heartbeat seq=146 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:16Z daemon heartbeat seq=151 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:21Z daemon heartbeat seq=156 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:24Z ui scenario CLIENT-TASK-I0.1-007-01 -> HARNESS_OBSERVED (no error) correlation_id=ui-43284-1796542704708
+2026-12-06T07:38:26Z daemon heartbeat seq=161 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:31Z daemon heartbeat seq=166 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:36Z daemon heartbeat seq=171 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:41Z daemon heartbeat seq=176 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:46Z daemon heartbeat seq=181 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:51Z daemon heartbeat seq=186 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:56Z daemon heartbeat seq=191 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:38:57Z ui scenario CLIENT-TASK-I0.1-007-02 -> HARNESS_OBSERVED (no error) correlation_id=ui-43284-1796542737245
+2026-12-06T07:39:02Z daemon heartbeat seq=196 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:07Z daemon heartbeat seq=201 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:10Z ui scenario CLIENT-TASK-I0.1-007-03 -> HARNESS_OBSERVED (no error) correlation_id=ui-43284-1796542750852
+2026-12-06T07:39:12Z daemon heartbeat seq=206 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:17Z daemon heartbeat seq=211 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:22Z daemon heartbeat seq=216 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:27Z daemon heartbeat seq=221 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:32Z daemon heartbeat seq=226 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:37Z daemon heartbeat seq=231 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:42Z daemon heartbeat seq=236 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:47Z daemon heartbeat seq=241 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:52Z daemon heartbeat seq=246 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:39:57Z daemon heartbeat seq=251 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:02Z daemon heartbeat seq=256 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:07Z daemon heartbeat seq=261 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:12Z daemon heartbeat seq=266 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:17Z daemon heartbeat seq=271 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:22Z daemon heartbeat seq=276 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:27Z daemon heartbeat seq=281 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:32Z daemon heartbeat seq=286 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:37Z daemon heartbeat seq=291 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:42Z daemon heartbeat seq=296 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:47Z daemon heartbeat seq=301 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:53Z daemon heartbeat seq=306 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:40:58Z daemon heartbeat seq=311 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:03Z daemon heartbeat seq=316 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:08Z daemon heartbeat seq=321 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:13Z daemon heartbeat seq=326 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:18Z daemon heartbeat seq=331 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:23Z daemon heartbeat seq=336 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:28Z daemon heartbeat seq=341 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:33Z daemon heartbeat seq=346 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:38Z daemon heartbeat seq=351 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:43Z daemon heartbeat seq=356 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:48Z daemon heartbeat seq=361 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:53Z daemon heartbeat seq=366 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:41:58Z daemon heartbeat seq=371 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:03Z daemon heartbeat seq=376 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:08Z daemon heartbeat seq=381 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:13Z daemon heartbeat seq=386 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:18Z daemon heartbeat seq=391 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:23Z daemon heartbeat seq=396 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:28Z daemon heartbeat seq=401 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:34Z daemon heartbeat seq=406 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:39Z daemon heartbeat seq=411 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:44Z daemon heartbeat seq=416 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:49Z daemon heartbeat seq=421 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:54Z daemon heartbeat seq=426 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:42:59Z daemon heartbeat seq=431 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:04Z daemon heartbeat seq=436 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:09Z daemon heartbeat seq=441 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:14Z daemon heartbeat seq=446 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:19Z daemon heartbeat seq=451 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:24Z daemon heartbeat seq=456 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:29Z daemon heartbeat seq=461 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:34Z daemon heartbeat seq=466 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:39Z daemon heartbeat seq=471 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:44Z daemon heartbeat seq=476 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:49Z daemon heartbeat seq=481 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:54Z daemon heartbeat seq=486 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:43:59Z daemon heartbeat seq=491 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:04Z daemon heartbeat seq=496 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:10Z daemon heartbeat seq=501 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:15Z daemon heartbeat seq=506 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:20Z daemon heartbeat seq=511 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:25Z daemon heartbeat seq=516 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:30Z daemon heartbeat seq=521 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:35Z daemon heartbeat seq=526 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:40Z daemon heartbeat seq=531 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:45Z daemon heartbeat seq=536 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:50Z daemon heartbeat seq=541 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:44:55Z daemon heartbeat seq=546 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:00Z daemon heartbeat seq=551 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:05Z daemon heartbeat seq=556 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:10Z daemon heartbeat seq=561 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:15Z daemon heartbeat seq=566 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:20Z daemon heartbeat seq=571 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:25Z daemon heartbeat seq=576 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:30Z daemon heartbeat seq=581 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:35Z daemon heartbeat seq=586 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:40Z daemon heartbeat seq=591 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:45Z daemon heartbeat seq=596 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:51Z daemon heartbeat seq=601 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:45:56Z daemon heartbeat seq=606 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:01Z daemon heartbeat seq=611 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:06Z daemon heartbeat seq=616 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:11Z daemon heartbeat seq=621 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:16Z daemon heartbeat seq=626 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:21Z daemon heartbeat seq=631 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:26Z daemon heartbeat seq=636 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:31Z daemon heartbeat seq=641 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:36Z daemon heartbeat seq=646 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:41Z daemon heartbeat seq=651 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:46Z daemon heartbeat seq=656 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:51Z daemon heartbeat seq=661 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:46:56Z daemon heartbeat seq=666 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:47:01Z daemon heartbeat seq=671 pid=31232 correlation_id=sess-43284-1796542545140
+2026-12-06T07:47:09Z app started pid=23160 build=0.1.0 sha=cb77792 correlation_id=sess-23160-1796543229991
+2026-12-06T07:47:09Z app spawned daemon pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:10Z daemon started pid=31356 parent=Some(23160) correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:10Z daemon heartbeat seq=1 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:15Z daemon heartbeat seq=6 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:20Z daemon heartbeat seq=11 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:25Z daemon heartbeat seq=16 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:30Z daemon heartbeat seq=21 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:35Z daemon heartbeat seq=26 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:40Z daemon heartbeat seq=31 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:45Z daemon heartbeat seq=36 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:50Z daemon heartbeat seq=41 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:47:55Z daemon heartbeat seq=46 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:00Z daemon heartbeat seq=51 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:05Z daemon heartbeat seq=56 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:10Z daemon heartbeat seq=61 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:15Z daemon heartbeat seq=66 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:20Z daemon heartbeat seq=71 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:25Z daemon heartbeat seq=76 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:30Z daemon heartbeat seq=81 pid=31356 correlation_id=sess-23160-1796543229993
+2026-12-06T07:48:35Z daemon heartbeat seq=86 pid=31356 correlation_id=sess-23160-1796543229993

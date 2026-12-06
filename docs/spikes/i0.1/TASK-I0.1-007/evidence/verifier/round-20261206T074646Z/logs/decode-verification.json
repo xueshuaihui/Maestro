@@ -1,0 +1,43 @@
+{
+  "checked": 6,
+  "all_verified": true,
+  "results": [
+    {
+      "filename": "01-harness-launch.png",
+      "bytes": 61332,
+      "sha256": "ce2300b40a706acbdeb09725fb22a6d3e991fdcdf5ed493e3fc8953357b86640",
+      "verified": true
+    },
+    {
+      "filename": "02-adapter-registration.png",
+      "bytes": 138989,
+      "sha256": "fd025289e9c6aaeea2805eb53e1c41fde193d8e8174efe2986774d07995aa587",
+      "verified": true
+    },
+    {
+      "filename": "03-manifest-loaded.png",
+      "bytes": 183509,
+      "sha256": "16003b45cd2c725aae0a113b1988276ea1cdc27a78acaea3d6fb2ce085044f36",
+      "verified": true
+    },
+    {
+      "filename": "05-run-sc1.png",
+      "bytes": 219018,
+      "sha256": "bf8f02cb65959c2235e4dba6a5ef63e9417f231b7b2e188d0a99f72e5a57e124",
+      "verified": true
+    },
+    {
+      "filename": "06-run-sc2.png",
+      "bytes": 211387,
+      "sha256": "d3a36e1737b40390ea217e1a08f081243898196d4547f63d5613d21a15c1f0a8",
+      "verified": true
+    },
+    {
+      "filename": "07-run-sc3.png",
+      "bytes": 212703,
+      "sha256": "90487aa7ef9180e6f9a3f1825ec015e834932f52f3eb996abbdd5d68d0fed518",
+      "verified": true
+    }
+  ],
+  "note": "6 PNG screenshots captured this round via uiautomation.Bitmap.FromControl (ctypes GDI); all verified after base64 round-trip."
+}

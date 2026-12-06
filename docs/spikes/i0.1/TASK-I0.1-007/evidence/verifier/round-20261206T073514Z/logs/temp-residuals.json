@@ -1,0 +1,16 @@
+{
+  "temp": "C:\\Users\\xuesh\\AppData\\Local\\Temp",
+  "residuals": [
+    {
+      "path": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-it-tc017-dirty-11244-18ee98ad4b935560",
+      "is_dir": true,
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-record-host-19952-18ee98c2ef13598c",
+      "is_dir": true,
+      "exists": true
+    }
+  ],
+  "count": 2
+}

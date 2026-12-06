@@ -1,0 +1,65 @@
+{
+  "schema": "maestro.spike.harness.run-metadata/1",
+  "recorded_at_utc": "2026-12-06T07:38:24.708Z",
+  "task_id": "TASK-I0.1-007",
+  "scenario_id": "CLIENT-TASK-I0.1-007-01",
+  "acceptance_ref": "AC-01",
+  "scenario_mode": "diagnostics_path",
+  "operation": "在真实客户端界面操作并验证：并行工作区路径互异（验收引用：AC-01）",
+  "steps": {
+    "preconditions": [
+      "独立 client_operation_verifier 会话，未参与本任务实现",
+      "Harness（TASK-I0.1-009 构建）已运行，spike root 指向 <repo>/docs/spikes/i0.1",
+      "机 B（Windows 10.0.26200 x86_64）装有 Git（C:/Program Files/Git/cmd/git.exe 或 PATH 可解析）",
+      "docs/spikes/i0.1/TASK-I0.1-007/target/release/worktree-spike.exe 已由 `cargo build --release` 构建"
+    ],
+    "ui_steps": [
+      "Scenario Loader → Choose manifest… → 选中 <repo>/docs/spikes/i0.1/TASK-I0.1-007/client-scenario.yaml → 打开",
+      "确认表格恰有 3 行，scenario_id 为 CLIENT-TASK-I0.1-007-01..03，acceptance_ref 为 AC-01..03",
+      "选中 01 并点击 Run，读取 actual 的 assertions 数组与 ok 布尔",
+      "对照 fixtures/worktree-behavior.json 的 operations 与 exit_code 交叉核对"
+    ],
+    "cleanup_steps": [
+      "点击 Clear loaded manifest",
+      "确认无残留 git.exe / worktree-spike.exe 进程",
+      "确认 %TEMP% 下无 maestro-i0.1-007-* 残留目录",
+      "结果面板截图写入 evidence/verifier/<run>/screenshots/"
+    ]
+  },
+  "expected": "resolution=OBSERVED；actual.scenario=worktree-parallel-paths；actual.ok=true；exit=0； assertions 中 worktree-a-added、worktree-b-added、parallel-paths-distinct、 parallel-writes-committed、list-shows-both-worktrees、dirty-state-observed、 dirty-worktree-remove-refused-by-git、removed-path-reusable、temp-workspace-cleaned 均 passed=true；temp-workspace-cleaned 证明临时目录已回收（residual 状态干净）。",
+  "actual": "kind=binary_fingerprint | command=\\\\?\\C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i0.1-007\\docs\\spikes\\i0.1\\TASK-I0.1-007\\target\\release\\worktree-spike.exe verify --scenario worktree-parallel-paths | exit=0 | bytes=2078 | truncated=false | stdout=\"{\\\"assertions\\\":[{\\\"detail\\\":{\\\"wt_a\\\":\\\"C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\\\\\\wt-a\\\",\\\"wt_b\\\":\\\"C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\\\\\\wt-b\\\"},\\\"id\\\":\\\"guard-authorizes-planned-paths\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"exit_code\\\":0,\\\"stderr_excerpt\\\":\\\"Preparing worktree (new branch 'feat/a')\\\"},\\\"id\\\":\\\"worktree-a-added\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"exit_code\\\":0,\\\"stderr_excerpt\\\":\\\"Preparing worktree (new branch 'feat/b')\\\"},\\\"id\\\":\\\"worktree-b-added\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"canonical_wt_a\\\":\\\"\\\\\\\\\\\\\\\\?\\\\\\\\C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\\\\\\wt-a\\\",\\\"canonical_wt_b\\\":\\\"\\\\\\\\\\\\\\\\?\\\\\\\\C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\\\\\\wt-b\\\"},\\\"id\\\":\\\"parallel-paths-distinct\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"wt_a_exit_code\\\":0,\\\"wt_a_stderr_excerpt\\\":\\\"\\\",\\\"wt_b_exit_code\\\":0,\\\"wt_b_stderr_excerpt\\\":\\\"\\\"},\\\"id\\\":\\\"parallel-writes-committed\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"branches\\\":[\\\"refs/heads/master\\\",\\\"refs/heads/feat/a\\\",\\\"refs/heads/feat/b\\\"],\\\"entry_count\\\":3},\\\"id\\\":\\\"list-shows-both-worktrees\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"status_exit_code\\\":0,\\\"status_output_lines\\\":1},\\\"id\\\":\\\"dirty-state-observed\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"head_unchanged\\\":true,\\\"worktree_entries_while_dirty\\\":3},\\\"id\\\":\\\"list-and-head-stable-while-dirty\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"exit_code\\\":128,\\\"stderr_excerpt\\\":\\\"fatal: 'C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\\\\\\wt-a' contains modified or untracked files, use --force to delete it\\\"},\\\"id\\\":\\\"dirty-worktree-remove-refused-by-git\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"wt_a_exit_code\\\":0,\\\"wt_b_exit_code\\\":0},\\\"id\\\":\\\"clean-worktrees-removed\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"exit_code\\\":0,\\\"stderr_excerpt\\\":\\\"Preparing worktree (new branch 'feat/c')\\\"},\\\"id\\\":\\\"removed-path-reusable\\\",\\\"passed\\\":true},{\\\"detail\\\":{\\\"workspace\\\":\\\"C:\\\\\\\\Users\\\\\\\\xuesh\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\maestro-i0.1-007-ac01-25776-18ee9a121145ac58\\\"},\\\"id\\\":\\\"temp-workspace-cleaned\\\",\\\"passed\\\":true}],\\\"git_source\\\":\\\"program-files-default\\\",\\\"ok\\\":true,\\\"scenario\\\":\\\"worktree-parallel-paths\\\"}\\n\"",
+  "error": null,
+  "outcome": "HARNESS_OBSERVED",
+  "adapter": "TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))",
+  "human_checks": [
+    "The verifier must be an independent client_operation_verifier session, not the implementer who wrote this crate.",
+    "Run the binary with --print-build-info: the git_sha in the output must equal the PR head SHA being verified.",
+    "Confirm in the source that every git call uses a fixed executable with an argv array plus isolated GIT_CONFIG_* env; no shell string may ever build a git command line.",
+    "AC-02 actual must show the guard cases rejected_by=guard with frozen GUARD_* codes, and git conflict cases rejected_by=git with exit_code=128 and stderr mentioning 'already used by worktree'.",
+    "AC-03 actual must mark every session-dependent capability observed=unknown with evidence_source=not_measured_no_authenticated_session; only process.cwd_acceptance, transport.stdio_separation and worktree_safe may be true.",
+    "Confirm no residual git.exe / node.exe / worktree-spike.exe processes remain after every scenario (tasklist).",
+    "the scenario's GUI steps (client-scenario.yaml) must still be executed by the independent client verifier"
+  ],
+  "provenance": "harness observation only — the independent client report is the only source of PASS (DOC-044 §7-8)",
+  "started_at_utc": "2026-12-06T07:38:23.693Z",
+  "finished_at_utc": "2026-12-06T07:38:24.708Z",
+  "duration_ms": 1015,
+  "build": {
+    "version": "0.1.0",
+    "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+    "git_sha_short": "cb77792",
+    "bundle_id": "com.maestro.spike.i0.1-009",
+    "built_at_utc": "2026-12-06T03:09:43+08:00",
+    "app_path": null,
+    "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+    "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+  },
+  "daemon": {
+    "state": "RUNNING",
+    "pid": 31232,
+    "last_heartbeat_utc": "2026-12-06T07:36:08Z",
+    "heartbeat_age_ms": 306,
+    "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+    "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+  }
+}

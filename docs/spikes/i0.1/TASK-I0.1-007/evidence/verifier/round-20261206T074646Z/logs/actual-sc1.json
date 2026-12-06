@@ -1,0 +1,108 @@
+{
+ "assertions": [
+  {
+   "detail": {
+    "wt_a": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c\\wt-a",
+    "wt_b": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c\\wt-b"
+   },
+   "id": "guard-authorizes-planned-paths",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 0,
+    "stderr_excerpt": "Preparing worktree (new branch 'feat/a')"
+   },
+   "id": "worktree-a-added",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 0,
+    "stderr_excerpt": "Preparing worktree (new branch 'feat/b')"
+   },
+   "id": "worktree-b-added",
+   "passed": true
+  },
+  {
+   "detail": {
+    "canonical_wt_a": "\\\\?\\C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c\\wt-a",
+    "canonical_wt_b": "\\\\?\\C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c\\wt-b"
+   },
+   "id": "parallel-paths-distinct",
+   "passed": true
+  },
+  {
+   "detail": {
+    "wt_a_exit_code": 0,
+    "wt_a_stderr_excerpt": "",
+    "wt_b_exit_code": 0,
+    "wt_b_stderr_excerpt": ""
+   },
+   "id": "parallel-writes-committed",
+   "passed": true
+  },
+  {
+   "detail": {
+    "branches": [
+     "refs/heads/master",
+     "refs/heads/feat/a",
+     "refs/heads/feat/b"
+    ],
+    "entry_count": 3
+   },
+   "id": "list-shows-both-worktrees",
+   "passed": true
+  },
+  {
+   "detail": {
+    "status_exit_code": 0,
+    "status_output_lines": 1
+   },
+   "id": "dirty-state-observed",
+   "passed": true
+  },
+  {
+   "detail": {
+    "head_unchanged": true,
+    "worktree_entries_while_dirty": 3
+   },
+   "id": "list-and-head-stable-while-dirty",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 128,
+    "stderr_excerpt": "fatal: 'C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c\\wt-a' contains modified or untracked files, use --force to delete it"
+   },
+   "id": "dirty-worktree-remove-refused-by-git",
+   "passed": true
+  },
+  {
+   "detail": {
+    "wt_a_exit_code": 0,
+    "wt_b_exit_code": 0
+   },
+   "id": "clean-worktrees-removed",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 0,
+    "stderr_excerpt": "Preparing worktree (new branch 'feat/c')"
+   },
+   "id": "removed-path-reusable",
+   "passed": true
+  },
+  {
+   "detail": {
+    "workspace": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac01-1252-18ee9ab025fe857c"
+   },
+   "id": "temp-workspace-cleaned",
+   "passed": true
+  }
+ ],
+ "git_source": "program-files-default",
+ "ok": true,
+ "scenario": "worktree-parallel-paths"
+}

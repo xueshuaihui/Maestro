@@ -1,0 +1,91 @@
+WindowControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=Tauri Window|AutoId=
+  PaneControl|Name=|Class=WRY_WEBVIEW|AutoId=
+    PaneControl|Name=|Class=Chrome_WidgetWin_0|AutoId=
+      PaneControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=Chrome_WidgetWin_1|AutoId=
+        PaneControl|Name=|Class=Intermediate D3D Window|AutoId=
+        PaneControl|Name=Maestro Spike Harness — TASK-I0.1-009 - Web 内容|Class=RootView|AutoId=
+          PaneControl|Name=|Class=NonClientView|AutoId=
+            PaneControl|Name=|Class=EmbeddedBrowserTabRootView|AutoId=
+            PaneControl|Name=|Class=NativeFrameView|AutoId=
+              PaneControl|Name=|Class=ClientView|AutoId=
+                PaneControl|Name=Chrome Legacy Window|Class=Chrome_RenderWidgetHostHWND|AutoId=12
+                  DocumentControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=|AutoId=RootWebArea
+                    GroupControl|Name=|Class=|AutoId=root
+                      GroupControl|Name=|Class=statusbar|AutoId=
+                        TextControl|Name=|Class=statusbar-title|AutoId=
+                          TextControl|Name=Maestro Spike Harness — TASK-I0.1-009|Class=|AutoId=
+                        GroupControl|Name=|Class=badge|AutoId=
+                          TextControl|Name=Build: 0.1.0 (cb77792)|Class=|AutoId=
+                        GroupControl|Name=|Class=badge badge-muted|AutoId=
+                          TextControl|Name=com.maestro.spike.i0.1-009|Class=|AutoId=
+                        GroupControl|Name=|Class=pill pill-ok|AutoId=
+                          TextControl|Name=Daemon: |Class=|AutoId=
+                          TextControl|Name=RUNNING|Class=|AutoId=
+                          TextControl|Name= · |Class=|AutoId=
+                          TextControl|Name=pid=31356|Class=|AutoId=
+                      GroupControl|Name=Pages|Class=nav-rail|AutoId=
+                        ButtonControl|Name=Diagnostics|Class=nav-item nav-item-active|AutoId=
+                        ButtonControl|Name=Scenario Loader|Class=nav-item|AutoId=
+                        ButtonControl|Name=Platform & Limitations|Class=nav-item|AutoId=
+                        GroupControl|Name=|Class=nav-rail-footer|AutoId=
+                          ButtonControl|Name=About|Class=nav-item|AutoId=
+                      GroupControl|Name=|Class=content|AutoId=
+                        GroupControl|Name=|Class=page|AutoId=
+                          TextControl|Name=Diagnostics|Class=|AutoId=
+                            TextControl|Name=Diagnostics|Class=|AutoId=
+                          TextControl|Name=Daemon|Class=|AutoId=
+                            TextControl|Name=Daemon|Class=|AutoId=
+                          TextControl|Name=RUNNING|Class=|AutoId=
+                          ButtonControl|Name=Start Daemon|Class=btn btn-primary|AutoId=
+                          ButtonControl|Name=Kill Daemon|Class=btn btn-danger|AutoId=
+                          ButtonControl|Name=Refresh|Class=btn|AutoId=
+                          ListControl|Name=|Class=kv|AutoId=
+                            ListItemControl|Name=state|Class=|AutoId=
+                              TextControl|Name=state|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=RUNNING|Class=|AutoId=
+                            ListItemControl|Name=pid|Class=|AutoId=
+                              TextControl|Name=pid|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=31356|Class=|AutoId=
+                            ListItemControl|Name=started_at_utc|Class=|AutoId=
+                              TextControl|Name=started_at_utc|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=2026-12-06T07:47:10Z|Class=|AutoId=
+                            ListItemControl|Name=last heartbeat|Class=|AutoId=
+                              TextControl|Name=last heartbeat|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=2026-12-06T07:48:25Z|Class=|AutoId=
+                            ListItemControl|Name=heartbeat age|Class=|AutoId=
+                              TextControl|Name=heartbeat age|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=461 ms|Class=|AutoId=
+                            ListItemControl|Name=reason|Class=|AutoId=
+                              TextControl|Name=reason|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=heartbeat fresh (461 ms old)|Class=|AutoId=
+                            ListItemControl|Name=heartbeat.json|Class=|AutoId=
+                              TextControl|Name=heartbeat.json|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\heartbeat.json|Class=|AutoId=
+                            ListItemControl|Name=harness.log|Class=|AutoId=
+                              TextControl|Name=harness.log|Class=|AutoId=
+                            GroupControl|Name=|Class=|AutoId=
+                              TextControl|Name=C:\Users\xuesh\AppData\Roaming\com.maestro.spike.i0.1-009\harness.log|Class=|AutoId=
+                          TextControl|Name=Active task protection|Class=|AutoId=
+                            TextControl|Name=Active task protection|Class=|AutoId=
+                          GroupControl|Name=|Class=toggle|AutoId=
+                            CheckBoxControl|Name=Active task (simulate)|Class=|AutoId=
+                            TextControl|Name=Active task (simulate)|Class=|AutoId=
+                          GroupControl|Name=|Class=muted small|AutoId=
+                            TextControl|Name=When this is ON, Quit from the tray or Cmd+Q opens the three-button confirmation instead of exiting directly. The switch only exercises the protection path; it does not start real work.|Class=|AutoId=
+                PaneControl|Name=|Class=EmbeddedBrowserDownloadView|AutoId=
+  TitleBarControl|Name=|Class=|AutoId=
+    MenuBarControl|Name=系统|Class=|AutoId=MenuBar
+      MenuItemControl|Name=系统|Class=|AutoId=
+    ButtonControl|Name=最小化|Class=|AutoId=
+    ButtonControl|Name=还原|Class=|AutoId=
+    ButtonControl|Name=关闭|Class=|AutoId=
+  MenuBarControl|Name=应用程序|Class=|AutoId=MenuBar
+    MenuItemControl|Name=Maestro Spike Harness I0.1-009|Class=|AutoId=
+    MenuItemControl|Name=Edit|Class=|AutoId=

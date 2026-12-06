@@ -1,0 +1,56 @@
+{
+ "schema": "maestro.spike.verifier.screenshots-manifest/1",
+ "round": "round-20261206T074646Z",
+ "capture_status": "OK",
+ "capture_channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) — ctypes GDI channel; no PowerShell Add-Type used",
+ "files": [
+  {
+   "filename": "01-harness-launch.png",
+   "b64_file": "01-harness-launch.png.b64",
+   "original_bytes": 61332,
+   "b64_bytes": 81776,
+   "sha256": "ce2300b40a706acbdeb09725fb22a6d3e991fdcdf5ed493e3fc8953357b86640",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  },
+  {
+   "filename": "02-adapter-registration.png",
+   "b64_file": "02-adapter-registration.png.b64",
+   "original_bytes": 138989,
+   "b64_bytes": 185320,
+   "sha256": "fd025289e9c6aaeea2805eb53e1c41fde193d8e8174efe2986774d07995aa587",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  },
+  {
+   "filename": "03-manifest-loaded.png",
+   "b64_file": "03-manifest-loaded.png.b64",
+   "original_bytes": 183509,
+   "b64_bytes": 244680,
+   "sha256": "16003b45cd2c725aae0a113b1988276ea1cdc27a78acaea3d6fb2ce085044f36",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  },
+  {
+   "filename": "05-run-sc1.png",
+   "b64_file": "05-run-sc1.png.b64",
+   "original_bytes": 219018,
+   "b64_bytes": 292024,
+   "sha256": "bf8f02cb65959c2235e4dba6a5ef63e9417f231b7b2e188d0a99f72e5a57e124",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  },
+  {
+   "filename": "06-run-sc2.png",
+   "b64_file": "06-run-sc2.png.b64",
+   "original_bytes": 211387,
+   "b64_bytes": 281852,
+   "sha256": "d3a36e1737b40390ea217e1a08f081243898196d4547f63d5613d21a15c1f0a8",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  },
+  {
+   "filename": "07-run-sc3.png",
+   "b64_file": "07-run-sc3.png.b64",
+   "original_bytes": 212703,
+   "b64_bytes": 283604,
+   "sha256": "90487aa7ef9180e6f9a3f1825ec015e834932f52f3eb996abbdd5d68d0fed518",
+   "capture_channel": "uiautomation.Bitmap.FromControl (ctypes GDI, no PowerShell)"
+  }
+ ]
+}

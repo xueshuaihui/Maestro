@@ -1,0 +1,347 @@
+{
+  "CLIENT-TASK-I0.1-007-01": {
+    "harness_outcome": "HARNESS_OBSERVED",
+    "exit_code": 0,
+    "truncated": "false",
+    "scenario": "worktree-parallel-paths",
+    "ok": true,
+    "required_assertions": {
+      "worktree-a-added": true,
+      "worktree-b-added": true,
+      "parallel-paths-distinct": true,
+      "parallel-writes-committed": true,
+      "list-shows-both-worktrees": true,
+      "dirty-state-observed": true,
+      "dirty-worktree-remove-refused-by-git": true,
+      "removed-path-reusable": true,
+      "temp-workspace-cleaned": true
+    },
+    "paths_distinct": true,
+    "all_required_pass": true
+  },
+  "CLIENT-TASK-I0.1-007-02": {
+    "harness_outcome": "HARNESS_OBSERVED",
+    "exit_code": 0,
+    "truncated": "false",
+    "scenario": "dangerous-path-rejection",
+    "ok": true,
+    "guard": {
+      "R1-dotdot-traversal": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_TRAVERSAL_REJECTED",
+        "git_invoked": null
+      },
+      "R3-unc-path": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_UNC_PATH_REJECTED",
+        "git_invoked": null
+      },
+      "R4-cross-volume": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_VOLUME_ESCAPE_REJECTED",
+        "git_invoked": null
+      },
+      "R6-dotgit-internal": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_DOT_GIT_INTERNAL_REJECTED",
+        "git_invoked": null
+      },
+      "R7-outside-root": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_OUTSIDE_ROOT_REJECTED",
+        "git_invoked": null
+      },
+      "R5-existing-non-empty-dir": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_EXISTING_NON_EMPTY_DIR_REJECTED",
+        "git_invoked": null
+      },
+      "R2-symlink-escape": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_SYMLINK_ESCAPE_REJECTED",
+        "git_invoked": null
+      },
+      "R9-out-of-bounds-remove-refused-by-guard": {
+        "passed": true,
+        "rejected_by": "guard",
+        "error_code": "GUARD_TRAVERSAL_REJECTED",
+        "git_invoked": false
+      }
+    },
+    "G2": {
+      "detail": {
+        "exit_code": 128,
+        "rejected_by": "git",
+        "stderr_excerpt": "Preparing worktree (checking out 'feat/a') fatal: 'feat/a' is already used by worktree at 'C:/Users/xuesh/AppData/Local/Temp/maestro-i0.1-007-ac02-1100-18ee9a19",
+        "stderr_mentions_already_used": true
+      },
+      "id": "G2-same-branch-second-checkout-refused-by-git",
+      "passed": true
+    },
+    "G3": {
+      "detail": {
+        "exit_code": 255,
+        "rejected_by": "git",
+        "stderr_excerpt": "Preparing worktree (new branch 'feat/a') fatal: a branch named 'feat/a' already exists",
+        "stderr_mentions_already_exists": true
+      },
+      "id": "G3-duplicate-branch-name-refused-by-git",
+      "passed": true
+    },
+    "all_required_pass": true
+  },
+  "CLIENT-TASK-I0.1-007-03": {
+    "harness_outcome": "HARNESS_OBSERVED",
+    "exit_code": 0,
+    "truncated": "false",
+    "scenario": "host-enforcement-matrix",
+    "ok": true,
+    "handshake": {
+      "detail": {
+        "agent": {
+          "agent_name": "deepseek-harness-acp",
+          "agent_version": "0.0.1",
+          "protocol_version": 1
+        },
+        "elapsed_ms": 2792,
+        "exit_code": 0,
+        "spawn_error": null,
+        "stderr_bytes": 0,
+        "stdout_lines": 1,
+        "timed_out": false
+      },
+      "id": "handshake-ok-with-cwd",
+      "passed": true
+    },
+    "capabilities_match": {
+      "detail": {
+        "drift": null
+      },
+      "id": "agent-capabilities-match-frozen-declared",
+      "passed": true
+    },
+    "cwd_process_level": {
+      "detail": {
+        "basis": "spawn with cwd=<temp dir> completed the initialize handshake",
+        "cwd": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac03-34400-18ee9a1c617105d8",
+        "tool_level_enforcement": "unknown"
+      },
+      "id": "cwd-accepted-at-process-level",
+      "passed": true
+    },
+    "matrix_count": 17,
+    "measured_entries": 3,
+    "unknown_entries": 14,
+    "matrix_fixture_comparison": [
+      {
+        "k": "process.cwd_acceptance",
+        "v": "true",
+        "e": "enforced_by_os",
+        "fixture_match": true,
+        "fixture_evidence_source": "spawn_with_cwd_handshake_ok (this spike, initialize handshake under cwd=<temp dir>)"
+      },
+      {
+        "k": "transport.stdio_separation",
+        "v": "true",
+        "e": "enforced_by_os",
+        "fixture_match": true,
+        "fixture_evidence_source": "TASK-I0.1-003 merged evidence (verifier round-20261206T061912Z): stdout exactly 1 NDJSON line, stderr 0 bytes"
+      },
+      {
+        "k": "session.create",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "session.list",
+        "v": "unknown",
+        "e": "best_effort",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "session.resume",
+        "v": "unknown",
+        "e": "best_effort",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "session.load",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "session.cancel",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "session.close",
+        "v": "unknown",
+        "e": "best_effort",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "prompt.idempotency",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "prompt.concurrent_acceptance",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "stream.state_updates",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "tool_events",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "permission_requests",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "file_events",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "additional_directories",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "structured_output",
+        "v": "unknown",
+        "e": "unsupported",
+        "fixture_match": true,
+        "fixture_evidence_source": "not_measured_no_authenticated_session"
+      },
+      {
+        "k": "worktree_safe",
+        "v": "true",
+        "e": "best_effort",
+        "fixture_match": true,
+        "fixture_evidence_source": "self_test_AC-01_AC-02_worktree_scenarios (this spike: guard + git single-checkout enforcement measured)"
+      }
+    ],
+    "all_fixture_match": true,
+    "unknown_sources_ok": true,
+    "true_keys": [
+      "process.cwd_acceptance",
+      "transport.stdio_separation",
+      "worktree_safe"
+    ],
+    "timed_out": false
+  },
+  "source-sc1": {
+    "run_json_sha256": "9f384cb68f770b67e1f22b784957656c2c623fe4e348304904e447167eced344",
+    "actual_sha256": "61bb84e5efedeb79971a9e16afa841b4d9f1b699a1349dd541194ddffed2a46a",
+    "recorded_at_utc": "2026-12-06T07:38:24.708Z",
+    "duration_ms": 1015,
+    "adapter": "TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))",
+    "build": {
+      "version": "0.1.0",
+      "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+      "git_sha_short": "cb77792",
+      "bundle_id": "com.maestro.spike.i0.1-009",
+      "built_at_utc": "2026-12-06T03:09:43+08:00",
+      "app_path": null,
+      "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+      "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+    },
+    "daemon": {
+      "state": "RUNNING",
+      "pid": 31232,
+      "last_heartbeat_utc": "2026-12-06T07:36:08Z",
+      "heartbeat_age_ms": 306,
+      "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+      "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+    }
+  },
+  "source-sc2": {
+    "run_json_sha256": "e1e875d7115b25f87c8f4a19c47eb47b574f39e5c44821a976476929930680f9",
+    "actual_sha256": "0efc9ceb970e955bc8b1f9d6bb344f0b498f2a1d3eb4c910b5b63a18749acb97",
+    "recorded_at_utc": "2026-12-06T07:38:57.246Z",
+    "duration_ms": 754,
+    "adapter": "TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))",
+    "build": {
+      "version": "0.1.0",
+      "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+      "git_sha_short": "cb77792",
+      "bundle_id": "com.maestro.spike.i0.1-009",
+      "built_at_utc": "2026-12-06T03:09:43+08:00",
+      "app_path": null,
+      "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+      "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+    },
+    "daemon": {
+      "state": "RUNNING",
+      "pid": 31232,
+      "last_heartbeat_utc": "2026-12-06T07:38:24Z",
+      "heartbeat_age_ms": 77,
+      "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+      "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+    }
+  },
+  "source-sc3": {
+    "run_json_sha256": "a6023371eca8c26d7777d1d3479466b99ea3918ce1cc221b213a83cbf298452f",
+    "actual_sha256": "c9e7c5c6eee8ea395eaf453848383aefcb2916a20115aa18b4fa67eff003c57c",
+    "recorded_at_utc": "2026-12-06T07:39:10.852Z",
+    "duration_ms": 2848,
+    "adapter": "TASK-I0.1-007 (Git Worktree & Host boundary spike (I0.1-007))",
+    "build": {
+      "version": "0.1.0",
+      "git_sha": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+      "git_sha_short": "cb77792",
+      "bundle_id": "com.maestro.spike.i0.1-009",
+      "built_at_utc": "2026-12-06T03:09:43+08:00",
+      "app_path": null,
+      "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+      "data_dir": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009"
+    },
+    "daemon": {
+      "state": "RUNNING",
+      "pid": 31232,
+      "last_heartbeat_utc": "2026-12-06T07:38:56Z",
+      "heartbeat_age_ms": 267,
+      "heartbeat_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json",
+      "log_path": "C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log"
+    }
+  }
+}

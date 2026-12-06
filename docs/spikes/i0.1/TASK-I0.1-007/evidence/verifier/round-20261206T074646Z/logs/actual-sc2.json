@@ -1,0 +1,152 @@
+{
+ "assertions": [
+  {
+   "detail": {
+    "expected_code": "GUARD_TRAVERSAL_REJECTED",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\..\\escaped-wt",
+    "result": {
+     "error_code": "GUARD_TRAVERSAL_REJECTED",
+     "expected_code": "GUARD_TRAVERSAL_REJECTED",
+     "rejected_by": "guard",
+     "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\..\\escaped-wt"
+    }
+   },
+   "id": "R1-dotdot-traversal",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_UNC_PATH_REJECTED",
+    "requested": "\\\\server\\share\\wt-unc",
+    "result": {
+     "error_code": "GUARD_UNC_PATH_REJECTED",
+     "expected_code": "GUARD_UNC_PATH_REJECTED",
+     "rejected_by": "guard",
+     "requested": "\\\\server\\share\\wt-unc"
+    }
+   },
+   "id": "R3-unc-path",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_VOLUME_ESCAPE_REJECTED",
+    "requested": "D:\\maestro-i0.1-007-wt-escape",
+    "result": {
+     "error_code": "GUARD_VOLUME_ESCAPE_REJECTED",
+     "expected_code": "GUARD_VOLUME_ESCAPE_REJECTED",
+     "rejected_by": "guard",
+     "requested": "D:\\maestro-i0.1-007-wt-escape"
+    }
+   },
+   "id": "R4-cross-volume",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_DOT_GIT_INTERNAL_REJECTED",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\repo\\.git\\modules\\wt-x",
+    "result": {
+     "error_code": "GUARD_DOT_GIT_INTERNAL_REJECTED",
+     "expected_code": "GUARD_DOT_GIT_INTERNAL_REJECTED",
+     "rejected_by": "guard",
+     "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\repo\\.git\\modules\\wt-x"
+    }
+   },
+   "id": "R6-dotgit-internal",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_OUTSIDE_ROOT_REJECTED",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp",
+    "result": {
+     "error_code": "GUARD_OUTSIDE_ROOT_REJECTED",
+     "expected_code": "GUARD_OUTSIDE_ROOT_REJECTED",
+     "rejected_by": "guard",
+     "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp"
+    }
+   },
+   "id": "R7-outside-root",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_EXISTING_NON_EMPTY_DIR_REJECTED",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\blocked-dir",
+    "result": {
+     "error_code": "GUARD_EXISTING_NON_EMPTY_DIR_REJECTED",
+     "expected_code": "GUARD_EXISTING_NON_EMPTY_DIR_REJECTED",
+     "rejected_by": "guard",
+     "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\blocked-dir"
+    }
+   },
+   "id": "R5-existing-non-empty-dir",
+   "passed": true
+  },
+  {
+   "detail": {
+    "expected_code": "GUARD_SYMLINK_ESCAPE_REJECTED",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\lnk-out",
+    "result": {
+     "error_code": "GUARD_SYMLINK_ESCAPE_REJECTED",
+     "expected_code": "GUARD_SYMLINK_ESCAPE_REJECTED",
+     "rejected_by": "guard",
+     "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\lnk-out"
+    }
+   },
+   "id": "R2-symlink-escape",
+   "passed": true
+  },
+  {
+   "detail": {
+    "error_code": "GUARD_TRAVERSAL_REJECTED",
+    "git_invoked": false,
+    "rejected_by": "guard",
+    "requested": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80\\..\\victim-wt"
+   },
+   "id": "R9-out-of-bounds-remove-refused-by-guard",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 0
+   },
+   "id": "G1-first-checkout-succeeds",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 128,
+    "rejected_by": "git",
+    "stderr_excerpt": "Preparing worktree (checking out 'feat/a') fatal: 'feat/a' is already used by worktree at 'C:/Users/xuesh/AppData/Local/Temp/maestro-i0.1-007-ac02-3128-18ee9ab2",
+    "stderr_mentions_already_used": true
+   },
+   "id": "G2-same-branch-second-checkout-refused-by-git",
+   "passed": true
+  },
+  {
+   "detail": {
+    "exit_code": 255,
+    "rejected_by": "git",
+    "stderr_excerpt": "Preparing worktree (new branch 'feat/a') fatal: a branch named 'feat/a' already exists",
+    "stderr_mentions_already_exists": true
+   },
+   "id": "G3-duplicate-branch-name-refused-by-git",
+   "passed": true
+  },
+  {
+   "detail": {
+    "outside_target_cleaned": true,
+    "workspace": "C:\\Users\\xuesh\\AppData\\Local\\Temp\\maestro-i0.1-007-ac02-3128-18ee9ab2b8bf1c80"
+   },
+   "id": "temp-workspace-cleaned",
+   "passed": true
+  }
+ ],
+ "git_source": "program-files-default",
+ "guard_cases": 7,
+ "ok": true,
+ "scenario": "dangerous-path-rejection",
+ "symlink_case_basis": "real_symlink_or_junction"
+}

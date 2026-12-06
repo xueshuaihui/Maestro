@@ -1,0 +1,25 @@
+[package]
+name = "worktree-spike"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+description = "TASK-I0.1-007 Git Worktree & Host permission boundary spike executor (Windows thin binary)"
+
+[[bin]]
+name = "worktree-spike"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_Environment",
+  "Win32_System_SystemInformation",
+  "Win32_UI_Shell",
+] }
+
+[profile.release]
+strip = true
