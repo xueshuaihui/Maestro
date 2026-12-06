@@ -155,7 +155,7 @@ tasks:
   - TC-106
   - TC-109
   - TC-108
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i0.1-002-2036f7bf-f642-4062-b0b6-ad7e48e99d3e
@@ -170,7 +170,14 @@ tasks:
     # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-002.md
     # Claimed at the same time as the card state mirror (ready -> claimed, state row only), so
     # the hash covers the post-claim card bytes and stays verifiable without a second PR (D-9).
-    task_spec_sha256: 74d931839853f760f8976b2926d752b3d1fb48e53049df3edb897c582cb6a03f
+    # task_spec_sha256 = sha256 of the frozen task card docs/tasks/cards/TASK-I0.1-002.md
+    # 2026-12-06 completion: the card's `| 状态 |` row changed claimed -> completed (state mirror only), so the hash is refreshed to the post-completion card bytes.
+    task_spec_sha256: 5b42ad296345312bf6c48077fefbd97239055c716ce6d9e072020fc698a7b597
+  completion:
+    pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/33"
+    merge_commit_sha: "9697288f0f90b0971f64edb2c3e584f90a30a9b9"
+    verified_head_sha: "c10fbd29d7175a352767f0f534e436b665602bdf"
+    completed_at_utc: "2026-12-06T04:55:00Z"
   write_scopes:
   - spikes/i0.1/TASK-I0.1-002/
   test_commands:
