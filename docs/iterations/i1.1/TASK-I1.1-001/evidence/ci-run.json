@@ -1,7 +1,8 @@
 {
   "task_id": "TASK-I1.1-001",
   "generated_from": "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
-  "ran_at_utc": "2026-12-06T11:21:03+00:00",
+  "tested_commit": "fca691049ad554fdb418a4bc0a9c14ea6367401b",
+  "ran_at_utc": "2026-12-06T11:45:06+00:00",
   "host": "darwin",
   "note": "Implemented-by-implementer self-test. HARNESS_OBSERVED at best; only an independent client_operation_verifier may judge PASS.",
   "steps": [
@@ -62,6 +63,14 @@
       "passed": true
     },
     {
+      "category": "node",
+      "name": "license whitelist",
+      "command": "python3 docs/scripts/check_licenses.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
       "category": "sql",
       "name": "lint migrations",
       "command": "python3 docs/scripts/lint_sql.py",
@@ -113,6 +122,14 @@
       "category": "doc_guards",
       "name": "ci plan sync guard",
       "command": "python3 docs/scripts/ci_plan_sync.py",
+      "expected_exit": 0,
+      "working_directory": ".",
+      "passed": true
+    },
+    {
+      "category": "doc_guards",
+      "name": "ci plan sync guard self-test",
+      "command": "python3 docs/tests/test_ci_plan_sync_guard.py",
       "expected_exit": 0,
       "working_directory": ".",
       "passed": true

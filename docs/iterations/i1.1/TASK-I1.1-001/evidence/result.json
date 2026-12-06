@@ -2,8 +2,8 @@
   "task_id": "TASK-I1.1-001",
   "status": "NOT_TESTED",
   "status_reason": "实现阶段：代码与 CI 已落地、实现者自测仅到 HARNESS_OBSERVED（本地按 ci-plan.json 逐步复现）。真实客户端门 CLIENT-TASK-I1.1-001-01/02 必须由独立 client_operation_verifier 在真实 Tauri Harness 上执行；在 verifier 给出结论前本文件不得改为 PASS。任何实现者自测都不构成 PASS（DOC-44 V1.9.2 / D-10 fail-closed）。",
-  "tested_commit_sha": "UNCOMMITTED_IMPLEMENTATION_WORKTREE",
-  "tested_commit_sha_note": "实现者无法在自己提交前写入自身 PR Head SHA；该字段由 verifier 在 PR Head 上填写，且必须等于 tested 内容实际对应的 SHA。",
+  "tested_commit_sha": "fca691049ad554fdb418a4bc0a9c14ea6367401b",
+  "tested_commit_sha_note": "代码树对应的第一次修复提交 SHA。evidence 文件（result.json 与 ci-run.json）在紧随其后的第二次提交中加入，代码树与该 SHA 完全一致；ci-run.json 的 tested_commit 字段记录了同一 SHA。verifier 复核时仍须以 PR Head SHA 为准。",
   "client_build_id": "NOT_RUN",
   "client_kind": "spike_client_harness",
   "entrypoint": "spikes/i0.1/TASK-I0.1-001/client-harness/",
@@ -11,7 +11,7 @@
     "level": "HARNESS_OBSERVED",
     "tool": "docs/scripts/run_ci_plan.py",
     "artifact": "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json",
-    "note": "逐步复现 ci.yml 的 15 个验证步骤。这是实现者自测，不构成客户端门证据。"
+    "note": "逐步复现 ci.yml 的 17 个验证步骤。这是实现者自测，不构成客户端门证据。"
   },
   "acceptance_results": [
     {
@@ -24,7 +24,9 @@
         "docs/iterations/i1.1/TASK-I1.1-001/evidence/summary.md",
         "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json",
         "docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json",
-        "docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256"
+        "docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256",
+        "docs/NOTICE",
+        "docs/scripts/check_licenses.py"
       ]
     },
     {
@@ -64,7 +66,7 @@
   },
   "limitations": [
     "TC-035 只覆盖迁移清单门禁（文件名规范、版本严格递增、重复版本拒绝、空校验和拒绝、基线 SQL 含 schema_version），不做 SQLite 执行与 V1.1→V1.2 数据升级，后者属 TASK-I1.1-005（D-K8）。",
-    "TC-045 只覆盖依赖清点与许可证层：Rust 侧零第三方 crate，前端仅 typescript@5.9.3 与 @types/node@22.20.7（均 Apache-2.0）。未生成完整 SBOM 文件，也未做签名校验，不得表述为“合规审计已完成”。",
+    "TC-045 只覆盖依赖清点与许可证白名单断言：Rust 侧零第三方 crate，前端 typescript@5.9.3（Apache-2.0）、@types/node@22.20.7（MIT）及传递依赖 undici-types@6.21.0（MIT），由 docs/NOTICE 与 scripts/check_licenses.py 断言。本次只做依赖清点 + 许可证白名单断言，未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。",
     "e2e_os_host 判 not_applicable 的理由见 TASK-EXECUTION-PLAN.yaml G-E2E：本任务不改运行时行为，不新增 OS 交互面；跨 OS 宿主行为属 002 及后续。",
     "远端 GitHub Actions 在实现阶段未观测（D-3 CI/分支保护仍 DEFERRED）；ci-run.json 是本地复现记录，不是 Actions 运行结果。",
     "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
