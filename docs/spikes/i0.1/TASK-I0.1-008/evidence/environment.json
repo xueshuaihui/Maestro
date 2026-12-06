@@ -1,0 +1,80 @@
+{
+  "task_id": "TASK-I0.1-008",
+  "collected_at_utc": "2026-12-06T08:46:32Z",
+  "collected_by": "adapter_implementer（Tech Lead 汇总角色）",
+  "host": {
+    "machine": "dev-machine-a",
+    "os": {
+      "name": "macOS",
+      "version": "26.6.2",
+      "build": "25G83",
+      "kernel": "Darwin 25.6.0",
+      "arch": "x86_64",
+      "cpu_family": "Intel"
+    },
+    "apple_silicon_evidence": false,
+    "developer_id_identity": null,
+    "notarization": "unavailable on this host (no Developer ID credentials)"
+  },
+  "toolchain": {
+    "python": "3.13.12 (main, Feb 4 2026, 00:40:20) [Clang 21.1.4]",
+    "python_executable": "python3",
+    "pyyaml": "6.0.4",
+    "jsonschema": "4.26.0",
+    "rustc": "1.98.1 (48a229cea 2026-09-01)",
+    "cargo": "1.98.1 (797e8a9bc 2026-08-05)",
+    "rust_targets_measured": ["x86_64-apple-darwin"]
+  },
+  "repository": {
+    "path": "/Users/xuesh/www/Maestro",
+    "worktree": "main worktree",
+    "base_commit_origin_main": "0d92c5c19cc15d0acaff3764a8371fa1d2989b09",
+    "branch": "feature/TASK-I0.1-008/claim-i0.1-008-a-3ae71775",
+    "claim_id": "claim-i0.1-008-a-3ae71775"
+  },
+  "harness_builds": {
+    "macos_001": {
+      "role": "本任务客户端 Gate 的 entrypoint（spikes/i0.1/TASK-I0.1-001/client-harness/）",
+      "client_build_id": "com.maestro.spike.i0.1-001",
+      "client_build_version": "0.1.0",
+      "build_git_sha": "b542febc3869b78a6cf71fd62b5d52d2b0b98bf3",
+      "built_at_utc": "2026-12-05T10:48:30Z",
+      "binary_sha256": "eb417ab34e7e63872d6d4e52d8ac6085a24f90d27648b8a95abd7e97f3c547f6",
+      "tier": "release",
+      "architecture": "x86_64",
+      "installed_path": "/Users/xuesh/Applications/Maestro Spike Harness I0.1-001.app",
+      "installed_app_present": true,
+      "codesign": "ad-hoc with hardened runtime (CodeDirectory v=20500 flags=0x10002(adhoc,runtime))",
+      "spctl": "rejected (exit 3); first launch requires explicit user allow; Gatekeeper click-through NOT_TESTED",
+      "notarized": false,
+      "source": "spikes/i0.1/TASK-I0.1-001/evidence/result.json (measured on machine A, 2026-12-05)"
+    },
+    "windows_009": {
+      "role": "机 B 的跨平台 Harness（本任务只引用其证据，本次未在机 A 运行）",
+      "client_build_id": "com.maestro.spike.i0.1-009",
+      "client_build_version": "0.1.0",
+      "build_git_sha_reference": "cb7779298a6942fe4c9fb4893aea5b214cf06b14",
+      "installer_sha256_reference": "59b1e4fbff20d0b008b62368d91c1cf211d7f1301c8e55cc19279a729d638ab4",
+      "host_os": "Windows 10.0.26200 x86_64 (dev-machine-b)",
+      "caveat": "默认启动 WebView2 白屏，交互验证使用 host 级 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox；MANIFEST_NOT_FOUND 为 OS 级 BLOCKED 子步骤；macOS E2E 回归 UNSUPPORTED",
+      "source": "spikes/i0.1/TASK-I0.1-009/evidence/result.json (measured on machine B)"
+    }
+  },
+  "dependency_hosts": {
+    "002_ipc": "Windows 10.0.26200 x86_64, dev-machine-b",
+    "003_dsh_profile": "Windows 10.0.26200 x86_64, dev-machine-b; @deepseek-ai/dsh 0.2.2-rc.5, node v22.23.4",
+    "004_acp": "macOS 26.6.2 x86_64, dev-machine-a; codebuddy 2.189.0",
+    "005_session": "macOS 26.6.2 x86_64, dev-machine-a; codebuddy 2.189.0",
+    "006_concurrency": "macOS 26.6.2 x86_64, dev-machine-a; codebuddy 2.189.0",
+    "007_worktree": "Windows 10.0.26200 x86_64, dev-machine-b; git 2.56.1.windows.2",
+    "009_harness": "Windows 10.0.26200 x86_64, dev-machine-b"
+  },
+  "secrets": {
+    "scan": "本文件不含 token、密钥、账户状态或完整环境转储；记录的用户路径为审批范围内允许的绝对路径（002/003 precedent）。",
+    "credentials_present": false,
+    "notes": [
+      "依赖证据中的 codebuddy/DSH 会话均在未登录状态观测（auth 阻断 -32000 如实记录）。",
+      "未复制或记录任何登录凭据、cookie 或 token。"
+    ]
+  }
+}

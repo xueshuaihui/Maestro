@@ -1,0 +1,346 @@
+schema_version: 2
+parent_task_id: TASK-I0.1-008
+task_spec_sha256: d971c0b0ab6bd54334f56db4c2bf952fd3fcc76dfc99297f1f66a080598a0ca8
+base_commit: 5f2774543c59914eab1fd600be34b3e5ceb9bd07
+
+# 路径约定：docs 包根 = /Users/xuesh/www/Maestro/docs（tests 的 ROOT）。
+# 本文件是 TASK-I0.1-008 的 Schema V2 DoR 前置工件：不领取任务、不改任务状态、
+# 不代表实现已完成或验证已通过。三个独立 AC 固定映射 SC-01..SC-03 与三条
+# client scenario。fixtures/conclusions-matrix.json 为草案，Implementer 必须
+# 依据 8 项依赖的真实证据核对/补齐，不得杜撰。
+
+work_packages:
+  - work_package_id: WP-008-IMPL
+    required_role: architecture_implementer
+    objective: '汇总 001/002/003/004/005/006/007/009 的真实证据，固化 I0.1 结论矩阵与风险回退，编写并提交可签署的 ADR-008，更新 ADR 索引、风险登记簿与迭代会话。'
+    scope:
+      - '读取 8 项依赖的 evidence/result.json、evidence/summary.md|SUMMARY.md 与相关 fixtures，逐一提取 capability 结论（Supported/Unsupported/Unknown/PASS/UNSUPPORTED）。'
+      - '把 fixtures/conclusions-matrix.json 草案按真实证据核对/补齐；每条含 capability/risk_id、conclusion、evidence_ref、Unknown/Unsupported 的 fallback；禁止把 Unknown、-32000 auth 阻断或 NOT_OBSERVED 写成 Supported/PASS。'
+      - '编写 adr/ADR-008-i0.1-conclusions.md，覆盖目标 OS、IPC transport、Host Profile/DSH、ACP version、Session 生命周期、多会话隔离、Worktree/权限边界、性能与回退，并含 APPROVED/已签署记录。'
+      - '更新 docs/17_ADR架构决策与待决事项.md 的 ADR 状态与验证门禁结论、docs/18_风险登记簿.md 的 RISK-001..RISK-015 结论/回退、iterations/I0.1-session.md 的 I0.1 结论与 I1.1 入口条件。'
+      - '生成 evidence/result.json（status=PASS、3 条 client scenario PASS）。'
+      - '运行卡片固定命令 python tests/test_i0_1_evidence.py 与 docs 契约测试，记录 exit code、test_ids 和证据引用。'
+    non_goals:
+      - '不修改 tasks.yaml、任务卡、其他 spike 目录或正式 contracts/、Schema、IPC、migration。'
+      - '不以本 DoR 草案或实现者自测替代独立 client_operation_verifier 的真实客户端操作。'
+      - '不把 auth 阻断（-32000）、参数错误（-32602）、方法不存在（-32601）、Session not found（-32603）或 NOT_OBSERVED 升格为支持。'
+      - '不在 ADR 中宣称未实测平台（Apple Silicon、macOS 端到端回归）已支持。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-008/
+      - docs/17_ADR架构决策与待决事项.md
+      - docs/18_风险登记簿.md
+      - iterations/I0.1-session.md
+    depends_on:
+      - TASK-I0.1-001
+      - TASK-I0.1-002
+      - TASK-I0.1-003
+      - TASK-I0.1-004
+      - TASK-I0.1-005
+      - TASK-I0.1-006
+      - TASK-I0.1-007
+      - TASK-I0.1-009
+    input_refs:
+      - tasks/cards/TASK-I0.1-008.md
+      - tasks/tasks.yaml#TASK-I0.1-008
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+      - spikes/i0.1/TASK-I0.1-001/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-002/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-003/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-004/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-005/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-006/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-007/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-009/evidence/result.json
+      - docs/17_ADR架构决策与待决事项.md
+      - docs/18_风险登记簿.md
+      - iterations/I0.1-session.md
+    output_contract:
+      - 'fixtures/conclusions-matrix.json 每条含 capability/risk_id、conclusion、evidence_ref、fallback；risk_register 覆盖 RISK-001..RISK-015 且每项有结论/回退。'
+      - 'adr/ADR-008-i0.1-conclusions.md 存在且包含 APPROVED/已签署 记录；D-10 #4 能 grep 到签署标记。'
+      - 'evidence/result.json 的 task_id=TASK-I0.1-008、status=PASS、client_scenarios 恰 3 条且全部 PASS。'
+      - 'python tests/test_i0_1_evidence.py exit 0；三条 client scenario 由独立 verifier 在真实 Harness 执行并归档。'
+    acceptance_criteria:
+      - 'SC-01/AC-01: 所有 I0.1 风险（RISK-001..RISK-015）在矩阵中都有 conclusion 与 fallback，Unknown/Unsupported 均给出后续条件。'
+      - 'SC-02/AC-02: 矩阵与 ADR 中不存在把 Unknown、-32000、-32602、-32601、-32603 或 NOT_OBSERVED 写成 Supported/PASS 的条目。'
+      - 'SC-03/AC-03: ADR 明确 I1.1 入口条件（v1 handshake 支持、v2/session/权限保持 Unknown 及其门禁），并有签署记录。'
+    test_commands:
+      - python tests/test_i0_1_evidence.py
+      - python tests/test_doc_encoding.py
+    test_environment:
+      - 'cwd=/Users/xuesh/www/Maestro/docs；macOS x86_64（001 Harness）+ Windows x64（009 Harness）证据汇总。'
+      - 'Python 3 + PyYAML + jsonschema；独立 client_operation_verifier 会话。'
+    parallel_group: P1-impl-008
+    decision_level: D2
+    human_approval_required: true
+
+  - work_package_id: WP-008-CR-QA
+    required_role: code_reviewer_and_qa_verifier
+    objective: '独立审查 PR Head SHA 的写入边界、结论矩阵诚实性、ADR 签署与六类验证门禁。'
+    scope:
+      - 'CR 核对 task_spec_sha256/base_commit、write_scopes 未越界、tasks.yaml/任务卡/其他 spike 目录零 diff、日志无密钥。'
+      - 'QA 用 Draft202012Validator 校验 Schema V2，断言 6 类门禁各恰好一项且 real_client_operation 为 required/client_operation_verifier。'
+      - 'QA 断言 client-scenario.yaml 恰 3 条、ID 连续、acceptance_ref 为 AC-01/02/03；adapter.json 仅允许键/两种 kind/路径无 ..。'
+      - 'QA 断言 conclusions-matrix.json 无 Unknown 升格 Supported、每条 evidence_ref 指向存在文件、RISK-001..015 全覆盖。'
+      - '独立运行固定命令，记录 exit code 与负向检查输出。'
+    non_goals:
+      - '不代替 client_operation_verifier 执行客户端场景，不修改矩阵以迎合结果。'
+      - '不领取任务或改任务状态。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-008/evidence/
+    depends_on:
+      - WP-008-IMPL
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-008/TASK-EXECUTION-PLAN.yaml
+      - spikes/i0.1/TASK-I0.1-008/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-008/adapter.json
+      - spikes/i0.1/TASK-I0.1-008/fixtures/conclusions-matrix.json
+      - docs/.maestro/schemas/task-execution-plan.schema.json
+      - docs/.maestro/schemas/client-validation.schema.json
+      - tests/test_i0_1_evidence.py
+    output_contract:
+      - 'evidence/reviews/ 保存 reviewed_head_sha/findings/decision；evidence/qa/ 保存命令、exit code、test_ids 与负向检查输出。'
+      - '明确报告各结论分布与 RISK 覆盖，不得把 DoR 草案当作最终 PASS。'
+    acceptance_criteria:
+      - 'Schema 错误数 0，六类 Gate 各一项；场景、adapter、矩阵自检全部通过。'
+      - '矩阵与 8 项依赖证据一致，Unknown/NOT_OBSERVED 未被升级。'
+      - 'RISK-001..RISK-015 全部有结论/回退。'
+    test_commands:
+      - python tests/test_i0_1_evidence.py
+      - python tests/test_doc_encoding.py
+    test_environment:
+      - 'cwd=/Users/xuesh/www/Maestro/docs；Python 3 + PyYAML + jsonschema。'
+    parallel_group: P2-cr-qa-008
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-008-CLIENT
+    required_role: client_operation_verifier
+    objective: '由独立验证者在真实 001 Harness 逐条执行三条冻结场景，核对结论矩阵与 ADR 签署，归档 expected/actual/pass_fail 与证据。'
+    scope:
+      - '从 001 Harness Scenario Loader 加载 008/client-scenario.yaml，确认恰 3 行且 AC 映射正确。'
+      - '依次运行 CLIENT-TASK-I0.1-008-01/-02/-03；用 adapter 读取 conclusions-matrix 与 ADR，再人工逐条核对。'
+      - '归档 tested_commit_sha、client_build_id、OS/架构/runtime、tester session/timestamp、截图/录屏、脱敏日志。'
+      - '任何 Unknown 被写成 Supported、NOT_TESTED 被当 PASS 或 ADR 缺签署记录，判 FAIL。'
+    non_goals:
+      - '不修改实现、矩阵、ADR 或预期；不以 Mock/API-only/CLI-only/截图审阅/实现者自测替代。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-008/evidence/
+    depends_on:
+      - WP-008-IMPL
+      - WP-008-CR-QA
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-008/client-scenario.yaml
+      - spikes/i0.1/TASK-I0.1-008/adapter.json
+      - spikes/i0.1/TASK-I0.1-008/fixtures/conclusions-matrix.json
+      - spikes/i0.1/TASK-I0.1-008/adr/ADR-008-i0.1-conclusions.md
+      - spikes/i0.1/TASK-I0.1-008/evidence/result.json
+      - spikes/i0.1/TASK-I0.1-001/client-harness/
+    output_contract:
+      - 'evidence/runs/<verifier>/ 按场景保存 expected/actual/pass_fail、截图/录屏、脱敏日志与 VERIFIER-REPORT。'
+      - 'tested_commit_sha 等于当前 PR Head SHA，client_build_id 对应真实 Harness 构建。'
+    acceptance_criteria:
+      - '三个场景均有独立 GUI 执行记录，acceptance_ref 与 SC/AC 一一对应。'
+      - '矩阵与 ADR 的诚实边界未被夸大；任何升格结论均为 FAIL。'
+    test_commands:
+      - 'Harness Scenario Loader → 008/client-scenario.yaml → CLIENT-TASK-I0.1-008-01..03 → Run'
+    test_environment:
+      - 'entrypoint=spikes/i0.1/TASK-I0.1-001/client-harness/；platform_scope=macos_x86_64；独立 client_operation_verifier。'
+    parallel_group: P3-client-008
+    decision_level: D1
+    human_approval_required: false
+
+  - work_package_id: WP-008-FIX
+    required_role: fix_implementer
+    objective: '闭环修复任一 Gate 的 Finding；任何修复产生新 Head SHA 后在完整必需验证矩阵全量重验，直至全部 PASS。'
+    scope:
+      - '仅接收 CR/QA/client/E2E/security Finding，并仅在 008 写入范围内修复。'
+      - '新 Head SHA 产生后旧 tested_commit_sha、client_build_id、截图与日志全部失效；重跑六类 Gate，不得只重跑失败项。'
+      - '按 DOC-044/DOC-045 记录新 SHA、完整命令、结果与三个场景重跑证据。'
+    non_goals:
+      - '不复用旧 SHA 证据，不通过把 Unknown 或 NOT_OBSERVED 写成 PASS 消除问题。'
+      - '不修改共享文件、其他 spike 目录或任务状态。'
+    write_scopes:
+      - spikes/i0.1/TASK-I0.1-008/
+    depends_on:
+      - WP-008-CR-QA
+      - WP-008-CLIENT
+    input_refs:
+      - spikes/i0.1/TASK-I0.1-008/evidence/reviews/
+      - spikes/i0.1/TASK-I0.1-008/evidence/qa/
+      - spikes/i0.1/TASK-I0.1-008/evidence/runs/
+      - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+    output_contract:
+      - 'evidence/FIX-LOG.md 记录 Finding、修复、新 Head SHA 与六类全量重验结果；新证据按新 SHA 分目录保存。'
+    acceptance_criteria:
+      - '新 Head SHA 上六类 Gate 全量重验且全部 PASS；tested_commit_sha 等于新 PR Head SHA。'
+      - '三个客户端场景在新 SHA 全部重跑，结论矩阵诚实边界未被夸大。'
+    test_commands:
+      - python tests/test_i0_1_evidence.py
+      - python tests/test_doc_encoding.py
+      - 'Harness CLIENT-TASK-I0.1-008-01..03 全量重跑并归档'
+    test_environment:
+      - 'macOS x86_64；新 Head SHA 对应 worktree；001 Harness 与依赖证据齐备。'
+    parallel_group: P4-fix-008
+    decision_level: D1
+    human_approval_required: false
+
+risks:
+  - 'R-01: I0.1 多项能力被 auth 阻断（-32000），session_new/prompt/resume/load 及真实 Session 层只能记 Unknown；不得绕过认证或写成 Supported。'
+  - 'R-02: session/update、request_permission 与 Profile 写入全程 NOT_OBSERVED；不得编造事件，也不得把 auto-deny 配置当作已发生的权限请求。'
+  - 'R-03: cancel/close/list 实测 -32601 Method not found，是 Unsupported；不得降级为 Unknown 或补造成功路径。'
+  - 'R-04: ACP v2 未协商（host 将 v2 降至 v1），v2-only 语义未测；不得据文档推导写成已验证。'
+  - 'R-05: 002 的 IPC 帧是简化 NDJSON，与正式 ipc.schema.json 的 JSON-RPC 信封不一致；属于已记录偏离，须在 I1.x 迁移或走契约变更。'
+  - 'R-06: Windows Harness 有 WebView2 空白渲染 caveat 与一个 OS 级 BLOCKED 子步骤（MANIFEST_NOT_FOUND）；macOS 端到端回归 UNSUPPORTED，不得外推。'
+  - 'R-07: macOS Harness 仅 Intel x86_64、ad-hoc 签名且 spctl rejected；Apple Silicon 未测，首发需人工放行。'
+  - 'R-08: 007 观测到宿主 git safe.directory=*；生产环境不能依赖 git 所有权检查作为安全边界。'
+  - 'R-09: 结论矩阵若把任务级 PASS 当作能力级 Supported，会掩盖 Unknown；PASS 只表示验证执行闭环完成。'
+  - 'R-10: 任何修复产生新 Head SHA 后旧证据全部失效，必须重跑完整必需验证矩阵直至全部 PASS。'
+
+decision_briefs:
+  - 'D-01 | D2（ADR 需签署） | 三个独立 AC 固定映射 SC-01/SC-02/SC-03 与三条独立 diagnostics_path 场景，不拆成更多子准则。'
+  - 'D-02 | D1（可逆） | 结论词汇固定为 Supported/Unsupported/Unknown/PASS/UNSUPPORTED；任务级 PASS 不自动构成能力级 Supported。'
+  - 'D-03 | D1（可逆） | adapter 仅两个允许 operation；AC-01/02 绑定 conclusions-matrix，AC-03 绑定 adr-signoff。'
+  - 'D-04 | D1（可逆） | fixtures/conclusions-matrix.json 由 Planner 起草，Implementer 必须按 8 项真实证据核对/补齐：草案不是结论来源。'
+  - 'D-05 | D1（可逆） | verification_loop=after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass，落实 DOC-044/DOC-045。'
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: spike_client_harness
+  entrypoint: spikes/i0.1/TASK-I0.1-001/client-harness/
+  platform_scope:
+    - macos_x86_64
+  scenarios:
+    - scenario_id: CLIENT-TASK-I0.1-008-01
+      operation: '从真实客户端界面操作并验证 AC-01/SC-01：所有 I0.1 风险都有结论/回退（验收引用：AC-01）'
+      acceptance_ref: AC-01
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '独立 client_operation_verifier 会话，未参与本任务实现；当前 PR Head SHA 与 client_build_id 已记录。'
+        - '001 Harness 真实运行，spike root 指向 <repo>/docs/spikes/i0.1，可发现 008/adapter.json；macos_x86_64。'
+        - 'fixtures/conclusions-matrix.json、adr/ADR-008-i0.1-conclusions.md 与 evidence/result.json 已生成。'
+        - '8 项依赖在 tasks.yaml 均为 completed，各自 result.json 为 PASS；结论矩阵草案已按真实证据核对。'
+      ui_steps:
+        - 'Harness → Scenario Loader → Choose manifest… → 选择 <repo>/docs/spikes/i0.1/TASK-I0.1-008/client-scenario.yaml。'
+        - '确认恰有 3 行，ID 为 CLIENT-TASK-I0.1-008-01..03，acceptance_ref 依次 AC-01/AC-02/AC-03。'
+        - '选中 CLIENT-TASK-I0.1-008-01 → Run，记录结果面板的 kind/command/exit/stdout 与 HARNESS_OBSERVED 徽标。'
+        - '打开 conclusions-matrix.json，逐项核对 capability 条目：目标 OS/Harness、IPC、Host Profile、ACP、Session、并发隔离、Worktree/权限边界的 conclusion 与 evidence_ref。'
+        - '核对 risk_register 覆盖 RISK-001..RISK-015，逐项确认 Unknown/Unsupported 均有 fallback。'
+        - '打开 ADR-008，核对每条风险的结论/回退与矩阵一致。'
+      expected_result: 'AC-01/SC-01 结论为 PASS：矩阵与 ADR 对 8 项依赖与 RISK-001..RISK-015 全覆盖，每项有 conclusion 与 evidence_ref，Unknown/Unsupported 均有回退或后续条件；evidence_ref 指向 spikes/i0.1/TASK-I0.1-00x/evidence/ 下真实文件与 fixtures。缺任一风险结论/回退即 FAIL；不得以任务级 PASS 掩盖能力级 Unknown。'
+      failure_or_recovery: '若任一 RISK-001..RISK-015 缺结论或回退、evidence_ref 指向不存在文件 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED，重设 spike root 后重跑；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭矩阵与 ADR 文本窗口。'
+        - '归档截图/录屏与脱敏 host 日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-01/。'
+    - scenario_id: CLIENT-TASK-I0.1-008-02
+      operation: '从真实客户端界面操作并验证 AC-02/SC-02：不把未知写成已支持（验收引用：AC-02）'
+      acceptance_ref: AC-02
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 01 已完成，Harness 与 spike root 保持稳定。'
+        - '矩阵已知项：005 Supported=1/Unsupported=3/Unknown=7；006 counts 0/0/3；002 跨用户 ACL NOT_MEASURED；004 host_verified 为空。'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-008-02 → Run，记录实际 kind/command/exit/stdout 与徽标。'
+        - '在 conclusions-matrix.json 中检索所有 conclusion 为 Supported/PASS 的条目，逐条核对源证据确实支持。'
+        - '核对 005 的 session_new/prompt/completion/permission/resume/load/restart-continuity 均保持 Unknown，cancel/close/list 为 Unsupported（-32601）。'
+        - '核对 006 三条均为 Unknown（SC-02 仅 request_level_isolation=OBSERVED），不得写成真实 Session 无污染。'
+        - '核对 007 权限/事件类保持 Unknown，009 macOS 回归为 UNSUPPORTED。'
+      expected_result: 'AC-02/SC-02 结论为 PASS：不存在 Unknown、-32000、-32602、-32601、-32603 或 NOT_OBSERVED 被写成 Supported/PASS 的条目；任务级 PASS 与能力级 Supported 明确区分；evidence_ref 指向 005/006/007/009 的真实 evidence 文件。'
+      failure_or_recovery: '若出现任何升格（Unknown→Supported、NOT_OBSERVED→PASS、-32000→成功）→ FAIL；若矩阵计数与源证据不一致 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭矩阵文本窗口，不修改矩阵。'
+        - '归档升格检查对照截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-02/。'
+    - scenario_id: CLIENT-TASK-I0.1-008-03
+      operation: '从真实客户端界面操作并验证 AC-03/SC-03：I1.1 入口条件满足（验收引用：AC-03）'
+      acceptance_ref: AC-03
+      scenario_mode: diagnostics_path
+      preconditions:
+        - '场景 02 已完成，Harness 与 spike root 保持稳定。'
+        - 'ADR-008 已列出 I1.1 入口条件：ACP v1 handshake、IPC transport、Host Profile、Worktree 隔离可直接进入；v2/session/权限类以 Unknown 门禁与回退进入。'
+        - 'ADR-008 含 APPROVED/已签署 记录与签署角色。'
+      ui_steps:
+        - '选中 CLIENT-TASK-I0.1-008-03 → Run，记录 actual 的 kind/command/exit/stdout。'
+        - '打开 adr/ADR-008-i0.1-conclusions.md，定位 I1.1 入口条件章节，核对每项是否引用矩阵条目与证据。'
+        - '核对 ADR 的签署记录包含 APPROVED/已签署、签署角色与日期。'
+        - '核对 ADR 与矩阵对 Unknown 项的门禁一致：未满足前不得在 I1.1 宣称对应能力。'
+      expected_result: 'AC-03/SC-03 结论为 PASS：ADR-008 明确 I1.1 入口条件并映射矩阵条目与 evidence_ref，含 APPROVED/已签署 记录；Unknown 项以能力门禁/回退进入，不以默认支持进入。'
+      failure_or_recovery: '若 ADR 缺 I1.1 入口条件或缺签署记录 → FAIL；若入口条件宣称 Unknown 能力已支持 → FAIL；ADAPTER_UNAVAILABLE → BLOCKED；FAIL 回交 Fix Implementer，新 Head SHA 后全量重验。'
+      cleanup_steps:
+        - '点击 Clear loaded manifest，关闭 ADR 文本窗口。'
+        - '归档 ADR 签署页截图与脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-008-03/。'
+  evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+verification_matrix:
+  - gate_id: G-008-CR
+    method: code_review
+    applicability: required
+    required_role: code_reviewer
+    rationale: 'ADR 与结论矩阵是高影响架构签署物；需非作者审查 SHA 冻结、写入边界与结论诚实性。'
+    evidence_requirements:
+      - review_id
+      - reviewed_head_sha
+      - findings
+      - decision
+  - gate_id: G-008-AUTO
+    method: automated_unit_lint_typecheck
+    applicability: required
+    required_role: qa_verifier
+    rationale: '卡片固定 python tests/test_i0_1_evidence.py 为自动化基线；另跑 docs 契约/编码测试。'
+    evidence_requirements:
+      - commands
+      - exit_codes
+      - reports
+      - tested_head_sha
+  - gate_id: G-008-INTEGRATION
+    method: integration_contract_regression
+    applicability: required
+    required_role: qa_verifier
+    rationale: '校验 Schema V2、三场景/AC 映射、adapter 允许字段、矩阵 evidence_ref 存在性与 RISK 全覆盖；负向检查防止升格。'
+    evidence_requirements:
+      - test_ids
+      - commands
+      - results
+      - negative_case_outputs
+  - gate_id: G-008-CLIENT
+    method: real_client_operation
+    applicability: required
+    required_role: client_operation_verifier
+    rationale: '卡片强制独立 verifier 在真实 001 Harness 执行三个场景；机器读取、Mock/API-only/CLI-only/截图审阅/实现者自测均不能替代。'
+    evidence_requirements:
+      - tested_commit_sha
+      - client_build_id
+      - scenario_results
+      - screenshots_or_recording
+      - sanitized_logs
+      - os_version_architecture_runtime_profile
+      - tester_session_id_and_timestamp
+  - gate_id: G-008-E2E
+    method: e2e_os_host
+    applicability: required
+    required_role: e2e_device_tester
+    rationale: '结论跨 macOS x86_64 与 Windows x64 两套 Harness；需复核 OS 版本、WebView2 caveat、OS 级 BLOCKED 子步骤与 macOS 回归 UNSUPPORTED。'
+    evidence_requirements:
+      - os_matrix
+      - harness_build_ids
+      - windows_caveat_record
+      - macos_regression_status
+  - gate_id: G-008-SEC
+    method: security_performance_accessibility
+    applicability: required
+    required_role: security_reviewer_or_specialist
+    rationale: '汇总 IPC ACL、auth 阻断、权限边界与日志脱敏；审计不绕过认证、不泄密、不把观测缺口写成能力。'
+    evidence_requirements:
+      - auth_bypass_check
+      - log_redaction_check
+      - acl_permission_review
+      - performance_accessibility_note

@@ -1,0 +1,466 @@
+{
+  "schema": "i0.1-conclusions-matrix/1",
+  "draft": false,
+  "task_id": "TASK-I0.1-008",
+  "reconciliation": {
+    "reconciled_by": "adapter_implementer (TASK-I0.1-008 Implementer, Tech Lead 汇总角色)",
+    "reconciled_at_utc": "2026-12-06T08:44:09Z",
+    "source_snapshot_commit": "0d92c5c19cc15d0acaff3764a8371fa1d2989b09",
+    "draft_origin_commit": "5f2774543c59914eab1fd600be34b3e5ceb9bd07",
+    "note": "Planner 草案（schema i0.1-conclusions-matrix/1-draft）逐条对照 8 项依赖的真实 evidence/result.json 与 fixtures 复核后的最终版本。本文件不是验收证据本身；独立客户端 Gate 尚未执行，TASK-I0.1-008 的 result.json 仍为 NOT_TESTED。任务级 PASS 永不把任何能力提升为 Supported。",
+    "changes_from_draft": [
+      "修正 evidence_ref 大小写：001/004 的摘要文件实际为 evidence/summary.md（草案写作 SUMMARY.md）；002/003/007/009 为 evidence/SUMMARY.md。",
+      "为每条 entry 增加 task_status（依赖任务级状态，取自各 result.json 的 status），与 source_status（能力级状态，取自 fixture/result 的能力条目）区分，避免用任务级 PASS 掩盖能力级 Unknown。",
+      "ipc_transport_named_pipe 的 source_status 从草案的 PASS 修正为能力源真实值 SELF_RUN_OBSERVED（002 结果中该 capability 的 status 即 SELF_RUN_OBSERVED；任务级 PASS 由独立客户端 Gate 给出），结论仍为 Supported，并注明这是可测量的 ACL/时延观测而非跨用户拒绝实测。",
+      "counts 增加按结论的显式分解（Supported/PASS/Unsupported/UNSUPPORTED/Unknown），并把 UNSUPPORTED（009 macOS 回归）与 Unsupported（002 帧偏离、005 -32601）分开计数。",
+      "RISK-007 的 evidence_ref 从 003/result.json 改为 007/result.json（其 TC-106 明确记录 round-1 BLOCKED 与 round-2 PASS 双轮保留），003 的双轮作为附加 note。",
+      "RISK-009 补充两个残留 Unknown（AppleEvent Quit -10004 与 Host 停止确认），PASS 只表示生命周期路径已验证，不等于所有退出路径都被观测。",
+      "新增 i1_1_must_not_claim，显式列出 I1.1 不得宣称的能力，防止入口条件被读成支持承诺。",
+      "所有 Unknown/Unsupported/UNSUPPORTED 条目保留或补齐非空 fallback。"
+    ]
+  },
+  "generated_from_evidence": [
+    "spikes/i0.1/TASK-I0.1-001/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-002/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-003/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-004/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-005/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-006/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-007/evidence/result.json",
+    "spikes/i0.1/TASK-I0.1-009/evidence/result.json"
+  ],
+  "status_vocabulary": ["Supported", "Unsupported", "Unknown", "PASS", "UNSUPPORTED"],
+  "honesty_rules": [
+    "An Unknown, NOT_OBSERVED, NOT_MEASURED or NOT_TESTED source status must never be recorded as Supported or PASS.",
+    "-32000 Authentication required, -32602 Invalid params, -32601 Method not found, -32603 Session not found and NOT_OBSERVED are evidence of blocked or unobserved paths, never of capability success.",
+    "A task-level status of PASS means the verification loop completed; it does not promote any capability entry.",
+    "Every Unknown or Unsupported entry must carry a non-empty fallback (recovery or follow-up condition).",
+    "Every evidence_ref must point to a real file under docs/; fragments identify a section but never replace the file.",
+    "SELF_RUN_OBSERVED is implementer-measured evidence, not client acceptance; it may support a capability conclusion only when the measurement is of a real object (fixture-recorded ACL/latency), and must never be presented as client-verified behaviour.",
+    "Task-level PASS for TASK-I0.1-008 itself is not claimed by this matrix: 008's own result.json is NOT_TESTED until an independent client_operation_verifier runs CLIENT-TASK-I0.1-008-01..03."
+  ],
+  "counts": {
+    "entries_total": 24,
+    "by_conclusion": {
+      "Supported": 2,
+      "PASS": 6,
+      "Unsupported": 2,
+      "UNSUPPORTED": 1,
+      "Unknown": 13
+    },
+    "supported_or_pass": 8,
+    "unsupported_or_unsupported_conclusion": 3,
+    "unknown": 13,
+    "risk_register_total": 15,
+    "risk_by_conclusion": {
+      "PASS": 5,
+      "Unknown": 10,
+      "Unsupported": 0
+    },
+    "risk_unknown_or_unsupported": 10
+  },
+  "entries": [
+    {
+      "id": "os_harness_macos_x86_64",
+      "capability": "目标 OS 与 Harness：macOS x86_64 Tauri Spike Client Harness（001）",
+      "source_task": "TASK-I0.1-001",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-001/evidence/result.json",
+      "note": "Real ad-hoc signed .app with a live daemon; independent client gate PASS 4/4 on CLIENT-TASK-I0.1-001-01..04 (evidence/runs/). Intel x86_64 only; spctl rejected (exit 3) and notarization UNSUPPORTED; Gatekeeper first-launch click-through remains NOT_TESTED."
+    },
+    {
+      "id": "os_harness_windows_x64",
+      "capability": "目标 OS 与 Harness：Windows x64 NSIS Harness（009）",
+      "source_task": "TASK-I0.1-009",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-009/evidence/result.json",
+      "note": "Client gate PASS 4/4 (round-20261205T191642Z, head cb77792) with a host WebView2 blank-content caveat (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--no-sandbox) and one OS-level BLOCKED sub-step (MANIFEST_NOT_FOUND unreachable through the Windows file picker). Neither is recorded as a pass."
+    },
+    {
+      "id": "os_macos_end_to_end_regression",
+      "capability": "Windows Harness 上的 macOS 端到端回归结论",
+      "source_task": "TASK-I0.1-009",
+      "conclusion": "UNSUPPORTED",
+      "source_status": "UNSUPPORTED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-009/evidence/SUMMARY.md",
+      "fallback": "Run the macOS end-to-end regression on machine A with an independent client_operation_verifier and archive evidence/macos-regression/<run-id>/index.json; until then do not infer macOS E2E support from the 001 macOS evidence."
+    },
+    {
+      "id": "os_apple_silicon_support",
+      "capability": "Apple Silicon / 多平台 Harness 支持",
+      "source_task": "TASK-I0.1-001",
+      "conclusion": "Unknown",
+      "source_status": "NOT_TESTED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-001/evidence/summary.md",
+      "fallback": "Keep first-release support limited to Intel x86_64; add an Apple Silicon build plus an independent client Gate before any support claim."
+    },
+    {
+      "id": "ipc_transport_named_pipe",
+      "capability": "IPC transport：Windows Named Pipe + per-user ACL + 相对时延",
+      "source_task": "TASK-I0.1-002",
+      "conclusion": "Supported",
+      "source_status": "SELF_RUN_OBSERVED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json",
+      "note": "chosen=pipe; DACL read back from the live pipe object (has_everyone=false, has_anonymous=false, principals SYSTEM + current user + app-container SID), peer pid reported (11728 via GetNamedPipeClientProcessId), p50 28 us / p95 49 us over 200 round-trips; loopback TCP and AF_UNIX both fail peer identity (acl_enforceable=false / peer_pid_reported=false). This is a measured fixture, not a client-verified behaviour and not an observed cross-user rejection."
+    },
+    {
+      "id": "ipc_cross_os_user_acl_enforcement",
+      "capability": "IPC 跨 OS 用户 ACL 拒绝",
+      "source_task": "TASK-I0.1-002",
+      "conclusion": "Unknown",
+      "source_status": "NOT_MEASURED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-002/evidence/SUMMARY.md",
+      "fallback": "Re-test with a second OS user on a host where one can be created; until then claim only the security-descriptor assertion (no Everyone/Anonymous ACE), never an observed cross-user rejection."
+    },
+    {
+      "id": "ipc_frame_contract_conformance",
+      "capability": "IPC 帧与正式 ipc.schema.json 一致性",
+      "source_task": "TASK-I0.1-002",
+      "conclusion": "Unsupported",
+      "source_status": "DEVIATION",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-002/evidence/SUMMARY.md",
+      "fallback": "I1.x must migrate to the JSON-RPC 2.0 envelope (CommandEnvelope/SuccessResponse/ErrorResponse) or raise a Plan Change Request to promote the simplified NDJSON frame; event ordering must unify event_id/after_cursor semantics."
+    },
+    {
+      "id": "host_profile_dsh_cli",
+      "capability": "Host Profile / DSH：定位、启动命令、退出码与 stdio 协议",
+      "source_task": "TASK-I0.1-003",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-003/fixtures/host-profile.json",
+      "note": "Frozen: <node.exe> <bin.js> --profile acp, DSH_HOME default %USERPROFILE%/.dsh, stdio NDJSON, initialize -> protocolVersion=1, stderr 0 bytes on success, exit 0=handshake / 1=usage; pinned to @deepseek-ai/dsh 0.2.2-rc.5 on node v22.23.4. Client gate PASS 3/3 on head f08bb2b."
+    },
+    {
+      "id": "host_profile_desktop_observation",
+      "capability": "Host desktop profile 可观测性",
+      "source_task": "TASK-I0.1-003",
+      "conclusion": "Unknown",
+      "source_status": "NOT_MEASURED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-003/evidence/SUMMARY.md",
+      "fallback": "The desktop profile is Electron-exclusive and rejects CLI --dump-config (exit 1); add a desktop-side probe or an explicit product-level observation before claiming it."
+    },
+    {
+      "id": "acp_protocol_v1_negotiation",
+      "capability": "ACP 版本：v1 协商与 v2 降级行为",
+      "source_task": "TASK-I0.1-004",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-004/evidence/result.json",
+      "note": "requested v1 -> protocolVersion 1 accepted; requested v2 -> host downgraded to 1; transport stdio NDJSON; no prompt sent; independent client gate PASS 3/3 (VERIF004-20261205T181032Z)."
+    },
+    {
+      "id": "acp_v2_only_semantics",
+      "capability": "ACP v2-only 语义（prompt/lifecycle 差异）",
+      "source_task": "TASK-I0.1-004",
+      "conclusion": "Unknown",
+      "source_status": "NOT_TESTED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-004/evidence/summary.md",
+      "fallback": "Keep ACP v2 unstable and off by default; v1/v2 prompt semantics are documentation-derived (docs/06 §7) and must be diffed against a live v2 host before any v2 driver is enabled."
+    },
+    {
+      "id": "acp_capability_host_verified",
+      "capability": "ACP capability host_verified / maestro_enabled",
+      "source_task": "TASK-I0.1-004",
+      "conclusion": "Unknown",
+      "source_status": "NOT_VERIFIED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-004/evidence/result.json",
+      "fallback": "All advertised capabilities remain host_advertised only (host_verified_capabilities and maestro_enabled_capabilities are empty); require real session execution to move any of them, and treat loadSession=true as an advertisement, not a verified capability."
+    },
+    {
+      "id": "session_initialize_restart_handshake",
+      "capability": "Session 生命周期：initialize / 重启握手",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Supported",
+      "source_status": "Supported",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "note": "The only Supported entry in the 005 matrix (counts 1/3/7); it rests on two independent fresh host processes each negotiating protocolVersion=1 and supports no session capability."
+    },
+    {
+      "id": "session_cancel_close_list",
+      "capability": "Session 生命周期：cancel / close / list",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Unsupported",
+      "source_status": "Unsupported",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "All three methods are -32601 Method not found (session/list tested with {} and with params omitted). Close the corresponding UX/paths in I1.1 and rely on a Host-confirmed stop for cancellation semantics instead; never downgrade -32601 to Unknown."
+    },
+    {
+      "id": "session_new",
+      "capability": "Session 生命周期：session/new",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "Auth blocks session creation (-32000; the missing-mcpServers control returns -32602 and proves only the param schema). Re-test once credentials allow a real sessionId; until then claim no session creation."
+    },
+    {
+      "id": "session_prompt_completion",
+      "capability": "Session 生命周期：prompt / completion / stopReason",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "session/prompt returned only -32603 Session not found; session/update and stopReason are NOT_OBSERVED. Requires a real session and a real prompt before any completion claim."
+    },
+    {
+      "id": "session_permission",
+      "capability": "Session 生命周期：request_permission / Profile 写入权限",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "Auto-deny was armed but never triggered; no request_permission, grant/deny or Profile write event was observed (NOT_OBSERVED). Re-test with a real tool-permission path and never invent events."
+    },
+    {
+      "id": "session_resume_load_continuity",
+      "capability": "Session 生命周期：resume / load / 跨进程连续性",
+      "source_task": "TASK-I0.1-005",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "resume hits -32602 (missing cwd) then -32000 auth; load hits -32000; restart continuity Unknown. Gate resume/load behind capability verification and treat every resume as a new Attempt."
+    },
+    {
+      "id": "concurrency_event_routing_isolation",
+      "capability": "多会话并发隔离：Host Session 事件路由（006 SC-01）",
+      "source_task": "TASK-I0.1-006",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json",
+      "fallback": "Four-batch JSON-RPC id correlation is OBSERVED only at the proxy layer; session/update was NOT_OBSERVED and auth blocked real sessions. Re-test real Host Session routing once a real session exists."
+    },
+    {
+      "id": "concurrency_request_level_error_isolation",
+      "capability": "多会话并发隔离：请求级错误隔离（006 SC-02）",
+      "source_task": "TASK-I0.1-006",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json",
+      "fallback": "request_level_isolation=OBSERVED (-32602/-32601/-32603 did not pollute sibling requests, ids matched exactly) but session_level_isolation=Unknown. Do not upgrade to real-Session non-pollution; re-test with real sessions."
+    },
+    {
+      "id": "concurrency_profile_write_boundary",
+      "capability": "多会话并发隔离：权限请求与 Profile 写入边界（006 SC-03）",
+      "source_task": "TASK-I0.1-006",
+      "conclusion": "Unknown",
+      "source_status": "NOT_OBSERVED",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json",
+      "fallback": "permission_events=NOT_OBSERVED; auto-deny was never invoked and no Profile write event exists to cite. Re-test when a real permission path exists; do not fabricate grant/deny or Profile events."
+    },
+    {
+      "id": "worktree_parallel_isolation",
+      "capability": "Git Worktree：并行任务路径隔离与同时写提交",
+      "source_task": "TASK-I0.1-007",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json",
+      "note": "Two worktrees on distinct canonical (disjoint) paths, concurrent write+commit, list, dirty refusal (exit 128), removal and path reuse all observed; single-writer per worktree is enforced by git's single checkout. Independent client gate PASS 3/3 on head 973b335."
+    },
+    {
+      "id": "worktree_guard_rejection",
+      "capability": "Git Worktree：危险路径与越界操作拒绝",
+      "source_task": "TASK-I0.1-007",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/evidence/result.json",
+      "note": "Guard rejects '..' traversal, UNC/cross-volume, symlink/junction escape, git-internal, non-empty dir and out-of-root with frozen GUARD_* codes; UNC and cross-volume are pure string checks executed before any filesystem access and git is never spawned on guard rejection."
+    },
+    {
+      "id": "host_enforcement_permission_boundary",
+      "capability": "Host 权限边界：cwd/命令/事件/权限强制",
+      "source_task": "TASK-I0.1-007",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "task_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/host-enforcement-matrix.json",
+      "fallback": "Only process-level cwd acceptance, stdio separation and the Maestro self-test key are enforced_by_os; 15 of 17 session/prompt/permission/event keys are unknown without an authenticated session. I1.1 must grade capabilities (enforced/best-effort/unsupported) and restrict task types; do not claim a unified sandbox."
+    }
+  ],
+  "risk_register": [
+    {
+      "risk_id": "RISK-001",
+      "risk": "ACP v1/v2 语义和 Host Profile 不一致",
+      "conclusion": "Unknown",
+      "source_status": "NOT_TESTED",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-004/evidence/summary.md",
+      "fallback": "Pin ACP v1 and keep v2 off by default; diff prompt/state/resume semantics against a live v2 host before enabling any v2 driver."
+    },
+    {
+      "risk_id": "RISK-002",
+      "risk": "Host 会话不支持恢复",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "resume/load stay Unknown behind auth; use a capability gate plus checkpoint to a new Host strategy; every resume is a new Attempt, never a continuous-session claim."
+    },
+    {
+      "risk_id": "RISK-003",
+      "risk": "Host 活动事件不足以形成 Artifact 证据",
+      "conclusion": "Unknown",
+      "source_status": "NOT_OBSERVED",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "session/update and stopReason were NOT_OBSERVED. Require output schema + filesystem scan + manual confirmation before claiming artifact evidence from events."
+    },
+    {
+      "risk_id": "RISK-004",
+      "risk": "外部 Prompt 派发结果无法判断",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json",
+      "fallback": "prompt produced only -32603 Session not found; keep Transactional Outbox + idempotency + dispatch_unknown + manual confirmation and never claim external exactly-once delivery."
+    },
+    {
+      "risk_id": "RISK-005",
+      "risk": "Employee Session 上下文混用",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json",
+      "fallback": "session_level_isolation is Unknown; enforce Project Scope, sub-contexts and Artifact-only cross-project sharing in I1.1 and re-test with real sessions."
+    },
+    {
+      "risk_id": "RISK-006",
+      "risk": "多 Agent 并行写同一目录冲突",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json",
+      "fallback": "If worktree isolation fails at runtime, block parallel writes or take an explicit serial shared lock (ADR-0012); never share one dirty tree."
+    },
+    {
+      "risk_id": "RISK-007",
+      "risk": "QA 缺陷和修复轮次失去追踪",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/evidence/result.json",
+      "fallback": "Every fix produces a new generation/Attempt/new Head SHA and every verifier round is retained (007 kept round-1 BLOCKED + round-2 PASS; 003 likewise round-20261206T055341Z BLOCKED -> round-20261206T061912Z PASS); never overwrite old QA results."
+    },
+    {
+      "risk_id": "RISK-008",
+      "risk": "任务清单大于团队容量",
+      "conclusion": "Unknown",
+      "source_status": "NOT_MEASURED",
+      "evidence_ref": "docs/18_风险登记簿.md",
+      "fallback": "Track per-iteration estimate points, per-role capacity and exit criteria; escalate P0 spillover as Unknown rather than silently descoping it."
+    },
+    {
+      "risk_id": "RISK-009",
+      "risk": "Desktop/Daemon 生命周期不一致",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-001/evidence/result.json",
+      "fallback": "Lifecycle paths (close-to-tray, tray menu, explicit quit, daemon heartbeat/self-exit, spawn lock) are covered by the 001 client gate 4/4, but two residuals stay Unknown: the AppleScript Quit AppleEvent is blocked by the macOS Automation permission (-10004) and a Host stop confirmation was never observed. Keep daemon supervision and an explicit Unknown state (ADR-0016); never report a clean stop that was not observed."
+    },
+    {
+      "risk_id": "RISK-010",
+      "risk": "CLI path/version/认证变化",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-003/evidence/result.json",
+      "fallback": "Keep fingerprint (build git_sha) and health/auth separated; re-record fixtures on version drift and treat drift as FAIL until refreshed. Auth remains blocked and unverified (codebuddy 2.189.0 reports Authentication required; no login attempted)."
+    },
+    {
+      "risk_id": "RISK-011",
+      "risk": "Host 权限边界弱于产品预期",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/host-enforcement-matrix.json",
+      "fallback": "15 of 17 enforcement keys are unknown without an authenticated session; grade capabilities per profile (enforced/best-effort/unsupported) and restrict Agent Task types; never claim a unified strong sandbox."
+    },
+    {
+      "risk_id": "RISK-012",
+      "risk": "原型被误当真实功能",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/evidence/result.json",
+      "fallback": "Keep HARNESS_OBSERVED/NEEDS_HUMAN distinct from PASS, keep the D-10 strengthened gate and the D-15 independent verifier requirement, and never let an implementer self-run stand in for client acceptance."
+    },
+    {
+      "risk_id": "RISK-013",
+      "risk": "Worktree 创建/清理失败",
+      "conclusion": "PASS",
+      "source_status": "PASS",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json",
+      "fallback": "Keep workspace operations idempotent; on git worktree list/DB divergence, stop and route to a manual cleanup queue instead of force-removing (dirty removal returns exit 128 without --force)."
+    },
+    {
+      "risk_id": "RISK-014",
+      "risk": "Artifact 引用失效或内容被改写",
+      "conclusion": "Unknown",
+      "source_status": "NOT_MEASURED",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-001/evidence/summary.md",
+      "fallback": "I0.1 only hashes exported evidence bundles; implement SHA-256 content addressing, atomic writes and reference checks in I1.1 before trusting artifact refs."
+    },
+    {
+      "risk_id": "RISK-015",
+      "risk": "本地凭证泄漏",
+      "conclusion": "Unknown",
+      "source_status": "Unknown",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-009/evidence/SUMMARY.md",
+      "fallback": "Logs show correlation_id on 200/200 lines and 0 plaintext home paths, but no credential store exists yet; add OS credential storage and secret-redaction tests before production."
+    }
+  ],
+  "i1_1_entry_conditions": [
+    {
+      "condition": "ACP v1 handshake + stdio NDJSON transport may enter I1.1 as supported baseline",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-004/evidence/result.json"
+    },
+    {
+      "condition": "Windows Named Pipe transport with per-user ACL may enter I1.1; loopback TCP only as a controlled fallback",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json"
+    },
+    {
+      "condition": "DSH Host Profile command/profile/exit-code contract may enter I1.1 pinned to dsh 0.2.2-rc.5",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-003/fixtures/host-profile.json"
+    },
+    {
+      "condition": "Git Worktree parallel isolation and guard rejection may enter I1.1",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json"
+    },
+    {
+      "condition": "Session create/prompt/completion/permission/resume/load and v2 semantics enter I1.1 only behind capability gates as Unknown, with no default support claim",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json"
+    },
+    {
+      "condition": "Multi-session isolation enters I1.1 only at request-level observation; real Session isolation remains Unknown and must be re-tested",
+      "evidence_ref": "spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json"
+    }
+  ],
+  "i1_1_must_not_claim": [
+    "ACP v2-only semantics (RISK-001, acp_v2_only_semantics=Unknown/NOT_TESTED)",
+    "host_verified / maestro_enabled capabilities (acp_capability_host_verified=Unknown)",
+    "session/new, prompt, completion, permission, resume, load, restart continuity (005 Unknown; -32000/-32603/NOT_OBSERVED)",
+    "session cancel/close/list as available methods (005 Unsupported, -32601)",
+    "real Session isolation or non-pollution (006 all Unknown; only request-level isolation is OBSERVED)",
+    "Host overrides/intercepts Profile writes (006 SC-03 permission_events=NOT_OBSERVED)",
+    "unified Host sandbox / permission enforcement (007 host-enforcement-matrix, 15/17 keys unknown)",
+    "cross-user ACL rejection as observed behaviour (002 cross_os_user_acl_enforcement=NOT_MEASURED)",
+    "IPC frame conformance with ipc.schema.json (002 DEVIATION: simplified NDJSON, not the JSON-RPC envelope)",
+    "macOS end-to-end regression on the Windows harness (009 UNSUPPORTED)",
+    "Apple Silicon support (001 NOT_TESTED)",
+    "Gatekeeper first-launch click-through (001 NOT_TESTED)"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "TASK-I0.1-008",
+  "label": "I0.1 conclusions matrix and ADR sign-off",
+  "description": "DOC-044 §9 descriptor discovered by the I0.1 Harness without editing 001. AC-01/AC-02 bind the honest conclusions matrix; AC-03 binds the signed ADR-008. read_text_file only, no spawn, no auth bypass.",
+  "operations": [
+    {
+      "name": "conclusions-matrix",
+      "kind": "read_text_file",
+      "relative_path": "fixtures/conclusions-matrix.json",
+      "description": "AC-01/AC-02: capability conclusions with evidence_ref and fallback, plus RISK-001..RISK-015 dispositions; Unknown/NOT_OBSERVED must never be promoted."
+    },
+    {
+      "name": "adr-signoff",
+      "kind": "read_text_file",
+      "relative_path": "adr/ADR-008-i0.1-conclusions.md",
+      "description": "AC-03: signed ADR with I1.1 entry conditions, decision consequences and an APPROVED/已签署 sign-off record."
+    }
+  ],
+  "scenario_bindings": {
+    "AC-01": "conclusions-matrix",
+    "AC-02": "conclusions-matrix",
+    "AC-03": "adr-signoff"
+  },
+  "human_checks": [
+    "independent client_operation_verifier must run CLIENT-TASK-I0.1-008-01..03 and compare each conclusion/evidence_ref/fallback against the real dependency evidence",
+    "never treat Unknown, NOT_OBSERVED, NOT_MEASURED, -32000 auth, -32602, -32601 or -32603 as Supported or PASS",
+    "task-level PASS only means the verification loop completed; it does not promote any capability to Supported",
+    "RISK-001..RISK-015 must each have a conclusion and a fallback; a missing risk disposition is a FAIL",
+    "ADR-008 must contain an APPROVED/已签署 sign-off record with role and date; absence is a FAIL",
+    "macOS end-to-end regression (009) stays UNSUPPORTED and must not be inferred from 001 macOS evidence"
+  ]
+}
