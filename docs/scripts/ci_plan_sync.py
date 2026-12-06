@@ -25,6 +25,11 @@ arguments exit 2 (an `--check` mode exists and is the default behaviour; the
 flag is accepted so the plan/BUILD wording stays literal). The
 `workflow_steps()` helper takes a path so `tests/test_ci_plan_sync_guard.py`
 can feed it hostile fixtures.
+
+Anchoring: symmetry with the workflow is necessary but not sufficient, because
+a step deleted from both files still "mirrors" perfectly. `REQUIRED_STEPS`
+therefore pins the checks that carry AC-02, and
+`missing_required_steps()` reports any that vanish.
 """
 from __future__ import annotations
 
@@ -41,6 +46,54 @@ WORKFLOW = ROOT.parent / ".github/workflows/ci.yml"
 PLAN = ROOT / "iterations/i1.1/TASK-I1.1-001/ci-plan.json"
 DIGEST = ROOT / "iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256"
 LOCK = ROOT / "src-tauri/Cargo.lock"
+
+# Anchor set: the checks that must exist no matter what the workflow says.
+#
+# Symmetry alone is not enough. Comparing `ci.yml` to `ci-plan.json` only proves
+# the two lists agree — an edit that removes a step from BOTH files agrees
+# perfectly and silently drops the check (this was demonstrated in the G-SEC
+# review, finding S-02 / risk R-01). The tuple set below pins the checks that
+# carry AC-02, so deleting one fails here even when both files were edited
+# together. Add to this set when a new mandatory check lands; never remove an
+# entry to make a red build green.
+REQUIRED_STEPS: frozenset[tuple[str, str, str]] = frozenset(
+    {
+        ("toolchain", "python3 docs/scripts/check_toolchain.py", "."),
+        ("rust", "cargo fmt --check", "docs/src-tauri"),
+        ("rust", "cargo clippy --workspace --all-targets -- -D warnings", "docs/src-tauri"),
+        ("rust", "cargo test --workspace", "docs/src-tauri"),
+        ("node", "pnpm install --frozen-lockfile", "docs/src"),
+        ("node", "pnpm run typecheck", "docs/src"),
+        ("node", "pnpm test", "docs/src"),
+        ("node", "python3 docs/scripts/check_licenses.py", "."),
+        ("sql", "python3 docs/scripts/lint_sql.py", "."),
+        ("yaml_json", "python3 docs/tests/test_document_contracts.py", "."),
+        ("yaml_json", "python3 docs/tests/test_schema_invariants.py", "."),
+        ("doc_guards", "python3 docs/tests/test_doc_encoding.py", "."),
+        ("doc_guards", "python3 docs/tests/test_task_readiness.py", "."),
+        ("doc_guards", "python3 docs/tests/test_client_validation_contracts.py", "."),
+        ("doc_guards", "python3 docs/scripts/ci_plan_sync.py", "."),
+        ("doc_guards", "python3 docs/tests/test_ci_plan_sync_guard.py", "."),
+        ("doc_guards", "cd docs && sha256sum -c SHA256SUMS.txt", "."),
+    }
+)
+
+
+def missing_required_steps(plan_steps: list[dict[str, str]]) -> list[tuple[str, str, str]]:
+    """Required (category, command, working_directory) triples the plan omits.
+
+    Extra steps are allowed — a plan may check more than the anchor set. Missing
+    ones are fatal: that is the whole point of anchoring.
+    """
+    present = {
+        (
+            str(step["category"]),
+            str(step["command"]),
+            str(step.get("working_directory", ".")),
+        )
+        for step in plan_steps
+    }
+    return sorted(REQUIRED_STEPS - present)
 
 # Exact names of the runner-preparation steps. They install dependencies and
 # are intentionally not reproduced by the verifier. Anything else that presents
@@ -162,6 +215,14 @@ def main(argv: list[str] | None = None) -> int:
     missing = {"toolchain", "rust", "node", "sql", "yaml_json", "doc_guards"} - set(categories)
     if missing:
         problems.append(f"ci-plan.json is missing required categories: {sorted(missing)}")
+
+    # Anchor check: catches a step deleted from ci.yml AND ci-plan.json at once,
+    # which the symmetry comparison above cannot see (G-SEC S-02 / risk R-01).
+    for category, command, working_directory in missing_required_steps(plan_steps):
+        problems.append(
+            "required check is absent from ci-plan.json "
+            f"(deleted from workflow and plan together?): [{category}] {command} (in {working_directory})"
+        )
 
     for step in plan["steps"]:
         if not str(step.get("command", "")).strip():

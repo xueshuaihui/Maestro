@@ -11,3 +11,9 @@ node_modules/
 target/
 dist/
 .workbuddy
+
+# Local environment files (preventive: no .env is tracked today).
+# Secrets must live in the machine environment, never in the repository.
+.env
+.env.*
+!.env.example

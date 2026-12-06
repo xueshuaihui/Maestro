@@ -1,2 +1,17 @@
-PyYAML>=6.0,<7
-jsonschema>=4.20,<5
+# Python dependencies for the documentation/schema guards.
+#
+# Exact pins, not ranges: CI must run the same parser a verifier runs locally,
+# otherwise "same Head, different result" is unprovable. A bare
+# `pip install pyyaml jsonschema` resolves to whatever PyPI serves at build
+# time, and the license whitelist does not cover it either.
+#
+# Residual risk (deliberate, recorded): version-pinned but NOT hash-pinned.
+# `--require-hashes` would additionally defeat a compromised PyPI release;
+# generating the hash set needs network access at authoring time, so it is
+# deferred. Do not describe this file as "supply chain pinned".
+#
+# Licenses verified from the installed dist-info license TEXT, not assumed:
+#   PyYAML     6.0.4   MIT   (pyyaml-6.0.4.dist-info/licenses/LICENSE)
+#   jsonschema 4.26.0  MIT   (jsonschema-4.26.0.dist-info/licenses/COPYING)
+PyYAML==6.0.4
+jsonschema==4.26.0

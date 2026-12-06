@@ -138,9 +138,13 @@ def node_licenses() -> tuple[list[tuple[str, str, str]], list[str]]:
 
     direct = json.loads(NODE_MANIFEST.read_text(encoding="utf-8"))
     installed = {name for name, _, _ in found}
-    for dependency in sorted(direct.get("devDependencies", {})):
+    # Both dependency kinds: a runtime `dependencies` entry that is never
+    # installed would otherwise escape the "must be installed" assertion while
+    # still reaching the build. devDependencies alone was too narrow.
+    declared = set(direct.get("dependencies", {})) | set(direct.get("devDependencies", {}))
+    for dependency in sorted(declared):
         if dependency not in installed:
-            problems.append(f"direct devDependency {dependency} is not installed")
+            problems.append(f"direct dependency {dependency} is not installed")
     return found, problems
 
 

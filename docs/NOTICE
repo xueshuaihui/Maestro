@@ -32,3 +32,28 @@ The upstream license texts ship inside each package under
 `@types/node/LICENSE`, `undici-types/LICENSE`); they are not duplicated here.
 If a future task adds a dependency, it must be added to this file and to the
 whitelist assertion in the same change.
+
+CI-only Python dependencies (`tests/requirements.txt`)
+------------------------------------------------------
+
+These are not part of any shipped artefact; they only run the documentation and
+schema guards. They are pinned exactly so CI and a local verifier parse with the
+same versions, and their SPDX identifiers are taken from the license *text*
+shipped in each wheel's `dist-info`, not from the package metadata (jsonschema
+declares no `License:` field at all):
+
+  PyYAML==6.0.4       MIT   (pyyaml-6.0.4.dist-info/licenses/LICENSE)
+  jsonschema==4.26.0  MIT   (jsonschema-4.26.0.dist-info/licenses/COPYING)
+
+Residual risk, stated so it is not mistaken for a solved problem: these pins are
+versions only, **not** hashes. A compromised PyPI release of a pinned version
+would still be installed. `check_licenses.py` does not scan Python packages.
+
+Out of scope (deliberate)
+-------------------------
+
+`spikes/i0.1/**` holds archived I0.1 evidence, including its own `Cargo.lock`
+files with third-party crates. Those are historical evidence payloads, not the
+shipped surface of this task, and they are **not** covered by the inventory
+above or by `check_licenses.py`. Any claim that "the repository has no
+third-party Rust crates" must be read as "`src-tauri/` has none".

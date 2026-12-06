@@ -20,7 +20,14 @@ on:
       - "docs/src-tauri/**"
       - "docs/src/**"
       - "docs/scripts/**"
-      - "docs/iterations/i1.1/**"
+      - "docs/iterations/**"
+      - "docs/tasks/**"
+      - "docs/.maestro/**"
+      - "docs/templates/**"
+      - "docs/prototype/**"
+      - "docs/references/**"
+      - "docs/.gitignore"
+      - ".gitignore"
       - "docs/tests/**"
       - "docs/docs/**"
       - "docs/contracts/**"
@@ -44,6 +51,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 12.5.1
@@ -64,6 +73,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           components: rustfmt, clippy
@@ -82,6 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 12.5.1
@@ -105,6 +118,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: lint migrations
         run: python3 docs/scripts/lint_sql.py
 
@@ -113,8 +128,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: "setup: python deps"
-        run: python3 -m pip install --quiet pyyaml jsonschema
+        run: python3 -m pip install --quiet -r docs/tests/requirements.txt
       - name: document contracts
         run: python3 docs/tests/test_document_contracts.py
       - name: schema invariants
@@ -125,8 +142,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: "setup: python deps"
-        run: python3 -m pip install --quiet pyyaml jsonschema
+        run: python3 -m pip install --quiet -r docs/tests/requirements.txt
       - name: encoding guard
         run: python3 docs/tests/test_doc_encoding.py
       - name: task readiness guard
