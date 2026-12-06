@@ -2,13 +2,16 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 # Build-output directories are not authored text assets; scanning them makes the
 # guard fail on any dev tree with node_modules/target present (ledger finding F-07).
-# Everything outside these directories must still decode strictly as UTF-8.
+# Non-authored binary payloads (client-verification screenshots, app icons) are
+# additionally skipped *by suffix* (EXCLUDED_SUFFIXES, counted and printed below);
+# every other file, including all authored documents, must still decode strictly
+# as UTF-8.
 EXCLUDED_DIRS={'.git','node_modules','target','dist','build','__pycache__','.venv','venv','.pytest_cache','.mypy_cache','.ruff_cache'}
-# Binary evidence payloads are not authored documents: client-verification
-# screenshots live under evidence/runs/**/screens/ and must never be decoded as
-# text. They are excluded from FILE_INDEX/SHA256SUMS for the same reason, so the
-# two guards stay consistent about what counts as a "doc".
-EXCLUDED_SUFFIXES={'.png','.jpg','.jpeg','.gif','.webp','.icns','.ico','.pdf','.zip','.mp4','.mov','.webm'}
+# Only suffixes this repository actually ships as binary payloads (4 tracked PNGs
+# under evidence/runs/**/screens/ plus spike icon assets). `.pdf`/`.zip` were dropped:
+# the repo tracks none of them, so pre-authorising them would silently exempt any
+# future authored PDF/zip from the decode check.
+EXCLUDED_SUFFIXES={'.png','.jpg','.jpeg','.gif','.webp','.icns','.ico','.mp4','.mov','.webm'}
 checked=0
 skipped_binary=0
 for p in ROOT.rglob('*'):

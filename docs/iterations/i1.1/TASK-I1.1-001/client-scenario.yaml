@@ -11,7 +11,7 @@ scenarios:
     operation: '从真实客户端界面操作并验证 AC-01：干净 clone 可按 README/BUILD.md 构建（验收引用：AC-01）'
     acceptance_ref: AC-01
     scenario_mode: client_regression_smoke
-    mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增生产页面；正式客户端到 TASK-I1.1-002 才存在。按 DOC-44 对构建类任务的规定判为 client_regression_smoke，在真实 Tauri Harness 展示工具链版本清单与 Cargo.lock 指纹，并由 verifier 独立复现命令后逐项比对。边界（PCR-I1.1-001-002）：I0.1 Harness 的 adapter 注册只接受 TASK-I0.1-### 目录，TASK-I1.1-001 无法注册，Run 必然返回 ADAPTER_UNAVAILABLE；故受影响核心流程定义为「该 SHA 客户端真实启动 + manifest 解析 2 条场景 + Daemon 运行 + 工件独立复现」，adapter 绑定执行属 TASK-I1.1-002。'
+    mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增生产页面；正式客户端到 TASK-I1.1-002 才存在。按 DOC-44 对构建类任务的规定判为 client_regression_smoke，在真实 Tauri Harness 完成真实启动、manifest 载入与 Daemon 观测；工具链版本清单与 `cargo-lock.sha256` 摘要由 verifier 从仓库直读（`cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 的一致性由 `scripts/ci_plan_sync.py` 断言），构建与 CI 命令由 verifier 独立复现后逐项比对。边界（PCR-I1.1-001-002）：I0.1 Harness 的 adapter 注册只接受 TASK-I0.1-### 目录，TASK-I1.1-001 无法注册，Run 必然返回 ADAPTER_UNAVAILABLE；故受影响核心流程定义为「该 SHA 客户端真实启动 + manifest 解析 2 条场景 + Daemon 运行 + 工件独立复现」，adapter 绑定执行属 TASK-I1.1-002。'
     preconditions:
       - '独立 client_operation_verifier 会话，未参与本任务实现；当前 PR Head SHA 已记录。'
       - 'Harness spike root 指向 <repo>/docs/iterations/i1.1，仅用于 manifest 载入与页面导航；adapter 自动注册对本任务不可用（PCR-I1.1-001-002 边界）。'
@@ -25,7 +25,7 @@ scenarios:
       - '读取 <repo>/docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json，逐字段与本机实测版本比对。'
       - '在终端独立执行 cargo fmt --all --check（src-tauri）、cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings、cargo test --manifest-path src-tauri/Cargo.toml --workspace。'
       - '在终端独立执行 pnpm --dir src install --frozen-lockfile、pnpm --dir src run typecheck、pnpm --dir src test，逐条记录 exit code。'
-    expected_result: '客户端在 PR Head SHA 上真实启动且构建指纹 git_sha 与 Head 一致；manifest 载入后恰 2 行、ID 与 AC 映射正确；Daemon 运行且 heartbeat 新鲜；toolchain-versions.json 的 rustc/cargo/node/pnpm/typescript 版本与 verifier 本机实测一致；上述 6 条命令 exit code 全为 0；结果面板的 ADAPTER_UNAVAILABLE 作为 adapter 注册域边界被逐字记录（既不构成 adapter 执行 PASS，也不构成 FAIL）。任一命令 nonzero、指纹不符、或场景行数/映射错误即 FAIL。'
+    expected_result: '客户端在 PR Head SHA 上真实启动且构建指纹 git_sha 与 Head 一致；manifest 载入后恰 2 行、ID 与 AC 映射正确；Daemon 运行且 heartbeat 新鲜；toolchain-versions.json 的 rustc/cargo/node/pnpm/typescript 版本与 verifier 本机实测一致；上述 6 条命令 exit code 全为 0；`cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致（由 `scripts/ci_plan_sync.py` 断言）；结果面板的 ADAPTER_UNAVAILABLE 作为 adapter 注册域边界被逐字记录（既不构成 adapter 执行 PASS，也不构成 FAIL）。任一命令 nonzero、指纹不符、或场景行数/映射错误即 FAIL。'
     failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤或改 --frozen-lockfile 为 install 以绕过；ADAPTER_UNAVAILABLE 属 PCR-I1.1-001-002 已批准边界，必须逐字记录，不得判 FAIL 也不得冒充 adapter 执行 PASS；构建指纹 git_sha 与 Head 不符 → FAIL；版本或指纹不一致 → FAIL。'
     cleanup_steps:
       - '点击 Clear loaded manifest，关闭 JSON 查看窗口。'

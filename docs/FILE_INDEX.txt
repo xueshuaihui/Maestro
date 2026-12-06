@@ -3,7 +3,7 @@
 #        generated run artifacts (evidence/*/ci-run.json), binary client-verification
 #        screenshots (evidence/runs/**/screens/), and .maestro/local-worker.yaml.
 
-File count: 318
+File count: 319
 
 .gitignore
 .maestro/README.md
@@ -120,6 +120,7 @@ iterations/i1.1/TASK-I1.1-001/evidence/qa/QA-I1.1-001-20261206T113124Z/report.md
 iterations/i1.1/TASK-I1.1-001/evidence/result.json
 iterations/i1.1/TASK-I1.1-001/evidence/reviews/CR-I1.1-001-20261206T113124Z/report.md
 iterations/i1.1/TASK-I1.1-001/evidence/runs/FIX-I1.1-001-20261206T194752Z/report.md
+iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-01/README.md
 iterations/i1.1/TASK-I1.1-001/evidence/summary.md
 iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 migrations/0001_initial.sql

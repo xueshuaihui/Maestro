@@ -36,6 +36,14 @@ D-K3 与两条场景的冻结文案假设：在 I0.1 已交付的真实 Tauri Sp
    `ui adapter discovery root=<...>/iterations/i1.1 registered=none rejected=0 skipped=1`。
    因此 `TASK-I1.1-###` 目录**在结构上无法注册**，`ADAPTER_UNAVAILABLE` 是确定性结果，换 spike root、重开应用、重装客户端都不会改变。
 
+截图（相对本文件；provenance 与各图 sha256 见 [该目录 README](evidence/runs/VERIF-I1.1-001-01/README.md)；
+这 4 张是 `a8e04da` 树上的**边界观察证据，不是客户端验证结论**，Head 上的等价观测由独立 verifier 另存）：
+
+1. [01-manifest-loaded.png](evidence/runs/VERIF-I1.1-001-01/screens/01-manifest-loaded.png) —— 横幅 2 行场景、ID 与 AC 映射
+2. [02-run-adapter-unavailable.png](evidence/runs/VERIF-I1.1-001-01/screens/02-run-adapter-unavailable.png) —— 两行 `ADAPTER_UNAVAILABLE` 与 discovery 日志
+3. [03-diagnostics-daemon-running.png](evidence/runs/VERIF-I1.1-001-01/screens/03-diagnostics-daemon-running.png) —— `Daemon: RUNNING` 与 heartbeat
+4. [04-platform-limitations.png](evidence/runs/VERIF-I1.1-001-01/screens/04-platform-limitations.png) —— 平台范围与已知限制
+
 ## 3. 变更内容
 
 | 项 | 变更前（冻结文案） | 变更后（已批准） |

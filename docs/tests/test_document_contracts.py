@@ -125,9 +125,18 @@ if page_headers != expected_pages:
 # as tests/test_doc_encoding.py so both guards agree on what counts as a document.
 NON_AUTHORED_DIRS = {".git", "node_modules", "target", "dist", "build", "__pycache__",
                      ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+# The exclusion is anchored: a directory *name* only excludes when it is NOT below a
+# declared author root. Build trees (docs/spikes/**, docs/src-tauri/**) are top-level
+# siblings of those roots, so they are still skipped; a future authored
+# `docs/docs/build/` or `docs/iterations/.../dist/` stays in scope instead of being
+# silently dropped (CR round 3, R3-07). `git ls-files '*.md'` currently yields 0
+# tracked .md under any excluded dir name, so this narrowing changes no verdict today.
+AUTHOR_ROOTS = {"docs", "contracts", "iterations", "tasks", "templates", "tests",
+                "prototype", "migrations", "references", ".maestro"}
 link_pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 for md in ROOT.rglob("*.md"):
-    if NON_AUTHORED_DIRS.intersection(md.parts):
+    relative_parts = md.relative_to(ROOT).parts
+    if relative_parts and relative_parts[0] not in AUTHOR_ROOTS and NON_AUTHORED_DIRS.intersection(relative_parts):
         continue
     text = md.read_text(encoding="utf-8")
     for raw in link_pattern.findall(text):

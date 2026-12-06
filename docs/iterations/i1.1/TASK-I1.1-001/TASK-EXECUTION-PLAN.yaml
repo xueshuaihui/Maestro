@@ -104,10 +104,10 @@ work_packages:
 
   - work_package_id: WP-003
     required_role: client_operation_verifier
-    objective: '以独立 client_operation_verifier 会话，在真实 Tauri Harness 上逐条执行 CLIENT-TASK-I1.1-001-01/02，独立复现构建与 CI 步骤并与 Harness 展示的清单逐项比对。'
+    objective: '以独立 client_operation_verifier 会话，在真实 Tauri Harness 上逐条执行 CLIENT-TASK-I1.1-001-01/02，独立复现构建与 CI 步骤，并按 PCR-I1.1-001-002 的边界口径把界面上真实可见的信号与仓库直读工件、独立执行结果逐项对照。'
     scope:
       - '在 Harness 设定 spike root=<repo>/docs/iterations/i1.1，选 CLIENT-TASK-I1.1-001/client-scenario.yaml，确认恰 2 行且 AC-01/AC-02 各一。'
-      - '逐条 Run CLIENT-TASK-I1.1-001-01/02，读取 toolchain-versions.json、ci-plan.json、Cargo.lock 指纹并对照自己独立执行的结果。'
+      - '对 CLIENT-TASK-I1.1-001-01/02 逐条执行：载入 manifest 核 2 行 → Diagnostics 核 Daemon 与 heartbeat → 点击 Run 并逐字记录 `ADAPTER_UNAVAILABLE` → 从仓库直读 toolchain-versions.json/ci-plan.json/cargo-lock.sha256 并由 verifier 独立复现命令（界面按 PCR-I1.1-001-002 不展示清单与摘要，不得把“面板无工件”判为 FAIL）。'
       - '归档 tested_commit_sha（等于 PR Head SHA）、client_build_id、OS/运行时档案、tester session 与时间戳、逐步 expected/actual、截图、脱敏日志。'
     non_goals:
       - '不实现、不修复、不修改 evidence 内容以迎合结果。'
@@ -211,7 +211,7 @@ client_validation:
       operation: '在真实客户端界面操作并验证 AC-01：干净 clone 可按 BUILD.md 构建（验收引用：AC-01）'
       acceptance_ref: AC-01
       scenario_mode: client_regression_smoke
-      mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增任何可操作的生产页面（正式客户端要到 TASK-I1.1-002 才存在）。按 DOC-44 对“不改运行时/构建类任务”的规定，判为 client_regression_smoke：在 I0.1 已交付的真实 Tauri Spike Client Harness 上展示固定工具链版本清单与 Cargo.lock 摘要，并由 verifier 独立复现构建命令后与界面展示逐项比对。禁止以 curl / 直接 API / Mock UI 替代。**边界（PCR-I1.1-001-002）**：I0.1 Harness 的 adapter 注册硬编码只接受 `TASK-I0.1-###` 目录（`spikes/i0.1/TASK-I0.1-001/src-tauri/src/discovery.rs` 的 `strip_prefix("TASK-I0.1-")`），因此 `TASK-I1.1-001` 在结构上无法注册，点 Run 必然返回 `ADAPTER_UNAVAILABLE`。故本条 client_regression_smoke 的“受影响核心流程”定义为：该 SHA 构建的真实客户端启动、manifest 载入并正确解析 2 条场景、Daemon 真实运行、工件由 verifier 独立命令复现；adapter 绑定执行不在本任务范围（属 002 的真客户端）。'
+      mode_rationale: '本任务只新增构建骨架、lockfile 与 CI，不新增任何可操作的生产页面（正式客户端要到 TASK-I1.1-002 才存在）。按 DOC-44 对“不改运行时/构建类任务”的规定，判为 client_regression_smoke：在 I0.1 已交付的真实 Tauri Spike Client Harness 上完成真实启动、manifest 载入与 Daemon 观测；固定工具链版本清单与 `cargo-lock.sha256` 摘要由 verifier 从仓库直读，其中 `cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 的一致性由 `scripts/ci_plan_sync.py` 断言，构建与 CI 命令由 verifier 独立复现后逐项比对。禁止以 curl / 直接 API / Mock UI 替代。**边界（PCR-I1.1-001-002）**：I0.1 Harness 的 adapter 注册硬编码只接受 `TASK-I0.1-###` 目录（`spikes/i0.1/TASK-I0.1-001/src-tauri/src/discovery.rs` 的 `strip_prefix("TASK-I0.1-")`），因此 `TASK-I1.1-001` 在结构上无法注册，点 Run 必然返回 `ADAPTER_UNAVAILABLE`。故本条 client_regression_smoke 的“受影响核心流程”定义为：该 SHA 构建的真实客户端启动、manifest 载入并正确解析 2 条场景、Daemon 真实运行、工件由 verifier 独立命令复现；adapter 绑定执行不在本任务范围（属 002 的真客户端）。'
       preconditions:
         - '独立 client_operation_verifier 会话，未参与本任务实现'
         - 'Harness spike root=<repo>/docs/iterations/i1.1，仅用于 manifest 载入与页面导航；adapter 自动注册对 I1.1 任务不可用（边界见 mode_rationale 的 PCR-I1.1-001-002）；tasks.yaml 中本任务 AC 集合为 [AC-01, AC-02]'
@@ -224,7 +224,7 @@ client_validation:
         - '在终端独立执行 cargo fmt --all --check / cargo clippy / cargo test --manifest-path src-tauri/Cargo.toml --workspace，记录 exit code'
         - '在终端独立执行 pnpm --dir src install --frozen-lockfile && pnpm --dir src run typecheck && pnpm --dir src test，记录 exit code'
         - '把独立执行结果与 BUILD.md、toolchain-versions.json 的声明值逐项对照，写入 evidence/result.json'
-      expected_result: '客户端在 PR Head SHA 上真实启动且构建指纹 git_sha 与 Head 一致；manifest 载入后恰 2 行场景、ID 与 AC 映射正确；Daemon 运行且 heartbeat 新鲜；上述 6 条命令 exit code 全为 0 且与 toolchain-versions.json 声明一致；结果面板的 ADAPTER_UNAVAILABLE 作为该 Harness adapter 注册域（仅 TASK-I0.1-###）的边界被逐字记录——它既不构成 adapter 执行 PASS，也不构成 FAIL。任一命令 nonzero、指纹不符、或场景行数/映射错误即 FAIL。'
+      expected_result: '客户端在 PR Head SHA 上真实启动且构建指纹 git_sha 与 Head 一致；manifest 载入后恰 2 行场景、ID 与 AC 映射正确；Daemon 运行且 heartbeat 新鲜；上述 6 条命令 exit code 全为 0 且与 toolchain-versions.json 声明一致；`cargo-lock.sha256` 与 `src-tauri/Cargo.lock` 一致（由 `scripts/ci_plan_sync.py` 断言）；结果面板的 ADAPTER_UNAVAILABLE 作为该 Harness adapter 注册域（仅 TASK-I0.1-###）的边界被逐字记录——它既不构成 adapter 执行 PASS，也不构成 FAIL。任一命令 nonzero、指纹不符、或场景行数/映射错误即 FAIL。'
       failure_or_recovery: '命令 nonzero → FAIL 并回交 Fix Implementer；pnpm 因网络不可用失败 → BLOCKED（环境前置），不得删步骤；ADAPTER_UNAVAILABLE 属 PCR-I1.1-001-002 已批准边界，必须逐字记录并说明，不得判 FAIL 也不得冒充 adapter 执行 PASS；构建指纹 git_sha 与 Head 不符 → FAIL；版本/指纹不一致 → FAIL。'
       cleanup_steps:
         - '点击 Clear loaded manifest 恢复初始态'
