@@ -1,0 +1,231 @@
+{
+  "task_id": "TASK-I0.1-002",
+  "note": "PNG bytes are stored as base64 text because docs/tests/test_doc_encoding.py strict-decodes every file under docs/. scripts/decode_screenshots.py rebuilds byte-identical PNGs and verifies these sha256 values.",
+  "decode_script": "docs/spikes/i0.1/TASK-I0.1-002/scripts/decode_screenshots.py",
+  "screenshots": [
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "01-harness-initial.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/01-harness-initial.png.b64",
+      "bytes": 54852,
+      "sha256": "4d42225b68fd166c3e07ffba4cf6f72d63b5fa48fb39742895da5a01b1fa1089"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "02-scenario-loader-page.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/02-scenario-loader-page.png.b64",
+      "bytes": 100966,
+      "sha256": "02e74763c5f561869979551d8111df7000648135e093602dd3f57cb35aea7fad"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "03-spike-root-set.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/03-spike-root-set.png.b64",
+      "bytes": 96120,
+      "sha256": "ff9413170fa0f09aa4453483b69571dd57cd3456c4ee7766dab6473706d4bb8b"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "04-manifest-loaded-table.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/04-manifest-loaded-table.png.b64",
+      "bytes": 96009,
+      "sha256": "1c7451b7824b231a8d660119eeccee46517e303cbff2490d2133661cbab69a70"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "05-scenario01-result-adapter-unavailable.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/05-scenario01-result-adapter-unavailable.png.b64",
+      "bytes": 95928,
+      "sha256": "497f9061a5752171f0641866c3ad306b70dd7a9ca5ebc9fbdc7fc177766205f2"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "06-scenario0203-all-adapter-unavailable.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/06-scenario0203-all-adapter-unavailable.png.b64",
+      "bytes": 111323,
+      "sha256": "10a264cf1aa1a748e303f18b2e5fafa269fb2bf4a059e6bb582c474b85670597"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "08-diagnostics-page.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/08-diagnostics-page.png.b64",
+      "bytes": 54843,
+      "sha256": "00bf3c42660c4c2685e404dcd092a7ce6dca3e7e9f9849f4e9a7473d2dd97e63"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "09-platform-page.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/09-platform-page.png.b64",
+      "bytes": 94295,
+      "sha256": "3a3629ba1185c4eebba3d741f002c3e830a091d8a767fc6600de30654b31ad3d"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "10-harness-final-state.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/10-harness-final-state.png.b64",
+      "bytes": 94188,
+      "sha256": "472bf059362465ed91c2b763e9419953b85fb28f68de9dd087e82f47d1ac9381"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-15730380.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-15730380.png.b64",
+      "bytes": 52831,
+      "sha256": "fb060eb64362a725cc29ad2f92427d27d4c7be4f44aea79d0c4decc72a872696"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-2556120.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-2556120.png.b64",
+      "bytes": 8757,
+      "sha256": "5664ee8fa6e25a25739d548c2632897587fea2ff51b44a0e2c77c923d7622234"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-blank.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-blank.png.b64",
+      "bytes": 32038,
+      "sha256": "a46683f2e8167cf59da40c21ae7b4f97c49b20f68d1cea30126926ff7f75902d"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-check.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-check.png.b64",
+      "bytes": 33660,
+      "sha256": "f1c9df21dc7a9f57a01ca41db9111282c5bc5feefa7c16fefbe940c0467e4aa1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-cleared.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-cleared.png.b64",
+      "bytes": 32038,
+      "sha256": "a46683f2e8167cf59da40c21ae7b4f97c49b20f68d1cea30126926ff7f75902d"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-final-text.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-final-text.png.b64",
+      "bytes": 33660,
+      "sha256": "f1c9df21dc7a9f57a01ca41db9111282c5bc5feefa7c16fefbe940c0467e4aa1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-now2.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-now2.png.b64",
+      "bytes": 33660,
+      "sha256": "f1c9df21dc7a9f57a01ca41db9111282c5bc5feefa7c16fefbe940c0467e4aa1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-screen.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-screen.png.b64",
+      "bytes": 35720,
+      "sha256": "22ea5594774e71a316f3ea47d59304cb0d58e54142a3f9d29714dcbe928e7d4b"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-state.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-state.png.b64",
+      "bytes": 33660,
+      "sha256": "f1c9df21dc7a9f57a01ca41db9111282c5bc5feefa7c16fefbe940c0467e4aa1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-typed-final.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-typed-final.png.b64",
+      "bytes": 33660,
+      "sha256": "f1c9df21dc7a9f57a01ca41db9111282c5bc5feefa7c16fefbe940c0467e4aa1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-typed.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-typed.png.b64",
+      "bytes": 33616,
+      "sha256": "778631ca4b868d430a6de449de8069b0e2c9ca71e11a6929d35038f88e8f7f84"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-dlg-typtest.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-dlg-typtest.png.b64",
+      "bytes": 33813,
+      "sha256": "dafb1ce2d59f2810bc805929e3f859f717eeb7e926c453e558d69c46853238df"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-edit-crop.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-edit-crop.png.b64",
+      "bytes": 6809,
+      "sha256": "3983ccb9d2842ed94c3439443e0b4ee35db80f74643ed8fc8f402c807736933a"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-edit-crop2.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-edit-crop2.png.b64",
+      "bytes": 6848,
+      "sha256": "eac1b24866138ee3136454f4efbc26146ecbdddfabaa519de81a908516d3e445"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-manifest-dlg.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-manifest-dlg.png.b64",
+      "bytes": 40389,
+      "sha256": "d37504eda77b860371b54ed05823812028aca4d61930b636580b338ab89d848c"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-manifest-typed.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-manifest-typed.png.b64",
+      "bytes": 42321,
+      "sha256": "6107e19962cff6e1b7a303ff00c5b96ef04213ba33425e832fdc603067043ab1"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-min-backspace.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-min-backspace.png.b64",
+      "bytes": 34095,
+      "sha256": "e40e16dbb4a1a5eb33b330e001439ffc539bfbd14d9b82ae384a10f71105aab4"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-min-typed.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-min-typed.png.b64",
+      "bytes": 35720,
+      "sha256": "22ea5594774e71a316f3ea47d59304cb0d58e54142a3f9d29714dcbe928e7d4b"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-now3.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-now3.png.b64",
+      "bytes": 35720,
+      "sha256": "22ea5594774e71a316f3ea47d59304cb0d58e54142a3f9d29714dcbe928e7d4b"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-rootdlg-after.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-rootdlg-after.png.b64",
+      "bytes": 8757,
+      "sha256": "5664ee8fa6e25a25739d548c2632897587fea2ff51b44a0e2c77c923d7622234"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-rootdlg-now.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-rootdlg-now.png.b64",
+      "bytes": 8757,
+      "sha256": "5664ee8fa6e25a25739d548c2632897587fea2ff51b44a0e2c77c923d7622234"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-rootdlg-typed5.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-rootdlg-typed5.png.b64",
+      "bytes": 33616,
+      "sha256": "778631ca4b868d430a6de449de8069b0e2c9ca71e11a6929d35038f88e8f7f84"
+    },
+    {
+      "run_id": "round-20261206T024409Z",
+      "name": "_debug-spikeroot-dialog.png",
+      "b64_file": "evidence/verifier/round-20261206T024409Z/screenshots/_debug-spikeroot-dialog.png.b64",
+      "bytes": 87510,
+      "sha256": "c2ce7e661b2ac36c98e7c4ec4fe1b9fcd48d95e69ebdc0bb0dca01e55a19623d"
+    }
+  ]
+}

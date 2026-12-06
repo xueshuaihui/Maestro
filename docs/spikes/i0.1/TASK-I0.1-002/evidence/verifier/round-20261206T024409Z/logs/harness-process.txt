@@ -1,21 +1,21 @@
 
-Ó³ÏñÃû³Æ:     maestro-spike-harness.exe
+æ˜ åƒåç§°:     maestro-spike-harness.exe
 PID:          13544
-»á»°Ãû:       Console
-»á»°#   :     2
-ÄÚ´æÊ¹ÓÃ :    66,948 K
-×´Ì¬  :       Running
-ÓÃ»§Ãû   :    XUESH\xuesh
-CPU Ê±¼ä:     0:00:10
-´°¿Ú±êÌâ    : Maestro Spike Harness ¡ª TASK-I0.1-009
+ä¼šè¯å:       Console
+ä¼šè¯#   :     2
+å†…å­˜ä½¿ç”¨ :    66,948 K
+çŠ¶æ€  :       Running
+ç”¨æˆ·å   :    XUESH\xuesh
+CPU æ—¶é—´:     0:00:10
+çª—å£æ ‡é¢˜    : Maestro Spike Harness â€” TASK-I0.1-009
 
-Ó³ÏñÃû³Æ:     maestro-spike-harness.exe
+æ˜ åƒåç§°:     maestro-spike-harness.exe
 PID:          20856
-»á»°Ãû:       Console
-»á»°#   :     2
-ÄÚ´æÊ¹ÓÃ :    10,808 K
-×´Ì¬  :       Unknown
-ÓÃ»§Ãû   :    XUESH\xuesh
-CPU Ê±¼ä:     0:00:08
-´°¿Ú±êÌâ    : ÔİÈ±
-ĞÅÏ¢: Ã»ÓĞÔËĞĞµÄÈÎÎñÆ¥ÅäÖ¸¶¨±ê×¼¡£
+ä¼šè¯å:       Console
+ä¼šè¯#   :     2
+å†…å­˜ä½¿ç”¨ :    10,808 K
+çŠ¶æ€  :       Unknown
+ç”¨æˆ·å   :    XUESH\xuesh
+CPU æ—¶é—´:     0:00:08
+çª—å£æ ‡é¢˜    : æš‚ç¼º
+ä¿¡æ¯: æ²¡æœ‰è¿è¡Œçš„ä»»åŠ¡åŒ¹é…æŒ‡å®šæ ‡å‡†ã€‚
