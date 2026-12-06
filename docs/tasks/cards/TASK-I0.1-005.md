@@ -29,8 +29,8 @@ Session 生命周期测试记录和 capability matrix。
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-001/client-harness/`
-- **场景清单：** `spikes/i0.1/TASK-I0.1-005/client-scenario.yaml`
+- **入口：** `docs/spikes/i0.1/TASK-I0.1-001/client-harness/`
+- **场景清单：** `docs/spikes/i0.1/TASK-I0.1-005/client-scenario.yaml`
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I0.1-005-01` — 从真实客户端界面操作并验证：每项能力均标 Supported/Unsupported/Unknown，提供请求/事件证据和失败行为（验收引用：AC-01）
@@ -84,11 +84,11 @@ Session 生命周期测试记录和 capability matrix。
 **Readiness:** `ready`
 
 ### Write Scopes
-- `spikes/i0.1/TASK-I0.1-005/`
+- `docs/spikes/i0.1/TASK-I0.1-005/`
 ### Test Commands
 ```bash
-cargo test --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml
-cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-005/Cargo.toml
+cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-005/Cargo.toml --all-targets -- -D warnings
 ```
 
 

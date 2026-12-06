@@ -31,9 +31,9 @@ IPC 试验程序、时延与鉴权记录。
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-009/client-harness/`
+- **入口：** `docs/spikes/i0.1/TASK-I0.1-009/client-harness/`
 - **平台范围：** `primary_supported_os`、`windows_10_x64`、`every_additional_os_affected_by_this_task`（机 B Windows 10.0.26200 / x86_64；D-14 起 001 的 macOS 专用 Harness 不再是本任务入口。`primary_supported_os` 不表示首发 OS 已决定——ADR-SPIKE-001 只实测了 macOS）。
-- **场景清单：** `spikes/i0.1/TASK-I0.1-002/client-scenario.yaml`
+- **场景清单：** `docs/spikes/i0.1/TASK-I0.1-002/client-scenario.yaml`
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I0.1-002-01` — 从真实客户端界面操作并验证：非授权本机进程连接被拒（验收引用：AC-01）
@@ -86,11 +86,11 @@ IPC 试验程序、时延与鉴权记录。
 **Readiness:** `ready`
 
 ### Write Scopes
-- `spikes/i0.1/TASK-I0.1-002/`
+- `docs/spikes/i0.1/TASK-I0.1-002/`
 ### Test Commands
 ```bash
-cargo test --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml
-cargo clippy --manifest-path spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml
+cargo clippy --manifest-path docs/spikes/i0.1/TASK-I0.1-002/Cargo.toml --all-targets -- -D warnings
 ```
 
 

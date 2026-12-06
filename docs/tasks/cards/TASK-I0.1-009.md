@@ -17,9 +17,9 @@
 把 TASK-I0.1-001 交付的 macOS 专用 Spike Client Harness 演进为跨平台可运行版本，使机 B（Windows）能在本机执行自己的真实客户端 Gate，而不是把客户端验收永久外包给机 A。本任务是 DOC-044 §9 所要求的"扩展 Harness 公共 API 时必须提交 Plan Change Request 和独立依赖任务"中的那个独立依赖任务，决策编号 D-14（维护者 2026-12-05 批准）。
 
 ## 实现范围
-在 `spikes/i0.1/TASK-I0.1-009/` 内交付便携版 Harness：Tauri v2 + Windows WebView2（主用平台）与既有 macOS 26.6.2/x86_64 路径并存；提供 Windows 构建/安装/卸载脚本、Scenario Manifest 加载、真实 Spike 组件调用、实际结果与脱敏日志展示、截图/录屏证据采集。实现方式是**复制** 001 的 Harness 到 `spikes/i0.1/TASK-I0.1-009/client-harness/` 后改造，绝不修改 `spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空），不写入 `src/`、`src-tauri/`。
+在 `docs/spikes/i0.1/TASK-I0.1-009/` 内交付便携版 Harness：Tauri v2 + Windows WebView2（主用平台）与既有 macOS 26.6.2/x86_64 路径并存；提供 Windows 构建/安装/卸载脚本、Scenario Manifest 加载、真实 Spike 组件调用、实际结果与脱敏日志展示、截图/录屏证据采集。实现方式是**复制** 001 的 Harness 到 `docs/spikes/i0.1/TASK-I0.1-009/client-harness/` 后改造，绝不修改 `docs/spikes/i0.1/TASK-I0.1-001/`（该目录 diff 必须为空），不写入 `src/`、`src-tauri/`。
 
-**接线选择（D-14，选 Option 1 并说明理由）**：TASK-I0.1-002/003/007 的 `client_validation.entrypoint` 改指 `spikes/i0.1/TASK-I0.1-009/client-harness/`，`platform_scope` 以 Windows 为主。理由：这三个任务在机 B（Windows）执行，而 001 的 Harness 只支持 macOS（`daemon.rs` 用 `libc::kill/getppid/SIGTERM`、`files.rs:205` 硬编码 `/usr/bin/open`、`tauri.conf.json` 只产出 `app`、`install.sh` 只装 `.app`），在 Windows 上根本无法产出客户端证据；`client-validation.schema.json` 是 `additionalProperties: false` 且 `entrypoint` 为单值字符串，Option 2（并列第二个 entrypoint）必须扩宽 schema，因此被排除。002/003/007 保留对 001 的依赖（Harness 能力与场景语义来源），并新增对 009 的硬依赖（可运行的 Windows 入口）。
+**接线选择（D-14，选 Option 1 并说明理由）**：TASK-I0.1-002/003/007 的 `client_validation.entrypoint` 改指 `docs/spikes/i0.1/TASK-I0.1-009/client-harness/`，`platform_scope` 以 Windows 为主。理由：这三个任务在机 B（Windows）执行，而 001 的 Harness 只支持 macOS（`daemon.rs` 用 `libc::kill/getppid/SIGTERM`、`files.rs:205` 硬编码 `/usr/bin/open`、`tauri.conf.json` 只产出 `app`、`install.sh` 只装 `.app`），在 Windows 上根本无法产出客户端证据；`client-validation.schema.json` 是 `additionalProperties: false` 且 `entrypoint` 为单值字符串，Option 2（并列第二个 entrypoint）必须扩宽 schema，因此被排除。002/003/007 保留对 001 的依赖（Harness 能力与场景语义来源），并新增对 009 的硬依赖（可运行的 Windows 入口）。
 
 ## 交付物
 跨平台 Harness 源码与 Windows 构建/安装脚本、Windows 真实运行证据（环境、截图/录屏、脱敏日志）、平台支持矩阵（Windows 主用 / macOS 保留）、平台限制与差异的 ADR 增补，以及 `ADR-009`：记录 DOC-044 §6 "统一迭代候选客户端" 与"按执行平台选择 Harness"之间的张力与取舍；由 Tech Lead 签署、以 TASK-I0.1-008 为汇总归集点（独立验证原则与 ADR-SPIKE-001 先例），009 不自签。
@@ -27,7 +27,7 @@
 ## 验收标准
 - [ ] AC-01：Windows 10 x64 上构建、安装并真实启动 Harness
 - [ ] AC-02：Windows 上加载 Scenario Manifest 并触发真实组件、展示实际结果/错误/脱敏日志
-- [ ] AC-03：共享平台抽象层在 Windows 单测通过，且 `spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
+- [ ] AC-03：共享平台抽象层在 Windows 单测通过，且 `docs/spikes/i0.1/TASK-I0.1-001/` 零改动（该目录 diff 必须为空）；macOS 端到端回归由机 A 的 Orchestrator 在 009 的 PR Head SHA 上派发独立 Client Operation Verifier 执行，证据归档到 `docs/spikes/i0.1/TASK-I0.1-009/evidence/macos-regression/<run-id>/`；若机 A 尚未执行，009 将该条记为 `UNSUPPORTED` 并需维护者批准，禁止伪造 PASS
 - [ ] AC-04：机 B 由独立 verifier 在 Windows 上完成完整客户端 Gate 并与 PR Head SHA 绑定
 
 ## 测试要求
@@ -35,8 +35,8 @@
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-009/client-harness/`
-- **场景清单：** `spikes/i0.1/TASK-I0.1-009/client-scenario.yaml`
+- **入口：** `docs/spikes/i0.1/TASK-I0.1-009/client-harness/`
+- **场景清单：** `docs/spikes/i0.1/TASK-I0.1-009/client-scenario.yaml`
 - **平台范围：** `primary_supported_os`、`windows_10_x64`、`macos_preserved`（Windows 10.0.26200 / x86_64 为当前执行平台；macOS 26.6.2 / x86_64 端到端回归由机 A 保留。`primary_supported_os` 不表示首发 OS 已决定——ADR-SPIKE-001 只实测了 macOS）。
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
@@ -67,7 +67,7 @@
 - `docs/40_I0.1_技术Spike执行与证据规范.md`
 
 - `docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md`（每任务验证矩阵和真实客户端闭环；§9 要求扩展 Harness 公共 API 走独立依赖任务，本任务即该任务）
-- `spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md`（待本任务创建；记录 §6 统一迭代候选客户端张力与平台限制；Tech Lead 签署、008 汇总）
+- `docs/spikes/i0.1/TASK-I0.1-009/adr/ADR-009-cross-platform-harness.md`（待本任务创建；记录 §6 统一迭代候选客户端张力与平台限制；Tech Lead 签署、008 汇总）
 
 ## 关联机器契约
 - `contracts/traceability.csv`
@@ -95,18 +95,18 @@
 **Readiness:** `ready`
 
 ### Write Scopes
-- `spikes/i0.1/TASK-I0.1-009/`
+- `docs/spikes/i0.1/TASK-I0.1-009/`
 ### Test Commands
 ```bash
-pnpm --dir spikes/i0.1/TASK-I0.1-009 test
-pnpm --dir spikes/i0.1/TASK-I0.1-009 typecheck
-cargo test --manifest-path spikes/i0.1/TASK-I0.1-009/src-tauri/Cargo.toml
+pnpm --dir docs/spikes/i0.1/TASK-I0.1-009 test
+pnpm --dir docs/spikes/i0.1/TASK-I0.1-009 typecheck
+cargo test --manifest-path docs/spikes/i0.1/TASK-I0.1-009/src-tauri/Cargo.toml
 ```
 
 
 ### Implementation Steps
 1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：把 001 的 macOS 专用 Harness 演进为跨平台可运行版本（Windows 主用、macOS 保留），使机 B 能自行执行客户端 Gate。
-2. I0.1 是技术 Spike 阶段；跨平台 Harness 源码、脚本和证据只能放在 `spikes/i0.1/TASK-I0.1-009/`，不得修改 `spikes/i0.1/TASK-I0.1-001/` 的公共源码，也不得写入 `src/`、`src-tauri/` 或任何生产目录。
+2. I0.1 是技术 Spike 阶段；跨平台 Harness 源码、脚本和证据只能放在 `docs/spikes/i0.1/TASK-I0.1-009/`，不得修改 `docs/spikes/i0.1/TASK-I0.1-001/` 的公共源码，也不得写入 `src/`、`src-tauri/` 或任何生产目录。
 3. 在声明的写入路径内实现：跨平台 Harness 源码与构建/安装脚本、Windows 真实运行证据、平台支持矩阵、平台限制 ADR 增补。
 4. 按验收条件逐条实现和自检：Windows 10 x64 上可构建、安装并真实启动 Harness；Manifest 可加载并触发真实组件、展示实际结果/错误/脱敏日志；macOS 路径不退化；平台限制写入 ADR。
 5. 为测试 ID TC-043, TC-101 增加成功、失败、边界和恢复测试

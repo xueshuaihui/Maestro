@@ -34,7 +34,7 @@ AGENT_EXECUTION_GUIDE.md、AGENT-001、文档校验。
 
 ### Write Scopes
 - `docs/`
-- `templates/`
+- `docs/templates/`
 - `tests/`
 
 ### Test Commands

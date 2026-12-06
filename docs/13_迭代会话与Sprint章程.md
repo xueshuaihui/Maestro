@@ -11,7 +11,7 @@
 | 关联文档 | DOC-000、PLAN-001、TASK-001 |
 
 ## 1. 每个迭代固定流程
-Kickoff → Backlog Refinement → 接口/Schema/UX Freeze → Daily Async Notes → Review/Demo → Retrospective。所有真实会议内容记录在 `iterations/*-session.md`；空白模板不伪造结论。
+Kickoff → Backlog Refinement → 接口/Schema/UX Freeze → Daily Async Notes → Review/Demo → Retrospective。所有真实会议内容记录在 `docs/iterations/*-session.md`；空白模板不伪造结论。
 
 ## 2. 进入条件
 任务有唯一 ID；目标、范围和非目标清楚；前置依赖完成；API/DB/UX 契约可用；验收和测试明确；估点与团队容量匹配；未知外部能力已经拆成 Spike。
@@ -20,7 +20,7 @@ Kickoff → Backlog Refinement → 接口/Schema/UX Freeze → Daily Async Notes
 本迭代 P0 任务通过；CI、migration、contract tests 通过；人工 Demo 有证据；无未解释 Critical/Blocker；未完成任务回到后续迭代并说明原因；文档、追踪矩阵和 Release Notes 同步。
 
 ## 4. 任务分配原则
-按端到端价值切片，不按前后端孤立墙式切分。一个任务卡有一个直接负责角色和一个验收责任角色；具体人员、估点和日期在 Kickoff 填写。所有任务以 `tasks/tasks.yaml` 为机器可读权威。
+按端到端价值切片，不按前后端孤立墙式切分。一个任务卡有一个直接负责角色和一个验收责任角色；具体人员、估点和日期在 Kickoff 填写。所有任务以 `docs/tasks/tasks.yaml` 为机器可读权威。
 
 ## 5. 迭代索引
 

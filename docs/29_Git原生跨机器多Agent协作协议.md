@@ -12,7 +12,7 @@
 
 本协议只使用现有 Git 远程仓库、Git 分支/引用、提交历史、Pull/Merge Request、仓库 CI 和受保护分支实现跨机器协作。不新增 Coordination Service、共享数据库、任务服务器、Redis、独立消息队列或网盘锁。
 
-Git 远程默认分支 `main` 是所有机器共享状态的唯一事实来源；任务状态以 `tasks/tasks.yaml` 为准。领取和完成状态只在 `main` 上生效，不再使用独立 `maestro-control` 引用或第二份 Claim 注册表。详细状态机、CAS、Main State Update PR、Lease、完成闭环和测试要求见 DOC-045。
+Git 远程默认分支 `main` 是所有机器共享状态的唯一事实来源；任务状态以 `docs/tasks/tasks.yaml` 为准。领取和完成状态只在 `main` 上生效，不再使用独立 `maestro-control` 引用或第二份 Claim 注册表。详细状态机、CAS、Main State Update PR、Lease、完成闭环和测试要求见 DOC-045。
 
 非目标：实时协同编辑；在无网络时安全领取新任务；仅靠 Git 对任意 Git Hosting 都提供完全相同的原子锁能力；允许 Agent 自主改变需求、架构或迭代计划。
 
@@ -32,20 +32,20 @@ Git 远程默认分支 `main` 是所有机器共享状态的唯一事实来源�
     policies/
   local-worker.yaml         # 本机私有文件，Git ignored
 
-tasks/
+docs/tasks/
   tasks.yaml                # 唯一权威任务清单、状态与 Claim/Completion 元数据
   cards/<TASK-ID>.md
 
-iterations/
+docs/iterations/
   <ITERATION>-orchestration-session.md  # Run Ledger 镜像与执行证据
 ```
 
-不得在 `.maestro/coordination/` 下创建第二套可独立修改的 active Claim 注册表。审计事件/心跳镜像只能补充证据，不能覆盖 `tasks/tasks.yaml` 中 `origin/main` 的状态。
+不得在 `.maestro/coordination/` 下创建第二套可独立修改的 active Claim 注册表。审计事件/心跳镜像只能补充证据，不能覆盖 `docs/tasks/tasks.yaml` 中 `origin/main` 的状态。
 
 ## 3. 权威来源及冲突优先级
 
 1. 已批准并合并到 `main` 的 PRD/需求、ADR、领域模型、架构、契约及任务规格是设计权威。
-2. `origin/main:tasks/tasks.yaml` 是任务唯一清单、生命周期状态和 Claim/Completion 的权威。
+2. `origin/main:docs/tasks/tasks.yaml` 是任务唯一清单、生命周期状态和 Claim/Completion 的权威。
 3. `origin/main` 最新 Commit 是代码集成基线；依赖只有在对应 Merge Commit 从 `origin/main` 可达时才算完成。
 4. 任务池是机器授权范围，不是锁；Run Ledger、Agent 对话、本地 YAML、未合并 PR 和未推送 Commit 均不是公共领取状态。
 5. 本协议与产品需求冲突时，不得由 Agent 自行选择；必须暂停并提交 ADR/Plan Change Request。
@@ -55,15 +55,15 @@ iterations/
 ### 4.1 总规则
 
 - 只能领取本机 task_pool 范围内的 Task，且所有 Task ID 必须经全局唯一性 Validator 验证。
-- `tasks/tasks.yaml` 中任务必须已由负责人完成 DoR 并处于 `status: ready`；`readiness: ready` 本身不代表可领取。
+- `docs/tasks/tasks.yaml` 中任务必须已由负责人完成 DoR 并处于 `status: ready`；`readiness: ready` 本身不代表可领取。
 - Claim 必须先把任务状态改为 `claimed`，将该状态通过 CAS 或串行主分支状态更新 PR 合入远程 `main`，再创建功能分支。
-- 任务实现、CR、QA、端测均在功能分支上完成。功能 PR 不允许改 `tasks/tasks.yaml` 的状态/Claim/Completion。
+- 任务实现、CR、QA、端测均在功能分支上完成。功能 PR 不允许改 `docs/tasks/tasks.yaml` 的状态/Claim/Completion。
 - 功能代码合入 `main` 并确认 Merge SHA 可达后，才在 `main` 把任务状态更新为 `completed`。远程完成状态确认后，当前 Controller 才能领取下一个任务。
 - 每个 Controller 同时最多一个未完成父任务；不同 Controller 可以并行领取不同任务。同一 Task 永远最多一个有效 Claim 和一个活动 Implementer。
 
 ### 4.2 main fast-forward-only CAS
 
-首选方法是在最新 `origin/main` 基线上仅修改 `tasks/tasks.yaml`，将 Task 从 ready 改为 claimed，提交后执行普通 fast-forward-only push 到 `refs/heads/main`。两个 Worker 基于同一 main tip 创建竞争提交时，远端只接受一个；non-fast-forward 一方必须 fetch、重读 Task 状态并放弃旧提交。不得 force push。
+首选方法是在最新 `origin/main` 基线上仅修改 `docs/tasks/tasks.yaml`，将 Task 从 ready 改为 claimed，提交后执行普通 fast-forward-only push 到 `refs/heads/main`。两个 Worker 基于同一 main tip 创建竞争提交时，远端只接受一个；non-fast-forward 一方必须 fetch、重读 Task 状态并放弃旧提交。不得 force push。
 
 成功后再次 fetch，并核验远程状态中的 `claim_id`、`claim_epoch`、Owner、Claim commit 可达性。确认前不得创建 feature branch。网络超时要通过 fetch 判定是否已成功；远程不可达时停止。
 
@@ -71,7 +71,7 @@ iterations/
 
 ### 4.3 Main State Update PR 回退
 
-如 main 不允许直接状态更新，可提交只修改 `tasks/tasks.yaml` 的 Main State Update PR。它不是功能分支，也不等于领取成功。PR 必须串行经过 Merge Queue 或单一维护者；只有 PR 已合并至 main 且远程 `status=claimed` 得到确认后，才可创建功能分支。未合并/排队/被拒绝 PR 都不构成 Claim。
+如 main 不允许直接状态更新，可提交只修改 `docs/tasks/tasks.yaml` 的 Main State Update PR。它不是功能分支，也不等于领取成功。PR 必须串行经过 Merge Queue 或单一维护者；只有 PR 已合并至 main 且远程 `status=claimed` 得到确认后，才可创建功能分支。未合并/排队/被拒绝 PR 都不构成 Claim。
 
 ### 4.4 完成门禁
 
@@ -98,7 +98,7 @@ git rev-parse origin/main
 git rev-parse HEAD
 ```
 
-必须核验工作区干净、Claim ID/Epoch 仍与 `origin/main:tasks/tasks.yaml` 一致、Task Spec Hash 未变化、依赖 Merge Commit 可达、Feature Branch 基于允许的 main 基线且当前 Controller 没有另一个未完成父任务。Preflight 失败时任务转为 Blocked，不得写代码/提交/合并。
+必须核验工作区干净、Claim ID/Epoch 仍与 `origin/main:docs/tasks/tasks.yaml` 一致、Task Spec Hash 未变化、依赖 Merge Commit 可达、Feature Branch 基于允许的 main 基线且当前 Controller 没有另一个未完成父任务。Preflight 失败时任务转为 Blocked，不得写代码/提交/合并。
 
 ## 8. 分支、Worktree 与代码合并
 
@@ -116,7 +116,7 @@ git rev-parse HEAD
 | 能力 | Git-only 可否实现 | 约束 |
 |---|---|---|
 | 公共计划和任务定义 | 可以 | 合并到 main 才生效 |
-| 任务状态唯一性 | 可以 | `tasks/tasks.yaml` + main 历史 |
+| 任务状态唯一性 | 可以 | `docs/tasks/tasks.yaml` + main 历史 |
 | 任务互斥领取 | 有条件 | main fast-forward CAS 或 Main State Update PR + 串行合并；目标平台必须实测 |
 | 多机不同任务并行 | 可以 | main 状态变更串行落地；每 Controller 最多一个 active Task |
 | 任务完成门禁 | 可以 | 合并 SHA 可达 + main status=completed |
@@ -138,4 +138,4 @@ git rev-parse HEAD
 - **跨机器 Orchestrator**：通过 main 中的任务状态、PR、Commit、CI、Run Ledger 协调；不共享本地 Session/Worktree。
 - **机器内 Subagent**：由各自 Orchestrator 通过 Native Subagent 或独立 Agent CLI 子进程创建；每个可写子 Agent 拥有自己的 Session 和 Worktree。
 
-跨池依赖可以存在，但下游只有在上游 Merge Commit 已进入 main 后才能开始。下游任务 Claim 仍须单独更新 `tasks/tasks.yaml` 并确认远程 main 状态为 claimed。
+跨池依赖可以存在，但下游只有在上游 Merge Commit 已进入 main 后才能开始。下游任务 Claim 仍须单独更新 `docs/tasks/tasks.yaml` 并确认远程 main 状态为 claimed。

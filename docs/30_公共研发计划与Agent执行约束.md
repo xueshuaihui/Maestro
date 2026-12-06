@@ -14,7 +14,7 @@ Maestro 新仓库先经过 `PROJECT_BOOTSTRAP`，再启动 I0.1。PROJECT_BOOTST
 
 首个产品迭代为 I0.1 技术验证。I1.1–I1.8 构成 V1.0 产品主线；I1.9 负责 Git-only 协作能力真实验收；I2.0 是 V1.0 之后的增强迭代。文档包版本号不得用来推断当前产品开发迭代。
 
-任务 `readiness=ready` 只代表实现契约字段完整。领取任务还必须检查 `.maestro/project-bootstrap.yaml`、当前迭代是否开放、远程 `main` 中任务 `status=ready`、依赖是否已合并、机器 assignment/task_pool 有效且当前 Controller 没有未完成 Claim。领取和完成状态只在 `main:tasks/tasks.yaml` 生效；详见 DOC-045。
+任务 `readiness=ready` 只代表实现契约字段完整。领取任务还必须检查 `.maestro/project-bootstrap.yaml`、当前迭代是否开放、远程 `main` 中任务 `status=ready`、依赖是否已合并、机器 assignment/task_pool 有效且当前 Controller 没有未完成 Claim。领取和完成状态只在 `main:docs/tasks/tasks.yaml` 生效；详见 DOC-045。
 
 ### 0.1 两个 Agent 的启动分工（V1.9.0）
 
@@ -67,9 +67,9 @@ Maestro 新仓库先经过 `PROJECT_BOOTSTRAP`，再启动 I0.1。PROJECT_BOOTST
 
 **Ready**：需求来源明确；设计和契约已批准；依赖已完成；任务足够小；写范围明确；没有未解决的关键决策；测试与验收可执行；任务计划已合并；协作 Claim/人工 assignment 可用；且该任务所在迭代已由项目负责人明确打开。`readiness=ready` 是规格完整度，不是本段的 Ready 状态。
 
-**In Progress**：远程 `origin/main:tasks/tasks.yaml` 已确认该 Task 为 `status=claimed`，且 `claim_id`、`claim_epoch`、`owner_machine`、`owner_controller` 与当前 Controller 完全匹配；Claim commit 已从 `origin/main` 可达。只有此后才可创建功能分支/Worktree 并启动 Implementer。人工 task_pool 只提供授权范围，不代替主分支 Claim。
+**In Progress**：远程 `origin/main:docs/tasks/tasks.yaml` 已确认该 Task 为 `status=claimed`，且 `claim_id`、`claim_epoch`、`owner_machine`、`owner_controller` 与当前 Controller 完全匹配；Claim commit 已从 `origin/main` 可达。只有此后才可创建功能分支/Worktree 并启动 Implementer。人工 task_pool 只提供授权范围，不代替主分支 Claim。
 
-**Done**：实现已合入 `main` 且 Merge SHA 从 `origin/main` 可达；所有必需 CI、CR、QA、真实客户端、适用 E2E 和验收证据通过；随后在 `main:tasks/tasks.yaml` 将状态更新为 `completed`，写入 Merge SHA/证据并再次确认远程 main。只有远程 `main` 已确认 `completed`，当前 Controller 才可领取下一项。仅 PR 合并、本地状态或 Run Ledger 更新均不算 Done。
+**Done**：实现已合入 `main` 且 Merge SHA 从 `origin/main` 可达；所有必需 CI、CR、QA、真实客户端、适用 E2E 和验收证据通过；随后在 `main:docs/tasks/tasks.yaml` 将状态更新为 `completed`，写入 Merge SHA/证据并再次确认远程 main。只有远程 `main` 已确认 `completed`，当前 Controller 才可领取下一项。仅 PR 合并、本地状态或 Run Ledger 更新均不算 Done。
 
 ## 6. Agent 执行纪律
 
@@ -89,7 +89,7 @@ Maestro 新仓库先经过 `PROJECT_BOOTSTRAP`，再启动 I0.1。PROJECT_BOOTST
 1. 迭代 Kickoff：确认目标、范围、容量、依赖、风险和退出条件；
 2. Plan Freeze：发布本轮任务卡、契约和任务规格 Hash；
 3. Preflight：在 `main` 同步远程，检查 task_pool、远程 `status=ready`、依赖、DoR、Write Scopes 和 Controller 是否已有未完成 Claim；此时只允许只读计划，不得创建功能分支；
-4. Claim：按 DOC-045 在 `main:tasks/tasks.yaml` 原子写入 `status=claimed` 和 Claim 元数据，推送/合并进远程 main 并再次 fetch 确认；未确认前不得创建功能分支、Worktree 或启动 Implementer；
+4. Claim：按 DOC-045 在 `main:docs/tasks/tasks.yaml` 原子写入 `status=claimed` 和 Claim 元数据，推送/合并进远程 main 并再次 fetch 确认；未确认前不得创建功能分支、Worktree 或启动 Implementer；
 5. Implement：仅在远程已确认 Claim 后创建独立功能分支/Worktree 并开发；
 6. Verify：本地测试、CI、代码审查和契约追踪；
 7. Integrate：更新最新 main 并通过受保护分支/Merge Queue 合并功能 PR，验证 Merge SHA 已从 origin/main 可达；
@@ -131,7 +131,7 @@ Maestro 新仓库先经过 `PROJECT_BOOTSTRAP`，再启动 I0.1。PROJECT_BOOTST
 - 完成一个任务后必须重新 fetch、核验依赖和 PR 状态、选取池内下一项；不能只执行第一个 assignment。
 - 无 Native Subagent 时允许启动独立 Agent CLI 子进程；无 Spawn/Join 能力必须 BLOCKED，禁止自行实现以替代子 Agent。
 - 人类审批仅在 DOC-042 D2/D3 边界触发；普通可逆实现细节由专业 Subagent 决定并记录。
-- Claim 顺序必须是：main `ready → claimed` → 远程 main 确认 → 创建功能分支 → 开发/验证/PR → 合入 main 并确认 Merge SHA → main `claimed → completed` → 远程 main 再确认 → 清理/Run Ledger → 下一任务。功能 PR 不得修改 `tasks/tasks.yaml` 的状态/Claim/Completion 字段。
+- Claim 顺序必须是：main `ready → claimed` → 远程 main 确认 → 创建功能分支 → 开发/验证/PR → 合入 main 并确认 Merge SHA → main `claimed → completed` → 远程 main 再确认 → 清理/Run Ledger → 下一任务。功能 PR 不得修改 `docs/tasks/tasks.yaml` 的状态/Claim/Completion 字段。
 
 ## 11. 违规处理
 

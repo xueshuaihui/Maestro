@@ -97,7 +97,7 @@ SPAWN TASK PLANNER SUBAGENT (READ-ONLY PLAN; NO FEATURE BRANCH/WORKTREE)
   ↓
 REVIEW EXECUTION PLAN / RESOLVE SPEC GAPS
   ↓
-ATOMICALLY UPDATE tasks/tasks.yaml ON MAIN: ready → claimed + claim_id/epoch/owner
+ATOMICALLY UPDATE docs/tasks/tasks.yaml ON MAIN: ready → claimed + claim_id/epoch/owner
   ↓
 PUBLISH CLAIM TO REMOTE MAIN (CAS OR SERIAL MAIN STATE UPDATE PR)
   ↓
@@ -123,9 +123,9 @@ ONLY AFTER REMOTE MAIN CONFIRMS completed: CONTINUE TO NEXT TASK (RETURN TO SYNC
 ```
 
 执行要求：
-- 一个任务完成后必须先在远程 `main:tasks/tasks.yaml` 确认 `status=completed`，再重新 fetch 并重建队列；不得等待用户再次说“继续”，也不得在此之前 Claim 下一项。
+- 一个任务完成后必须先在远程 `main:docs/tasks/tasks.yaml` 确认 `status=completed`，再重新 fetch 并重建队列；不得等待用户再次说“继续”，也不得在此之前 Claim 下一项。
 - Claim 必须在 main 上完成并远程确认后才能创建功能分支/Worktree。Claim push 非 fast-forward、权限拒绝或网络结果不确定时，禁止启动 Implementer；fetch 并重新判定。
-- 同一 Controller 同一时间最多一个未完成 Claim；不同 Controller 可以领取不同 Ready Task。功能分支禁止修改 `tasks/tasks.yaml` 的 status/claim/completion 字段。
+- 同一 Controller 同一时间最多一个未完成 Claim；不同 Controller 可以领取不同 Ready Task。功能分支禁止修改 `docs/tasks/tasks.yaml` 的 status/claim/completion 字段。
 - 一个父任务可能包含多个 Work Package；在写范围、资源和依赖互不冲突时可并行，否则串行。
 - 每台主 Agent 在自己的 `task_pool` 内持续调度，不能因为 `task_id` 字段只指向首项就误以为池中只有一个任务。
 - 若暂时没有 Ready 任务，检查是否有上游 PR、CI、Review、E2E 或另一台机器任务正在推进；可等待并轮询已有子 Agent/PR 状态。不得无意义地反复空转；达到 `max_no_progress_cycles` 后写明精确阻塞原因。
@@ -236,7 +236,7 @@ Planner 必须先输出 Task Execution Plan Schema V2 的六类 `verification_ma
 
 异常状态：`blocked`、`waiting_dependency`、`human_approval_required`、`subagent_runtime_unavailable`。
 
-主 Agent 的看板/报告最少包含：任务池总量、queued/active/blocked/done 数量、每个任务当前阶段、当前子 Agent 角色和 Session、PR URL、Head SHA、CR/QA/Client Operation/E2E 验证状态、验证 Head SHA、修复轮次、阻塞原因、下一步和预计依赖（不编造时间）。每轮调度要更新并保存 Run Ledger，建议路径 `iterations/<ITERATION>-orchestration-session.md`。Run Ledger 只记录工作状态和证据，不记录私有模型思维链、系统提示、密钥或敏感环境变量。
+主 Agent 的看板/报告最少包含：任务池总量、queued/active/blocked/done 数量、每个任务当前阶段、当前子 Agent 角色和 Session、PR URL、Head SHA、CR/QA/Client Operation/E2E 验证状态、验证 Head SHA、修复轮次、阻塞原因、下一步和预计依赖（不编造时间）。每轮调度要更新并保存 Run Ledger，建议路径 `docs/iterations/<ITERATION>-orchestration-session.md`。Run Ledger 只记录工作状态和证据，不记录私有模型思维链、系统提示、密钥或敏感环境变量。
 
 ## 8. 失败恢复与重试
 
@@ -249,7 +249,7 @@ Planner 必须先输出 Task Execution Plan Schema V2 的六类 `verification_ma
 
 ## 9. Subagent 结果契约
 
-子 Agent 必须按 `templates/subagent-task.md` 接收范围，从 DOC-043 路由矩阵选择且仅选择一个 `templates/roles/*.md` 专业模板，并按 `templates/subagent-result.md` 交付。主 Agent 不接受“做完了”“测试没问题”这种无证据摘要。缺少结构化报告、精确 Commit 或测试退出码视为未完成。
+子 Agent 必须按 `docs/templates/subagent-task.md` 接收范围，从 DOC-043 路由矩阵选择且仅选择一个 `docs/templates/roles/*.md` 专业模板，并按 `docs/templates/subagent-result.md` 交付。主 Agent 不接受“做完了”“测试没问题”这种无证据摘要。缺少结构化报告、精确 Commit 或测试退出码视为未完成。
 
 ## 10. 最低验收
 

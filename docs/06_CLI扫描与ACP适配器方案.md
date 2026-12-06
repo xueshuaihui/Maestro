@@ -102,7 +102,7 @@ Trait 为概念签名；实际实现必须支持超时、取消、重连、进�
 - v2 要识别 prompt idempotencyKey 和 messageId；丢失响应时无 idempotency support 不允许安全重发。
 - ACP 标准 Session 基础能力按声明判断：new/list/resume/close/prompt/cancel/update；可选能力必须从 Agent capability 读取，不能假设 file events、additionalDirectories、permission 或 load 都存在。
 - 未知扩展字段/事件应记录协议版本和类型，安全过滤后保留诊断，不得把原始私有 payload 全量写入事件。
-- ACP v1 和 v2 的 transport、method 和 event 差异只存在 Adapter 层。v1/v2 Schema 和 migration 参考 `references/技术资料与外部协议来源.md`。
+- ACP v1 和 v2 的 transport、method 和 event 差异只存在 Adapter 层。v1/v2 Schema 和 migration 参考 `docs/references/技术资料与外部协议来源.md`。
 
 ## 7. DSH 首个 Adapter Profile
 V1.0 首选官方 DeepSeek Harness `dsh --profile acp` 的 stdio ACP v1 Profile。官方仓库当前文档声明 ACP v1，并提供 `session/list`、`session/resume`、`session/close`；`session/resume` 恢复持久会话但不回放历史 transcript，当前 Profile 不应声明 `session/load`。Maestro 必须使用自己的 Event/Attempt 历史重建工作台时间线。该声明是选型参考，不替代目标操作系统和用户安装版本的 I0.1 实机验证。

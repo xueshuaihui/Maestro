@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.10.1 — 2026-12-06 仓库根即项目根（布局迁移）
+
+- 把 `src/`、`src-tauri/`、`contracts/`、`migrations/`、`scripts/`、`tests/`、`.maestro/` 从 `docs/` 下移到仓库根；根级入口文档（`README`、`BUILD`、`CHANGELOG`、`NOTICE`、`AGENT_EXECUTION_GUIDE`、两个 `START_AGENT`）上移。cargo / pnpm / tauri-cli / rust-analyzer 不再需要 `--manifest-path` 或 `working-directory` 覆盖。
+- 扁平化 `docs/docs/*.md` → `docs/*.md`。这一步是功能性的：任务卡与 `tasks.yaml` 的 740 条 `design_refs` 写成 `docs/NN_*.md`，只有在规格位于 `docs/` 且解析基准为仓库根时才成立。
+- 任务写入范围、CI 步骤、守卫脚本、`.maestro` 配置值与 JSON Schema 常量统一改为仓库根相对路径；`test_task_readiness` 的 scope 白名单相应更新，`../.github/workflows/` 越界写法随之消失。
+- 冻结边界：`docs/spikes/**` 与 `docs/iterations/**/evidence/**` 是"当时在这棵树上实际跑过什么"的记录，**不迁移、不改写**；`ci-plan.json` 重新基于新路径，`ci-run.json`（实际运行记录）保持原样，并在 `note` 中声明该证据描述的是迁移前的树。
+- `SHA256SUMS.txt` / `FILE_INDEX.txt` 重算，范围收敛为 `docs/` 文本资产（代码、契约、工具由各自 CI job 与守卫覆盖）。
+- 修复一个与迁移无关但阻塞本地回归的守卫缺陷：`test_project_launch_gates` 用"文件是否存在"判断 `local-worker.yaml` 是否被发布，导致每台按 `BUILD.md` 正确配置的机器都是红的；改为判断是否被 Git 跟踪。
+
 ## V1.10.0 — 主分支任务领取与完成闭环
 
 - 将 `origin/main:tasks/tasks.yaml` 设为跨机器任务状态唯一权威；废弃独立 `maestro-control` Claim 状态权威。

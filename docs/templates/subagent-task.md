@@ -29,7 +29,7 @@
 2. Do not change approved requirements/contracts without a Plan Change Request.
 3. Report evidence and exact commands/exit codes; never claim an untested platform passes.
 4. Do not perform another role's independent review or QA gate.
-5. Return a structured result based on `templates/subagent-result.md`.
+5. Return a structured result based on `docs/templates/subagent-result.md`.
 
 ## Mandatory Real Client Operation Verification
 - Client Validation Required: true

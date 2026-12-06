@@ -22,7 +22,7 @@
 - [ ] AC-02：两个 Agent 并发领取同一 Task 时最多一个成功；失败方必须 fetch main 并跳过该 Task。
 - [ ] AC-03：功能 PR 合入 main 且 Merge SHA 可达后，必须在 main 将任务状态更新为 completed 并远程确认。
 - [ ] AC-04：远程 main 未确认 status=completed 前，同一 Controller 不得领取下一项任务。
-- [ ] AC-05：功能 PR 修改 tasks/tasks.yaml 的 status、claim 或 completion 字段时必须被 CI/合并门禁拒绝。
+- [ ] AC-05：功能 PR 修改 docs/tasks/tasks.yaml 的 status、claim 或 completion 字段时必须被 CI/合并门禁拒绝。
 ## Required Evidence
 - PR/MR URL 和关联 Commit SHA
 - 执行命令、退出码和测试结果
@@ -47,7 +47,7 @@ python tests/test_main_branch_claim_protocol.py
 ```
 
 ### Implementation Steps
-1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：在 main 的 tasks/tasks.yaml 中实现 Claim/Completion 状态更新 CAS；无法直接更新 main 时通过 Main State Update PR + 串行 Merge Queue/单一维护者流程。
+1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：在 main 的 docs/tasks/tasks.yaml 中实现 Claim/Completion 状态更新 CAS；无法直接更新 main 时通过 Main State Update PR + 串行 Merge Queue/单一维护者流程。
 2. 在声明的写入路径内实现：main 状态更新协议、Main State Update PR 模板、Schema、CI 检查、并发测试和操作手册。
 3. 按验收条件逐条实现和自检：远程 main 未确认 claimed 不得创建功能分支；completed 未确认不得领取下一项；并发竞争同一 Task 最多一个成功。
 4. 为测试 ID TC-053, TC-055 增加成功、失败、边界和恢复测试

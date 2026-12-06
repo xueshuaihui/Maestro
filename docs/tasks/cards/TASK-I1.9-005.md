@@ -33,7 +33,7 @@ Preflight 脚本、分支/Worktree 模板。
 
 ### Write Scopes
 - `docs/`
-- `templates/`
+- `docs/templates/`
 - `tests/`
 
 ### Test Commands

@@ -32,8 +32,8 @@ Tauri v2 桌面壳与首发 OS 行为验证 的目标是为 Maestro V1.0 提供�
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`spike_client_harness`。
-- **入口：** `spikes/i0.1/TASK-I0.1-001/client-harness/`
-- **场景清单：** `spikes/i0.1/TASK-I0.1-001/client-scenario.yaml`
+- **入口：** `docs/spikes/i0.1/TASK-I0.1-001/client-harness/`
+- **场景清单：** `docs/spikes/i0.1/TASK-I0.1-001/client-scenario.yaml`
 - **场景覆盖：** 每条 AC-xx 至少对应一个独立 scenario；Planner 必须在 Task Execution Plan 中冻结 GUI 前置条件、具体操作步骤、预期结果、失败/恢复路径和清理步骤。
 - **必须由独立 Client Operation Verifier 逐条执行；禁止 Mock/API-only/CLI-only/截图审阅/Implementer 自测替代：**
 - `CLIENT-TASK-I0.1-001-01` — 从真实客户端界面操作并验证：目标 OS 上真实安装并启动 Harness（验收引用：AC-01）
@@ -89,12 +89,12 @@ Tauri v2 桌面壳与首发 OS 行为验证 的目标是为 Maestro V1.0 提供�
 **Readiness:** `ready`
 
 ### Write Scopes
-- `spikes/i0.1/TASK-I0.1-001/`
+- `docs/spikes/i0.1/TASK-I0.1-001/`
 ### Test Commands
 ```bash
-pnpm --dir spikes/i0.1/TASK-I0.1-001 test
-pnpm --dir spikes/i0.1/TASK-I0.1-001 lint
-pnpm --dir spikes/i0.1/TASK-I0.1-001 typecheck
+pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 test
+pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 lint
+pnpm --dir docs/spikes/i0.1/TASK-I0.1-001 typecheck
 ```
 
 

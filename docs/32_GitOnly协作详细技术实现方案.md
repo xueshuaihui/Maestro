@@ -1,6 +1,6 @@
 # Git-only 跨机器多 Agent 协作详细技术实现方案
 
-> Git 远程 `main` 是跨机器唯一共享状态；不新增 Coordination Server、PostgreSQL 或任务服务器。任务状态的唯一权威位置是 `tasks/tasks.yaml`。流程规范见 DOC-029 和 DOC-045。
+> Git 远程 `main` 是跨机器唯一共享状态；不新增 Coordination Server、PostgreSQL 或任务服务器。任务状态的唯一权威位置是 `docs/tasks/tasks.yaml`。流程规范见 DOC-029 和 DOC-045。
 
 ## 1. 组件边界
 
@@ -9,7 +9,7 @@
 ## 2. 主分支状态结构
 
 - 唯一 ref：`refs/heads/main`。
-- 唯一任务状态文件：`tasks/tasks.yaml`。
+- 唯一任务状态文件：`docs/tasks/tasks.yaml`。
 - 每个 Task 记录生命周期 `status`，领取成功写入 `claimed` 和 `claim` 对象；完成时写入 `completed` 和 `completion` 对象。
 - Run Ledger 记录 Claim commit SHA、完成状态 commit SHA、分支、PR、Head SHA、Merge SHA、每个 Gate 的证据链接；Ledger 不替代任务状态。
 - 不保留 `refs/heads/maestro-control` 或第二份可写 Claim Registry。
@@ -57,14 +57,14 @@ completion:
 git fetch origin main
 git switch main
 git pull --ff-only origin main
-# 仅把 tasks/tasks.yaml 目标任务更新为 status: claimed + claim 元数据
+# 仅把 docs/tasks/tasks.yaml 目标任务更新为 status: claimed + claim 元数据
 git diff --check
-git diff -- tasks/tasks.yaml
-git add tasks/tasks.yaml
+git diff -- docs/tasks/tasks.yaml
+git add docs/tasks/tasks.yaml
 git commit -m "chore(tasks): claim <TASK-ID>"
 git push origin HEAD:refs/heads/main
 git fetch origin main
-# 再次读取 origin/main:tasks/tasks.yaml，匹配 claim_id/epoch/owner/status
+# 再次读取 origin/main:docs/tasks/tasks.yaml，匹配 claim_id/epoch/owner/status
 ```
 
 两个 Worker 从同一个 main SHA 派生状态提交时，远端只接受一个 fast-forward 更新。失败方不得创建功能分支或重用旧提交，必须 fetch、读取远端新状态、重选 Task。Push 超时时必须先检查 claim_id 是否已经在远端 main 中，不可直接重试旧提交。
@@ -73,7 +73,7 @@ git fetch origin main
 
 ### 3.3 Protected Main 回退
 
-如主分支不允许直接状态更新，使用 Main State Update PR（仅修改 `tasks/tasks.yaml`）和串行 Merge Queue/单一维护者审核。PR 合并前必须针对最新 main 重算 readiness、现有状态、Owner active Claim 和依赖。PR 未合并时任务仍是 ready，不能创建功能分支。只有合并到 main 并再次 fetch 确认 claimed 后，才算 Claim 成功。
+如主分支不允许直接状态更新，使用 Main State Update PR（仅修改 `docs/tasks/tasks.yaml`）和串行 Merge Queue/单一维护者审核。PR 合并前必须针对最新 main 重算 readiness、现有状态、Owner active Claim 和依赖。PR 未合并时任务仍是 ready，不能创建功能分支。只有合并到 main 并再次 fetch 确认 claimed 后，才算 Claim 成功。
 
 ## 4. 功能分支创建门禁
 
@@ -83,13 +83,13 @@ git fetch origin main
 git switch -c feature/<TASK-ID>/<claim-id> origin/main
 ```
 
-功能分支从含 Claim commit 的 main SHA 创建；开始前再次检查 Claim ID/Epoch。功能 PR 不得修改 `tasks/tasks.yaml` 状态字段。PR 的 Task ID、Claim ID/Epoch、Spec Hash、Base SHA、Head SHA 与测试证据必须可核验。
+功能分支从含 Claim commit 的 main SHA 创建；开始前再次检查 Claim ID/Epoch。功能 PR 不得修改 `docs/tasks/tasks.yaml` 状态字段。PR 的 Task ID、Claim ID/Epoch、Spec Hash、Base SHA、Head SHA 与测试证据必须可核验。
 
 ## 5. 完成状态更新
 
 1. 所有验证 Gate 通过后由 Integration/Release Subagent 受控合并功能 PR。
 2. fetch 并确认 Merge SHA 已从 origin/main 可达。
-3. 从最新 main 更新 `tasks/tasks.yaml`：status 从 claimed 改为 completed，保留 claim 并写 completion 元数据。
+3. 从最新 main 更新 `docs/tasks/tasks.yaml`：status 从 claimed 改为 completed，保留 claim 并写 completion 元数据。
 4. 通过 main CAS 或 Main State Update PR 将 completed 状态同步至远程 main。
 5. 再次 fetch 确认状态、Claim ID/Epoch、Merge SHA 与证据引用匹配。
 6. 清理已合并功能分支/自有干净 Worktree，更新 Run Ledger。

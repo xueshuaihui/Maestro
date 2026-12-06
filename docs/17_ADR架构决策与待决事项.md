@@ -68,14 +68,14 @@
 
 | # | Spike | 验证主题 | 能力结论 | 任务级 | 证据来源 |
 |---|---|---|---|---|---|
-| 1 | TASK-I0.1-001 | macOS x86_64 Tauri Spike Client Harness | `PASS`（Intel x86_64；客户端 Gate 4/4） | `PASS` | `spikes/i0.1/TASK-I0.1-001/evidence/result.json` |
-| 2 | TASK-I0.1-002 | IPC transport（Named Pipe / TCP / AF_UNIX） | Named Pipe = `Supported`；跨用户 ACL 拒绝 = `Unknown`(NOT_MEASURED)；帧契约 = `Unsupported`(DEVIATION) | `PASS` | `spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json`、`.../SUMMARY.md` |
-| 3 | TASK-I0.1-003 | DSH Host Profile（命令/退出码/stdio） | `PASS`；desktop profile = `Unknown`(NOT_MEASURED) | `PASS` | `spikes/i0.1/TASK-I0.1-003/fixtures/host-profile.json`、`.../SUMMARY.md` |
-| 4 | TASK-I0.1-004 | ACP 版本协商与能力快照 | v1 协商 = `PASS`；v2-only 语义 = `Unknown`(NOT_TESTED)；`host_verified` = `Unknown`(空数组) | `PASS` | `spikes/i0.1/TASK-I0.1-004/evidence/result.json`、`.../summary.md` |
-| 5 | TASK-I0.1-005 | Session 生命周期 | initialize/重启握手 = `Supported`；cancel/close/list = `Unsupported`(-32601)；其余 7 项 `Unknown` | `PASS` | `spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json`（1/3/7） |
-| 6 | TASK-I0.1-006 | 多会话并发与事件路由隔离 | 三条均 `Unknown`（0/0/3）；仅请求级隔离 OBSERVED | `PASS` | `spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json` |
-| 7 | TASK-I0.1-007 | Git Worktree 隔离与 Host 权限边界 | worktree 隔离/guard 拒绝 = `PASS`；Host 权限强制 = `Unknown`（15/17 键 unknown） | `PASS` | `spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json`、`.../host-enforcement-matrix.json` |
-| 8 | TASK-I0.1-009 | 跨平台 Harness（Windows x64） | Windows Harness = `PASS`（4/4，含 WebView2 caveat + 1 OS 级 BLOCKED 子步骤）；macOS E2E = `UNSUPPORTED` | `PASS` | `spikes/i0.1/TASK-I0.1-009/evidence/result.json`、`.../SUMMARY.md` |
+| 1 | TASK-I0.1-001 | macOS x86_64 Tauri Spike Client Harness | `PASS`（Intel x86_64；客户端 Gate 4/4） | `PASS` | `docs/spikes/i0.1/TASK-I0.1-001/evidence/result.json` |
+| 2 | TASK-I0.1-002 | IPC transport（Named Pipe / TCP / AF_UNIX） | Named Pipe = `Supported`；跨用户 ACL 拒绝 = `Unknown`(NOT_MEASURED)；帧契约 = `Unsupported`(DEVIATION) | `PASS` | `docs/spikes/i0.1/TASK-I0.1-002/fixtures/transport-decision.json`、`.../SUMMARY.md` |
+| 3 | TASK-I0.1-003 | DSH Host Profile（命令/退出码/stdio） | `PASS`；desktop profile = `Unknown`(NOT_MEASURED) | `PASS` | `docs/spikes/i0.1/TASK-I0.1-003/fixtures/host-profile.json`、`.../SUMMARY.md` |
+| 4 | TASK-I0.1-004 | ACP 版本协商与能力快照 | v1 协商 = `PASS`；v2-only 语义 = `Unknown`(NOT_TESTED)；`host_verified` = `Unknown`(空数组) | `PASS` | `docs/spikes/i0.1/TASK-I0.1-004/evidence/result.json`、`.../summary.md` |
+| 5 | TASK-I0.1-005 | Session 生命周期 | initialize/重启握手 = `Supported`；cancel/close/list = `Unsupported`(-32601)；其余 7 项 `Unknown` | `PASS` | `docs/spikes/i0.1/TASK-I0.1-005/fixtures/capability-matrix.json`（1/3/7） |
+| 6 | TASK-I0.1-006 | 多会话并发与事件路由隔离 | 三条均 `Unknown`（0/0/3）；仅请求级隔离 OBSERVED | `PASS` | `docs/spikes/i0.1/TASK-I0.1-006/fixtures/isolation-matrix.json` |
+| 7 | TASK-I0.1-007 | Git Worktree 隔离与 Host 权限边界 | worktree 隔离/guard 拒绝 = `PASS`；Host 权限强制 = `Unknown`（15/17 键 unknown） | `PASS` | `docs/spikes/i0.1/TASK-I0.1-007/fixtures/worktree-behavior.json`、`.../host-enforcement-matrix.json` |
+| 8 | TASK-I0.1-009 | 跨平台 Harness（Windows x64） | Windows Harness = `PASS`（4/4，含 WebView2 caveat + 1 OS 级 BLOCKED 子步骤）；macOS E2E = `UNSUPPORTED` | `PASS` | `docs/spikes/i0.1/TASK-I0.1-009/evidence/result.json`、`.../SUMMARY.md` |
 
 结论分布（能力条目 24 条）：`Supported` 2 / `PASS` 6 / `Unsupported` 2 / `UNSUPPORTED` 1 / `Unknown` 13。任务级 `PASS` 只表示验证执行闭环完成，**不提升任何能力为 `Supported`**。
 
@@ -95,7 +95,7 @@
 | Gatekeeper 首启放行 / 公证（001） | `Unknown` / `UNSUPPORTED` | 人工放行实测；如要求公证需补签名资产 |
 
 ### I1.1 入口条件（与矩阵 `i1_1_entry_conditions` 一致，6 条）
-1. ACP v1 handshake + stdio NDJSON 可作支持基线进入（`spikes/i0.1/TASK-I0.1-004/evidence/result.json`）。
+1. ACP v1 handshake + stdio NDJSON 可作支持基线进入（`docs/spikes/i0.1/TASK-I0.1-004/evidence/result.json`）。
 2. Windows Named Pipe（per-user ACL）进入；loopback TCP 仅受控回退（`.../TASK-I0.1-002/fixtures/transport-decision.json`）。
 3. DSH Host Profile 契约进入，绑定 `dsh 0.2.2-rc.5`（`.../TASK-I0.1-003/fixtures/host-profile.json`）。
 4. Git Worktree 并行隔离与越界拒绝进入（`.../TASK-I0.1-007/fixtures/worktree-behavior.json`）。
