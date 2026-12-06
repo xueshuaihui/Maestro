@@ -83,7 +83,7 @@ a37a6836d4fcbfc0cac1dac53dc608dd3312c9639a176aa8488ac1b4cbedfc6f  docs/45_主分
 8773949a9abe074ebc3e6f4625f6544258157765242b93584791bc5687c87d23  iterations/I0.1-orchestration-session.md
 7165596f173368ef9f8d9cf457f9b4ca25ad80f1dabab9137072b920ca680b75  iterations/I0.1-session.md
 8d4cfee117e2ba2aa328e5a74eb32cabf2c9f08fd1a6fe8e52a8c4c904436fc3  iterations/I0.1.md
-62d7ccd03932edccaf2ea492f3ddf7e00c2845a047d79616212989846f846525  iterations/I1.1-session.md
+aa256630203d4b4f21dd7493977477a742b6d672ab70cfb2880f5acdafa0c912  iterations/I1.1-session.md
 800e39f5da03ea3a451e509f10a47998c4078e485cc3600364e46e86470fae9e  iterations/I1.1.md
 e5f89118041b6bfaddd8323686e0b804199d0fa1bb579024c5deeb4b214528a6  iterations/I1.2-session.md
 8b0fe6539ca75d975df9ab9f229e9bfeef63770d45b7bab9894f8c7b38e217fc  iterations/I1.2.md
@@ -111,11 +111,11 @@ d47128746835a58b1cee3989239b1fa2900dc76c3e430803ec30d5a790936f7a  iterations/i1.
 83ebb83462f06cd84fd2dd955c3fd05152fb86124edb6100d09e258ed9871280  iterations/i1.1/TASK-I1.1-001/client-scenario.yaml
 ce41dfb41c26b3e05baeccabb82d747407fe950f2793c841559df0a8a42c0bc2  iterations/i1.1/TASK-I1.1-001/evidence/FIX-LOG.md
 24317e6c46c0031ad3c26ec7200a6f31a8e26528797c0f0a8a778aa60e9ea640  iterations/i1.1/TASK-I1.1-001/evidence/qa/QA-I1.1-001-20261206T113124Z/report.md
-bfa28b61a5c298ba6126c57e633cd3a205a5754667443f265708bfefc4f7f358  iterations/i1.1/TASK-I1.1-001/evidence/result.json
+e0dce6dcacb022e041a81faec59078269de43599a0c1d6cf4d5ab8e7b00f644a  iterations/i1.1/TASK-I1.1-001/evidence/result.json
 74b3bd86c84c1033820317c10cf81f3c8552803e419700309d43f6992e2104b1  iterations/i1.1/TASK-I1.1-001/evidence/reviews/CR-I1.1-001-20261206T113124Z/report.md
 bdbab73c1d37368d72bdc214ed820573424db40d1d8a4bba6dc4fcdd4a7f9d53  iterations/i1.1/TASK-I1.1-001/evidence/runs/FIX-I1.1-001-20261206T194752Z/report.md
 108cb4d7101a55fc1a06586d4986b92a3809d58568c80edb945474a65a8fd994  iterations/i1.1/TASK-I1.1-001/evidence/runs/VERIF-I1.1-001-01/README.md
-f1ce91487faefc8ad10f8ac7142acc6951fc4eabb8f8d90c97b59c36a94f63b7  iterations/i1.1/TASK-I1.1-001/evidence/summary.md
+1947cc7bcf0901468dea04322c2c74fb5334f903048f0bc102bb00171a7a28a2  iterations/i1.1/TASK-I1.1-001/evidence/summary.md
 250b04ce4d895c0916269e708005f4a737be0f5f7f84a24a51cc179a6a2b5756  iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 8504b5b3b653d1669023495e672bbd2e710786e9ef458ae9d43b1c3374ac0343  migrations/0001_initial.sql
 f49142cbe49f2ebd8bb2a9d579aa9aff501ed5f75b07a77c02f05fb1ceb1b57a  migrations/0002_v1_1_to_v1_2.sql

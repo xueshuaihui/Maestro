@@ -8,7 +8,11 @@
 - 分支：`feature/TASK-I1.1-001/impl`
 - Claim：`claim-i1.1-001-a-1`（`dev-machine-a`，base `ce65bcf…` 见 tasks.yaml）
 - 实现者：机 A Implementer 会话（非 verifier）
-- 状态：`NOT_TESTED`（客户端门未执行）
+- 状态：**整体不可判 `PASS`**（门禁现状见 §8）。本文件只记录实现者自测，最高
+  `HARNESS_OBSERVED`；`real_client_operation` 已由独立 `client_operation_verifier` 在
+  `8e72f3d` 判 `PASS`；`code_review` 最新独立裁定为 `CHANGES_REQUESTED`（R3-01 阻塞，
+  修复已落 `e90908b`/`8e72f3d` 但**尚未经第四轮复核**）；`security_performance_accessibility`
+  截至本次更新未执行。任一门都不得由本文件授予 `PASS`。
 
 ## 1. 环境（实测）
 
@@ -42,7 +46,7 @@
 | 构建说明 | `docs/BUILD.md` | AC-01 的可执行入口；README 增加指针 |
 | 校验脚本 | `scripts/lint_sql.py`、`scripts/check_toolchain.py`、`scripts/check_licenses.py`、`scripts/run_ci_plan.py` | SQL、工具链、许可证、CI 复现 |
 | 开源合规 | `docs/NOTICE` + `scripts/check_licenses.py` | TC-045 依赖清点 + 许可证白名单断言 |
-| 证据 | `evidence/ci-run.json`、`evidence/result.json`、`evidence/summary.md` | 逐步 exit code；状态 `NOT_TESTED` |
+| 证据 | `evidence/ci-run.json`、`evidence/result.json`、`evidence/summary.md` | 逐步 exit code；**门禁状态以 `result.json` 的 `gate_results` 为准**，本文件不授予任何 `PASS` |
 
 ## 3. 命令与 exit code（实测）
 
@@ -82,8 +86,22 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 **17 个验证步骤**（`setup:` 步骤只装依赖，不计入），结果写入 `evidence/ci-run.json`：
 **17/17 与 `expected_exit` 一致**。
 
-远端 GitHub Actions：**未观测**（D-3 期间 CI/分支保护仍 DEFERRED）。该值不得由本地复现替代，
-必须由 verifier 在 PR 页面独立确认并记录 `NOT_RUN` 或 run URL。
+远端 GitHub Actions（实测，`gh run list --limit 6`）：
+
+| run ID | head SHA | 结论 | 创建时间 (UTC) |
+|---|---|---|---|
+| `47656766102` | `55abdd5` | success | 2026-12-06T13:44:49Z |
+| `47655774876` | `8e72f3d` | success | 2026-12-06T13:34:34Z |
+| `47654487579` | `8d2d961` | success | 2026-12-06T13:21:20Z |
+| `47648898439` | `a8e04da` | success | 2026-12-06T12:22:31Z |
+| `47647285920` | `81c1beb` | success | 2026-12-06T12:05:20Z |
+| `47643398943` | `b6c506e` | **failure** | 2026-12-06T11:21:42Z |
+
+> **更正**：本文件早期版本曾写"远端 GitHub Actions：未观测（D-3 期间 CI/分支保护仍 DEFERRED）"。
+> 该表述**与事实不符**——远端一直在真实运行（PR event），且 `b6c506e` 那一轮是**红灯**
+> （失败 job `documentation guards` / 失败步 `checksum manifest`，与本地同一处摘要过期同源）。
+> 用"未观测"替代"已运行且失败"会把红灯藏起来，属于方向性错误，故此处改为逐条实测记录。
+> 仅列实测查得的 6 条；未列出的中间提交不推断其 run 状态。远端 run 不得由本地 17/17 替代。
 
 ## 5. 生成产物的索引边界
 
@@ -100,7 +118,14 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
    未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。
 3. **`e2e_os_host` 为 `not_applicable`**：本任务不改运行时行为（理由见计划 G-E2E）。
 4. **无桌面壳**：`tauri-cli`、`tauri.conf.json` 属 002；本任务不产出可双击应用。
-5. **客户端门未执行**：`CLIENT-TASK-I1.1-001-01/02` 均 `NOT_TESTED`。
+5. **客户端门已执行（此条原文为"客户端门未执行"，已过期）**：`CLIENT-TASK-I1.1-001-01/02`
+   由独立 `client_operation_verifier`（session `VERIF-I1.1-001-02`）在树 `8e72f3d` 上判定
+   **两条均 `PASS`**，报告与 5 张截图已入库 `evidence/runs/VERIF-I1.1-001-02/`。
+   该 PASS 的边界必须连同结论一起引用：① 仅对 `8e72f3d` 有效，Head 前进须重跑；
+   ② 场景内的 `ADAPTER_UNAVAILABLE` 是 `PCR-I1.1-001-002` 批准的 **adapter 注册域边界**
+   （Harness 的 `is_task_dir_name` 只接受 `TASK-I0.1-###`），既未判 FAIL、也**不构成
+   adapter 执行链路的 PASS**；③ adapter 绑定执行层（残余风险 R-08）顺延至 TASK-I1.1-002。
+   不得据此声称"客户端全链路已验"。
 6. **范围声明有一处位于 `docs/` 之外**：`../.github/workflows/`（D-K6），含 `ci.yml` 与说明性
    `README.md`（后者用于 `write_scopes` 解析；旧表述“仅含 ci.yml”已在本文件与任务卡更正）。
 7. **计划文件的那处旧表述已更正**：`TASK-EXECUTION-PLAN.yaml:92` 现为「`ci.yml` + `README.md`」，
@@ -117,3 +142,21 @@ Rust **43** 个（5+2+4+12+3+14+3），前端 **5** 个；`cargo clippy -D warni
 
 **Python 依赖（PEP 668）**：macOS 系统 Python 为 externally-managed，`pip install` 会被拒绝；
 `BUILD.md` §2.3 改为 `python3 -m venv .venv` + 激活后安装，已在干净副本中实跑验证。
+
+## 8. 门禁现状（截至本次更新）
+
+本表是**台账**，登记"最近一次独立裁定"及其生效 SHA，**不是** PASS 授权。任何状态升格
+必须由对应角色的独立 run 目录给出证据。状态词表按 `docs/39_…:49` / DOC-44：`PASS` / `FAIL` /
+`UNSUPPORTED` / `NOT_TESTED` / `BLOCKED`。
+
+| Gate | 角色 | 最近一次独立裁定 | 生效 SHA | 证据 / 说明 |
+|---|---|---|---|---|
+| `code_review` | code_reviewer | **`FAIL`**（=`CHANGES_REQUESTED`，R3-01 MAJOR 阻塞） | `8d2d961` | 三轮：`CR-…20261206T113124Z`（BLOCKER+6 MAJOR）、`CR2-…T121059Z`（N-01 阻塞）、`CR3-…T132434Z`（R3-01 阻塞）。R3-01 修复已落 `e90908b`+`8e72f3d`，**但未经第四轮复核，故此处不得记为 PASS** |
+| `automated_unit_lint_typecheck` | qa_verifier | `PASS` | `8d2d961` | `QA3-…212201`：43 Rust + 5 TS + 17/17 ci-plan 全绿。**对当前 Head 已过期**（`8d2d961` 之后改过两个守卫脚本与文档），须在新 Head 重跑 |
+| `integration_contract_regression` | qa_verifier | `PASS` | `8d2d961` | 同上；迁移清单门禁与文档契约守卫均 exit 0。同样**对当前 Head 已过期** |
+| `real_client_operation` | client_operation_verifier | `PASS` | `8e72f3d` | `evidence/runs/VERIF-I1.1-001-02/`（报告 + 5 图 + 二进制 sha256）。边界见 §6.5 |
+| `e2e_os_host` | e2e_device_tester | `NOT_APPLICABLE` | — | 计划 G-E2E 的 `non_applicability_reason`：本任务不改运行时行为、不新增 OS 交互面 |
+| `security_performance_accessibility` | security_reviewer_or_specialist | `NOT_TESTED` | — | G-SEC 三项 evidence_requirement（workflow 权限 / 许可证白名单 / 密钥扫描）尚未产出 |
+
+**结论**：六门中 1 门 `FAIL`、2 门 `PASS` 但已随 Head 过期、1 门 `PASS` 有效、1 门
+`NOT_APPLICABLE`、1 门 `NOT_TESTED`。按 DOC-44 状态表，整体**不可合并**。

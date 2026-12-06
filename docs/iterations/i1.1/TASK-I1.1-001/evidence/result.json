@@ -1,9 +1,9 @@
 {
   "task_id": "TASK-I1.1-001",
-  "status": "PASS",
-  "status_reason": "由独立 client_operation_verifier（tester session VERIF-I1.1-001-02，未参与本任务实现）在 `8e72f3d63d8380cbe133a1798061b59430eed1d4` 上判定：客户端 `--print-build-info` 的 git_sha 等于该 SHA；manifest 载入恰 2 行且 AC-01/AC-02 映射正确；Daemon RUNNING 且 heartbeat 新鲜；ci-plan 全量 17 步与场景 01 指定的 6 条命令独立复现全部 exit 0；远端 Actions 在该 SHA 上真实运行且 6/6 success。ADAPTER_UNAVAILABLE 按 PCR-I1.1-001-002 记为 adapter 注册域边界，既未判 FAIL、也未冒充 adapter 执行 PASS（逐字原文见 evidence/runs/VERIF-I1.1-001-02/report.md）。fail-closed 说明保留：本 PASS 仅覆盖 G-CLIENT 且仅对 `8e72f3d` 有效，Head 前进即失效须重跑；adapter 绑定执行层（残余风险 R-08）未覆盖，须由 TASK-I1.1-002 的真客户端重新验证，不得据此声称客户端全链路已验；顶层 tested_commit_sha 仍为 CR/QA 那轮的 e90908b，本轮客户端绑定记录在新增的 client_operation_validation 对象中（finding F-01）。",
+  "status": "FAIL",
+  "status_reason": "整体判 FAIL（不可合并），原因是存在未闭合的门禁：（1）`code_review`：最新独立裁定为 `CR3-I1.1-001-20261206T132434Z` 在 `8d2d961` 上的 `CHANGES_REQUESTED`（`R3-01` MAJOR 阻塞）；其修复已落 `e90908b` + `8e72f3d`（在 `e90908b` 干净 worktree 重生成 `ci-run.json`，`tested_commit=e90908b`），但**尚未经第四轮独立 CR 复核**，故不得记为 PASS。（2）`security_performance_accessibility`：G-SEC 三项 evidence_requirement（workflow 权限 / 许可证白名单 / 密钥扫描）未产出。（3）`automated_unit_lint_typecheck` 与 `integration_contract_regression`：`QA3-I1.1-001-qa3-20261206-212201` 在 `8d2d961` 判 PASS，但该 SHA 之后修改过 `test_doc_encoding.py`、`test_document_contracts.py` 与多份文档，**对当前 Head 已过期**，须重跑。已成立的正面结论仅一条：`real_client_operation` 由独立 `client_operation_verifier`（session `VERIF-I1.1-001-02`）在 `8e72f3d` 判 PASS——客户端 `--print-build-info` 的 git_sha 等于该 SHA、manifest 恰 2 行且 AC 映射正确、Daemon RUNNING 且 heartbeat 新鲜、ci-plan 17 步与场景 01 指定的 6 条命令独立复现全部 exit 0、远端 Actions 在该 SHA 上真实运行且 6/6 success（run 47655774876）。`ADAPTER_UNAVAILABLE` 按 `PCR-I1.1-001-002` 记为 adapter 注册域边界，既未判 FAIL、也未冒充 adapter 执行 PASS（逐字原文见 `evidence/runs/VERIF-I1.1-001-02/report.md`）。fail-closed 保留：该 PASS 仅覆盖 G-CLIENT 且仅对 `8e72f3d` 有效，Head 前进即失效须重跑；adapter 绑定执行层（残余风险 R-08）未覆盖，须由 TASK-I1.1-002 的真客户端重新验证，不得据此声称客户端全链路已验。",
   "tested_commit_sha": "8e72f3d63d8380cbe133a1798061b59430eed1d4",
-  "tested_commit_sha_note": "被测树 = 8e72f3d63d8380cbe133a1798061b59430eed1d4。该 SHA 上完成了本轮全量验证：客户端按此 SHA 构建，`--print-build-info` 的 git_sha 与之一致（二进制 sha256 c8c37073…402a9f）；独立 CR/QA/客户端验证均以它为准。`evidence/ci-run.json` 的 `tested_commit` = e90908b 是 17/17 自测树，两者代码树相同，8e72f3d 相对 e90908b 只增加 evidence 下的记录文件。任何 verifier 复核请以本字段与 ci-run.json 的 tested_commit 对照 git diff --name-status 自行确认。",
+  "tested_commit_sha_note": "本字段的唯一含义：**G-CLIENT 那次真实客户端验证跑在哪棵树上**，值 = `8e72f3d63d8380cbe133a1798061b59430eed1d4`。客户端按该 SHA 构建，`--print-build-info` 的 git_sha 与之一致，二进制 sha256 = c8c37073…402a9f。两个容易误读的点，逐条说清：① `evidence/ci-run.json` 的 `tested_commit` = `e90908b`，那是 17/17 自测所在的树，与这里不是同一次运行；`git diff --name-status e90908b 8e72f3d` 只有 4 个文件（docs/SHA256SUMS.txt、evidence/FIX-LOG.md、evidence/ci-run.json、evidence/result.json），**无任何构建输入变化**。② `code_review` 的第三轮（CR3）与 `automated_unit_lint_typecheck`/`integration_contract_regression` 的 QA 第三轮（QA3-…212201）都跑在更早的 `8d2d961` 上，**不是**本字段这个 SHA；故本文件里这两类门记为 FAIL / NOT_TESTED，不得张冠李戴。复核方法：`git diff --name-status 8e72f3d HEAD` 当前只有 docs/SHA256SUMS.txt、evidence/result.json 的修改与 evidence/runs/VERIF-I1.1-001-02/ 下新增的报告与 5 张截图，同样不含构建输入，故 `8e72f3d` 的客户端 PASS 在本轮台账更新后仍指向同一份构建产物；但**任何触及 src/ 与 src-tauri/ 的提交都会使该 PASS 失效，必须重跑**。",
   "client_build_id": "com.maestro.spike.i0.1-001 / 0.1.0 (8e72f3d)",
   "client_kind": "spike_client_harness",
   "entrypoint": "spikes/i0.1/TASK-I0.1-001/client-harness/",
@@ -27,7 +27,14 @@
         "docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256",
         "docs/NOTICE",
         "docs/scripts/check_licenses.py"
-      ]
+      ],
+      "last_verifier_verdict": {
+        "verdict": "PASS",
+        "verdict_sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
+        "report": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（仓库外，未入库）",
+        "applies_to_current_head": false,
+        "note": "该 PASS 只对 8d2d961 有效；其后 test_doc_encoding.py / test_document_contracts.py 与多份文档有改动，故本条 verifier_status 保持 NOT_TESTED，须在最终 Head 上重跑 QA 后方可升格。"
+      }
     },
     {
       "id": "AC-02",
@@ -39,7 +46,14 @@
         "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json",
         "docs/scripts/ci_plan_sync.py",
         "docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json"
-      ]
+      ],
+      "last_verifier_verdict": {
+        "verdict": "PASS",
+        "verdict_sha": "8d2d9613c902282ccd5c056c80bf1e87851da1a2",
+        "report": "/tmp/maestro-verif/QA3-I1.1-001-qa3-20261206-212201/report.md（仓库外，未入库）",
+        "applies_to_current_head": false,
+        "note": "该 PASS 只对 8d2d961 有效；其后 test_doc_encoding.py / test_document_contracts.py 与多份文档有改动，故本条 verifier_status 保持 NOT_TESTED，须在最终 Head 上重跑 QA 后方可升格。"
+      }
     }
   ],
   "client_scenarios": [
@@ -92,9 +106,9 @@
     "note": "本对象只承载 G-CLIENT 的绑定；顶层 tested_commit_sha 仍是 CR/QA 那轮的 e90908b（finding F-01），e2e_os_host 与 security_performance_accessibility 不由本角色判定。"
   },
   "gate_results": {
-    "code_review": "NOT_TESTED",
-    "automated_unit_lint_typecheck": "HARNESS_OBSERVED",
-    "integration_contract_regression": "HARNESS_OBSERVED",
+    "code_review": "FAIL",
+    "automated_unit_lint_typecheck": "NOT_TESTED",
+    "integration_contract_regression": "NOT_TESTED",
     "real_client_operation": "PASS",
     "e2e_os_host": "NOT_APPLICABLE",
     "security_performance_accessibility": "NOT_TESTED"
@@ -103,9 +117,9 @@
     "TC-035 只覆盖迁移清单门禁（文件名规范、版本严格递增、重复版本拒绝、空校验和拒绝、基线 SQL 含 schema_version），不做 SQLite 执行与 V1.1→V1.2 数据升级，后者属 TASK-I1.1-005（D-K8）。",
     "TC-045 只覆盖依赖清点与许可证白名单断言：Rust 侧零第三方 crate，前端 typescript@5.9.3（Apache-2.0）、@types/node@22.20.7（MIT）及传递依赖 undici-types@6.21.0（MIT），由 docs/NOTICE 与 scripts/check_licenses.py 断言。本次只做依赖清点 + 许可证白名单断言，未生成完整 SBOM、未做签名校验，不得表述为“合规审计已完成”。",
     "e2e_os_host 判 not_applicable 的理由见 TASK-EXECUTION-PLAN.yaml G-E2E：本任务不改运行时行为，不新增 OS 交互面；跨 OS 宿主行为属 002 及后续。",
-    "远端 GitHub Actions 在实现阶段未观测（D-3 CI/分支保护仍 DEFERRED）；ci-run.json 是本地复现记录，不是 Actions 运行结果。",
+    "远端 GitHub Actions 已实测（`gh run list`）：`55abdd5` run 47656766102 success、`8e72f3d` 47655774876 success、`8d2d961` 47654487579 success、`a8e04da` 47648898439 success、`81c1beb` 47647285920 success、`b6c506e` 47643398943 **failure**（失败 job `documentation guards` / 失败步 `checksum manifest`）。原文曾写\"实现阶段未观测\"，与事实不符，此处更正；未列出的中间提交不推断其 run 状态。`ci-run.json` 是本地逐步复现记录，仍不得替代远端 run。",
     "零第三方 Rust crate 是 D-K7 的刻意约束，不是依赖缺失；评审不得据此判定骨架不完整。",
-    "本文件由实现者写入，status 固定为 NOT_TESTED；任何将其改为 PASS 的操作都必须由独立 verifier 在其 run 目录中给出证据。（本轮已满足：独立 client_operation_verifier 的 VERIF-I1.1-001-02 报告与截图已归档，故 status 改为 PASS；该改写只针对 G-CLIENT，其余 gate 未动。）",
+    "本文件由实现者写入，**实现者不得为任何门写 PASS**。当前 `status=FAIL` 与 `gate_results` 是如实台账，不是裁定：`code_review` 记 FAIL 表示最新独立裁定为 `CHANGES_REQUESTED`（`R3-01`）且修复未被复核；`automated_unit_lint_typecheck` / `integration_contract_regression` 记 NOT_TESTED 表示**对当前 Head**无独立裁定（`QA3-…212201` 的 PASS 只对 `8d2d961` 有效）；`real_client_operation` 的 PASS 有独立 run 目录支撑（`evidence/runs/VERIF-I1.1-001-02/`）。任何状态升格都必须由对应角色的独立 run 目录给出证据。",
     "计划变更与未处理项：工具链固定机制（D-K9）属 D2 计划变更，已由维护者 2026-12-06 批准并记录于 PCR-I1.1-001-001；本任务不交付 rust-toolchain.toml 的残余风险见该 PCR 的 R-07（本地可绕过、CI 不可绕过），不得表述为与 rust-toolchain.toml 等价。CR round 1 的 m-04（7 个 crate 之间无 path 依赖边，分层当前为空成立）与 m-06（GitHub Actions uses 未固定到 commit SHA）本轮未处理，分别交 TASK-I1.1-002 与 G-SEC，不得据此声称「分层已论证」或「供应链已固定」。"
   ]
 }
