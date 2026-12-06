@@ -1,6 +1,6 @@
 # TASK-I0.1-006 — 多会话并发与事件路由隔离实验摘要
 
-整体状态：**NOT_TESTED**。独立 client Gate 尚未运行；实现者自测仅为 `HARNESS_OBSERVED`，不构成 PASS。
+整体状态：**PASS（验证闭环完成）**。独立 client Gate 已运行：verifier run `VERIF006-20261206T024828Z-bc0e` 在真实 001 Harness GUI 逐条执行三条冻结场景，3/3 PASS（`VERIFIER VERDICT: PASS`）。能力结论保持诚实：矩阵三条 entry 仍为 Unknown（counts 0/0/3），PASS 指验证执行闭环完成，不改变能力状态。
 
 ## 问题
 
@@ -42,4 +42,4 @@
 - 自发事件全程未观测；没有重复事件可用来声称 TC-041 成功，只验证“不伪造”路径。
 - Phase F 重启后 `initialize` 恢复 protocolVersion=1，但 `session/new` 仍 `-32000`，无残留可用 session。
 - 无录屏计划；二进制指纹和本机自测只报告适配器操作结果，不能替代 GUI 操作证据。
-- 三条 client 场景 `CLIENT-TASK-I0.1-006-01..03` 全部 `NOT_TESTED`，待独立 verifier。整体结论保持 **NOT_TESTED**，不是任务 PASS。
+- 三条 client 场景已由独立 verifier 于 2026-12-06T02:43–02:46Z 在真实 001 Harness（Build 0.1.0 (b542feb)）逐条执行并归档（`evidence/runs/VERIF006-20261206T024828Z-bc0e/`：11 张截图 sha256/bytes 复核一致 + obs/result-01..03.txt + VERIFIER-REPORT.md），verdict 全 PASS。honest gaps：AX/CGEvent 模拟输入无人工操作、NSOpenPanel 键盘乱码改用文件浏览器导航、006 adapter 经 Rescan 注册（快照过期恢复）、009 adapter discovery 拒绝仅记录。

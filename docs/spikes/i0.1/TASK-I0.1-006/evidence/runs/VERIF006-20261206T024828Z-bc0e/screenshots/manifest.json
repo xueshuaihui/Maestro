@@ -1,0 +1,122 @@
+{
+  "run_dir": "evidence/runs/VERIF006-20261206T024828Z-bc0e",
+  "screenshots": [
+    {
+      "file": "screenshots/01-loader-spike-root-and-discovery-006-registered.png.b64",
+      "bytes": 207263,
+      "sha256": "1c2758fd0f01d255c616b48a824f5b1e33426cd38a837834e576c56e27628967",
+      "encoding": "base64",
+      "base64_chars": 276352,
+      "decoded_sha256_matches": true,
+      "source": "01-loader-spike-root-and-discovery-006-registered.png"
+    },
+    {
+      "file": "screenshots/02-loader-full-window-after-rescan.png.b64",
+      "bytes": 7126531,
+      "sha256": "8220e765851ee844476f4e99ff6999dd1787f6208eb20048c61f5f588045096f",
+      "encoding": "base64",
+      "base64_chars": 9502044,
+      "decoded_sha256_matches": true,
+      "source": "02-loader-full-window-after-rescan.png"
+    },
+    {
+      "file": "screenshots/03-manifest-table-3-scenarios.png.b64",
+      "bytes": 738275,
+      "sha256": "a965046b6ec38d13a611f5eb4e97f1745391d84651b633177f5ae17977ff52e1",
+      "encoding": "base64",
+      "base64_chars": 984368,
+      "decoded_sha256_matches": true,
+      "source": "03-manifest-table-3-scenarios.png"
+    },
+    {
+      "file": "screenshots/04-scenario-01-row-run.png.b64",
+      "bytes": 6967577,
+      "sha256": "3bc18083e3e11dcd8f7863db4b0d89b3f269e47c8a3d65dbc0627ccf8dbcb3b6",
+      "encoding": "base64",
+      "base64_chars": 9290104,
+      "decoded_sha256_matches": true,
+      "source": "04-scenario-01-row-run.png"
+    },
+    {
+      "file": "screenshots/05-scenario-01-row-badge.png.b64",
+      "bytes": 7068250,
+      "sha256": "02c0d2016dfa5e4c694e7cd15c7017c7f4780140ae2f63995d00e25f35aeed31",
+      "encoding": "base64",
+      "base64_chars": 9424336,
+      "decoded_sha256_matches": true,
+      "source": "05-scenario-01-row-badge.png"
+    },
+    {
+      "file": "screenshots/06-scenario-01-result-panel.png.b64",
+      "bytes": 7322227,
+      "sha256": "788e7eb754e6dbb6ba252269f4c024149884d7a1793c50fd7b17437dc4c70c6f",
+      "encoding": "base64",
+      "base64_chars": 9762972,
+      "decoded_sha256_matches": true,
+      "source": "06-scenario-01-result-panel.png"
+    },
+    {
+      "file": "screenshots/07-scenario-01-actual-detail.png.b64",
+      "bytes": 7604128,
+      "sha256": "f1334fd7fc9e6acc4086e07584df28c3d606d5cbb5cb1b7ebafc9a47bc162267",
+      "encoding": "base64",
+      "base64_chars": 10138840,
+      "decoded_sha256_matches": true,
+      "source": "07-scenario-01-actual-detail.png"
+    },
+    {
+      "file": "screenshots/08-scenario-02-result-panel.png.b64",
+      "bytes": 1137570,
+      "sha256": "3f4b99954f782f0618cb2746bb239808573abc1897641ee342c1e177ea4afb09",
+      "encoding": "base64",
+      "base64_chars": 1516760,
+      "decoded_sha256_matches": true,
+      "source": "08-scenario-02-result-panel.png"
+    },
+    {
+      "file": "screenshots/09-scenario-03-result-panel.png.b64",
+      "bytes": 1139687,
+      "sha256": "388f363076e60b1a5b8612639a75bba5d1d739cb22840212748926dc99d1ba51",
+      "encoding": "base64",
+      "base64_chars": 1519584,
+      "decoded_sha256_matches": true,
+      "source": "09-scenario-03-result-panel.png"
+    },
+    {
+      "file": "screenshots/10-about-build-info.png.b64",
+      "bytes": 1135093,
+      "sha256": "c845894390b2e37405377a529047cd48c7a97c649f5d64c31a123201fe7b6fc2",
+      "encoding": "base64",
+      "base64_chars": 1513460,
+      "decoded_sha256_matches": true,
+      "source": "10-about-build-info.png"
+    },
+    {
+      "file": "screenshots/11-open-panel-manifest-selected.png.b64",
+      "bytes": 7464748,
+      "sha256": "626158155c17eac9c4b157ced039d64d2abe639d6fee97e47cc1af0beb292919",
+      "encoding": "base64",
+      "base64_chars": 9953000,
+      "decoded_sha256_matches": true,
+      "source": "11-open-panel-manifest-selected.png"
+    }
+  ],
+  "obs": [
+    {
+      "file": "result-01.txt",
+      "bytes": 2525,
+      "sha256": "1ff56a7f83b007e86f844078ad72ea0d76631ba9468441b43f22aeb0c574d076"
+    },
+    {
+      "file": "result-02.txt",
+      "bytes": 2525,
+      "sha256": "1ff56a7f83b007e86f844078ad72ea0d76631ba9468441b43f22aeb0c574d076"
+    },
+    {
+      "file": "result-03.txt",
+      "bytes": 2525,
+      "sha256": "1ff56a7f83b007e86f844078ad72ea0d76631ba9468441b43f22aeb0c574d076"
+    }
+  ],
+  "note": "obs/*.txt 为结果面板 actual 原样文本，仅将 /Users/xuesh 脱敏为 ~。"
+}

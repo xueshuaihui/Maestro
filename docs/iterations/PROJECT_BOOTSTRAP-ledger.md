@@ -608,3 +608,13 @@ I0.1 Harness 任务（001..009）在 PRD 中没有对应需求条目，为 009 �
 **真实并发探测先行**：DoR 阶段用 `codebuddy --acp` 2.189.0（stdio NDJSON，ACP v1）对真实 host 做并发隔离探测（脚本不入库）：并发 4 批 JSON-RPC id 关联全部精确匹配；错误隔离（-32602/-32601/-32603）未污染同批请求；不同 cwd 无串扰；进程重启后 initialize OK 且 session/new 仍 auth 阻断。据此冻结诚实基线：AC-01 Unknown（仅代理层 id 关联 OBSERVED、session/update NOT_OBSERVED）、AC-02 请求级 OBSERVED 而真实 Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED。auth 失败与 NOT_OBSERVED 一律不升格 PASS。
 
 **依赖与并发核对**：001（`d1f5fa5…`）、004（`7dbd19e…`）、005（`b974337…`）均在 `origin/main` 可达；`dev-machine-a` 当前无其他 `claimed` 任务。机 B 的 `TASK-I0.1-002` 为 `dev-machine-b` 的 Claim，不占用机 A 名额，也不构成 006 的依赖。心跳按阶段边界续写（对 120s 节奏的显式偏离，见 001 Claim 节）。
+
+## Claim TASK-I0.1-006 — Completion
+
+- **Claim**: `claim-i0.1-006-a-b444973e` epoch 1，dev-machine-a，base `d2cd677…`（PR #30 合入 `66619de…`）。
+- **DoR**: Planner 先产出 Schema V2 计划（3 个独立 AC → SC-01/SC-02/SC-03）+ 3 条 client 场景 + adapter 描述符（AC-01/02/03 均绑定 `isolation-matrix`）；真实并发探测先行（`codebuddy --acp` 2.189.0），据此冻结诚实基线（见 Claim 节）。
+- **Implementation**: PR #31 merged `4743f2d…`（head `43b5b4d…`）；`acp-concurrency-probe --print-evidence` 确定性指纹（两次逐字节一致，evidence_digest `431a56a9…`）；cargo test 全过（TC-014/TC-041/计数聚合/负向拒绝/ids 精确匹配/确定性与坏输入）、clippy -D warnings exit 0；越界检查零匹配（001/005/共享文件零 diff）；3 个 DoR 工件原样入库。
+- **CR / QA**: 独立 CR/QA 子代理 APPROVE（9/9 PASS）：范围零越界、计划 schema 0 错误、adapter 描述符合 discovery allow-list、矩阵/观测逐条与真实探测基准一致、result.json 整体 NOT_TESTED + TC 仅 HARNESS_OBSERVED、干净 worktree 内 10 个文档守卫 exit 0。
+- **Client gate**: 独立 client_operation_verifier run `VERIF006-20261206T024828Z-bc0e` — 3/3 场景 PASS（`VERIFIER VERDICT: PASS`），经 001 Harness Scenario Loader 执行（Build 0.1.0 (b542feb)），tested_commit_sha = `4743f2d…`；11/11 截图 sha256/bytes 复核一致（按 004/005 先例以 `.b64` + manifest 入库）；`result.json` 由本 state PR 置 PASS 并携带 `client_gate_verifier_run` 溯源。honest gaps：AX/CGEvent 模拟输入无人工操作、NSOpenPanel 键盘乱码改用文件浏览器导航、006 adapter 经 GUI Rescan 注册（快照过期恢复）、009 adapter discovery 拒绝仅记录。
+- **诚实结论**: 矩阵 3 条 entry 全 Unknown（counts 0/0/3，未升格）：AC-01 代理层 id 关联 OBSERVED 而真实 session/update NOT_OBSERVED 且 auth 阻断；AC-02 请求级错误隔离 OBSERVED（-32602/-32601/-32603 未污染同批、ids 精确匹配）而真实 Session 层 Unknown；AC-03 permission_events=NOT_OBSERVED。PASS 指验证执行闭环完成，不改变能力状态。
+- **解锁**: 机 A 池仅剩 TASK-I0.1-008，须等待机 B 的 002/003/007（009 已完成）全部 completed 后才可领取。

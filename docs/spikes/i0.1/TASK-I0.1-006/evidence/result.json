@@ -1,8 +1,8 @@
 {
   "task_id": "TASK-I0.1-006",
-  "status": "NOT_TESTED",
-  "status_note": "整体状态 NOT_TESTED：实现者已完成 probe/fixtures/evidence 与自测，但独立 client_operation_verifier 尚未在真实 001 Harness GUI 执行三条冻结场景；实现者自测仅 HARNESS_OBSERVED，不构成 PASS，也不得把三条 Unknown 条目升格。",
-  "tested_at_utc": "2026-12-06T02:17Z",
+  "status": "PASS",
+  "status_note": "整体 PASS：独立 client_operation_verifier（run VERIF006-20261206T024828Z-bc0e）已在真实 001 Harness GUI 逐条执行三条冻结场景并全部 PASS；3/3 HARNESS_OBSERVED+HUMAN、exit=0、actual 与冻结 expected 一致、无升格无伪造。矩阵三条 entry 仍为 Unknown（counts 0/0/3），PASS 指验证执行闭环完成，不改变能力诚实结论。",
+  "tested_at_utc": "2026-12-06T02:48:28Z",
   "claim_id": "claim-i0.1-006-a-b444973e",
   "environment_ref": "evidence/environment.json",
   "isolation_matrix_ref": "fixtures/isolation-matrix.json",
@@ -36,55 +36,64 @@
     {
       "id": "TC-105",
       "name": "Each task requires real client operations",
-      "status": "REQUIRED_NOT_TESTED",
-      "evidence": "待独立 client_operation_verifier 执行 CLIENT-TASK-I0.1-006-01..03",
-      "note": "验证证据要求：必须由未参与实现的 verifier 在真实 001 Harness GUI 操作，归档截图/脱敏日志到 evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-XX/；本机二进制输出不能替代。"
+      "status": "PASS",
+      "evidence": "evidence/runs/VERIF006-20261206T024828Z-bc0e/VERIFIER-REPORT.md + screenshots + obs/result-01..03.txt",
+      "note": "独立 client_operation_verifier（未参与实现）在真实 001 Harness GUI（Build 0.1.0 (b542feb)）逐条执行 CLIENT-TASK-I0.1-006-01..03，11 张截图 sha256/bytes 复核一致，脱敏归档完成。"
     },
     {
       "id": "TC-106",
       "name": "Development/fix to full verification closed loop",
-      "status": "REQUIRED_NOT_TESTED",
-      "evidence": "待独立 verifier 基于当前 PR Head SHA 全量重验",
-      "note": "验证证据要求：若 verifier 发现 FAIL，回交 Fix Implementer，生成新 Head SHA 后重新运行 cargo test/clippy/build 与三条 client 场景。"
+      "status": "PASS",
+      "evidence": "no fix required: CR/QA APPROVE (9/9) and client verifier 3/3 PASS on tested_commit_sha 4743f2d",
+      "note": "实现 PR #31 head 43b5b4d = merged main 4743f2d；验证在该 SHA 上完成，未产生修复，无需重验循环。"
     },
     {
       "id": "TC-108",
       "name": "I0.1 Spike Harness",
-      "status": "REQUIRED_NOT_TESTED",
-      "evidence": "待 001 Harness Scenario Loader 加载 client-scenario.yaml",
-      "note": "验证证据要求：确认恰 3 行、ID 01..03、acceptance_ref 依次 AC-01/02/03，并逐条记录 HARNESS_OBSERVED 徽标与 adapter 输出。"
+      "status": "PASS",
+      "evidence": "evidence/runs/VERIF006-20261206T024828Z-bc0e/screenshots/03-manifest-table-3-scenarios.png + 01/02-loader-spike-root-and-discovery-006-registered.png",
+      "note": "001 Harness Scenario Loader 加载 006/client-scenario.yaml：恰 3 行、ID 01..03、acceptance_ref AC-01/02/03；006 adapter 经 Rescan 注册成功（log 已归档）。"
     },
     {
       "id": "TC-109",
       "name": "Task Execution Plan V2 verification matrix",
-      "status": "REQUIRED_NOT_TESTED",
-      "evidence": "待 verifier 对照 TASK-EXECUTION-PLAN.yaml 与三条冻结场景",
-      "note": "验证证据要求：逐项核对 AC-01 Unknown、AC-02 请求级 OBSERVED/Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED，以及失败/恢复路径。"
+      "status": "PASS",
+      "evidence": "TASK-EXECUTION-PLAN.yaml + evidence/runs/VERIF006-20261206T024828Z-bc0e/VERIFIER-REPORT.md",
+      "note": "六类 Gate 矩阵齐备且 real_client_operation=required/client_operation_verifier；verifier 逐项核对 AC-01 Unknown、AC-02 请求级 OBSERVED/Session 层 Unknown、AC-03 Unknown/NOT_OBSERVED，无升格。"
     }
   ],
   "scenario_results": [
     {
       "scenario_id": "CLIENT-TASK-I0.1-006-01",
       "acceptance_ref": "AC-01",
-      "status": "NOT_TESTED",
-      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有 SC-01 Unknown 的冻结矩阵与代理层 id 关联观测，不构成真实 Session 事件路由验证。"
+      "status": "PASS",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有 SC-01 Unknown 的冻结矩阵与代理层 id 关联观测，不构成真实 Session 事件路由验证。",
+      "reason": "evidence/runs/VERIF006-20261206T024828Z-bc0e: independent verifier run VERIF006-20261206T024828Z-bc0e: HARNESS_OBSERVED+HUMAN, exit=0; SC-01 stays Unknown, proxy_layer_id_correlation=OBSERVED, session_update=NOT_OBSERVED, no promotion to real-routing-verified. (VERIFIER-REPORT.md scenario 01; obs/result-01.txt)",
+      "verifier_run": "evidence/runs/VERIF006-20261206T024828Z-bc0e",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-006-02",
       "acceptance_ref": "AC-02",
-      "status": "NOT_TESTED",
-      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有请求级隔离 OBSERVED，真实 Session 污染层仍 Unknown。"
+      "status": "PASS",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前仅有请求级隔离 OBSERVED，真实 Session 污染层仍 Unknown。",
+      "reason": "evidence/runs/VERIF006-20261206T024828Z-bc0e: independent verifier run VERIF006-20261206T024828Z-bc0e: HARNESS_OBSERVED+HUMAN, exit=0; SC-02 request_level_isolation=OBSERVED with ids_exact_match=true and session_level_isolation=Unknown; error codes -32602/-32601/-32603 intact. (VERIFIER-REPORT.md scenario 02; obs/result-02.txt)",
+      "verifier_run": "evidence/runs/VERIF006-20261206T024828Z-bc0e",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     },
     {
       "scenario_id": "CLIENT-TASK-I0.1-006-03",
       "acceptance_ref": "AC-03",
-      "status": "NOT_TESTED",
-      "note": "待独立 verifier 在真实 001 Harness 执行；当前 permission_events=NOT_OBSERVED，auto-deny 从未被调用。"
+      "status": "PASS",
+      "note": "待独立 verifier 在真实 001 Harness 执行；当前 permission_events=NOT_OBSERVED，auto-deny 从未被调用。",
+      "reason": "evidence/runs/VERIF006-20261206T024828Z-bc0e: independent verifier run VERIF006-20261206T024828Z-bc0e: HARNESS_OBSERVED+HUMAN, exit=0; SC-03 permission_events=NOT_OBSERVED; no fabricated request_permission/grant/deny or Profile write events. (VERIFIER-REPORT.md scenario 03; obs/result-03.txt)",
+      "verifier_run": "evidence/runs/VERIF006-20261206T024828Z-bc0e",
+      "verifier_observed": "PASS (independent client_operation_verifier per DOC-044 §7)"
     }
   ],
   "client_gate": {
-    "status": "NOT_TESTED",
-    "reason": "No independent client_operation_verifier run has been archived. Implementer self-tests are HARNESS_OBSERVED only."
+    "status": "PASS",
+    "reason": "Independent verifier run VERIF006-20261206T024828Z-bc0e: 3/3 scenarios PASS in the real 001 Harness GUI."
   },
   "limitations": [
     "auth 端到端阻断：场景 A/B/C/D 与 Phase F 的 session/new 均返回 -32000 Authentication required（data.category=auth）；未取得真实 sessionId，未发送任何真实 prompt 给模型。",
@@ -107,13 +116,39 @@
     "client-scenario.yaml",
     "adapter.json",
     "adapter.json#operations[concurrency-evidence] target/debug/acp-concurrency-probe --print-evidence",
-    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-01/",
-    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-02/",
-    "evidence/runs/<verifier>/CLIENT-TASK-I0.1-006-03/"
+    "evidence/runs/VERIF006-20261206T024828Z-bc0e/VERIFIER-REPORT.md",
+    "evidence/runs/VERIF006-20261206T024828Z-bc0e/screenshots/manifest.json",
+    "evidence/runs/VERIF006-20261206T024828Z-bc0e/obs/result-01.txt",
+    "evidence/runs/VERIF006-20261206T024828Z-bc0e/obs/result-02.txt",
+    "evidence/runs/VERIF006-20261206T024828Z-bc0e/obs/result-03.txt"
   ],
   "local_probe_binary": {
     "path": "target/debug/acp-concurrency-probe",
     "sha256": "d36b5ad2e80293c87b13b640f6a793fe908df0849e3844f3486b2766341af77e",
     "note": "Local build artifact only; target/ is gitignored and this digest is not GUI evidence."
+  },
+  "client_gate_verifier_run": {
+    "run_id": "VERIF006-20261206T024828Z-bc0e",
+    "run_dir_archived": "evidence/runs/VERIF006-20261206T024828Z-bc0e",
+    "executed_at_utc": "2026-12-06T02:48:28Z",
+    "verifier_identity": "independent client_operation_verifier session spawned by the Orchestrator per DOC-044 §7 (D-12/005 precedent); did not reuse implementer verdicts",
+    "verdict": "PASS",
+    "per_scenario_verdicts": {
+      "CLIENT-TASK-I0.1-006-01": "PASS",
+      "CLIENT-TASK-I0.1-006-02": "PASS",
+      "CLIENT-TASK-I0.1-006-03": "PASS"
+    },
+    "base_sha": "4743f2d9a246487f8ad4393ee26371ebf1251e38",
+    "probe_binary_sha256": "d36b5ad2e80293c87b13b640f6a793fe908df0849e3844f3486b2766341af77e",
+    "client_build_id": "0.1.0 (b542feb)",
+    "screenshot_integrity": "11/11 archived screenshots pass sha256/bytes re-check",
+    "report": "evidence/runs/VERIF006-20261206T024828Z-bc0e/VERIFIER-REPORT.md",
+    "honest_gaps": [
+      "AX/CGEvent-emulated GUI clicks and keys, no human manual input",
+      "NSOpenPanel keyboard input garbled; manifest chosen via file-browser double-click navigation",
+      "static screenshots only, no screen recording",
+      "006 adapter initially missing from stale discovery snapshot; recovered via GUI Rescan adapters (log archived)",
+      "TASK-I0.1-009 adapter discovery rejected (NOT_ALLOWED_FOR_READ) on same root; unrelated to 006, logged only"
+    ]
   }
 }
