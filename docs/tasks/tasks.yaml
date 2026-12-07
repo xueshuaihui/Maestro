@@ -1223,7 +1223,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   readiness: ready
   claim:
     claim_id: claim-i1.1-002-7eae884f-a5e4-4f83-8bee-df2bbccca05d
@@ -1236,8 +1236,20 @@ tasks:
     lease_expires_at_utc: "2026-12-06T18:40:11Z"
     base_sha: 6e4d8ab13882f674887375974264cba7cab65bfe
     # task_spec_sha256 = sha256 of the claim-freezing task card bytes (D-9),
-    # computed after the card state mirror ready -> claimed (state row only, exact value required by test_task_readiness).
-    task_spec_sha256: 5c9af98740962873709872c4d3a9edab5d718c51181fef186f6c5e3c08925967
+    # recomputed after the card state mirror claimed -> completed (state row +
+    # AC ticks only, exact value required by test_task_readiness).
+    task_spec_sha256: e5ab4217eb5a6fd3be987a5a27cc81161a873701ce186c9b4086ec4c8f4f84ae
+  completion:
+    pull_request_url: https://github.com/xueshuaihui/Maestro/pull/56
+    merge_commit_sha: 84b24fc2f6d307485d0f524a06f054cd0afa9071
+    verified_head_sha: b23054fd0ef388da8cdf3ca7987d22dd361e2b14
+    completed_at_utc: "2026-12-07T14:13:50Z"
+    evidence_refs:
+    - docs/iterations/i1.1/TASK-I1.1-002/evidence/result.json
+    - docs/iterations/i1.1/TASK-I1.1-002/evidence/SUMMARY.md
+    - docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T135759Z/VERIFIER-REPORT.md
+    - docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T135759Z/run-metadata.json
+    - docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T133055Z/HOST-DIAGNOSIS.md
   # 2026-12-07 PCR-I1.1-002-001/002 (maintainer-approved D2): the original scope
   # `src/features/` was not a real path under the repo-root layout (pnpm workspace
   # root is `src/`; sources live in `src/src/`), and the original pnpm commands were
