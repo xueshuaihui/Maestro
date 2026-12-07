@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed |
 | 依赖 | TASK-I1.1-002 |
 | 测试 | TC-043、TC-105、TC-106、TC-109 |
 
@@ -88,6 +88,14 @@
 - `src-tauri/desktop/`
 - `src/src/features/diagnostics/`
 - `src/src/shared/api/ipc.ts`
+- `src/src/app/`
+- `src/src/ipc.test.ts`
+- `src/src/state-machine.test.ts`
+- `docs/`
+
+> 后四条由 `PCR-I1.1-015-001`（D2，维护者 2026-12-08 批准）追加：`App.tsx` 是唯一持有 IPC 客户端与
+> 页面 reducer 的地方（轮询/关闭接线必改）；`ipc.test.ts:33` 断言「恰好两条命令」必须随
+> `system.shutdown` 放行改为三条；TC-043 的七条用例住在 `state-machine.test.ts`；证据与 ADR 落 `docs/`。
 
 ### Test Commands
 ```bash
@@ -98,7 +106,10 @@ cargo test --manifest-path src-tauri/desktop/Cargo.toml
 
 ### Implementation Steps
 1. 读取本卡引用的需求/设计/契约，并将实现目标限定为：Desktop 壳启动/连接真实 Daemon、心跳与状态投影、Diagnostics 真实可观测、既有契约命令放行。
-2. 按 I0.1 Spike 的零第三方依赖范式（`--daemon` 自 spawn、心跳文件、`kill(pid,0)` 判活、父亡自退）在 `src-tauri/desktop/` 内实现最小真实 Daemon；不引入第三方 Rust crate（D-K7 边界延续）。
+2. 按 I0.1 Spike 已验证的进程范式（`--daemon` 自 spawn、心跳文件、父亡自退）在 `src-tauri/desktop/` 内实现最小真实 Daemon。
+   **依赖边界经 `PCR-I1.1-015-002`（D2）修订**：根 workspace 维持零第三方 crate（D-K7 不变）；
+   desktop crate 新增 `serde_json` 直依赖（该版本本就在 `Cargo.lock` 内，锁文件与产物字节零变化）。
+   `kill(pid,0)` 在 Windows 无等价 std 能力，改用 **stdin EOF 父亡检测**（`PCR-I1.1-015-003`）。
 3. 注册并放行既有契约命令 `system.getStatus` / `system.shutdown`，使 `system.getStatus` 返回真实 Daemon 状态投影而非硬编码常量；`capabilities/`、`permissions/`、`build.rs` 命令清单三处一致。
 4. 在 `DiagnosticsPage` 增加实例标识、心跳、状态、reason、健康时间线与健康刷新入口，全部来自真实 IPC 回包。
 5. 保留 002 的 Windows MSI 构建能力，并按 `pnpm --dir src exec tauri build --bundles app` 验证 macOS 可构建目标。
@@ -130,3 +141,13 @@ cargo test --manifest-path src-tauri/desktop/Cargo.toml
 ## 决策来源
 - `DB-I1.1-003-001`（D2，维护者 2026-12-07 会话批准；方案 A 新增前置任务 + 接线自带最小真实 daemon；若必须新增命令字段或用户可见关闭权限则升 D3）。
 - 依据：`docs/iterations/I1.1-session.md`「增量 DoR 重判」与「架构调用链调研与执行方案」段。
+
+## 变更记录（PCR）
+- `docs/iterations/i1.1/TASK-I1.1-015/PCR-001-write-scope-expansion.md`（D2，写范围精确扩容四条）
+- `docs/iterations/i1.1/TASK-I1.1-015/PCR-002-daemon-channel-and-dependency-boundary.md`（D2，通道形态/`serde_json` 直依赖/平台范围）
+- `docs/iterations/i1.1/TASK-I1.1-015/PCR-003-daemon-lifecycle-liveness-idempotency.md`（D1，生命周期/存活判定/幂等）
+
+## 平台范围（经 PCR-002 修订）
+- 本任务真实客户端验证范围为 `primary_supported_os`（Windows x86_64 为当前主平台）+ 本任务实际影响到的其他 OS。
+- 「macOS 可构建目标」按**构建配置不破坏**口径交付（不新增 macOS 专属依赖、不引入平台条件编译错误）；
+  Windows 上**不得**声称 macOS 构建或客户端验证通过。macOS 未覆盖项记入 `result.json` 的 `known_limitations`。
