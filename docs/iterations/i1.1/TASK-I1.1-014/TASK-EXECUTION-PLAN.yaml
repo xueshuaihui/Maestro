@@ -1,0 +1,414 @@
+# TASK-I1.1-014 Task Execution Plan — Schema V2
+schema_version: 2
+parent_task_id: TASK-I1.1-014
+task_title: Ant Design v6 集成与 Maestro Design System
+base_commit: 685a5372b9428e30b97fd10fa6a02a49796963b3
+pcr_refs:
+- docs/iterations/i1.1/TASK-I1.1-014/PCR-001-write-scope-and-path-semantics.md
+- docs/iterations/i1.1/TASK-I1.1-014/PCR-002-test-commands.md
+- docs/iterations/i1.1/TASK-I1.1-014/PCR-003-maestro-ui-module-semantics.md
+- docs/iterations/i1.1/TASK-I1.1-014/PCR-004-visual-regression-baseline.md
+
+work_packages:
+- work_package_id: WP-000-PRECLAIM-PCR
+  required_role: task_planner
+  objective: 在 claim 前闭合四项 D2 基线冲突（写范围/测试命令/@maestro/ui 语义/视觉回归口径），使 DoR 通过。
+  scope:
+  - 写四份 PCR 并把 tasks.yaml 的 write_scopes、test_commands、design_refs 与卡片 Implementation Contract 同步。
+  - 刷新 docs/SHA256SUMS.txt。
+  non_goals:
+  - 不改 AC、不改 contracts/、不改产品代码。
+  write_scopes:
+  - docs/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-014.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/28_UI组件库与Maestro设计系统.md
+  output_contract:
+  - 四份 PCR 状态为 APPROVED/APPLIED；tasks.yaml 与卡片字段一致；checksum 清单 0 mismatch。
+  acceptance_criteria:
+  - DoR 通过：写范围可达交付物、测试命令在仓库根可执行、@maestro/ui 有确定语义、视觉回归口径确定。
+  test_commands:
+  - python tests/test_task_readiness.py
+  - python tests/test_doc_encoding.py
+  test_environment:
+  - cwd=<repo>；main@685a537
+  parallel_group: P0-preclaim
+  decision_level: D2
+  human_approval_required: true
+  approval_record: 项目维护者于 2026-12-07 22:35 GMT+8 批准全部四项 PCR（PR #58 / merge 685a537）。
+
+- work_package_id: WP-001-DESIGN-SYSTEM
+  required_role: implementer
+  objective: 交付 @maestro/ui 设计系统层、Maestro 浅色主题 Tokens、业务组件样例、组件展示页、五态覆盖、无障碍基线、组件测试与 CI 步骤、ADR 与规范同步。
+  scope:
+  - shared/theme：tokens（含 FE-001 §2.3 全集）、浅色 ThemeConfig、index 出口。
+  - shared/ui/antd：MaestroConfigProvider（ConfigProvider + zh_CN locale + theme + message/notification/modal 静态上下文）、基础组件白名单出口、icons 出口。
+  - shared/ui/maestro：StatusTag（非颜色状态提示）、StatePanel（五态统一容器）、AgentClientCard、ArtifactList（列表+空态）、EventTimeline（游标占位+空态）。
+  - @maestro/ui：tsconfig paths（tsconfig.json 与 tsconfig.web.json）与 vite alias 同源映射。
+  - features/design-system：组件展示页（Tokens、基础组件目录、五态矩阵、无障碍示例、Component Test Matrix），由 State Matrix 诊断页入口进入。
+  - 清理 antd v6 deprecation：Alert message → title 等。
+  - 组件测试 + DOM 结构快照基线；CI node job 增加组件测试步骤。
+  - ADR 记录 antd v6 选型/升级策略与视觉回归双层口径；同步 docs/24、docs/28。
+  non_goals:
+  - 不新增一级导航项（保持 002 已验证的 14 项）。
+  - 不引入 antd 之外的第二套通用基础 UI 库；不引入 Playwright/jsdom。
+  - 不实现 Daemon/SQLite/IPC 业务；不改 IPC 契约。
+  - 不改 contracts/、migrations/、tasks.yaml 状态字段。
+  write_scopes:
+  - src/src/shared/ui/
+  - src/src/shared/theme/
+  - src/src/features/
+  - src/
+  - .github/workflows/
+  - docs/
+  depends_on:
+  - WP-000-PRECLAIM-PCR
+  input_refs:
+  - docs/28_UI组件库与Maestro设计系统.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/tasks/cards/TASK-I1.1-014.md
+  - contracts/traceability.csv
+  output_contract:
+  - '@maestro/ui、@maestro/ui/antd、@maestro/ui/maestro 三个入口可从业务代码导入并通过 typecheck/vite build。'
+  - 组件展示页在真实客户端可达，展示 Tokens、基础组件、五态矩阵、无障碍示例与组件测试矩阵。
+  - '@ant-design/icons 为直接依赖并锁定版本；lockfile 冻结。'
+  - 组件测试在 CI 独立步骤执行且 exit 0。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - AC-04
+  test_commands:
+  - pnpm --dir src install --frozen-lockfile
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
+  - pnpm --dir src run test:components
+  - pnpm --dir src run build
+  - python scripts/check_licenses.py
+  test_environment:
+  - cwd=<repo>；Windows 10.0.26200 x86_64；node 22.23.4；pnpm 12.26.0
+  - fresh install；无 dev server 参与客户端证据
+  parallel_group: P1-implement
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-002-CR-QA
+  required_role: code_reviewer_and_qa_verifier
+  objective: 独立审查 PR Head SHA 的范围合规、@maestro/ui 导入纪律、无障碍实现、五态真实性与 deprecation 清理；独立执行 test_commands。
+  scope:
+  - CR：diff ⊆ PCR 批准 write_scopes；无业务代码直连 antd；无绕过 lint 的 eslint-disable；无 mock 组件冒充真实渲染。
+  - QA：独立执行五条命令与组件测试，记录 exit code 与 TC-051 覆盖；核验 DOM 快照基线未用 --update 掩盖漂移。
+  - QA：核对 Build ID/git_sha 与 PR Head SHA 一致。
+  non_goals:
+  - 不实现、不修复；不代替 client_operation_verifier。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-014/evidence/
+  depends_on:
+  - WP-001-DESIGN-SYSTEM
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-014/TASK-EXECUTION-PLAN.yaml
+  output_contract:
+  - evidence/reviews/ 与 evidence/qa/ 含 review_id、reviewed_head_sha、commands/exit_codes、findings、decision。
+  acceptance_criteria:
+  - 范围外 diff=0；五条命令 exit 0；TC-051 有成功/失败/边界/恢复覆盖。
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
+  - pnpm --dir src run test:components
+  test_environment:
+  - 独立 CR/QA 会话，不复用 Implementer 自测
+  parallel_group: P2-cr-qa
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-003-REAL-CLIENT
+  required_role: client_operation_verifier
+  objective: 在 PR Head SHA 构建安装的真实 Maestro Desktop Client 上逐条执行 CLIENT-TASK-I1.1-014-01/02/03/04。
+  scope:
+  - 四条 frozen scenario 全部 GUI 操作；逐字记录 expected/actual/pass_fail；截图、脱敏日志、build identity、进程证据。
+  - AC-03 的键盘/无障碍必须用真实 Tab 序列、真实焦点环截图与 UIA 属性读取，不得以源码断言替代。
+  non_goals:
+  - 不开原型 HTML、不用 Harness、不 curl/API-only、不 mock、不用 Implementer 自测替代。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-014/evidence/
+  depends_on:
+  - WP-001-DESIGN-SYSTEM
+  - WP-002-CR-QA
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-014/TASK-EXECUTION-PLAN.yaml#client_validation
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T133055Z/HOST-DIAGNOSIS.md
+  output_contract:
+  - evidence/verifier/round-<UTC Z>/ 含四场景报告、run-metadata.json、截图、日志、脚本。
+  acceptance_criteria:
+  - tested_commit_sha == PR head_sha；四场景 PASS。
+  test_commands:
+  - Real Maestro Desktop Client GUI → CLIENT-TASK-I1.1-014-01/02/03/04
+  test_environment:
+  - primary_supported_os=windows_x86_64；独立 client_operation_verifier session；经 shell 启动
+  parallel_group: P3-client
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-004-E2E-SEC-A11Y
+  required_role: e2e_device_tester_and_security_reviewer
+  objective: 验证安装/启动/卸载链路、依赖许可与供应链、antd v6 deprecation 清零、键盘焦点与屏幕阅读器语义、状态不只依赖颜色。
+  scope:
+  - E2E/OS：installer sha256、安装路径、冷启动、退出、卸载后无残留关键文件。
+  - SEC：新增依赖许可（@ant-design/icons 及传递依赖）全部落在白名单；无密钥/外链 CDN；无运行时远程资源。
+  - A11Y：Tab 顺序、焦点可见、弹窗焦点管理、表单错误可读、aria 标签存在、状态非颜色单一表达。
+  non_goals:
+  - 不做生产发布；不改权限模型；不引入付费依赖。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-014/evidence/
+  depends_on:
+  - WP-001-DESIGN-SYSTEM
+  input_refs:
+  - docs/24_前端技术架构与实现规范.md#8
+  - docs/28_UI组件库与Maestro设计系统.md#5
+  - scripts/check_licenses.py
+  output_contract:
+  - evidence/e2e/ 与 evidence/security/ 与 evidence/a11y/ 含 installer sha256、license 报告、a11y 检查表与截图。
+  acceptance_criteria:
+  - 安装/启动/卸载真实执行；许可全绿；deprecation=0；a11y 检查表逐项有证据。
+  test_commands:
+  - installer smoke on windows_x86_64
+  - python scripts/check_licenses.py
+  test_environment:
+  - Windows 10.0.26200 x86_64；fresh profile
+  parallel_group: P4-specialists
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-005-FIX-LOOP
+  required_role: fix_implementer
+  objective: 任一 Gate FAIL/BLOCKED 后修复，并在新 Head SHA 上重跑完整必需矩阵。
+  scope:
+  - 只在 PCR 批准 write_scopes 修复；每个修复产生新 Head SHA。
+  - 旧 SHA 证据全部失效；重跑 CR/AUTO/INT/CLIENT/E2E/SEC 全量。
+  non_goals:
+  - 不删除/放宽测试；不把 NOT_RUN 写成 PASS；不复用旧客户端证据；不用 --update 掩盖快照漂移。
+  write_scopes:
+  - src/src/shared/ui/
+  - src/src/shared/theme/
+  - src/src/features/
+  - src/
+  - .github/workflows/
+  - docs/
+  depends_on:
+  - WP-002-CR-QA
+  - WP-003-REAL-CLIENT
+  - WP-004-E2E-SEC-A11Y
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-014/evidence/
+  output_contract:
+  - evidence/FIX-LOG.md 记录问题来源、修复、new_head_sha、全量重验命令与结果。
+  acceptance_criteria:
+  - new_head_sha 上六类 required Gate 全 PASS；无 not_applicable 降级。
+  test_commands:
+  - full required verification_matrix on new_head_sha
+  test_environment:
+  - PR worktree corresponding to new_head_sha
+  parallel_group: P5-fix
+  decision_level: D1
+  human_approval_required: false
+
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 本任务建立全项目 UI 导入纪律与主题层，范围越界、业务直连 antd、eslint-disable 绕过、假五态都会污染后续所有任务，必须独立审查。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_pcr_write_scopes
+  - antd_import_discipline_review
+  - a11y_implementation_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: 卡片冻结三条 pnpm 命令；实现面为 TypeScript/React 组件层，lint/typecheck/unit 全部适用；AC-04 额外要求组件测试。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_id_coverage_TC-051
+  - component_test_results
+  - negative_path_results
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 组件层必须与既有 IPC/路由/状态机共存；主题与 @maestro/ui 别名会触及 tsconfig/vite 与全部页面导入，需回归契约守卫、命令白名单与 002 既有导航/状态测试。
+  evidence_requirements:
+  - document_contract_guard_exit
+  - client_validation_contract_guard_exit
+  - navigation_regression_results
+  - state_machine_regression_results
+  - vite_build_exit
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-44 V1.9.2 硬门；tasks.yaml client_kind=maestro_desktop_client、real_app_required=true；四条 AC 各一真实 GUI 场景，原型 HTML/Harness/mock/API-only 一律不计数。
+  evidence_requirements:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - process_and_install_path_evidence
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 新增依赖与主题层会改变打包产物与首屏渲染；必须在目标 OS 做真实安装/启动/退出/卸载验证。
+  evidence_requirements:
+  - target_os_version_architecture
+  - installer_sha256
+  - install_start_exit_uninstall_log
+  - fresh_profile_evidence
+  - blockers_if_additional_os_unavailable
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: AC-03 直接要求键盘焦点与无障碍；新增 @ant-design/icons 及传递依赖需许可复核；antd v6 升级策略要求 deprecation 清零。
+  evidence_requirements:
+  - dependency_license_report
+  - antd_deprecation_scan_result
+  - no_remote_cdn_or_runtime_asset
+  - keyboard_focus_and_tab_order_report
+  - status_not_color_only_report
+  - aria_and_form_error_report
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：主窗体 → Dev/Diagnostics → State Matrix → Open Design System
+  platform_scope:
+  - windows_x86_64_primary
+  - every_additional_os_affected_by_this_task
+  navigation_constraint: 不得新增一级导航项；设计系统页为诊断区子路由，由 State Matrix 页入口按钮进入（002 已 Gate 的 14 项一级导航保持不变）。
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-014-01
+    operation: 从真实客户端界面操作并验证 AC-01：所有基础控件使用统一组件库
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: 组件展示页是真实客户端内的开发/诊断页，通过真实 Tauri 构建产物、真实路由与真实主题渲染；不使用原型 HTML 或独立 Storybook 服务器。
+    preconditions:
+    - 独立 client_operation_verifier session；PR Head SHA H 已构建为安装包，installer_sha256 与 build-fingerprint 一致。
+    - fresh local profile；目标 OS Windows 10.0.26200 x86_64；已安装 WebView2/Tauri runtime；未打开 docs/prototype/*.html。
+    - 客户端经 shell 启动且已断言 --type=renderer 存在、UIA 文本数 ≫ 6。
+    ui_steps:
+    - 从开始菜单启动 Maestro Desktop Client，记录 PID、安装目录路径、窗口标题。
+    - 进入 Dev/Diagnostics → State Matrix，点击 `Open Design System` 入口；确认路由变为设计系统页且页面标题同步。
+    - 逐字记录 `Component Inventory` 区块列出的基础组件清单（Button/Input/Select/Form/Table/Tag/Alert/Empty/Skeleton/Result/Tabs/Modal/Drawer/Tooltip/Progress/Badge/DatePicker）。
+    - 逐个交互至少 6 个基础组件：点击 Button、输入 Input、打开 Select 下拉、打开 Modal 并关闭、打开 Drawer 并关闭、切换 Tabs；确认均为同一视觉体系（圆角、间距、主色、字体一致），且操作无异常。
+    - 打开 DevTools 等效证据：读取页面 DOM 快照文件（verifier 可用 UIA 文本 + 页面内 `Render Source` 区块）确认组件根节点含 antd 类名前缀，无第二套 UI 库类名。
+    expected_result: 设计系统页可经真实路由到达；`Component Inventory` 清单与 FE-002 §2 白名单一致；6 个基础组件交互全部成功且视觉体系统一（同一 borderRadius/controlHeight/colorPrimary）；页面不含非 antd 的基础控件实现；无白屏、无控制台错误弹窗。
+    failure_or_recovery: 页面不可达、清单缺失组件、存在第二套基础控件实现、交互报错 → FAIL 并回交 Fix Implementer；环境缺 WebView2 → BLOCKED；修复产生新 SHA 后旧证据失效并全量重跑。
+    cleanup_steps:
+    - 关闭所有浮层（Modal/Drawer/Dropdown），回到设计系统页。
+    - 归档截图与 UIA 文本；确认无残留浮层遮挡。
+  - scenario_id: CLIENT-TASK-I1.1-014-02
+    operation: 从真实客户端界面操作并验证 AC-02：关键页面覆盖 loading/empty/error/disabled/conflict
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 五态由真实 StatePanel 组件渲染，状态切换由诊断页真实驱动；conflict 态使用真实 version mismatch 语义（expected_version 不匹配的错误码），不伪造业务数据。
+    preconditions:
+    - 已按 01 安装并启动 PR Head SHA 的真实客户端；Build & Runtime 的 Commit=H。
+    - 设计系统页含 `State Matrix` 区块，按钮为 `Show Loading`、`Show Empty`、`Show Error`、`Show Disabled`、`Show Conflict`。
+    - 既有 002 的 loading/empty/error/offline 四态仍可用（回归）。
+    ui_steps:
+    - 在设计系统页点击 `Show Loading`，观察 `Loading…` 与 skeleton 出现并有一定驻留；记录可见时长（ms）。
+    - 点击 `Show Empty`，观察 `No data` 与计数 0，无假条目。
+    - 点击 `Show Error`，观察 Error 面板 code/message/retryable/correlation_id 四字段非空，记录 correlation_id 并在脱敏客户端日志中逐字匹配。
+    - 点击 `Show Disabled`，观察控件为真实 disabled（不可聚焦、不可点击、`aria-disabled` 或 disabled 属性存在），并记录尝试点击无响应的证据。
+    - 点击 `Show Conflict`，观察 Conflict 面板显示版本冲突语义（expected/actual version 或稳定错误码 VERSION_CONFLICT），且提供明确恢复动作。
+    - 回归：进入 State Matrix 诊断页确认原四态（loading/empty/error/offline）仍分别可达且文案不变。
+    expected_result: 五态逐字出现且各自由真实组件渲染：`Loading…` 有可观测驻留（≥ 实现声明的最小驻留时间）、`No data`、Error 四字段非空且 correlation_id 与日志逐字一致、Disabled 控件真实不可交互且有无障碍属性、Conflict 显示版本冲突语义与恢复动作；002 原四态无回归；任一状态不显示模拟业务数据。
+    failure_or_recovery: 任一态缺失、Disabled 实为视觉置灰但仍可点击、Conflict 无恢复动作、correlation_id 不匹配 → FAIL；IPC 不可用 → BLOCKED（不得改 mock）；修复新 SHA 后全量重跑。
+    cleanup_steps:
+    - 逐态点击 `Reset`/`Retry` 回到正常态，不修改数据。
+    - 归档五态截图（含 Loading 驻留计时）与脱敏日志。
+  - scenario_id: CLIENT-TASK-I1.1-014-03
+    operation: 从真实客户端界面操作并验证 AC-03：键盘焦点和无障碍检查通过
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: 键盘与无障碍必须在真实 WebView2 渲染环境中验证，源码断言与 DOM 字符串均不能证明焦点环可见或 Tab 顺序正确。
+    preconditions:
+    - 已按 01 启动真实客户端；设计系统页含 `Accessibility` 区块（焦点示例、状态非颜色示例、表单错误示例）。
+    - verifier 可用真实键盘事件（SendInput/keybd_event）与 UIA 读取焦点控件；可截取焦点态截图。
+    ui_steps:
+    - 在设计系统页按 Tab 从页面顶部开始遍历，记录前 12 个焦点落点顺序，确认顺序与视觉阅读顺序一致、无焦点陷阱（可循环回到起点）。
+    - 对每个落点截取焦点态截图，确认焦点环可见（对比度足够、非仅 1px 淡色）。
+    - 在 `Accessibility` 区块用键盘操作一个 Button（Enter/Space 触发）与一个 Select（方向键选择 + Enter 确认），确认键盘可达可操作。
+    - 打开 Modal，确认焦点移入弹层内部、Tab 在弹层内循环、Esc 关闭后焦点回到触发按钮。
+    - 提交一个表单错误（空必填），确认错误文案与输入框通过 aria-describedby/aria-invalid 关联，且 UIA 可读到错误文本。
+    - 读取 `StatusTag` 区域：确认状态同时以文字/图标表达，非仅颜色；用灰度截图或色盲模拟判断仍可区分。
+    expected_result: Tab 顺序与视觉顺序一致且有循环、焦点环在截图中可见、Button/Select 键盘可操作、Modal 焦点管理与 Esc 归还焦点正确、表单错误可被 UIA 读到并与输入关联、状态非仅依赖颜色；任一不达标即 FAIL。
+    failure_or_recovery: 焦点不可见、焦点陷阱无法逃逸、Modal 不捕获/不归还焦点、表单错误无 aria 关联、状态仅靠颜色 → FAIL 并回交 Fix Implementer；无法注入键盘事件 → BLOCKED 并说明已排除项。
+    cleanup_steps:
+    - 关闭 Modal/Select 浮层，焦点回到页面顶部。
+    - 归档 Tab 顺序表、焦点态截图、UIA 属性输出。
+  - scenario_id: CLIENT-TASK-I1.1-014-04
+    operation: 从真实客户端界面操作并验证 AC-04：CI 运行组件测试
+    acceptance_ref: AC-04
+    scenario_mode: diagnostics_path
+    mode_rationale: AC-04 的证据分两层——CI 侧由真实工作流执行证明，客户端侧由组件展示页的 `Component Test Matrix` 区块展示同一份清单，二者必须一致；verifier 独立运行命令核对，禁止以 UI 自述当作命令证据。
+    preconditions:
+    - PR Head SHA 的 CI `front-end workspace` job 含独立组件测试步骤且成功（verifier 可读取 GitHub Actions 运行记录）。
+    - 设计系统页含 `Component Test Matrix` 区块，列组件 × 五态 × 对应测试名，数据来源为实现方生成的静态清单。
+    - 本地可在 worktree 执行 `pnpm --dir src run test:components`。
+    ui_steps:
+    - 在客户端设计系统页读取 `Component Test Matrix`，逐字记录列出的测试名与覆盖的组件/状态。
+    - 在 worktree 执行 `pnpm --dir src run test:components`，记录 exit code 与测试通过数。
+    - 逐字比对 UI 矩阵中的测试名与命令输出中的测试名集合，确认一致（无 UI 独有的虚构条目，也无命令中缺失的条目）。
+    - 读取 CI 运行记录中该步骤的结论，确认 success。
+    expected_result: CI 存在独立组件测试步骤且 success；本地命令 exit 0；UI 矩阵测试名集合与命令输出集合完全一致；矩阵覆盖基础组件默认态与五态；任一不一致即 FAIL。
+    failure_or_recovery: CI 无该步骤、命令非零退出、UI 矩阵与命令不一致（含虚构条目）→ FAIL 并回交 Fix Implementer；CI 记录不可读 → BLOCKED 并说明。
+    cleanup_steps:
+    - 保留命令输出原文与 CI 记录截图。
+    - 关闭客户端，确认进程退出。
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+
+risks:
+- R-1 写范围 vs 交付物：原 write_scopes 仅 src/features/（repo-root 不存在），交付物需改 src/package.json、lockfile、tsconfig、vite、CI 与 docs；已由 PCR-001 闭合。
+- R-2 测试命令不可执行：根无 package.json 且 --runInBand 不被 node --test 支持；已由 PCR-002 闭合为 --dir src 形式。
+- R-3 @maestro/ui 语义缺失：规范要求经由其导入但未定义物理形态；已由 PCR-003 定为路径别名 + 导入面单测守护。
+- R-4 视觉回归口径不一致：FE-002 要求像素回归而 AC-04 只要求 CI 组件测试；已由 PCR-004 定为 DOM 结构基线 + Gate 像素截图双层。
+- R-5 导航回归风险：新增设计系统页若挂一级导航会破坏 002 已验证的 14 项导航；已约束为诊断区子路由。
+- R-6 测试产物匹配风险：现有 test 脚本仅匹配 dist 顶层，子目录中的组件测试不会被执行；实现期须改为递归匹配并在 CI 独立步骤显式跑组件测试，否则 AC-04 会出现“假成立”。
+- R-7 antd v6 deprecation 风险：Alert message 已废弃，混用会触发运行时告警并可能在后续版本移除；G-SEC 要求 deprecation 扫描为 0。
+- R-8 若修复产生新 Head SHA，旧证据全部失效；必须在 new_head_sha 上重跑六类 required Gate 全量，不得只补失败项。
+- R-9 客户端启动上下文：由 agent 进程树直接 Start-Process 拉起的 Tauri 应用创建不出 WebView2 renderer，会造成假 FAIL；必须经 shell 启动并先断言 renderer 与 UIA 文本数。
+- R-10 pnpm 严格隔离：@ant-design/icons 即使作为 antd 传递依赖存在也不可直接 import；必须显式声明为直接依赖，否则构建期 ERR_MODULE_NOT_FOUND。
+
+decision_briefs:
+- D-01 | D2 | PCR-I1.1-014-001：写范围与路径语义、设计引用补全。已批准。
+- D-02 | D2 | PCR-I1.1-014-002：测试命令可执行化。已批准。
+- D-03 | D2 | PCR-I1.1-014-003：@maestro/ui 采用单包路径别名而非独立子包。已批准。
+- D-04 | D2 | PCR-I1.1-014-004：视觉回归双层口径（CI DOM 结构基线 + Gate 像素截图）。已批准。
+- D-05 | D1（实现细节，PCR 内登记） | 设计系统页挂在诊断区子路由而非一级导航；五态语义与冲突态错误码；DOM 快照的断言粒度与存储形式。由 Architect 在 docs/24、docs/28 约束内决定，不询问用户。
