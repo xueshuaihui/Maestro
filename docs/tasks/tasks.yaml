@@ -1,5 +1,5 @@
 # Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 were opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). All nine I0.1 tasks are now status: completed on main — the I0.1 Exit Gate (`python3 tests/test_i0_1_evidence.py`) is exit 0 at merge commit 2ba1b2f (TASK-I0.1-008 closed by PR #46 via independent verifier run VERIF008-20261206T085748Z-d690). I1.1 opened on 2026-12-06 by the maintainer's Kickoff approval: TASK-I1.1-001..014 were set to status: ready (iteration charter ITER-I1.1, entry conditions met — every dependency resolves to a completed task on main); TASK-I1.1-001 is now claimed by dev-machine-a (claim-i1.1-001-a-1, epoch 1) under the D-045 serialized state PR. The remaining 106 baseline tasks remain ready_for_refinement until their own iteration Kickoff/DoR is approved.
-# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 129 tasks now: 13 ready (TASK-I1.1-002..014) + 1 claimed (TASK-I1.1-001, dev-machine-a, claim-i1.1-001-a-1) + 9 completed (all TASK-I0.1-001..009) + 106 ready_for_refinement.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 130 tasks now: 13 ready (TASK-I1.1-003..015, contiguous) + 11 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002) + 106 ready_for_refinement + 0 claimed. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; see bootstrap-assignments.yaml.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
@@ -1345,6 +1345,7 @@ tasks:
   estimate_points: 5
   depends_on:
   - TASK-I1.1-001
+  - TASK-I1.1-015
   scope: 实现单实例锁、Desktop spawn/connect、崩溃状态识别、后台退出策略和健康查询。
   deliverables: Daemon supervisor 与 health API。
   acceptance_criteria: 重复启动不会启动多个 Daemon；异常退出可识别；正常关闭按策略处理。
@@ -11048,6 +11049,101 @@ tasks:
   - 关键页面覆盖 loading/empty/error/disabled/conflict
   - 键盘焦点和无障碍检查通过
   - CI 运行组件测试
+- task_id: TASK-I1.1-015
+  iteration: I1.1
+  title: Desktop↔Daemon 接线与 Diagnostics 可观测
+  area: Desktop
+  priority: P0
+  owner_role: Desktop
+  reviewer_role: Tech Lead
+  estimate_points: 5
+  depends_on:
+  - TASK-I1.1-002
+  scope: 在 Desktop 壳内启动/连接真实 Daemon 进程，心跳与状态投影接入 Dev/Diagnostics Screen，注册并放行既有契约命令；自带最小真实 Daemon，不新增 command/event/schema（D2）。
+  deliverables: 可启动/连接真实 Daemon 的 Desktop 壳、真实可观测 Diagnostics、既有契约命令放行、macOS 可构建目标。
+  acceptance_criteria: 从真实客户端启动后 Diagnostics 显示真实 IPC 回包的状态与心跳而非硬编码常量；真实 Daemon 终止后状态翻转且无 stale healthy；基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id。
+  test_ids:
+  - TC-043
+  - TC-105
+  - TC-106
+  - TC-109
+  status: ready
+  readiness: ready
+  write_scopes:
+  - src-tauri/desktop/
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  implementation_steps:
+  - 读取本卡引用的需求/设计/契约，并将实现目标限定为：Desktop 壳启动/连接真实 Daemon、心跳与状态投影、Diagnostics 真实可观测、既有契约命令放行。
+  - 按 I0.1 Spike 的零第三方依赖范式（--daemon 自 spawn、心跳文件、kill(pid,0) 判活、父亡自退）在 src-tauri/desktop/ 内实现最小真实 Daemon；不引入第三方 Rust crate（D-K7 边界延续）。
+  - 注册并放行既有契约命令 system.getStatus / system.shutdown，使 system.getStatus 返回真实 Daemon 状态投影而非硬编码常量；capabilities/、permissions/、build.rs 命令清单三处一致。
+  - 在 DiagnosticsPage 增加实例标识、心跳、状态、reason、健康时间线与健康刷新入口，全部来自真实 IPC 回包。
+  - 保留 002 的 Windows MSI 构建能力，并按 pnpm --dir src exec tauri build --bundles app 验证 macOS 可构建目标。
+  - 为测试 ID TC-043, TC-105, TC-106, TC-109 增加成功、失败、边界和恢复测试。
+  - 运行本卡 test_commands，记录每条命令 exit code、测试 ID 和证据引用。
+  - 为本任务建立并冻结 client_validation 场景；由独立 Client Operation Verifier 在真实运行的 Maestro 客户端上执行全部验收路径并归档证据。
+  - 任何修复产生新 Head SHA 后，必须重跑本任务完整必需验证矩阵（CR、自动化/契约/集成/回归、真实客户端操作、适用的 E2E/OS/安全验证），不得只重跑失败项。
+  failure_cases:
+  - 输入/状态不满足前置条件时拒绝执行并返回稳定错误码
+  - 重复命令/事件不得重复产生副作用（幂等）
+  - 权限不足、依赖未完成或资源冲突必须阻止状态推进
+  - 进程/Daemon 中断后保留检查点和历史记录，不覆盖已有结果
+  design_refs:
+  - docs/02_产品需求规格说明书.md
+  - docs/03_信息架构与页面交互规格.md
+  - docs/04_领域模型与业务规则.md
+  - docs/14_开发任务拆分与依赖.md
+  - docs/15_测试策略与验收计划.md
+  - docs/24_前端技术架构与实现规范.md
+  contract_refs:
+  - contracts/traceability.csv
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - contracts/ipc.schema.json
+  requirement_refs:
+  - PRD-UI-001
+  - PRD-DAEMON-001
+  client_validation:
+    required: true
+    verifier_role: client_operation_verifier
+    client_kind: maestro_desktop_client
+    entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen
+    scenario_manifest: Task Execution Plan 中冻结的 client_validation.scenarios
+    platform_scope:
+    - macos_x86_64
+    scenarios:
+    - scenario_id: CLIENT-TASK-I1.1-015-01
+      operation: 从真实客户端界面操作并验证：启动后连接/拉起真实 Daemon，Diagnostics 显示真实 IPC 回包的状态与心跳
+      acceptance_ref: AC-01
+    - scenario_id: CLIENT-TASK-I1.1-015-02
+      operation: 从真实客户端界面操作并验证：真实 Daemon 被终止后 Diagnostics 状态翻转且无 stale healthy
+      acceptance_ref: AC-02
+    - scenario_id: CLIENT-TASK-I1.1-015-03
+      operation: 从真实客户端界面操作并验证：基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id
+      acceptance_ref: AC-03
+    evidence_required:
+    - tested_commit_sha_equal_pr_head_sha
+    - client_build_id_and_version
+    - os_version_architecture_and_runtime_profile
+    - tester_session_id_and_timestamp
+    - scenario_steps_expected_actual_and_pass_fail
+    - screenshots_or_screen_recording
+    - sanitized_client_daemon_host_logs
+    - evidence_artifact_refs
+    mock_can_support_unit_tests_but_never_counts_as_client_operation_evidence: true
+    harness_foundation_task: false
+    real_app_required: true
+    when_feature_has_no_production_page: use a real in-app developer/diagnostic screen that invokes the actual changed
+      path; do not replace the client with curl, direct API calls, or mocks
+    scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
+  acceptance_criteria_items:
+  - 从真实客户端启动后 Diagnostics 显示真实 IPC 回包的状态与心跳而非硬编码常量
+  - 真实 Daemon 终止后状态翻转且无 stale healthy
+  - 基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id
 - task_id: TASK-I1.9-001
   iteration: I1.9
   title: Git-only 协作协议与公共 Claim 状态格式
