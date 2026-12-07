@@ -88,7 +88,7 @@
 
 ### 验证证据
 - `src/src/shared/theme/tokens.test.ts`（5 项）、`src/src/shared/ui/antd/surface.test.ts`（5 项）、`src/src/features/design-system/components.test.tsx`（19 项）、`design-system.test.tsx`（5 项），共 31 项组件测试。
-- CI `front-end workspace` job 的 `component test` 步骤。
+- CI `front-end workspace` job 的 `unit test` 步骤（`pnpm test`）内执行的组件测试；`test:components` 由 `pnpm test` 串联，失败按测试名归因（PCR-005：不新增工作流步骤）。
 - 真实客户端 Gate：`CLIENT-TASK-I1.1-014-01..04`。
 
 ## ADR-ACP-001：采用官方 ACP Rust SDK（待用户审核后批准）

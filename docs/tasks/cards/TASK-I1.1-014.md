@@ -94,6 +94,7 @@ pnpm --dir src run typecheck
 - `docs/iterations/i1.1/TASK-I1.1-014/PCR-002-test-commands.md`（测试命令）
 - `docs/iterations/i1.1/TASK-I1.1-014/PCR-003-maestro-ui-module-semantics.md`（`@maestro/ui` 模块语义）
 - `docs/iterations/i1.1/TASK-I1.1-014/PCR-004-visual-regression-baseline.md`（视觉回归基线口径）
+- `docs/iterations/i1.1/TASK-I1.1-014/PCR-005-ac04-ci-execution-path.md`（AC-04 的 CI 执行路径：并入 pnpm test，工作流零改动）
 
 ### Contract References
 - `contracts/traceability.csv`

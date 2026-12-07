@@ -32,7 +32,7 @@ export function AgentClientCard({
 }: AgentClientCardProps): JSX.Element {
   return (
     <Card size="small" title={name} data-assignable={String(assignable)}>
-      <Space direction="vertical" size={4}>
+      <Space orientation="vertical" size={4}>
         <Space size={4} wrap>
           <StatusTag tone={state} />
           <Tag>{kind}</Tag>

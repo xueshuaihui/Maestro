@@ -8,7 +8,7 @@
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
     "build": "tsc -p tsconfig.json && vite build",
-    "test": "tsc -p tsconfig.json && node --test \"dist/*.test.js\"",
+    "test": "tsc -p tsconfig.json && node --test \"dist/*.test.js\" && pnpm run test:components",
     "test:components": "tsc -p tsconfig.ui.json && node --import ./scripts/alias-register.mjs --test --test-reporter=spec \"dist-ui/**/*.test.js\"",
     "lint": "eslint . --max-warnings 0"
   },

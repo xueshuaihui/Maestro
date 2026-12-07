@@ -8,6 +8,7 @@ pcr_refs:
 - docs/iterations/i1.1/TASK-I1.1-014/PCR-002-test-commands.md
 - docs/iterations/i1.1/TASK-I1.1-014/PCR-003-maestro-ui-module-semantics.md
 - docs/iterations/i1.1/TASK-I1.1-014/PCR-004-visual-regression-baseline.md
+- docs/iterations/i1.1/TASK-I1.1-014/PCR-005-ac04-ci-execution-path.md
 
 work_packages:
 - work_package_id: WP-000-PRECLAIM-PCR
@@ -49,7 +50,7 @@ work_packages:
   - @maestro/ui：tsconfig paths（tsconfig.json 与 tsconfig.web.json）与 vite alias 同源映射。
   - features/design-system：组件展示页（Tokens、基础组件目录、五态矩阵、无障碍示例、Component Test Matrix），由 State Matrix 诊断页入口进入。
   - 清理 antd v6 deprecation：Alert message → title 等。
-  - 组件测试 + DOM 结构快照基线；CI node job 增加组件测试步骤。
+  - 组件测试 + DOM 结构快照基线；组件测试并入 src 的 test 脚本，由 CI 既有 unit test 步骤执行（PCR-005）。
   - ADR 记录 antd v6 选型/升级策略与视觉回归双层口径；同步 docs/24、docs/28。
   non_goals:
   - 不新增一级导航项（保持 002 已验证的 14 项）。
@@ -74,7 +75,7 @@ work_packages:
   - '@maestro/ui、@maestro/ui/antd、@maestro/ui/maestro 三个入口可从业务代码导入并通过 typecheck/vite build。'
   - 组件展示页在真实客户端可达，展示 Tokens、基础组件、五态矩阵、无障碍示例与组件测试矩阵。
   - '@ant-design/icons 为直接依赖并锁定版本；lockfile 冻结。'
-  - 组件测试在 CI 独立步骤执行且 exit 0。
+  - 组件测试由 CI 既有 unit test 步骤执行且 exit 0（PCR-005；不新增工作流步骤）。
   acceptance_criteria:
   - AC-01
   - AC-02
@@ -370,16 +371,17 @@ client_validation:
     scenario_mode: diagnostics_path
     mode_rationale: AC-04 的证据分两层——CI 侧由真实工作流执行证明，客户端侧由组件展示页的 `Component Test Matrix` 区块展示同一份清单，二者必须一致；verifier 独立运行命令核对，禁止以 UI 自述当作命令证据。
     preconditions:
-    - PR Head SHA 的 CI `front-end workspace` job 含独立组件测试步骤且成功（verifier 可读取 GitHub Actions 运行记录）。
+    - PR Head SHA 的 CI `front-end workspace` job 经既有 unit test 步骤（`pnpm test`）执行组件测试且该步骤 success（PCR-005：不新增独立工作流步骤，失败按测试名归因）。
     - 设计系统页含 `Component Test Matrix` 区块，列组件 × 五态 × 对应测试名，数据来源为实现方生成的静态清单。
     - 本地可在 worktree 执行 `pnpm --dir src run test:components`。
     ui_steps:
     - 在客户端设计系统页读取 `Component Test Matrix`，逐字记录列出的测试名与覆盖的组件/状态。
     - 在 worktree 执行 `pnpm --dir src run test:components`，记录 exit code 与测试通过数。
+    - 在 worktree 执行 `pnpm --dir src test`，确认其输出包含与上一步相同的组件测试名集合（证明 CI 的 unit test 步骤真实执行组件测试）。
     - 逐字比对 UI 矩阵中的测试名与命令输出中的测试名集合，确认一致（无 UI 独有的虚构条目，也无命令中缺失的条目）。
-    - 读取 CI 运行记录中该步骤的结论，确认 success。
-    expected_result: CI 存在独立组件测试步骤且 success；本地命令 exit 0；UI 矩阵测试名集合与命令输出集合完全一致；矩阵覆盖基础组件默认态与五态；任一不一致即 FAIL。
-    failure_or_recovery: CI 无该步骤、命令非零退出、UI 矩阵与命令不一致（含虚构条目）→ FAIL 并回交 Fix Implementer；CI 记录不可读 → BLOCKED 并说明。
+    - 读取 CI 运行记录中 `unit test` 步骤的结论，确认 success 且其日志含组件测试用例名。
+    expected_result: CI 的 `front-end workspace` job 中 `unit test` 步骤 success 且日志含组件测试用例名；本地 `pnpm test` 与 `pnpm run test:components` 均 exit 0；UI 矩阵测试名集合与命令输出集合完全一致；矩阵覆盖基础组件默认态与五态；任一不一致即 FAIL。
+    failure_or_recovery: CI 的 unit test 步骤未执行组件测试、命令非零退出、UI 矩阵与命令不一致（含虚构条目）→ FAIL 并回交 Fix Implementer；CI 记录不可读 → BLOCKED 并说明。
     cleanup_steps:
     - 保留命令输出原文与 CI 记录截图。
     - 关闭客户端，确认进程退出。
@@ -400,11 +402,12 @@ risks:
 - R-3 @maestro/ui 语义缺失：规范要求经由其导入但未定义物理形态；已由 PCR-003 定为路径别名 + 导入面单测守护。
 - R-4 视觉回归口径不一致：FE-002 要求像素回归而 AC-04 只要求 CI 组件测试；已由 PCR-004 定为 DOM 结构基线 + Gate 像素截图双层。
 - R-5 导航回归风险：新增设计系统页若挂一级导航会破坏 002 已验证的 14 项导航；已约束为诊断区子路由。
-- R-6 测试产物匹配风险：现有 test 脚本仅匹配 dist 顶层，子目录中的组件测试不会被执行；实现期须改为递归匹配并在 CI 独立步骤显式跑组件测试，否则 AC-04 会出现“假成立”。
+- R-6 测试产物匹配风险：现有 test 脚本仅匹配 dist 顶层，子目录中的组件测试不会被执行；实现期须改为递归匹配并由 CI 既有 unit test 步骤显式触发组件测试（PCR-005 并入 pnpm test），否则 AC-04 会出现“假成立”。
 - R-7 antd v6 deprecation 风险：Alert message 已废弃，混用会触发运行时告警并可能在后续版本移除；G-SEC 要求 deprecation 扫描为 0。
 - R-8 若修复产生新 Head SHA，旧证据全部失效；必须在 new_head_sha 上重跑六类 required Gate 全量，不得只补失败项。
 - R-9 客户端启动上下文：由 agent 进程树直接 Start-Process 拉起的 Tauri 应用创建不出 WebView2 renderer，会造成假 FAIL；必须经 shell 启动并先断言 renderer 与 UIA 文本数。
 - R-10 pnpm 严格隔离：@ant-design/icons 即使作为 antd 传递依赖存在也不可直接 import；必须显式声明为直接依赖，否则构建期 ERR_MODULE_NOT_FOUND。
+- R-11 工作流写入受限：本仓库 GitHub token 无 `workflow` scope（且无 SSH 旁路），`.github/workflows/**` 的改动无法推送；且改 ci.yml 必须同步 TASK-I1.1-001 的 ci-plan.json，否则 scripts/ci_plan_sync.py 红。已由 PCR-005 闭合为“组件测试并入 pnpm test，工作流零改动”。
 
 decision_briefs:
 - D-01 | D2 | PCR-I1.1-014-001：写范围与路径语义、设计引用补全。已批准。
@@ -412,3 +415,4 @@ decision_briefs:
 - D-03 | D2 | PCR-I1.1-014-003：@maestro/ui 采用单包路径别名而非独立子包。已批准。
 - D-04 | D2 | PCR-I1.1-014-004：视觉回归双层口径（CI DOM 结构基线 + Gate 像素截图）。已批准。
 - D-05 | D1（实现细节，PCR 内登记） | 设计系统页挂在诊断区子路由而非一级导航；五态语义与冲突态错误码；DOM 快照的断言粒度与存储形式。由 Architect 在 docs/24、docs/28 约束内决定，不询问用户。
+- D-06 | D2 | PCR-I1.1-014-005：AC-04 的 CI 执行路径由“新增独立工作流步骤”改为“并入既有 pnpm test 步骤”（token 无 workflow scope，无法推送 .github/workflows/**）。已批准。

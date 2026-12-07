@@ -136,7 +136,7 @@ export function StatePanel({
     case "disabled":
       return (
         <div className="maestro-status" data-panel-state="disabled" aria-disabled="true">
-          <Space direction="vertical" size="small">
+          <Space orientation="vertical" size="small">
             <StatusTag tone="disabled" />
             <span>{disabledReason ?? "This capability is not available in this build."}</span>
           </Space>

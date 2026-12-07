@@ -10960,8 +10960,9 @@ tasks:
     lease_expires_at_utc: "2026-12-07T16:52:00Z"
     base_sha: 685a5372b9428e30b97fd10fa6a02a49796963b3
     # task_spec_sha256 = sha256 of the claim-freezing task card bytes (D-9),
-    # computed after the card state mirror ready -> claimed (state row only).
-    task_spec_sha256: cdbd910f8f5876479e854ad4b7a5a6a36fc02ef54e1299e8819c44677d772df9
+    # recomputed after each PCR that amends the card (last: PCR-005, the AC-04
+    # CI execution path). Previous value: cdbd910f8f5876479e854ad4b7a5a6a36fc02ef54e1299e8819c44677d772df9
+    task_spec_sha256: 760dd6c85fe3ef22d5be21ba0cee5ac3f1dea9909e3122f36d0e0d6e43d16cb5
   readiness: ready
   write_scopes:
   - src/src/shared/ui/

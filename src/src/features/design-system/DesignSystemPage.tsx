@@ -143,7 +143,7 @@ export function DesignSystemPage(): JSX.Element {
 
       <section aria-label="Base Controls" style={{ marginTop: maestroSpacing.lg }}>
         <Typography.Title level={5}>Base Controls</Typography.Title>
-        <Space direction="vertical" size={maestroSpacing.md} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={maestroSpacing.md} style={{ width: "100%" }}>
           <Space wrap>
             <Button type="primary">Primary</Button>
             <Button>Default</Button>
@@ -233,7 +233,7 @@ export function DesignSystemPage(): JSX.Element {
 
       <section aria-label="Accessibility" style={{ marginTop: maestroSpacing.lg }}>
         <Typography.Title level={5}>Accessibility</Typography.Title>
-        <Space direction="vertical" size={maestroSpacing.sm} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={maestroSpacing.sm} style={{ width: "100%" }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
             Every state below is announced by text and icon as well as colour, and every control is
             reachable with Tab.
@@ -246,7 +246,7 @@ export function DesignSystemPage(): JSX.Element {
             ))}
           </Space>
           <Card size="small" title="Form error association">
-            <Space direction="vertical" size={4}>
+            <Space orientation="vertical" size={4}>
               <Input aria-label="Session name" status="error" defaultValue="" placeholder="required field" />
               <Typography.Text type="danger" role="alert" data-form-error="session-name">
                 Session name is required.
