@@ -1,0 +1,110 @@
+captured_utc=2026-12-07T13:49:40.741+00:00
+type=50032 name='Maestro Desktop Client' class='Tauri Window' id='' rect=(182,182,1478,1021)[1296x839] pid=21704
+  type=50033 name='' class='WRY_WEBVIEW' id='' rect=(190,213,1470,1013)[1280x800] pid=21704
+    type=50033 name='' class='Chrome_WidgetWin_0' id='' rect=(190,213,1470,1013)[1280x800] pid=21704
+      type=50033 name='Maestro Desktop Client' class='Chrome_WidgetWin_1' id='' rect=(190,213,1470,1013)[1280x800] pid=23564
+        type=50033 name='' class='Intermediate D3D Window' id='' rect=(190,213,1470,1013)[1280x800] pid=20320
+        type=50033 name='Maestro Desktop Client - Web 内容' class='RootView' id='' rect=(190,213,1470,1013)[1280x800] pid=23564
+          type=50033 name='' class='NonClientView' id='' rect=(190,213,1470,1013)[1280x800] pid=23564
+            type=50033 name='' class='EmbeddedBrowserTabRootView' id='' rect=(0,0,0,0)[0x0] pid=23564
+            type=50033 name='' class='NativeFrameView' id='' rect=(190,213,1470,1013)[1280x800] pid=23564
+              type=50033 name='' class='ClientView' id='' rect=(190,213,1470,1013)[1280x800] pid=23564
+                type=50033 name='Chrome Legacy Window' class='Chrome_RenderWidgetHostHWND' id='12' rect=(190,213,1470,1013)[1280x800] pid=23564
+                  type=50030 name='Maestro Desktop Client' class='' id='RootWebArea' rect=(190,213,1470,1013)[1280x800] pid=23564
+                    type=50026 name='' class='' id='root' rect=(190,213,1455,1161)[1265x948] pid=23564
+                      type=50026 name='' class='ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_' id='' rect=(190,213,430,1161)[240x948] pid=23564
+                        type=50026 name='' class='maestro-brand' id='' rect=(190,213,430,266)[240x53] pid=23564
+                          type=50020 name='Maestro' class='' id='' rect=(206,229,266,250)[60x21] pid=23564
+                        type=50009 name='' class='ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var' id='' rect=(190,266,430,886)[240x620] pid=23564
+                          type=50011 name='启动与资源' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,270,425,310)[231x40] pid=23564
+                          type=50011 name='需求工作台' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,314,425,354)[231x40] pid=23564
+                          type=50011 name='执行中心' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,358,425,398)[231x40] pid=23564
+                          type=50011 name='团队库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,402,425,442)[231x40] pid=23564
+                          type=50011 name='工作流库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,446,425,486)[231x40] pid=23564
+                          type=50011 name='员工档案' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,490,425,530)[231x40] pid=23564
+                          type=50011 name='角色库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,534,425,574)[231x40] pid=23564
+                          type=50011 name='产物与事件' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,578,425,618)[231x40] pid=23564
+                          type=50011 name='项目与仓库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,622,425,662)[231x40] pid=23564
+                          type=50011 name='研发计划' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,666,425,706)[231x40] pid=23564
+                          type=50011 name='工作区与集成' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,710,425,750)[231x40] pid=23564
+                          type=50011 name='缺陷与返工' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,754,425,794)[231x40] pid=23564
+                          type=50011 name='运行队列' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,798,425,838)[231x40] pid=23564
+                          type=50011 name='系统设置' class='ant-menu-item ant-menu-item-only-child' id='' rect=(194,842,425,882)[231x40] pid=23564
+                        type=50000 name='Dev / Diagnostics' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block' id='' rect=(190,886,430,918)[240x32] pid=23564
+                      type=50026 name='' class='ant-layout-header css-nsjaak css-var-_r_0_' id='' rect=(430,213,1455,277)[1025x64] pid=23564
+                        type=50026 name='' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(480,235,630,254)[150x19] pid=23564
+                          type=50020 name='' class='' id='' rect=(480,235,630,254)[150x19] pid=23564
+                            type=50020 name='Maestro Desktop Client' class='' id='' rect=(480,235,630,254)[150x19] pid=23564
+                      type=50026 name='' class='ant-layout-content maestro-content css-nsjaak css-var-_r_0_' id='' rect=(430,277,1455,1161)[1025x884] pid=23564
+                        type=50026 name='' class='' id='' rect=(454,327,1431,1125)[977x798] pid=23564
+                          type=50020 name='Dev / Diagnostics' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(454,327,1431,356)[977x29] pid=23564
+                            type=50020 name='Dev / Diagnostics' class='' id='' rect=(454,327,614,355)[160x28] pid=23564
+                          type=50026 name='State Matrix' class='' id='' rect=(454,382,1431,489)[977x107] pid=23564
+                            type=50020 name='State Matrix' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(454,382,1431,407)[977x25] pid=23564
+                              type=50020 name='State Matrix' class='' id='' rect=(454,383,543,405)[89x22] pid=23564
+                            type=50000 name='Show Loading' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(454,418,574,451)[120x33] pid=23564
+                              type=50026 name='' class='' id='' rect=(454,418,573,451)[119x33] pid=23564
+                                type=50026 name='' class='ant-wave css-nsjaak wave-motion-appear wave-motion-appear-active wave-motion' id='' rect=(454,418,573,451)[119x33] pid=23564
+                              type=50020 name='Show Loading' class='' id='' rect=(470,424,558,444)[88x20] pid=23564
+                            type=50000 name='Show Empty' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(581,418,690,451)[109x33] pid=23564
+                            type=50000 name='Show Error' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(697,418,798,451)[101x33] pid=23564
+                            type=50000 name='Show Offline' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(805,418,916,451)[111x33] pid=23564
+                            type=50017 name='' class='maestro-status' id='' rect=(454,466,1174,489)[720x23] pid=23564
+                              type=50020 name='Ready' class='' id='' rect=(462,469,495,486)[33x17] pid=23564
+                              type=50020 name='active_runs=' class='' id='' rect=(502,467,580,487)[78x20] pid=23564
+                              type=50020 name='0' class='' id='' rect=(579,467,588,487)[9x20] pid=23564
+                          type=50026 name='Build & Runtime' class='' id='' rect=(454,520,1431,1125)[977x605] pid=23564
+                            type=50020 name='Build & Runtime' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(454,520,1431,545)[977x25] pid=23564
+                              type=50020 name='Build & Runtime' class='' id='' rect=(454,521,573,543)[119x22] pid=23564
+                            type=50008 name='' class='maestro-kv' id='' rect=(454,556,1431,819)[977x263] pid=23564
+                              type=50007 name='App' class='' id='' rect=(454,556,614,576)[160x20] pid=23564
+                                type=50020 name='App' class='' id='' rect=(454,556,480,576)[26x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,556,1431,576)[801x20] pid=23564
+                                type=50020 name='maestro-desktop' class='' id='' rect=(630,556,746,574)[116x18] pid=23564
+                              type=50007 name='Version' class='' id='' rect=(454,583,614,603)[160x20] pid=23564
+                                type=50020 name='Version' class='' id='' rect=(454,583,500,603)[46x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,583,1431,603)[801x20] pid=23564
+                                type=50020 name='0.1.0' class='' id='' rect=(630,583,669,601)[39x18] pid=23564
+                              type=50007 name='Build Channel' class='' id='' rect=(454,610,614,630)[160x20] pid=23564
+                                type=50020 name='Build Channel' class='' id='' rect=(454,610,540,630)[86x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,610,1431,630)[801x20] pid=23564
+                                type=50020 name='stable' class='' id='' rect=(630,610,677,628)[47x18] pid=23564
+                              type=50007 name='Commit' class='' id='' rect=(454,637,614,657)[160x20] pid=23564
+                                type=50020 name='Commit' class='' id='' rect=(454,637,504,657)[50x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,637,1431,657)[801x20] pid=23564
+                                type=50020 name='516e3c905573f9769bdfd97061d8e8a72abf9ccf' class='' id='' rect=(630,637,938,655)[308x18] pid=23564
+                              type=50007 name='Build ID' class='' id='' rect=(454,664,614,684)[160x20] pid=23564
+                                type=50020 name='Build ID' class='' id='' rect=(454,664,503,684)[49x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,664,1431,684)[801x20] pid=23564
+                                type=50020 name='6b16b664-516e3c9' class='' id='' rect=(630,664,754,682)[124x18] pid=23564
+                              type=50007 name='Contract Version' class='' id='' rect=(454,691,614,711)[160x20] pid=23564
+                                type=50020 name='Contract Version' class='' id='' rect=(454,691,557,711)[103x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,691,1431,711)[801x20] pid=23564
+                                type=50020 name='1.2.0' class='' id='' rect=(630,691,669,709)[39x18] pid=23564
+                              type=50007 name='Data Source' class='' id='' rect=(454,718,614,738)[160x20] pid=23564
+                                type=50020 name='Data Source' class='' id='' rect=(454,718,529,738)[75x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,718,1431,738)[801x20] pid=23564
+                                type=50020 name='TAURI_IPC_REAL' class='' id='' rect=(630,718,738,736)[108x18] pid=23564
+                              type=50007 name='Mock Mode' class='' id='' rect=(454,745,614,765)[160x20] pid=23564
+                                type=50020 name='Mock Mode' class='' id='' rect=(454,745,529,765)[75x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,745,1431,765)[801x20] pid=23564
+                                type=50020 name='DISABLED' class='' id='' rect=(630,745,692,763)[62x18] pid=23564
+                              type=50007 name='Product Version' class='' id='' rect=(454,772,614,792)[160x20] pid=23564
+                                type=50020 name='Product Version' class='' id='' rect=(454,772,552,792)[98x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,772,1431,792)[801x20] pid=23564
+                                type=50020 name='0.1.0' class='' id='' rect=(630,772,669,790)[39x18] pid=23564
+                              type=50007 name='Version Contract' class='' id='' rect=(454,799,614,819)[160x20] pid=23564
+                                type=50020 name='Version Contract' class='' id='' rect=(454,799,557,819)[103x20] pid=23564
+                              type=50026 name='' class='' id='' rect=(630,799,1431,819)[801x20] pid=23564
+                                type=50020 name='1.2.0' class='' id='' rect=(630,799,669,817)[39x18] pid=23564
+                            type=50000 name='Invoke system.getVersion' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(454,830,643,863)[189x33] pid=23564
+                            type=50000 name='Invoke system.getStatus' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined' id='' rect=(650,830,831,863)[181x33] pid=23564
+                            type=50026 name='Last IPC response' class='maestro-raw' id='' rect=(454,874,1431,1125)[977x251] pid=23564
+                              type=50020 name='{\n  "daemon_state": "DISCONNECTED",\n  "db_state": "NOT_CONFIGURED",\n  "active_runs": 0,\n  "correlation_id": "cid-18eefce9315bf2b0-17",\n  "build": {\n    "app": "maestro-desktop",\n    "version": "0.1.0",\n    "build_channel": "stable",\n    "commit": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",\n    "build_id": "6b16b664-516e3c9",\n    "contract_version": "1.2.0",\n    "data_source": "TAURI_IPC_REAL",\n    "mock_mode": "DISABLED"\n  }\n}' class='' id='' rect=(467,888,809,1111)[342x223] pid=23564
+                type=50033 name='' class='EmbeddedBrowserDownloadView' id='' rect=(0,0,0,0)[0x0] pid=23564
+  type=50037 name='' class='' id='' rect=(206,185,1470,213)[1264x28] pid=21704
+    type=50010 name='系统' class='' id='MenuBar' rect=(190,190,212,212)[22x22] pid=21704
+      type=50011 name='系统' class='' id='' rect=(190,190,212,212)[22x22] pid=21704
+    type=50000 name='最小化' class='' id='' rect=(1331,183,1378,213)[47x30] pid=21704
+    type=50000 name='最大化' class='' id='' rect=(1378,183,1424,213)[46x30] pid=21704
+    type=50000 name='关闭' class='' id='' rect=(1424,183,1471,213)[47x30] pid=21704

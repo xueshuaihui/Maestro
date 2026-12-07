@@ -1,0 +1,6 @@
+﻿exe_exists=True
+exe_path=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe
+exe_bytes=21353779
+exe_sha256=e478220f06ceec62b75224db4804900964e168ef7a094cebcb669e4c21f1e27f
+exe_version=0.1.0 product=0.1.0
+startmenu_exe_shortcuts=C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Spike Harness I0.1-009.lnk; C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro.lnk; C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Desktop Client\Maestro Desktop Client.lnk

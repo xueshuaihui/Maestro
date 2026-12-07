@@ -1,0 +1,58 @@
+captured_utc=unknown
+log_file=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T133942Z\logs\client-stdout.log
+log_lines=34
+
+[1] scenario03 system.getStatus correlation_id=cid-18eefcf24addaf54-22
+matches=1
+  log:34 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcf24addaf54-22 daemon_state=DISCONNECTED active_runs=0
+ui_daemon_state=DISCONNECTED ui_active_runs=0
+
+[2] scenario02 error panel correlation_id=cid-a1132c3c-1a15-421f-b527-bfbfb15a6f1f
+matches=0
+
+[3] scenario02 error probe argument cid=cid-f16fe545-e262-4934-a19c-c76cb2b6ca92
+matches=0
+
+[4] any Rust-side error log lines (outcome=error):
+count=0
+
+[5] every log line (sanitized view):
+  log:1 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcb3b29cb098-1 daemon_state=DISCONNECTED active_runs=0
+  log:2 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcc6965b0304-2 daemon_state=DISCONNECTED active_runs=0
+  log:3 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcc6cdf8599c-3 daemon_state=DISCONNECTED active_runs=0
+  log:4 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcc7147a3e44-4 daemon_state=DISCONNECTED active_runs=0
+  log:5 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcc7156cbad4-5 daemon_state=DISCONNECTED active_runs=0
+  log:6 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefccac370b164-6 daemon_state=DISCONNECTED active_runs=0
+  log:7 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefccadb81d29c-7
+  log:8 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefccb0ccc2fc8-8 daemon_state=DISCONNECTED active_runs=0
+  log:9 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefccf1fe227a8-9 daemon_state=DISCONNECTED active_runs=0
+  log:10 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefccf3834af74-a
+  log:11 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcd541aebabc-b daemon_state=DISCONNECTED active_runs=0
+  log:12 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcd58ec5ea28-c daemon_state=DISCONNECTED active_runs=0
+  log:13 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcd5da3d3c40-d daemon_state=DISCONNECTED active_runs=0
+  log:14 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdb3b19f990-e daemon_state=DISCONNECTED active_runs=0
+  log:15 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdb67bbea94-f daemon_state=DISCONNECTED active_runs=0
+  log:16 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdba25c5e40-10 daemon_state=DISCONNECTED active_runs=0
+  log:17 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdba353faec-11 daemon_state=DISCONNECTED active_runs=0
+  log:18 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdf3d2eaf74-12 daemon_state=DISCONNECTED active_runs=0
+  log:19 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefcdf559618f4-13
+  log:20 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcdf74a1b154-14 daemon_state=DISCONNECTED active_runs=0
+  log:21 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce286cc9e18-15 daemon_state=DISCONNECTED active_runs=0
+  log:22 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefce29eac247c-16
+  log:23 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce9315bf2b0-17 daemon_state=DISCONNECTED active_runs=0
+  log:24 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce96f9be508-18 daemon_state=DISCONNECTED active_runs=0
+  log:25 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce9b2750724-19 daemon_state=DISCONNECTED active_runs=0
+  log:26 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce9b3504cbc-1a daemon_state=DISCONNECTED active_runs=0
+  log:27 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefce9f6dfb1d4-1b daemon_state=DISCONNECTED active_runs=0
+  log:28 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefcea0f0c50f0-1c
+  log:29 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcea24a5e14c-1d daemon_state=DISCONNECTED active_runs=0
+  log:30 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcea674f83a4-1e daemon_state=DISCONNECTED active_runs=0
+  log:31 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefcea7f35e198-1f
+  log:32 [maestro-desktop] command=system.getVersion correlation_id=cid-18eefceebcdc15cc-20
+  log:33 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefceeccdf4278-21 daemon_state=DISCONNECTED active_runs=0
+  log:34 [maestro-desktop] command=system.getStatus correlation_id=cid-18eefcf24addaf54-22 daemon_state=DISCONNECTED active_runs=0
+
+secret_pattern_hits=none
+CONCLUSION_status_cid_match=True
+CONCLUSION_error_cid_match=False
+CONCLUSION_rust_error_log_present=False

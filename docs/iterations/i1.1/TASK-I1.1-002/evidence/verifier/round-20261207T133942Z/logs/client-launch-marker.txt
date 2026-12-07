@@ -1,0 +1,3 @@
+launch_submitted_utc=2026-12-07T13:43:51.633+00:00
+old_pid=None
+launch_method=ShellExecuteW(open, launch-with-log.cmd) -> cmd.exe -> maestro-desktop.exe; parent chain rooted at explorer.exe

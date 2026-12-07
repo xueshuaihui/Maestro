@@ -1,0 +1,111 @@
+{
+  "entry": {
+    "observed_at_utc": "2026-12-07T13:49:39.414+00:00",
+    "state_matrix_buttons": [
+      "Show Loading",
+      "Show Empty",
+      "Show Error",
+      "Show Offline"
+    ],
+    "ready_visible_on_entry": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-entry.txt"
+  },
+  "loading": {
+    "observed_at_utc": "2026-12-07T13:49:40.655+00:00",
+    "returned_ready": true,
+    "texts_observed": [
+      "Ready"
+    ],
+    "measurement_artifact": "logs/scenario02-loading-measurement.json",
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-after-loading.txt"
+  },
+  "empty": {
+    "observed_at_utc": "2026-12-07T13:49:41.719+00:00",
+    "texts_observed": [
+      "No data",
+      "No data · count 0"
+    ],
+    "no_data_count_zero": true,
+    "fake_business_rows": [],
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-empty.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-empty.png",
+      "bytes": 58075,
+      "sha256": "1c989cf18e3b6a087240cd7c440e1aa2dfe0455af2d97c1540292837f466d9b8"
+    }
+  },
+  "error": {
+    "observed_at_utc": "2026-12-07T13:49:42.858+00:00",
+    "texts_observed": [
+      "Error",
+      "code",
+      "message",
+      "retryable",
+      "correlation_id",
+      "Retry"
+    ],
+    "fields": {
+      "code": "IPC_ERROR",
+      "message": "contract boundary probe unexpectedly succeeded: cid-f16fe545-e262-4934-a19c-c76cb2b6ca92",
+      "retryable": "true",
+      "correlation_id": "cid-a1132c3c-1a15-421f-b527-bfbfb15a6f1f"
+    },
+    "fields_non_empty": true,
+    "correlation_id_is_uuid": true,
+    "placeholder_value": false,
+    "retry_button_visible": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-error.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-error.png",
+      "bytes": 59574,
+      "sha256": "1f673cb543b4e81d6af12bec572305584560675b8fd0924037507b75e0cc8ae9"
+    }
+  },
+  "error_retry": {
+    "observed_at_utc": "2026-12-07T13:49:43.636+00:00",
+    "texts_observed": [
+      "Ready"
+    ],
+    "returned_ready": true,
+    "version_fields": {
+      "product_version": "0.1.0",
+      "contract_version": "1.2.0"
+    },
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-error-retry.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-error-retry.png",
+      "bytes": 56325,
+      "sha256": "5e367c4861c9ae0dd859566fdcb20fec51f516b57ce7b2fd8f46b0abfa47e520"
+    }
+  },
+  "offline": {
+    "observed_at_utc": "2026-12-07T13:49:44.769+00:00",
+    "texts_observed": [
+      "Offline / Daemon Disconnected",
+      "daemon_state=DISCONNECTED",
+      "Retry"
+    ],
+    "offline_text": true,
+    "daemon_state_disconnected": true,
+    "retry_button_visible": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-offline.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-offline.png",
+      "bytes": 59479,
+      "sha256": "4e5c3d2f9382bed7270ee8a1b7b8fa417bb2d67f9c8a546a302a983f4b0a9cf0"
+    }
+  },
+  "offline_retry": {
+    "observed_at_utc": "2026-12-07T13:49:45.514+00:00",
+    "texts_observed": [
+      "Ready"
+    ],
+    "returned_ready": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\logs\\scenario02-tree-offline-retry.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-offline-retry.png",
+      "bytes": 56325,
+      "sha256": "5e367c4861c9ae0dd859566fdcb20fec51f516b57ce7b2fd8f46b0abfa47e520"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "utc_launch": "2026-12-07T13:31:01.785Z",
+  "exe": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe",
+  "app_pid": 25076,
+  "launch_stdout": "25076\n",
+  "launch_stderr": "",
+  "window_found": true,
+  "renderer_seen": [],
+  "types_seen": [
+    "browser"
+  ],
+  "sample_count": 1,
+  "window_name": "Maestro Spike Harness — TASK-I0.1-009",
+  "window_class": "Tauri Window",
+  "handle": 198590,
+  "rect": "(362,160,1558,999)[1196x839]",
+  "text_count": 6,
+  "texts_sample": [
+    "Maestro Spike Harness — TASK-I0.1-009",
+    "关闭",
+    "最大化",
+    "最小化",
+    "系统",
+    "系统"
+  ],
+  "has:Scenario Loader": false,
+  "has:Diagnostics": false,
+  "has:Fixture": false,
+  "has:Run": false,
+  "has:Load": false,
+  "screenshot": {
+    "file": "harness-window.png",
+    "utc": "2026-12-07T13:31:04.915Z",
+    "ok": true,
+    "bytes": 10456
+  },
+  "sadtab_present": false
+}

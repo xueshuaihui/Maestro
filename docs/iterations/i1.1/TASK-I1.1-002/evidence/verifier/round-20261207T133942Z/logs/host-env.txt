@@ -1,0 +1,10 @@
+﻿captured_utc=2026-12-07T13:39:49.5940117Z
+os_caption=Microsoft Windows 11 家庭版 中文版
+os_version=10.0.26200
+os_build=26200
+arch=AMD64
+session_id=1
+user=xuesh
+last_boot=2026-12-07T21:27:10.5000000+08:00
+webview2_runtime=158.0.4370.61
+powershell=5.1.26100.9818

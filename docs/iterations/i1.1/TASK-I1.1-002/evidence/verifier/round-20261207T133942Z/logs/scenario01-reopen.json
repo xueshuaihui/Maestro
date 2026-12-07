@@ -1,0 +1,20 @@
+{
+  "observed_at_utc": "2026-12-07T13:46:06.179+00:00",
+  "window_pid": 21704,
+  "clicked": "需求工作台",
+  "selected": [
+    "需求工作台"
+  ],
+  "headings": [
+    "",
+    "需求工作台"
+  ],
+  "interactive_after_relaunch": true,
+  "loading_blocked": false,
+  "uia_text_count": 33,
+  "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\01-reopen-ready.png",
+    "bytes": 36910,
+    "sha256": "176006afea0ed0a84aaf90f16144614057e4be639c2a126aae7e5de525e41105"
+  }
+}

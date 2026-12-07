@@ -1,0 +1,73 @@
+{
+  "observed_at_utc": "2026-12-07T13:48:17.847+00:00",
+  "method": "real mouse click (SetCursorPos + mouse_event) on Show Loading; status container polled every ~5 ms",
+  "declared_min_loading_ms": 400,
+  "attempts": [
+    {
+      "attempt": 1,
+      "click_sent_utc": "2026-12-07T13:48:14.772+00:00",
+      "click_coordinates": [
+        514,
+        434
+      ],
+      "click_call_ms": 99.1,
+      "polls": 10,
+      "loading_first_seen_offset_ms": 183.9,
+      "loading_visible_ms": 395.0,
+      "loading_to_ready_ms": 466.6,
+      "skeleton_child_classes": [
+        "ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_",
+        ""
+      ],
+      "skeleton_observed": true,
+      "screenshot": {
+        "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T133942Z\\screenshots\\02-loading.png",
+        "bytes": 55957,
+        "sha256": "7c21298287bd9eb35b3e7bca28c3fc1a2b9d3cc3f9678a917cd1324d9f9b5bf9"
+      },
+      "screenshot_duration_ms": 57.3
+    },
+    {
+      "attempt": 2,
+      "click_sent_utc": "2026-12-07T13:48:15.995+00:00",
+      "click_coordinates": [
+        514,
+        434
+      ],
+      "click_call_ms": 90.4,
+      "polls": 10,
+      "loading_first_seen_offset_ms": 166.5,
+      "loading_visible_ms": 331.0,
+      "loading_to_ready_ms": 402.1,
+      "skeleton_child_classes": [
+        "ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_",
+        ""
+      ],
+      "skeleton_observed": true,
+      "screenshot": null,
+      "screenshot_duration_ms": null
+    },
+    {
+      "attempt": 3,
+      "click_sent_utc": "2026-12-07T13:48:17.247+00:00",
+      "click_coordinates": [
+        514,
+        434
+      ],
+      "click_call_ms": 94.6,
+      "polls": 9,
+      "loading_first_seen_offset_ms": 177.8,
+      "loading_visible_ms": 308.4,
+      "loading_to_ready_ms": 382.4,
+      "skeleton_child_classes": [
+        "ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_",
+        ""
+      ],
+      "skeleton_observed": true,
+      "screenshot": null,
+      "screenshot_duration_ms": null
+    }
+  ],
+  "loading_observed_any_attempt": true,
+  "max_visible_ms": 395.0
+}

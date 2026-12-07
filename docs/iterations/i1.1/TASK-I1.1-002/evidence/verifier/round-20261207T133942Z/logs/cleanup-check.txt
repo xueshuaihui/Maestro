@@ -1,0 +1,5 @@
+﻿captured_utc=2026-12-07T13:52:34.7365830Z
+maestro_desktop_processes=0
+maestro_webview2_processes=0
+launched_cmd_alive=0
+installed_exe_present=True
