@@ -1,0 +1,12 @@
+{
+  "count": 1,
+  "screenshots": [
+    {
+      "filename": "diag-window.png",
+      "encoded_file": "diag-window.png.b64",
+      "bytes": 9840,
+      "sha256": "512e2c0f4ffdca99cc7efe085b4d649412b57cbf3aec19faa7fe04eeb2df8ce6",
+      "b64_bytes": 13120
+    }
+  ]
+}

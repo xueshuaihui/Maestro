@@ -1,0 +1,12 @@
+{
+  "step": "final-close-robust",
+  "observed_at_utc": "2026-12-07T14:06:29.227+00:00",
+  "window_present": true,
+  "pid": 13876,
+  "clicked_at": [
+    1482,
+    224
+  ],
+  "window_gone": true,
+  "closed_at_utc": "2026-12-07T14:06:32.660+00:00"
+}

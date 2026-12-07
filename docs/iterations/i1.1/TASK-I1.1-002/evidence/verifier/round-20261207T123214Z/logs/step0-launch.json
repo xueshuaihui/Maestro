@@ -1,0 +1,12 @@
+{
+  "found": true,
+  "wait_finished_utc": "2026-12-07T12:41:37.872Z",
+  "name": "Maestro Desktop Client",
+  "class": "Tauri Window",
+  "handle": 788758,
+  "process_id": 16596,
+  "rect": "(78,78,1374,917)[1296x839]",
+  "control_type": "WindowControl",
+  "process_snapshot": "ProcessId      : 16596\nName           : maestro-desktop.exe\nExecutablePath : C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\nCommandLine    : \"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"",
+  "tree": "tree-00-launch.txt"
+}

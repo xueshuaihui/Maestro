@@ -1,0 +1,55 @@
+{
+  "round": "round-20261207T125640Z",
+  "task_id": "TASK-I1.1-002",
+  "gate": "G-CLIENT",
+  "work_package": "WP-003-REAL-CLIENT",
+  "role": "client_operation_verifier",
+  "verifier_instance": "general-purpose-1 (independent; did not implement/CR/QA this task)",
+  "round_number": 3,
+  "tested_commit_sha": "4b17f0cd7f1e1422f952ec72fe1b148e47481f31",
+  "tested_commit_sha_source": "git rev-parse HEAD in worktree C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-002",
+  "installer_path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "installer_sha256": "e8edbd4a618886c0066b86b20a3336cddea7c07371230e53abda71daeeb6bdb1",
+  "installer_sha256_verified": true,
+  "phase_a_verdict": "HOST_BROKEN",
+  "phase_a_summary": "The unrelated, pre-built Tauri app 'Maestro Spike Harness I0.1-009' launched fine (Tauri Window + title) but never created a WebView2 renderer (only browser+gpu+utility); its WRY_WEBVIEW pane had zero UIA children and the content area was blank. Identical failure mode to the Maestro client (no kRenderProcess, 'DidFinishNavigation uncommitted initial navigation'). Therefore the I1.1-002 failure is reproduced by unrelated Tauri code and is NOT an I1.1-002 product-code defect; it is a host WebView2/embedding environment fault.",
+  "phase_a_evidence": {
+    "harness_can_render": false,
+    "harness_renderer_seen": [],
+    "harness_process_types_seen": ["browser"],
+    "harness_wry_webview_children": 0,
+    "other_webview2_apps_with_live_renderers": ["clash-verge (renderer 35036)", "SearchHost (renderer 18124)", "XiaomiPcManager (renderer 37800)"],
+    "webview2_runtime_on_disk": "158.0.4370.61",
+    "webview2_runtime_been_61_since": "2026-12-06 (EdgeUpdate heartbeat pv=158.0.4370.61)",
+    "note": "runtime unchanged relative to round-20261206 where the client rendered full UI; something on the host changed today"
+  },
+  "phase_b_actions": [
+    {"step": "1-udf-reset", "target": "harness UDF com.maestro.spike.i0.1-009", "action": "kill harness+webview2; rename UDF to EBWebView.bak-20261207T130047Z; relaunch", "result": "no effect: still no renderer (browser only)"},
+    {"step": "2a-on-disk-setup", "command": "Application\\158.0.4370.61\\Installer\\setup.exe --silent --install", "exit_code": 501, "result": "refused: 'Installing Edge from WebView not supported. Exit code: 501'"},
+    {"step": "2b-edgeupdate-cache", "command": "EdgeUpdate\\Download\\{F3017226...}\\158.0.4370.61\\MicrosoftEdge_X64_158.0.4370.61_158.0.4370.45.exe /silent /install", "exit_code": 109, "result": "no change; empty log; harness re-test still no renderer"},
+    {"step": "3-network-bootstrapper", "action": "not attempted", "reason": "would install the same already-present 158.0.4370.61 (no version change => no expected effect); no older runtime installer on disk for a genuine rollback; avoid spurious network downloads"}
+  ],
+  "phase_b_resolved": false,
+  "phase_c_executed": false,
+  "phase_c_reason": "Host WebView2 could not create a renderer for Tauri apps after all repair attempts; per TASK-EXECUTION-PLAN Phase C runs only when the host is usable. Running the Gate here would only reproduce round-3 BLOCKED, so it was not run (and no MSI install/uninstall was performed).",
+  "scenario_results": {
+    "CLIENT-TASK-I1.1-002-01": {"status": "BLOCKED", "reason": "not executed: host WebView2 cannot render the client UI (proven with unrelated Tauri harness); no interactive window"},
+    "CLIENT-TASK-I1.1-002-02": {"status": "BLOCKED", "reason": "not executed: State Matrix / Show Loading not reachable; host renderer failure"},
+    "CLIENT-TASK-I1.1-002-03": {"status": "BLOCKED", "reason": "not executed: Build & Runtime / run-queue page not reachable; host renderer failure"}
+  },
+  "os": "Windows 10.0.26200 x86_64 (Win32 Build 26200)",
+  "arch": "x86_64",
+  "webview2_runtime": "158.0.4370.61",
+  "tester_session_id": "maestro-client-verifier-round3-20261207T125640Z",
+  "started_utc": "2026-12-07T12:56:40Z",
+  "finished_utc": "2026-12-07T13:07:00Z",
+  "ui_channel": "UIA (uiautomation) + Python GDI Bitmap.FromControl screenshots; process CIM/WMI; WebView2 --enable-logging --v=1",
+  "process": {
+    "client_exe": "not installed this round",
+    "harness_exe": "C:\\Users\\xuesh\\AppData\\Local\\Maestro Spike Harness I0.1-009\\maestro-spike-harness.exe"
+  },
+  "mock_or_prototype_used": false,
+  "tracked_files_changed": false,
+  "git_commit_made": false,
+  "cleanup": "harness killed; original harness UDF restored (bak renamed back; fresh profile moved aside as EBWebView.verifier-fresh-20261207T210618Z); no client MSI installed"
+}

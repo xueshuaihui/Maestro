@@ -1,0 +1,2 @@
+diag-window.png: bytes=9840/9840 sha256_match=True -> OK
+RESTORE_VERIFICATION=PASS count=1/1

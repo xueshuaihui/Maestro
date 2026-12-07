@@ -1,0 +1,4 @@
+captured_utc=2026-12-06T18:19:11Z
+04099e15eebadd9d1523d73bd9ad8b5c0d36e299
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/
+--- diff stat ---

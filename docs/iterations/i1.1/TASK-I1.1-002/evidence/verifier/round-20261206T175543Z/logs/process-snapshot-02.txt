@@ -1,0 +1,32 @@
+﻿
+
+ProcessId       : 6068
+ParentProcessId : 21692
+Name            : maestro-desktop.exe
+ExecutablePath  : C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+                  maestro-desktop.exe
+CommandLine     : "C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client
+                  \maestro-desktop.exe"  
+
+
+
+
+
+ProcessId       : 25140
+ParentProcessId : 6068
+Name            : msedgewebview2.exe
+ExecutablePath  : C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.
+                  0.4370.61\msedgewebview2.exe
+CommandLine     : "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158
+                  .0.4370.61\msedgewebview2.exe" --embedded-browser-webview=1 -
+                  -webview-exe-name=maestro-desktop.exe --webview-exe-version=0
+                  .1.0 --user-data-dir="C:\Users\xuesh\AppData\Local\local.maes
+                  tro.desktop\EBWebView" --noerrdialogs --embedded-browser-webv
+                  iew-dpi-awareness=2 --autoplay-policy=no-user-gesture-require
+                  d --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtect
+                  ion --lang=zh-CN --mojo-named-platform-channel-pipe=6068.4604
+                  .15803156667497491355 /pfhostedapp:f7d6c3d952bd7c2d9e14591af9
+                  9242de1040becd
+
+
+

@@ -1,0 +1,7 @@
+﻿captured_utc=2026-12-07T13:50:46.0794412Z
+client_pid=21704 path=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe cmd="C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe"  
+ancestor: pid=21704 name=maestro-desktop.exe cmd="C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe"  
+ancestor: pid=12940 name=cmd.exe cmd="C:\Windows\system32\cmd.exe" /c "C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T133942Z\logs\launch-with-log.cmd"
+ancestor: pid=10404 name=explorer.exe (shell root)
+client_webview2_types=browser,gpu-process,utility,utility,renderer
+client_dev_url_or_prototype_in_cmdline=True

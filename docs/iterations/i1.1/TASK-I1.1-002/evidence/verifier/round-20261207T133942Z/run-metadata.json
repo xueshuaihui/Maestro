@@ -1,0 +1,109 @@
+{
+  "round": "round-20261207T133942Z",
+  "task_id": "TASK-I1.1-002",
+  "work_package_id": "WP-003-REAL-CLIENT",
+  "gate_id": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "independence": "no implementation, CR, or QA role in this session",
+  "tester_session_id": "5db8e6f4-999e-4314-beae-57a7d03db3bc",
+  "utc_window": {
+    "start": "2026-12-07T13:39:42Z",
+    "end": "2026-12-07T13:52:34Z"
+  },
+  "tested_commit_sha": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+  "pr_head_sha": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+  "tested_commit_sha_equal_pr_head_sha": true,
+  "msi_sha256": "37eb6ca268a8e88f0dd5d923e6c3857a8dbc9ef36425d9b556ba5b1509c14a4b",
+  "msi_size_bytes": 6090752,
+  "msi_path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "client_build_id_and_version": {
+    "app": "maestro-desktop",
+    "product_version": "0.1.0",
+    "build_channel": "stable",
+    "contract_version": "1.2.0",
+    "commit": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+    "build_id": "6b16b664-516e3c9",
+    "data_source": "TAURI_IPC_REAL",
+    "mock_mode": "DISABLED"
+  },
+  "host": {
+    "os": "Microsoft Windows 11 家庭版 中文版",
+    "os_version": "10.0.26200",
+    "os_build": "26200",
+    "arch": "AMD64",
+    "session_id": 1,
+    "user": "xuesh",
+    "webview2_runtime": "158.0.4370.61",
+    "last_boot": "2026-12-07T21:27:10.5000000+08:00"
+  },
+  "install": {
+    "mode": "per-user (msiexec /i <msi> /qn ALLUSERS=2 MSIINSTALLPERUSER=1)",
+    "exit_code": 0,
+    "install_location": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\",
+    "installed_exe": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+    "installed_exe_bytes": 21353779,
+    "installed_exe_sha256": "e478220f06ceec62b75224db4804900964e168ef7a094cebcb669e4c21f1e27f",
+    "build_output_exe_sha256": "30617a7b7fe25928e5745b39d8ee04bdbbaae11a244b8e494ac2913a3dc8ddce",
+    "installed_vs_build_exe_note": "same byte size; exactly one differing 4 KiB block (PE metadata/checksum region); embedded '516e3c905573f9769bdfd97061d8e8a72abf9ccf' and '6b16b664-516e3c9' strings present in the installed exe"
+  },
+  "launch_context": {
+    "cold_start": "Windows Start menu search -> app tile clicked through UIA (shell launch)",
+    "logged_instance": "Win+R Run dialog (owned by explorer.exe pid 10404) -> cmd.exe /c launch-with-log.cmd -> maestro-desktop.exe; stdout redirected to logs/client-stdout.log",
+    "renderer_assertion": "PASS - renderer <- browser <- maestro-desktop parent chain resolved from Win32_Process snapshots (renderer-assertion-01.json / renderer-assertion-03.json)",
+    "agent_launch_control": "an instance started from the agent process tree (ShellExecuteW of the .cmd from the Python process) produced exactly 6 UIA texts and ZERO renderers (renderer-assertion-02-agent-launch.json) - excluded from all scenario judgement"
+  },
+  "renderer_pid": {
+    "cold_start_instance": { "client_pid": 14760, "renderer_pid": 21356, "browser_pid": 1916 },
+    "logged_instance": { "client_pid": 21704, "renderer_pid": 10276, "browser_pid": 23564 }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-01",
+      "acceptance_ref": "AC-01",
+      "pass_fail": "PASS",
+      "cold_start_to_interactive_ms": 9433,
+      "reopen_to_interactive_ms": 710,
+      "key_actual": "Start-menu cold start 9433 ms to all 14 nav in the UIA tree (window 9003 ms, click->interactive 430 ms); 14/14 nav click sets ant-menu-item-selected and matching page heading; Alt+Left 需求工作台->系统设置 and Alt+Right back; close exits PID, relaunch interactive"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-02",
+      "acceptance_ref": "AC-02",
+      "pass_fail": "FAIL",
+      "key_actual": "Loading… observed with ant-skeleton (visible 308-395 ms, loading->ready 382-467 ms, >= declared 400 ms); No data / No data · count 0 with no sample rows; Offline / Daemon Disconnected + daemon_state=DISCONNECTED + Retry, both Retry paths return Ready. FAIL: Show Error yields code=IPC_ERROR, message='contract boundary probe unexpectedly succeeded: cid-f16fe545-...', retryable=true, correlation_id=cid-a1132c3c-...; that correlation_id has 0 matches in the Rust stdout log and the log contains 0 'outcome=error' lines - the 契约外字段 call is not rejected by Rust and the panel shows a UI-synthesized id"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-03",
+      "acceptance_ref": "AC-03",
+      "pass_fail": "PASS",
+      "key_actual": "PID 21704 from install dir, cmdline has no dev/prototype URL, chain maestro-desktop<-cmd.exe<-explorer.exe, 5 WebView2 children incl. renderer; Commit=516e3c905573f9769bdfd97061d8e8a72abf9ccf, Build ID=6b16b664-516e3c9, Data Source=TAURI_IPC_REAL, Mock Mode=DISABLED; system.getStatus correlation_id=cid-18eefcf24addaf54-22 matched 1 log line with the same daemon_state/active_runs; 运行队列 shows NO_RUN_DATA and active_runs=0 with no Running/Prepared/Starting/Waiting Input/Ready rows"
+    }
+  ],
+  "scenario_results": [
+    { "scenario_id": "CLIENT-TASK-I1.1-002-01", "pass_fail": "PASS" },
+    { "scenario_id": "CLIENT-TASK-I1.1-002-02", "pass_fail": "FAIL" },
+    { "scenario_id": "CLIENT-TASK-I1.1-002-03", "pass_fail": "PASS" }
+  ],
+  "cleanup": {
+    "app_closed_via": "window close button (real mouse click after SetActive)",
+    "maestro_desktop_processes_after_close": 0,
+    "maestro_webview2_processes_after_close": 0,
+    "launcher_cmd_alive_after_close": 0,
+    "installed_app_left_on_host": true,
+    "uninstall_run": false
+  },
+  "artifacts": {
+    "report": "VERIFIER-REPORT.md",
+    "metadata": "run-metadata.json",
+    "screenshots": "screenshots/*.png",
+    "screenshots_manifest": "screenshots/screenshots-manifest.json",
+    "logs": "logs/",
+    "scripts": "scripts/",
+    "correlation_reconciliation": "logs/correlation-reconciliation.txt",
+    "sanitized_log": "logs/client-stdout.sanitized.log",
+    "renderer_assertions": [
+      "logs/renderer-assertion-01.json",
+      "logs/renderer-assertion-03.json",
+      "logs/renderer-assertion-02-agent-launch.json"
+    ]
+  }
+}

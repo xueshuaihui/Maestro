@@ -1,0 +1,5 @@
+command=msiexec /i "C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\src-tauri\desktop\target\release\bundle\msi\Maestro Desktop Client_0.1.0_x64_en-US.msi" /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /L*+ "C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T123214Z\logs\install-msi.log" 
+exit_code=0 
+note: an earlier attempt at 2026-12-07T12:32:20Z called msiexec directly from Git Bash; the path was mangled
+      (C://Users//...), msiexec returned 103 and nothing was installed. The run above (12:41:12Z) is the
+      effective install. MSI log: install-msi.log (UTF-16LE) / install-msi.utf8.log (UTF-8 copy).

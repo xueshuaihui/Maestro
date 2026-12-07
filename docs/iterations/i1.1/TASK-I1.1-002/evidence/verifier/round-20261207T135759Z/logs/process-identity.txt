@@ -1,0 +1,12 @@
+captured_utc_from_snapshot=process-snapshot-03.json
+maestro-desktop host processes: 1
+---
+pid=13876
+executable_path=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe
+command_line="C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe"  
+parent_chain=maestro-desktop.exe#13876 <- cmd.exe#20828 <- explorer.exe#10404
+cmdline_has_dev_or_prototype_url=False
+in_install_dir=True
+---
+webview2_children_of_host={"other": 2, "gpu-process": 1, "utility": 2, "renderer": 1}
+suspicious_browser_or_node_hosting_ui=0

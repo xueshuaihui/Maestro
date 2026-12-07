@@ -1,0 +1,82 @@
+{
+  "count": 11,
+  "screenshots": [
+    {
+      "filename": "01-cold-start-ready.png",
+      "bytes": 34469,
+      "sha256": "9247e51088f12e06a43d9fc13f2ac942edc6a461e7a15ce065b89108c40ea7cc",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "01-navigation-route-checked.png",
+      "bytes": 34851,
+      "sha256": "758a7160add4bc823e6ca083979ff32f3fae1ae2e34a76775aaa09d1d137f836",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "01-reopen-ready.png",
+      "bytes": 36602,
+      "sha256": "8b7b91d9e2fe8681fe3fd6e3a7da2e46f98c6f29205268c45e32f2dc2f4cb26a",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-empty.png",
+      "bytes": 58214,
+      "sha256": "9957bf721298996ddefb1d146156a6661f372bfccc397875a8f2f54efcb8aa15",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-error-retry.png",
+      "bytes": 56177,
+      "sha256": "b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-error.png",
+      "bytes": 58838,
+      "sha256": "dbd66110b13ce2c68cb203a9fa222371c23a5fa66c17be6f6065de165e3ef240",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-loading.png",
+      "bytes": 55843,
+      "sha256": "623549e288b5ecc078332939bfb98b14c8f59ee7cb5e527143e4272ba81d6340",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-offline-retry.png",
+      "bytes": 56177,
+      "sha256": "b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "02-offline.png",
+      "bytes": 59466,
+      "sha256": "d4a1f1629be55d5973a1d32db2e72ed738cf53c199cbd5f63b44bc76abc79965",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "03-build-runtime.png",
+      "bytes": 53654,
+      "sha256": "b91ef43bf2aceff1dae585d0ce7d45db4be7bae4048f4bd832501ad46b8a0fd4",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    },
+    {
+      "filename": "03-run-queue.png",
+      "bytes": 37205,
+      "sha256": "26ea431abdd93730cb19bd85aefae77e143bd538570c67f9299fb0c4375dc8ed",
+      "channel": "uiautomation.Bitmap.FromControl(control).ToFile(path) [GDI]",
+      "source": "real installed Maestro Desktop Client window on the interactive desktop"
+    }
+  ]
+}

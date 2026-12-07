@@ -1,0 +1,4 @@
+harness-after-udf-reset.png: bytes=32972/32972 sha256_match=True -> OK
+harness-window-final.png: bytes=32969/32969 sha256_match=True -> OK
+harness-window.png: bytes=32969/32969 sha256_match=True -> OK
+RESTORE_VERIFICATION=PASS count=3/3

@@ -1,0 +1,91 @@
+WindowControl name='Maestro Spike Harness — TASK-I0.1-009' class='Tauri Window' offscreen=False
+  PaneControl name='' class='WRY_WEBVIEW' offscreen=False
+    PaneControl name='' class='Chrome_WidgetWin_0' offscreen=False
+      PaneControl name='Maestro Spike Harness — TASK-I0.1-009' class='Chrome_WidgetWin_1' offscreen=False
+        PaneControl name='' class='Intermediate D3D Window' offscreen=False
+        PaneControl name='Maestro Spike Harness — TASK-I0.1-009 - Web 内容' class='RootView' offscreen=False
+          PaneControl name='' class='NonClientView' offscreen=False
+            PaneControl name='' class='EmbeddedBrowserTabRootView' offscreen=False
+            PaneControl name='' class='NativeFrameView' offscreen=False
+              PaneControl name='' class='ClientView' offscreen=False
+                PaneControl name='Chrome Legacy Window' class='Chrome_RenderWidgetHostHWND' offscreen=False
+                  DocumentControl name='Maestro Spike Harness — TASK-I0.1-009' class='' offscreen=False
+                    GroupControl name='' class='' offscreen=False
+                      GroupControl name='' class='statusbar' offscreen=False
+                        TextControl name='' class='statusbar-title' offscreen=False
+                          TextControl name='Maestro Spike Harness — TASK-I0.1-009' class='' offscreen=False
+                        GroupControl name='' class='badge' offscreen=False
+                          TextControl name='Build: 0.1.0 (cb77792)' class='' offscreen=False
+                        GroupControl name='' class='badge badge-muted' offscreen=False
+                          TextControl name='com.maestro.spike.i0.1-009' class='' offscreen=False
+                        GroupControl name='' class='pill pill-ok' offscreen=False
+                          TextControl name='Daemon: ' class='' offscreen=False
+                          TextControl name='RUNNING' class='' offscreen=False
+                          TextControl name=' · ' class='' offscreen=False
+                          TextControl name='pid=23592' class='' offscreen=False
+                      GroupControl name='Pages' class='nav-rail' offscreen=False
+                        ButtonControl name='Diagnostics' class='nav-item nav-item-active' offscreen=False
+                        ButtonControl name='Scenario Loader' class='nav-item' offscreen=False
+                        ButtonControl name='Platform & Limitations' class='nav-item' offscreen=False
+                        GroupControl name='' class='nav-rail-footer' offscreen=False
+                          ButtonControl name='About' class='nav-item' offscreen=False
+                      GroupControl name='' class='content' offscreen=False
+                        GroupControl name='' class='page' offscreen=False
+                          TextControl name='Diagnostics' class='' offscreen=False
+                            TextControl name='Diagnostics' class='' offscreen=False
+                          TextControl name='Daemon' class='' offscreen=False
+                            TextControl name='Daemon' class='' offscreen=False
+                          TextControl name='RUNNING' class='' offscreen=False
+                          ButtonControl name='Start Daemon' class='btn btn-primary' offscreen=False
+                          ButtonControl name='Kill Daemon' class='btn btn-danger' offscreen=False
+                          ButtonControl name='Refresh' class='btn' offscreen=False
+                          ListControl name='' class='kv' offscreen=False
+                            ListItemControl name='state' class='' offscreen=False
+                              TextControl name='state' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='RUNNING' class='' offscreen=False
+                            ListItemControl name='pid' class='' offscreen=False
+                              TextControl name='pid' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='23592' class='' offscreen=False
+                            ListItemControl name='started_at_utc' class='' offscreen=False
+                              TextControl name='started_at_utc' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='2026-12-07T13:34:17Z' class='' offscreen=False
+                            ListItemControl name='last heartbeat' class='' offscreen=False
+                              TextControl name='last heartbeat' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='2026-12-07T13:35:14Z' class='' offscreen=False
+                            ListItemControl name='heartbeat age' class='' offscreen=False
+                              TextControl name='heartbeat age' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='612 ms' class='' offscreen=False
+                            ListItemControl name='reason' class='' offscreen=False
+                              TextControl name='reason' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='heartbeat fresh (612 ms old)' class='' offscreen=False
+                            ListItemControl name='heartbeat.json' class='' offscreen=False
+                              TextControl name='heartbeat.json' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\heartbeat.json' class='' offscreen=False
+                            ListItemControl name='harness.log' class='' offscreen=False
+                              TextControl name='harness.log' class='' offscreen=False
+                            GroupControl name='' class='' offscreen=False
+                              TextControl name='C:\\Users\\xuesh\\AppData\\Roaming\\com.maestro.spike.i0.1-009\\harness.log' class='' offscreen=False
+                          TextControl name='Active task protection' class='' offscreen=False
+                            TextControl name='Active task protection' class='' offscreen=False
+                          GroupControl name='' class='toggle' offscreen=False
+                            CheckBoxControl name='Active task (simulate)' class='' offscreen=False
+                            TextControl name='Active task (simulate)' class='' offscreen=False
+                          GroupControl name='' class='muted small' offscreen=False
+                            TextControl name='When this is ON, Quit from the tray or Cmd+Q opens the three-button confirmation instead of exiting directly. The switch only exercises the protection path; it does not start real work.' class='' offscreen=False
+                PaneControl name='' class='EmbeddedBrowserDownloadView' offscreen=False
+  TitleBarControl name='' class='' offscreen=False
+    MenuBarControl name='系统' class='' offscreen=False
+      MenuItemControl name='系统' class='' offscreen=False
+    ButtonControl name='最小化' class='' offscreen=False
+    ButtonControl name='最大化' class='' offscreen=False
+    ButtonControl name='关闭' class='' offscreen=False
+  MenuBarControl name='应用程序' class='' offscreen=False
+    MenuItemControl name='Maestro Spike Harness I0.1-009' class='' offscreen=False
+    MenuItemControl name='Edit' class='' offscreen=False

@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  ALLOWED_COMMANDS,
+  CONTRACT_PROBE_ARGUMENT,
+  IpcContractError,
+  asSystemStatus,
+  asVersionInfo,
+  createIpcClient,
+  newCorrelationId,
+  type InvokeFn,
+} from "./shared/api/ipc.js";
+
+const REAL_SHAPE = {
+  daemon_state: "DISCONNECTED",
+  db_state: "NOT_CONFIGURED",
+  active_runs: 0,
+  correlation_id: "cid-20261207-0101",
+  build: {
+    app: "maestro-desktop",
+    version: "0.1.0",
+    build_channel: "stable",
+    commit: "4f69b91f0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    build_id: "20261207T000000-4f69b91",
+    contract_version: "1.2.0",
+    data_source: "TAURI_IPC_REAL",
+    mock_mode: "DISABLED",
+  },
+};
+
+test("IPC allowlist contains only the two declared system commands", () => {
+  assert.deepEqual([...ALLOWED_COMMANDS], ["system.getStatus", "system.getVersion"]);
+});
+
+test("TC-001 IPC success: real status and version shapes pass validation", async () => {
+  const transport: InvokeFn = async (command) =>
+    command === "system.getStatus" ? REAL_SHAPE : { product_version: "0.1.0", contract_version: "1.2.0" };
+  const client = createIpcClient(transport);
+  assert.equal((await client.getStatus()).active_runs, 0);
+  assert.equal((await client.getVersion()).contract_version, "1.2.0");
+});
+
+test("TC-043 failure: malformed status and empty version fail closed", () => {
+  assert.throws(() => asSystemStatus({ daemon_state: "X" }), IpcContractError);
+  assert.throws(() => asVersionInfo({ product_version: "", contract_version: "1.2.0" }), IpcContractError);
+});
+
+test("TC-043 correlation id: every operation gets a fresh uuid-v4-backed id", () => {
+  const first = newCorrelationId();
+  const second = newCorrelationId();
+  assert.match(first, /^cid-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(first, second);
+  assert.ok(first.length >= 8 && first.length <= 128);
+});
+
+test("TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares", () => {
+  // Tauri v2 camel-cases Rust parameter names by default; the command opts into
+  // rename_all="snake_case", so this literal is the one both sides must share.
+  assert.equal(CONTRACT_PROBE_ARGUMENT, "diagnostic_probe");
+});
+
+test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument", async () => {
+  const seen: string[] = [];
+  const transport: InvokeFn = async (command, args) => {
+    if (command === "system.getVersion") {
+      return { product_version: "0.1.0", contract_version: "1.2.0" };
+    }
+    assert.equal(command, "system.getStatus");
+    const probe = args[CONTRACT_PROBE_ARGUMENT];
+    assert.equal(typeof probe, "string");
+    seen.push(probe as string);
+    throw Object.assign(
+      new Error("unexpected argument diagnostic_probe for system.getStatus"),
+      {
+        code: "IPC_INVALID_ARGUMENT",
+        retryable: true,
+        correlation_id: probe,
+      },
+    );
+  };
+  const client = createIpcClient(transport);
+  const error = await client.checkContractBoundary();
+  assert.equal(seen.length, 1);
+  assert.match(seen[0] ?? "", /^cid-[0-9a-f-]{36}$/);
+  assert.equal(error.code, "IPC_INVALID_ARGUMENT");
+  assert.equal(error.correlation_id, seen[0]);
+  assert.equal(error.retryable, true);
+  assert.notEqual(error.correlation_id, "PROBE-PENDING");
+  assert.equal((await client.getVersion()).product_version, "0.1.0");
+});
+
+test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({
+    daemon_state: "DISCONNECTED",
+    db_state: "NOT_CONFIGURED",
+    active_runs: 0,
+    correlation_id: "cid-20261207-0303",
+  });
+  const client = createIpcClient(transport);
+  await assert.rejects(client.checkContractBoundary(), (reason: unknown) => {
+    assert.ok(reason instanceof IpcContractError);
+    assert.match(reason.message, /^contract boundary probe unexpectedly succeeded: cid-/);
+    assert.match(
+      (reason as unknown as { correlation_id: string }).correlation_id,
+      /^cid-[0-9a-f-]{36}$/,
+    );
+    return true;
+  });
+});
+
+test("TC-043 boundary: the Rust-reported correlation id wins over the locally generated one", async () => {
+  const transport: InvokeFn = async () => {
+    throw Object.assign(new Error("unexpected argument diagnostic_probe for system.getStatus"), {
+      code: "IPC_INVALID_ARGUMENT",
+      retryable: true,
+      correlation_id: "cid-00000000-0000-4000-8000-000000000000",
+    });
+  };
+  const client = createIpcClient(transport);
+  const error = await client.checkContractBoundary();
+  // The desensitised Rust stdout log only ever carries the id Rust reported.
+  assert.equal(error.correlation_id, "cid-00000000-0000-4000-8000-000000000000");
+});

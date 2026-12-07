@@ -1,0 +1,9 @@
+{
+  "step": "scenario01-close",
+  "observed_at_utc": "2026-12-07T14:03:56.125+00:00",
+  "window_present": true,
+  "pid": 4476,
+  "close_button_found": true,
+  "window_gone": true,
+  "closed_at_utc": "2026-12-07T14:03:59.901+00:00"
+}

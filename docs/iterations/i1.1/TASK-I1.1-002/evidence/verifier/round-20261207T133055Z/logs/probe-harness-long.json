@@ -1,0 +1,202 @@
+{
+  "utc": "2026-12-07T13:31:10.367Z",
+  "app_pid": 25076,
+  "renderer_seen": [],
+  "types_seen": [
+    "browser"
+  ],
+  "samples": [
+    {
+      "t_ms": 0,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 1305,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 2596,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 3699,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 4844,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 5893,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 7010,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 8123,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 9227,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 10319,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 11388,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 12437,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 13700,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 14837,
+      "children": [
+        {
+          "pid": "25408",
+          "type": "browser"
+        }
+      ]
+    }
+  ],
+  "tree_snapshots": [
+    {
+      "t_ms": 0,
+      "text_count": 6,
+      "texts": [
+        "Maestro Spike Harness — TASK-I0.1-009",
+        "关闭",
+        "最大化",
+        "最小化",
+        "系统",
+        "系统"
+      ]
+    },
+    {
+      "t_ms": 1305,
+      "text_count": 6,
+      "texts": [
+        "Maestro Spike Harness — TASK-I0.1-009",
+        "关闭",
+        "最大化",
+        "最小化",
+        "系统",
+        "系统"
+      ]
+    },
+    {
+      "t_ms": 9227,
+      "text_count": 6,
+      "texts": [
+        "Maestro Spike Harness — TASK-I0.1-009",
+        "关闭",
+        "最大化",
+        "最小化",
+        "系统",
+        "系统"
+      ]
+    },
+    {
+      "t_ms": 12437,
+      "text_count": 6,
+      "texts": [
+        "Maestro Spike Harness — TASK-I0.1-009",
+        "关闭",
+        "最大化",
+        "最小化",
+        "系统",
+        "系统"
+      ]
+    }
+  ],
+  "final_text_count": 6,
+  "final_texts": [
+    "Maestro Spike Harness — TASK-I0.1-009",
+    "关闭",
+    "最大化",
+    "最小化",
+    "系统",
+    "系统"
+  ],
+  "sadtab_present": false,
+  "screenshot_final": {
+    "file": "harness-window-final.png",
+    "utc": "2026-12-07T13:31:26.433Z",
+    "ok": true,
+    "bytes": 10456
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "round": "round-20261207T135759Z",
+  "task_id": "TASK-I1.1-002",
+  "work_package_id": "WP-003-REAL-CLIENT",
+  "gate_id": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "independence": "no implementation, CR, or QA role in this session",
+  "verification_basis": "fresh independent re-verification; prior round conclusions NOT reused - all scenarios re-measured on new head/MSI",
+  "tester_session_id": "f4739168-982a-437d-b02a-21ad3cedb217",
+  "utc_window": {
+    "start": "2026-12-07T13:58:00Z",
+    "end": "2026-12-07T14:07:00Z"
+  },
+  "tested_commit_sha": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+  "pr_head_sha": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+  "tested_commit_sha_equal_pr_head_sha": true,
+  "head_self_check": "git rev-parse HEAD == b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+  "msi_sha256": "17fa40e28ebd9481aca5919fbe0d02de253f38b15fbb3240517e4f5037470185",
+  "msi_size_bytes": 6090752,
+  "msi_sha256_expected": "17fa40e28ebd9481aca5919fbe0d02de253f38b15fbb3240517e4f5037470185",
+  "msi_size_bytes_expected": 6090752,
+  "msi_self_check_pass": true,
+  "msi_path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "client_build_id_and_version": {
+    "app": "maestro-desktop",
+    "product_version": "0.1.0",
+    "build_channel": "stable",
+    "contract_version": "1.2.0",
+    "commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+    "build_id": "6b16bb15-b23054f",
+    "build_id_short_commit_matches": true,
+    "data_source": "TAURI_IPC_REAL",
+    "mock_mode": "DISABLED"
+  },
+  "host": {
+    "os": "Microsoft Windows 11 家庭版 中文版",
+    "os_version": "10.0.26200",
+    "os_build": "26200",
+    "arch": "AMD64",
+    "session_id": 1,
+    "user": "xuesh",
+    "webview2_runtime": "158.0.4370.61",
+    "last_boot": "2026-12-07T21:27:10+08:00"
+  },
+  "install": {
+    "mode": "per-user (msiexec /i <msi> /qn ALLUSERS=2 MSIINSTALLPERUSER=1)",
+    "old_version_uninstalled_first": true,
+    "uninstall_command": "msiexec /x {2B1E0261-F5F7-4D59-BA0A-590C0A840C54} /qn /norestart",
+    "uninstall_exit_code": 0,
+    "exit_code": 0,
+    "install_location": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\",
+    "installed_exe": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+    "installed_exe_bytes": 21353779,
+    "installed_exe_sha256": "e7f95222f35145e034e98924da53434ea1ff030c28dffe24e53581b383454433",
+    "build_output_exe_sha256": "3b3ede70a019b9ae75906b006a85156a6460fb62e0fd9cc36650f9cf6b556512",
+    "installed_exe_embedded_commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+    "installed_exe_old_commit_absent": true
+  },
+  "launch_context": {
+    "cold_start": "Windows Start menu search result app tile clicked through UIA (shell launch)",
+    "logged_instance": "Win+R Run dialog owned by explorer.exe#10404 -> cmd.exe /c launch-with-log.cmd -> maestro-desktop.exe; stdout redirected to logs/client-stdout.log",
+    "renderer_assertion_01": "PASS - renderer#24316 <- browser#1012 <- maestro-desktop#4476 (cold start)",
+    "renderer_assertion_02": "PASS - renderer#13032 <- browser#9812 <- maestro-desktop#13876 (logged instance)",
+    "uia_text_count_gate": "cold-start instance UIA text count = 31 (>> 6); logged instance = 31; only then entered scenarios"
+  },
+  "renderer_pid": {
+    "cold_start_instance": { "client_pid": 4476, "renderer_pid": 24316, "browser_pid": 1012 },
+    "logged_instance": { "client_pid": 13876, "renderer_pid": 13032, "browser_pid": 9812 }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-01",
+      "acceptance_ref": "AC-01",
+      "pass_fail": "PASS",
+      "cold_start_to_interactive_ms": 9358,
+      "reopen_to_interactive_ms": 698,
+      "key_actual": "Start-menu cold start 9358 ms to all 14 nav in the UIA tree (31 texts); 14/14 nav click sets ant-menu-item-selected and matching heading; Alt+Left 需求工作台->系统设置, Alt+Right back; close exits PID 4476, relaunch 698 ms interactive with 需求工作台 selected/heading, renderer present"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-02",
+      "acceptance_ref": "AC-02",
+      "pass_fail": "PASS",
+      "loading_visible_ms_range": "313.5 - 423.7",
+      "loading_to_ready_ms_range": "390.2 - 486.3",
+      "key_actual": "Loading… + ant-skeleton visible 313.5-423.7 ms then Ready; No data / No data · count 0 with no sample rows; Show Error => code=IPC_INVALID_ARGUMENT, message='unexpected argument diagnostic_probe for system.getStatus' (no 'unexpectedly succeeded'), retryable=true, correlation_id=cid-0cebe84d-98fb-40eb-a8db-839c53a247db which matches log line 5 verbatim with outcome=error reason=contract_probe_argument; Error Retry => product_version=0.1.0 contract_version=1.2.0; Offline / Daemon Disconnected + daemon_state=DISCONNECTED + Retry; Offline Retry => Ready"
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-03",
+      "acceptance_ref": "AC-03",
+      "pass_fail": "PASS",
+      "key_actual": "PID 13876 at install dir, cmdline no dev/prototype URL, chain maestro-desktop.exe <- cmd.exe <- explorer.exe, webview2 children incl renderer; Commit=b23054fd0ef388da8cdf3ca7987d22dd361e2b14, Build ID=6b16bb15-b23054f, Data Source=TAURI_IPC_REAL, Mock Mode=DISABLED; getVersion product=0.1.0 contract=1.2.0; getStatus daemon=DISCONNECTED db=NOT_CONFIGURED active_runs=0 correlation_id=cid-18eefdc13e8f74d8-e matched log line 15; 运行队列 NO_RUN_DATA + active_runs=0, no Running/Prepared/Starting/Waiting Input/Ready rows"
+    }
+  ],
+  "scenario_results": [
+    { "scenario_id": "CLIENT-TASK-I1.1-002-01", "pass_fail": "PASS" },
+    { "scenario_id": "CLIENT-TASK-I1.1-002-02", "pass_fail": "PASS" },
+    { "scenario_id": "CLIENT-TASK-I1.1-002-03", "pass_fail": "PASS" }
+  ],
+  "correlation_reconciliation": {
+    "status_cid": "cid-18eefdc13e8f74d8-e",
+    "status_cid_matches": 1,
+    "error_cid": "cid-0cebe84d-98fb-40eb-a8db-839c53a247db",
+    "error_cid_matches": 1,
+    "error_log_line_has_outcome_error": true,
+    "outcome_error_line_count": 1
+  },
+  "cleanup": {
+    "app_closed_via": "foreground + real mouse click on title-bar close button",
+    "maestro_desktop_processes_after_close": 0,
+    "client_webview2_processes_after_close": 0,
+    "launcher_cmd_alive_after_close": 0,
+    "residual_zero": true,
+    "installed_app_left_on_host": true,
+    "uninstall_run": false
+  },
+  "artifacts": {
+    "report": "VERIFIER-REPORT.md",
+    "metadata": "run-metadata.json",
+    "screenshots": "screenshots/*.png",
+    "screenshots_manifest": "screenshots/screenshots-manifest.json",
+    "logs": "logs/",
+    "scripts": "scripts/",
+    "correlation_reconciliation": "logs/correlation-reconciliation.txt",
+    "cleanup_check": "logs/cleanup-check.txt"
+  }
+}

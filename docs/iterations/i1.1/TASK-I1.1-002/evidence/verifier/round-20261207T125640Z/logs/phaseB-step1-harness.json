@@ -1,0 +1,175 @@
+{
+  "utc": "2026-12-07T13:01:03.699Z",
+  "app_pid": 14760,
+  "udf_moved": true,
+  "udf_backup": "C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView.bak-20261207T130047Z",
+  "steps": [
+    {
+      "action": "kill harness",
+      "result": "0"
+    },
+    {
+      "action": "rename UDF",
+      "from": "C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView",
+      "to": "C:\\Users\\xuesh\\AppData\\Local\\com.maestro.spike.i0.1-009\\EBWebView.bak-20261207T130047Z",
+      "ok": true
+    }
+  ],
+  "renderer_seen": [],
+  "types_seen": [
+    "browser"
+  ],
+  "samples": [
+    {
+      "t_ms": 0,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 1126,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 2064,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 2992,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 3908,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 4916,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 5959,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 7021,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 8069,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 9111,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 10117,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 11180,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 12256,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 13365,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 14449,
+      "children": [
+        {
+          "pid": "26316",
+          "type": "browser"
+        }
+      ]
+    }
+  ],
+  "final_text_count": 6,
+  "final_texts": [
+    "Maestro Spike Harness — TASK-I0.1-009",
+    "关闭",
+    "最大化",
+    "最小化",
+    "系统",
+    "系统"
+  ],
+  "sadtab_present": false,
+  "screenshot_final": {
+    "file": "harness-after-udf-reset.png",
+    "utc": "2026-12-07T13:01:03.909Z",
+    "ok": true,
+    "bytes": 32972
+  }
+}

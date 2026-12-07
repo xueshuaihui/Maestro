@@ -1,0 +1,354 @@
+# claim_id: claim-i1.1-002-7eae884f-a5e4-4f83-8bee-df2bbccca05d (D-7 claim on main)
+schema_version: 2
+parent_task_id: TASK-I1.1-002
+task_spec_sha256: 5c9af98740962873709872c4d3a9edab5d718c51181fef186f6c5e3c08925967
+base_commit: 6e4d8ab13882f674887375974264cba7cab65bfe
+work_packages:
+- work_package_id: WP-001-DESKTOP-SKELETON
+  required_role: implementer
+  objective: 在 PCR 批准范围内实现真实 Tauri v2 可安装 Desktop skeleton：主窗体、浅色工作台布局、14 项一级导航、稳定路由、统一 loading/empty/error/offline 状态、Build
+    & Runtime 诊断页与单测。
+  scope:
+  - src-tauri/：Tauri v2 app、tauri.conf.json、capabilities/allowlist 仅 system.getStatus/system.getVersion，真实 Build ID/git_sha
+    来源。
+  - src/：React+TS 前端入口、antd v6/Maestro 浅色 tokens、router、features、diagnostics screen、ESLint/typecheck/test 脚本与 lockfile。
+  - .github/workflows/：增加 Tauri 构建/测试步骤且不引入静默跳过。
+  - docs/iterations/i1.1/TASK-I1.1-002/：构建指纹、场景落盘、证据目录。
+  non_goals:
+  - 不实现 Daemon 生命周期、SQLite、ACP、Git、扫描业务、运行队列业务状态。
+  - 不加载 docs/prototype/*.html，不引入 mock adapter/假数据/模拟运行状态。
+  - 不改 contracts/、migrations/、tasks.yaml 状态字段。
+  write_scopes:
+  - src/src/features/
+  - src/
+  - src-tauri/
+  - .github/workflows/
+  - docs/iterations/i1.1/TASK-I1.1-002/
+  depends_on:
+  - WP-000-PRECLAIM-PCR
+  input_refs:
+  - docs/03_信息架构与页面交互规格.md
+  - docs/24_前端技术架构与实现规范.md
+  - contracts/commands.yaml
+  - contracts/ipc.schema.json
+  - docs/prototype/README.md
+  - docs/iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
+  output_contract:
+  - 安装包可构建、可安装、可冷启动；Build & Runtime 显示 product_version/contract_version/Commit/Build ID/Data Source/Mock Mode。
+  - 14 个一级导航均可键鼠触达；loading/empty/error/offline 四种 UI 文案与真实触发条件一致。
+  - TC-001（首启 UI 可交互，非扫描语义）与 TC-043（页面状态）各有成功+至少一条失败/恢复单测。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
+  - cargo test --workspace
+  - pnpm --dir src tauri build
+  test_environment:
+  - cwd=<repo>
+  - Windows 10.0.26200 x86_64；node 22.23.4；pnpm 12.26.0；rustc/cargo 1.100.1；tauri-cli 安装中（环境准备）；WebView2 runtime 可用
+  - fresh local profile；无 prototype、无 dev server、无 mock flag
+  parallel_group: P1-implement
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-002-CR-QA
+  required_role: code_reviewer_and_qa_verifier
+  objective: 独立审查 PR Head SHA 的范围合规、真实 Tauri 路径、契约命令白名单、三条 pnpm 命令与失败/恢复测试覆盖。
+  scope:
+  - CR 核 diff ⊆ PCR 批准 write_scopes；无 docs/prototype 引用进入 bundle；无 mock/simulated run 标志。
+  - QA 独立执行 test_commands，记录 exit code、TC-001/TC-043、error/offline 负向路径。
+  - QA 核对 Build ID/git_sha 与 PR Head SHA 一致。
+  non_goals:
+  - 不实现、不修复；不代替 client_operation_verifier。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/
+  depends_on:
+  - WP-001-DESKTOP-SKELETON
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-002/TASK-EXECUTION-PLAN.yaml
+  - docs/iterations/i1.1/TASK-I1.1-002/build-fingerprint.json
+  output_contract:
+  - evidence/reviews/ 与 evidence/qa/ 有 review_id、tested_head_sha、commands/exit_codes、findings/decision。
+  acceptance_criteria:
+  - 范围外 diff=0；三条命令 exit 0；无 mock 证据冒充。
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
+  test_environment:
+  - 独立 CR/QA 会话，不复用 Implementer 自测
+  parallel_group: P2-cr-qa
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-003-REAL-CLIENT
+  required_role: client_operation_verifier
+  objective: 在 PR Head SHA 构建安装的真实 Maestro Desktop Client 上逐条执行 CLIENT-TASK-I1.1-002-01/02/03。
+  scope:
+  - 三条 frozen scenario 全部 GUI 操作；逐字记录 expected/actual/pass_fail；截图/录屏、脱敏日志、build identity、进程证据。
+  non_goals:
+  - 不打开原型 HTML、不用 I0.1 Harness、不 curl/direct API、不 mock、不 Implementer 自测替代。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/
+  depends_on:
+  - WP-001-DESKTOP-SKELETON
+  - WP-002-CR-QA
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-002/TASK-EXECUTION-PLAN.yaml#client_validation
+  - docs/iterations/i1.1/TASK-I1.1-002/scenarios/
+  output_contract:
+  - evidence/runs/<verifier>/<head_sha>/ 含三场景报告、截图/录屏、日志、进程/安装证据。
+  acceptance_criteria:
+  - tested_commit_sha == PR head_sha；client_build_id_and_version 与 UI/Build & Runtime 一致；三场景 PASS。
+  test_commands:
+  - Real Maestro Desktop Client GUI → CLIENT-TASK-I1.1-002-01/02/03
+  test_environment:
+  - primary_supported_os=windows_x86_64；独立 client_operation_verifier session
+  parallel_group: P3-client
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-004-E2E-SEC-A11Y
+  required_role: e2e_device_tester_and_security_reviewer
+  objective: 验证可安装包在目标 OS 的全新 profile 安装/启动/卸载链路，并审查 IPC allowlist、依赖许可、冷启动与键盘可访问性。
+  scope:
+  - E2E/OS/Host：installer hash、安装路径、冷启动、退出、卸载、无残留关键文件。
+  - Security/Performance/A11y：命令白名单、无密钥、无任意路径/spawn、启动耗时基线、Tab 焦点可见、状态不只依赖颜色。
+  non_goals:
+  - 不做生产发布；不改权限模型；不引入付费依赖。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/
+  depends_on:
+  - WP-001-DESKTOP-SKELETON
+  input_refs:
+  - docs/24_前端技术架构与实现规范.md
+  - src-tauri/tauri.conf.json
+  - .github/workflows/ci.yml
+  output_contract:
+  - evidence/e2e/ 与 evidence/security/ 有 target OS、installer sha256、allowlist review、a11y/performance report。
+  acceptance_criteria:
+  - 安装/启动/卸载真实执行；无未声明命令；无敏感信息日志；键盘可达。
+  test_commands:
+  - installer smoke on windows_x86_64
+  - IPC allowlist and dependency license review
+  test_environment:
+  - Windows 10.0.26200 x86_64；fresh profile
+  parallel_group: P4-specialists
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-005-FIX-LOOP
+  required_role: fix_implementer
+  objective: 任一 Gate FAIL/BLOCKED 后修复，并在新 Head SHA 上重跑完整必需矩阵。
+  scope:
+  - 只在 PCR 批准 write_scopes 修复；每个修复产生新 Head SHA。
+  - 旧 SHA 证据全部失效；重跑 CR/AUTO/INT/CLIENT/E2E/SEC 全量。
+  non_goals:
+  - 不删除/放宽测试；不把 NOT_RUN 写成 PASS；不复用旧客户端证据。
+  write_scopes:
+  - src/src/features/
+  - src/
+  - src-tauri/
+  - .github/workflows/
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/
+  depends_on:
+  - WP-002-CR-QA
+  - WP-003-REAL-CLIENT
+  - WP-004-E2E-SEC-A11Y
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/
+  output_contract:
+  - evidence/FIX-LOG.md 记录问题来源、修复、new_head_sha、全量重验命令与结果。
+  acceptance_criteria:
+  - new_head_sha 上六类 required Gate 全 PASS；无 not_applicable 降级。
+  test_commands:
+  - full required verification_matrix on new_head_sha
+  test_environment:
+  - PR worktree corresponding to new_head_sha
+  parallel_group: P5-fix
+  decision_level: D1
+  human_approval_required: false
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 首次引入可安装桌面壳与前端依赖，范围、命令白名单、无 mock/原型引用必须由独立 reviewer 核对。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_pcr_write_scopes
+  - tauri_allowlist_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: 任务明确要求三条 pnpm 命令；实现面为 TypeScript/React/Rust 骨架，lint/typecheck/unit 均适用。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_id_coverage_TC-001_TC-043
+  - negative_path_results
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 使用既有 system.getStatus/system.getVersion 命令与 ipc.schema.json 字段；需回归契约守卫、命令白名单、路由状态映射。
+  evidence_requirements:
+  - document_contract_guard_exit
+  - client_validation_contract_guard_exit
+  - command_allowlist_result
+  - route_state_regression_results
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-44 V1.9.2 硬门；tasks.yaml client_kind=maestro_desktop_client、real_app_required=true；三条 AC 各一真实 GUI 场景，原型 HTML/Harness/mock/API-only
+    一律不计数。
+  evidence_requirements:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - process_and_install_path_evidence
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 交付物是「可安装 Desktop skeleton」，改动安装包、窗口、首启 profile 与 OS 进程行为；必须在目标 OS 做真实安装/启动/退出/卸载验证。
+  evidence_requirements:
+  - target_os_version_architecture
+  - installer_sha256
+  - install_start_exit_uninstall_log
+  - fresh_profile_evidence
+  - blockers_if_additional_os_unavailable
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 引入 Tauri IPC 白名单、前端依赖与浅色工作台 UI；docs/24 要求键盘可操作、焦点可见、状态不只依赖颜色，且需冷启动与依赖许可审查。
+  evidence_requirements:
+  - ipc_allowlist_review
+  - secrets_scan
+  - dependency_license_report
+  - cold_start_measurement
+  - keyboard_focus_and_status_not_color_only_report
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：主窗体与 Dev/Diagnostics → Build & Runtime
+  platform_scope:
+  - windows_x86_64_primary
+  - every_additional_os_affected_by_this_task
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-002-01
+    operation: 从真实客户端界面操作并验证 AC-01：冷启动可交互
+    acceptance_ref: AC-01
+    scenario_mode: feature_path
+    mode_rationale: 本任务交付真实主窗体与导航，存在可操作页面路径；从安装后的真实窗口用鼠标/键盘冷启动并遍历导航。
+    preconditions:
+    - 独立 client_operation_verifier session；PR Head SHA H 已构建为安装包，installer_sha256 与 build-fingerprint.json 一致。
+    - fresh local profile；目标 OS Windows 10.0.26200 x86_64；已安装 WebView2/Tauri runtime；未打开 docs/prototype/*.html。
+    - Build & Runtime 的 Commit 字段可展示完整 git_sha；system.getVersion/system.getStatus 真实命令可用。
+    ui_steps:
+    - 从开始菜单或安装目录双击 Maestro Desktop Client 安装包生成的快捷方式启动；记录 PID、进程路径与窗口标题。
+    - 等待主窗体出现；用 Tab/Enter 聚焦并打开 Dev/Diagnostics → Build & Runtime，逐字记录 App/Version/Build Channel/Commit/Build ID/Data Source/Mock
+      Mode。
+    - 用鼠标依次点击左侧 14 个一级导航：启动与资源、需求工作台、执行中心、团队库、工作流库、员工档案、角色库、产物与事件、项目与仓库、研发计划、工作区与集成、缺陷与返工、运行队列、系统设置；每次核对页面标题与导航高亮。
+    - 回到「需求工作台」，用键盘 Alt+Left/Alt+Right（或应用实现的等效快捷键）前进/后退一次，核对 URL/route 与高亮同步。
+    - 关闭窗口，确认进程退出；重开一次，确认无阻塞且仍可交互。
+    expected_result: 窗口标题逐字为 `Maestro Desktop Client`；Build & Runtime 字段逐字为 App=`maestro-desktop`、Version=`0.1.0`、Build Channel=`stable`、Commit=`H`（等于
+      PR Head SHA）、Data Source=`TAURI_IPC_REAL`、Mock Mode=`DISABLED`；14 个导航标签与 docs/03 §11 表逐字一致且点击后高亮/标题变化；键盘焦点可见；无白屏/卡死；进程退出后重开可交互。任一不符即
+      FAIL。
+    failure_or_recovery: 窗口不启动、进程路径指向 node/dev server/原型页、Commit≠H、任一导航无响应或白屏 → FAIL 并回交 Fix Implementer；环境缺 WebView2/tauri-cli
+      → BLOCKED 并补环境，不得 mock；修复产生新 SHA 后旧证据失效，按 G-CLIENT 全量重跑。
+    cleanup_steps:
+    - 关闭 Maestro Desktop Client，确认 PID 消失。
+    - 删除本轮 fresh profile 与临时日志副本；保留证据引用到 evidence/runs/<verifier>/<H>/。
+  - scenario_id: CLIENT-TASK-I1.1-002-02
+    operation: 从真实客户端界面操作并验证 AC-02：路由有 loading/empty/error/offline 基础状态
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: I1.1-002 尚无业务数据源；使用真实客户端内 Dev/Diagnostics Screen 触发真实 IPC/路由状态，不伪造数据、不调用 curl/API。
+    preconditions:
+    - 已按 01 安装并启动 PR Head SHA 的真实客户端；Build & Runtime 的 Commit=H。
+    - fresh profile 中无本地业务条目；system.getStatus 的 active_runs=0；不使用原型 HTML/mock fixture。
+    - 诊断页包含 `State Matrix` 区块，四个按钮为 `Show Loading`、`Show Empty`、`Show Error`、`Show Offline`，各自触发真实路由/IPC 状态机。
+    ui_steps:
+    - 冷启动后从主窗体进入 Dev/Diagnostics → State Matrix，用屏幕录制捕获从启动骨架到 `Ready` 的切换。
+    - 点击 `Show Loading`，观察路由区显示 `Loading…` 与 skeleton，直到真实 system.getStatus 返回后切换为 `Ready`。
+    - 点击 `Show Empty`，观察真实列表路由显示 `No data`、计数 `0`、无假条目。
+    - 点击 `Show Error`，由诊断页发送一次契约外字段的 system.getVersion 调用；观察 Error 面板显示 `code`、`message`、`retryable`、`correlation_id`，并记录
+      `Retry` 按钮。
+    - 点击 `Retry` 后再次调用 system.getVersion，返回 VersionInfo 的 `product_version` 与 `contract_version` 非空字段。
+    - 点击 `Show Offline`，在真实 system.getStatus 返回 daemon_state=DISCONNECTED 时观察 Offline 面板显示 `Offline / Daemon Disconnected`
+      与 `Retry`；点击 `Retry` 恢复或明确记录仍离线。
+    expected_result: 四个状态文案逐字出现：`Loading…`、`No data`、`Error`、`Offline / Daemon Disconnected`；Error 面板四字段非空且 correlation_id
+      与脱敏 Rust 日志一致；`Retry` 后返回 `product_version`/`contract_version` 非空；Offline 与 `daemon_state=DISCONNECTED` 一致；任何状态都不显示模拟业务数据或虚构运行记录。
+    failure_or_recovery: LOADING 未出现/长期不消失、EMPTY 出现样例业务条目、ERROR 缺 correlation_id 或日志不匹配、OFFLINE 与 daemon_state 不一致 → FAIL；IPC
+      不可用 → BLOCKED（不得改成 mock）；修复新 SHA 后全量重跑。
+    cleanup_steps:
+    - 点击 `Retry` 恢复正常态或保持真实离线态，不修改数据。
+    - 停止录制，归档 State Matrix 截图/录屏与脱敏日志。
+    - 关闭应用，保留 fresh profile 清理记录。
+  - scenario_id: CLIENT-TASK-I1.1-002-03
+    operation: 从真实客户端界面操作并验证 AC-03：无模拟运行状态
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: AC-03 的验证对象是运行态来源，必须通过真实安装进程、真实 IPC 与真实构建指纹交叉证明；需使用 Dev/Diagnostics Screen。
+    preconditions:
+    - 真实安装包 sha256 与 evidence/build-fingerprint.json 一致；Commit=H；无 dev server、无 prototype URL、无 mock feature flag。
+    - 独立 verifier 可查看 OS 进程管理器与安装目录；可读取客户端脱敏日志。
+    - 运行队列页在 fresh profile 中没有任何业务运行记录。
+    ui_steps:
+    - 启动应用，在进程管理器记录 `maestro-desktop.exe` 的 PID、可执行文件绝对路径（安装目录）、命令行；确认无浏览器/Node/原型 HTML 进程承载 UI。
+    - 打开 Dev/Diagnostics → Build & Runtime，点击 `Invoke system.getVersion` 与 `Invoke system.getStatus`，逐字记录 VersionInfo 字段、SystemStatus
+      的 `daemon_state`/`db_state`/`active_runs` 及 correlation_id。
+    - 在脱敏客户端日志中按同一 correlation_id 找到 src-tauri 代码路径日志，核对 UI 字段与日志字段一致。
+    - 点击左侧「运行队列」导航，逐字记录页面状态为 `NO_RUN_DATA`、`active_runs=0`；确认页面不含 `Running`、`Ready`、`Prepared`、`Starting`、`Waiting Input`
+      等样例行。
+    - 在 Build & Runtime 核对 Data Source=`TAURI_IPC_REAL`、Mock Mode=`DISABLED`；由 CR 报告确认 bundle 中无 `docs/prototype/*.html`、无
+      mock adapter。
+    expected_result: 进程路径位于安装目录且命令行无 prototype/dev URL；Commit=H；system.getVersion 返回 `product_version`/`contract_version`
+      非空；system.getStatus 的 `active_runs=0`；UI correlation_id 与脱敏日志逐字一致；运行队列页显示 `NO_RUN_DATA` 且无任何运行中/样例运行行；Mock Mode=`DISABLED`。任一出现模拟运行、样例数据、原型页面或日志不匹配即
+      FAIL。
+    failure_or_recovery: 进程为浏览器/Node、UI 来自 prototype HTML、Mock Mode≠DISABLED、运行队列出现样例 Running 行或 correlation_id 无法对齐 → FAIL
+      并回交 Fix Implementer；日志缺失 → NOT_TESTED/BLOCKED；修复新 SHA 后旧证据全部失效并重跑全部 required Gate。
+    cleanup_steps:
+    - 关闭 Diagnostics 面板与应用；确认 PID 消失。
+    - 归档进程截图、Build & Runtime 截图、运行队列截图、脱敏日志；删除临时 profile。
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+risks:
+- R-1 写范围 vs 交付物冲突：tasks.yaml/card 仅允许 src/features/，但可安装 Desktop skeleton 需改 src-tauri/、src/、.github/workflows/ 与证据目录；未 PCR
+  前不得实现。
+- R-2 真实客户端 vs 无 Tauri 应用：001 明确零第三方 crate、tauri 由 002+ 引入；当前无可启动 maestro_desktop_client。不得用原型 HTML、I0.1 Harness、mock 或 API-only
+  冒充真实客户端。
+- R-3 原型误用风险：docs/prototype README 明示只覆盖页面示意、不连 Daemon/SQLite/ACP/Git；交叉评审必须确认 bundle/证据中无原型文件。
+- R-4 pnpm 命令与现有脚本不兼容：根无 package.json；src/package.json 无 lint；--runInBand 是 Jest 参数而 node --test 不支持；需 PCR 修正为 --dir src 与真实脚本。
+- R-5 若修复产生新 Head SHA，旧证据全部失效；必须在 new_head_sha 上重跑六类 required Gate 全量，不得只补失败项或复述旧 PASS。
+- R-6 机 B Tauri/WebView2 工具链未纳入 probe verified 的 7 能力；缺失时真实客户端门为 BLOCKED/NOT_TESTED，不可降级。
+- R-7 src/features/ 字面目录在 b012467 不存在；前端源码位于 src/src/，PCR 必须明确「src/features/」是新增 feature 目录还是改为 src/src/features/，并同步 tsconfig/rootDir。
+decision_briefs:
+- D-01 | D2（计划/范围变更） | PCR-I1.1-002-001：扩展并澄清 write_scopes，保持 D-K1 标准布局，不新增根 package.json（D-K2 仍有效，命令用 --dir src）。需 Tech Lead/项目维护者批准；无用户可见行为改变。
+- D-02 | D2（测试命令/工具链变更） | PCR-I1.1-002-002：把三条 pnpm 命令改为可在 src/ 工作区执行的形式，新增 lint 脚本/配置，并把 Tauri 构建纳入 CI。需 Tech Lead/QA 批准；不改验收标准。
+- D-03 | D2（客户端场景冻结） | PCR-I1.1-002-003：冻结 Build & Runtime 字段、四条状态文案与三条真实 GUI 场景；仅使用已声明 system.getStatus/system.getVersion。若改变
+  AC 文案或新增产品可见运行语义，升级 D3 人类审批。
+- D-04 | D1（实现细节，PCR 内登记） | 路由 ID、浅色 tokens 封装、Diagnostics 按钮布局由 Architect 在 docs/24 约束内决定；不询问用户。

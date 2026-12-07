@@ -1,0 +1,7 @@
+scenario03_ui_correlation_id=cid-18eebce59373881c-1b
+scenario03_log_matches=['[maestro-desktop] command=system.getStatus correlation_id=cid-18eebce59373881c-1b daemon_state=DISCONNECTED active_runs=0']
+scenario03_match_count=1
+
+scenario02_error_panel_correlation_id=PROBE-PENDING
+scenario02_log_matches=[]
+scenario02_match_count=0

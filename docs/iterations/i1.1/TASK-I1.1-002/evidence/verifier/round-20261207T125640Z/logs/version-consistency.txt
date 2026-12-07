@@ -1,0 +1,8 @@
+﻿=== WebView2 runtime version consistency (captured 2026-12-07 21:06:45) ===
+disk_runtime_msedge.dll          = 158.0.4370.61
+disk_runtime_folder             = 158.0.4370.61  (Application dir has only this one version)
+app_UDF_last_version (client)    = 158.0.4370.61   [C:\Users\xuesh\AppData\Local\local.maestro.desktop\EBWebView\Last Version]
+registry_webview2_pv ({F3017226}) = 158.0.4370.61
+WER_crash_runtime_version        = 158.0.4370.45  (msedge.dll in 7 APPCRASH events 2026-12-07 20:17-20:33 local)
+EdgeUpdate_log_heartbeat         = webview pv 158.0.4370.61 on 2026-12-06 20:26 (i.e. runtime already .61 BEFORE today)
+conclusion                        = disk/UDF/registry all agree on 158.0.4370.61; WER .45 was a transient prior version

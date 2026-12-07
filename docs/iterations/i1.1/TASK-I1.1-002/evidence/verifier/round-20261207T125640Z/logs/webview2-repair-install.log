@@ -1,0 +1,14 @@
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:base\win\edge_trace_logging\trace_logging.cc:21] Register TraceLogging provider
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:base\win\edge_trace_logging\trace_logging.cc:21] Register TraceLogging provider
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:chrome\installer\setup\setup_main.cc:3268] Command Line: "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\Installer\setup.exe" --silent --install --verbose-logging --log-file="**PII**\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T125640Z\logs\webview2-repair-install.log"
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:chrome\installer\setup\setup_main.cc:3284] system install is 0
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:chrome\installer\setup\setup_main.cc:3286] not running as LocalSystem
+[3236:19800:1207/210330.138:1411379609:WARNING:chrome\installer\util\app_command.cc:112] Error reading CommandLine value from registry: 2
+[3236:19800:1207/210330.138:1411379609:VERBOSE1:chrome\installer\util\app_commands.cc:52] Skipping over key "on-logon-autolaunch" as it does not appear to hold a product command.
+[3236:19800:1207/210330.147:1411379625:VERBOSE1:chrome\installer\setup\installer_state.cc:105] Install
+[3236:19800:1207/210330.147:1411379625:VERBOSE1:chrome\installer\setup\installer_state.cc:145] Legacy-to-unified Copilot migration: result=false, reason=not-unified-mode
+[3236:19800:1207/210330.147:1411379625:VERBOSE1:chrome\installer\util\install_util.cc:332] Windows NT 10.0.26200
+[3236:19800:1207/210330.151:1411379625:ERROR:chrome\installer\setup\setup_main.cc:3480] Installing Edge from WebView not supported. Exit code: 501
+[3236:19800:1207/210330.151:1411379625:VERBOSE1:chrome\installer\util\edge_wer_report_submit.cc:197] Uploading installer log to WER
+[3236:19800:1207/210336.020:1411385500:VERBOSE1:chrome\installer\util\edge_wer_report_submit.cc:65] WER Log Report queued
+[3236:19800:1207/210336.021:1411385500:ERROR:base\metrics\persistent_histogram_storage.cc:135] Could not write "SetupMetrics" persistent histograms to file as the storage directory does not exist.

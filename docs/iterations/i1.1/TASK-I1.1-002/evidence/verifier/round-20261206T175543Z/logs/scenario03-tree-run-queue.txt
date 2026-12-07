@@ -1,0 +1,52 @@
+captured_utc=2026-12-06T18:16:40.660+00:00
+type=50032 name='Maestro Desktop Client' class='Tauri Window' id='' rect=(52,52,1348,891)[1296x839] pid=6068
+  type=50033 name='' class='WRY_WEBVIEW' id='' rect=(60,83,1340,883)[1280x800] pid=6068
+    type=50033 name='' class='Chrome_WidgetWin_0' id='' rect=(60,83,1340,883)[1280x800] pid=6068
+      type=50033 name='Maestro Desktop Client' class='Chrome_WidgetWin_1' id='' rect=(60,83,1340,883)[1280x800] pid=25140
+        type=50033 name='' class='Intermediate D3D Window' id='' rect=(60,83,1340,883)[1280x800] pid=10072
+        type=50033 name='Maestro Desktop Client - Web 内容' class='RootView' id='' rect=(60,83,1340,883)[1280x800] pid=25140
+          type=50033 name='' class='NonClientView' id='' rect=(60,83,1340,883)[1280x800] pid=25140
+            type=50033 name='' class='EmbeddedBrowserTabRootView' id='' rect=(0,0,0,0)[0x0] pid=25140
+            type=50033 name='' class='NativeFrameView' id='' rect=(60,83,1340,883)[1280x800] pid=25140
+              type=50033 name='' class='ClientView' id='' rect=(60,83,1340,883)[1280x800] pid=25140
+                type=50033 name='Chrome Legacy Window' class='Chrome_RenderWidgetHostHWND' id='12' rect=(60,83,1340,883)[1280x800] pid=25140
+                  type=50030 name='Maestro Desktop Client' class='' id='RootWebArea' rect=(60,83,1340,883)[1280x800] pid=25140
+                    type=50026 name='' class='' id='root' rect=(60,83,1340,883)[1280x800] pid=25140
+                      type=50026 name='' class='ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_' id='' rect=(60,83,300,883)[240x800] pid=25140
+                        type=50026 name='' class='maestro-brand' id='' rect=(60,83,300,136)[240x53] pid=25140
+                          type=50020 name='Maestro' class='' id='' rect=(76,99,136,120)[60x21] pid=25140
+                        type=50009 name='' class='ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var' id='' rect=(60,136,300,756)[240x620] pid=25140
+                          type=50011 name='启动与资源' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,140,295,180)[231x40] pid=25140
+                          type=50011 name='需求工作台' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,184,295,224)[231x40] pid=25140
+                          type=50011 name='执行中心' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,228,295,268)[231x40] pid=25140
+                          type=50011 name='团队库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,272,295,312)[231x40] pid=25140
+                          type=50011 name='工作流库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,316,295,356)[231x40] pid=25140
+                          type=50011 name='员工档案' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,360,295,400)[231x40] pid=25140
+                          type=50011 name='角色库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,404,295,444)[231x40] pid=25140
+                          type=50011 name='产物与事件' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,448,295,488)[231x40] pid=25140
+                          type=50011 name='项目与仓库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,492,295,532)[231x40] pid=25140
+                          type=50011 name='研发计划' class='ant-menu-item ant-menu-item-active ant-menu-item-only-child' id='' rect=(64,536,295,576)[231x40] pid=25140
+                          type=50011 name='工作区与集成' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,580,295,620)[231x40] pid=25140
+                          type=50011 name='缺陷与返工' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,624,295,664)[231x40] pid=25140
+                          type=50011 name='运行队列' class='ant-menu-item ant-menu-item-selected ant-menu-item-only-child' id='' rect=(64,668,295,708)[231x40] pid=25140
+                          type=50011 name='系统设置' class='ant-menu-item ant-menu-item-only-child' id='' rect=(64,712,295,752)[231x40] pid=25140
+                        type=50000 name='Dev / Diagnostics' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block' id='' rect=(60,756,300,788)[240x32] pid=25140
+                      type=50026 name='' class='ant-layout-header css-nsjaak css-var-_r_0_' id='' rect=(300,83,1340,147)[1040x64] pid=25140
+                        type=50026 name='' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(350,105,500,124)[150x19] pid=25140
+                          type=50020 name='' class='' id='' rect=(350,105,500,124)[150x19] pid=25140
+                            type=50020 name='Maestro Desktop Client' class='' id='' rect=(350,105,500,124)[150x19] pid=25140
+                      type=50026 name='' class='ant-layout-content maestro-content css-nsjaak css-var-_r_0_' id='' rect=(300,147,1340,883)[1040x736] pid=25140
+                        type=50026 name='运行队列' class='' id='' rect=(324,197,1316,292)[992x95] pid=25140
+                          type=50020 name='运行队列' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(324,197,1316,226)[992x29] pid=25140
+                            type=50020 name='运行队列' class='' id='' rect=(324,197,404,225)[80x28] pid=25140
+                          type=50026 name='' class='' id='' rect=(324,239,1316,259)[992x20] pid=25140
+                            type=50020 name='NO_RUN_DATA' class='' id='' rect=(324,239,419,259)[95x20] pid=25140
+                          type=50026 name='' class='' id='' rect=(324,272,1316,292)[992x20] pid=25140
+                            type=50020 name='active_runs=0' class='' id='' rect=(324,272,410,292)[86x20] pid=25140
+                type=50033 name='' class='EmbeddedBrowserDownloadView' id='' rect=(0,0,0,0)[0x0] pid=25140
+  type=50037 name='' class='' id='' rect=(76,55,1340,83)[1264x28] pid=6068
+    type=50010 name='系统' class='' id='MenuBar' rect=(60,60,82,82)[22x22] pid=6068
+      type=50011 name='系统' class='' id='' rect=(60,60,82,82)[22x22] pid=6068
+    type=50000 name='最小化' class='' id='' rect=(1201,53,1248,83)[47x30] pid=6068
+    type=50000 name='最大化' class='' id='' rect=(1248,53,1294,83)[46x30] pid=6068
+    type=50000 name='关闭' class='' id='' rect=(1294,53,1341,83)[47x30] pid=6068

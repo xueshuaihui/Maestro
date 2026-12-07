@@ -1,0 +1,13 @@
+﻿uninstall_exit_code=0
+registry_entries=
+0
+maestro_desktop_processes=
+0
+install_dir_exists=
+False
+start_menu_shortcut_dir_exists=
+False
+webview_profile_dir_exists=
+True
+webview_profile_path=
+C:\Users\xuesh\AppData\Local\local.maestro.desktop

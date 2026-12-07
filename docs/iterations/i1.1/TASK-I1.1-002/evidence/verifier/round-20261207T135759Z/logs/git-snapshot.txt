@@ -1,0 +1,9 @@
+captured_utc=2026-12-07T13:58:30Z
+worktree=C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-002
+HEAD=b23054fd0ef388da8cdf3ca7987d22dd361e2b14
+branch=feature/TASK-I1.1-002/claim-i1.1-002-7eae884f
+status_short:
+ M docs/iterations/i1.1/TASK-I1.1-002/build-fingerprint.json
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T135759Z/
+---log---
+b23054fd0ef388da8cdf3ca7987d22dd361e2b14 2026-12-07 21:56:24 +0800 fix(i1.1): let the contract-boundary probe reach Rust so AC-02 ids match the log

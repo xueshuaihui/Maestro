@@ -1,0 +1,11 @@
+{
+  "launch_method": "shell-owned Run dialog (Win+R, explorer.exe pid owner) -> cmd.exe /c launch-with-log.cmd -> maestro-desktop.exe",
+  "command": "cmd.exe /c \"C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\launch-with-log.cmd\"",
+  "submitted_utc": "2026-12-07T14:04:10.845+00:00",
+  "window_title": "Maestro Desktop Client",
+  "window_class": "Tauri Window",
+  "window_pid": 13876,
+  "nav_ready_after_launch_ms": 698,
+  "uia_text_count": 31,
+  "observed_at_utc": "2026-12-07T14:04:11.590+00:00"
+}

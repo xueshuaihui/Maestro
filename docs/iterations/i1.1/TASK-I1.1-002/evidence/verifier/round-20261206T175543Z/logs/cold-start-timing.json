@@ -1,0 +1,12 @@
+{
+  "method": "Windows Start menu search result app tile clicked via UIA",
+  "launch_started_utc": "2026-12-06T18:07:21.731+00:00",
+  "click_utc": "2026-12-06T18:07:29.184+00:00",
+  "window_found_offset_ms": 9569,
+  "click_to_interactive_ms": 64,
+  "cold_start_to_interactive_ms": 9633,
+  "missing_navigation": [],
+  "window_title": "Maestro Desktop Client",
+  "window_class": "Tauri Window",
+  "window_pid": 15664
+}

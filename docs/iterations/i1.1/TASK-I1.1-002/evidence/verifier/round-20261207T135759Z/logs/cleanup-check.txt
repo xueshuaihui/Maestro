@@ -1,0 +1,6 @@
+captured_utc_snapshot=process-snapshot-04-after-close.json
+maestro_desktop_processes_after_close=0
+client_webview2_processes_after_close=0
+launcher_cmd_alive_after_close=0
+total_msedgewebview2_on_host=18
+residual_zero=True

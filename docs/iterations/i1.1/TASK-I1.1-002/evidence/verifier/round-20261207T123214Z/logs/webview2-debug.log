@@ -1,0 +1,162 @@
+[8212:10296:1207/204450.601:VERBOSE1:components\variations\service\variations_field_trial_creator.cc:97] VariationsSeedUsage:0
+[8212:10296:1207/204450.601:VERBOSE1:components\variations\service\variations_field_trial_creator.cc:1075] CreateTrialsFromSeed complete with seed.version=''
+[8212:10296:1207/204450.601:VERBOSE1:components\variations\service\variations_field_trial_creator.cc:551] VariationsSetupComplete
+[8212:10296:1207/204450.610:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for browser/global.
+[8212:10296:1207/204450.610:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for browser/*.
+[8212:10296:1207/204450.611:ERROR:base\win\edge_dpi_util.cc:218] failed to set WebView dpi awareness of 2
+[8212:10296:1207/204450.629:VERBOSE1:chrome\browser\media\webrtc\webrtc_event_log_manager.cc:126] WebRTC remote-bound event logging enabled.
+[8212:10296:1207/204450.633:VERBOSE1:components\proxy_config\pref_proxy_config_tracker_impl.cc:510] 0xfdc00450480: set chrome proxy config service to 0xfdc004d33c0
+[8212:10296:1207/204450.636:VERBOSE1:components\device_event_log\device_event_log_impl.cc:260] [20:44:50.636] Display: EVENT: screen_win.cc:1361 Displays updated, count: 1
+[8212:10296:1207/204450.636:VERBOSE1:components\device_event_log\device_event_log_impl.cc:260] [20:44:50.636] Display: EVENT: screen_win.cc:1363 Display[2172349065] bounds=[0,0 1920x1200], workarea=[0,0 1920x1152], scale=1, rotation=0, panel_rotation=0 external detected
+[8212:10296:1207/204450.650:ERROR:components\optimization_guide\core\model_execution\performance_class.cc:103] Edge LLM: Not supported on WebView2
+[8212:10296:1207/204450.651:VERBOSE1:chrome\browser\component_updater\edge_llm_runtime_installer.cc:340] Edge LLM: blocked registration in WebView2 process
+[8212:10296:1207/204450.651:VERBOSE1:chrome\browser\optimization_guide\model_execution\edge_manifest_asset_manager_delegate.cc:820] Edge LLM: manifest components are unsupported on this platform
+[8212:10296:1207/204450.654:VERBOSE1:components\enterprise\browser\controller\chrome_browser_cloud_management_controller.cc:254] Cloud management controller initialization aborted as CBCM is not enabled. Please use the `--enable-chrome-browser-cloud-management` command line flag to enable it if you are not using the official Google Chrome build.
+[8212:10296:1207/204450.654:VERBOSE1:chrome\installer\util\install_util.cc:303] No existing install found.
+[8212:10296:1207/204450.655:VERBOSE1:components\edge_share\core\common\edge_share_features.cc:74] IsEdgeShareEnhancedCopyPasteEnabled returning 1
+[8212:10296:1207/204450.655:VERBOSE1:chrome\browser\enterprise\platform_auth\platform_auth_provider_manager.cc:125] PlatformAuthProviderManager disabled
+[8212:10296:1207/204450.656:VERBOSE1:components\policy\core\common\cloud\user_cloud_policy_store.cc:203] [policy_type=google/chrome/user] Initiating immediate policy load from disk
+[8212:10296:1207/204450.656:VERBOSE1:components\policy\core\common\cloud\user_cloud_policy_store.cc:351] [policy_type=google/chrome/user] No policy found on disk
+[8212:10296:1207/204450.656:VERBOSE1:components\policy\core\common\cloud\user_cloud_policy_store.cc:203] [policy_type=google/extension-install-cloud-policy/chrome/user] Initiating immediate policy load from disk
+[8212:10296:1207/204450.656:VERBOSE1:components\policy\core\common\cloud\user_cloud_policy_store.cc:351] [policy_type=google/extension-install-cloud-policy/chrome/user] No policy found on disk
+[8212:10296:1207/204450.673:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:466] MutablePO2TS::MutablePO2TS
+[8212:10296:1207/204450.673:VERBOSE1:components\edge_share\core\common\edge_share_features.cc:74] IsEdgeShareEnhancedCopyPasteEnabled returning 1
+[8212:10296:1207/204450.673:VERBOSE1:components\edge_share\core\common\edge_share_features.cc:74] IsEdgeShareEnhancedCopyPasteEnabled returning 1
+[8212:10296:1207/204450.675:VERBOSE1:components\proxy_config\pref_proxy_config_tracker_impl.cc:510] 0xfdc00453a80: set chrome proxy config service to 0xfdc009eba80
+[8212:10296:1207/204450.678:VERBOSE1:chrome\browser\permissions\prediction_service\prediction_model_handler_provider_factory.cc:74] [PermissionsAI]: PredictionModelHandlerProviderFactory::BuildServiceInstanceForBrowserContext
+[8212:10296:1207/204450.678:VERBOSE1:components\proxy_config\pref_proxy_config_tracker_impl.cc:510] 0xfdc00452d00: set chrome proxy config service to 0xfdc00b35b00
+[8212:10296:1207/204450.679:VERBOSE1:google_apis\gaia\gaia_auth_util.cc:57] Canonicalized @gmail.com to @gmail.com
+[8212:10296:1207/204450.679:VERBOSE1:google_apis\gaia\gaia_auth_util.cc:57] Canonicalized @gmail.com to @gmail.com
+[8212:10296:1207/204450.680:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:704] MutablePO2TS::RefreshTokenIsAvailable
+[8212:10296:1207/204450.681:VERBOSE1:chrome\browser\enterprise\reporting\cloud_profile_reporting_service_factory.cc:46] Checking if CloudProfileReporting feature is enabled: 1
+[8212:10296:1207/204450.681:VERBOSE1:chrome\browser\enterprise\reporting\cloud_profile_reporting_service_factory.cc:55] Creating CloudProfileReportingService for profile: Default
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.LocalState.CachedReconnectURL =  (2026-12-07 12:44:50.682562 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.LocalState.CachedReconnectURLDefault =  (2026-12-07 12:44:50.682574 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.LocalState.CachedReconnectURLTime = 1601-01-01 00:00:00.000000 UTC (2026-12-07 12:44:50.682578 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.ProfilePrefs.CachedTargetToken =  (2026-12-07 12:44:50.682582 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.ProfilePrefs.CachedTargetTokenCV =  (2026-12-07 12:44:50.682586 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:38] PrefsManager.ProfilePrefs.CachedTargetTokenTime = 1601-01-01 00:00:00.000000 UTC (2026-12-07 12:44:50.682589 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.LocalState.CachedReconnectURL =  (2026-12-07 12:44:50.682599 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.LocalState.CachedReconnectURLDefault =  (2026-12-07 12:44:50.682603 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.LocalState.CachedReconnectURLTime = 1601-01-01 00:00:00.000000 UTC (2026-12-07 12:44:50.682607 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.ProfilePrefs.CachedTargetToken =  (2026-12-07 12:44:50.682613 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.ProfilePrefs.CachedTargetTokenCV =  (2026-12-07 12:44:50.682616 UTC)
+[8212:10296:1207/204450.681:VERBOSE1:components\edge_cloud_messaging\public\diagnostics\diagnostics_manager.cc:52] PrefsManager.ProfilePrefs.CachedTargetTokenTime = 1601-01-01 00:00:00.000000 UTC (2026-12-07 12:44:50.682620 UTC)
+[8212:11724:1207/204450.682:VERBOSE1:components\signin\public\webdata\token_service_table.cc:259] Loaded tokens: result = 3 ; number of tokens loaded = 0
+[8212:11724:1207/204450.682:VERBOSE1:components\autofill\core\browser\data_model\edge_autofill_block_list_utils.cc:100] Failed to read file from edge_autofill_global_block_list.json
+[8212:10296:1207/204450.685:VERBOSE1:chrome\browser\edge_onramp\service\network_primary_browser_service.cc:813] WatchCrossDevicePrimaryBrowserFromPreference(): attaching listener
+[8212:10296:1207/204450.685:VERBOSE1:chrome\browser\edge_onramp\service\network_primary_browser_service.cc:847] TryLogCrossDevicePrimaryBrowserFromPreference(): data not available
+[8212:10296:1207/204450.686:VERBOSE1:extensions\browser\extension_registrar.cc:646] AddComponentExtension Microsoft Edge PDF Viewer
+[8212:10296:1207/204450.687:VERBOSE1:extensions\browser\extension_registrar.cc:646] AddComponentExtension Microsoft Clipboard Extension
+[8212:3776:1207/204450.687:VERBOSE1:extensions\browser\content_verifier\content_verifier.cc:978] OnFetchComplete mhjfbmdgcfjbbpaeojofohoefgiehjai success:0
+[8212:3776:1207/204450.687:VERBOSE1:extensions\browser\content_verifier\content_verifier.cc:978] OnFetchComplete dgiklkfkllikcanfonkcabmbdfmgleag success:0
+[8212:10296:1207/204450.688:VERBOSE1:chrome\browser\profiles\profile_manager.cc:2522] ForceSigninCheck: 0, 0, 1
+[8212:10296:1207/204450.701:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:704] MutablePO2TS::RefreshTokenIsAvailable
+[8212:42408:1207/204450.701:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Edge AutoLaunch Protocols
+[8212:42060:1207/204450.701:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for CRLSet
+[8212:10296:1207/204450.701:VERBOSE1:chrome\browser\component_updater\hyphenation_component_installer.cc:168] Registering Hyphenation component.
+[8212:44000:1207/204450.701:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Hyphenation
+[8212:30888:1207/204450.701:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for MEI Preload
+[8212:32636:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Origin Trials
+[8212:10296:1207/204450.702:VERBOSE1:chrome\browser\component_updater\trust_token_key_commitments_component_installer.cc:22] Registering Trust Token Key Commitments component.
+[8212:2876:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Speech Recognition
+[8212:42408:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Subresource Filter Rules
+[8212:42060:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Trust Protection Lists
+[8212:44000:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Trust Token Key Commitments
+[8212:32636:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for Widevine Content Decryption Module
+[8212:10296:1207/204450.702:VERBOSE1:chrome\browser\browser_process_impl.cc:3324] BrowserProcessImpl::TryCreateEdgeKioskManager: called when not requested
+[8212:42408:1207/204450.702:VERBOSE1:components\component_updater\component_installer.cc:553] StartRegistration for PKI Metadata
+[8212:30888:1207/204450.704:VERBOSE1:components\component_updater\component_installer.cc:372] Preinstalled component found for MEI Preload at C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\MEIPreload with version 1.0.7.1652906823.
+[8212:42060:1207/204450.705:VERBOSE1:components\component_updater\component_installer.cc:372] Preinstalled component found for Trust Protection Lists at C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\Trust Protection Lists with version 1.0.0.38.
+[8212:32636:1207/204450.706:VERBOSE1:components\component_updater\component_installer.cc:372] Preinstalled component found for Widevine Content Decryption Module at C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\WidevineCdm with version 4.10.3112.1.
+[8212:10296:1207/204450.708:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:906] MutablePO2TS::OnWebDataServiceRequestDone. Result type: 6
+[8212:10296:1207/204450.708:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:985] MutablePO2TS::LoadAllCredentialsIntoMemory; 0 credential(s).
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Edge AutoLaunch Protocols
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_updater_service.cc:201] CrxUpdateService starting up. First update attempt will take place in 60 s seconds. Next update attempt will take place in 36000 s seconds. 
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for CRLSet
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Hyphenation
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Origin Trials
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Subresource Filter Rules
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Trust Token Key Commitments
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Speech Recognition
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for PKI Metadata
+[8212:10296:1207/204450.709:VERBOSE1:components\policy\core\common\policy_service_impl.cc:669] Taking initial snapshot of POLICY_DOMAIN_CHROME policies
+[8212:10296:1207/204450.709:VERBOSE1:components\policy\core\common\policy_service_impl.cc:669] Taking initial snapshot of POLICY_DOMAIN_CHROME policies
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for MEI Preload
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:679] Component ready, version 1.0.7.1652906823 in C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\MEIPreload
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Trust Protection Lists
+[8212:10296:1207/204450.709:VERBOSE1:components\component_updater\component_installer.cc:679] Component ready, version 1.0.0.38 in C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\Trust Protection Lists
+[8212:10296:1207/204450.710:VERBOSE1:components\component_updater\component_installer.cc:624] FinishRegistration for Widevine Content Decryption Module
+[8212:10296:1207/204450.710:VERBOSE1:components\component_updater\component_installer.cc:679] Component ready, version 4.10.3112.1 in C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\WidevineCdm
+[8212:10296:1207/204450.712:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:4341] WebView2HostRoot: stage=browser-store received=0x6083e stored=0x6083e
+[8212:10296:1207/204450.712:VERBOSE1:chrome\browser\component_updater\widevine_cdm_component_installer.cc:113] Registering Widevine CDM 4.10.3112.1 with Chrome
+[8212:10296:1207/204450.713:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_profile_impl.cc:463] EmbeddedBrowserProfileImpl::GetOrCreateProfile: profile_name: , in_private_mode_enabled: 0
+[8212:10296:1207/204450.713:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_profile_impl.cc:269] OnProfileLoaded: create the instance for profile_path: C:\Users\xuesh\AppData\Local\local.maestro.desktop\EBWebView\Default, in_private_mode_enabled: 0
+[8212:10296:1207/204450.713:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1786] AddKeepAlive(Default, kBrowserWindow). keep_alives=[kWaitingForFirstBrowserWindow (1), kBrowserWindow (1)]
+[8212:10296:1207/204450.713:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1869] ClearFirstBrowserWindowKeepAlive(Default). keep_alives=[kBrowserWindow (1)]
+[24592:36592:1207/204450.728:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for gpu-process/global.
+[24592:36592:1207/204450.728:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for gpu-process/*.
+[24592:36592:1207/204450.729:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for gpu-process/main.
+[24592:36592:1207/204450.729:ERROR:base\win\edge_dpi_util.cc:218] failed to set WebView dpi awareness of 2
+[40092:31412:1207/204450.733:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.net..workService/global.
+[40092:31412:1207/204450.733:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.netwo..etworkService/*.
+[40092:31412:1207/204450.733:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.netw..tworkService/main.
+[8212:10296:1207/204450.738:VERBOSE1:chrome\browser\edge_dash\edge_dash_service.cc:230] EdgeDashService::ScheduleRefreshForAllTrackers
+[32204:32600:1207/204450.751:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.sto..rageService/global.
+[32204:32600:1207/204450.751:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.stora..torageService/*.
+[32204:32600:1207/204450.752:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for utility.stor..orageService/main.
+[8212:10296:1207/204450.759:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:2069] [In Pre Handle Child Process]
+[8212:10296:1207/204450.759:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:4697] [Browser Side: New Process Found] pid: 24592, type: kGpuProcess
+[8212:10296:1207/204450.759:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:4697] [Browser Side: New Process Found] pid: 40092, type: kUtilityProcess
+[8212:10296:1207/204450.759:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:4697] [Browser Side: New Process Found] pid: 32204, type: kUtilityProcess
+[8212:10296:1207/204450.761:VERBOSE1:google_apis\gaia\gaia_auth_util.cc:57] Canonicalized @gmail.com to @gmail.com
+[8212:10296:1207/204450.761:VERBOSE1:google_apis\gaia\gaia_auth_util.cc:57] Canonicalized @gmail.com to @gmail.com
+[8212:10296:1207/204450.771:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_proxy_url_loader_factory.cc:726] EmbeddedBrowserProxyURLLoaderFactory::MaybeProxyURLLoaderFactory: created proxy: 0xfdc004b6200, type: 2
+[8212:10296:1207/204450.775:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_proxy_url_loader_factory.cc:726] EmbeddedBrowserProxyURLLoaderFactory::MaybeProxyURLLoaderFactory: created proxy: 0xfdc004b6800, type: 2
+[8212:10296:1207/204450.775:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_proxy_url_loader_factory.cc:726] EmbeddedBrowserProxyURLLoaderFactory::MaybeProxyURLLoaderFactory: created proxy: 0xfdc004b5f00, type: 2
+[8212:10296:1207/204450.775:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_proxy_url_loader_factory.cc:726] EmbeddedBrowserProxyURLLoaderFactory::MaybeProxyURLLoaderFactory: created proxy: 0xfdc004b6680, type: 2
+[8212:10296:1207/204450.775:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_proxy_url_loader_factory.cc:726] EmbeddedBrowserProxyURLLoaderFactory::MaybeProxyURLLoaderFactory: created proxy: 0xfdc004b6500, type: 2
+[8212:10296:1207/204450.796:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:7976] virtual embedded_browser::EmbeddedBrowserWebContentsObserver::DidFinishNavigation uncommitted initial navigation:  1
+[24592:36592:1207/204450.808:VERBOSE1:components\viz\service\main\viz_main_impl.cc:87] VizNullHypothesis is disabled (not a warning)
+[24592:15648:1207/204450.808:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for gpu-process/viz-compositor.
+[8212:10296:1207/204450.810:VERBOSE1:chrome\browser\edge_embedded_browser\embedded_browser_impl.cc:4697] [Browser Side: New Process Found] pid: 24592, type: kGpuProcess
+[8212:3776:1207/204450.812:VERBOSE1:base\allocator\scheduler_loop_quarantine_config.cc:203] No entry found for browser/io.
+[8212:10296:1207/204450.813:VERBOSE1:components\device_event_log\device_event_log_impl.cc:260] [20:44:50.814] Display: EVENT: screen_win.cc:1361 Displays updated, count: 1
+[8212:10296:1207/204450.813:VERBOSE1:components\device_event_log\device_event_log_impl.cc:260] [20:44:50.814] Display: EVENT: screen_win.cc:1363 Display[2172349065] bounds=[0,0 1920x1200], workarea=[0,0 1920x1152], scale=1, rotation=0, panel_rotation=0 external detected
+[8212:10296:1207/204450.813:VERBOSE1:chrome\browser\edge_personalized_data_collection\personalized_data_collection_consent_state_manager_service.cc:140] PersonalizedDataCollectionConsentStateManagerService::OnAccountInfoForSANcan_prompt : 1
+[8212:10296:1207/204509.629:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:209] GetVersion
+[8212:10296:1207/204509.629:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:561] EnsureConnecting
+[8212:27600:1207/204509.834:VERBOSE1:chrome\updater\ipc\update_service_dialer_win.cc:218] Failed to activate remote mojo service, is_internal_service: 0, scope: System
+[8212:10296:1207/204509.834:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:443] OnConnected
+[8212:10296:1207/204509.834:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:455] endpoint is not valid or does not exist, can't fuse the interfaces.
+[8212:10296:1207/204509.835:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:209] GetVersion
+[8212:10296:1207/204509.835:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:561] EnsureConnecting
+[8212:27600:1207/204510.040:VERBOSE1:chrome\updater\ipc\update_service_dialer_win.cc:218] Failed to activate remote mojo service, is_internal_service: 0, scope: System
+[8212:10296:1207/204510.041:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:443] OnConnected
+[8212:10296:1207/204510.041:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:455] endpoint is not valid or does not exist, can't fuse the interfaces.
+[8212:10296:1207/204510.041:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:209] GetVersion
+[8212:10296:1207/204510.041:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:561] EnsureConnecting
+[8212:27600:1207/204510.244:VERBOSE1:chrome\updater\ipc\update_service_dialer_win.cc:218] Failed to activate remote mojo service, is_internal_service: 0, scope: System
+[8212:10296:1207/204510.244:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:443] OnConnected
+[8212:10296:1207/204510.244:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:455] endpoint is not valid or does not exist, can't fuse the interfaces.
+[8212:10296:1207/204510.244:VERBOSE1:chrome\browser\updater\browser_updater_client.cc:115] Detected updater version: invalid
+[8212:10296:1207/204510.244:VERBOSE1:chrome\updater\ipc\update_service_proxy_mojo.cc:554] ~UpdateServiceProxyMojoImpl
+[8212:10296:1207/204520.703:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1786] AddKeepAlive(Default, kExtensionUpdater). keep_alives=[kBrowserWindow (1), kExtensionUpdater (1)]
+[8212:10296:1207/204520.703:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1848] RemoveKeepAlive(Default, kExtensionUpdater). keep_alives=[kBrowserWindow (1)]
+[8212:10296:1207/204550.663:VERBOSE1:components\telemetry_client\telemetry_service.cc:808] RestrictedForWebview: Microsoft.WebBrowser.SystemInfo.Config [components\telemetry_client\oneds_uploader.cc(1076)]
+[8212:10296:1207/204550.721:VERBOSE1:base\win\edge_enterprise_util.cc:257] Checking if internal user
+[40092:38168:1207/204550.723:VERBOSE1:net\base\network_delegate.cc:38] NetworkDelegate::NotifyBeforeURLRequest: https://edge.microsoft.com/componentupdater/api/v1/update?cup2key=7:wqQlPVeq3vN87RtzQYgpqHWO7Y2JGab39Uv4dL1MWR4&cup2hreq=2885f3144f9f326fc8006d50f3df3dccbc999a460bcd1642d302008acf6d2009
+[40092:38168:1207/204553.066:ERROR:net\socket\ssl_client_socket_impl.cc:960] handshake failed; returned -1, SSL error code 1, net_error -100
+[40092:38168:1207/204553.357:ERROR:net\socket\ssl_client_socket_impl.cc:960] handshake failed; returned -1, SSL error code 1, net_error -100
+[8212:10296:1207/204553.358:VERBOSE1:components\update_client\request_sender.cc:404] Request completed from url: https://edge.microsoft.com/componentupdater/api/v1/update?cup2key=7:wqQlPVeq3vN87RtzQYgpqHWO7Y2JGab39Uv4dL1MWR4&cup2hreq=2885f3144f9f326fc8006d50f3df3dccbc999a460bcd1642d302008acf6d2009
+[8212:10296:1207/204553.358:VERBOSE1:components\update_client\update_checker.cc:418] RequestSender failed -100
+[8212:10296:1207/204553.359:VERBOSE1:components\component_updater\component_updater_service.cc:591] Update completed with error 5
+[8212:10296:1207/204601.751:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1786] AddKeepAlive(Default, kSessionDataDeleter). keep_alives=[kBrowserWindow (1), kSessionDataDeleter (1)]
+[8212:10296:1207/204601.806:VERBOSE1:chrome\browser\profiles\profile_manager.cc:1848] RemoveKeepAlive(Default, kSessionDataDeleter). keep_alives=[kBrowserWindow (1)]
+[8212:10296:1207/204601.806:VERBOSE1:content\browser\edge_dual_engine\internet_explorer_session_host_pool_win.cc:24] Session host list contains 0session.
+[8212:10296:1207/204601.841:VERBOSE1:components\actor\core\aggregated_journal.cc:173] [ActorTool]: ActorKeyedService::Shutdown: 
+[8212:10296:1207/204601.841:VERBOSE1:components\edge_cloud_messaging\internal\dispatcher.cc:61] Dispatcher::Shutdown()
+[8212:10296:1207/204601.842:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:1376] MutablePO2TS::Shutdown
+[8212:10296:1207/204601.842:VERBOSE1:components\signin\internal\identity_manager\mutable_profile_oauth2_token_service_delegate.cc:481] MutablePO2TS::~MutablePO2TS
+[8212:10296:1207/204601.845:VERBOSE1:components\component_updater\component_updater_service.cc:218] CrxUpdateService stopping
+[8212:10296:1207/204601.896:VERBOSE1:components\component_updater\component_updater_service.cc:218] CrxUpdateService stopping

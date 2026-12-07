@@ -25,7 +25,7 @@
 - 仓库根无 `package.json`；pnpm workspace 根在 `src/`（D-K2）。
 - `src/package.json` scripts 仅 `typecheck` / `build` / `test`，无 `lint`；`test` 为 `tsc -p tsconfig.json && node --test "dist/*.test.js"`。
 - Node v22.23.4 的 `node --test` 不接受 Jest 风格 `--runInBand`；原命令在仓库根执行还会报找不到 manifest。
-- 机 B 已有 `pnpm 12.26.0` / `node 22.23.4`；`cargo tauri` 当前未安装（实现期环境准备，非产品变更）。
+- 机 B 已有 `pnpm 12.26.0` / `node 22.23.4`；`cargo install tauri-cli` 因本机 GNU 工具链缺少 dlltool 失败，已改用 npm 版 `@tauri-apps/cli@2.13.0`（`pnpm --dir src exec tauri`，非产品变更），并据此产出 MSI。
 
 ## 3. 备选方案与被否理由
 

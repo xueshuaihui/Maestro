@@ -1,0 +1,11 @@
+captured_utc=2026-12-07T13:39:46Z
+cwd=/c/Users/xuesh/.maestro/worktrees/maestro-i1.1-002
+git_head=516e3c905573f9769bdfd97061d8e8a72abf9ccf
+git_branch=feature/TASK-I1.1-002/claim-i1.1-002-7eae884f
+git_status:
+ M docs/iterations/i1.1/TASK-I1.1-002/build-fingerprint.json
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T133055Z/
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T133942Z/
+msi_sha256=37eb6ca268a8e88f0dd5d923e6c3857a8dbc9ef36425d9b556ba5b1509c14a4b
+msi_bytes=6090752
+python=Python 3.13.14

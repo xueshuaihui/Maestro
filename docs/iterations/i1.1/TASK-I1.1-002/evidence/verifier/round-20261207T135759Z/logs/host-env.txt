@@ -1,0 +1,12 @@
+captured_utc=2026-12-07T13:58:30Z
+hostname=xuesh
+user=xuesh
+python=Python 3.13.14
+uiautomation=installed
+
+os=Microsoft Windows 11 家庭版 中文版
+os_version=10.0.26200
+os_build=26200
+arch=AMD64
+last_boot=2026-12-07T21:27:10+08:00
+webview2_runtime=158.0.4370.61

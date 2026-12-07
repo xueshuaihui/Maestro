@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-07T13:02:01.589Z",
+  "app_pid": 32132,
+  "additional_args": "--enable-logging --v=1",
+  "launch_stdout": "32132\n",
+  "launch_stderr": "",
+  "log_files": [],
+  "interesting_lines": [],
+  "log_sizes": {}
+}

@@ -1,0 +1,149 @@
+{
+  "nav_results": [
+    {
+      "label": "启动与资源",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:20.075+00:00"
+    },
+    {
+      "label": "需求工作台",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:20.807+00:00"
+    },
+    {
+      "label": "执行中心",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:21.527+00:00"
+    },
+    {
+      "label": "团队库",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:22.257+00:00"
+    },
+    {
+      "label": "工作流库",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:22.985+00:00"
+    },
+    {
+      "label": "员工档案",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:23.718+00:00"
+    },
+    {
+      "label": "角色库",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:24.453+00:00"
+    },
+    {
+      "label": "产物与事件",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:25.181+00:00"
+    },
+    {
+      "label": "项目与仓库",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:25.907+00:00"
+    },
+    {
+      "label": "研发计划",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:26.637+00:00"
+    },
+    {
+      "label": "工作区与集成",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:27.370+00:00"
+    },
+    {
+      "label": "缺陷与返工",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:28.094+00:00"
+    },
+    {
+      "label": "运行队列",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:28.828+00:00"
+    },
+    {
+      "label": "系统设置",
+      "clicked": true,
+      "selected_menu_item": true,
+      "content_heading": true,
+      "loading_visible_after_click": false,
+      "observed_at_utc": "2026-12-06T18:08:29.560+00:00"
+    }
+  ],
+  "alt_left_heading_candidates": [
+    "启动与资源",
+    "需求工作台",
+    "执行中心",
+    "团队库",
+    "工作流库",
+    "员工档案",
+    "角色库",
+    "产物与事件",
+    "项目与仓库",
+    "研发计划",
+    "工作区与集成",
+    "缺陷与返工",
+    "运行队列",
+    "系统设置"
+  ],
+  "alt_right_heading_candidates": [
+    "启动与资源",
+    "需求工作台",
+    "执行中心",
+    "团队库",
+    "工作流库",
+    "员工档案",
+    "角色库",
+    "产物与事件",
+    "项目与仓库",
+    "研发计划",
+    "工作区与集成",
+    "缺陷与返工",
+    "运行队列",
+    "系统设置"
+  ],
+  "screenshot": "C:\\Users\\xuesh\\.maestro\\tmp\\verifier-round-20261206T175543Z\\raw_png\\01-navigation-route-checked.png"
+}
