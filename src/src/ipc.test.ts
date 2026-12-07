@@ -54,6 +54,12 @@ test("TC-043 correlation id: every operation gets a fresh uuid-v4-backed id", ()
   assert.ok(first.length >= 8 && first.length <= 128);
 });
 
+test("TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares", () => {
+  // Tauri v2 camel-cases Rust parameter names by default; the command opts into
+  // rename_all="snake_case", so this literal is the one both sides must share.
+  assert.equal(CONTRACT_PROBE_ARGUMENT, "diagnostic_probe");
+});
+
 test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument", async () => {
   const seen: string[] = [];
   const transport: InvokeFn = async (command, args) => {
@@ -84,8 +90,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
   assert.equal((await client.getVersion()).product_version, "0.1.0");
 });
 
-test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {
-  const transport: InvokeFn = async () => ({
+test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({
     daemon_state: "DISCONNECTED",
     db_state: "NOT_CONFIGURED",
     active_runs: 0,
@@ -101,4 +106,18 @@ test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its 
     );
     return true;
   });
+});
+
+test("TC-043 boundary: the Rust-reported correlation id wins over the locally generated one", async () => {
+  const transport: InvokeFn = async () => {
+    throw Object.assign(new Error("unexpected argument diagnostic_probe for system.getStatus"), {
+      code: "IPC_INVALID_ARGUMENT",
+      retryable: true,
+      correlation_id: "cid-00000000-0000-4000-8000-000000000000",
+    });
+  };
+  const client = createIpcClient(transport);
+  const error = await client.checkContractBoundary();
+  // The desensitised Rust stdout log only ever carries the id Rust reported.
+  assert.equal(error.correlation_id, "cid-00000000-0000-4000-8000-000000000000");
 });

@@ -133,14 +133,20 @@ export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
   let retryable = true;
+  // The Rust side is the only writer of the desensitised log, so when it hands
+  // back a correlation id that is the id the UI must show. The locally generated
+  // one is only a fallback for transport failures that carry no payload.
+  let effectiveCorrelationId = correlationId;
   if (isRecord(reason)) {
     if (typeof reason["code"] === "string") code = reason["code"];
     if (typeof reason["message"] === "string") message = reason["message"];
     if (typeof reason["retryable"] === "boolean") retryable = reason["retryable"];
+    const reported = reason["correlation_id"];
+    if (typeof reported === "string" && reported.trim().length > 0) effectiveCorrelationId = reported;
   } else if (typeof reason === "string" && reason.trim().length > 0) {
     message = reason;
   }
-  return { code, message, retryable, correlation_id: correlationId };
+  return { code, message, retryable, correlation_id: effectiveCorrelationId };
 }
 
 export interface IpcClient {
@@ -167,8 +173,9 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         // argument and logs the exact same correlation id to stdout.
         await call("system.getStatus", { [CONTRACT_PROBE_ARGUMENT]: correlationId });
       } catch (reason: unknown) {
-        const error = toAppError(reason, correlationId);
-        return { ...error, correlation_id: correlationId };
+        // Never re-stamp the id here: whatever Rust reported is the value the
+        // desensitised stdout log carries, and that is what the UI must show.
+        return toAppError(reason, correlationId);
       }
       throw Object.assign(
         new IpcContractError(`contract boundary probe unexpectedly succeeded: ${correlationId}`),

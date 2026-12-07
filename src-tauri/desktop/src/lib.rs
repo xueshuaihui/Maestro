@@ -129,7 +129,12 @@ fn status_result(diagnostic_probe: Option<String>) -> Result<SystemStatus, Comma
     })
 }
 
-#[command(rename = "system.getStatus")]
+// The wire argument is deliberately snake_case (`diagnostic_probe`): the
+// front end, contracts/commands.yaml and this command must agree on one name.
+// Tauri v2 otherwise camel-cases Rust parameter names, which silently turned
+// the out-of-contract probe into a missing `Option` (None) and let the call
+// succeed — the client-gate round 20261207T133942Z caught exactly that.
+#[command(rename = "system.getStatus", rename_all = "snake_case")]
 fn system_get_status(diagnostic_probe: Option<String>) -> Result<SystemStatus, CommandError> {
     status_result(diagnostic_probe)
 }
