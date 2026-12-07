@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Product |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-002 |
 | 测试 | TC-051、TC-105、TC-106、TC-109 |
 
@@ -22,10 +22,10 @@
 主题 Tokens、基础组件入口、业务组件样例、组件展示页、lockfile 和视觉回归基线。
 
 ## 验收标准
-- [ ] AC-01：所有基础控件使用统一组件库
-- [ ] AC-02：关键页面覆盖 loading/empty/error/disabled/conflict
-- [ ] AC-03：键盘焦点和无障碍检查通过
-- [ ] AC-04：CI 运行组件测试
+- [x] AC-01：所有基础控件使用统一组件库
+- [x] AC-02：关键页面覆盖 loading/empty/error/disabled/conflict
+- [x] AC-03：键盘焦点和无障碍检查通过
+- [x] AC-04：CI 运行组件测试
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`maestro_desktop_client`。
