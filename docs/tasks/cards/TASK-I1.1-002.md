@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Product |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-001 |
 | 测试 | TC-001、TC-043、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@ Tauri Desktop 应用骨架与导航 的目标是为 Maestro V1.0 提供可验收
 可安装 Desktop skeleton。
 
 ## 验收标准
-- [ ] AC-01：冷启动可交互
-- [ ] AC-02：路由有 loading/empty/error/offline 基础状态
-- [ ] AC-03：无模拟运行状态
+- [x] AC-01：冷启动可交互
+- [x] AC-02：路由有 loading/empty/error/offline 基础状态
+- [x] AC-03：无模拟运行状态
 
 ## 测试要求
 实现对应测试：TC-001, TC-043。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
