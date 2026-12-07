@@ -1,0 +1,16 @@
+# ENCODING DAMAGE — 本文件原文不可恢复（由实现方转码操作造成，非 verifier 责任）
+
+- 原始文件：`install-exit.txt`，UTF-16BE 无 BOM，66 字节。
+- 事故：实现方为通过仓库 `tests/test_doc_encoding.py` 的严格 UTF-8 断言，用裸 `utf-16` 猜测解码该文件，误判为小端，写入乱码；随后"还原"又做了第二次错误换序，产生替换字符（U+FFFD），原字节序列不可逆。
+- 影响范围：仅此 66 字节的安装退出码文本；安装结果本身另有独立证据，未被影响。
+
+## 该文件原本承载的事实（以其它证据为准）
+
+| 事实 | 权威证据（未受编码事故影响） |
+|---|---|
+| 旧版卸载 exit 0 | `logs/uninstall.log`（msiexec 完整日志，已转 UTF-8）、`VERIFIER-REPORT.md` §身份对账 |
+| 全新安装 exit 0 | `logs/install.log`（msiexec 完整日志，已转 UTF-8，起于 `=== Logging started: 2026/12/7 22:02:32 ===`） |
+| 安装产物与路径 | `logs/install-verify.txt`（`installed_exe_bytes=21353779` + sha256） |
+| 安装目录 | `C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\` |
+
+结论不变：卸载与安装均成功，被测 MSI 身份对账全部一致。

@@ -1,0 +1,4 @@
+captured_utc=2026-12-07T14:02:38Z
+installed_exe=/c/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe
+installed_exe_bytes=21353779
+installed_exe_sha256=e7f95222f35145e034e98924da53434ea1ff030c28dffe24e53581b383454433

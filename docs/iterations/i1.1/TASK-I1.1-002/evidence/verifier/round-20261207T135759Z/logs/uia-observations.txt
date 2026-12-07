@@ -1,0 +1,198 @@
+=== 2026-12-07T14:03:07.223+00:00 screenshot 01-cold-start-ready.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\01-cold-start-ready.png
+bytes=34469
+sha256=9247e51088f12e06a43d9fc13f2ac942edc6a461e7a15ce065b89108c40ea7cc
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:03:07.225+00:00 scenario01 cold start via start menu app tile ===
+start_menu_suggestion=' Maestro Desktop Client, 应用, 按右键查看选项'
+start_menu_suggestion_rect=(566,434,899,494)[333x60]
+click_utc=2026-12-07T14:03:06.553+00:00
+click_offset_ms=8860
+window_found_utc=2026-12-07T14:03:06.655+00:00
+click_to_window_ms=8962
+window_name='Maestro Desktop Client' class='Tauri Window' pid=4476 rect=(104,104,1400,943)[1296x839]
+interactive_utc=2026-12-07T14:03:07.108+00:00
+cold_start_to_interactive_ms=9358
+click_to_interactive_ms=396
+missing_navigation=[]
+uia_text_count=31
+ui_tree_head:
+type=50032 name='Maestro Desktop Client' class='Tauri Window' id='' rect=(104,104,1400,943)[1296x839] pid=4476
+  type=50033 name='' class='WRY_WEBVIEW' id='' rect=(112,135,1392,935)[1280x800] pid=4476
+    type=50033 name='' class='Chrome_WidgetWin_0' id='' rect=(112,135,1392,935)[1280x800] pid=4476
+      type=50033 name='Maestro Desktop Client' class='Chrome_WidgetWin_1' id='' rect=(112,135,1392,935)[1280x800] pid=1012
+        type=50033 name='' class='Intermediate D3D Window' id='' rect=(112,135,1648,1287)[1536x1152] pid=24252
+        type=50033 name='Maestro Desktop Client - Web 内容' class='RootView' id='' rect=(112,135,1392,935)[1280x800] pid=1012
+          type=50033 name='' class='NonClientView' id='' rect=(112,135,1392,935)[1280x800] pid=1012
+            type=50033 name='' class='EmbeddedBrowserTabRootView' id='' rect=(0,0,0,0)[0x0] pid=1012
+            type=50033 name='' class='NativeFrameView' id='' rect=(112,135,1392,935)[1280x800] pid=1012
+              type=50033 name='' class='ClientView' id='' rect=(112,135,1392,935)[1280x800] pid=1012
+                type=50033 name='Chrome Legacy Window' class='Chrome_RenderWidgetHostHWND' id='12' rect=(112,135,1392,935)[1280x800] pid=1012
+                  type=50030 name='Maestro Desktop Client' class='' id='RootWebArea' rect=(112,135,1392,935)[1280x800] pid=1012
+                    type=50026 name='' class='' id='root' rect=(112,135,1392,935)[1280x800] pid=1012
+                      type=50026 name='' class='ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_' id='' rect=(112,135,352,935)[240x800] pid=1012
+                        type=50026 name='' class='maestro-brand' id='' rect=(112,135,352,188)[240x53] pid=1012
+                          type=50020 name='Maestro' class='' id='' rect=(128,151,188,172)[60x21] pid=1012
+                        type=50009 name='' class='ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var' id='' rect=(112,188,352,808)[240x620] pid=1012
+                          type=50011 name='启动与资源' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,192,347,232)[231x40] pid=1012
+                          type=50011 name='需求工作台' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,236,347,276)[231x40] pid=1012
+                          type=50011 name='执行中心' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,280,347,320)[231x40] pid=1012
+                          type=50011 name='团队库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,324,347,364)[231x40] pid=1012
+                          type=50011 name='工作流库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,368,347,408)[231x40] pid=1012
+                          type=50011 name='员工档案' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,412,347,452)[231x40] pid=1012
+                          type=50011 name='角色库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,456,347,496)[231x40] pid=1012
+                          type=50011 name='产物与事件' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,500,347,540)[231x40] pid=1012
+                          type=50011 name='项目与仓库' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,544,347,584)[231x40] pid=1012
+                          type=50011 name='研发计划' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,588,347,628)[231x40] pid=1012
+                          type=50011 name='工作区与集成' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,632,347,672)[231x40] pid=1012
+                          type=50011 name='缺陷与返工' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,676,347,716)[231x40] pid=1012
+                          type=50011 name='运行队列' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,720,347,760)[231x40] pid=1012
+                          type=50011 name='系统设置' class='ant-menu-item ant-menu-item-only-child' id='' rect=(116,764,347,804)[231x40] pid=1012
+                        type=50000 name='Dev / Diagnostics' class='ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block' id='' rect=(112,808,352,840)[240x32] pid=1012
+                      type=50026 name='' class='ant-layout-header css-nsjaak css-var-_r_0_' id='' rect=(352,135,1392,199)[1040x64] pid=1012
+                        type=50026 name='' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(402,157,552,176)[150x19] pid=1012
+                          type=50020 name='' class='' id='' rect=(402,157,552,176)[150x19] pid=1012
+                            type=50020 name='Maestro Desktop Client' class='' id='' rect=(402,157,552,176)[150x19] pid=1012
+                      type=50026 name='' class='ant-layout-content maestro-content css-nsjaak css-var-_r_0_' id='' rect=(352,199,1392,935)[1040x736] pid=1012
+                        type=50026 name='Dev / Diagnostics' class='' id='' rect=(376,249,1368,431)[992x182] pid=1012
+                          type=50020 name='Dev / Diagnostics' class='ant-typography css-nsjaak css-var-_r_0_' id='' rect=(376,249,1368,278)[992x29] pid=1012
+                            type=50020 name='Dev / Diagnostics' class='' id='' rect=(376,249,536,277)[160x28] pid=1012
+                          type=50017 name='' class='maestro-status' id='' rect=(376,293,1096,431)[720x138] pid=1012
+                            type=50026 name='' class='ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_' id='' rect=(376,293,1096,412)[720x119] pid=1012
+                              type=50020 name='' class='ant-skeleton-title' id='' rect=(376,309,650,326)[274x17] pid=1012
+                              type=50008 name='' class='ant-skeleton-paragraph' id='' rect=(376,349,1096,398)[720x49] pid=1012
+                                type=50007 name='' class='' id='' rect=(376,349,1096,366)[720x17] pid=1012
+                                type=50007 name='' class='' id='' rect=(376,381,816,398)[440x17] pid=1012
+                            type=50020 name='Loading…' class='' id='' rect=(376,411,436,431)[60x20] pid=1012
+                type=50033 name='' class='EmbeddedBrowserDownloadView' id='' rect=(0,0,0,0)[0x0] pid=1012
+  type=50037 name='' class='' id='' rect=(128,107,1392,135)[1264x28] pid=4476
+    type=50010 name='系统' class='' id='MenuBar' rect=(112,112,134,134)[22x22] pid=4476
+      type=50011 name='系统' class='' id='' rect=(112,112,134,134)[22x22] pid=4476
+    type=50000 name='最小化' class='' id='' rect=(1253,105,1300,135)[47x30] pid=4476
+    type=50000 name='最大化' class='' id='' rect=(1300,105,1346,135)[46x30] pid=4476
+    type=50000 name='关闭' class='' id='' rect=(1346,105,1393,135)[47x30] pid=4476
+screenshot=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\01-cold-start-ready.png
+
+=== 2026-12-07T14:03:38.751+00:00 screenshot 01-navigation-route-checked.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\01-navigation-route-checked.png
+bytes=34851
+sha256=758a7160add4bc823e6ca083979ff32f3fae1ae2e34a76775aaa09d1d137f836
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:03:38.755+00:00 scenario01 nav clicks ===
+{"label": "启动与资源", "found": true, "clicked_utc": "2026-12-07T14:03:22.481+00:00", "selected": ["启动与资源"], "headings": ["", "启动与资源"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "需求工作台", "found": true, "clicked_utc": "2026-12-07T14:03:23.209+00:00", "selected": ["需求工作台"], "headings": ["", "需求工作台"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "执行中心", "found": true, "clicked_utc": "2026-12-07T14:03:23.921+00:00", "selected": ["执行中心"], "headings": ["", "执行中心"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "团队库", "found": true, "clicked_utc": "2026-12-07T14:03:24.626+00:00", "selected": ["团队库"], "headings": ["", "团队库"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "工作流库", "found": true, "clicked_utc": "2026-12-07T14:03:25.336+00:00", "selected": ["工作流库"], "headings": ["", "工作流库"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "员工档案", "found": true, "clicked_utc": "2026-12-07T14:03:26.050+00:00", "selected": ["员工档案"], "headings": ["", "员工档案"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "角色库", "found": true, "clicked_utc": "2026-12-07T14:03:26.762+00:00", "selected": ["角色库"], "headings": ["", "角色库"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "产物与事件", "found": true, "clicked_utc": "2026-12-07T14:03:27.469+00:00", "selected": ["产物与事件"], "headings": ["", "产物与事件"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "项目与仓库", "found": true, "clicked_utc": "2026-12-07T14:03:28.180+00:00", "selected": ["项目与仓库"], "headings": ["", "项目与仓库"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "研发计划", "found": true, "clicked_utc": "2026-12-07T14:03:28.893+00:00", "selected": ["研发计划"], "headings": ["", "研发计划"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "工作区与集成", "found": true, "clicked_utc": "2026-12-07T14:03:29.608+00:00", "selected": ["工作区与集成"], "headings": ["", "工作区与集成"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "缺陷与返工", "found": true, "clicked_utc": "2026-12-07T14:03:30.335+00:00", "selected": ["缺陷与返工"], "headings": ["", "缺陷与返工"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "运行队列", "found": true, "clicked_utc": "2026-12-07T14:03:31.049+00:00", "selected": ["运行队列"], "headings": ["", "运行队列"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"label": "系统设置", "found": true, "clicked_utc": "2026-12-07T14:03:31.757+00:00", "selected": ["系统设置"], "headings": ["", "系统设置"], "highlight_matches": true, "heading_matches": true, "loading_visible_after_click": false}
+{"key_event_method": "Win32 keybd_event Alt+Left / Alt+Right to the foreground app window", "foreground_window_at_key_time": "Maestro Desktop Client", "before_selected": ["需求工作台"], "before_headings": ["", "需求工作台"], "alt_left_selected": ["系统设置"], "alt_left_headings": ["", "系统设置"], "alt_right_selected": ["需求工作台"], "alt_right_headings": ["", "需求工作台"], "alt_left_changed_route": true, "alt_right_restored_route": true}
+
+=== 2026-12-07T14:03:59.906+00:00 scenario01 close ===
+{'step': 'scenario01-close', 'observed_at_utc': '2026-12-07T14:03:56.125+00:00', 'window_present': True, 'pid': 4476, 'close_button_found': True, 'window_gone': True, 'closed_at_utc': '2026-12-07T14:03:59.901+00:00'}
+
+=== 2026-12-07T14:04:11.598+00:00 relaunch via shell Run dialog ===
+{'launch_method': 'shell-owned Run dialog (Win+R, explorer.exe pid owner) -> cmd.exe /c launch-with-log.cmd -> maestro-desktop.exe', 'command': 'cmd.exe /c "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\launch-with-log.cmd"', 'submitted_utc': '2026-12-07T14:04:10.845+00:00', 'window_title': 'Maestro Desktop Client', 'window_class': 'Tauri Window', 'window_pid': 13876, 'nav_ready_after_launch_ms': 698, 'uia_text_count': 31, 'observed_at_utc': '2026-12-07T14:04:11.590+00:00'}
+
+=== 2026-12-07T14:04:26.012+00:00 screenshot 01-reopen-ready.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\01-reopen-ready.png
+bytes=36602
+sha256=8b7b91d9e2fe8681fe3fd6e3a7da2e46f98c6f29205268c45e32f2dc2f4cb26a
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:26.015+00:00 scenario01 reopen interactivity ===
+{"observed_at_utc": "2026-12-07T14:04:25.969+00:00", "window_pid": 13876, "clicked": "需求工作台", "selected": ["需求工作台"], "headings": ["", "需求工作台"], "interactive_after_relaunch": true, "loading_blocked": false, "uia_text_count": 33, "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\01-reopen-ready.png", "bytes": 36602, "sha256": "8b7b91d9e2fe8681fe3fd6e3a7da2e46f98c6f29205268c45e32f2dc2f4cb26a"}}
+
+=== 2026-12-07T14:04:38.629+00:00 scenario02 diagnostics entry ===
+{"observed_at_utc": "2026-12-07T14:04:38.346+00:00", "state_matrix_buttons": ["Show Loading", "Show Empty", "Show Error", "Show Offline"], "ready_visible_on_entry": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-entry.txt"}
+
+=== 2026-12-07T14:04:39.623+00:00 scenario02 loading round trip ===
+{"observed_at_utc": "2026-12-07T14:04:39.540+00:00", "returned_ready": true, "texts_observed": ["Ready"], "measurement_artifact": "logs/scenario02-loading-measurement.json", "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-after-loading.txt"}
+
+=== 2026-12-07T14:04:40.694+00:00 screenshot 02-empty.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-empty.png
+bytes=58214
+sha256=9957bf721298996ddefb1d146156a6661f372bfccc397875a8f2f54efcb8aa15
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:40.695+00:00 scenario02 empty ===
+{"observed_at_utc": "2026-12-07T14:04:40.550+00:00", "texts_observed": ["No data", "No data · count 0"], "no_data_count_zero": true, "fake_business_rows": [], "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-empty.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-empty.png", "bytes": 58214, "sha256": "9957bf721298996ddefb1d146156a6661f372bfccc397875a8f2f54efcb8aa15"}}
+
+=== 2026-12-07T14:04:41.829+00:00 screenshot 02-error.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-error.png
+bytes=58838
+sha256=dbd66110b13ce2c68cb203a9fa222371c23a5fa66c17be6f6065de165e3ef240
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:41.830+00:00 scenario02 error ===
+{"observed_at_utc": "2026-12-07T14:04:41.673+00:00", "texts_observed": ["Error", "code", "message", "retryable", "correlation_id", "Retry"], "fields": {"code": "IPC_INVALID_ARGUMENT", "message": "unexpected argument diagnostic_probe for system.getStatus", "retryable": "true", "correlation_id": "cid-0cebe84d-98fb-40eb-a8db-839c53a247db"}, "fields_non_empty": true, "correlation_id_is_uuid": true, "placeholder_value": false, "retry_button_visible": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-error.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-error.png", "bytes": 58838, "sha256": "dbd66110b13ce2c68cb203a9fa222371c23a5fa66c17be6f6065de165e3ef240"}}
+
+=== 2026-12-07T14:04:42.578+00:00 screenshot 02-error-retry.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-error-retry.png
+bytes=56177
+sha256=b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:42.580+00:00 scenario02 error retry ===
+{"observed_at_utc": "2026-12-07T14:04:42.438+00:00", "texts_observed": ["Ready"], "returned_ready": true, "version_fields": {"product_version": "0.1.0", "contract_version": "1.2.0"}, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-error-retry.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-error-retry.png", "bytes": 56177, "sha256": "b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f"}}
+
+=== 2026-12-07T14:04:43.660+00:00 screenshot 02-offline.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-offline.png
+bytes=59466
+sha256=d4a1f1629be55d5973a1d32db2e72ed738cf53c199cbd5f63b44bc76abc79965
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:43.661+00:00 scenario02 offline ===
+{"observed_at_utc": "2026-12-07T14:04:43.515+00:00", "texts_observed": ["Offline / Daemon Disconnected", "daemon_state=DISCONNECTED", "Retry"], "offline_text": true, "daemon_state_disconnected": true, "retry_button_visible": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-offline.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-offline.png", "bytes": 59466, "sha256": "d4a1f1629be55d5973a1d32db2e72ed738cf53c199cbd5f63b44bc76abc79965"}}
+
+=== 2026-12-07T14:04:44.729+00:00 screenshot 02-offline-retry.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-offline-retry.png
+bytes=56177
+sha256=b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:44.730+00:00 scenario02 offline retry ===
+{"observed_at_utc": "2026-12-07T14:04:44.582+00:00", "texts_observed": ["Ready"], "returned_ready": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario02-tree-offline-retry.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-offline-retry.png", "bytes": 56177, "sha256": "b7b94f0ee9d51547f814fef0b16b8d611baf66b0e3e652da8c69448007692e0f"}}
+
+=== 2026-12-07T14:04:50.197+00:00 screenshot 02-loading.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\02-loading.png
+bytes=55843
+sha256=623549e288b5ecc078332939bfb98b14c8f59ee7cb5e527143e4272ba81d6340
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:04:53.679+00:00 scenario02 loading measurement ===
+{"observed_at_utc": "2026-12-07T14:04:53.655+00:00", "method": "real mouse click (SetCursorPos + mouse_event) on Show Loading; status container polled every ~5 ms", "declared_min_loading_ms": 400, "attempts": [{"attempt": 1, "click_sent_utc": "2026-12-07T14:04:50.640+00:00", "click_coordinates": [540, 460], "click_call_ms": 93.4, "polls": 12, "loading_first_seen_offset_ms": 171.8, "loading_visible_ms": 423.7, "loading_to_ready_ms": 486.3, "skeleton_child_classes": ["ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_", ""], "skeleton_observed": true, "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\02-loading.png", "bytes": 55843, "sha256": "623549e288b5ecc078332939bfb98b14c8f59ee7cb5e527143e4272ba81d6340"}, "screenshot_duration_ms": 43.1}, {"attempt": 2, "click_sent_utc": "2026-12-07T14:04:51.848+00:00", "click_coordinates": [540, 460], "click_call_ms": 84.9, "polls": 11, "loading_first_seen_offset_ms": 155.4, "loading_visible_ms": 337.8, "loading_to_ready_ms": 404.0, "skeleton_child_classes": ["ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_", ""], "skeleton_observed": true, "screenshot": null, "screenshot_duration_ms": null}, {"attempt": 3, "click_sent_utc": "2026-12-07T14:04:53.054+00:00", "click_coordinates": [540, 460], "click_call_ms": 83.2, "polls": 10, "loading_first_seen_offset_ms": 161.4, "loading_visible_ms": 313.5, "loading_to_ready_ms": 390.2, "skeleton_child_classes": ["ant-skeleton ant-skeleton-active css-nsjaak css-var-_r_0_", ""], "skeleton_observed": true, "screenshot": null, "screenshot_duration_ms": null}], "loading_observed_any_attempt": true, "max_visible_ms": 423.7}
+
+=== 2026-12-07T14:05:10.346+00:00 screenshot 03-build-runtime.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\03-build-runtime.png
+bytes=53654
+sha256=b91ef43bf2aceff1dae585d0ce7d45db4be7bae4048f4bd832501ad46b8a0fd4
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:05:11.645+00:00 screenshot 03-run-queue.png ===
+path=C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\screenshots\03-run-queue.png
+bytes=37205
+sha256=26ea431abdd93730cb19bd85aefae77e143bd538570c67f9299fb0c4375dc8ed
+channel=uiautomation.Bitmap.FromControl(control).ToFile(path)
+
+=== 2026-12-07T14:05:11.648+00:00 scenario03 build & runtime + run queue ===
+{"observed_at_utc": "2026-12-07T14:05:06.262+00:00", "expected_commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14", "get_version": {"product_version": "0.1.0", "contract_version": "1.2.0", "raw_response": "{\\n  \"daemon_state\": \"DISCONNECTED\",\\n  \"db_state\": \"NOT_CONFIGURED\",\\n  \"active_runs\": 0,\\n  \"correlation_id\": \"cid-18eefdbdb4a5e0ac-c\",\\n  \"build\": {\\n    \"app\": \"maestro-desktop\",\\n    \"version\": \"0.1.0\",\\n    \"build_channel\": \"stable\",\\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\\n    \"build_id\": \"6b16bb15-b23054f\",\\n    \"contract_version\": \"1.2.0\",\\n    \"data_source\": \"TAURI_IPC_REAL\",\\n    \"mock_mode\": \"DISABLED\"\\n  }\\n}", "observed_at_utc": "2026-12-07T14:05:07.651+00:00"}, "get_status_parse_error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)", "get_status": {"raw_response": "{\\n  \"daemon_state\": \"DISCONNECTED\",\\n  \"db_state\": \"NOT_CONFIGURED\",\\n  \"active_runs\": 0,\\n  \"correlation_id\": \"cid-18eefdc13e8f74d8-e\",\\n  \"build\": {\\n    \"app\": \"maestro-desktop\",\\n    \"version\": \"0.1.0\",\\n    \"build_channel\": \"stable\",\\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\\n    \"build_id\": \"6b16bb15-b23054f\",\\n    \"contract_version\": \"1.2.0\",\\n    \"data_source\": \"TAURI_IPC_REAL\",\\n    \"mock_mode\": \"DISABLED\"\\n  }\\n}", "daemon_state": null, "db_state": null, "active_runs": null, "correlation_id": null, "observed_at_utc": "2026-12-07T14:05:08.878+00:00"}, "build_runtime": {"fields": {"App": "maestro-desktop", "Version": "0.1.0", "Build Channel": "stable", "Commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14", "Build ID": "6b16bb15-b23054f", "Contract Version": "1.2.0", "Data Source": "TAURI_IPC_REAL", "Mock Mode": "DISABLED"}, "commit_matches_tested_head": true, "build_id_format_ok": true, "build_id_short_commit_matches": true, "data_source_real": true, "mock_mode_disabled": true, "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario03-tree-build-runtime.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\03-build-runtime.png", "bytes": 53654, "sha256": "b91ef43bf2aceff1dae585d0ce7d45db4be7bae4048f4bd832501ad46b8a0fd4"}}, "run_queue": {"no_run_data_text": true, "active_runs_zero": true, "sample_rows_present": [], "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario03-tree-run-queue.txt", "screenshot": {"path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\03-run-queue.png", "bytes": 37205, "sha256": "26ea431abdd93730cb19bd85aefae77e143bd538570c67f9299fb0c4375dc8ed"}, "observed_at_utc": "2026-12-07T14:05:11.646+00:00"}}
+
+=== 2026-12-07T14:05:18.349+00:00 scenario03 getStatus parsed ===
+{"raw_response": "{\\n  \"daemon_state\": \"DISCONNECTED\",\\n  \"db_state\": \"NOT_CONFIGURED\",\\n  \"active_runs\": 0,\\n  \"correlation_id\": \"cid-18eefdc13e8f74d8-e\",\\n  \"build\": {\\n    \"app\": \"maestro-desktop\",\\n    \"version\": \"0.1.0\",\\n    \"build_channel\": \"stable\",\\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\\n    \"build_id\": \"6b16bb15-b23054f\",\\n    \"contract_version\": \"1.2.0\",\\n    \"data_source\": \"TAURI_IPC_REAL\",\\n    \"mock_mode\": \"DISABLED\"\\n  }\\n}", "raw_response_normalized": "{\n  \"daemon_state\": \"DISCONNECTED\",\n  \"db_state\": \"NOT_CONFIGURED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18eefdc13e8f74d8-e\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\n    \"build_id\": \"6b16bb15-b23054f\",\n    \"contract_version\": \"1.2.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}", "daemon_state": "DISCONNECTED", "db_state": "NOT_CONFIGURED", "active_runs": 0, "correlation_id": "cid-18eefdc13e8f74d8-e", "observed_at_utc": "2026-12-07T14:05:18.346+00:00"}
+
+=== 2026-12-07T14:06:15.013+00:00 final close ===
+{'observed_at_utc': '2026-12-07T14:05:53.900+00:00', 'window_present': True, 'pid': 13876, 'close_button_found': True, 'window_gone': False, 'closed_at_utc': '2026-12-07T14:06:14.998+00:00'}
+
+=== 2026-12-07T14:06:32.664+00:00 final close robust ===
+{'step': 'final-close-robust', 'observed_at_utc': '2026-12-07T14:06:29.227+00:00', 'window_present': True, 'pid': 13876, 'clicked_at': [1482, 224], 'window_gone': True, 'closed_at_utc': '2026-12-07T14:06:32.660+00:00'}
+

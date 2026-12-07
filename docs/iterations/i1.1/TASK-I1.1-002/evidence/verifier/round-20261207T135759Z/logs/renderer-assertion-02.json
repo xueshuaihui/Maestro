@@ -1,0 +1,65 @@
+{
+  "captured_utc": "2026-12-07T14:04:23.008+00:00",
+  "snapshot": "process-snapshot-02.json",
+  "host_processes": [
+    {
+      "pid": 13876,
+      "parent_pid": 20828,
+      "parent_name": "cmd.exe",
+      "executable_path": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+      "command_line": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"  "
+    }
+  ],
+  "webview2_browsers": [],
+  "webview2_renderers": [
+    {
+      "renderer_pid": 15172,
+      "parent_pid": 13812,
+      "chain": [
+        "msedgewebview2.exe#15172",
+        "msedgewebview2.exe#13812",
+        "SearchHost.exe#12496",
+        "svchost.exe#1488",
+        "services.exe#1312",
+        "wininit.exe#1172"
+      ],
+      "belongs_to_tested_client": false
+    },
+    {
+      "renderer_pid": 17616,
+      "parent_pid": 16924,
+      "chain": [
+        "msedgewebview2.exe#17616",
+        "msedgewebview2.exe#16924",
+        "clash-verge.exe#9972",
+        "svchost.exe#2240",
+        "services.exe#1312",
+        "wininit.exe#1172"
+      ],
+      "belongs_to_tested_client": false
+    },
+    {
+      "renderer_pid": 10244,
+      "parent_pid": 16740,
+      "chain": [
+        "msedgewebview2.exe#10244",
+        "msedgewebview2.exe#16740",
+        "XiaomiPcManager.exe#20160"
+      ],
+      "belongs_to_tested_client": false
+    },
+    {
+      "renderer_pid": 13032,
+      "parent_pid": 9812,
+      "chain": [
+        "msedgewebview2.exe#13032",
+        "msedgewebview2.exe#9812",
+        "maestro-desktop#13876"
+      ],
+      "belongs_to_tested_client": true
+    }
+  ],
+  "renderer_count_total": 4,
+  "renderer_owned_by_tested_client": 1,
+  "assertion": "PASS"
+}

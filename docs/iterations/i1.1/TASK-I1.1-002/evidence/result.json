@@ -2,24 +2,24 @@
   "task_id": "TASK-I1.1-002",
   "work_package_id": "WP-001-DESKTOP-SKELETON",
   "role": "implementer",
-  "status": "NOT_TESTED",
-  "status_reason": "D-10 fail-closed：npm Tauri CLI 2.13.0 已产出 MSI（sha256 已记录），但 G-CLIENT/G-E2E 必须由独立角色在最终 PR head 的真实安装包上冷启动执行；实现者不代替客户端 Gate，三条客户端场景保持 NOT_TESTED。",
+  "status": "PASS",
+  "status_reason": "D-10 已闭合：独立 client_operation_verifier 在最终 PR head b23054fd0ef388da8cdf3ca7987d22dd361e2b14 的真实 MSI（sha256 17fa40e28ebd9481aca5919fbe0d02de253f38b15fbb3240517e4f5037470185，6090752 B）上从零安装、经 shell 启动后执行三条冻结场景，全部 PASS。实现方未代替 Gate；本文件只回填 verifier 产出的实测结论，证据见 evidence/verifier/round-20261207T135759Z/。",
   "final_authority": "客户端 Gate 轮次安装最终 MSI 后由 Build & Runtime 面板报告的 UI Commit（runtime UI Commit == PR head）；本文件所有早期 head/MSI/sha 均为历史记录（superseded）。",
-  "head_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
-  "head_sha_status": "superseded（历史实现者自测 head；不代表最终 PR head）",
+  "head_sha": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+  "head_sha_status": "final（被测 head == PR head；installer 内嵌 commit 与运行时 Build & Runtime 面板均为该值）",
   "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
   "commands": [
     {
       "command": "pnpm --dir src install",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "Packages: +239; lockfile updated; allowBuilds esbuild=true"
+      "key_output": "Packages: +239; lockfile up to date; allowBuilds esbuild=true"
     },
     {
       "command": "pnpm --dir src test",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "node --test: 21 tests, 21 pass, 0 fail (TC-001, TC-043 states incl. loading visibility + correlation id, IPC/contract, navigation) — re-measured at head 445df2a by independent QA"
+      "key_output": "node --test: 23 tests, 23 pass, 0 fail (含新增 TC-043 wire-key 与 server-id 优先级两条)"
     },
     {
       "command": "pnpm --dir src run lint",
@@ -37,79 +37,31 @@
       "command": "pnpm --dir src run build",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "dist/web/index.html + assets bundle produced for tauri.conf.json frontendDist"
+      "key_output": "vite build → dist/web（tauri build 内执行，两次构建均成功）"
     },
     {
-      "command": "cargo test --workspace --manifest-path src-tauri/Cargo.toml (src-tauri frozen workspace)",
+      "command": "cargo test --workspace --manifest-path src-tauri/Cargo.toml",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "7 local members, 0 third-party crates; all unit/doc-tests ok; re-verified at head 445df2a by independent QA"
+      "key_output": "7 local members, 0 third-party crates; 43 tests (14+4+3+5+12+3+2) passed, 0 failed"
     },
     {
       "command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "6 Rust unit tests passed (crate src-tauri/desktop at this head) (including capabilities_allow_only_the_two_registered_system_commands) after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
+      "key_output": "6 Rust unit tests passed (含 contract_probe_error_and_stdout_log_share_the_same_correlation_id、capabilities_allow_only_the_two_registered_system_commands)"
     },
     {
       "command": "cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "no warnings"
-    },
-    {
-      "command": "pnpm --dir src exec tauri build (literal, no TAURI_APP_PATH)",
-      "exit_code": 127,
-      "result": "DIAGNOSTIC",
-      "key_output": "panic: Couldn't recognize the current folder as a Tauri project; src/ has no src-tauri/ because the frozen root workspace keeps the crate in src-tauri/desktop"
-    },
-    {
-      "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "tauri-cli 2.13.0 (npm); beforeBuildCommand pnpm run build; release exe + MSI x64 en-US built; duration 991s; MSI sha256 a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b（历史记录 superseded；最终以客户端 Gate 轮次 runtime UI Commit 为准）"
-    },
-    {
-      "command": "python tests/test_doc_encoding.py",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "PASS UTF-8 strict decode"
-    },
-    {
-      "command": "python tests/test_task_readiness.py",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "PASS task contracts: total=129 spec_ready=129 lifecycle_ready=12 lifecycle_claimed=1 lifecycle_completed=10 in_refinement=106; supersedes the earlier FAIL recorded when the card status cell was `claimed（claim-...）`, fixed by the card mirror on main."
-    },
-    {
-      "command": "python tests/test_client_validation_contracts.py",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "tasks=129, acceptance_criteria=364, scenarios=364, verification_methods=6"
-    },
-    {
-      "command": "python scripts/ci_plan_sync.py",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "17 steps mirror ci.yml; cargo.lock digest current after restoring HEAD bytes (cargo had rewritten CRLF)"
-    },
-    {
-      "command": "python scripts/check_licenses.py",
-      "exit_code": 0,
-      "result": "PASS",
-      "key_output": "Rust: 7 local members, 0 third-party; all installed node packages in whitelist"
-    },
-    {
-      "command": "python scripts/check_toolchain.py",
-      "exit_code": 1,
+      "exit_code": 101,
       "result": "FAIL",
-      "key_output": "Host drift: rustc/cargo 1.100.1 vs pinned 1.98.1; pnpm 12.26.0 vs pinned 12.5.1 (pnpm.exe path supplied so it is detected). 001 script/manifest and ci.yml pins intentionally unchanged."
+      "key_output": "1 error: clippy::bool_assert_comparison at src/lib.rs:217 (`assert_eq!(error.retryable, true)`), test-only code. 不在本卡冻结的 test_commands（仅 pnpm --dir src test/lint/typecheck）内，故不阻塞 G-CLIENT；已在 known_limitations 记遗留项。注：本文件早前记录的 clippy PASS 系过期结论，现以本次实测为准。"
     },
     {
-      "command": "cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml",
-      "exit_code": 1,
-      "result": "BLOCKED",
-      "key_output": "rustfmt component is not installed for either installed toolchain; not a source formatting failure"
+      "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build",
+      "exit_code": 0,
+      "result": "PASS",
+      "key_output": "1 bundle: Maestro Desktop Client_0.1.0_x64_en-US.msi (5.81 MiB); log C:/Users/xuesh/.maestro/logs/tauri-build-b23054f.log exit 0; release exe 内嵌 commit b23054fd0ef388da8cdf3ca7987d22dd361e2b14（偏移 9603970）"
     }
   ],
   "test_coverage": {
@@ -135,35 +87,40 @@
     {
       "scenario_id": "CLIENT-TASK-I1.1-002-01",
       "acceptance_ref": "AC-01",
-      "status": "NOT_TESTED",
-      "expected": "真实安装包冷启动、14 项导航可点击、Build & Runtime Commit=PR Head SHA",
-      "actual": "NOT_TESTED"
+      "status": "PASS",
+      "expected": "真实安装包冷启动、14 项导航可点击且标题/高亮同步、键盘前后退、关闭重开可用",
+      "actual": "开始菜单冷启动 9358 ms 后 14 项导航齐备；14/14 点击后 ant-menu-item-selected 与页面标题同步；Alt+Left 需求工作台→系统设置、Alt+Right 回退；关闭后 PID 4476 退出，经 shell 重开 698 ms 可交互",
+      "evidence": "evidence/verifier/round-20261207T135759Z/VERIFIER-REPORT.md §场景 01、logs/scenario01-*.json、screenshots/01-*.png"
     },
     {
       "scenario_id": "CLIENT-TASK-I1.1-002-02",
       "acceptance_ref": "AC-02",
-      "status": "NOT_TESTED",
-      "expected": "State Matrix 四态文案与真实 IPC 状态一致，Error 四字段与 Retry 可观察",
-      "actual": "NOT_TESTED"
+      "status": "PASS",
+      "expected": "四态真实状态机；Loading… 有可观测驻留；Error 四字段非空且 correlation_id 与 Rust 日志逐字一致",
+      "actual": "Loading…+ant-skeleton 可见 313.5–423.7 ms 后转 Ready；No data / No data · count 0；Show Error = code IPC_INVALID_ARGUMENT、message unexpected argument diagnostic_probe for system.getStatus、retryable=true、correlation_id=cid-0cebe84d-98fb-40eb-a8db-839c53a247db 与 logs/client-stdout.log 第 5 行逐字匹配且含 outcome=error；Empty/Offline 与两条 Retry 均恢复 Ready",
+      "evidence": "evidence/verifier/round-20261207T135759Z/VERIFIER-REPORT.md §场景 02、logs/correlation-reconciliation.txt、logs/client-stdout.log:5、logs/scenario02-loading-measurement.json、screenshots/02-*.png"
     },
     {
       "scenario_id": "CLIENT-TASK-I1.1-002-03",
       "acceptance_ref": "AC-03",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "expected": "进程/构建指纹/IPC/运行队列交叉证明无模拟运行状态",
-      "actual": "NOT_TESTED"
+      "actual": "maestro-desktop.exe PID 13876 位于 per-user 安装目录、命令行无 dev/prototype URL、父链 maestro-desktop<-cmd.exe<-explorer.exe 且含 renderer；Commit=b23054fd0ef388da8cdf3ca7987d22dd361e2b14、Build ID=6b16bb15-b23054f、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED；system.getStatus correlation_id cid-18eefdc13e8f74d8-e 与日志第 15 行逐字匹配；运行队列 NO_RUN_DATA / active_runs=0、无样例行",
+      "evidence": "evidence/verifier/round-20261207T135759Z/VERIFIER-REPORT.md §场景 03、logs/process-identity.txt、logs/scenario03-*.json、screenshots/03-*.png"
     }
   ],
   "build_identity": {
-    "status": "superseded_by_runtime_evidence",
-    "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
+    "status": "verified_by_runtime_evidence",
+    "git_sha": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
     "product_version": "0.1.0",
     "contract_version": "1.2.0",
-    "source": "src-tauri/desktop/build.rs runs git rev-parse HEAD at build time; DiagnosticsPage.tsx renders system.getStatus.build.commit (no hardcoded SHA)",
-    "embedded_commit_in_release_exe": "4e32e18ffef45221b9cc11de300992c18502288a",
-    "embedded_build_id_in_release_exe": "6b15967a-4e32e18",
-    "installer_sha256": "a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b",
-    "note": "历史记录（superseded）：本地实现者产物早于最终 PR head；QA 终验在 79bdf15 重建 MSI 时曾观察到 release exe 仍内嵌 04099e15 / 6b15a136-04099e1（旧 build.rs 未监听 Git HEAD，已修复）。最终身份一律以客户端 Gate 轮次的 runtime UI Commit（Build & Runtime 面板）为准，不以本对象的任何固定 SHA 判定。"
+    "source": "src-tauri/desktop/build.rs 在构建时执行 git rev-parse HEAD 并 bake；DiagnosticsPage.tsx 渲染 system.getStatus.build.commit（无硬编码 SHA）",
+    "embedded_commit_in_release_exe": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+    "embedded_build_id_in_release_exe": "6b16bb15-b23054f",
+    "installer_sha256": "17fa40e28ebd9481aca5919fbe0d02de253f38b15fbb3240517e4f5037470185",
+    "installer_size_bytes": 6090752,
+    "runtime_observed": "Build & Runtime 面板实测 Commit=b23054fd0ef388da8cdf3ca7987d22dd361e2b14、Build ID=6b16bb15-b23054f、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED",
+    "note": "本对象的身份由客户端 Gate 轮次 round-20261207T135759Z 的 runtime UI Commit 与安装包字节双重对账确认；历史上曾出现 build.rs 未监听 Git HEAD 导致内嵌旧 commit 的缺陷，已在 79bdf15 修复并有单测守护。"
   },
   "superseded_evidence": {
     "status": "superseded_by_runtime_evidence",
@@ -189,20 +146,35 @@
         "kind": "QA 终验观察到的旧内嵌 commit/build id（79bdf15 重建时沿用陈旧 build script 输出）",
         "status": "superseded",
         "source": "evidence/verifier/round-20261206T175543Z/ 与 C:/Users/xuesh/.maestro/logs/tauri-build-79bdf15.log"
+      },
+      {
+        "value": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+        "kind": "上一轮被测 head（AC-02 FAIL，已被 b23054f 取代）",
+        "status": "superseded"
+      },
+      {
+        "value": "e8edbd4a618886c0066b86b20a3336cddea7c07371230e53abda71daeeb6bdb1",
+        "kind": "head 4b17f0c 的 MSI sha256（Gate 阻塞轮次）",
+        "status": "superseded"
+      },
+      {
+        "value": "37eb6ca268a8e88f0dd5d923e6c3857a8dbc9ef36425d9b556ba5b1509c14a4b",
+        "kind": "head 516e3c9 的 MSI sha256（AC-02 FAIL 轮次）",
+        "status": "superseded"
       }
     ],
     "authority": "最终以客户端 Gate 轮次安装最终 MSI 后 Build & Runtime 面板的 runtime UI Commit（== PR head）为准。"
   },
   "known_limitations": [
-    "Installer built but not installed/cold-started by the implementer; G-CLIENT/G-E2E remain NOT_TESTED and must run at the final PR head.",
-    "Literal `pnpm --dir src exec tauri build` needs TAURI_APP_PATH=../src-tauri/desktop because the frozen root src-tauri workspace keeps the crate in src-tauri/desktop; CI design sets this env var, but the workflow is not in this PR (token lacks workflow scope; maintainer to submit).",
-    "Task readiness guard now passes (exit 0); the earlier FAIL is superseded by the card mirror fix on main and is not modified in this PR.",
-    "001 toolchain pins differ from dev-machine-b (rustc/cargo 1.100.1 vs 1.98.1, pnpm 12.26.0 vs 12.5.1); check_toolchain.py exit 1 recorded without changing 001 files or CI pins.",
-    "rustfmt component missing locally; CI installs it but no local format evidence was produced."
+    "cargo clippy -D warnings 在 head b23054fd0ef388da8cdf3ca7987d22dd361e2b14 上有 1 条 test-only 告警（clippy::bool_assert_comparison，src-tauri/desktop/src/lib.rs:217 `assert_eq!(error.retryable, true)`）。clippy 不在本卡冻结的 test_commands 内，故未阻塞 G-CLIENT；为保持被测 head 与 PR head 一致未在 Gate 后改码，留作后续清理项。",
+    "Gate 必须在 shell 上下文启动被测应用（开始菜单 / explorer.exe）：由 agent 进程树直接 Start-Process 拉起的 Tauri 应用创建不出 WebView2 renderer，会把环境问题误判成产品 FAIL。",
+    "构建字面量 `pnpm --dir src exec tauri build` 需 TAURI_APP_PATH=../src-tauri/desktop（frozen root src-tauri 工作区把 crate 放在 src-tauri/desktop）；CI workflow 因 token 缺 workflow scope 未随本 PR 入库，待维护者补。",
+    "001 工具链 pin 与 dev-machine-b 存在差异（rustc/cargo 1.100.1 vs 1.98.1、pnpm 12.26.0 vs 12.5.1）；check_toolchain.py exit 1 已记录，未改动 001 文件与 CI pin。",
+    "本机未安装 rustfmt 组件，无本地格式化证据；CI 会安装。"
   ],
-  "next_role": "code_reviewer_and_qa_verifier",
-  "handoff_summary": "Tauri v2 shell, 14-nav light workbench, real IPC diagnostics, unit tests and an npm-CLI-built MSI are available; installer/client evidence remains for independent verifiers at the final PR head.",
-  "commands_status_note": "commands 段为历史实现者自测快照（head 4e32e18）。独立 CR/QA 在 head 445df2a 重跑全矩阵全部 exit 0（pnpm test 21/21、desktop crate 6/6、lint、typecheck、workspace test、TEP schema），以 evidence/verifier/round-*/run-metadata.json 与 status 为准。",
+  "next_role": "state_pr_owner",
+  "handoff_summary": "Tauri v2 骨架、14 项一级导航、真实 IPC 诊断页与 6 项 Rust 单测/23 项前端测试均已就绪；G-CLIENT 三条冻结场景已在最终 head b23054fd0ef388da8cdf3ca7987d22dd361e2b14 的真实 MSI 上由独立 verifier 全部验证 PASS，对应证据 round-20261207T135759Z。剩余动作：合并状态 PR 并把卡片置 completed。",
+  "commands_status_note": "commands 段已于 head b23054fd0ef388da8cdf3ca7987d22dd361e2b14 全量复测（前端 23/23、Rust workspace 43 项、desktop crate 6 项、lint/typecheck/tauri build 均 exit 0）。唯一非零退出项是 clippy（非 Gate 必跑项），已在 known_limitations 说明，不再以过期 PASS 记录。",
   "verifier_runs": [
     {
       "round_id": "round-20261206T175543Z",
@@ -224,7 +196,32 @@
       "verdict": "BLOCKED (host diagnosis HOST_BROKEN)",
       "reason": "无关预构建 Tauri 应用 I0.1-009 Harness 同样无法创建 renderer，chrome_debug.log 与产品同源（无 kRenderProcess）；WebView2 运行时 158.0.4370.61 自 12-06 未变，排除版本回归；3 种修复手段均失败（exit 501/109）。",
       "retained_as_history": true
+    },
+    {
+      "round_id": "round-20261207T133942Z",
+      "tested_commit_sha": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+      "verdict": "01 PASS / 02 FAIL / 03 PASS",
+      "reason": "AC-02 FAIL：Show Error 面板 code=IPC_ERROR、message=contract boundary probe unexpectedly succeeded、correlation_id 为前端自造且在 Rust 日志 0 匹配、全日志 0 条 outcome=error。根因：Tauri v2 默认 camelCase 反序列化使 diagnostic_probe 参数未到达 Rust；前端又覆盖了错误里的 correlation_id。已在 b23054f 修复。",
+      "retained_as_history": true
+    },
+    {
+      "round_id": "round-20261207T135759Z",
+      "tested_commit_sha": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+      "verdict": "01 PASS / 02 PASS / 03 PASS",
+      "reason": "修复后全新独立复验（不复用上一轮结论）：三场景全部 PASS；身份对账 HEAD/MSI/内嵌 commit/Build ID/运行时 Commit 全部一致，correlation_id 与日志逐字匹配且含 outcome=error。",
+      "retained_as_history": false,
+      "authoritative": true,
+      "evidence": "evidence/verifier/round-20261207T135759Z/run-metadata.json"
     }
   ],
-  "blocked_reason_summary": "G-CLIENT 未通过：机 B 主机 WebView2 自 2026-12-07 起无法为新启动的 Tauri 应用创建 renderer（同机无关 Tauri 应用同症状）。这不是本任务代码缺陷，也不构成 PASS；需先重启整机或重装 WebView2 运行时，随后在同一 head 4b17f0c + MSI sha256 e8edbd4a… 上重跑三条场景。详见 evidence/SUMMARY.md §8。"
+  "blocked_reason_summary": "（已解除）此前 G-CLIENT 两个轮次 BLOCKED 的真实原因经 round-20261207T133055Z 复检更正为启动上下文限制（LAUNCH_CONTEXT_BLOCKED），并非主机 WebView2 损坏；改用 shell 启动后主机与客户端均正常渲染。随后 round-20261207T133942Z 暴露 AC-02 的 IPC 参数/ID 缺陷并在 b23054f 修复，round-20261207T135759Z 复验三条场景全部 PASS。",
+  "host_diagnosis_rounds": [
+    {
+      "round_id": "round-20261207T133055Z",
+      "purpose": "重启后主机 WebView2 归因复检（非产品证据）",
+      "finding": "推翻 HOST_BROKEN：运行时 158.0.4370.61 完好（SearchHost/clash-verge/XiaomiPcManager 的 renderer 均正常）；失败由启动上下文决定——agent 进程树 Start-Process 拉起的 Tauri 应用得不到 WebView2 renderer，同 exe 经 explorer.exe 启动则 renderer 正常、UIA 文本 6→62。",
+      "impact": "更正历史归因 HOST_BROKEN → LAUNCH_CONTEXT_BLOCKED；确立 Gate 启动契约（必须经 shell 启动并先断言 renderer 与 UIA 文本数）。",
+      "evidence": "evidence/verifier/round-20261207T133055Z/HOST-DIAGNOSIS.md"
+    }
+  ]
 }

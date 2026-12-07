@@ -1,0 +1,249 @@
+{
+  "observed_at_utc": "2026-12-07T14:03:38.705+00:00",
+  "nav_results": [
+    {
+      "label": "启动与资源",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:22.481+00:00",
+      "selected": [
+        "启动与资源"
+      ],
+      "headings": [
+        "",
+        "启动与资源"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "需求工作台",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:23.209+00:00",
+      "selected": [
+        "需求工作台"
+      ],
+      "headings": [
+        "",
+        "需求工作台"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "执行中心",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:23.921+00:00",
+      "selected": [
+        "执行中心"
+      ],
+      "headings": [
+        "",
+        "执行中心"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "团队库",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:24.626+00:00",
+      "selected": [
+        "团队库"
+      ],
+      "headings": [
+        "",
+        "团队库"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "工作流库",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:25.336+00:00",
+      "selected": [
+        "工作流库"
+      ],
+      "headings": [
+        "",
+        "工作流库"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "员工档案",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:26.050+00:00",
+      "selected": [
+        "员工档案"
+      ],
+      "headings": [
+        "",
+        "员工档案"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "角色库",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:26.762+00:00",
+      "selected": [
+        "角色库"
+      ],
+      "headings": [
+        "",
+        "角色库"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "产物与事件",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:27.469+00:00",
+      "selected": [
+        "产物与事件"
+      ],
+      "headings": [
+        "",
+        "产物与事件"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "项目与仓库",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:28.180+00:00",
+      "selected": [
+        "项目与仓库"
+      ],
+      "headings": [
+        "",
+        "项目与仓库"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "研发计划",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:28.893+00:00",
+      "selected": [
+        "研发计划"
+      ],
+      "headings": [
+        "",
+        "研发计划"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "工作区与集成",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:29.608+00:00",
+      "selected": [
+        "工作区与集成"
+      ],
+      "headings": [
+        "",
+        "工作区与集成"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "缺陷与返工",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:30.335+00:00",
+      "selected": [
+        "缺陷与返工"
+      ],
+      "headings": [
+        "",
+        "缺陷与返工"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "运行队列",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:31.049+00:00",
+      "selected": [
+        "运行队列"
+      ],
+      "headings": [
+        "",
+        "运行队列"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    },
+    {
+      "label": "系统设置",
+      "found": true,
+      "clicked_utc": "2026-12-07T14:03:31.757+00:00",
+      "selected": [
+        "系统设置"
+      ],
+      "headings": [
+        "",
+        "系统设置"
+      ],
+      "highlight_matches": true,
+      "heading_matches": true,
+      "loading_visible_after_click": false
+    }
+  ],
+  "nav_all_highlight_and_heading": true,
+  "route_keys": {
+    "key_event_method": "Win32 keybd_event Alt+Left / Alt+Right to the foreground app window",
+    "foreground_window_at_key_time": "Maestro Desktop Client",
+    "before_selected": [
+      "需求工作台"
+    ],
+    "before_headings": [
+      "",
+      "需求工作台"
+    ],
+    "alt_left_selected": [
+      "系统设置"
+    ],
+    "alt_left_headings": [
+      "",
+      "系统设置"
+    ],
+    "alt_right_selected": [
+      "需求工作台"
+    ],
+    "alt_right_headings": [
+      "",
+      "需求工作台"
+    ],
+    "alt_left_changed_route": true,
+    "alt_right_restored_route": true
+  },
+  "keyboard_focus_visible": "focus rectangle not screenshot-assertable; Alt+Left/Right reached the document",
+  "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\01-navigation-route-checked.png",
+    "bytes": 34851,
+    "sha256": "758a7160add4bc823e6ca083979ff32f3fae1ae2e34a76775aaa09d1d137f836"
+  }
+}

@@ -64,6 +64,30 @@
   "secrets_included": false,
   "local_gate_builds": [
     {
+      "built_head": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+      "built_utc": "2026-12-07T13:57:09Z",
+      "build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-b23054f.log",
+      "build_exit_code": 0,
+      "build_duration_seconds": 41,
+      "command": "export PATH=\"$HOME/.cargo/bin:/c/msys64/mingw64/bin:$PATH\"; TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build",
+      "supersedes": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
+      "reason_for_rebuild": "客户端 Gate 轮 round-20261207T133942Z 判 AC-02 FAIL（contract boundary probe 未到达 Rust），修复后按新 head 重建",
+      "installer": {
+        "path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+        "sha256": "17fa40e28ebd9481aca5919fbe0d02de253f38b15fbb3240517e4f5037470185",
+        "size_bytes": 6090752
+      },
+      "release_exe": {
+        "path": "src-tauri/desktop/target/release/maestro-desktop.exe",
+        "bytes": 21353779,
+        "sha256": "3b3ede70a019b9ae75906b006a85156a6460fb62e0fd9cc36650f9cf6b556512",
+        "embedded_commit_full": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+        "embedded_commit_byte_offset": 9603970,
+        "embedded_commit_matches_head": true
+      },
+      "note": "本条目只描述本机为客户端 Gate 重建的这一次构建；最终身份判定仍以安装该 MSI 后 Build & Runtime 面板的 Commit 与 evidence/verifier/round-*/run-metadata.json 的 tested_commit_sha 逐字对账为准。"
+    },
+    {
       "built_head": "516e3c905573f9769bdfd97061d8e8a72abf9ccf",
       "built_utc": "2026-12-07T13:37:44Z",
       "build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-516e3c9.log",

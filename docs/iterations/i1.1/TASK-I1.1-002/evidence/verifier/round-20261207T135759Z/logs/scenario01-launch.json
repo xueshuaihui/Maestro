@@ -1,0 +1,19 @@
+{
+  "method": "Windows Start menu search result app tile clicked through UIA (shell launch)",
+  "launch_started_utc": "2026-12-07T14:02:57.692+00:00",
+  "click_utc": "2026-12-07T14:03:06.553+00:00",
+  "window_found_utc": "2026-12-07T14:03:06.655+00:00",
+  "cold_start_to_interactive_ms": 9358,
+  "click_to_window_ms": 8962,
+  "click_to_interactive_ms": 396,
+  "missing_navigation": [],
+  "uia_text_count": 31,
+  "window_title": "Maestro Desktop Client",
+  "window_class": "Tauri Window",
+  "window_pid": 4476,
+  "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\01-cold-start-ready.png",
+    "bytes": 34469,
+    "sha256": "9247e51088f12e06a43d9fc13f2ac942edc6a461e7a15ce065b89108c40ea7cc"
+  }
+}

@@ -1,0 +1,172 @@
+=== Logging started: 2026/12/7  22:02:32 ===
+Action start 22:02:32: INSTALL.
+Action start 22:02:32: FindRelatedProducts.
+Action ended 22:02:32: FindRelatedProducts. Return value 1.
+Action start 22:02:32: AppSearch.
+Action ended 22:02:32: AppSearch. Return value 1.
+Action start 22:02:32: ValidateProductID.
+Action ended 22:02:32: ValidateProductID. Return value 1.
+Action start 22:02:32: CostInitialize.
+Action ended 22:02:32: CostInitialize. Return value 1.
+Action start 22:02:32: FileCost.
+Action ended 22:02:32: FileCost. Return value 1.
+Action start 22:02:32: CostFinalize.
+Action ended 22:02:32: CostFinalize. Return value 1.
+Action start 22:02:32: SetARPINSTALLLOCATION.
+Action ended 22:02:32: SetARPINSTALLLOCATION. Return value 1.
+Action start 22:02:32: MigrateFeatureStates.
+Action ended 22:02:32: MigrateFeatureStates. Return value 0.
+Action start 22:02:32: InstallValidate.
+Action ended 22:02:32: InstallValidate. Return value 1.
+Action start 22:02:32: SetARPNOMODIFY.
+Action ended 22:02:32: SetARPNOMODIFY. Return value 1.
+Action start 22:02:32: InstallInitialize.
+Action ended 22:02:32: InstallInitialize. Return value 1.
+Action start 22:02:32: RemoveExistingProducts.
+Action ended 22:02:32: RemoveExistingProducts. Return value 1.
+Action start 22:02:32: ProcessComponents.
+Action ended 22:02:32: ProcessComponents. Return value 1.
+Action start 22:02:32: UnpublishFeatures.
+Action ended 22:02:32: UnpublishFeatures. Return value 1.
+Action start 22:02:32: RemoveRegistryValues.
+Action ended 22:02:32: RemoveRegistryValues. Return value 1.
+Action start 22:02:32: RemoveFiles.
+Action ended 22:02:32: RemoveFiles. Return value 1.
+Action start 22:02:32: RemoveFolders.
+Action ended 22:02:32: RemoveFolders. Return value 1.
+Action start 22:02:32: CreateFolders.
+Action ended 22:02:32: CreateFolders. Return value 1.
+Action start 22:02:32: InstallFiles.
+Action ended 22:02:32: InstallFiles. Return value 1.
+Action start 22:02:32: CreateShortcuts.
+Action ended 22:02:32: CreateShortcuts. Return value 1.
+Action start 22:02:32: WriteRegistryValues.
+Action ended 22:02:32: WriteRegistryValues. Return value 1.
+Action start 22:02:32: RegisterUser.
+Action ended 22:02:32: RegisterUser. Return value 1.
+Action start 22:02:32: RegisterProduct.
+Action ended 22:02:32: RegisterProduct. Return value 1.
+Action start 22:02:32: PublishFeatures.
+Action ended 22:02:32: PublishFeatures. Return value 1.
+Action start 22:02:32: PublishProduct.
+Action ended 22:02:32: PublishProduct. Return value 1.
+Action start 22:02:32: InstallFinalize.
+Action ended 22:02:34: InstallFinalize. Return value 1.
+Action ended 22:02:34: INSTALL. Return value 1.
+Property(S): UpgradeCode = {9EAF430E-242A-5428-87CE-C1E2D0C4E26A}
+Property(S): INSTALLDIR = C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+Property(S): INSTALLED_WEBVIEW2_VERSION = 158.0.4370.61
+Property(S): WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1
+Property(S): DesktopFolder = C:\Users\xuesh\Desktop\
+Property(S): ApplicationProgramsFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Desktop Client\
+Property(S): WIXUI_INSTALLDIR = INSTALLDIR
+Property(S): WixUIRMOption = UseRM
+Property(S): ARPNOMODIFY = 1
+Property(S): ARPNOREPAIR = yes
+Property(S): ARPINSTALLLOCATION = C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+Property(S): TARGETDIR = D:\
+Property(S): ProgramFiles64Folder = C:\Users\xuesh\AppData\Local\Programs\
+Property(S): ProgramMenuFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+Property(S): SourceDir = C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\src-tauri\desktop\target\release\bundle\msi\
+Property(S): REINSTALLMODE = amus
+Property(S): ARPPRODUCTICON = ProductIcon
+Property(S): WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT = Launch Maestro Desktop Client
+Property(S): Manufacturer = maestro
+Property(S): ProductCode = {514EC09C-CA97-4FCF-906E-DD396C7CE83B}
+Property(S): ProductLanguage = 1033
+Property(S): ProductName = Maestro Desktop Client
+Property(S): ProductVersion = 0.1.0
+Property(S): DefaultUIFont = WixUI_Font_Normal
+Property(S): WixUI_Mode = InstallDir
+Property(S): ErrorDialog = ErrorDlg
+Property(S): SecureCustomProperties = ARPNOREPAIR;AUTOLAUNCHAPP;DESKTOPSHORTCUTEXISTS;LAUNCHAPPARGS;WIX_UPGRADE_DETECTED
+Property(S): MsiLogFileLocation = C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\docs\iterations\i1.1\TASK-I1.1-002\evidence\verifier\round-20261207T135759Z\logs\install.log
+Property(S): PackageCode = {25B9E003-F77C-44FD-B801-53540E9E6DF7}
+Property(S): ProductState = -1
+Property(S): MSIINSTALLPERUSER = 1
+Property(S): PackagecodeChanging = 1
+Property(S): CURRENTDIRECTORY = C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002
+Property(S): CLIENTUILEVEL = 3
+Property(S): CLIENTPROCESSID = 11132
+Property(S): VersionDatabase = 450
+Property(S): MsiSystemRebootPending = 1
+Property(S): VersionMsi = 5.00
+Property(S): VersionNT = 603
+Property(S): VersionNT64 = 603
+Property(S): WindowsBuild = 9600
+Property(S): ServicePackLevel = 0
+Property(S): ServicePackLevelMinor = 0
+Property(S): MsiNTProductType = 1
+Property(S): MsiNTSuitePersonal = 1
+Property(S): WindowsFolder = C:\Windows\
+Property(S): WindowsVolume = C:\
+Property(S): System64Folder = C:\Windows\system32\
+Property(S): SystemFolder = C:\Windows\SysWOW64\
+Property(S): RemoteAdminTS = 1
+Property(S): TempFolder = C:\Users\xuesh\AppData\Local\Temp\
+Property(S): ProgramFilesFolder = C:\Users\xuesh\AppData\Local\Programs\
+Property(S): CommonFilesFolder = C:\Users\xuesh\AppData\Local\Programs\Common\
+Property(S): CommonFiles64Folder = C:\Users\xuesh\AppData\Local\Programs\Common\
+Property(S): AppDataFolder = C:\Users\xuesh\AppData\Roaming\
+Property(S): FavoritesFolder = C:\Users\xuesh\Favorites\
+Property(S): NetHoodFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Network Shortcuts\
+Property(S): PersonalFolder = C:\Users\xuesh\Documents\
+Property(S): PrintHoodFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Printer Shortcuts\
+Property(S): RecentFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Recent\
+Property(S): SendToFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\SendTo\
+Property(S): TemplateFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Templates\
+Property(S): CommonAppDataFolder = C:\ProgramData\
+Property(S): LocalAppDataFolder = C:\Users\xuesh\AppData\Local\
+Property(S): MyPicturesFolder = C:\Users\xuesh\Pictures\
+Property(S): AdminToolsFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools\
+Property(S): StartupFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\
+Property(S): StartMenuFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\
+Property(S): FontsFolder = C:\Windows\Fonts\
+Property(S): GPTSupport = 1
+Property(S): OLEAdvtSupport = 1
+Property(S): ShellAdvtSupport = 1
+Property(S): MsiAMD64 = 6
+Property(S): Msix64 = 6
+Property(S): Intel = 6
+Property(S): PhysicalMemory = 16109
+Property(S): VirtualMemory = 12176
+Property(S): LogonUser = xuesh
+Property(S): UserSID = S-1-5-21-4053245183-438292912-633722948-1001
+Property(S): UserLanguageID = 2052
+Property(S): ComputerName = XUESH
+Property(S): SystemLanguageID = 2052
+Property(S): ScreenX = 1024
+Property(S): ScreenY = 768
+Property(S): CaptionHeight = 23
+Property(S): BorderTop = 1
+Property(S): BorderSide = 1
+Property(S): TextHeight = 16
+Property(S): TextInternalLeading = 3
+Property(S): ColorBits = 32
+Property(S): TTCSupport = 1
+Property(S): Time = 22:02:34
+Property(S): Date = 2026/12/7
+Property(S): MsiNetAssemblySupport = 4.8.9221.0
+Property(S): MsiWin32AssemblySupport = 6.3.26100.9818
+Property(S): RedirectedDllSupport = 2
+Property(S): USERNAME = xueshuaihui@outlook.com
+Property(S): DATABASE = C:\Windows\Installer\202c8a.msi
+Property(S): OriginalDatabase = C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\src-tauri\desktop\target\release\bundle\msi\Maestro Desktop Client_0.1.0_x64_en-US.msi
+Property(S): UILevel = 2
+Property(S): ACTION = INSTALL
+Property(S): ROOTDRIVE = D:\
+Property(S): CostingComplete = 1
+Property(S): OutOfDiskSpace = 0
+Property(S): OutOfNoRbDiskSpace = 0
+Property(S): PrimaryVolumeSpaceAvailable = 0
+Property(S): PrimaryVolumeSpaceRequired = 0
+Property(S): PrimaryVolumeSpaceRemaining = 0
+Property(S): INSTALLLEVEL = 1
+Property(S): SOURCEDIR = C:\Users\xuesh\.maestro\worktrees\maestro-i1.1-002\src-tauri\desktop\target\release\bundle\msi\
+Property(S): SourcedirProduct = {514EC09C-CA97-4FCF-906E-DD396C7CE83B}
+Property(S): ProductToBeRegistered = 1
+MSI (s) (C0:48) [22:02:34:155]: Product: Maestro Desktop Client -- Installation completed successfully.
+
+MSI (s) (C0:48) [22:02:34:155]: Windows Installer 已安装产品。产品名称: Maestro Desktop Client。产品版本: 0.1.0。产品语言: 1033。制造商: maestro。安装成功或错误状态: 0。
+
+=== Logging stopped: 2026/12/7  22:02:34 ===

@@ -1,0 +1,55 @@
+{
+  "observed_at_utc": "2026-12-07T14:05:06.262+00:00",
+  "expected_commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+  "get_version": {
+    "product_version": "0.1.0",
+    "contract_version": "1.2.0",
+    "raw_response": "{\\n  \"daemon_state\": \"DISCONNECTED\",\\n  \"db_state\": \"NOT_CONFIGURED\",\\n  \"active_runs\": 0,\\n  \"correlation_id\": \"cid-18eefdbdb4a5e0ac-c\",\\n  \"build\": {\\n    \"app\": \"maestro-desktop\",\\n    \"version\": \"0.1.0\",\\n    \"build_channel\": \"stable\",\\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\\n    \"build_id\": \"6b16bb15-b23054f\",\\n    \"contract_version\": \"1.2.0\",\\n    \"data_source\": \"TAURI_IPC_REAL\",\\n    \"mock_mode\": \"DISABLED\"\\n  }\\n}",
+    "observed_at_utc": "2026-12-07T14:05:07.651+00:00"
+  },
+  "get_status_parse_error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+  "get_status": {
+    "raw_response": "{\\n  \"daemon_state\": \"DISCONNECTED\",\\n  \"db_state\": \"NOT_CONFIGURED\",\\n  \"active_runs\": 0,\\n  \"correlation_id\": \"cid-18eefdc13e8f74d8-e\",\\n  \"build\": {\\n    \"app\": \"maestro-desktop\",\\n    \"version\": \"0.1.0\",\\n    \"build_channel\": \"stable\",\\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\\n    \"build_id\": \"6b16bb15-b23054f\",\\n    \"contract_version\": \"1.2.0\",\\n    \"data_source\": \"TAURI_IPC_REAL\",\\n    \"mock_mode\": \"DISABLED\"\\n  }\\n}",
+    "raw_response_normalized": "{\n  \"daemon_state\": \"DISCONNECTED\",\n  \"db_state\": \"NOT_CONFIGURED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18eefdc13e8f74d8-e\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"b23054fd0ef388da8cdf3ca7987d22dd361e2b14\",\n    \"build_id\": \"6b16bb15-b23054f\",\n    \"contract_version\": \"1.2.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+    "daemon_state": "DISCONNECTED",
+    "db_state": "NOT_CONFIGURED",
+    "active_runs": 0,
+    "correlation_id": "cid-18eefdc13e8f74d8-e",
+    "observed_at_utc": "2026-12-07T14:05:18.346+00:00"
+  },
+  "build_runtime": {
+    "fields": {
+      "App": "maestro-desktop",
+      "Version": "0.1.0",
+      "Build Channel": "stable",
+      "Commit": "b23054fd0ef388da8cdf3ca7987d22dd361e2b14",
+      "Build ID": "6b16bb15-b23054f",
+      "Contract Version": "1.2.0",
+      "Data Source": "TAURI_IPC_REAL",
+      "Mock Mode": "DISABLED"
+    },
+    "commit_matches_tested_head": true,
+    "build_id_format_ok": true,
+    "build_id_short_commit_matches": true,
+    "data_source_real": true,
+    "mock_mode_disabled": true,
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario03-tree-build-runtime.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\03-build-runtime.png",
+      "bytes": 53654,
+      "sha256": "b91ef43bf2aceff1dae585d0ce7d45db4be7bae4048f4bd832501ad46b8a0fd4"
+    }
+  },
+  "run_queue": {
+    "no_run_data_text": true,
+    "active_runs_zero": true,
+    "sample_rows_present": [],
+    "tree_file": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\logs\\scenario03-tree-run-queue.txt",
+    "screenshot": {
+      "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-002\\docs\\iterations\\i1.1\\TASK-I1.1-002\\evidence\\verifier\\round-20261207T135759Z\\screenshots\\03-run-queue.png",
+      "bytes": 37205,
+      "sha256": "26ea431abdd93730cb19bd85aefae77e143bd538570c67f9299fb0c4375dc8ed"
+    },
+    "observed_at_utc": "2026-12-07T14:05:11.646+00:00"
+  }
+}
