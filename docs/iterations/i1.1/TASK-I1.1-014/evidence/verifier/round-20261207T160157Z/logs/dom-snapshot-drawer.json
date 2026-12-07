@@ -1,0 +1,17 @@
+﻿{
+    "route":  "#/diagnostics/design-system",
+    "modal":  {
+                  "cls":  "ant-modal css-nsjaak",
+                  "dialogRole":  "img",
+                  "title":  "Sample Modal"
+              },
+    "drawer":  {
+                   "cls":  "ant-drawer ant-drawer-right css-nsjaak css-var-_r_0_ ant-drawer-open",
+                   "title":  "Sample Drawer"
+               },
+    "buttonStyle":  {
+                        "borderRadius":  "6px",
+                        "height":  "32px",
+                        "backgroundColor":  "rgb(47, 111, 235)"
+                    }
+}

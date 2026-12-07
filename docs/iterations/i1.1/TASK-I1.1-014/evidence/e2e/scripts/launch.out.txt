@@ -1,0 +1,3 @@
+LAUNCH_AT=2026/12/08 周二  0:45:01.81 
+CWD=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client 
+START_RC=0 

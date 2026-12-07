@@ -1,0 +1,11 @@
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04b077472834-1 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04e5c0cd9ddc-2 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04ea460117f0-3 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04ea94bfd764-4 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04eae3e89920-5 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04eca67e2774-6 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04ee74e83bbc-7 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id=cid-84852b62-6fd4-4043-8e6d-b1c5d8b51bcd
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04f1616c10b0-8 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef04f32ec07bb8-9 daemon_state=DISCONNECTED active_runs=0
+[maestro-desktop] command=system.getVersion correlation_id=cid-18ef04f346f1935c-a

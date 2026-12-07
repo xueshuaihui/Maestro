@@ -1,0 +1,52 @@
+dialog rect (700, 123, 1220, 285)
+[
+ {
+  "step": 0,
+  "type": "ButtonControl",
+  "name": "关闭",
+  "class": "ant-modal-close",
+  "inside_dialog": true
+ },
+ {
+  "step": 1,
+  "type": "ButtonControl",
+  "name": "Cancel",
+  "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-col",
+  "inside_dialog": true
+ },
+ {
+  "step": 2,
+  "type": "ButtonControl",
+  "name": "OK",
+  "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-col",
+  "inside_dialog": true
+ },
+ {
+  "step": 3,
+  "type": "ButtonControl",
+  "name": "关闭",
+  "class": "ant-modal-close",
+  "inside_dialog": true
+ },
+ {
+  "step": 4,
+  "type": "ButtonControl",
+  "name": "Cancel",
+  "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-col",
+  "inside_dialog": true
+ },
+ {
+  "step": 5,
+  "type": "ButtonControl",
+  "name": "OK",
+  "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-col",
+  "inside_dialog": true
+ },
+ {
+  "step": 6,
+  "type": "ButtonControl",
+  "name": "关闭",
+  "class": "ant-modal-close",
+  "inside_dialog": true
+ }
+]

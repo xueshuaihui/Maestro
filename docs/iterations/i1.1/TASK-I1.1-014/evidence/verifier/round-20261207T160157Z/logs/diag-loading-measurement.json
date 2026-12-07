@@ -1,0 +1,1 @@
+{"click_point": [324, 236], "first_loading_ms": 85, "last_loading_ms": 85, "visible_ms": 0, "skeleton_seen": true, "screenshot": "../screenshots/S02-08-diag-loading.png", "samples": [{"t_ms": 85, "state": "loading", "skeleton": true}, {"t_ms": 564, "state": "other", "skeleton": false}]}

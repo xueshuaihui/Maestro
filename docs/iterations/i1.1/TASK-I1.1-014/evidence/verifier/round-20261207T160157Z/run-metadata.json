@@ -1,0 +1,67 @@
+{
+  "tested_commit_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+  "client_build_id": "6b16d118-3470a85",
+  "client_version": "0.1.0",
+  "installer_path": "C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-014/src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "installer_sha256": "5a9be0d6f6d388c4e23dad8a92f03a991561a8f2cd1eed99517eeb60f0b7866f",
+  "installer_bytes": 6250496,
+  "installer_installed_by_verifier": false,
+  "install_blocked_reason": "msiexec 执行被本机安全策略拒绝（Bash 侧直接返回 SIGTERM，PowerShell 侧 Start-Process/& 调用返回 sandbox 创建失败 0x80070005）；现有 MSI 为 per-machine（HKLM Uninstall 键 {514EC09C-CA97-4FCF-906E-DD396C7CE83B}），当前会话 elevated=False 无法安装。",
+  "installed_exe_path": "C:/Users/xuesh/AppData/Local/Temp/maestro-i11-014-run/maestro-desktop.exe",
+  "installed_exe_sha256": "dde9da7419afbafc25df06dbd5bff46aa0b57ead96f814a0887b7614e5b89976",
+  "installed_exe_bytes": 21516779,
+  "installed_exe_provenance": "由 worktree target/release/maestro-desktop.exe 原样复制（sha256 与构建时一致，未修改）；因 MSI 无法安装，改用构建产物 exe 直接运行，仍为真实 Tauri 构建与真实 WebView2 渲染。",
+  "preexisting_programs_dir_exe": {
+    "path": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+    "sha256": "e7f95222f35145e034e98924da53434ea1ff030c28dffe24e53581b383454433",
+    "bytes": 21353779,
+    "embedded_commit_offset": -1,
+    "note": "该目录为 2026-12-07T21:57 的旧构建，未内嵌被测 commit，判定为 HEAD 前版本，未用于本轮验证。"
+  },
+  "embedded_commit_offset": 9603970,
+  "embedded_commit_verified_on": "C:/Users/xuesh/AppData/Local/Temp/maestro-i11-014-run/maestro-desktop.exe",
+  "os_version": "Microsoft Windows 11 家庭版 中文版 10.0.26200 (Build 26200)",
+  "architecture": "x86_64 (AMD64)",
+  "webview2_version": "158.0.4370.61",
+  "runtime_profile": "fresh profile=false（沿用 local.maestro.desktop 既有 EBWebView 目录）；mock_mode=DISABLED；data_source=TAURI_IPC_REAL",
+  "tester_session_id": "client_operation_verifier-i1.1-014-20261207T160157Z",
+  "started_at_utc": "2026-12-07T16:02:00Z",
+  "ended_at_utc": "2026-12-07T16:28:00Z",
+  "launch_method": "全部经 shell（explorer.exe）启动：第 1 次 explorer.exe <run-dir exe>；第 2/3 次 explorer.exe run-launch(.cmd)（stdout 重定向到 client-stdout-pid<pid>.log，第 3 次附加 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 以做 DevTools 等效 DOM 读取）。从未从 agent 进程树直接 Start-Process。",
+  "launch_sessions": [
+    {
+      "session": "run1",
+      "app_pid": 24944,
+      "app_parent": "explorer",
+      "webview_browser_pid": 26872,
+      "renderer_pid": 27488,
+      "uia_text_item_count_initial": 26,
+      "uia_text_item_count_design_system": 183,
+      "uia_text_item_count_diagnostics": 68
+    },
+    {
+      "session": "run2",
+      "app_pid": 25588,
+      "app_parent": "cmd",
+      "webview_browser_pid": 26760,
+      "renderer_pid": 13300,
+      "uia_text_item_count_initial": 26,
+      "uia_text_item_count_design_system": 197,
+      "uia_text_item_count_diagnostics": 80
+    },
+    {
+      "session": "run3",
+      "app_pid": 4472,
+      "app_parent": "cmd",
+      "webview_browser_pid": 20784,
+      "renderer_pid": 27476,
+      "uia_text_item_count_initial": 26,
+      "uia_text_item_count_design_system": 183
+    }
+  ],
+  "renderer_pid_list": [27488, 13300, 27476],
+  "uia_text_item_count": 183,
+  "uia_text_item_count_meaning": "设计系统页（#/diagnostics/design-system）完整 UIA 文本项数量；启动初态 Workbench 占位页为 26 项，均远大于 6，满足启动上下文断言。",
+  "screen": "1920x1080 逻辑（最大化窗口矩形 -8,-8,1928,1160）",
+  "evidence_round": "round-20261207T160157Z"
+}

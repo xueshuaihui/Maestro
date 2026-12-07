@@ -1,0 +1,190 @@
+$ tsc -p tsconfig.json && node --test "dist/*.test.js" && pnpm run test:components
+TAP version 13
+# Subtest: accepts a valid descriptor
+ok 1 - accepts a valid descriptor
+  ---
+  duration_ms: 0.8295
+  type: 'test'
+  ...
+# Subtest: rejects a blank name
+ok 2 - rejects a blank name
+  ---
+  duration_ms: 0.332
+  type: 'test'
+  ...
+# Subtest: rejects a non semver version
+ok 3 - rejects a non semver version
+  ---
+  duration_ms: 0.1343
+  type: 'test'
+  ...
+# Subtest: rejects an unknown channel
+ok 4 - rejects an unknown channel
+  ---
+  duration_ms: 0.0908
+  type: 'test'
+  ...
+# Subtest: narrows channel values
+ok 5 - narrows channel values
+  ---
+  duration_ms: 0.2755
+  type: 'test'
+  ...
+# Subtest: IPC allowlist contains only the two declared system commands
+ok 6 - IPC allowlist contains only the two declared system commands
+  ---
+  duration_ms: 1.1357
+  type: 'test'
+  ...
+# Subtest: TC-001 IPC success: real status and version shapes pass validation
+ok 7 - TC-001 IPC success: real status and version shapes pass validation
+  ---
+  duration_ms: 0.3388
+  type: 'test'
+  ...
+# Subtest: TC-043 failure: malformed status and empty version fail closed
+ok 8 - TC-043 failure: malformed status and empty version fail closed
+  ---
+  duration_ms: 0.39
+  type: 'test'
+  ...
+# Subtest: TC-043 correlation id: every operation gets a fresh uuid-v4-backed id
+ok 9 - TC-043 correlation id: every operation gets a fresh uuid-v4-backed id
+  ---
+  duration_ms: 1.5481
+  type: 'test'
+  ...
+# Subtest: TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares
+ok 10 - TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument
+ok 11 - TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument
+  ---
+  duration_ms: 0.3527
+  type: 'test'
+  ...
+# Subtest: TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id
+ok 12 - TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id
+  ---
+  duration_ms: 0.2604
+  type: 'test'
+  ...
+# Subtest: TC-043 boundary: the Rust-reported correlation id wins over the locally generated one
+ok 13 - TC-043 boundary: the Rust-reported correlation id wins over the locally generated one
+  ---
+  duration_ms: 0.9994
+  type: 'test'
+  ...
+# Subtest: TC-001 success: fourteen first-level entries match docs/03 §11 exactly
+ok 14 - TC-001 success: fourteen first-level entries match docs/03 §11 exactly
+  ---
+  duration_ms: 1.4346
+  type: 'test'
+  ...
+# Subtest: TC-001 recovery: route history supports back and forward without duplicates
+ok 15 - TC-001 recovery: route history supports back and forward without duplicates
+  ---
+  duration_ms: 0.2863
+  type: 'test'
+  ...
+# Subtest: TC-001 boundary: hash changes mirror into stable routes
+ok 16 - TC-001 boundary: hash changes mirror into stable routes
+  ---
+  duration_ms: 0.1567
+  type: 'test'
+  ...
+# Subtest: TC-043 success: boot reaches loading then Ready from a real status
+ok 17 - TC-043 success: boot reaches loading then Ready from a real status
+  ---
+  duration_ms: 0.6212
+  type: 'test'
+  ...
+# Subtest: TC-043 loading visibility: a fast real IPC still leaves a minimum pending window
+ok 18 - TC-043 loading visibility: a fast real IPC still leaves a minimum pending window
+  ---
+  duration_ms: 0.1779
+  type: 'test'
+  ...
+# Subtest: TC-043 loading visibility: pending state really lasts the minimum window
+ok 19 - TC-043 loading visibility: pending state really lasts the minimum window
+  ---
+  duration_ms: 409.7712
+  type: 'test'
+  ...
+# Subtest: TC-043 empty boundary: No data is only shown when active_runs is zero
+ok 20 - TC-043 empty boundary: No data is only shown when active_runs is zero
+  ---
+  duration_ms: 0.3152
+  type: 'test'
+  ...
+# Subtest: TC-043 error and recovery: Error fields survive and Retry returns to loading
+ok 21 - TC-043 error and recovery: Error fields survive and Retry returns to loading
+  ---
+  duration_ms: 0.5061
+  type: 'test'
+  ...
+# Subtest: TC-043 offline boundary: Offline requires a real DISCONNECTED daemon state
+ok 22 - TC-043 offline boundary: Offline requires a real DISCONNECTED daemon state
+  ---
+  duration_ms: 0.2526
+  type: 'test'
+  ...
+# Subtest: TC-043 version contract: empty product/contract versions fail closed
+ok 23 - TC-043 version contract: empty product/contract versions fail closed
+  ---
+  duration_ms: 0.467
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 544.2521
+$ tsc -p tsconfig.ui.json && node --import ./scripts/alias-register.mjs --test --test-reporter=spec "dist-ui/**/*.test.js"
+✔ TC-051 AC-04: the coverage matrix and the renderers describe the same scenarios (1.3186ms)
+✔ TC-051 AC-04: the matrix covers every required panel state and names are comparable (0.5096ms)
+✔ TC-051 component: Button renders a real antd button with theme tokens (35.9138ms)
+✔ TC-051 component: Input renders an accessible textbox (17.1008ms)
+✔ TC-051 component: Form error state is legible through its label and error classes (36.085ms)
+✔ TC-051 component: Table renders a real header with scoped column cells (22.483ms)
+✔ TC-051 component: StatePanel loading shows skeleton and announces politely (5.9755ms)
+✔ TC-051 component: StatePanel empty shows the real Empty component and zero count (3.2558ms)
+✔ TC-051 component: StatePanel error renders four fields and fails closed without a payload (6.2405ms)
+✔ TC-051 component: StatePanel disabled marks aria-disabled and disables its action (6.2531ms)
+✔ TC-051 component: StatePanel conflict shows version mismatch and a recovery action (1.8983ms)
+✔ TC-051 component: StatusTag carries icon, text and aria-label, not colour alone (0.8624ms)
+✔ TC-051 component: AgentClientCard states why a client is not assignable (22.7872ms)
+✔ TC-051 component: overlay controls keep dialog semantics when closed (10.1406ms)
+✔ TC-051 recovery: an error panel without a payload fails closed instead of showing success (1.1467ms)
+✔ TC-051 boundary: an unknown disabled reason still renders an explicit unavailable state (1.0717ms)
+✔ TC-051 AC-01: the gallery renders every base control from the docs/28 whitelist (258.7298ms)
+✔ TC-051 AC-02: the gallery exposes one control per required panel state (91.8746ms)
+✔ TC-051 AC-03: the gallery renders every state tone as text plus icon, not colour alone (66.5221ms)
+✔ TC-051 AC-04: the gallery's test matrix is the same array the runner uses (64.2487ms)
+✔ TC-051 boundary: the gallery never imports the prototype or a second UI library (67.8628ms)
+✔ TC-051 tokens success: every token docs/24 §2.3 names is present and non-empty (0.9829ms)
+✔ TC-051 tokens boundary: colours are literal hex, never CSS variables or named colours (0.4951ms)
+✔ TC-051 tokens boundary: the spacing scale stays on the 4px grid (0.2345ms)
+✔ TC-051 tokens recovery: motion durations are short, ordered and unit-bearing (0.9583ms)
+✔ TC-051 a11y: every state tone carries text, description and an icon, not colour alone (0.2551ms)
+✔ TC-051 AC-01: every base control docs/28 §2 lists is exported by @maestro/ui (1.2313ms)
+✔ TC-051 AC-01: the design system exposes the provider and the business components (0.1971ms)
+✔ TC-051 AC-01 boundary: no feature file imports antd or icons at runtime (21.3768ms)
+✔ TC-051 AC-01 recovery: type-only library imports stay within the documented boundary (4.7998ms)
+✔ TC-051 AC-01 success: the raw antd surface is reachable through the documented allowlist (7.711ms)
+✔ TC-051 AC-01 boundary: no import shape other than `from` reaches the library (11.8302ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6384.6978

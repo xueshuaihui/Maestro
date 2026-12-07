@@ -1,0 +1,17 @@
+{
+ "ui_matrix": [
+  "TC-051 component: Button renders a real antd button with theme tokens",
+  "TC-051 component: Input renders an accessible textbox",
+  "TC-051 component: Form error state is legible through its label and error classes",
+  "TC-051 component: Table renders a real header with scoped column cells",
+  "TC-051 component: StatePanel loading shows skeleton and announces politely",
+  "TC-051 component: StatePanel empty shows the real Empty component and zero count",
+  "TC-051 component: StatePanel error renders four fields and fails closed without a payload",
+  "TC-051 component: StatePanel disabled marks aria-disabled and disables its action",
+  "TC-051 component: StatePanel conflict shows version mismatch and a recovery action",
+  "TC-051 component: StatusTag carries icon, text and aria-label, not colour alone",
+  "TC-051 component: AgentClientCard states why a client is not assignable",
+  "TC-051 component: overlay controls keep dialog semantics when closed"
+ ],
+ "ui_not_in_command": []
+}

@@ -1,0 +1,83 @@
+{
+ "grandparent": "GroupControl",
+ "nodes": [
+  {
+   "depth": 0,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-card-body",
+   "aid": "",
+   "rect": [
+    429,
+    937,
+    1404,
+    1020
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "rect": [
+    441,
+    949,
+    624,
+    982
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "EditControl",
+   "name": "Session name",
+   "class": "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant",
+   "aid": "session-name",
+   "rect": [
+    441,
+    949,
+    624,
+    982
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "rect": [
+    441,
+    985,
+    624,
+    1008
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "TextControl",
+   "name": "",
+   "class": "ant-typography ant-typography-danger css-nsjaak css-var-_r_0_",
+   "aid": "session-name-error",
+   "rect": [
+    441,
+    986,
+    598,
+    1006
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Session name is required.",
+   "class": "",
+   "aid": "",
+   "rect": [
+    441,
+    986,
+    598,
+    1006
+   ]
+  }
+ ]
+}

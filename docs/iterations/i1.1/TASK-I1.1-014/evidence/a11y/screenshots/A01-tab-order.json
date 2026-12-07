@@ -1,0 +1,233 @@
+{
+ "steps": [
+  {
+   "type": "ButtonControl",
+   "name": "Primary",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "aid": "",
+   "rect": [
+    480,
+    713,
+    559,
+    746
+   ],
+   "step": 1,
+   "ring": {
+    "band_px": 1984,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Default",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    566,
+    713,
+    644,
+    746
+   ],
+   "step": 2,
+   "ring": {
+    "band_px": 1968,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Danger",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    651,
+    713,
+    729,
+    746
+   ],
+   "step": 3,
+   "ring": {
+    "band_px": 1968,
+    "blue_px": 97,
+    "blue_ratio": 0.0493,
+    "max_blue_delta": 149
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Hover me",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    830,
+    713,
+    923,
+    746
+   ],
+   "step": 4,
+   "ring": {
+    "band_px": 2208,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample input",
+   "class": "ant-input css-nsjaak ant-input-outlined css-var-_r_0_ ant-input-css-var",
+   "aid": "",
+   "rect": [
+    480,
+    761,
+    680,
+    794
+   ],
+   "step": 5,
+   "ring": {
+    "band_px": 3920,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "ComboBoxControl",
+   "name": "Sample select",
+   "class": "ant-select-input",
+   "aid": "_r_11_",
+   "rect": [
+    700,
+    766,
+    818,
+    789
+   ],
+   "step": 6,
+   "ring": {
+    "band_px": 2448,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample date",
+   "class": "",
+   "aid": "",
+   "rect": [
+    868,
+    766,
+    975,
+    789
+   ],
+   "step": 7,
+   "ring": {
+    "band_px": 2272,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 23
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Modal",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    480,
+    809,
+    590,
+    842
+   ],
+   "step": 8,
+   "ring": {
+    "band_px": 2480,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Drawer",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    597,
+    809,
+    712,
+    842
+   ],
+   "step": 9,
+   "ring": {
+    "band_px": 2560,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Badge",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    719,
+    809,
+    791,
+    842
+   ],
+   "step": 10,
+   "ring": {
+    "band_px": 1872,
+    "blue_px": 196,
+    "blue_ratio": 0.1047,
+    "max_blue_delta": 149
+   }
+  },
+  {
+   "type": "TabItemControl",
+   "name": "Tab 1 of 2 Tokens",
+   "class": "ant-tabs-tab-btn",
+   "aid": "rc-tabs-0-tab-tokens",
+   "rect": [
+    480,
+    869,
+    523,
+    892
+   ],
+   "step": 11,
+   "ring": {
+    "band_px": 1248,
+    "blue_px": 0,
+    "blue_ratio": 0.0,
+    "max_blue_delta": 0
+   }
+  },
+  {
+   "type": "PaneControl",
+   "name": "Tokens",
+   "class": "ant-tabs-content ant-tabs-content-active",
+   "aid": "rc-tabs-0-panel-tokens",
+   "rect": [
+    480,
+    919,
+    1457,
+    942
+   ],
+   "step": 12,
+   "ring": {
+    "band_px": 16192,
+    "blue_px": 1,
+    "blue_ratio": 0.0001,
+    "max_blue_delta": 136
+   }
+  }
+ ],
+ "taken_at_utc": "2026-12-07T16:43:16Z"
+}

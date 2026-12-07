@@ -1,0 +1,162 @@
+{
+ "steps": [
+  {
+   "type": "ButtonControl",
+   "name": "Primary",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "rect": [
+    264,
+    471,
+    343,
+    504
+   ],
+   "step": 1
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Default",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    350,
+    471,
+    428,
+    504
+   ],
+   "step": 2
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Danger",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined",
+   "rect": [
+    435,
+    471,
+    513,
+    504
+   ],
+   "step": 3
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Hover me",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    614,
+    471,
+    707,
+    504
+   ],
+   "step": 4
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample input",
+   "aid": "",
+   "class": "ant-input css-nsjaak ant-input-outlined css-var-_r_0_ ant-input-css-var",
+   "rect": [
+    264,
+    519,
+    464,
+    552
+   ],
+   "step": 5
+  },
+  {
+   "type": "ComboBoxControl",
+   "name": "Sample select",
+   "aid": "_r_1a_",
+   "class": "ant-select-input",
+   "rect": [
+    484,
+    524,
+    602,
+    547
+   ],
+   "step": 6
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample date",
+   "aid": "",
+   "class": "",
+   "rect": [
+    652,
+    524,
+    759,
+    547
+   ],
+   "step": 7
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Modal",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    264,
+    567,
+    374,
+    600
+   ],
+   "step": 8
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Drawer",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    381,
+    567,
+    496,
+    600
+   ],
+   "step": 9
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Badge",
+   "aid": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    503,
+    567,
+    575,
+    600
+   ],
+   "step": 10
+  },
+  {
+   "type": "TabItemControl",
+   "name": "Tab 1 of 2 Tokens",
+   "aid": "rc-tabs-1-tab-tokens",
+   "class": "ant-tabs-tab-btn",
+   "rect": [
+    264,
+    627,
+    307,
+    650
+   ],
+   "step": 11
+  },
+  {
+   "type": "PaneControl",
+   "name": "Tokens",
+   "aid": "rc-tabs-1-panel-tokens",
+   "class": "ant-tabs-content ant-tabs-content-active",
+   "rect": [
+    264,
+    677,
+    1881,
+    700
+   ],
+   "step": 12
+  }
+ ],
+ "cycle_detected": false,
+ "screenshots": "../screenshots/S03-08-tab-01..12.png"
+}

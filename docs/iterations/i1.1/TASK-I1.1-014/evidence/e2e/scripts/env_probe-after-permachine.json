@@ -1,0 +1,124 @@
+{
+ "generated_at_utc": "2026-12-07T16:53:18Z",
+ "msi": {
+  "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-014\\src-tauri\\desktop\\target\\release\\bundle\\msi\\Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "exists": true,
+  "sha256": "5a9be0d6f6d388c4e23dad8a92f03a991561a8f2cd1eed99517eeb60f0b7866f",
+  "bytes": 6250496,
+  "mtime_utc": "2026-12-07T15:31:00Z"
+ },
+ "build_exe": {
+  "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-014\\src-tauri\\desktop\\target\\release\\maestro-desktop.exe",
+  "exists": true,
+  "sha256": "dde9da7419afbafc25df06dbd5bff46aa0b57ead96f814a0887b7614e5b89976",
+  "bytes": 21516779,
+  "embedded_head_offsets": [
+   9603970
+  ]
+ },
+ "installed_exe": {
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+  "exists": true,
+  "sha256": "a209815ce7e7b26f2c214be347457b56c8f2ec12a1e98eb7fe8fa6b70c7e6e8a",
+  "bytes": 21516779,
+  "file_size": 21516779,
+  "embedded_head_offsets": [
+   9603970
+  ],
+  "context_hex": "736b746f70302e312e30737461626c6533343730613835643434663334363366623734356130366561363162376430346439626238323761",
+  "context_ascii": "@\u0001\u0000\u0000\u0000_\u0000\u0000\u0000\u0000\u0000\u0000\u0000(\u0002\u0000\u0000/\u0000\u0000\u0000maestro-desktop0.1.0stable3470a85d44f3463fb745a06ea61b7d04d9bb827a6b16d118-3470a851.2.",
+  "contains_patching_marker": false
+ },
+ "install_dir_inventory": [
+  {
+   "name": "Uninstall Maestro Desktop Client.lnk",
+   "bytes": 1080,
+   "mtime_utc": "2026-12-07T16:35:16Z"
+  },
+  {
+   "name": "WebView2Loader.dll",
+   "bytes": 160880,
+   "mtime_utc": "2006-07-24T01:21:28Z",
+   "sha256": "86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5"
+  },
+  {
+   "name": "maestro-desktop.exe",
+   "bytes": 21516779,
+   "mtime_utc": "2026-12-07T15:30:58Z",
+   "sha256": "a209815ce7e7b26f2c214be347457b56c8f2ec12a1e98eb7fe8fa6b70c7e6e8a"
+  }
+ ],
+ "install_log": {
+  "path": "C:\\Users\\xuesh\\maestro-msi-014-peruser.log",
+  "raw_bytes": 209318,
+  "encoding": "UTF-16LE with BOM",
+  "line_count": 1189,
+  "first_line": "﻿=== Verbose logging started: 2026/12/8  0:35:14  Build type: SHIP UNICODE 5.00.10011.00  Calling process: C:\\Windows\\system32\\msiexec.exe ===",
+  "last_5_lines": [
+   "MSI (s) (B4:28) [00:35:16:934]: Note: 1: 2318 2:",
+   "MSI (c) (CC:50) [00:35:16:935]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1",
+   "MSI (c) (CC:50) [00:35:16:937]: MainEngineThread is returning 0",
+   "=== Verbose logging stopped: 2026/12/8  0:35:16 ===",
+   ""
+  ],
+  "key_hits": [
+   {
+    "line_no": 5,
+    "text": "******* Product: C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-014\\src-tauri\\desktop\\target\\release\\bundle\\msi\\Maestro Desktop Client_0.1.0_x64_en-US.msi"
+   },
+   {
+    "line_no": 18,
+    "text": "******* Product: C:\\Users\\xuesh\\.maestro\\worktrees\\maestro-i1.1-014\\src-tauri\\desktop\\target\\release\\bundle\\msi\\Maestro Desktop Client_0.1.0_x64_en-US.msi"
+   },
+   {
+    "line_no": 53,
+    "text": "MSI (s) (B4:58) [00:35:14:775]: Command Line: REBOOT=ReallySuppress ALLUSERS=2 MSIINSTALLPERUSER=1 CURRENTDIRECTORY=C:\\Users\\xuesh CLIENTUILEVEL=3 CLIENTPROCESSID=27596"
+   },
+   {
+    "line_no": 59,
+    "text": "MSI (s) (B4:58) [00:35:14:775]: PROPERTY CHANGE: Modifying ALLUSERS property. Its current value is '1'. Its new value: '2'."
+   },
+   {
+    "line_no": 61,
+    "text": "MSI (s) (B4:58) [00:35:14:776]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'."
+   },
+   {
+    "line_no": 79,
+    "text": "MSI (s) (B4:58) [00:35:14:781]: PROPERTY CHANGE: Adding ALLUSERS property. Its value is '2'."
+   },
+   {
+    "line_no": 87,
+    "text": "MSI (s) (B4:58) [00:35:14:782]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'."
+   },
+   {
+    "line_no": 283,
+    "text": "******* Product: {514EC09C-CA97-4FCF-906E-DD396C7CE83B}"
+   },
+   {
+    "line_no": 315,
+    "text": "MSI (s) (B4:B8) [00:35:15:067]: Determined that existing product (either this product or the product being upgraded with a patch) is installed per-user."
+   },
+   {
+    "line_no": 318,
+    "text": "MSI (s) (B4:B8) [00:35:15:067]: Determined that existing product (either this product or the product being upgraded with a patch) is a dual mode package installed in per-user mode."
+   },
+   {
+    "line_no": 319,
+    "text": "MSI (s) (B4:B8) [00:35:15:067]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '1'."
+   },
+   {
+    "line_no": 1164,
+    "text": "MSI (s) (B4:58) [00:35:16:912]: Product: Maestro Desktop Client -- Installation completed successfully."
+   },
+   {
+    "line_no": 1169,
+    "text": "MSI (s) (B4:58) [00:35:16:922]: MainEngineThread is returning 0"
+   },
+   {
+    "line_no": 1187,
+    "text": "MSI (c) (CC:50) [00:35:16:937]: MainEngineThread is returning 0"
+   }
+  ],
+  "key_hit_count": 14
+ }
+}

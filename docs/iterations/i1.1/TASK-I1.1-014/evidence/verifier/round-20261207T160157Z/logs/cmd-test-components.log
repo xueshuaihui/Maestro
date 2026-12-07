@@ -1,0 +1,41 @@
+$ tsc -p tsconfig.ui.json && node --import ./scripts/alias-register.mjs --test --test-reporter=spec "dist-ui/**/*.test.js"
+✔ TC-051 AC-04: the coverage matrix and the renderers describe the same scenarios (1.5005ms)
+✔ TC-051 AC-04: the matrix covers every required panel state and names are comparable (0.7329ms)
+✔ TC-051 component: Button renders a real antd button with theme tokens (49.8716ms)
+✔ TC-051 component: Input renders an accessible textbox (19.5438ms)
+✔ TC-051 component: Form error state is legible through its label and error classes (33.353ms)
+✔ TC-051 component: Table renders a real header with scoped column cells (27.7827ms)
+✔ TC-051 component: StatePanel loading shows skeleton and announces politely (6.5979ms)
+✔ TC-051 component: StatePanel empty shows the real Empty component and zero count (5.7962ms)
+✔ TC-051 component: StatePanel error renders four fields and fails closed without a payload (6.1911ms)
+✔ TC-051 component: StatePanel disabled marks aria-disabled and disables its action (9.8309ms)
+✔ TC-051 component: StatePanel conflict shows version mismatch and a recovery action (3.1237ms)
+✔ TC-051 component: StatusTag carries icon, text and aria-label, not colour alone (1.451ms)
+✔ TC-051 component: AgentClientCard states why a client is not assignable (27.3845ms)
+✔ TC-051 component: overlay controls keep dialog semantics when closed (7.8203ms)
+✔ TC-051 recovery: an error panel without a payload fails closed instead of showing success (1.898ms)
+✔ TC-051 boundary: an unknown disabled reason still renders an explicit unavailable state (1.1581ms)
+✔ TC-051 AC-01: the gallery renders every base control from the docs/28 whitelist (263.2842ms)
+✔ TC-051 AC-02: the gallery exposes one control per required panel state (70.1777ms)
+✔ TC-051 AC-03: the gallery renders every state tone as text plus icon, not colour alone (69.9861ms)
+✔ TC-051 AC-04: the gallery's test matrix is the same array the runner uses (64.8804ms)
+✔ TC-051 boundary: the gallery never imports the prototype or a second UI library (64.9031ms)
+✔ TC-051 tokens success: every token docs/24 §2.3 names is present and non-empty (0.7314ms)
+✔ TC-051 tokens boundary: colours are literal hex, never CSS variables or named colours (0.349ms)
+✔ TC-051 tokens boundary: the spacing scale stays on the 4px grid (0.1547ms)
+✔ TC-051 tokens recovery: motion durations are short, ordered and unit-bearing (0.7325ms)
+✔ TC-051 a11y: every state tone carries text, description and an icon, not colour alone (0.2899ms)
+✔ TC-051 AC-01: every base control docs/28 §2 lists is exported by @maestro/ui (1.368ms)
+✔ TC-051 AC-01: the design system exposes the provider and the business components (0.2396ms)
+✔ TC-051 AC-01 boundary: no feature file imports antd or icons at runtime (22.9501ms)
+✔ TC-051 AC-01 recovery: type-only library imports stay within the documented boundary (9.0435ms)
+✔ TC-051 AC-01 success: the raw antd surface is reachable through the documented allowlist (8.3726ms)
+✔ TC-051 AC-01 boundary: no import shape other than `from` reaches the library (10.9844ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6668.7328

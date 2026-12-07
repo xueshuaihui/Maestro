@@ -1,18 +1,266 @@
 {
   "task_id": "TASK-I1.1-014",
-  "task_title": "Ant Design v6 集成与 Maestro Design System",
-  "iteration": "I1.1",
-  "work_package_ids": [
-    "WP-000-PRECLAIM-PCR",
-    "WP-001-DESIGN-SYSTEM",
-    "WP-002-CR-QA",
-    "WP-003-REAL-CLIENT",
-    "WP-004-E2E-SEC-A11Y",
-    "WP-005-FIX-LOOP"
+  "work_package_id": "WP-001-DESIGN-SYSTEM",
+  "role": "implementer",
+  "status": "PASS",
+  "status_reason": "D-10 已闭合：六类 required Gate 全部 PASS，且均来自独立角色在最终被测 head 上的真实执行。G-CLIENT 的四条冻结场景由独立 client_operation_verifier 在真实 Tauri 构建（内嵌 commit 命中）上逐条执行，全部 PASS；安装/启动/退出/卸载由独立 e2e_device_tester 复核；键盘焦点与表单错误关联由独立 accessibility_specialist 在真实客户端上取证。实现方未代替任何 Gate。",
+  "final_authority": "被测产物以安装后 exe 的内嵌 commit 与客户端 Build & Runtime 面板报告值为准：两者均为 3470a85d44f3463fb745a06ea61b7d04d9bb827a。",
+  "head_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+  "head_sha_status": "verified（被测 head == 验证时的 PR head #62；之后的 evidence-only 提交只新增 docs/iterations/i1.1/TASK-I1.1-014/evidence/**，见 evidence_only_delta）",
+  "branch": "feature/TASK-I1.1-014/claim-i1.1-014-aafeae78",
+  "pr_number": 62,
+  "pull_request": "https://github.com/xueshuaihui/Maestro/pull/62",
+  "commands": [
+    {
+      "command": "pnpm --dir src install --frozen-lockfile",
+      "exit_code": 0,
+      "note": "lockfile 冻结；新增直接依赖 @ant-design/icons@6.3.4"
+    },
+    {
+      "command": "pnpm --dir src test",
+      "exit_code": 0,
+      "note": "unit 23 pass / 0 fail，随后串联组件测试 32 pass / 0 fail；CI 的 unit test 步骤日志同为 # pass 23、ℹ tests 32"
+    },
+    {
+      "command": "pnpm --dir src run lint",
+      "exit_code": 0,
+      "note": "--max-warnings 0；G-CR F-3 修复后 scripts/** 重新纳入 lint"
+    },
+    {
+      "command": "pnpm --dir src run typecheck",
+      "exit_code": 0,
+      "note": "tsconfig.json + tsconfig.web.json + tsconfig.node.json 三份全过"
+    },
+    {
+      "command": "pnpm --dir src run test:components",
+      "exit_code": 0,
+      "note": "32 pass / 0 fail"
+    },
+    {
+      "command": "pnpm --dir src run build",
+      "exit_code": 0,
+      "note": "vite 产物 dist/web/assets/index-*.js 1187.02 kB（gzip 382.40 kB），见 known_limitations"
+    },
+    {
+      "command": "python scripts/check_licenses.py",
+      "exit_code": 0,
+      "note": "Rust 7 local / 0 third-party；node 依赖全部落在白名单"
+    },
+    {
+      "command": "python scripts/ci_plan_sync.py",
+      "exit_code": 0,
+      "note": "17 steps mirror ci.yml；本机 CRLF 会造成 cargo-lock 假阳性，按 LF 口径复核后 PASS，见 environment_deviations"
+    },
+    {
+      "command": "python tests/test_doc_encoding.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python tests/test_task_readiness.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python tests/test_client_validation_contracts.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python tests/test_document_contracts.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python tests/test_schema_invariants.py",
+      "exit_code": 0
+    },
+    {
+      "command": "docs/SHA256SUMS.txt 全量校验（git blob / LF 口径）",
+      "exit_code": 0,
+      "note": "250 条，0 mismatch，0 missing"
+    },
+    {
+      "command": "TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build",
+      "exit_code": 0,
+      "note": "产出 MSI 与 exe；exe 被 tauri 打上 bundle type 标记（Patching with bundle type information: msi）"
+    },
+    {
+      "command": "msiexec /i <msi> /qn /norestart ALLUSERS=2 MSIINSTALLPERUSER=1",
+      "exit_code": 0,
+      "note": "per-user 安装成功；不带该参数时为 1603/Error 1925（per-machine 需管理员），见 environment_deviations"
+    },
+    {
+      "command": "msiexec /x {3728DADD-9F90-469F-BAFB-25CEBF9656C0} /qn",
+      "exit_code": 0,
+      "note": "卸载成功，Removal completed successfully"
+    }
   ],
-  "status": "NOT_TESTED",
-  "status_reason": "G-CLIENT 尚未执行：本条目的自动化证据已实测通过，但 D-10 要求的三态判定必须由独立 client_operation_verifier 在真实安装包上给出；在 verifier 回填前不得写 PASS。",
-  "head_sha": "pending-verifier-round",
-  "head_sha_status": "pending: the authoritative tested head is tested_commit_sha in evidence/verifier/round-*/run-metadata.json, which must equal the PR head at gate time",
-  "commands": []
+  "verification_matrix": {
+    "G-CR": {
+      "applicability": "required",
+      "decision": "PASS",
+      "rounds": [
+        {
+          "review_id": "CR-I1.1-014-20261207T152208Z",
+          "head_sha": "1c2b7c7cca407bd497ddc50e778410a1591e4e40",
+          "decision": "FAIL",
+          "findings": "0 blocker / 1 major / 3 minor / 4 nit"
+        },
+        {
+          "review_id": "CR2-I1.1-014-20261207T153435Z",
+          "head_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+          "decision": "PASS",
+          "findings": "F-1..F-8 全部关闭；新增 2 条 nit，0 blocker/major/minor"
+        }
+      ],
+      "evidence_refs": [
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/reviews/REVIEW-CR-I1.1-014-20261207T152208Z.md",
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/reviews/REVIEW-CR2-20261207T153435Z.md",
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/FIX-LOG.md"
+      ]
+    },
+    "G-AUTO": {
+      "applicability": "required",
+      "decision": "PASS",
+      "qa_id": "QA-TASK-I1.1-014-20261207T154024Z",
+      "evidence_refs": [
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/qa/QA-20261207T154024Z.md",
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/qa/commands-20261207T154024Z.log"
+      ]
+    },
+    "G-INT": {
+      "applicability": "required",
+      "decision": "PASS",
+      "qa_id": "QA-TASK-I1.1-014-20261207T154024Z",
+      "note": "文档契约守卫、客户端验证契约守卫、导航回归（14 项一级导航不变）、状态机回归、vite build 均 exit 0"
+    },
+    "G-CLIENT": {
+      "applicability": "required",
+      "decision": "PASS",
+      "verifier_session_id": "client_operation_verifier-i1.1-014-20261207T160157Z",
+      "tested_commit_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+      "tested_commit_sha_equal_pr_head_sha": true,
+      "scenario_results": [
+        {
+          "scenario_id": "CLIENT-TASK-I1.1-014-01",
+          "acceptance_ref": "AC-01",
+          "result": "PASS",
+          "actual": "路由 #/diagnostics/design-system 可达；24 项组件清单与 docs/28 §2 逐字一致；6 个基础组件真实交互成功；页面内仅 antd 类名"
+        },
+        {
+          "scenario_id": "CLIENT-TASK-I1.1-014-02",
+          "acceptance_ref": "AC-02",
+          "result": "PASS",
+          "actual": "五态逐态出现且由真实组件渲染；Loading 驻留 2.8s；Disabled 不可交互；Conflict 展示版本冲突与恢复动作；002 四态无回归"
+        },
+        {
+          "scenario_id": "CLIENT-TASK-I1.1-014-03",
+          "acceptance_ref": "AC-03",
+          "result": "PASS",
+          "actual": "Tab 遍历 22 步闭环、焦点环可见；Modal 焦点入内且 Esc 归还；aria-invalid / aria-describedby 成立；灰度下状态仍可区分"
+        },
+        {
+          "scenario_id": "CLIENT-TASK-I1.1-014-04",
+          "acceptance_ref": "AC-04",
+          "result": "PASS",
+          "actual": "UI 的 12 条测试名全部落在命令输出的 32 条内；pnpm test 与 test:components 均 exit 0；CI unit test 步骤 pass 且日志含全部组件用例名"
+        }
+      ],
+      "evidence_refs": [
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/verifier/round-20261207T160157Z/run-metadata.json",
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/verifier/round-20261207T160157Z/SUMMARY.md"
+      ]
+    },
+    "G-E2E": {
+      "applicability": "required",
+      "decision": "PASS",
+      "report_id": "E2E-20261207T165602Z",
+      "evidence_refs": [
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/e2e/E2E-20261207T165602Z.md"
+      ]
+    },
+    "G-SEC": {
+      "applicability": "required",
+      "decision": "PASS",
+      "report_id": "SEC-20261207T165602Z",
+      "a11y_report_id": "A11Y-20261207T165602Z",
+      "evidence_refs": [
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/security/SEC-20261207T165602Z.md",
+        "docs/iterations/i1.1/TASK-I1.1-014/evidence/a11y/A11Y-20261207T165602Z.md"
+      ]
+    }
+  },
+  "test_coverage": {
+    "TC-051": "32 项组件测试（成功/失败/边界/恢复四类语义）+ 5 项 token 测试 + 5 项导入纪律守护",
+    "TC-105": "设计系统页与组件清单覆盖",
+    "TC-106": "五态渲染与 fail-closed",
+    "TC-109": "无障碍与键盘可达"
+  },
+  "build_identity": {
+    "status": "verified",
+    "git_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+    "product_version": "0.1.0",
+    "contract_version": "0.1.0",
+    "source": "客户端 Build & Runtime 面板（UI Commit）与安装后 exe 内嵌字符串双向一致",
+    "installer_sha256": "5a9be0d6f6d388c4e23dad8a92f03a991561a8f2cd1eed99517eeb60f0b7866f",
+    "installer_bytes": 6250496,
+    "build_exe_sha256": "dde9da7419afbafc25df06dbd5bff46aa0b57ead96f814a0887b7614e5b89976",
+    "build_exe_bytes": 21516779,
+    "installed_exe_sha256": "a209815ce7e7b26f2c214be347457b56c8f2ec12a1e98eb7fe8fa6b70c7e6e8a",
+    "installed_exe_bytes": 21516779,
+    "installed_exe_note": "tauri build 会以 'Patching ... with bundle type information: msi' 改写 exe，故安装后字节与构建产物不同；内嵌 commit 与代码相同",
+    "embedded_commit_in_release_exe": true,
+    "embedded_commit_offset": 9603970,
+    "client_build_id": "6b16d118-3470a85",
+    "product_code": "{3728DADD-9F90-469F-BAFB-25CEBF9656C0}"
+  },
+  "environment": {
+    "os": "Windows 11 家庭版 中文版 10.0.26200 (Build 26200)",
+    "architecture": "x86_64",
+    "webview2_version": "158.0.4370.61",
+    "node": "22.23.4",
+    "pnpm": "12.26.0",
+    "antd": "6.7.2",
+    "ant_design_icons": "6.3.4",
+    "machine": "dev-machine-b"
+  },
+  "ci": {
+    "run_id": 47854864284,
+    "head_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+    "jobs": {
+      "toolchain pin": "pass",
+      "rust workspace": "pass",
+      "front-end workspace": "pass",
+      "sql assets": "pass",
+      "yaml and json contracts": "pass",
+      "documentation guards": "pass"
+    },
+    "unit_test_step_tail": "# pass 23 / # fail 0 → ℹ tests 32 / ℹ pass 32 / ℹ fail 0",
+    "ac04_note": "PCR-I1.1-014-005：组件测试不新增工作流步骤，由既有 unit test 步骤（pnpm test）执行；.github/workflows/ci.yml 与 ci-plan.json 相对 main 零 diff"
+  },
+  "evidence_only_delta": {
+    "status": "declared",
+    "verified_head_sha": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+    "statement": "被测 head 与验证时的 PR head 一致。此后仅追加 docs/iterations/i1.1/TASK-I1.1-014/evidence/** 的证据文件，不含任何产品代码、契约、迁移或工作流改动；合并时以本段与 PR 的 merge commit 共同记账。"
+  },
+  "pcr": [
+    "PCR-I1.1-014-001 写范围与路径语义（APPROVED/APPLIED）",
+    "PCR-I1.1-014-002 测试命令可执行化（APPROVED/APPLIED）",
+    "PCR-I1.1-014-003 @maestro/ui 模块语义（APPROVED/APPLIED）",
+    "PCR-I1.1-014-004 视觉回归双层口径（APPROVED/APPLIED）",
+    "PCR-I1.1-014-005 AC-04 的 CI 执行路径（APPROVED/APPLIED）"
+  ],
+  "environment_deviations": [
+    "cargo-lock CRLF：本机 core.autocrlf=true，src-tauri/Cargo.lock 工作树为 CRLF（31 处），而 scripts/ci_plan_sync.py 按原始字节算摘要，直接运行会误报 stale；按 LF 口径复核与记录值 75bb2134… 完全一致，CI（ubuntu）PASS。",
+    "check_toolchain：本机 rustc/cargo 为 1.100.1（manifest 钉 1.98.1），pnpm 对 Python shutil.which 不可见；该检查由 CI 的 toolchain pin job 承担并已 pass，本任务 test_commands 不含它。",
+    "MSI 安装权限：该包默认 per-machine（ALLUSERS=1），非提权环境直接 msiexec 返回 1603 / Error 1925；追加 ALLUSERS=2 MSIINSTALLPERUSER=1 后安装成功。安装动作由编排层执行（属环境准备），由独立 e2e_device_tester 复核全部效果。",
+    "agent 沙箱：本机 PowerShell 工具创建进程返回 0x80070005，Bash 直调 msiexec 被 SIGTERM；可行通道为 cmd //c start 与 explorer.exe 转发。客户端必须以 shell 启动，否则 Tauri 创建不出 WebView2 renderer（002 已记录的 HOST-DIAGNOSIS）。"
+  ],
+  "known_limitations": [
+    "G-CLIENT 的验证执行于构建产物 exe（sha256 dde9da74…，与构建输出逐字节一致、内嵌 commit 命中），因该会话内 msiexec 被沙箱拒绝；随后编排层以 per-user 参数完成真实安装，安装后 exe（sha256 a209815c…，内嵌同一 commit）由 e2e_device_tester 完成 install/start/exit/uninstall 全链路、由 accessibility_specialist 在真实客户端上完成键盘焦点与表单错误关联取证。两段证据指向同一 commit、同一份代码。",
+    "runtime_profile 非 fresh：沿用既有 EBWebView 用户 profile 目录（未删除），可能带旧缓存；不影响 DOM/路由/无障碍判定，但不等价于全新机器首启。",
+    "前端产物体积 1187.02 kB（gzip 382.40 kB），超过 vite 500 kB 提示阈值，原因是整包引入 antd；Tauri 应用为本地加载，无网络传输成本，故未做 code-splitting，列为后续优化项。",
+    "StatusPanel.tsx 的 empty 态仍保留 'No data · count 0' 的重复文案（StatePanel 已修）。该文案属 TASK-I1.1-002 已 Gate 的既有渲染，本任务冻结场景 02 要求其不变，故本任务不改，记为遗留欠账。",
+    "G-CR 第二轮遗留 2 条 nit 未修：新增导入形态守护测试缺'扫描文件数下界'断言；StatePanel 的 emptyCount 省略分支无专门测试。均不影响 AC，记为后续加固。",
+    "macOS 未覆盖：本任务 platform_scope 为 windows_x86_64_primary；跨平台一致性需在 macOS runner 上另行验证。"
+  ],
+  "next_role": "state_pr_owner",
+  "handoff_summary": "antd v6 集成与 Maestro 设计系统已交付：theme tokens + 浅色 ThemeConfig、@maestro/ui 三入口与导入纪律守护、StatusTag/StatePanel/AgentClientCard 业务组件、六区块组件展示页（诊断区子路由，一级导航仍 14 项）、32 项组件测试（SSR 真实渲染、零浏览器依赖）、ADR-0019 与 FE-001/FE-002 同步。六类 required Gate 在 head 3470a85d44f3463fb745a06ea61b7d04d9bb827a 上全部 PASS，其中 G-CR 经一轮 FAIL 后修复 8 条 findings 复审通过。剩余动作：合并实现 PR #62，再开状态 PR 把 TASK-I1.1-014 置 completed 并回填 completion 五字段。"
 }

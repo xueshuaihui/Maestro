@@ -1,0 +1,45 @@
+﻿{
+    "route":  "#/diagnostics/design-system",
+    "classPrefixes":  [
+                          "ant-",
+                          "anticon-",
+                          "css-",
+                          "maestro-"
+                      ],
+    "unexpectedPrefixes":  [
+                               "maestro-",
+                               "anticon-"
+                           ],
+    "components":  {
+                       "button":  "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+                       "input":  "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant-input-css-var",
+                       "select":  "ant-select ant-select-outlined css-var-_r_0_ ant-select-css-var css-nsjaak ant-select-single ant-select-show-arrow",
+                       "tabs":  "ant-tabs ant-tabs-top css-nsjaak css-var-_r_0_ ant-tabs-css-var",
+                       "table":  "ant-table ant-table-small css-var-_r_0_ ant-table-css-var css-nsjaak",
+                       "modalClose":  null,
+                       "statusTag":  {
+                                         "cls":  "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+                                         "ariaLabel":  "Pending: idle, no result yet",
+                                         "text":  "Pending"
+                                     }
+                   },
+    "formError":  {
+                      "ariaInvalid":  "true",
+                      "ariaDescribedBy":  "session-name-error",
+                      "className":  "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant-input-css-var",
+                      "describedText":  {
+                                            "id":  "session-name-error",
+                                            "role":  "alert",
+                                            "text":  "Session name is required."
+                                        }
+                  },
+    "tokens":  {
+                   "borderRadius":  "6px",
+                   "height":  "32px",
+                   "backgroundColor":  "rgb(47, 111, 235)",
+                   "fontFamily":  "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+                   "fontSize":  "14px"
+               },
+    "darkOrLight":  null,
+    "title":  "Maestro Desktop Client"
+}

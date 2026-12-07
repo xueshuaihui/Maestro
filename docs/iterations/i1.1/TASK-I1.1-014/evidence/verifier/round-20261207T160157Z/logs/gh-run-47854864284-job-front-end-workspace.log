@@ -1,0 +1,451 @@
+front-end workspace	Set up job	﻿2026-12-07T15:30:23.0549547Z Current runner version: '2.338.2'
+front-end workspace	Set up job	2026-12-07T15:30:23.0589282Z ##[group]Runner Image Provisioner
+front-end workspace	Set up job	2026-12-07T15:30:23.0590876Z Hosted Compute Agent
+front-end workspace	Set up job	2026-12-07T15:30:23.0592048Z Version: 20261111.635
+front-end workspace	Set up job	2026-12-07T15:30:23.0593258Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+front-end workspace	Set up job	2026-12-07T15:30:23.0594758Z Build Date: 2026-11-11T01:49:01Z
+front-end workspace	Set up job	2026-12-07T15:30:23.0596116Z Worker ID: {45469ceb-113f-49d7-81a1-60c430ef201a}
+front-end workspace	Set up job	2026-12-07T15:30:23.0597476Z Region: eastus
+front-end workspace	Set up job	2026-12-07T15:30:23.0598651Z Cloud: Azure
+front-end workspace	Set up job	2026-12-07T15:30:23.0599701Z ##[endgroup]
+front-end workspace	Set up job	2026-12-07T15:30:23.0602069Z ##[group]Operating System
+front-end workspace	Set up job	2026-12-07T15:30:23.0603344Z Ubuntu
+front-end workspace	Set up job	2026-12-07T15:30:23.0604321Z 26.04.1
+front-end workspace	Set up job	2026-12-07T15:30:23.0605197Z LTS
+front-end workspace	Set up job	2026-12-07T15:30:23.0606278Z ##[endgroup]
+front-end workspace	Set up job	2026-12-07T15:30:23.0607439Z ##[group]Runner Image
+front-end workspace	Set up job	2026-12-07T15:30:23.0608997Z Image: ubuntu-26.04
+front-end workspace	Set up job	2026-12-07T15:30:23.0610093Z Version: 20261129.15.1
+front-end workspace	Set up job	2026-12-07T15:30:23.0612221Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+front-end workspace	Set up job	2026-12-07T15:30:23.0615604Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+front-end workspace	Set up job	2026-12-07T15:30:23.0617476Z ##[endgroup]
+front-end workspace	Set up job	2026-12-07T15:30:23.0619935Z ##[group]GITHUB_TOKEN Permissions
+front-end workspace	Set up job	2026-12-07T15:30:23.0623016Z Contents: read
+front-end workspace	Set up job	2026-12-07T15:30:23.0624156Z Metadata: read
+front-end workspace	Set up job	2026-12-07T15:30:23.0625198Z ##[endgroup]
+front-end workspace	Set up job	2026-12-07T15:30:23.0628544Z Secret source: Actions
+front-end workspace	Set up job	2026-12-07T15:30:23.0630110Z Cache mode: write
+front-end workspace	Set up job	2026-12-07T15:30:23.0631884Z Prepare workflow directory
+front-end workspace	Set up job	2026-12-07T15:30:23.1136005Z Prepare all required actions
+front-end workspace	Set up job	2026-12-07T15:30:23.1208378Z Getting action download info
+front-end workspace	Set up job	2026-12-07T15:30:23.3393309Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+front-end workspace	Set up job	2026-12-07T15:30:23.4305059Z Download action repository 'pnpm/action-setup@v4' (SHA:b906affcce14559ad1aafd4ab0e942779e9f58b1)
+front-end workspace	Set up job	2026-12-07T15:30:23.5840506Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+front-end workspace	Set up job	2026-12-07T15:30:23.7578735Z Complete job name: front-end workspace
+front-end workspace	Run actions/checkout@v4	﻿2026-12-07T15:30:23.8509880Z ##[group]Run actions/checkout@v4
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8510796Z with:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8511242Z   persist-credentials: false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8511769Z   repository: xueshuaihui/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8515394Z   token: ***
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8515819Z   ssh-strict: true
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8516250Z   ssh-user: git
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8516659Z   clean: true
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8517104Z   sparse-checkout-cone-mode: true
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8517630Z   fetch-depth: 1
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8518052Z   fetch-tags: false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8518657Z   show-progress: true
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8519102Z   lfs: false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8519515Z   submodules: false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8519965Z   set-safe-directory: true
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8520471Z   allow-unsafe-pr-checkout: false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:23.8521232Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1147789Z Syncing repository: xueshuaihui/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1151058Z ##[group]Getting Git version info
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1151988Z Working directory is '/home/runner/work/Maestro/Maestro'
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1154029Z [command]/usr/bin/git version
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1178518Z git version 2.56.1
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1222055Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1229729Z Temporarily overriding HOME='/home/runner/work/_temp/5d0bdc91-6c6a-4e22-8116-f50d3908de2a' before making global git config changes
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1232272Z Adding repository directory to the temporary git global config as a safe directory
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1241405Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Maestro/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1320498Z Deleting the contents of '/home/runner/work/Maestro/Maestro'
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1326145Z ##[group]Initializing the repository
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1332641Z [command]/usr/bin/git init /home/runner/work/Maestro/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1455499Z hint: Using 'master' as the name for the initial branch. This default branch name
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1466202Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1469883Z hint: to use in all of your new repositories, which will suppress this warning,
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1472082Z hint: call:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1473545Z hint:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1475043Z hint: 	git config --global init.defaultBranch <name>
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1476981Z hint:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1479124Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1481781Z hint: 'development'. The just-created branch can be renamed via this command:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1483960Z hint:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1485376Z hint: 	git branch -m <name>
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1487016Z hint:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1488966Z hint: Disable this message with "git config set advice.defaultBranchName false"
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1491587Z Initialized empty Git repository in /home/runner/work/Maestro/Maestro/.git/
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1496634Z [command]/usr/bin/git remote add origin https://github.com/xueshuaihui/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1562992Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1564674Z ##[group]Disabling automatic garbage collection
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1569213Z [command]/usr/bin/git config --local gc.auto 0
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1620081Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1621555Z ##[group]Setting up auth
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1629422Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.1668916Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2200354Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2232888Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2513737Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2550323Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2835059Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2878486Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2880230Z ##[group]Fetching the repository
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:24.2889364Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9a25833d8c7ea29b47372d5b65044823bff57d0e:refs/remotes/pull/62/merge
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4230031Z From https://github.com/xueshuaihui/Maestro
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4233292Z  * [new ref]         9a25833d8c7ea29b47372d5b65044823bff57d0e -> pull/62/merge
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4237948Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4240456Z ##[group]Determining the checkout info
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4242474Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4244201Z [command]/usr/bin/git sparse-checkout disable
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4303399Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4341733Z ##[group]Checking out the ref
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:28.4344833Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/62/merge
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4016759Z Note: switching to 'refs/remotes/pull/62/merge'.
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4017886Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4019297Z You are in 'detached HEAD' state. You can look around, make experimental
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4021751Z changes and commit them, and you can discard any commits you make in this
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4023500Z state without impacting any branches by switching back to a branch.
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4024280Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4025051Z If you want to create a new branch to retain commits you create, you may
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4026261Z do so (now or later) by using -c with the switch command. Example:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4027505Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4028177Z   git switch -c <new-branch-name>
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4029023Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4029437Z Or undo this operation with:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4030085Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4030360Z   git switch -
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4030809Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4031384Z Turn off this advice by setting config variable advice.detachedHead to false
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4032179Z 
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4032934Z HEAD is now at 9a25833 Merge 3470a85d44f3463fb745a06ea61b7d04d9bb827a into 4ef3e5384717fe8c8bafc9a2032641f37f5ece99
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4072874Z ##[endgroup]
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4130357Z [command]/usr/bin/git log -1 --format=%H
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4159761Z 9a25833d8c7ea29b47372d5b65044823bff57d0e
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4170601Z ##[group]Removing auth
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4174547Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4208098Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4519183Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4544567Z http.https://github.com/.extraheader
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4552694Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4591455Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4898512Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.4938429Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+front-end workspace	Run actions/checkout@v4	2026-12-07T15:30:29.5256339Z ##[endgroup]
+front-end workspace	Run pnpm/action-setup@v4	﻿2026-12-07T15:30:29.5529007Z ##[group]Run pnpm/action-setup@v4
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5529666Z with:
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5529952Z   version: 12.5.1
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5530258Z   dest: ~/setup-pnpm
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5530560Z   run_install: null
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5530843Z   cache: false
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5531153Z   cache_dependency_path: pnpm-lock.yaml
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5531552Z   package_json_file: package.json
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5531916Z   standalone: false
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.5532228Z ##[endgroup]
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:29.7133838Z ##[group]Running self-installer...
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:30.1872743Z (node:2526) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:30.1874912Z (Use `node --trace-deprecation ...` to show where the warning was created)
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:30.3154008Z Progress: resolved 1, reused 0, downloaded 0, added 0
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:30.4816853Z Packages: +3
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:30.4832534Z +++
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:31.0799870Z Progress: resolved 15, reused 0, downloaded 3, added 3, done
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:31.0969073Z .../.pnpm/pnpm@12.5.1/node_modules/pnpm preinstall$ node install.js
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:31.3183940Z .../.pnpm/pnpm@12.5.1/node_modules/pnpm preinstall: Done
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:31.3189355Z .../.pnpm/pnpm@12.5.1/node_modules/pnpm postinstall$ node install.js
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:31.3726270Z .../.pnpm/pnpm@12.5.1/node_modules/pnpm postinstall: Done
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.5456421Z 
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.5457216Z dependencies:
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.5457764Z + pnpm 12.5.1 (12.26.0 is available)
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.5458153Z 
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.5482440Z Done in 2.6s
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.6107465Z ##[endgroup]
+front-end workspace	Run pnpm/action-setup@v4	2026-12-07T15:30:32.6108465Z Installation Completed!
+front-end workspace	Run actions/setup-node@v4	﻿2026-12-07T15:30:32.6317848Z ##[group]Run actions/setup-node@v4
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6318167Z with:
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6318640Z   node-version: 22.23.4
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6318873Z   always-auth: false
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6319091Z   check-latest: false
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6321779Z   token: ***
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6321989Z env:
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6322254Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.6322573Z ##[endgroup]
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.7827340Z Attempting to download 22.23.4...
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.7939977Z (node:2556) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:32.7941702Z (Use `node --trace-deprecation ...` to show where the warning was created)
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:33.3096749Z Acquiring 22.23.4 - x64 from https://github.com/actions/node-versions/releases/download/22.23.4-39619033003/node-22.23.4-linux-x64.tar.gz
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:33.7690101Z Extracting ...
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:33.7823354Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/2845a5fe-a1a4-45f7-984d-96089b0a5ef9 -f /home/runner/work/_temp/38342240-44d6-496e-8845-43a729d291ed
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:34.5292757Z Adding to the cache ...
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:36.3012726Z ##[group]Environment details
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:36.5523317Z node: v22.23.4
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:36.5523856Z npm: 10.9.9
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:36.5524269Z yarn: 1.22.22
+front-end workspace	Run actions/setup-node@v4	2026-12-07T15:30:36.5525128Z ##[endgroup]
+front-end workspace	install	﻿2026-12-07T15:30:36.5707775Z ##[group]Run pnpm install --frozen-lockfile
+front-end workspace	install	2026-12-07T15:30:36.5708541Z ^[[36;1mpnpm install --frozen-lockfile^[[0m
+front-end workspace	install	2026-12-07T15:30:36.5746093Z shell: /usr/bin/bash -e {0}
+front-end workspace	install	2026-12-07T15:30:36.5746368Z env:
+front-end workspace	install	2026-12-07T15:30:36.5746637Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+front-end workspace	install	2026-12-07T15:30:36.5746960Z ##[endgroup]
+front-end workspace	install	2026-12-07T15:30:36.6227355Z ? Verifying lockfile against supply-chain policies (254 entries)...
+front-end workspace	install	2026-12-07T15:30:36.7936506Z Packages are hard linked from the content-addressable store to the virtual store.
+front-end workspace	install	2026-12-07T15:30:36.7937706Z   Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+front-end workspace	install	2026-12-07T15:30:36.7938757Z   Virtual store is at:             node_modules/.pnpm
+front-end workspace	install	2026-12-07T15:30:36.8198783Z Downloading antd@6.7.2: 0.00 B/10.71 MB
+front-end workspace	install	2026-12-07T15:30:36.9923582Z Downloading @tauri-apps/cli-linux-x64-gnu@2.13.0: 0.00 B/9.77 MB
+front-end workspace	install	2026-12-07T15:30:38.0070420Z Progress: resolved 193, reused 0, downloaded 186, added 160
+front-end workspace	install	2026-12-07T15:30:38.3974994Z ✓ Lockfile passes supply-chain policies (254 entries in 1.8s)
+front-end workspace	install	2026-12-07T15:30:38.4002624Z Lockfile is up to date, resolution step is skipped
+front-end workspace	install	2026-12-07T15:30:38.7651978Z Packages: +193
+front-end workspace	install	2026-12-07T15:30:38.7655854Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+front-end workspace	install	2026-12-07T15:30:38.7769243Z Progress: resolved 193, reused 0, downloaded 193, added 193, done
+front-end workspace	install	2026-12-07T15:30:38.7813100Z .../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+front-end workspace	install	2026-12-07T15:30:38.8516027Z .../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+front-end workspace	install	2026-12-07T15:30:38.9361254Z 
+front-end workspace	install	2026-12-07T15:30:38.9362056Z dependencies:
+front-end workspace	install	2026-12-07T15:30:38.9364430Z + @ant-design/icons 6.3.4
+front-end workspace	install	2026-12-07T15:30:38.9364905Z + @tauri-apps/api 2.13.0
+front-end workspace	install	2026-12-07T15:30:38.9365313Z + antd 6.7.2
+front-end workspace	install	2026-12-07T15:30:38.9365623Z + react 19.3.1
+front-end workspace	install	2026-12-07T15:30:38.9365982Z + react-dom 19.3.1
+front-end workspace	install	2026-12-07T15:30:38.9366178Z 
+front-end workspace	install	2026-12-07T15:30:38.9366327Z devDependencies:
+front-end workspace	install	2026-12-07T15:30:38.9366677Z + @eslint/js 9.39.5
+front-end workspace	install	2026-12-07T15:30:38.9367063Z + @tauri-apps/cli 2.13.0
+front-end workspace	install	2026-12-07T15:30:38.9367476Z + @types/node 22.20.7
+front-end workspace	install	2026-12-07T15:30:38.9367841Z + @types/react 19.3.3
+front-end workspace	install	2026-12-07T15:30:38.9368471Z + @types/react-dom 19.3.0
+front-end workspace	install	2026-12-07T15:30:38.9368887Z + eslint 9.39.5
+front-end workspace	install	2026-12-07T15:30:38.9369243Z + typescript 5.9.3
+front-end workspace	install	2026-12-07T15:30:38.9369620Z + typescript-eslint 8.48.0
+front-end workspace	install	2026-12-07T15:30:38.9369989Z + vite 7.3.8
+front-end workspace	install	2026-12-07T15:30:38.9370165Z 
+front-end workspace	install	2026-12-07T15:30:38.9447457Z Done in 2.3s using pnpm v12.5.1
+front-end workspace	typecheck	﻿2026-12-07T15:30:38.9862475Z ##[group]Run pnpm run typecheck
+front-end workspace	typecheck	2026-12-07T15:30:38.9862830Z ^[[36;1mpnpm run typecheck^[[0m
+front-end workspace	typecheck	2026-12-07T15:30:38.9897274Z shell: /usr/bin/bash -e {0}
+front-end workspace	typecheck	2026-12-07T15:30:38.9897537Z env:
+front-end workspace	typecheck	2026-12-07T15:30:38.9897800Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+front-end workspace	typecheck	2026-12-07T15:30:38.9898547Z ##[endgroup]
+front-end workspace	typecheck	2026-12-07T15:30:39.0153142Z $ tsc --noEmit && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json
+front-end workspace	unit test	﻿2026-12-07T15:30:44.0236925Z ##[group]Run pnpm test
+front-end workspace	unit test	2026-12-07T15:30:44.0237246Z ^[[36;1mpnpm test^[[0m
+front-end workspace	unit test	2026-12-07T15:30:44.0272876Z shell: /usr/bin/bash -e {0}
+front-end workspace	unit test	2026-12-07T15:30:44.0273161Z env:
+front-end workspace	unit test	2026-12-07T15:30:44.0273436Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+front-end workspace	unit test	2026-12-07T15:30:44.0273781Z ##[endgroup]
+front-end workspace	unit test	2026-12-07T15:30:44.0545971Z $ tsc -p tsconfig.json && node --test "dist/*.test.js" && pnpm run test:components
+front-end workspace	unit test	2026-12-07T15:30:45.3868450Z TAP version 13
+front-end workspace	unit test	2026-12-07T15:30:45.4364939Z # Subtest: accepts a valid descriptor
+front-end workspace	unit test	2026-12-07T15:30:45.4399345Z ok 1 - accepts a valid descriptor
+front-end workspace	unit test	2026-12-07T15:30:45.4412607Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4422237Z   duration_ms: 1.407539
+front-end workspace	unit test	2026-12-07T15:30:45.4423080Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4423659Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4424438Z # Subtest: rejects a blank name
+front-end workspace	unit test	2026-12-07T15:30:45.4425271Z ok 2 - rejects a blank name
+front-end workspace	unit test	2026-12-07T15:30:45.4432276Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4432899Z   duration_ms: 0.605029
+front-end workspace	unit test	2026-12-07T15:30:45.4433588Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4434171Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4434957Z # Subtest: rejects a non semver version
+front-end workspace	unit test	2026-12-07T15:30:45.4436495Z ok 3 - rejects a non semver version
+front-end workspace	unit test	2026-12-07T15:30:45.4437259Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4437910Z   duration_ms: 0.270455
+front-end workspace	unit test	2026-12-07T15:30:45.4438647Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4439092Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4439617Z # Subtest: rejects an unknown channel
+front-end workspace	unit test	2026-12-07T15:30:45.4440314Z ok 4 - rejects an unknown channel
+front-end workspace	unit test	2026-12-07T15:30:45.4440872Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4441309Z   duration_ms: 0.264955
+front-end workspace	unit test	2026-12-07T15:30:45.4441870Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4442405Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4443143Z # Subtest: narrows channel values
+front-end workspace	unit test	2026-12-07T15:30:45.4443775Z ok 5 - narrows channel values
+front-end workspace	unit test	2026-12-07T15:30:45.4444342Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4444912Z   duration_ms: 1.485774
+front-end workspace	unit test	2026-12-07T15:30:45.4446354Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4448952Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4525959Z # Subtest: IPC allowlist contains only the two declared system commands
+front-end workspace	unit test	2026-12-07T15:30:45.4527716Z ok 6 - IPC allowlist contains only the two declared system commands
+front-end workspace	unit test	2026-12-07T15:30:45.4528561Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4552776Z   duration_ms: 1.453314
+front-end workspace	unit test	2026-12-07T15:30:45.4553530Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4554209Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4555339Z # Subtest: TC-001 IPC success: real status and version shapes pass validation
+front-end workspace	unit test	2026-12-07T15:30:45.4556479Z ok 7 - TC-001 IPC success: real status and version shapes pass validation
+front-end workspace	unit test	2026-12-07T15:30:45.4557297Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4557838Z   duration_ms: 0.490607
+front-end workspace	unit test	2026-12-07T15:30:45.4559111Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4559654Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4560501Z # Subtest: TC-043 failure: malformed status and empty version fail closed
+front-end workspace	unit test	2026-12-07T15:30:45.4561645Z ok 8 - TC-043 failure: malformed status and empty version fail closed
+front-end workspace	unit test	2026-12-07T15:30:45.4562451Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4563065Z   duration_ms: 1.504478
+front-end workspace	unit test	2026-12-07T15:30:45.4563651Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4564183Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4565119Z # Subtest: TC-043 correlation id: every operation gets a fresh uuid-v4-backed id
+front-end workspace	unit test	2026-12-07T15:30:45.4566417Z ok 9 - TC-043 correlation id: every operation gets a fresh uuid-v4-backed id
+front-end workspace	unit test	2026-12-07T15:30:45.4567248Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4567744Z   duration_ms: 1.99258
+front-end workspace	unit test	2026-12-07T15:30:45.4568430Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4568950Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4569913Z # Subtest: TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares
+front-end workspace	unit test	2026-12-07T15:30:45.4571303Z ok 10 - TC-043 boundary: the probe rides on the snake_case wire key the Rust command declares
+front-end workspace	unit test	2026-12-07T15:30:45.4572179Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4572692Z   duration_ms: 0.151222
+front-end workspace	unit test	2026-12-07T15:30:45.4573316Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4573883Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4574933Z # Subtest: TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument
+front-end workspace	unit test	2026-12-07T15:30:45.4576827Z ok 11 - TC-043 boundary: generated correlation id matches the Rust-rejected IPC argument
+front-end workspace	unit test	2026-12-07T15:30:45.4577759Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4578900Z   duration_ms: 0.479785
+front-end workspace	unit test	2026-12-07T15:30:45.4579520Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4580102Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4581028Z # Subtest: TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id
+front-end workspace	unit test	2026-12-07T15:30:45.4582445Z ok 12 - TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id
+front-end workspace	unit test	2026-12-07T15:30:45.4583298Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4583794Z   duration_ms: 0.398203
+front-end workspace	unit test	2026-12-07T15:30:45.4584342Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4584833Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4585832Z # Subtest: TC-043 boundary: the Rust-reported correlation id wins over the locally generated one
+front-end workspace	unit test	2026-12-07T15:30:45.4587333Z ok 13 - TC-043 boundary: the Rust-reported correlation id wins over the locally generated one
+front-end workspace	unit test	2026-12-07T15:30:45.4588547Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4589177Z   duration_ms: 0.285292
+front-end workspace	unit test	2026-12-07T15:30:45.4589594Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4589912Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4590952Z # Subtest: TC-001 success: fourteen first-level entries match docs/03 §11 exactly
+front-end workspace	unit test	2026-12-07T15:30:45.4592108Z ok 14 - TC-001 success: fourteen first-level entries match docs/03 §11 exactly
+front-end workspace	unit test	2026-12-07T15:30:45.4592724Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4593046Z   duration_ms: 2.336463
+front-end workspace	unit test	2026-12-07T15:30:45.4593306Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4593504Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4593955Z # Subtest: TC-001 recovery: route history supports back and forward without duplicates
+front-end workspace	unit test	2026-12-07T15:30:45.4594600Z ok 15 - TC-001 recovery: route history supports back and forward without duplicates
+front-end workspace	unit test	2026-12-07T15:30:45.4594984Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4595180Z   duration_ms: 0.37505
+front-end workspace	unit test	2026-12-07T15:30:45.4595401Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4595592Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4595940Z # Subtest: TC-001 boundary: hash changes mirror into stable routes
+front-end workspace	unit test	2026-12-07T15:30:45.4596447Z ok 16 - TC-001 boundary: hash changes mirror into stable routes
+front-end workspace	unit test	2026-12-07T15:30:45.4596772Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4596959Z   duration_ms: 0.326229
+front-end workspace	unit test	2026-12-07T15:30:45.4597173Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4597367Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4976801Z # Subtest: TC-043 success: boot reaches loading then Ready from a real status
+front-end workspace	unit test	2026-12-07T15:30:45.4983690Z ok 17 - TC-043 success: boot reaches loading then Ready from a real status
+front-end workspace	unit test	2026-12-07T15:30:45.4984167Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4984395Z   duration_ms: 0.968008
+front-end workspace	unit test	2026-12-07T15:30:45.4984650Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4984876Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.4985396Z # Subtest: TC-043 loading visibility: a fast real IPC still leaves a minimum pending window
+front-end workspace	unit test	2026-12-07T15:30:45.4986179Z ok 18 - TC-043 loading visibility: a fast real IPC still leaves a minimum pending window
+front-end workspace	unit test	2026-12-07T15:30:45.4986634Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.4986842Z   duration_ms: 0.308636
+front-end workspace	unit test	2026-12-07T15:30:45.4987088Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.4987302Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.8976744Z # Subtest: TC-043 loading visibility: pending state really lasts the minimum window
+front-end workspace	unit test	2026-12-07T15:30:45.8978939Z ok 19 - TC-043 loading visibility: pending state really lasts the minimum window
+front-end workspace	unit test	2026-12-07T15:30:45.8980090Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.8980627Z   duration_ms: 402.986066
+front-end workspace	unit test	2026-12-07T15:30:45.8981194Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.8981721Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.8982842Z # Subtest: TC-043 empty boundary: No data is only shown when active_runs is zero
+front-end workspace	unit test	2026-12-07T15:30:45.8984522Z ok 20 - TC-043 empty boundary: No data is only shown when active_runs is zero
+front-end workspace	unit test	2026-12-07T15:30:45.8985505Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.8986034Z   duration_ms: 0.411538
+front-end workspace	unit test	2026-12-07T15:30:45.8986590Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.8987127Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.8988497Z # Subtest: TC-043 error and recovery: Error fields survive and Retry returns to loading
+front-end workspace	unit test	2026-12-07T15:30:45.8989372Z ok 21 - TC-043 error and recovery: Error fields survive and Retry returns to loading
+front-end workspace	unit test	2026-12-07T15:30:45.8990199Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.8990402Z   duration_ms: 0.47136
+front-end workspace	unit test	2026-12-07T15:30:45.8990621Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.8990808Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.8998046Z # Subtest: TC-043 offline boundary: Offline requires a real DISCONNECTED daemon state
+front-end workspace	unit test	2026-12-07T15:30:45.9003819Z ok 22 - TC-043 offline boundary: Offline requires a real DISCONNECTED daemon state
+front-end workspace	unit test	2026-12-07T15:30:45.9004605Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.9004977Z   duration_ms: 0.184334
+front-end workspace	unit test	2026-12-07T15:30:45.9005376Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.9005740Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.9006479Z # Subtest: TC-043 version contract: empty product/contract versions fail closed
+front-end workspace	unit test	2026-12-07T15:30:45.9007544Z ok 23 - TC-043 version contract: empty product/contract versions fail closed
+front-end workspace	unit test	2026-12-07T15:30:45.9008445Z   ---
+front-end workspace	unit test	2026-12-07T15:30:45.9008814Z   duration_ms: 0.218538
+front-end workspace	unit test	2026-12-07T15:30:45.9009217Z   type: 'test'
+front-end workspace	unit test	2026-12-07T15:30:45.9009579Z   ...
+front-end workspace	unit test	2026-12-07T15:30:45.9069171Z 1..23
+front-end workspace	unit test	2026-12-07T15:30:45.9069632Z # tests 23
+front-end workspace	unit test	2026-12-07T15:30:45.9070242Z # suites 0
+front-end workspace	unit test	2026-12-07T15:30:45.9070839Z # pass 23
+front-end workspace	unit test	2026-12-07T15:30:45.9071409Z # fail 0
+front-end workspace	unit test	2026-12-07T15:30:45.9072005Z # cancelled 0
+front-end workspace	unit test	2026-12-07T15:30:45.9072614Z # skipped 0
+front-end workspace	unit test	2026-12-07T15:30:45.9073717Z # todo 0
+front-end workspace	unit test	2026-12-07T15:30:45.9074082Z # duration_ms 542.553295
+front-end workspace	unit test	2026-12-07T15:30:45.9296431Z $ tsc -p tsconfig.ui.json && node --import ./scripts/alias-register.mjs --test --test-reporter=spec "dist-ui/**/*.test.js"
+front-end workspace	unit test	2026-12-07T15:30:50.9970339Z ✔ TC-051 AC-04: the coverage matrix and the renderers describe the same scenarios (1.177849ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0050226Z ✔ TC-051 AC-04: the matrix covers every required panel state and names are comparable (0.436014ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0073378Z ✔ TC-051 component: Button renders a real antd button with theme tokens (62.247349ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0106085Z ✔ TC-051 component: Input renders an accessible textbox (20.680371ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0173159Z ✔ TC-051 component: Form error state is legible through its label and error classes (53.784669ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0199717Z ✔ TC-051 component: Table renders a real header with scoped column cells (32.411564ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0268893Z ✔ TC-051 component: StatePanel loading shows skeleton and announces politely (7.404244ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0273668Z ✔ TC-051 component: StatePanel empty shows the real Empty component and zero count (4.364028ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0275623Z ✔ TC-051 component: StatePanel error renders four fields and fails closed without a payload (8.075938ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0277432Z ✔ TC-051 component: StatePanel disabled marks aria-disabled and disables its action (11.359979ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0279537Z ✔ TC-051 component: StatePanel conflict shows version mismatch and a recovery action (3.758397ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0309463Z ✔ TC-051 component: StatusTag carries icon, text and aria-label, not colour alone (1.624994ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0329667Z ✔ TC-051 component: AgentClientCard states why a client is not assignable (41.082834ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0336714Z ✔ TC-051 component: overlay controls keep dialog semantics when closed (16.064914ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0338760Z ✔ TC-051 recovery: an error panel without a payload fails closed instead of showing success (2.272994ms)
+front-end workspace	unit test	2026-12-07T15:30:51.0340715Z ✔ TC-051 boundary: an unknown disabled reason still renders an explicit unavailable state (2.327797ms)
+front-end workspace	unit test	2026-12-07T15:30:51.4922158Z ✔ TC-051 AC-01: the gallery renders every base control from the docs/28 whitelist (376.745154ms)
+front-end workspace	unit test	2026-12-07T15:30:51.4927731Z ✔ TC-051 AC-02: the gallery exposes one control per required panel state (99.844405ms)
+front-end workspace	unit test	2026-12-07T15:30:51.4934824Z ✔ TC-051 AC-03: the gallery renders every state tone as text plus icon, not colour alone (81.823086ms)
+front-end workspace	unit test	2026-12-07T15:30:51.4941036Z ✔ TC-051 AC-04: the gallery's test matrix is the same array the runner uses (62.714471ms)
+front-end workspace	unit test	2026-12-07T15:30:51.4942216Z ✔ TC-051 boundary: the gallery never imports the prototype or a second UI library (76.367702ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5264225Z ✔ TC-051 tokens success: every token docs/24 §2.3 names is present and non-empty (1.303153ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5266373Z ✔ TC-051 tokens boundary: colours are literal hex, never CSS variables or named colours (0.579542ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5268054Z ✔ TC-051 tokens boundary: the spacing scale stays on the 4px grid (0.336799ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5269518Z ✔ TC-051 tokens recovery: motion durations are short, ordered and unit-bearing (1.241147ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5270921Z ✔ TC-051 a11y: every state tone carries text, description and an icon, not colour alone (0.317333ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5272284Z ✔ TC-051 AC-01: every base control docs/28 §2 lists is exported by @maestro/ui (1.286271ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5273613Z ✔ TC-051 AC-01: the design system exposes the provider and the business components (0.221343ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5274876Z ✔ TC-051 AC-01 boundary: no feature file imports antd or icons at runtime (5.327426ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5276328Z ✔ TC-051 AC-01 recovery: type-only library imports stay within the documented boundary (5.391196ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5277988Z ✔ TC-051 AC-01 success: the raw antd surface is reachable through the documented allowlist (3.247913ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5279629Z ✔ TC-051 AC-01 boundary: no import shape other than `from` reaches the library (5.476946ms)
+front-end workspace	unit test	2026-12-07T15:30:51.5280481Z ℹ tests 32
+front-end workspace	unit test	2026-12-07T15:30:51.5280919Z ℹ suites 0
+front-end workspace	unit test	2026-12-07T15:30:51.5281203Z ℹ pass 32
+front-end workspace	unit test	2026-12-07T15:30:51.5281411Z ℹ fail 0
+front-end workspace	unit test	2026-12-07T15:30:51.5281611Z ℹ cancelled 0
+front-end workspace	unit test	2026-12-07T15:30:51.5281890Z ℹ skipped 0
+front-end workspace	unit test	2026-12-07T15:30:51.5282090Z ℹ todo 0
+front-end workspace	unit test	2026-12-07T15:30:51.5282499Z ℹ duration_ms 2990.002817
+front-end workspace	license whitelist	﻿2026-12-07T15:30:51.5391937Z ##[group]Run python3 scripts/check_licenses.py
+front-end workspace	license whitelist	2026-12-07T15:30:51.5392434Z ^[[36;1mpython3 scripts/check_licenses.py^[[0m
+front-end workspace	license whitelist	2026-12-07T15:30:51.5427250Z shell: /usr/bin/bash -e {0}
+front-end workspace	license whitelist	2026-12-07T15:30:51.5427574Z env:
+front-end workspace	license whitelist	2026-12-07T15:30:51.5427850Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+front-end workspace	license whitelist	2026-12-07T15:30:51.5428514Z ##[endgroup]
+front-end workspace	license whitelist	2026-12-07T15:30:51.6301696Z check_licenses: PASS (Rust: 7 local members, 0 third-party; node: @ant-design/icons@6.3.4 (MIT), @eslint/js@9.39.5 (MIT), @tauri-apps/api@2.13.0 (Apache-2.0 OR MIT), @tauri-apps/cli@2.13.0 (Apache-2.0 OR MIT), @types/node@22.20.7 (MIT), @types/react@19.3.3 (MIT), @types/react-dom@19.3.0 (MIT), antd@6.7.2 (MIT), eslint@9.39.5 (MIT), react@19.3.1 (MIT), react-dom@19.3.1 (MIT), typescript@5.9.3 (Apache-2.0), typescript-eslint@8.48.0 (MIT), vite@7.3.8 (MIT), @ant-design/colors@8.0.1 (MIT), @ant-design/fast-color@3.0.1 (MIT), @ant-design/cssinjs@2.1.2 (MIT), @ant-design/cssinjs-utils@2.1.3 (MIT), @babel/runtime@7.29.17 (MIT), @rc-component/util@1.14.1 (MIT), @emotion/hash@0.8.0 (MIT), @emotion/unitless@0.7.5 (MIT), clsx@2.1.1 (MIT), csstype@3.2.4 (MIT), stylis@4.4.0 (MIT), @ant-design/icons-svg@4.6.0 (MIT), @ant-design/react-slick@2.0.0 (MIT), json2mq@0.2.0 (MIT), throttle-debounce@5.0.2 (MIT), @babel/runtime@8.1.5 (MIT), @esbuild/linux-x64@0.28.2 (MIT), @eslint/config-array@0.21.2 (Apache-2.0), @eslint/object-schema@2.1.7 (Apache-2.0), debug@4.4.3 (MIT), minimatch@3.1.5 (ISC), @eslint/config-helpers@0.4.2 (Apache-2.0), @eslint/core@0.17.0 (Apache-2.0), @types/json-schema@7.0.15 (MIT), @eslint/eslintrc@3.3.7 (MIT), ajv@6.15.0 (MIT), espree@10.4.0 (BSD-2-Clause), globals@14.0.0 (MIT), ignore@5.3.2 (MIT), import-fresh@3.3.1 (MIT), js-yaml@4.3.2 (MIT), strip-json-comments@3.1.1 (MIT), @eslint/plugin-kit@0.4.1 (Apache-2.0), levn@0.4.1 (MIT), @eslint-community/eslint-utils@4.10.1 (MIT), eslint-visitor-keys@3.4.3 (Apache-2.0), @eslint-community/regexpp@4.12.4 (MIT), @humanfs/core@0.19.2 (Apache-2.0), @humanfs/types@0.15.0 (Apache-2.0), @humanfs/node@0.16.8 (Apache-2.0), @humanwhocodes/retry@0.4.3 (Apache-2.0), @humanwhocodes/module-importer@1.0.1 (Apache-2.0), @rc-component/async-validator@6.0.1 (MIT), @rc-component/cascader@1.26.0 (MIT), @rc-component/select@1.12.1 (MIT), @rc-component/tree@1.5.3 (MIT), @rc-component/checkbox@2.0.0 (MIT), @rc-component/collapse@1.3.0 (MIT), @rc-component/motion@1.4.0 (MIT), @rc-component/color-picker@3.1.1 (MIT), @rc-component/context@2.0.2 (MIT), @rc-component/dialog@1.10.0 (MIT), @rc-component/portal@2.2.1 (MIT), @rc-component/drawer@1.4.4 (MIT), @rc-component/dropdown@2.0.2 (MIT), @rc-component/trigger@3.10.1 (MIT), @rc-component/form@1.8.6 (MIT), @rc-component/image@1.10.1 (MIT), @rc-component/input-number@1.8.1 (MIT), @rc-component/mini-decimal@1.1.4 (MIT), @rc-component/input@1.4.2 (MIT), @rc-component/resize-observer@1.1.2 (MIT), @rc-component/listy@1.4.0 (MIT), @rc-component/virtual-list@1.6.1 (MIT), @rc-component/mentions@1.14.1 (MIT), @rc-component/menu@1.6.3 (MIT), @rc-component/overflow@1.0.2 (MIT), @rc-component/mutate-observer@2.0.2 (MIT), @rc-component/notification@2.1.1 (MIT), @rc-component/pagination@1.7.0 (MIT), @rc-component/picker@1.17.0 (MIT), dayjs@1.11.23 (MIT), @rc-component/progress@1.1.0 (MIT), @rc-component/qrcode@2.0.0 (MIT), @rc-component/rate@1.0.2 (MIT), @rc-component/segmented@1.4.0 (MIT), @rc-component/slider@1.2.2 (MIT), @rc-component/steps@1.2.5 (MIT), @rc-component/switch@1.0.4 (MIT), @rc-component/table@1.12.1 (MIT), @rc-component/tabs@2.0.0 (MIT), @rc-component/tooltip@1.5.3 (MIT), @rc-component/tour@2.4.1 (MIT), @rc-component/tree-select@1.19.0 (MIT), @rc-component/upload@1.1.1 (MIT), is-mobile@5.0.0 (MIT), react-is@19.3.1 (MIT), @rollup/rollup-linux-x64-gnu@4.70.0 (MIT), @tauri-apps/cli-linux-x64-gnu@2.13.0 (Apache-2.0 OR MIT), @types/estree@1.0.11 (MIT), undici-types@6.21.0 (MIT), @typescript-eslint/eslint-plugin@8.48.0 (MIT), @typescript-eslint/parser@8.48.0 (MIT), @typescript-eslint/scope-manager@8.48.0 (MIT), @typescript-eslint/type-utils@8.48.0 (MIT), @typescript-eslint/utils@8.48.0 (MIT), @typescript-eslint/visitor-keys@8.48.0 (MIT), graphemer@1.4.0 (MIT), ignore@7.0.17 (MIT), natural-compare@1.4.0 (MIT), ts-api-utils@2.5.0 (MIT), @typescript-eslint/types@8.48.0 (MIT), @typescript-eslint/typescript-estree@8.48.0 (MIT), @typescript-eslint/project-service@8.48.0 (MIT), @typescript-eslint/tsconfig-utils@8.48.0 (MIT), minimatch@9.0.9 (ISC), semver@7.8.6 (ISC), tinyglobby@0.2.17 (MIT), eslint-visitor-keys@4.2.1 (Apache-2.0), acorn@8.19.0 (MIT), acorn-jsx@5.3.2 (MIT), fast-deep-equal@3.1.3 (MIT), fast-json-stable-stringify@2.1.0 (MIT), json-schema-traverse@0.4.1 (MIT), uri-js@4.4.1 (BSD-2-Clause), ansi-styles@4.3.0 (MIT), color-convert@2.0.1 (MIT), scroll-into-view-if-needed@3.2.1 (MIT), argparse@1.0.10 (MIT), sprintf-js@1.0.3 (BSD-3-Clause), balanced-match@1.0.2 (MIT), brace-expansion@1.1.22 (MIT), concat-map@0.0.1 (MIT), brace-expansion@2.1.8 (MIT), callsites@3.1.0 (MIT), chalk@4.1.2 (MIT), supports-color@7.2.0 (MIT), color-name@1.1.4 (MIT), compute-scroll-into-view@3.2.2 (MIT), cross-spawn@7.1.2 (MIT), path-key@3.1.1 (MIT), shebang-command@2.0.0 (MIT), which@2.0.2 (ISC), ms@2.1.3 (MIT), deep-is@0.1.4 (MIT), esbuild@0.28.2 (MIT), escape-string-regexp@4.0.0 (MIT), eslint-scope@8.4.0 (BSD-2-Clause), esrecurse@4.3.0 (BSD-2-Clause), estraverse@5.3.0 (BSD-2-Clause), esquery@1.7.0 (BSD-3-Clause), esutils@2.0.3 (BSD-2-Clause), file-entry-cache@8.0.0 (MIT), find-up@5.0.0 (MIT), glob-parent@6.0.2 (ISC), imurmurhash@0.1.4 (MIT), is-glob@4.0.3 (MIT), json-stable-stringify-without-jsonify@1.0.1 (MIT), lodash.merge@4.6.2 (MIT), optionator@0.9.4 (MIT), fast-levenshtein@2.0.6 (MIT), fdir@6.5.0 (MIT), picomatch@4.0.7 (MIT), flat-cache@4.0.1 (MIT), locate-path@6.0.0 (MIT), path-exists@4.0.0 (MIT), flatted@3.6.1 (ISC), keyv@4.5.4 (MIT), has-flag@4.0.0 (MIT), parent-module@1.0.1 (MIT), resolve-from@4.0.0 (MIT), is-extglob@2.1.1 (MIT), isexe@2.0.0 (ISC), json-buffer@3.0.1 (MIT), string-convert@0.2.1 (MIT), prelude-ls@1.2.1 (MIT), type-check@0.4.0 (MIT), p-locate@5.0.0 (MIT), nanoid@3.3.20 (MIT), word-wrap@1.2.5 (MIT), p-limit@3.1.0 (MIT), yocto-queue@0.1.0 (MIT), picocolors@1.1.1 (ISC), postcss@8.5.34 (MIT), source-map-js@1.3.0 (BSD-3-Clause), punycode@2.3.1 (MIT), scheduler@0.28.0 (MIT), rollup@4.70.0 (MIT), shebang-regex@3.0.0 (MIT))
+front-end workspace	Post Run actions/setup-node@v4	﻿2026-12-07T15:30:51.6445382Z Post job cleanup.
+front-end workspace	Post Run actions/setup-node@v4	2026-12-07T15:30:51.7836221Z (node:2862) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+front-end workspace	Post Run actions/setup-node@v4	2026-12-07T15:30:51.7838134Z (Use `node --trace-deprecation ...` to show where the warning was created)
+front-end workspace	Post Run pnpm/action-setup@v4	﻿2026-12-07T15:30:51.7990522Z Post job cleanup.
+front-end workspace	Post Run pnpm/action-setup@v4	2026-12-07T15:30:51.9760419Z Pruning is unnecessary.
+front-end workspace	Post Run actions/checkout@v4	﻿2026-12-07T15:30:51.9984777Z Post job cleanup.
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1146333Z [command]/usr/bin/git version
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1200421Z git version 2.56.1
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1254897Z Temporarily overriding HOME='/home/runner/work/_temp/284369a4-113a-413f-8aa4-f2419eafea71' before making global git config changes
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1256517Z Adding repository directory to the temporary git global config as a safe directory
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1263766Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Maestro/Maestro
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1314291Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1374151Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1802507Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.1874346Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.2365725Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+front-end workspace	Post Run actions/checkout@v4	2026-12-07T15:30:52.2428354Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+front-end workspace	Complete job	﻿2026-12-07T15:30:52.3066504Z Cleaning up orphan processes
+front-end workspace	Complete job	2026-12-07T15:30:52.3503577Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, pnpm/action-setup@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
