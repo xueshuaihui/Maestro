@@ -1,0 +1,1 @@
+{"document_url": "http://tauri.localhost/#/diagnostics/design-system", "document_name": "Maestro Desktop Client"}

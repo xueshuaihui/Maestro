@@ -1,0 +1,14 @@
+[
+ {
+  "class": "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant-input-css-var",
+  "helptext": "required field",
+  "isenabled": true,
+  "focusable": true,
+  "rect": [
+   277,
+   1216,
+   460,
+   1249
+  ]
+ }
+]

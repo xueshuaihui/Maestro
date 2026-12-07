@@ -1,0 +1,148 @@
+{
+ "click_point": [
+  384,
+  553
+ ],
+ "first_loading_ms": 275,
+ "left_loading_ms": null,
+ "dwell_ms": null,
+ "screenshot": "../screenshots/S02-01-show-loading.png",
+ "samples": [
+  {
+   "t_ms": 275,
+   "state": "loading"
+  },
+  {
+   "t_ms": 713,
+   "state": "loading"
+  },
+  {
+   "t_ms": 939,
+   "state": "loading"
+  },
+  {
+   "t_ms": 1170,
+   "state": "loading"
+  },
+  {
+   "t_ms": 1399,
+   "state": "loading"
+  },
+  {
+   "t_ms": 1626,
+   "state": "loading"
+  },
+  {
+   "t_ms": 1851,
+   "state": "loading"
+  },
+  {
+   "t_ms": 2075,
+   "state": "loading"
+  },
+  {
+   "t_ms": 2303,
+   "state": "loading"
+  },
+  {
+   "t_ms": 2544,
+   "state": "loading"
+  },
+  {
+   "t_ms": 2801,
+   "state": "loading"
+  },
+  {
+   "t_ms": 3058,
+   "state": "loading"
+  },
+  {
+   "t_ms": 3321,
+   "state": "loading"
+  },
+  {
+   "t_ms": 3569,
+   "state": "loading"
+  },
+  {
+   "t_ms": 3819,
+   "state": "loading"
+  },
+  {
+   "t_ms": 4053,
+   "state": "loading"
+  },
+  {
+   "t_ms": 4287,
+   "state": "loading"
+  },
+  {
+   "t_ms": 4528,
+   "state": "loading"
+  },
+  {
+   "t_ms": 4756,
+   "state": "loading"
+  },
+  {
+   "t_ms": 4985,
+   "state": "loading"
+  },
+  {
+   "t_ms": 5211,
+   "state": "loading"
+  },
+  {
+   "t_ms": 5434,
+   "state": "loading"
+  },
+  {
+   "t_ms": 5640,
+   "state": "loading"
+  },
+  {
+   "t_ms": 5861,
+   "state": "loading"
+  },
+  {
+   "t_ms": 6064,
+   "state": "loading"
+  },
+  {
+   "t_ms": 6277,
+   "state": "loading"
+  },
+  {
+   "t_ms": 6487,
+   "state": "loading"
+  },
+  {
+   "t_ms": 6726,
+   "state": "loading"
+  },
+  {
+   "t_ms": 6958,
+   "state": "loading"
+  },
+  {
+   "t_ms": 7183,
+   "state": "loading"
+  },
+  {
+   "t_ms": 7419,
+   "state": "loading"
+  },
+  {
+   "t_ms": 7648,
+   "state": "loading"
+  },
+  {
+   "t_ms": 7883,
+   "state": "loading"
+  },
+  {
+   "t_ms": 8111,
+   "state": "loading"
+  }
+ ]
+}

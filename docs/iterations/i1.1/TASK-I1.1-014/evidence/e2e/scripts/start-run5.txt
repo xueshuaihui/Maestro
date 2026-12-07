@@ -1,0 +1,11 @@
+﻿UTCNOW=2026-12-07T16:47:20Z
+APP PID=27220 PPID=14076 PARENT=explorer.exe CREATED=2026-12-07T16:47:07Z EXE=
+  APP_CMDLINE="C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe" 
+  CHILD PID=13756 conhost.exe webview2_host=1
+  CHILD PID=28548 msedgewebview2.exe webview2_host=1
+    GRANDCHILD PID=28096 TYPE=crashpad-handler NAME=msedgewebview2.exe
+    GRANDCHILD PID=14488 TYPE=gpu-process NAME=msedgewebview2.exe
+    GRANDCHILD PID=25688 TYPE=utility NAME=msedgewebview2.exe
+    GRANDCHILD PID=27852 TYPE=utility NAME=msedgewebview2.exe
+    GRANDCHILD PID=27984 TYPE=renderer NAME=msedgewebview2.exe
+TOTAL_PROCESSES=421

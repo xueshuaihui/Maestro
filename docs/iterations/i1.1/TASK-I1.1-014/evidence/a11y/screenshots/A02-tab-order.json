@@ -1,0 +1,365 @@
+{
+ "steps": [
+  {
+   "type": "ButtonControl",
+   "name": "Show Loading",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    480,
+    623,
+    600,
+    656
+   ],
+   "step": 1,
+   "ring": {
+    "band_px": 1980,
+    "painted_px": 925,
+    "painted_ratio": 0.4672,
+    "mean_color_rgb": [
+     255,
+     210,
+     175
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 371,
+     "bottom": 355,
+     "left": 110,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Empty",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    607,
+    623,
+    716,
+    656
+   ],
+   "step": 2,
+   "ring": {
+    "band_px": 1848,
+    "painted_px": 878,
+    "painted_ratio": 0.4751,
+    "mean_color_rgb": [
+     255,
+     210,
+     176
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 341,
+     "bottom": 325,
+     "left": 110,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Error",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    723,
+    623,
+    824,
+    656
+   ],
+   "step": 3,
+   "ring": {
+    "band_px": 1752,
+    "painted_px": 792,
+    "painted_ratio": 0.4521,
+    "mean_color_rgb": [
+     255,
+     210,
+     175
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 311,
+     "bottom": 295,
+     "left": 94,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Disabled",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    831,
+    623,
+    955,
+    656
+   ],
+   "step": 4,
+   "ring": {
+    "band_px": 2028,
+    "painted_px": 949,
+    "painted_ratio": 0.4679,
+    "mean_color_rgb": [
+     255,
+     210,
+     175
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 383,
+     "bottom": 367,
+     "left": 110,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Conflict",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    962,
+    623,
+    1079,
+    656
+   ],
+   "step": 5,
+   "ring": {
+    "band_px": 1944,
+    "painted_px": 926,
+    "painted_ratio": 0.4763,
+    "mean_color_rgb": [
+     255,
+     210,
+     176
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 365,
+     "bottom": 349,
+     "left": 110,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Reset",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    1086,
+    623,
+    1153,
+    656
+   ],
+   "step": 6,
+   "ring": {
+    "band_px": 1344,
+    "painted_px": 588,
+    "painted_ratio": 0.4375,
+    "mean_color_rgb": [
+     255,
+     211,
+     176
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 209,
+     "bottom": 193,
+     "left": 94,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "EditControl",
+   "name": "Session name",
+   "class": "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant-input-css-var",
+   "aid": "session-name",
+   "rect": [
+    493,
+    888,
+    676,
+    921
+   ],
+   "step": 7,
+   "ring": {
+    "band_px": 2736,
+    "painted_px": 647,
+    "painted_ratio": 0.2365,
+    "mean_color_rgb": [
+     240,
+     244,
+     255
+    ],
+    "max_deviation_from_white": 15,
+    "painted_by_side": {
+     "top": 358,
+     "bottom": 177,
+     "left": 56,
+     "right": 56
+    }
+   }
+  },
+  {
+   "type": "MenuControl",
+   "name": "",
+   "class": "ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var",
+   "aid": "",
+   "rect": [
+    216,
+    239,
+    456,
+    804
+   ],
+   "step": 8,
+   "ring": {
+    "band_px": 9804,
+    "painted_px": 7365,
+    "painted_ratio": 0.7512,
+    "mean_color_rgb": [
+     142,
+     126,
+     112
+    ],
+    "max_deviation_from_white": 250,
+    "painted_by_side": {
+     "top": 1512,
+     "bottom": 768,
+     "left": 3462,
+     "right": 1743
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Dev / Diagnostics",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block",
+   "aid": "",
+   "rect": [
+    216,
+    803,
+    456,
+    836
+   ],
+   "step": 9,
+   "ring": {
+    "band_px": 3420,
+    "painted_px": 1825,
+    "painted_ratio": 0.5336,
+    "mean_color_rgb": [
+     222,
+     183,
+     153
+    ],
+    "max_deviation_from_white": 250,
+    "painted_by_side": {
+     "top": 768,
+     "bottom": 753,
+     "left": 270,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Primary",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "aid": "",
+   "rect": [
+    480,
+    656,
+    559,
+    689
+   ],
+   "step": 10,
+   "ring": {
+    "band_px": 1488,
+    "painted_px": 765,
+    "painted_ratio": 0.5141,
+    "mean_color_rgb": [
+     255,
+     213,
+     181
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 235,
+     "bottom": 318,
+     "left": 110,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Default",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    566,
+    656,
+    644,
+    689
+   ],
+   "step": 11,
+   "ring": {
+    "band_px": 1476,
+    "painted_px": 738,
+    "painted_ratio": 0.5,
+    "mean_color_rgb": [
+     254,
+     214,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 229,
+     "bottom": 310,
+     "left": 94,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Danger",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    651,
+    656,
+    729,
+    689
+   ],
+   "step": 12,
+   "ring": {
+    "band_px": 1476,
+    "painted_px": 738,
+    "painted_ratio": 0.5,
+    "mean_color_rgb": [
+     253,
+     213,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 229,
+     "bottom": 310,
+     "left": 94,
+     "right": 110
+    }
+   }
+  }
+ ],
+ "taken_at_utc": "2026-12-07T16:43:51Z"
+}

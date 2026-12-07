@@ -1,0 +1,11 @@
+=== antd v6 deprecation prop scan (src/src) ===
+pattern=direction= hits=0
+pattern=split= hits=0
+pattern=bodyStyle= hits=0
+pattern=visible= hits=0
+pattern=overlay= hits=0
+pattern=message= hits=0
+pattern=bordered= hits=0
+pattern=dropdownRender= hits=0
+pattern=onDropdownVisibleChange hits=0
+pattern=visibleChange hits=0

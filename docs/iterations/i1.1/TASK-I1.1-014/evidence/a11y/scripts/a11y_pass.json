@@ -1,0 +1,765 @@
+{
+ "tab_order_12": [
+  {
+   "type": "ButtonControl",
+   "name": "Primary",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "aid": "",
+   "rect": [
+    428,
+    661,
+    507,
+    694
+   ],
+   "step": 1,
+   "ring": {
+    "band_px": 1488,
+    "painted_px": 765,
+    "painted_ratio": 0.5141,
+    "mean_color_rgb": [
+     255,
+     213,
+     181
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 235,
+     "bottom": 318,
+     "left": 110,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Default",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    514,
+    661,
+    592,
+    694
+   ],
+   "step": 2,
+   "ring": {
+    "band_px": 1476,
+    "painted_px": 738,
+    "painted_ratio": 0.5,
+    "mean_color_rgb": [
+     254,
+     214,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 229,
+     "bottom": 310,
+     "left": 94,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Danger",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    599,
+    661,
+    677,
+    694
+   ],
+   "step": 3,
+   "ring": {
+    "band_px": 1476,
+    "painted_px": 738,
+    "painted_ratio": 0.5,
+    "mean_color_rgb": [
+     253,
+     213,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 229,
+     "bottom": 310,
+     "left": 94,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Hover me",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    778,
+    661,
+    871,
+    694
+   ],
+   "step": 4,
+   "ring": {
+    "band_px": 1656,
+    "painted_px": 863,
+    "painted_ratio": 0.5211,
+    "mean_color_rgb": [
+     254,
+     214,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 277,
+     "bottom": 374,
+     "left": 110,
+     "right": 110
+    }
+   }
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample input",
+   "class": "ant-input css-nsjaak ant-input-outlined css-var-_r_0_ ant-input-css-var",
+   "aid": "",
+   "rect": [
+    428,
+    709,
+    628,
+    742
+   ],
+   "step": 5,
+   "ring": {
+    "band_px": 2940,
+    "painted_px": 706,
+    "painted_ratio": 0.2401,
+    "mean_color_rgb": [
+     252,
+     241,
+     232
+    ],
+    "max_deviation_from_white": 23,
+    "painted_by_side": {
+     "top": 196,
+     "bottom": 394,
+     "left": 58,
+     "right": 58
+    }
+   }
+  },
+  {
+   "type": "ComboBoxControl",
+   "name": "Sample select",
+   "class": "ant-select-input",
+   "aid": "_r_11_",
+   "rect": [
+    648,
+    714,
+    766,
+    737
+   ],
+   "step": 6,
+   "ring": {
+    "band_px": 1836,
+    "painted_px": 650,
+    "painted_ratio": 0.354,
+    "mean_color_rgb": [
+     245,
+     189,
+     158
+    ],
+    "max_deviation_from_white": 208,
+    "painted_by_side": {
+     "top": 390,
+     "bottom": 260,
+     "left": 30,
+     "right": 30
+    }
+   }
+  },
+  {
+   "type": "EditControl",
+   "name": "Sample date",
+   "class": "",
+   "aid": "",
+   "rect": [
+    816,
+    714,
+    923,
+    737
+   ],
+   "step": 7,
+   "ring": {
+    "band_px": 1704,
+    "painted_px": 618,
+    "painted_ratio": 0.3627,
+    "mean_color_rgb": [
+     244,
+     190,
+     160
+    ],
+    "max_deviation_from_white": 208,
+    "painted_by_side": {
+     "top": 357,
+     "bottom": 238,
+     "left": 30,
+     "right": 53
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Modal",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    428,
+    757,
+    538,
+    790
+   ],
+   "step": 8,
+   "ring": {
+    "band_px": 1860,
+    "painted_px": 962,
+    "painted_ratio": 0.5172,
+    "mean_color_rgb": [
+     254,
+     214,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 325,
+     "bottom": 438,
+     "left": 110,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Drawer",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    545,
+    757,
+    660,
+    790
+   ],
+   "step": 9,
+   "ring": {
+    "band_px": 1920,
+    "painted_px": 997,
+    "painted_ratio": 0.5193,
+    "mean_color_rgb": [
+     254,
+     214,
+     182
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 340,
+     "bottom": 458,
+     "left": 110,
+     "right": 94
+    }
+   }
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Badge",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    667,
+    757,
+    739,
+    790
+   ],
+   "step": 10,
+   "ring": {
+    "band_px": 1404,
+    "painted_px": 796,
+    "painted_ratio": 0.567,
+    "mean_color_rgb": [
+     217,
+     187,
+     186
+    ],
+    "max_deviation_from_white": 212,
+    "painted_by_side": {
+     "top": 278,
+     "bottom": 286,
+     "left": 110,
+     "right": 163
+    }
+   }
+  },
+  {
+   "type": "TabItemControl",
+   "name": "Tab 1 of 2 Tokens",
+   "class": "ant-tabs-tab-btn",
+   "aid": "rc-tabs-0-tab-tokens",
+   "rect": [
+    428,
+    817,
+    471,
+    840
+   ],
+   "step": 11,
+   "ring": {
+    "band_px": 936,
+    "painted_px": 348,
+    "painted_ratio": 0.3718,
+    "mean_color_rgb": [
+     255,
+     209,
+     173
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 138,
+     "bottom": 141,
+     "left": 0,
+     "right": 90
+    }
+   }
+  },
+  {
+   "type": "PaneControl",
+   "name": "Tokens",
+   "class": "ant-tabs-content ant-tabs-content-active",
+   "aid": "rc-tabs-0-panel-tokens",
+   "rect": [
+    428,
+    867,
+    1405,
+    890
+   ],
+   "step": 12,
+   "ring": {
+    "band_px": 12144,
+    "painted_px": 6054,
+    "painted_ratio": 0.4985,
+    "mean_color_rgb": [
+     255,
+     209,
+     173
+    ],
+    "max_deviation_from_white": 82,
+    "painted_by_side": {
+     "top": 2955,
+     "bottom": 2961,
+     "left": 96,
+     "right": 96
+    }
+   }
+  }
+ ],
+ "tab_to_open_modal": {
+  "reached": true,
+  "steps": 17,
+  "trail": [
+   "Show Loading",
+   "Show Empty",
+   "Show Error",
+   "Show Disabled",
+   "Show Conflict",
+   "Reset",
+   "Session name",
+   "",
+   "Dev / Diagnostics",
+   "Primary",
+   "Default",
+   "Danger",
+   "Hover me",
+   "Sample input",
+   "Sample select",
+   "Sample date",
+   "Open Modal"
+  ]
+ },
+ "modal_focus_inside": [
+  {
+   "type": "ButtonControl",
+   "name": "关闭",
+   "class": "ant-modal-close",
+   "aid": "",
+   "rect": [
+    1020,
+    299,
+    1052,
+    331
+   ]
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Cancel",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "aid": "",
+   "rect": [
+    908,
+    397,
+    982,
+    429
+   ]
+  },
+  {
+   "type": "ButtonControl",
+   "name": "OK",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "aid": "",
+   "rect": [
+    989,
+    397,
+    1040,
+    429
+   ]
+  }
+ ],
+ "modal_esc_focus_return": {
+  "type": "ButtonControl",
+  "name": "Open Modal",
+  "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+  "aid": "",
+  "rect": [
+   428,
+   700,
+   538,
+   733
+  ]
+ },
+ "tab_to_session_name": {
+  "reached": true,
+  "steps": 11
+ },
+ "form_error_focus_ab": {
+  "rect": [
+   441,
+   836,
+   624,
+   869
+  ],
+  "diff_px": 5228,
+  "total_px": 7831,
+  "ratio": 0.6676,
+  "max_channel_delta": 224
+ },
+ "form_error_text_nodes": [],
+ "form_error_field": [],
+ "statustag_group": [
+  {
+   "depth": 0,
+   "type": "GroupControl",
+   "name": "Status without colour",
+   "class": "ant-space css-nsjaak ant-space-horizontal ant-space-align-center css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    428,
+    1269,
+    1025,
+    1292
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    428,
+    1269,
+    507,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Pending: idle, no result yet",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    428,
+    1269,
+    507,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Pending",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    455,
+    1272,
+    499,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    514,
+    1269,
+    601,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Loading…: work in progress",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    514,
+    1269,
+    601,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Loading…",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    541,
+    1272,
+    593,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    608,
+    1269,
+    676,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Ready: operation succeeded",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    608,
+    1269,
+    676,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Ready",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    635,
+    1272,
+    668,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    683,
+    1269,
+    769,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Attention: needs attention but not failing",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    683,
+    1269,
+    769,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Attention",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    710,
+    1272,
+    761,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    776,
+    1269,
+    838,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Error: operation failed",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    776,
+    1269,
+    838,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Error",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    803,
+    1272,
+    830,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    845,
+    1269,
+    921,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Conflict: version mismatch, refresh required",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    845,
+    1269,
+    921,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Conflict",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    872,
+    1272,
+    913,
+    1289
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    928,
+    1269,
+    1025,
+    1292
+   ]
+  },
+  {
+   "depth": 2,
+   "type": "GroupControl",
+   "name": "Unavailable: capability not available in this build",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    928,
+    1269,
+    1025,
+    1292
+   ]
+  },
+  {
+   "depth": 3,
+   "type": "TextControl",
+   "name": "Unavailable",
+   "class": "",
+   "aid": "",
+   "helptext": "",
+   "rect": [
+    955,
+    1272,
+    1017,
+    1289
+   ]
+  }
+ ]
+}

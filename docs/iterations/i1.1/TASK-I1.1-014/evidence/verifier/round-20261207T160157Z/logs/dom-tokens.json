@@ -1,0 +1,39 @@
+﻿{
+    "button":  {
+                   "sel":  ".ant-btn-primary",
+                   "borderRadius":  "6px",
+                   "height":  "32px",
+                   "backgroundColor":  "rgb(47, 111, 235)",
+                   "color":  "rgb(255, 255, 255)",
+                   "fontSize":  "14px",
+                   "fontFamily":  "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+               },
+    "input":  {
+                  "sel":  "#session-name",
+                  "borderRadius":  "6px",
+                  "height":  "32px",
+                  "backgroundColor":  "rgb(255, 255, 255)",
+                  "color":  "rgb(31, 41, 55)",
+                  "fontSize":  "14px",
+                  "fontFamily":  "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+              },
+    "select":  null,
+    "tableHeader":  {
+                        "sel":  ".ant-table-thead th",
+                        "borderRadius":  "8px 0px 0px",
+                        "height":  "39px",
+                        "backgroundColor":  "rgb(242, 245, 249)",
+                        "color":  "rgb(31, 41, 55)",
+                        "fontSize":  "14px",
+                        "fontFamily":  "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+                    },
+    "tag":  {
+                "sel":  ".ant-tag",
+                "borderRadius":  "4px",
+                "height":  "22px",
+                "backgroundColor":  "rgb(241, 242, 244)",
+                "color":  "rgb(91, 100, 114)",
+                "fontSize":  "12px",
+                "fontFamily":  "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+            }
+}

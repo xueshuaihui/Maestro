@@ -1,0 +1,37 @@
+﻿PS_VERSION=5.1.26100.9818
+WHOAMI=xuesh
+ELEVATED=False
+=== HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* ===
+  PSChildName      = Maestro Spike Harness I0.1-009
+  DisplayName      = Maestro Spike Harness I0.1-009
+  DisplayVersion   = 0.1.0
+  Publisher        = maestro
+  InstallLocation  = "C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009"
+  UninstallString  = "C:\Users\xuesh\AppData\Local\Maestro Spike Harness I0.1-009\uninstall.exe"
+  ModifyPath       = 
+  EstimatedSize    = 4706
+  InstallDate      = 
+  InstallSource    = 
+  NoModify/NoRepair= 1/1
+=== HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* ===
+  (no Maestro entry)
+=== HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* ===
+  (no Maestro entry)
+=== OS ===
+ProductName    = Windows 10 Home China
+DisplayVersion = 25H2
+CurrentBuild   = 26200.9974
+EditionID      = CoreCountrySpecific
+Architecture   = AMD64 / 
+OSARCH_OS      = 64 位
+WebView2Client = 158.0.4370.61
+=== INSTALL DIR FILES ===
+=== PROFILE DIR ===
+  root mtime=2026-12-07T12:49:55.3055615Z
+  EBWebView mtime=2026-12-07T16:52:14.6923438Z type=dir
+=== SHORTCUTS ===
+  C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Spike Harness I0.1-009.lnk
+  C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro.lnk
+  C:\Users\xuesh\Desktop\Maestro Spike Harness I0.1-009.lnk
+  C:\Users\xuesh\Desktop\Maestro.lnk
+DONE

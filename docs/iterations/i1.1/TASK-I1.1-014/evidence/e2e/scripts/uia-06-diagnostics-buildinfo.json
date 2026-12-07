@@ -1,0 +1,1541 @@
+{
+ "window_title": "Maestro Desktop Client",
+ "window_handle": 68824,
+ "window_rect": [
+  156,
+  156,
+  1452,
+  995
+ ],
+ "total_nodes": 109,
+ "uia_text_item_count": 68,
+ "dumped_at": "2026-12-07T16:47:36Z",
+ "nodes": [
+  {
+   "depth": 0,
+   "type": "WindowControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "Tauri Window",
+   "rect": [
+    156,
+    156,
+    1452,
+    995
+   ],
+   "focused": false
+  },
+  {
+   "depth": 1,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "WRY_WEBVIEW",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "Chrome_WidgetWin_0",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": true
+  },
+  {
+   "depth": 3,
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "Chrome_WidgetWin_1",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": true
+  },
+  {
+   "depth": 4,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "Intermediate D3D Window",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 4,
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client - Web 内容",
+   "automation_id": "",
+   "class": "RootView",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 5,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "NonClientView",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 6,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "EmbeddedBrowserTabRootView",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "focused": false
+  },
+  {
+   "depth": 6,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "NativeFrameView",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 7,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ClientView",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 8,
+   "type": "PaneControl",
+   "name": "Chrome Legacy Window",
+   "automation_id": "12",
+   "class": "Chrome_RenderWidgetHostHWND",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 9,
+   "type": "DocumentControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "RootWebArea",
+   "class": "",
+   "rect": [
+    164,
+    187,
+    1444,
+    987
+   ],
+   "focused": false
+  },
+  {
+   "depth": 10,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    164,
+    187,
+    1429,
+    1167
+   ],
+   "focused": false
+  },
+  {
+   "depth": 11,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "root",
+   "class": "",
+   "rect": [
+    164,
+    187,
+    1429,
+    1167
+   ],
+   "focused": false
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_",
+   "rect": [
+    164,
+    187,
+    404,
+    1167
+   ],
+   "focused": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "maestro-brand",
+   "rect": [
+    164,
+    187,
+    404,
+    245
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "Maestro",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    180,
+    205,
+    240,
+    226
+   ],
+   "focused": false
+  },
+  {
+   "depth": 13,
+   "type": "MenuControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var",
+   "rect": [
+    164,
+    244,
+    404,
+    809
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "启动与资源",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    248,
+    399,
+    285
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "需求工作台",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    288,
+    399,
+    325
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "执行中心",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    328,
+    399,
+    365
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "团队库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    368,
+    399,
+    405
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "工作流库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    408,
+    399,
+    445
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "员工档案",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    448,
+    399,
+    485
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "角色库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    488,
+    399,
+    525
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "产物与事件",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    528,
+    399,
+    565
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "项目与仓库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    568,
+    399,
+    605
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "研发计划",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    608,
+    399,
+    645
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "工作区与集成",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    648,
+    399,
+    685
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "缺陷与返工",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    688,
+    399,
+    725
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "运行队列",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    728,
+    399,
+    765
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "系统设置",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    168,
+    768,
+    399,
+    805
+   ],
+   "focused": false
+  },
+  {
+   "depth": 13,
+   "type": "ButtonControl",
+   "name": "Dev / Diagnostics",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block",
+   "rect": [
+    164,
+    808,
+    404,
+    841
+   ],
+   "focused": true
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-header css-nsjaak css-var-_r_0_",
+   "rect": [
+    404,
+    187,
+    1429,
+    243
+   ],
+   "focused": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    454,
+    205,
+    604,
+    224
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    454,
+    205,
+    604,
+    224
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    454,
+    205,
+    604,
+    224
+   ],
+   "focused": false
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-content maestro-content css-nsjaak css-var-_r_0_",
+   "rect": [
+    404,
+    243,
+    1429,
+    1167
+   ],
+   "focused": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    293,
+    1405,
+    1131
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "Dev / Diagnostics",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    428,
+    293,
+    1405,
+    322
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "Dev / Diagnostics",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    293,
+    588,
+    321
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "GroupControl",
+   "name": "State Matrix",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    348,
+    1405,
+    455
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "State Matrix",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    428,
+    348,
+    1405,
+    373
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "State Matrix",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    349,
+    517,
+    371
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Show Loading",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    428,
+    384,
+    548,
+    417
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Show Empty",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    555,
+    384,
+    664,
+    417
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Show Error",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    671,
+    384,
+    772,
+    417
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Show Offline",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    779,
+    384,
+    890,
+    417
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Open Design System",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+   "rect": [
+    897,
+    384,
+    1059,
+    417
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "StatusBarControl",
+   "name": "",
+   "automation_id": "",
+   "class": "maestro-status",
+   "rect": [
+    428,
+    432,
+    1148,
+    455
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "Ready: operation succeeded",
+   "automation_id": "",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "rect": [
+    428,
+    432,
+    496,
+    455
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Ready",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    455,
+    435,
+    488,
+    452
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "active_runs=",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    495,
+    433,
+    573,
+    453
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "0",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    572,
+    433,
+    581,
+    453
+   ],
+   "focused": false
+  },
+  {
+   "depth": 14,
+   "type": "GroupControl",
+   "name": "Build & Runtime",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    486,
+    1405,
+    1131
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "Build & Runtime",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    428,
+    486,
+    1405,
+    511
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "Build & Runtime",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    487,
+    547,
+    509
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ListControl",
+   "name": "",
+   "automation_id": "",
+   "class": "maestro-kv",
+   "rect": [
+    428,
+    522,
+    1405,
+    815
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "App",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    522,
+    588,
+    545
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "App",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    523,
+    454,
+    543
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    522,
+    1405,
+    545
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "maestro-desktop",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    524,
+    720,
+    542
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    552,
+    588,
+    575
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    553,
+    474,
+    573
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    552,
+    1405,
+    575
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "0.1.0",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    554,
+    643,
+    572
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Build Channel",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    582,
+    588,
+    605
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Build Channel",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    583,
+    514,
+    603
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    582,
+    1405,
+    605
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "stable",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    584,
+    651,
+    602
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Commit",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    612,
+    588,
+    635
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Commit",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    613,
+    478,
+    633
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    612,
+    1405,
+    635
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "3470a85d44f3463fb745a06ea61b7d04d9bb827a",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    614,
+    912,
+    632
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Build ID",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    642,
+    588,
+    665
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Build ID",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    643,
+    477,
+    663
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    642,
+    1405,
+    665
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "6b16d118-3470a85",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    644,
+    728,
+    662
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Contract Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    672,
+    588,
+    695
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Contract Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    673,
+    531,
+    693
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    672,
+    1405,
+    695
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "1.2.0",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    674,
+    643,
+    692
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Data Source",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    702,
+    588,
+    725
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Data Source",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    703,
+    503,
+    723
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    702,
+    1405,
+    725
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "TAURI_IPC_REAL",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    704,
+    712,
+    722
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Mock Mode",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    732,
+    588,
+    755
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Mock Mode",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    733,
+    503,
+    753
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    732,
+    1405,
+    755
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "DISABLED",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    734,
+    666,
+    752
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Product Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    762,
+    588,
+    785
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Product Version",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    763,
+    526,
+    783
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    762,
+    1405,
+    785
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "pending",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    764,
+    658,
+    782
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "ListItemControl",
+   "name": "Version Contract",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    792,
+    588,
+    815
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "Version Contract",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    428,
+    793,
+    531,
+    813
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    792,
+    1405,
+    815
+   ],
+   "focused": false
+  },
+  {
+   "depth": 17,
+   "type": "TextControl",
+   "name": "pending",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    604,
+    794,
+    658,
+    812
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Invoke system.getVersion",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    428,
+    826,
+    617,
+    859
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "ButtonControl",
+   "name": "Invoke system.getStatus",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    624,
+    826,
+    805,
+    859
+   ],
+   "focused": false
+  },
+  {
+   "depth": 15,
+   "type": "GroupControl",
+   "name": "Last IPC response",
+   "automation_id": "",
+   "class": "maestro-raw",
+   "rect": [
+    428,
+    870,
+    1405,
+    1131
+   ],
+   "focused": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "{\n  \"daemon_state\": \"DISCONNECTED\",\n  \"db_state\": \"NOT_CONFIGURED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18ef069879984778-1\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"3470a85d44f3463fb745a06ea61b7d04d9bb827a\",\n    \"build_id\": \"6b16d118-3470a85\",\n    \"contract_version\": \"1.2.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    441,
+    886,
+    783,
+    1181
+   ],
+   "focused": false
+  },
+  {
+   "depth": 8,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "EmbeddedBrowserDownloadView",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "focused": false
+  },
+  {
+   "depth": 1,
+   "type": "TitleBarControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    180,
+    159,
+    1444,
+    187
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "MenuBarControl",
+   "name": "系统",
+   "automation_id": "MenuBar",
+   "class": "",
+   "rect": [
+    164,
+    164,
+    186,
+    186
+   ],
+   "focused": false
+  },
+  {
+   "depth": 3,
+   "type": "MenuItemControl",
+   "name": "系统",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    164,
+    164,
+    186,
+    186
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最小化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1305,
+    157,
+    1352,
+    187
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最大化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1352,
+    157,
+    1398,
+    187
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "关闭",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1398,
+    157,
+    1445,
+    187
+   ],
+   "focused": false
+  }
+ ]
+}

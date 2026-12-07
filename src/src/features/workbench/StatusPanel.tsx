@@ -1,14 +1,20 @@
 import type { JSX } from "react";
-import { Alert, Button, Empty, Skeleton, Tag } from "antd";
+import { Alert, Button, Empty, Skeleton, StatusTag } from "@maestro/ui";
 
 import type { PageSnapshot } from "../diagnostics/state-machine.js";
 
 export interface StatusPanelProps {
   readonly snapshot: PageSnapshot;
   readonly onRetry: () => void;
+  /**
+   * Label for the `ready` badge. The shell's diagnostics view keeps the literal
+   * "Ready" that TASK-I1.1-002 froze; the design-system gallery passes a shorter
+   * word so the badge stays legible next to a skeleton.
+   */
+  readonly readyLabel?: string;
 }
 
-export function StatusPanel({ snapshot, onRetry }: StatusPanelProps): JSX.Element {
+export function StatusPanel({ snapshot, onRetry, readyLabel }: StatusPanelProps): JSX.Element {
   switch (snapshot.state) {
     case "initial":
     case "loading":
@@ -21,7 +27,7 @@ export function StatusPanel({ snapshot, onRetry }: StatusPanelProps): JSX.Elemen
     case "ready":
       return (
         <div className="maestro-status" role="status">
-          <Tag color="green">Ready</Tag>
+          <StatusTag tone="success" label={readyLabel ?? "Ready"} />
           <span>active_runs={snapshot.activeRuns}</span>
         </div>
       );
@@ -38,7 +44,7 @@ export function StatusPanel({ snapshot, onRetry }: StatusPanelProps): JSX.Elemen
           <Alert
             type="error"
             showIcon
-            message="Error"
+            title="Error"
             description={
               <dl>
                 <dt>code</dt>
@@ -61,7 +67,7 @@ export function StatusPanel({ snapshot, onRetry }: StatusPanelProps): JSX.Elemen
           <Alert
             type="warning"
             showIcon
-            message="Offline / Daemon Disconnected"
+            title="Offline / Daemon Disconnected"
             description={`daemon_state=${snapshot.status.daemon_state}`}
           />
           <Button onClick={onRetry}>Retry</Button>

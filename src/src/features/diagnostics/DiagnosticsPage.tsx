@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { Button, Typography } from "antd";
+import { Button, Typography } from "@maestro/ui";
 
 import type { PageSnapshot } from "./state-machine.js";
 import type { BuildIdentityView, SystemStatusView, VersionInfoView } from "../../shared/api/ipc.js";
@@ -17,6 +17,7 @@ export interface DiagnosticsPageProps {
   readonly onRetry: () => void;
   readonly onInvokeVersion: () => void;
   readonly onInvokeStatus: () => void;
+  readonly onOpenDesignSystem: () => void;
 }
 
 function BuildField({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
@@ -44,6 +45,7 @@ export function DiagnosticsPage({
   onRetry,
   onInvokeVersion,
   onInvokeStatus,
+  onOpenDesignSystem,
 }: DiagnosticsPageProps): JSX.Element {
   const build = buildIdentity(lastStatus);
 
@@ -58,6 +60,9 @@ export function DiagnosticsPage({
           <Button onClick={onShowEmpty}>Show Empty</Button>
           <Button onClick={onShowError}>Show Error</Button>
           <Button onClick={onShowOffline}>Show Offline</Button>
+          <Button type="primary" onClick={onOpenDesignSystem}>
+            Open Design System
+          </Button>
         </div>
         <StatusPanel snapshot={snapshot} onRetry={onRetry} />
       </section>

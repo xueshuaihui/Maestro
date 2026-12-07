@@ -1,0 +1,91 @@
+{
+ "window_rect": [
+  156,
+  156,
+  1452,
+  995
+ ],
+ "scroll_steps": 4,
+ "group_rect": [
+  428,
+  869,
+  1025,
+  892
+ ],
+ "tags": [
+  {
+   "type": "GroupControl",
+   "name": "Pending: idle, no result yet",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Loading…: work in progress",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Ready: operation succeeded",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Attention: needs attention but not failing",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Error: operation failed",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Conflict: version mismatch, refresh required",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  },
+  {
+   "type": "GroupControl",
+   "name": "Unavailable: capability not available in this build",
+   "class": "ant-tag ant-tag-filled css-nsjaak css-var-_r_0_",
+   "helptext": ""
+  }
+ ],
+ "form_error_card_nodes": [
+  {
+   "depth": 0,
+   "type": "GroupControl",
+   "name": "",
+   "class": "ant-space-item",
+   "aid": "",
+   "helptext": "",
+   "isenabled": true,
+   "rect": [
+    441,
+    949,
+    624,
+    982
+   ]
+  },
+  {
+   "depth": 1,
+   "type": "EditControl",
+   "name": "Session name",
+   "class": "ant-input css-nsjaak ant-input-outlined ant-input-status-error css-var-_r_0_ ant-input-css-var",
+   "aid": "session-name",
+   "helptext": "required field",
+   "isenabled": true,
+   "rect": [
+    441,
+    949,
+    624,
+    982
+   ]
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+=== external URL literals in frontend sources ===
+-- src/src + src/index.html:
+0
+-- protocol-relative //cdn or //host in src:
+0
+-- css url(http in src:
+7
+
+=== built web bundle URL inventory ===
+scanned files: ['src/dist/web\\index.html', 'src/dist/web\\assets\\index-BlLc7F2G.css', 'src/dist/web\\assets\\index-C1vsyzFj.js']
+distinct urls: 5
+  8 http://www.w3.org/2000/svg
+  7 http://www.w3.org/1999/xlink
+  3 http://www.w3.org/1998/Math/MathML
+  3 http://www.w3.org/XML/1998/namespace
+  2 https://react.dev/errors/
+
+=== external asset tags in built index.html ===
+7:    <script type="module" crossorigin src="/assets/index-C1vsyzFj.js"></script>
+8:    <link rel="stylesheet" crossorigin href="/assets/index-BlLc7F2G.css">
+
+=== bundled font/asset references ===
+0
+=== external URL literals in frontend sources ===
+-- src/src + src/index.html:
+0
+-- protocol-relative //cdn or //host in src:
+0
+-- css url(https? in EVERYTHING under src (incl. node_modules; superseded by the scoped checks below):
+7
+
+=== built web bundle URL inventory ===
+scanned files: ['src/dist/web\\index.html', 'src/dist/web\\assets\\index-BlLc7F2G.css', 'src/dist/web\\assets\\index-C1vsyzFj.js']
+distinct urls: 5
+  8 http://www.w3.org/2000/svg
+  7 http://www.w3.org/1999/xlink
+  3 http://www.w3.org/1998/Math/MathML
+  3 http://www.w3.org/XML/1998/namespace
+  2 https://react.dev/errors/
+
+=== external asset tags in built index.html ===
+7:    <script type="module" crossorigin src="/assets/index-C1vsyzFj.js"></script>
+8:    <link rel="stylesheet" crossorigin href="/assets/index-BlLc7F2G.css">
+
+=== bundled font/asset references ===
+0
+
+=== scoped @font-face / url() external check ===
+src/src css/ts url(http hits: 0
+dist/web css url(http hits: 0
+dist/web css url() total: 0
+@font-face blocks in dist css: 0
+
+=== tauri bundle / release frontend resources ===
+icon.ico

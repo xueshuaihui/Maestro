@@ -1,0 +1,127 @@
+{
+ "window_title": "Maestro Desktop Client",
+ "window_handle": 68506,
+ "window_rect": [
+  26,
+  26,
+  1322,
+  865
+ ],
+ "total_nodes": 8,
+ "uia_text_item_count": 4,
+ "dumped_at": "2026-12-07T16:40:31Z",
+ "nodes": [
+  {
+   "depth": 0,
+   "type": "WindowControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "Tauri Window",
+   "rect": [
+    26,
+    26,
+    1322,
+    865
+   ],
+   "focused": true
+  },
+  {
+   "depth": 1,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "WRY_WEBVIEW",
+   "rect": [
+    34,
+    57,
+    1314,
+    857
+   ],
+   "focused": false
+  },
+  {
+   "depth": 1,
+   "type": "TitleBarControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    50,
+    29,
+    1314,
+    57
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "MenuBarControl",
+   "name": "系统",
+   "automation_id": "MenuBar",
+   "class": "",
+   "rect": [
+    34,
+    34,
+    56,
+    56
+   ],
+   "focused": false
+  },
+  {
+   "depth": 3,
+   "type": "MenuItemControl",
+   "name": "系统",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    34,
+    34,
+    56,
+    56
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最小化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1175,
+    27,
+    1222,
+    57
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最大化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1222,
+    27,
+    1268,
+    57
+   ],
+   "focused": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "关闭",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1268,
+    27,
+    1315,
+    57
+   ],
+   "focused": false
+  }
+ ]
+}

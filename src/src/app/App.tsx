@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import type { JSX } from "react";
-import { Button, ConfigProvider, Layout, Menu, Typography } from "antd";
+import { Button, Layout, MaestroProvider, Menu, Typography } from "@maestro/ui";
 
-import { maestroThemeToken } from "../theme/maestro-tokens.js";
-import { DIAGNOSTICS_PATH, NAV_ITEMS } from "../features/navigation/navigation.js";
+import {
+  DESIGN_SYSTEM_PATH,
+  DIAGNOSTICS_PATH,
+  NAV_ITEMS,
+} from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
 import {
   initialPageSnapshot,
@@ -12,6 +15,7 @@ import {
   type SystemStatusView,
 } from "../features/diagnostics/state-machine.js";
 import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
+import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import {
   newCorrelationId,
@@ -104,10 +108,11 @@ export function App({ client }: AppProps): JSX.Element {
     await fetchVersion();
   }, [fetchVersion, refreshStatus]);
 
+  const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
 
   return (
-    <ConfigProvider theme={{ token: maestroThemeToken }}>
+    <MaestroProvider>
       <Layout className="maestro-shell" style={{ minHeight: "100vh" }}>
         <Layout.Sider width={240} theme="light">
           <div className="maestro-brand">Maestro</div>
@@ -126,7 +131,9 @@ export function App({ client }: AppProps): JSX.Element {
             <Typography.Text strong>Maestro Desktop Client</Typography.Text>
           </Layout.Header>
           <Layout.Content className="maestro-content">
-            {isDiagnostics ? (
+            {isDesignSystem ? (
+              <DesignSystemPage />
+            ) : isDiagnostics ? (
               <DiagnosticsPage
                 snapshot={snapshot}
                 lastStatus={lastStatus}
@@ -139,6 +146,7 @@ export function App({ client }: AppProps): JSX.Element {
                 onRetry={() => void handleRetry()}
                 onInvokeVersion={() => void fetchVersion()}
                 onInvokeStatus={() => void refreshStatus("none")}
+                onOpenDesignSystem={() => route.navigate(DESIGN_SYSTEM_PATH)}
               />
             ) : (
               <WorkbenchPage
@@ -151,6 +159,6 @@ export function App({ client }: AppProps): JSX.Element {
           </Layout.Content>
         </Layout>
       </Layout>
-    </ConfigProvider>
+    </MaestroProvider>
   );
 }
