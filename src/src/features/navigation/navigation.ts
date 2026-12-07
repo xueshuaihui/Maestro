@@ -32,8 +32,19 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export const DIAGNOSTICS_PATH = "/diagnostics";
 
+/**
+ * The design-system gallery is a diagnostics sub-route, not a 15th first-level
+ * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not
+ * disturb that baseline.
+ */
+export const DESIGN_SYSTEM_PATH = "/diagnostics/design-system";
+
 export function isKnownPath(path: string): boolean {
-  return NAV_ITEMS.some((entry) => entry.path === path) || path === DIAGNOSTICS_PATH;
+  return (
+    NAV_ITEMS.some((entry) => entry.path === path) ||
+    path === DIAGNOSTICS_PATH ||
+    path === DESIGN_SYSTEM_PATH
+  );
 }
 
 export function labelForPath(path: string): string {

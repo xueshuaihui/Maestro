@@ -28,13 +28,17 @@ Maestro Desktop 使用 Ant Design React（`antd`）v6 作为基础 UI 组件库�
 - `features/`：只组合业务组件，不复制通用表单/表格/弹窗实现。
 
 ## 5. 质量门禁
-- Storybook 或等效组件目录覆盖默认、加载、空、错误、禁用、冲突和权限状态。
-- CI 执行 typecheck、lint、组件单测和关键页面视觉回归。
-- antd 升级必须先处理 deprecation，执行官方迁移检查，校验 Modal/Drawer/Select/Table 等关键交互与截图。
-- 检查键盘导航、焦点可见、屏幕阅读器标签、表单错误和非颜色状态提示。
+- 组件目录由真实客户端内的诊断页承载：`/diagnostics/design-system`（由 Dev/Diagnostics → State Matrix → `Open Design System` 进入）。它是应用内的真实路由，不是独立 Storybook 服务器，因此必须能被 `client_operation_verifier` 在安装包上直接触达。
+- 组件目录覆盖默认、加载、空、错误、禁用、冲突状态，并对每个状态给出文字 + 图标 + 颜色的多重表达；权限/不可用状态由 `disabled` 承载。
+- CI 执行 typecheck、lint、单元测试与**独立组件测试步骤**（`pnpm --dir src run test:components`）；组件测试与页面共用同一份覆盖矩阵常量，测试名可逐字比对。
+- 视觉回归采用双层基线（ADR-0019）：CI 层断言 `react-dom/server` 产出的结构与无障碍标记（class、`aria-*`、`<th scope>`、label、disabled 属性）；像素层由强制真实客户端 Gate 的截图承担，不做 CI 内逐像素比对。
+- antd 升级必须先处理 deprecation，执行官方迁移检查，校验 Modal/Drawer/Select/Table 等关键交互与截图。v6 中 `Alert` 的 `message` 已废弃，统一使用 `title`。
+- 检查键盘导航、焦点可见、屏幕阅读器标签、表单错误和非颜色状态提示；这些在真实客户端 Gate 中由真实 Tab 序列与 UIA 属性读取验证，不以源码断言替代。
 
 ## 6. 安装基线
 ```bash
 pnpm add antd@^6 @ant-design/icons@^6
 ```
 实际依赖精确版本必须由 lockfile 固定，CI 使用 frozen lockfile；不得依赖运行时 CDN。
+
+`@ant-design/icons` 必须声明为**直接依赖**：`antd` 只通过传递依赖带入它，而 pnpm 的严格隔离会让直接 `import` 报 `ERR_MODULE_NOT_FOUND`。当前锁定 `antd@6.7.2` 与 `@ant-design/icons@6.3.4`，主版本同步。

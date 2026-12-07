@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { Typography } from "antd";
+import { Typography } from "@maestro/ui";
 
 import { labelForPath } from "../navigation/navigation.js";
 import type { PageSnapshot } from "../diagnostics/state-machine.js";

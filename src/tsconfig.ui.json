@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "outDir": "dist-ui",
+    "declaration": false,
+    "baseUrl": ".",
+    "paths": {
+      "@maestro/ui": ["./src/shared/ui/index.ts"],
+      "@maestro/ui/antd": ["./src/shared/ui/antd/index.ts"],
+      "@maestro/ui/maestro": ["./src/shared/ui/maestro/index.ts"]
+    }
+  },
+  "include": [
+    "src/shared/theme/**/*.ts",
+    "src/shared/ui/**/*.ts",
+    "src/shared/ui/**/*.tsx",
+    "src/features/design-system/**/*.ts",
+    "src/features/design-system/**/*.tsx"
+  ],
+  "exclude": []
+}

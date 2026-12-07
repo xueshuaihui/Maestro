@@ -28,6 +28,7 @@
 | ADR-0015 | 事件存储 | V1.0 使用同一 SQLite `events` 表作为持久化事件事实源；游标回放和投影；性能不足再引入专用 Event Store | Accepted |
 | ADR-0016 | 应用退出 | 关窗口默认隐藏到托盘；用户显式 Quit 时选择继续后台运行或受控停止；不可确认 Host 停止时保留 Daemon 监督和 Unknown 状态 | Accepted |
 | ADR-0017 | 主机权限 | 用户授权根目录 + Daemon 路径校验为基础；Host/OS sandbox 能力按 profile 标注 enforced/best-effort/unsupported，不宣称统一强沙箱 | Accepted |
+| ADR-0019 | 组件库与视觉基线 | antd v6 为唯一基础库；`@maestro/ui` 是单包内路径别名而非独立子包；视觉回归取"CI DOM 结构基线 + 真实客户端像素截图"双层 | Accepted |
 
 ## 2. 受控验证门禁（不是未定义需求）
 以下项目属于环境/Host/平台实测事实，不能仅凭静态文档决定。每项都有责任人、证据和退出动作。
@@ -50,6 +51,45 @@
 ## 4. ADR 变更流程
 每条新 ADR 包含背景、约束、候选方案、决策、后果、状态、验证证据、日期和参与角色。Accepted 决策被推翻时创建 Superseding ADR，并同步 DB/API/UX/Task/TC；禁止静默改写历史。
 
+
+## ADR-0019：Ant Design v6 组件库、`@maestro/ui` 形态与视觉回归基线
+
+- **编号**：ADR-0019（ADR-0018 已由维护者在独立 stash 中占用，编号不复用）
+- **日期**：2026-12-07
+- **参与角色**：Desktop Implementer、Code Reviewer、Project Maintainer（批准 PCR-I1.1-014-001..004）
+- **状态**：Accepted（由 `TASK-I1.1-014` 落地，证据见 `docs/iterations/i1.1/TASK-I1.1-014/`）
+
+### 背景
+`docs/24`（FE-001）与 `docs/28`（FE-002）要求 V1.0 使用 Ant Design v6 作为唯一基础 UI 库、业务代码只能经 `@maestro/ui` 导入，并要求"关键页面视觉回归"。但仓库是单包 pnpm workspace（`src/pnpm-workspace.yaml` 的 `packages: ['.']`），`@maestro/ui` 的物理形态、组件测试如何进入 CI、视觉回归以何种形式沉淀，三处都无定义。
+
+### 约束
+- 不新增 workspace 拓扑：`scripts/check_licenses.py` 以 `src/node_modules` 为扫描根，CI 以 `src` 为 `working-directory`，Tauri 前端入口固定为 `src`；引入子包会同时触碰这四处。
+- CI 必须能在无浏览器、无图形环境的 runner 上执行组件测试（AC-04）。
+- 真实客户端验证已是强制 Gate（D-10 / `docs/44`），像素级证据已有归属。
+
+### 候选方案
+1. 新建 `src/packages/ui` 真实子包 + Storybook 服务器 + Playwright 像素回归。
+2. 单包内路径别名 + 自建组件展示页 + DOM 结构快照。
+3. 不做任何视觉基线，仅保留组件单测。
+
+### 决策
+采用方案 2：
+- `@maestro/ui` 是模块别名（tsconfig `paths` × 2 + Vite `resolve.alias`，三处必须同源），映射到 `src/src/shared/ui/`；业务代码禁止直接 `import … from "antd"`，由 `surface.test.ts` 的源码扫描守护。
+- 组件展示页是**诊断区子路由** `/diagnostics/design-system`，不是第 15 项一级导航（`TASK-I1.1-002` 已按 14 项 Gate 通过）。
+- 视觉基线分两层：CI 层为 `react-dom/server` 渲染的结构快照（class、状态标记、aria、scope、label），真实客户端层为 Gate 截图。
+
+### 后果
+- **正面**：零 workspace 拓扑变更；组件测试在纯 Node 下可跑（实测 antd v6 在 `renderToStaticMarkup` 下产出可断言的 3.5 KB 真实 DOM）；导入纪律可自动化验证，不依赖口头约定。
+- **负面/限制**：DOM 基线不捕获纯视觉漂移（颜色、间距、字体渲染）——该缺口由真实客户端 Gate 的人工判读截图覆盖，**不是**逐像素机器比对；若未来引入 Playwright，须另立 D2 决策并复核 license 白名单。
+- **技术陷阱（已在代码中固化为注释与测试）**：
+  - pnpm 严格隔离使 `@ant-design/icons` 即使作为 antd 的传递依赖存在也不可直接 import（`ERR_MODULE_NOT_FOUND`），必须显式声明直接依赖。
+  - `antd/locale/zh_CN.js` 是 `module.exports = require(...)` 形态；Vite 与 Node ESM 对 default 导入的语义不同，必须运行时探测，否则一边类型通过、另一边运行时拿到 `{ default }` 包装。
+  - `tsc` 的 `paths` 只改类型解析，编译产物仍保留裸标识符；Node 侧由 `src/scripts/alias-hooks.mjs` 提供同名解析，测试才跑得起来。
+
+### 验证证据
+- `src/src/shared/theme/tokens.test.ts`（5 项）、`src/src/shared/ui/antd/surface.test.ts`（5 项）、`src/src/features/design-system/components.test.tsx`（19 项）、`design-system.test.tsx`（5 项），共 31 项组件测试。
+- CI `front-end workspace` job 的 `component test` 步骤。
+- 真实客户端 Gate：`CLIENT-TASK-I1.1-014-01..04`。
 
 ## ADR-ACP-001：采用官方 ACP Rust SDK（待用户审核后批准）
 - Decision: Rust Adapter 依赖官方 `agent-client-protocol` crate，稳定 v1；SDK 版本精确 pin，Cargo.lock 固定。

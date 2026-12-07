@@ -103,6 +103,11 @@ jobs:
       - name: unit test
         working-directory: src
         run: pnpm test
+      # AC-04 of TASK-I1.1-014: the design-system component tests run in their own
+      # step so a failure is attributable and the coverage matrix is provable.
+      - name: component test
+        working-directory: src
+        run: pnpm run test:components
       - name: license whitelist
         run: python3 scripts/check_licenses.py
 

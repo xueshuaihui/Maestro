@@ -12,7 +12,13 @@
     "noEmit": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "types": []
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "@maestro/ui": ["./src/shared/ui/index.ts"],
+      "@maestro/ui/antd": ["./src/shared/ui/antd/index.ts"],
+      "@maestro/ui/maestro": ["./src/shared/ui/maestro/index.ts"]
+    }
   },
   "include": [
     "src/**/*.ts",
