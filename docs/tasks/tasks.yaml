@@ -10950,11 +10950,16 @@ tasks:
   status: ready
   readiness: ready
   write_scopes:
-  - src/features/
+  - src/src/shared/ui/
+  - src/src/shared/theme/
+  - src/src/features/
+  - src/
+  - .github/workflows/
+  - docs/
   test_commands:
-  - pnpm test -- --runInBand
-  - pnpm lint
-  - pnpm typecheck
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  - pnpm --dir src run typecheck
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：集成 antd v6 与匹配版本 icons，建立 ConfigProvider、Maestro Tokens、@maestro/ui 基础封装、组件状态展示和视觉回归基线。
   - 在声明的写入路径内实现：可复用 UI 组件层、浅色工作台主题、组件展示页和锁定依赖。
@@ -10975,6 +10980,8 @@ tasks:
   - docs/05_系统总体架构.md
   - docs/14_开发任务拆分与依赖.md
   - docs/15_测试策略与验收计划.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/28_UI组件库与Maestro设计系统.md
   contract_refs:
   - contracts/traceability.csv
   - contracts/commands.yaml
