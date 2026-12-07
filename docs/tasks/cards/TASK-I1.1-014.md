@@ -52,13 +52,18 @@
 **Readiness:** `ready`
 
 ### Write Scopes
-- `src/features/`
+- `src/src/shared/ui/`
+- `src/src/shared/theme/`
+- `src/src/features/`
+- `src/`
+- `.github/workflows/`
+- `docs/`
 
 ### Test Commands
 ```bash
-pnpm test -- --runInBand
-pnpm lint
-pnpm typecheck
+pnpm --dir src test
+pnpm --dir src run lint
+pnpm --dir src run typecheck
 ```
 
 ### Implementation Steps
@@ -81,6 +86,14 @@ pnpm typecheck
 - `docs/05_系统总体架构.md`
 - `docs/14_开发任务拆分与依赖.md`
 - `docs/15_测试策略与验收计划.md`
+- `docs/24_前端技术架构与实现规范.md`（FE-001）
+- `docs/28_UI组件库与Maestro设计系统.md`（FE-002）
+
+### PCR
+- `docs/iterations/i1.1/TASK-I1.1-014/PCR-001-write-scope-and-path-semantics.md`（写范围、路径语义、设计引用）
+- `docs/iterations/i1.1/TASK-I1.1-014/PCR-002-test-commands.md`（测试命令）
+- `docs/iterations/i1.1/TASK-I1.1-014/PCR-003-maestro-ui-module-semantics.md`（`@maestro/ui` 模块语义）
+- `docs/iterations/i1.1/TASK-I1.1-014/PCR-004-visual-regression-baseline.md`（视觉回归基线口径）
 
 ### Contract References
 - `contracts/traceability.csv`
