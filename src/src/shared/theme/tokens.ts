@@ -109,6 +109,13 @@ export type StateTone =
   | "conflict"
   | "disabled";
 
+/**
+ * Per-tone metadata. Deliberately carries no `aria-live`/urgency flag: a tone is
+ * a static marker (a table cell, a badge) and turning every marker into a live
+ * region would make screen readers re-announce unchanged rows. Urgency belongs to
+ * the container that knows something changed — `StatePanel` renders error and
+ * conflict through antd `Alert`, which already exposes `role="alert"`.
+ */
 export interface StateToneMeta {
   /** Visible text; the primary non-colour channel. */
   readonly label: string;
@@ -117,8 +124,6 @@ export interface StateToneMeta {
   /** Stable icon identifier resolved by `StatusTag`. */
   readonly icon: "minus" | "loading" | "check" | "warning" | "error" | "conflict" | "disabled";
   readonly colorToken: keyof typeof maestroColor;
-  /** True when the state must be announced as urgent by assistive tech. */
-  readonly assertive: boolean;
 }
 
 export const STATE_TONE_META: Readonly<Record<StateTone, StateToneMeta>> = {
@@ -127,48 +132,41 @@ export const STATE_TONE_META: Readonly<Record<StateTone, StateToneMeta>> = {
     description: "idle, no result yet",
     icon: "minus",
     colorToken: "textSecondary",
-    assertive: false,
   },
   loading: {
     label: "Loading…",
     description: "work in progress",
     icon: "loading",
     colorToken: "info",
-    assertive: false,
   },
   success: {
     label: "Ready",
     description: "operation succeeded",
     icon: "check",
     colorToken: "success",
-    assertive: false,
   },
   warning: {
     label: "Attention",
     description: "needs attention but not failing",
     icon: "warning",
     colorToken: "warning",
-    assertive: false,
   },
   error: {
     label: "Error",
     description: "operation failed",
     icon: "error",
     colorToken: "error",
-    assertive: true,
   },
   conflict: {
     label: "Conflict",
     description: "version mismatch, refresh required",
     icon: "conflict",
     colorToken: "warning",
-    assertive: true,
   },
   disabled: {
     label: "Unavailable",
     description: "capability not available in this build",
     icon: "disabled",
     colorToken: "textTertiary",
-    assertive: false,
   },
 };

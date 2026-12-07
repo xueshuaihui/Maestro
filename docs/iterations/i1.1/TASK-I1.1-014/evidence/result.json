@@ -1,0 +1,18 @@
+{
+  "task_id": "TASK-I1.1-014",
+  "task_title": "Ant Design v6 集成与 Maestro Design System",
+  "iteration": "I1.1",
+  "work_package_ids": [
+    "WP-000-PRECLAIM-PCR",
+    "WP-001-DESIGN-SYSTEM",
+    "WP-002-CR-QA",
+    "WP-003-REAL-CLIENT",
+    "WP-004-E2E-SEC-A11Y",
+    "WP-005-FIX-LOOP"
+  ],
+  "status": "NOT_TESTED",
+  "status_reason": "G-CLIENT 尚未执行：本条目的自动化证据已实测通过，但 D-10 要求的三态判定必须由独立 client_operation_verifier 在真实安装包上给出；在 verifier 回填前不得写 PASS。",
+  "head_sha": "pending-verifier-round",
+  "head_sha_status": "pending: the authoritative tested head is tested_commit_sha in evidence/verifier/round-*/run-metadata.json, which must equal the PR head at gate time",
+  "commands": []
+}

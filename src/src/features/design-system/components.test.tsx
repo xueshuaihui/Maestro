@@ -45,7 +45,12 @@ const RENDERERS: Record<string, () => ReactElement> = {
   "input-default": () => <Input aria-label="Session name" placeholder="Session name" />,
   "form-error": () => (
     <Form layout="vertical">
-      <Form.Item label="Session name" validateStatus="error" help="Session name is required.">
+      <Form.Item
+        name="sessionName"
+        label="Session name"
+        validateStatus="error"
+        help="Session name is required."
+      >
         <Input aria-label="Session name" />
       </Form.Item>
     </Form>
@@ -62,7 +67,7 @@ const RENDERERS: Record<string, () => ReactElement> = {
     />
   ),
   "state-panel-loading": () => <StatePanel state="loading" />,
-  "state-panel-empty": () => <StatePanel state="empty" />,
+  "state-panel-empty": () => <StatePanel state="empty" emptyCount={0} />,
   "state-panel-error": () => <StatePanel state="error" error={COLLAPSED} onRetry={() => {}} />,
   "state-panel-disabled": () => (
     <StatePanel
@@ -113,6 +118,23 @@ const SPECIAL_ASSERTIONS: Record<string, (html: string) => void> = {
     assert.match(html, /ant-form-item-has-error/, "the item must be in the error state");
     assert.match(html, /ant-input-status-error/, "the field must carry the error status");
     assert.match(html, /<label[^>]*>Session name<\/label>/, "the field must keep a readable label");
+    assert.match(html, /<label[^>]*for="sessionName"/, "the label must point at its field");
+    assert.match(html, /id="sessionName"/, "the field needs the id the label refers to");
+    assert.match(
+      html,
+      /aria-describedby="sessionName_help"/,
+      "the field must be associated with the help text that explains the error",
+    );
+    // antd only sets aria-invalid from real validation errors (`meta.errors`), not
+    // from a statically styled `validateStatus`. A field styled red that was never
+    // validated is not an invalid field, so asserting aria-invalid here would be
+    // asserting a lie — the product-owned error field in DesignSystemPage carries
+    // it explicitly and design-system.test.tsx guards that.
+    assert.doesNotMatch(
+      html,
+      /aria-invalid="true"/,
+      "an unvalidated field must not claim to be invalid",
+    );
   },
   "modal-drawer-overlay": (html) => {
     assert.doesNotMatch(html, /role="dialog"/, "a closed overlay must not stay in the a11y tree");
@@ -131,6 +153,21 @@ function assertStateShape(html: string, state: CoveredState, id: string): void {
     case "empty":
       assert.match(html, /ant-empty/, `${id}: empty must render the real Empty component`);
       assert.match(html, /No data/, `${id}: empty must state No data`);
+      assert.match(html, /count 0/, `${id}: empty must report the real count, not a fake row`);
+      // antd's Empty ships an SVG whose <title> repeats the description, so the
+      // text necessarily appears twice. What must not happen is the panel adding
+      // its own copy of the label next to the component's — that is what a screen
+      // reader reads twice in a live region.
+      assert.equal(
+        (html.match(/ant-empty-description/g) ?? []).length,
+        1,
+        `${id}: the panel must not duplicate the empty label`,
+      );
+      assert.equal(
+        (html.match(/data-empty-count/g) ?? []).length,
+        1,
+        `${id}: the count must be rendered once`,
+      );
       break;
     case "error":
       assert.match(html, /ant-alert-error/, `${id}: error must render an error alert`);

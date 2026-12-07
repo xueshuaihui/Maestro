@@ -218,6 +218,7 @@ export function DesignSystemPage(): JSX.Element {
         <div style={{ marginTop: maestroSpacing.sm, maxWidth: 720 }}>
           <StatePanel
             state={panelState}
+            {...(panelState === "empty" ? { emptyCount: 0 } : {})}
             {...(panelState === "error" ? { error: DEMO_ERROR } : {})}
             {...(panelState === "conflict" ? { conflict: DEMO_CONFLICT } : {})}
             {...(panelState === "disabled"
@@ -238,7 +239,7 @@ export function DesignSystemPage(): JSX.Element {
             Every state below is announced by text and icon as well as colour, and every control is
             reachable with Tab.
           </Typography.Paragraph>
-          <Space size={maestroSpacing.sm} wrap aria-label="Status without colour">
+          <Space role="group" aria-label="Status without colour" size={maestroSpacing.sm} wrap>
             {TONE_SAMPLES.map((tone) => (
               <span key={tone} data-tone-sample={tone}>
                 <StatusTag tone={tone} />
@@ -247,8 +248,21 @@ export function DesignSystemPage(): JSX.Element {
           </Space>
           <Card size="small" title="Form error association">
             <Space orientation="vertical" size={4}>
-              <Input aria-label="Session name" status="error" defaultValue="" placeholder="required field" />
-              <Typography.Text type="danger" role="alert" data-form-error="session-name">
+              <Input
+                id="session-name"
+                aria-label="Session name"
+                aria-invalid="true"
+                aria-describedby="session-name-error"
+                status="error"
+                defaultValue=""
+                placeholder="required field"
+              />
+              <Typography.Text
+                id="session-name-error"
+                type="danger"
+                role="alert"
+                data-form-error="session-name"
+              >
                 Session name is required.
               </Typography.Text>
             </Space>
@@ -262,13 +276,7 @@ export function DesignSystemPage(): JSX.Element {
           The same array drives <Typography.Text code>pnpm --dir src run test:components</Typography.Text>;
           {COMPONENT_SCENARIOS.length} scenarios over {PANEL_STATE_COVERAGE.length} required states.
         </Typography.Paragraph>
-        <Table
-          size="small"
-          columns={TABLE_COLUMNS}
-          dataSource={TABLE_ROWS}
-          pagination={false}
-          aria-label="Component Test Matrix"
-        />
+        <Table size="small" columns={TABLE_COLUMNS} dataSource={TABLE_ROWS} pagination={false} />
       </section>
 
       <Modal

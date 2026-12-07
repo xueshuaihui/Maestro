@@ -82,8 +82,9 @@ test("TC-051 a11y: every state tone carries text, description and an icon, not c
     assert.ok(meta.icon.trim().length > 0, `${tone} needs an icon`);
     assert.notEqual(maestroColor[meta.colorToken], undefined, `${tone} colour must resolve`);
   }
-  // Failures must be announced assertively; the rest politely.
-  assert.equal(STATE_TONE_META.error.assertive, true);
-  assert.equal(STATE_TONE_META.conflict.assertive, true);
-  assert.equal(STATE_TONE_META.success.assertive, false);
+  // Tone metadata is a static marker set: urgency is the container's job
+  // (`StatePanel` renders error/conflict through antd Alert's role="alert"), so
+  // no tone may claim a live-region contract it does not implement.
+  assert.equal("assertive" in STATE_TONE_META.error, false);
+  assert.equal("assertive" in STATE_TONE_META.conflict, false);
 });

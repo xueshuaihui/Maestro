@@ -42,7 +42,16 @@ export {
 
 export type { TableColumnsType, ThemeConfig } from "antd";
 
-/** Static feedback APIs; used through the provider-scoped instances. */
+/**
+ * Feedback APIs. These exports exist because `BASE_COMPONENT_INVENTORY` lists
+ * Message and Notification as base controls (docs/28 §2), and AC-01 requires
+ * every listed control to be reachable through `@maestro/ui`.
+ *
+ * Do not call the static `message` / `notification` singletons directly: they are
+ * rendered outside `ConfigProvider`, so they lose the Maestro theme and the zh_CN
+ * locale. Inside a component use `AntdApp.useApp()` instead — that returns the
+ * provider-scoped instances.
+ */
 export { App as AntdApp, message, notification } from "antd";
 
 export {

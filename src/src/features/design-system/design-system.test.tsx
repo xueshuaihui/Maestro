@@ -51,6 +51,22 @@ test("TC-051 AC-03: the gallery renders every state tone as text plus icon, not 
   assert.match(html, /aria-label="[^"]+: /, "status tags must carry a descriptive aria-label");
   assert.match(html, /anticon/, "status tags must carry an icon");
   assert.match(html, /role="alert"/, "the form error must be announced");
+  assert.match(
+    html,
+    /aria-invalid="true"/,
+    "the error field must say it is invalid, not only look invalid",
+  );
+  assert.match(
+    html,
+    /aria-describedby="session-name-error"/,
+    "the error field must point at the message that explains it",
+  );
+  assert.match(
+    html,
+    /id="session-name-error"/,
+    "the error message needs the id the field refers to",
+  );
+  assert.match(html, /role="group"/, "the status group needs a role for its label to apply");
 });
 
 test("TC-051 AC-04: the gallery's test matrix is the same array the runner uses", () => {

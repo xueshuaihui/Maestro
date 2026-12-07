@@ -50,9 +50,27 @@ interface ImportHit {
   readonly typeOnly: boolean;
 }
 
-const SPECIFIER = /from[ \t]+"((?:antd|@ant-design\/icons)[^"]*)"/;
+const LIBRARY = "(?:antd|@ant-design\\/icons)";
+const SPECIFIER = new RegExp(`from[ \\t]+["'](${LIBRARY}[^"']*)["']`);
 const STATEMENT_START = /^[ \t]*(?:import|export)\b/;
 const TYPE_STATEMENT_START = /^[ \t]*(?:import|export)[ \t]+type\b/;
+
+/**
+ * Import shapes that never spell `from "…"`. A guard that only knows about the
+ * `from` clause is bypassed the moment someone writes a single quote, a bare
+ * side-effect import, a `require()` or a dynamic `import()`.
+ */
+const BARE_FORMS: ReadonlyArray<{ readonly label: string; readonly pattern: RegExp }> = [
+  {
+    label: "side-effect import",
+    pattern: new RegExp(`^[ \\t]*import[ \\t]*["'](${LIBRARY}[^"']*)["']`),
+  },
+  { label: "require()", pattern: new RegExp(`\\brequire\\([ \\t]*["'](${LIBRARY}[^"']*)["']`) },
+  {
+    label: "dynamic import()",
+    pattern: new RegExp(`\\bimport\\([ \\t]*["'](${LIBRARY}[^"']*)["']`),
+  },
+];
 
 /**
  * Finds library imports by anchoring on the `from "…"` clause and walking back to
@@ -130,4 +148,25 @@ test("TC-051 AC-01 success: the raw antd surface is reachable through the docume
   for (const allowed of ANTD_RUNTIME_ALLOWLIST) {
     assert.ok(files.has(allowed), `${allowed} should be the runtime antd boundary but has no import`);
   }
+});
+
+test("TC-051 AC-01 boundary: no import shape other than `from` reaches the library", () => {
+  // The `from "…"` scanner cannot see bare side-effect imports, require() or
+  // dynamic import(), so those forms are checked separately instead of being
+  // implicitly trusted.
+  const violations: string[] = [];
+  for (const absolute of walk(SOURCE_ROOT)) {
+    const file = relative(".", absolute);
+    const lines = stripComments(readFileSync(absolute, "utf8")).split("\n");
+    for (const [index, line] of lines.entries()) {
+      for (const { label, pattern } of BARE_FORMS) {
+        const match = pattern.exec(line);
+        if (match === null) continue;
+        if (!ANTD_RUNTIME_ALLOWLIST.has(file)) {
+          violations.push(`${file}:${index + 1} -> ${label} ${match[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(violations, [], "the library must only be reached through the allowlist");
 });

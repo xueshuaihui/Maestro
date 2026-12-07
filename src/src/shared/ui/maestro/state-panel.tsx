@@ -25,6 +25,12 @@ export interface StatePanelProps {
   readonly conflict?: PanelConflictDetail;
   readonly disabledReason?: string;
   readonly emptyLabel?: string;
+  /**
+   * Items the caller is actually showing. Omitted means "the caller has no count
+   * to report", which is different from a hard-coded zero, so the count line is
+   * only rendered when a real number arrives.
+   */
+  readonly emptyCount?: number;
   readonly onRetry?: () => void;
   readonly onReload?: () => void;
   readonly children?: ReactNode;
@@ -44,6 +50,7 @@ export function StatePanel({
   conflict,
   disabledReason,
   emptyLabel,
+  emptyCount,
   onRetry,
   onReload,
   children,
@@ -64,7 +71,9 @@ export function StatePanel({
       return (
         <div className="maestro-status" role="status" data-panel-state="empty">
           <Empty description={emptyLabel ?? "No data"} />
-          <span>{emptyLabel ?? "No data"} · count 0</span>
+          {emptyCount === undefined ? null : (
+            <span data-empty-count={emptyCount}>count {emptyCount}</span>
+          )}
         </div>
       );
 
