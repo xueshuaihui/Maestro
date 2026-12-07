@@ -1,0 +1,358 @@
+# TASK-I1.1-015 Task Execution Plan — Schema V2
+schema_version: 2
+parent_task_id: TASK-I1.1-015
+task_title: Desktop↔Daemon 接线与 Diagnostics 可观测
+base_commit: 62f90faf8aca586f8238e041bacb3a7803497290
+pcr_refs:
+- docs/iterations/i1.1/TASK-I1.1-015/PCR-001-write-scope-expansion.md
+- docs/iterations/i1.1/TASK-I1.1-015/PCR-002-daemon-channel-and-dependency-boundary.md
+- docs/iterations/i1.1/TASK-I1.1-015/PCR-003-daemon-lifecycle-liveness-idempotency.md
+
+work_packages:
+- work_package_id: WP-000-PRECLAIM-PCR
+  required_role: task_planner
+  objective: 在 claim 前闭合三项 DoR 冲突（写范围、通道形态与依赖边界、生命周期语义），使 DoR 通过。
+  scope:
+  - 写三份 PCR 并把 tasks.yaml 的 write_scopes、platform_scope、implementation_steps 与卡片同步。
+  - 刷新 docs/SHA256SUMS.txt。
+  non_goals:
+  - 不改 AC、不改 contracts/、不改产品代码。
+  write_scopes:
+  - docs/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-015.md
+  - contracts/ipc.schema.json
+  - contracts/commands.yaml
+  - docs/iterations/I1.1-session.md
+  output_contract:
+  - 三份 PCR 状态为 APPROVED/APPLIED；tasks.yaml 与卡片字段一致；checksum 清单 0 mismatch。
+  acceptance_criteria:
+  - DoR 通过：写范围可达交付物、通道形态与依赖边界有确定结论、存活判定有 Windows 可行替代。
+  test_commands:
+  - python tests/test_task_readiness.py
+  - python tests/test_doc_encoding.py
+  test_environment:
+  - cwd=<repo>；main@62f90faf
+  parallel_group: P0-preclaim
+  decision_level: D2
+  human_approval_required: true
+  approval_record: 项目维护者于 2026-12-08 01:2x GMT+8 在 WorkBuddy 会话批准两项 D2 选择（真 JSON-RPC + serde_json 直依赖；写范围精确扩容四条），见 PR #64。
+
+- work_package_id: WP-001-REAL-DAEMON
+  required_role: implementer
+  objective: 在 src-tauri/desktop/ 内交付最小真实 Daemon（同二进制 --daemon）、JSON-RPC over TCP loopback 通道、心跳与存活判定、runtime 文件原子发布，并注册放行 system.shutdown。
+  scope:
+  - '--daemon 模式：绑定 127.0.0.1 临时端口、发布 runtime 文件（pid/port/token/heartbeat）、每 1s 心跳、stdin EOF 父亡自退、优雅退出写 stopped。'
+  - 'JSON-RPC 2.0 换行分帧 + 传输外壳 auth；信封严格取自 contracts/ipc.schema.json；未知方法/缺 idempotency_key/坏帧/token 错误均 fail closed。'
+  - 'Desktop 侧客户端：attach-or-spawn、800ms 探活超时、system.getStatus 投影真实字段、system.shutdown 幂等转发。'
+  - 'capabilities/system-ipc.json、permissions/system-ipc.toml、build.rs 命令清单三处一致地放行 system.shutdown（契约已有该命令，不新增 command/event/schema）。'
+  - 'Diagnostics 健康时间线与关闭入口的数据源接进 App.tsx（轮询 1500ms 静默探测）。'
+  - 'ADR-0020 记录内部通道形态、依赖边界与向 maestro-ipc/004 的收敛路径；同步 docs/24。'
+  non_goals:
+  - 不实现单实例锁、崩溃退避重启、僵尸回收（属 TASK-I1.1-003）。
+  - 不改 contracts/、migrations/、根 workspace crates、.github/workflows/。
+  - 不新增一级导航项。
+  write_scopes:
+  - src-tauri/desktop/
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  - src/src/app/
+  - src/src/ipc.test.ts
+  - src/src/state-machine.test.ts
+  - docs/
+  depends_on:
+  - WP-000-PRECLAIM-PCR
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-015/PCR-002-daemon-channel-and-dependency-boundary.md
+  - docs/iterations/i1.1/TASK-I1.1-015/PCR-003-daemon-lifecycle-liveness-idempotency.md
+  - contracts/ipc.schema.json
+  - contracts/commands.yaml
+  output_contract:
+  - 客户端启动后 system.getStatus 返回的 daemon_state/heartbeat_seq/instance_id 来自真实 Daemon 回包。
+  - Daemon 被外部终止后 ≤ 5s 内 daemon_state 翻为 DISCONNECTED 且 reason 非 ok。
+  - system.shutdown 返回 OperationResult，correlation_id 与 Desktop/Daemon 两侧日志同值。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src install --frozen-lockfile
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python scripts/check_licenses.py
+  test_environment:
+  - cwd=<repo>；Windows 10.0.26200 x86_64；node 22.x；pnpm；rustc 1.100.1
+  parallel_group: P1-implement
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-002-CR-QA
+  required_role: code_reviewer_and_qa_verifier
+  objective: 独立审查 diff 范围、契约一致性、失败路径与安全边界；独立复跑 test_commands 并记录 exit code。
+  scope:
+  - 'CR：diff ⊆ PCR 批准 write_scopes；JSON-RPC 信封与 contracts/ipc.schema.json 逐字段一致（含 error 的 additionalProperties:false）；无 mock 冒充真实回包；无 eslint-disable/@ts-ignore/继续放行。'
+  - 'CR：src/src/app/ 下的每个改动文件须说明与哪条 AC 相关（PCR-001 残余风险 R-1 的缓解条款）。'
+  - 'QA：独立执行五条 test_commands，记录 TC-043/105/106/109 覆盖与负向路径结果。'
+  non_goals:
+  - 不实现、不修复；不代替 client_operation_verifier。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/
+  depends_on:
+  - WP-001-REAL-DAEMON
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-015/TASK-EXECUTION-PLAN.yaml
+  output_contract:
+  - evidence/reviews/ 与 evidence/qa/ 含 review_id、reviewed_head_sha、命令/exit_codes、findings、decision。
+  acceptance_criteria:
+  - 范围外 diff=0；五条命令 exit 0；TC-043 有成功/失败/边界/恢复覆盖。
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  test_environment:
+  - 独立 CR/QA 会话，不复用 Implementer 自测
+  parallel_group: P2-cr-qa
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-003-REAL-CLIENT
+  required_role: client_operation_verifier
+  objective: 在 PR Head SHA 构建并安装的真实 Maestro Desktop Client 上逐条执行 CLIENT-TASK-I1.1-015-01/02/03。
+  scope:
+  - 三条 frozen scenario 全部 GUI 操作；逐字记录 expected/actual/pass_fail；截图、脱敏客户端与 Daemon 日志、进程证据。
+  - AC-02 必须由 verifier 自行终止真实 Daemon 进程（按 UI 显示的 pid），并证明无需点击即翻转、且无 stale healthy。
+  - AC-03 必须做 correlation_id 三方对账（UI 显示值 / Desktop 日志 / Daemon 日志）与重复调用的幂等观察。
+  non_goals:
+  - 不开原型 HTML、不用 Harness、不 curl/API-only、不 mock、不用 Implementer 自测替代。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/
+  depends_on:
+  - WP-001-REAL-DAEMON
+  - WP-002-CR-QA
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-015/TASK-EXECUTION-PLAN.yaml#client_validation
+  - docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T133055Z/HOST-DIAGNOSIS.md
+  output_contract:
+  - evidence/verifier/round-<UTC Z>/ 含三场景报告、run-metadata.json、截图、日志。
+  acceptance_criteria:
+  - tested_commit_sha == PR head_sha；三场景 PASS。
+  test_commands:
+  - Real Maestro Desktop Client GUI → CLIENT-TASK-I1.1-015-01/02/03
+  test_environment:
+  - primary_supported_os=windows_x86_64；独立 client_operation_verifier session；经 shell 启动并断言 --type=renderer
+  parallel_group: P3-client
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-004-E2E-SEC-A11Y
+  required_role: e2e_device_tester_and_security_reviewer
+  objective: 验证安装/启动/退出/卸载链路、新增依赖许可、通道鉴权与日志脱敏、健康区块的可访问性。
+  scope:
+  - 'E2E/OS：installer sha256、冷启动、退出后 renderer 与 daemon 均消失、卸载后无关键文件残留。'
+  - 'SEC：serde_json 直依赖的许可与锁文件零漂移；token 不出现在日志/截图；绑定仅 127.0.0.1；无外链运行时资源。'
+  - 'A11Y：健康区块的状态不只依赖颜色（文字+图标+aria）、关闭入口有可读名称、键盘可达。'
+  non_goals:
+  - 不做生产发布；不改权限模型。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/
+  depends_on:
+  - WP-001-REAL-DAEMON
+  input_refs:
+  - scripts/check_licenses.py
+  - docs/24_前端技术架构与实现规范.md
+  output_contract:
+  - evidence/e2e/ 与 evidence/security/ 与 evidence/a11y/ 含 installer sha256、许可报告、鉴权取证与 a11y 检查表。
+  acceptance_criteria:
+  - 安装/启动/退出/卸载真实执行；许可全绿；token 零泄漏；a11y 逐项有证据。
+  test_commands:
+  - installer smoke on windows_x86_64
+  - python scripts/check_licenses.py
+  test_environment:
+  - Windows 10.0.26200 x86_64；fresh profile
+  parallel_group: P4-specialists
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-005-FIX-LOOP
+  required_role: fix_implementer
+  objective: 任一 Gate FAIL/BLOCKED 后修复，并在新 Head SHA 上重跑完整必需矩阵。
+  scope:
+  - 只在 PCR 批准 write_scopes 修复；每个修复产生新 Head SHA。
+  - 旧 SHA 证据全部失效；重跑 CR/AUTO/INT/CLIENT/E2E/SEC 全量。
+  non_goals:
+  - 不删除/放宽测试；不把 NOT_RUN 写成 PASS；不复用旧客户端证据。
+  write_scopes:
+  - src-tauri/desktop/
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  - src/src/app/
+  - src/src/ipc.test.ts
+  - src/src/state-machine.test.ts
+  - docs/
+  depends_on:
+  - WP-002-CR-QA
+  - WP-003-REAL-CLIENT
+  - WP-004-E2E-SEC-A11Y
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/
+  output_contract:
+  - evidence/FIX-LOG.md 记录问题来源、修复、new_head_sha、全量重验命令与结果。
+  acceptance_criteria:
+  - new_head_sha 上六类 required Gate 全 PASS；无 not_applicable 降级。
+  test_commands:
+  - full required verification_matrix on new_head_sha
+  test_environment:
+  - PR worktree corresponding to new_head_sha
+  parallel_group: P5-fix
+  decision_level: D1
+  human_approval_required: false
+
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 本任务第一次让 Desktop 与真实 Daemon 建立进程与 IPC 边界，契约信封是否逐字段一致、失败路径是否 fail closed、有无 mock 冒充真实回包，都会成为 003/004 的地基。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_pcr_write_scopes
+  - ipc_envelope_conformance_review
+  - failure_path_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: 卡片冻结三条命令；本任务同时改 Rust 侧进程/协议与 TypeScript 侧状态机，两侧单测都必须真实执行。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_id_coverage_TC-043_TC-105_TC-106_TC-109
+  - rust_test_results
+  - frontend_test_results
+  - negative_path_results
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 新增第三条命令会改动 capabilities/permissions/build.rs 三处清单与既有 ACL 守护测试；前端新增状态迁移会触及 002 已 Gate 的五态与导航，必须回归。
+  evidence_requirements:
+  - document_contract_guard_exit
+  - client_validation_contract_guard_exit
+  - acl_allowlist_regression_results
+  - navigation_regression_results
+  - state_machine_regression_results
+  - vite_build_exit
+  - cargo_lock_no_drift
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-44 V1.9.2 硬门；tasks.yaml client_kind=maestro_desktop_client、real_app_required=true；三条 AC 各一真实 GUI 场景，原型 HTML/Harness/mock/API-only 一律不计数。
+  evidence_requirements:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - process_and_install_path_evidence
+  - correlation_id_reconciliation
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 首次在真机安装产物内拉起子进程并监听本地端口，安装/退出/卸载后是否留下孤儿 Daemon 或端口占用必须实证。
+  evidence_requirements:
+  - target_os_version_architecture
+  - installer_sha256
+  - install_start_exit_uninstall_log
+  - no_orphan_daemon_after_exit
+  - fresh_profile_evidence
+  - blockers_if_additional_os_unavailable
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 新增本地监听端口、一次性 token 鉴权与进程 spawn 面；日志脱敏与许可边界都需独立复核，健康区块还需可访问性检查。
+  evidence_requirements:
+  - dependency_license_report
+  - cargo_lock_no_drift
+  - local_listener_scope_report
+  - token_not_logged_report
+  - no_remote_cdn_or_runtime_asset
+  - health_block_a11y_report
+  - keyboard_focus_and_tab_order_report
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen → Daemon Health 区块
+  platform_scope:
+  - primary_supported_os
+  - every_additional_os_affected_by_this_task
+  navigation_constraint: 不得新增一级导航项；Daemon Health 为 Diagnostics 页内区块，002 已 Gate 的 14 项一级导航保持不变。
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-015-01
+    operation: 从真实客户端界面操作并验证：启动后连接/拉起真实 Daemon，Diagnostics 显示真实 IPC 回包的状态与心跳（AC-01）
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: Diagnostics 是真实客户端内的开发/诊断页，经真实 Tauri 构建产物、真实命令与真实进程渲染，不使用原型 HTML 或独立服务。
+    preconditions:
+    - 独立 client_operation_verifier session；PR Head SHA H 已构建为安装包并安装，installer_sha256 记录在案。
+    - 客户端经 shell 启动（explorer/开始菜单），且已断言存在 --type=renderer 的 WebView2 子进程、UIA 文本项远大于 6。
+    - 目标 OS Windows 10.0.26200 x86_64；未打开 docs/prototype 下任何 HTML。
+    ui_steps:
+    - 启动客户端，进入 Dev/Diagnostics，滚动到 Daemon Health 区块。
+    - 逐字记录 Daemon Health 的 Instance ID、PID、Parent PID、State、Reason、Heartbeat Seq、Heartbeat At、Uptime、Correlation ID。
+    - 用任务管理器或 tasklist 确认 PID 对应进程真实存在且命令行含 --daemon；记录其父进程 PID 等于客户端 PID。
+    - 点击 Refresh Health 两次，间隔 ≥ 2s，确认 Heartbeat Seq 严格递增且 Instance ID 不变。
+    - 打开客户端 stdout 日志（evidence 目录内脱敏副本），找到与 UI 最后显示的 Correlation ID 完全相同的一行，确认 outcome=ok。
+    expected_result: State 为 RUNNING、Reason 为 ok；Instance ID 与 Daemon 进程一一对应；Heartbeat Seq 递增；UI 的 Correlation ID 与客户端日志逐字一致。任一不符即 FAIL。
+    failure_or_recovery: 区块显示 pending/空白、State 非 RUNNING、Seq 不递增、日志无同值 cid、Daemon 进程不存在 → FAIL 并回交 Fix Implementer。
+  - scenario_id: CLIENT-TASK-I1.1-015-02
+    operation: 从真实客户端界面操作并验证：真实 Daemon 被终止后 Diagnostics 状态翻转且无 stale healthy（AC-02）
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 终止动作必须落在真实进程上，状态翻转必须由真实探活驱动，不能用源码断言或 mock 代替。
+    preconditions:
+    - 承接场景 01 的同一会话；记录当前 Instance ID、PID 与 Heartbeat Seq。
+    - 不点击任何刷新按钮，仅观察页面。
+    ui_steps:
+    - 用 taskkill /PID <UI 显示的 Daemon PID> 终止真实 Daemon 进程；记录终止时间戳。
+    - 不进行任何点击与输入，等待页面自行更新；记录第一次观察到 State 变为 DISCONNECTED 的时间与 Reason 文案。
+    - 确认页面不再出现 Ready 或 RUNNING，且 Heartbeat Seq/Heartbeat At 不再增长。
+    - 点击 Start / Reconnect Daemon，等待 ≤ 5s，确认 State 回到 RUNNING 且 Instance ID 为新值、PID 为新 PID。
+    expected_result: 终止后 ≤ 5s 自动翻转为 DISCONNECTED（reason 为 connect_refused/heartbeat_stale/probe_timeout 之一），全程无 stale healthy；Reconnect 后恢复 RUNNING 且 Instance ID 变化。任一不符即 FAIL。
+    failure_or_recovery: 页面在终止后仍显示 RUNNING/Ready、超过 5s 未翻转、Reconnect 后 Instance ID 不变（说明仍是死进程的缓存）→ FAIL 并回交 Fix Implementer。
+  - scenario_id: CLIENT-TASK-I1.1-015-03
+    operation: 从真实客户端界面操作并验证：基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id（AC-03）
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: 关闭入口必须真实调用契约命令并得到 Daemon 回包，且两侧日志可用同一个 correlation_id 对账。
+    preconditions:
+    - 承接场景 02 的恢复状态（State=RUNNING，Instance ID 已知）。
+    ui_steps:
+    - 点击 Shutdown Daemon 按钮，记录 UI 显示的 OperationResult state/message 与 Correlation ID。
+    - 在客户端日志与 Daemon 日志中分别搜索该 Correlation ID，确认两侧各有一行且 command=system.shutdown、outcome=ok。
+    - 用 tasklist 确认该 PID 已消失；等待 ≤ 5s 确认页面 State 变为 STOPPED，Reason 为 shutdown_completed。
+    - 再次点击 Shutdown Daemon，确认返回的 state 为 ALREADY_STOPPED 或等价幂等结果，且不产生第二次退出副作用（日志无第二行 outcome=ok 的 shutdown，PID 仍不存在）。
+    expected_result: 首次调用返回 state 为已停止类值且 cid 三方逐字一致；Daemon 进程消失；页面转 STOPPED；重复调用幂等且无二次副作用。任一不符即 FAIL。
+    failure_or_recovery: cid 不一致、日志缺失、进程仍在、页面仍 RUNNING、重复调用产生第二次退出 → FAIL 并回交 Fix Implementer。
+
+risks:
+- R-1 端口与 token 暴露面：TCP loopback 对同用户进程可达，token 只在 runtime 文件与传输外壳中出现；风险为降级而非消除，003 需另立鉴权条目。
+- R-2 孤儿 Daemon：015 不做单实例锁（属 003），若客户端被强杀且 stdin EOF 未及时生效，可能留下孤儿进程；G-E2E 必须专门检查退出后无孤儿。
+- R-3 心跳文件与真实回包不一致：若 UI 只读文件就会出现 stale healthy；实现必须逐次 TCP 探活，测试须断言文件新鲜但连接失败时判 DISCONNECTED。
+- R-4 serde_json 直依赖：锁文件应零变化；若 cargo 因 feature 并集改写了 Cargo.lock，G-INT 的 cargo_lock_no_drift 会红，需回退并以 PCR 说明。
+- R-5 平台范围：macOS 未覆盖，只能声明构建配置不破坏；不得在 Windows 上声称 macOS 构建或客户端验证通过。
+- R-6 轮询与五态冲突：1.5s 静默轮询若误触 STATUS_PENDING 会让 002 已 Gate 的 State Matrix 演示失效；实现须走独立 HEALTH_UPDATED 路径并由 state-machine 测试守护。
+- R-7 幂等边界：idempotency_key 由前端生成，若每次点击都换新 key，重复调用就无法证明幂等；按钮须复用同一 key 直至状态变化。
