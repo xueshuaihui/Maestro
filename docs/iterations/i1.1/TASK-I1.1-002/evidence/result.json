@@ -19,7 +19,7 @@
       "command": "pnpm --dir src test",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "node --test: 18 tests, 18 pass, 0 fail (TC-001 3, TC-043 6, IPC/contract 9)"
+      "key_output": "node --test: 21 tests, 21 pass, 0 fail (TC-001, TC-043 states incl. loading visibility + correlation id, IPC/contract, navigation) — re-measured at head 445df2a by independent QA"
     },
     {
       "command": "pnpm --dir src run lint",
@@ -43,13 +43,13 @@
       "command": "cargo test --workspace --manifest-path src-tauri/Cargo.toml (src-tauri frozen workspace)",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "7 local members, 0 third-party crates; all unit/doc-tests ok; rerun at 4e32e18 (repo root alone has no Cargo.toml)"
+      "key_output": "7 local members, 0 third-party crates; all unit/doc-tests ok; re-verified at head 445df2a by independent QA"
     },
     {
       "command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml",
       "exit_code": 0,
       "result": "PASS",
-      "key_output": "3 Rust unit tests passed (including capabilities_allow_only_the_two_registered_system_commands) after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
+      "key_output": "6 Rust unit tests passed (crate src-tauri/desktop at this head) (including capabilities_allow_only_the_two_registered_system_commands) after adding C:/msys64/mingw64/bin to PATH for dlltool.exe"
     },
     {
       "command": "cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings",
@@ -201,5 +201,6 @@
     "rustfmt component missing locally; CI installs it but no local format evidence was produced."
   ],
   "next_role": "code_reviewer_and_qa_verifier",
-  "handoff_summary": "Tauri v2 shell, 14-nav light workbench, real IPC diagnostics, unit tests and an npm-CLI-built MSI are available; installer/client evidence remains for independent verifiers at the final PR head."
+  "handoff_summary": "Tauri v2 shell, 14-nav light workbench, real IPC diagnostics, unit tests and an npm-CLI-built MSI are available; installer/client evidence remains for independent verifiers at the final PR head.",
+  "commands_status_note": "commands 段为历史实现者自测快照（head 4e32e18）。独立 CR/QA 在 head 445df2a 重跑全矩阵全部 exit 0（pnpm test 21/21、desktop crate 6/6、lint、typecheck、workspace test、TEP schema），以 evidence/verifier/round-*/run-metadata.json 与 status 为准。"
 }

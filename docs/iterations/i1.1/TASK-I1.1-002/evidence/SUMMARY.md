@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 重跑三条任务命令与两条 `cargo test` 全部 exit 0：`pnpm --dir src test` 21/21 通过；`pnpm --dir src run lint` exit 0 且无 ESLint 告警输出；`pnpm --dir src run typecheck` exit 0；Rust 根 workspace 单测/doc-test 与 `src-tauri/desktop` 5/5 单测全通过。
+- 重跑三条任务命令与两条 `cargo test` 全部 exit 0：`pnpm --dir src test` 21/21 通过；`pnpm --dir src run lint` exit 0 且无 ESLint 告警输出；`pnpm --dir src run typecheck` exit 0；Rust 根 workspace 单测/doc-test 与 `src-tauri/desktop` 6/6 单测全通过（含构建身份与 ACL 断言）。
 - 安装包已用 npm 版 Tauri CLI 2.13.0 实构成功：`TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build --ci` exit 0，耗时 991s，产物 `src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi`，sha256 `a454db0e4fc96e409b3aa4988a3db14c321d0d70c96d95f947c18846dca0a82b`（**历史记录，superseded**；最终安装包身份以客户端 Gate 轮次 runtime 证据为准）。
 - CI 设计已按 PCR-002 完成（`pnpm install --frozen-lockfile` 含 npm CLI devDependency + `pnpm --dir src exec tauri build --ci`，移除 `cargo install tauri-cli`，windows-latest/MSVC 下无需 dlltool）；但 token 缺 `workflow` scope，**本 PR 不含 workflow 文件**，待有 scope 的维护者提交。
 - 构建身份历史记录（**superseded**）：实现者自测时本地 HEAD `4e32e18ffef45221b9cc11de300992c18502288a` 与 release exe 内嵌 commit 一致，内嵌 Build ID `6b15967a-4e32e18`；客户端 Gate 早期轮次 MSI sha256 `f6d1695d522e6c2039734157fc37986bae5e03062e69b4140749fa6f35e273f8` 内嵌 commit `04099e15eebadd9d1523d73bd9ad8b5c0d36e299` / Build ID `6b15a136-04099e1`。QA 终验在 `79bdf15` 重建 MSI 时仍观察到旧内嵌值，根因是 `build.rs` 的 `cargo:rerun-if-changed` 未覆盖 Git HEAD；现已加入对 gitdir 的 `HEAD`、其指向的 ref 与 `packed-refs` 的真实 rerun 依赖，并加单测断言 `MAESTRO_COMMIT` 为 40 位 hex 且 rerun 条件包含 HEAD 路径。`DiagnosticsPage.tsx` 的 Commit 字段只取自 `system.getStatus.build.commit`，无硬编码。**最终判定一律以客户端 Gate 轮次安装最终 MSI 后 Build & Runtime 面板报告的 runtime UI Commit（== PR head）为准；上述任何固定 SHA/MSI sha 均不得作为最终依据。**

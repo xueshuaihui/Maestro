@@ -3,9 +3,9 @@
   "work_package_id": "WP-001-DESKTOP-SKELETON",
   "status": "superseded_by_runtime_evidence",
   "authoritative_source": "runtime Build & Runtime panel from the final MSI",
-  "generated_at_head": "<本修复提交的 head 由编排层重建后回填>",
-  "final_build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-79bdf15.log",
-  "note": "本文件原有 commit/sha/build_id/installer sha256 是历史构建快照，会随每次 commit 过期；客户端 Gate 的最终身份判定一律以安装最终 MSI 后 Build & Runtime 面板显示的 Commit 为准（详见 evidence/result.json 与 evidence/SUMMARY.md 的 superseded 标注）。",
+  "generated_at_head": "not-recorded-here: the authoritative tested commit is the tested_commit_sha in evidence/verifier/round-*/run-metadata.json; this file never stores a fixed SHA that would expire on the next commit",
+  "final_build_log": "C:/Users/xuesh/.maestro/logs/tauri-build-<head-short-sha>.log (one log per build; the log name must match the tested head of the gate round)",
+  "note": "本文件不承载最终身份判定：commit/build_id/installer sha256 会随每次提交过期，历史快照一律放入 superseded_build_record。客户端 Gate 的最终身份判定以安装最终 MSI 后 Build & Runtime 面板显示的 Commit 与 evidence/verifier/round-*/run-metadata.json 的 tested_commit_sha 逐字对账为准。",
   "branch": "feature/TASK-I1.1-002/claim-i1.1-002-7eae884f",
   "product_version": "0.1.0",
   "build_channel": "stable",
@@ -29,7 +29,6 @@
     "rust_host": "x86_64-pc-windows-gnu",
     "dlltool": "C:/msys64/mingw64/bin/dlltool.exe (added to PATH for the GNU-host cargo invocation; npm Tauri CLI itself does not require cargo install)"
   },
-  "build_duration_seconds": 991,
   "superseded_build_record": {
     "status": "superseded_by_runtime_evidence",
     "git_sha": "4e32e18ffef45221b9cc11de300992c18502288a",
@@ -49,7 +48,9 @@
       "qa_gate_observed_build_id": "6b15a136-04099e1",
       "ui_source": "src/src/features/diagnostics/DiagnosticsPage.tsx renders build.commit from system.getStatus.build (no hardcoded value)",
       "root_cause": "src-tauri/desktop/build.rs 的 cargo:rerun-if-changed 未覆盖 Git HEAD/refs；HEAD 变化不触发 build script 重跑，沿用 target/release/build/maestro-desktop/*/run/stdout 的旧 MAESTRO_COMMIT。现已加入真实 HEAD/refs/packed-refs 依赖。"
-    }
+    },
+    "build_duration_seconds": 991,
+    "note_duration": "该时长属于已被 superseded 的历史构建，不代表最终 head 的构建耗时。"
   },
   "identity_sources": {
     "git_sha": "git rev-parse HEAD at Tauri build time (src-tauri/desktop/build.rs)",
