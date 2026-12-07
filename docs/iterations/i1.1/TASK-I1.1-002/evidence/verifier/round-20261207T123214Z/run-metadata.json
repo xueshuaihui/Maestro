@@ -1,0 +1,132 @@
+{
+  "round": "round-20261207T123214Z",
+  "task": "TASK-I1.1-002",
+  "gate": "G-CLIENT (WP-003-REAL-CLIENT)",
+  "role": "client_operation_verifier",
+  "round_index": 2,
+  "previous_round": "round-20261206T175543Z",
+  "tested_commit_sha": "4b17f0cd7f1e1422f952ec72fe1b148e47481f31",
+  "pr_number": 56,
+  "pr_head_sha_expected": "4b17f0cd7f1e1422f952ec72fe1b148e47481f31",
+  "worktree": "C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-002",
+  "installer_path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+  "installer_sha256": "e8edbd4a618886c0066b86b20a3336cddea7c07371230e53abda71daeeb6bdb1",
+  "installer_bytes": 6090752,
+  "installed_exe_sha256": "c92ba7bb410538d08d5559e249cb1a7929a6ad2c774594bcb588cd37730f9dd5",
+  "target_release_exe_sha256": "f373ce31dd9ae2e5a6f857c2de8bf05fe787e1d0a7fbedfc9582b262052bb9b5",
+  "client_build_id": "6b16a6f3-4b17f0c",
+  "version": "0.1.0",
+  "contract_version": "1.2.0",
+  "os": "Microsoft Windows 10.0.26200.9974",
+  "arch": "x86_64",
+  "session_id": 4,
+  "webview2_runtime_dir": "158.0.4370.61",
+  "tester_session_id": "maestro-client-verifier-round2-20261207T123214Z",
+  "started": "2026-12-07T12:32:14Z",
+  "finished": "2026-12-07T12:50:52Z",
+  "ui_channel": "Windows UI Automation (uiautomation 2.0.29) on the primary desktop session; screenshots via uiautomation.Bitmap.FromControl (GDI) only",
+  "process": {
+    "name": "maestro-desktop.exe",
+    "path": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe",
+    "pids_observed": [16596, 41124, 25276, 42844, 30504, 13176, 27940, 40008, 24836],
+    "command_line": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"",
+    "dev_server_or_prototype_url": false
+  },
+  "install": {
+    "command": "msiexec /i \"<msi>\" /qn ALLUSERS=2 MSIINSTALLPERUSER=1",
+    "exit_code": 0,
+    "prior_failed_attempt_exit_code": 103,
+    "prior_failed_attempt_note": "first attempt was mangled by Git Bash path conversion; no install occurred"
+  },
+  "uninstall": {
+    "command": "msiexec /x {8EBBA8A4-2A2B-40E3-BA5D-52118C0ECDFF} /qn",
+    "exit_code": 0
+  },
+  "scenarios": [
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-01",
+      "acceptance_ref": "AC-01",
+      "verdict": "BLOCKED",
+      "reason": "Window appears with correct title and correct installed-exe path, but the WebView2 content area renders only the Chromium renderer-failure placeholder (SadTabView '此页存在问题 / 错误代码: 5'); no application control is reachable, so nav traversal, Build & Runtime fields and keyboard back/forward cannot be observed."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-02",
+      "acceptance_ref": "AC-02",
+      "verdict": "BLOCKED",
+      "reason": "Dev / Diagnostics and State Matrix never render; the four Show-* buttons do not exist; loading residence time and correlation_id reconciliation cannot be observed."
+    },
+    {
+      "scenario_id": "CLIENT-TASK-I1.1-002-03",
+      "acceptance_ref": "AC-03",
+      "verdict": "BLOCKED",
+      "reason": "Build & Runtime page and run-queue page are unreachable; system.getVersion / system.getStatus were never invoked (client stdout 0 bytes across all launches)."
+    }
+  ],
+  "observations_that_did_succeed": [
+    "window title 'Maestro Desktop Client' (class 'Tauri Window')",
+    "process executable path inside the install directory, no dev/prototype arguments",
+    "embedded commit 4b17f0c and build_id 6b16a6f3-4b17f0c present in both installed and target/release exe",
+    "MSI sha256 and byte size match the frozen values"
+  ],
+  "blocking_finding": {
+    "id": "BLK-1",
+    "summary": "No WebView2 renderer process is ever created for the real client; the webview shows the Chromium failure page 'error code 5'.",
+    "evidence": [
+      "logs/tree-01-webview.txt (SadTabView text)",
+      "logs/renderer-lifetime-sample.json (renderer_seen=[])",
+      "logs/webview2-debug-v2.log (no kRenderProcess, 'uncommitted initial navigation')",
+      "logs/wer-msedgewebview2-crashes.txt (7 msedgewebview2 APPCRASH c0000005 msedge.dll 158.0.4370.45, 20:24-20:33 local)"
+    ],
+    "attribution": "undetermined in this session: bundle renders fine in Edge 158 headless, but other apps' WebView2 instances on the same host do hold renderers, so this is neither proven app-code defect nor proven host-outage"
+  },
+  "cleanup": {
+    "app_processes_remaining": 0,
+    "install_dir_remaining": false,
+    "start_menu_shortcut_remaining": false,
+    "webview2_profile_restored": true,
+    "diagnostic_http_server_stopped": true,
+    "registry_probe": "NOT_RUN (reg.exe blocked by host program blacklist)"
+  },
+  "evidence_files": {
+    "report": "VERIFIER-REPORT.md",
+    "logs": [
+      "logs/uia-observations.txt",
+      "logs/git-head.txt",
+      "logs/git-status-before.txt",
+      "logs/host-info.txt",
+      "logs/install-exit.txt",
+      "logs/install-msi.log",
+      "logs/install-msi.utf8.log",
+      "logs/uninstall-exit.txt",
+      "logs/uninstall-msi.log",
+      "logs/uninstall-msi.utf8.log",
+      "logs/kill-app.txt",
+      "logs/cleanup-check.txt",
+      "logs/step0-launch.json",
+      "logs/process-snapshot-launch.txt",
+      "logs/tree-00-launch.txt",
+      "logs/tree-01-webview.txt",
+      "logs/tree-02-after-reload.txt",
+      "logs/tree-03-installdir-cwd.txt",
+      "logs/webview2-debug.log",
+      "logs/webview2-debug-v2.log",
+      "logs/wer-msedgewebview2-crashes.txt",
+      "logs/renderer-lifetime-sample.json",
+      "logs/env-webview2-probe.json",
+      "logs/build-identity-strings.txt",
+      "logs/screenshot-restore-verification.txt"
+    ],
+    "screenshots": ["screenshots/diag-window.png.b64", "screenshots/screenshots-manifest.json"],
+    "scripts": [
+      "scripts/uia_common.py",
+      "scripts/step0_launch.py",
+      "scripts/probe_webview_uia.py",
+      "scripts/sample_renderer_lifetime.py",
+      "scripts/probe_env_webview2.py",
+      "scripts/install.cmd",
+      "scripts/uninstall.cmd",
+      "scripts/encode_screenshots.py",
+      "scripts/decode_screenshots.py"
+    ]
+  }
+}

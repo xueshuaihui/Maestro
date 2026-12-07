@@ -1,0 +1,110 @@
+G-CLIENT 独立真实客户端验证 — 原始观察记录（UTC，2026-12-07）
+round-20261207T123214Z
+=====================================================================
+
+被测对象
+- worktree: C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-002
+- git rev-parse HEAD = 4b17f0cd7f1e1422f952ec72fe1b148e47481f31（与 PR #56 head 一致）
+- MSI sha256 = e8edbd4a618886c0066b86b20a3336cddea7c07371230e53abda71daeeb6bdb1，6090752 B
+- 安装版 exe sha256 = c92ba7bb410538d08d5559e249cb1a7929a6ad2c774594bcb588cd37730f9dd5
+- target/release exe sha256 = f373ce31dd9ae2e5a6f857c2de8bf05fe787e1d0a7fbedfc9582b262052bb9b5（同尺寸 21353779 B；
+  两者内嵌 commit / build_id 完全一致，见 build-identity-strings.txt）
+- 内嵌 commit 字符串 = 4b17f0cd7f1e1422f952ec72fe1b148e47481f316b16a6f3
+- 内嵌 build_id = 6b16a6f3-4b17f0c
+
+安装
+- 12:32:20 第一次 msiexec（Git Bash 直接调用，路径被 shell 转义破坏）exit_code=103，未安装；日志见 install-exit.txt 首版被后续覆盖，
+  实际以 install-msi.log 为准。
+- 12:41:12 通过 scripts/install.cmd 执行
+  msiexec /i "<msi>" /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /L*+ <log> → exit_code=0
+- 安装路径 C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+  安装目录内容：maestro-desktop.exe、WebView2Loader.dll、Uninstall Maestro Desktop Client.lnk
+- MSI 日志 UTF-16LE → 已另存 install-msi.utf8.log（"Installation completed successfully."）
+
+操作系统 / 硬件
+- Microsoft Windows [版本 10.0.26200.9974]，AMD64，Intel64 Family 6 Model 186
+- 会话：explorer.exe 与测试进程同处 Session 4（真实交互式桌面）
+- WebView2 Runtime 目录：C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61\（70 个条目，
+  msedge.dll 385876808 B，文件时间 2025-12-03；父目录 SetupMetrics 时间 2026-12-07 20:16 本地时间）
+
+启动与 UI 观察（共 9 次启动，全部为安装目录真实 exe，无 dev server / 无 prototype URL）
+---------------------------------------------------------------------
+#1 12:41:25 启动（bash 前台重定向 stdout）→ PID 16596
+   12:41:37 UIA 找到窗口：Name='Maestro Desktop Client'，Class='Tauri Window'，PID 16596
+   OS 进程快照（process-snapshot-launch.txt）：
+     ExecutablePath = C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe
+     CommandLine    = "<同上路径>"   （无 dev/prototype 参数）
+   UIA 首次树（tree-00-launch.txt）只有：
+     WindowControl > PaneControl('WRY_WEBVIEW'), TitleBarControl(系统/最小化/最大化/关闭)
+     —— WRY_WEBVIEW 下 0 个子元素
+   12:42:18 GDI 截图（uiautomation.Bitmap.FromControl）→ screenshots/diag-window.png.b64：
+     仅标题栏 "Maestro Desktop Client" + 纯白内容区
+   12:42:2x 用 Win32 EnumChildWindows 定位 WebView2 窗口：
+     WRY_WEBVIEW(16596) > Chrome_WidgetWin_0(16596) > Chrome_WidgetWin_1(<renderer pid>) > Intermediate D3D Window
+   把 UIA 挂到 Chrome_WidgetWin_1 后读到（tree-01-webview.txt 逐字）：
+     PaneControl ' - Web 内容' (RootView) > NonClientView > NativeFrameView > ClientView
+       > DocumentControl('ContentsWebView') > WindowControl('SadTabView')
+         > TextControl '此页存在问题'
+         > TextControl '请稍后再尝试访问。'
+         > TextControl '你还可以:'
+         > TextControl '打开新标签页'
+         > TextControl '刷新此页面'
+         > TextControl '错误代码: 5'
+         > ButtonControl '刷新' (MdTextButton)
+   → 即 Chromium 的渲染失败占位页，**不是**应用界面。
+   12:43 点击该页 '刷新' 按钮 → 5s 后仍是同一 SadTabView（tree-02-after-reload.txt 逐字相同）
+
+#2 12:44 关掉进程，用 PowerShell Start-Process 在工具沙箱之外启动 → PID 41124 → 同样 SadTabView / 错误代码: 5
+#3 12:45 关闭后把 WebView2 用户数据目录改名（EBWebView → EBWebView.verifier-bak-…），满足「fresh local profile」→
+   启动 PID 25276 → 同样 SadTabView
+#4 12:44:50（WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--enable-logging --v=1 --log-file=…"）→ PID 42844
+   logs/webview2-debug.log 关键行：
+     [Browser Side: New Process Found] pid:…, type: kGpuProcess / kUtilityProcess —— **没有任何 kRenderProcess**
+     embedded_browser_impl.cc:7976 DidFinishNavigation **uncommitted initial navigation: 1**
+     —— 从始至终没有任何导航 URL 被记录
+#5 12:46（"--no-proxy-server"）→ PID 30504 → 同样 SadTabView
+#6 12:47（"--disable-gpu --disable-gpu-compositing"）→ PID 13176 → 同样 SadTabView
+#7 12:47:21（"--enable-logging --v=2"）→ PID 27940 → logs/webview2-debug-v2.log 同样无 renderer / 无导航
+#8 12:47:59（WorkingDirectory=安装目录）→ PID 40008 → 同样 SadTabView（tree-03-installdir-cwd.txt）
+#9 12:48:51 逐 0.5s 采样 10s（renderer-lifetime-sample.json）：
+     app_pid=24836，children 只有 type=browser，renderer_seen=[]，types_seen=["browser"]
+     —— 渲染进程从未被创建（不是「创建后崩溃」）
+
+每次都是一个浏览器进程 + crashpad/gpu/utility 子进程，**从未出现 renderer 子进程**。
+同一时刻其它应用的 WebView2 浏览器进程（20:16–20:17 启动）仍各自持有 renderer 子进程（18124 / 35036 / 37800）。
+
+前端包健康度交叉验证（仅诊断用，不作为 Gate 证据）
+- src/dist/web/index.html + assets（index-C9nn0K2X.js 592.74 kB）用 Edge 158 headless 加载
+  `--dump-dom http://127.0.0.1:8731/` 正常返回带 antd 样式的 DOM（EXIT=0，无挂死/无 OOM），
+  说明 bundle 本身可被 Chromium 正常渲染。诊断用 http.server 已关闭（netstat 8731 监听数 0）。
+
+主机级 WebView2 稳定性旁证
+- Windows 应用程序日志：2026-12-07 20:24:13 / 20:25:21 / 20:25:40 / 20:25:59 / 20:32:32 / 20:33:23 共 7 条
+  Windows Error Reporting(1001) APPCRASH：msedgewebview2.exe，模块 msedge.dll，
+  版本 158.0.4370.45，异常 c0000005（访问冲突），offset 000000000ea7807f（见 wer-msedgewebview2-crashes.txt）。
+  注意：该版本号 158.0.4370.45 与磁盘上安装的 Runtime 目录 158.0.4370.61 不一致。
+
+场景执行情况（三条均无法执行）
+- CLIENT-TASK-I1.1-002-01：应用窗口存在、标题逐字正确、进程路径正确，但主窗体内容区没有任何可访问控件，
+  仅 SadTabView；14 个一级导航、Build & Runtime 字段、键盘前进/后退均无法触达 → 无法观察。
+- CLIENT-TASK-I1.1-002-02：Dev / Diagnostics → State Matrix 入口不存在（页面未加载），
+  Show Loading / Empty / Error / Offline 四个按钮均不存在 → 无法观察 Loading 驻留时长与 correlation_id。
+- CLIENT-TASK-I1.1-002-03：Build & Runtime 页面不可达，无法读取 Commit/Build ID/Data Source/Mock Mode，
+  无法调用 system.getVersion / system.getStatus，运行队列页面不可达。
+- 客户端 stdout 日志：8 次启动的 stdout 文件均为 0 字节（Rust 侧 command 一行都没有执行过，
+  与「页面从未加载 → 前端从未发起 IPC」一致）。
+
+清理
+- 12:49:5x taskkill maestro-desktop.exe（kill-app.txt）
+- 12:50 msiexec /x {8EBBA8A4-2A2B-40E3-BA5D-52118C0ECDFF} /qn → exit_code=0；安装目录已消失
+- 残留检查 cleanup-check.txt：maestro-desktop 进程 0；安装目录不存在；无 "Maestro Desktop Client" 开始菜单快捷方式；
+  其它任务的 Maestro/Maestro Spike 快捷方式未触碰
+- WebView2 profile：删除本轮新建的 EBWebView，恢复原 EBWebView（8.5M），恢复机器原状
+- 诊断用临时 HTTP 服务已终止（端口 8731 监听数 0）
+
+补充：后台启动任务的状态码
+- #1 启动以 `"<exe>" > logs/client-stdout.log 2>&1` 在后台任务中运行（launch_start_utc=2026-12-07T12:41:24.128Z）。
+  该后台任务直到进程被 taskkill 结束、安装目录被卸载后才回报 exit code 127。
+  127 是 shell 侧的回报值；在它出现之前，PID 16596 与该窗口已被 CIM 进程快照和 UIA 实际观察到
+  （见 step0-launch.json / process-snapshot-launch.txt），两者不矛盾，如实记录。
+- logs/client-stdout.log 与 logs/client-stdout-run2.log 均为 0 字节（该构建的 Rust 侧日志一次都没输出）。

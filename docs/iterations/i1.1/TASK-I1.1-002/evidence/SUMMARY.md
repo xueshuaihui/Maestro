@@ -35,3 +35,38 @@
 - CI 设计稿已编写但未随本 PR 提交：`.github/workflows/tauri-desktop.yml`（npm Tauri CLI 构建，无需 dlltool）；当前 GitHub token scopes 为 `repo,user,…`，**不含 `workflow`**，推送返回 `refusing to allow an OAuth App to create or update workflow ... without workflow scope`。
 - 因此本实现 PR 不包含该 workflow 文件；CI 集成按 PCR-002 的批准内容已设计完成，待有 `workflow` scope 的维护者单独提交（不受本任务 AC 阻塞）。
 - 本地等效验证已用 `pnpm --dir src test` / `run lint` / `run typecheck` / `cargo test --workspace` / `TAURI_APP_PATH=../src-tauri/desktop pnpm --dir src exec tauri build` 全部执行并记录 exit code。
+
+## 8. 客户端 Gate 状态：BLOCKED（主机 WebView2 故障，非本任务代码缺陷）
+
+截至 2026-12-07，`G-CLIENT` 三条冻结场景**从未通过**，`evidence/result.json` 保持 `status=NOT_TESTED`（D-10 fail-closed）。
+
+### 8.1 三轮记录
+
+| 轮次 | 被测 head | 结论 | 关键事实 |
+|---|---|---|---|
+| `round-20261206T175543Z` | `04099e1` | 01 PASS / 02 FAIL / 03 PASS | 02 两断言失败：`Show Loading` 未捕获 `Loading…`/skeleton；`Error` 的 `correlation_id=PROBE-PENDING` 与 Rust 日志 0 匹配。已在 `79bdf15` 修复（真实 pending + 最小驻留 400ms；真实 uuid 且 Rust 日志输出同值）。 |
+| `round-20261207T123214Z` | `4b17f0c` | 三场景 BLOCKED | 安装版只显示 `SadTabView` / `错误代码: 5`；`renderer_seen=[]`、`DidFinishNavigation uncommitted initial navigation`、全程无导航 URL；9 次启动（含 fresh UDF、`--disable-gpu`、`--enable-logging --v=1/2`）结果相同。 |
+| `round-20261207T125640Z` | `4b17f0c` | 三场景 BLOCKED（主机判定 HOST_BROKEN） | 无关预构建 Tauri 应用 I0.1-009 Harness 启动后**同样无 renderer**、`WRY_WEBVIEW` 面板零子节点；其 `chrome_debug.log` 与产品同源（仅 `kGpuProcess`/`kUtilityProcess`，无 `kRenderProcess`）。WebView2 运行时 `158.0.4370.61` 自 12-06 起未变，故非版本回归。 |
+
+### 8.2 主机故障的边界
+
+- 已排除：产品代码（同机另一 Tauri 应用同症状）、WebView2 版本升级回归（.61 自 12-06 未变）、前端包损坏（Edge 158 headless 加载 `src/dist/web` 正常返回带样式 DOM）、构建身份（exe 内嵌 `4b17f0c`、MSI sha256 对账一致）。
+- 观测：本机其它带 WebView2 的应用（clash-verge / SearchHost / Xiaomi）仍有 renderer —— 整机并非全废，但**所有新启动的 Tauri 应用**均无法创建 renderer。
+- 因此本轮**不可**判为产品 FAIL，也**不可**记为 PASS；按 TEP 规则记 BLOCKED，并把修复动作留给环境侧。
+
+### 8.3 修复尝试（均未奏效，已留证）
+
+1. 结束残留 `msedgewebview2.exe` + 重置 Harness UDF → 仍无 renderer。
+2. `Application\158.0.4370.61\Installer\setup.exe --silent --install` → exit 501（"Installing Edge from WebView not supported"）。
+3. EdgeUpdate 缓存 `{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}` WebView2 包 `/silent /install` → exit 109。
+
+### 8.4 待用户/环境侧处置（按序）
+
+1. **重启整机**（清除跨版本 WebView2 实例残留），随后先启动 Harness 验证能否渲染。
+2. 仍不行：用微软官方 Evergreen Bootstrapper 重装 WebView2 运行时
+   （<https://developer.microsoft.com/microsoft-edge/webview2/>，x64 直链 <https://go.microsoft.com/fwlink/?linkid=2124701>，`/silent /install`）。
+3. 仍不行：排查 EDR / 应用控制策略是否拦截未签名 Tauri 应用的 renderer 创建。
+
+### 8.5 恢复后的 Gate 要求
+
+环境修复**不改变被测代码**，因此仍需在**同一 head `4b17f0cd7f1e1422f952ec72fe1b148e47481f31`** 上重新安装 `MSI sha256=e8edbd4a…bdb1` 并从零执行三条场景；若其间产生任何新 commit，必须重建 MSI 并以新 head 重跑全量矩阵。前两轮的 PASS/FAIL 结论一律不得继承。

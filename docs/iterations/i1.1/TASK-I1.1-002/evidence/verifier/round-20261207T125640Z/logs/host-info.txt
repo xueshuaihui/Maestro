@@ -1,0 +1,10 @@
+﻿host_name=XUESH
+os_caption=Microsoft Windows 11 家庭版 中文版
+os_version=10.0.26200
+os_build=26200
+arch=64 位
+manufacturer=XIAOMI
+model=Redmi Book 16 2024 (Gen13 CPU FHD) 
+ps_version=5.1.26100.9818
+python=3.13.14
+captured_utc=2026-12-07T13:06:45Z

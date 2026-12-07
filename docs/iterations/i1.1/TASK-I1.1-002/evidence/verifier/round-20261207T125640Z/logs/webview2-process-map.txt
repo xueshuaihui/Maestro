@@ -1,0 +1,32 @@
+
+  PID  PPID Type             Owner                
+  ---  ---- ----             -----                
+12120  7356 crashpad-handler msedgewebview2       
+13636  7356 gpu-process      msedgewebview2       
+14140  7356 utility          msedgewebview2       
+28204  7356 utility          msedgewebview2       
+35036  7356 renderer         msedgewebview2       
+23840 14464 browser          maestro-spike-harness
+ 8660 14904 gpu-process      msedgewebview2       
+15944 14904 crashpad-handler msedgewebview2       
+18124 14904 renderer         msedgewebview2       
+22384 14904 utility          msedgewebview2       
+40920 14904 utility          msedgewebview2       
+21536 17528 utility          msedgewebview2       
+29888 17528 gpu-process      msedgewebview2       
+30624 17528 crashpad-handler msedgewebview2       
+37800 17528 renderer         msedgewebview2       
+41012 17528 utility          msedgewebview2       
+12276 23840 utility          msedgewebview2       
+14612 23840 gpu-process      msedgewebview2       
+19544 23840 crashpad-handler msedgewebview2       
+29488 23840 utility          msedgewebview2       
+14904 34476 browser          SearchHost           
+ 7356 41236 browser          clash-verge          
+17528 42704 browser          XiaomiPcManager      
+
+
+
+
+=== renderer PIDs: 18124,35036,37800
+=== browser owners: clash-verge,maestro-spike-harness,SearchHost,XiaomiPcManager

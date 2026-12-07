@@ -1,0 +1,24 @@
+PaneControl name='' class='Chrome_WidgetWin_1' offscreen=False
+  PaneControl name=' - Web 内容' class='RootView' offscreen=False
+    PaneControl name='' class='NonClientView' offscreen=False
+      PaneControl name='' class='EmbeddedBrowserTabRootView' offscreen=False
+      PaneControl name='' class='NativeFrameView' offscreen=False
+        PaneControl name='' class='ClientView' offscreen=False
+          DocumentControl name='' class='ContentsWebView' offscreen=False
+            PaneControl name='' class='NativeViewHost' offscreen=False
+            WindowControl name='' class='SadTabView' offscreen=False
+              PaneControl name='' class='View' offscreen=False
+              PaneControl name='' class='FlexLayoutView' offscreen=False
+                TextControl name='此页存在问题' class='Label' offscreen=False
+                TextControl name='请稍后再尝试访问。' class='Label' offscreen=False
+                TextControl name='你还可以:' class='Label' offscreen=False
+                PaneControl name='' class='BulletedLabelListView' offscreen=False
+                  PaneControl name='' class='BulletView' offscreen=False
+                  TextControl name='打开新标签页' class='Label' offscreen=False
+                  PaneControl name='' class='BulletView' offscreen=False
+                  TextControl name='刷新此页面' class='Label' offscreen=False
+                TextControl name='错误代码: 5' class='Label' offscreen=False
+                PaneControl name='' class='FlexLayoutView' offscreen=False
+                  ButtonControl name='刷新' class='MdTextButton' offscreen=False
+              PaneControl name='' class='View' offscreen=False
+          PaneControl name='' class='EmbeddedBrowserDownloadView' offscreen=False

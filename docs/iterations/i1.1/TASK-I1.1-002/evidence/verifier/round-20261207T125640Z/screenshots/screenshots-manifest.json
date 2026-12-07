@@ -1,0 +1,26 @@
+{
+  "count": 3,
+  "screenshots": [
+    {
+      "filename": "harness-after-udf-reset.png",
+      "encoded_file": "harness-after-udf-reset.png.b64",
+      "bytes": 32972,
+      "sha256": "3397f3cbe40e3df84aa3ffb5ee83fa0c8dcf56cca25a40f5eb366e34463263c8",
+      "b64_bytes": 43964
+    },
+    {
+      "filename": "harness-window-final.png",
+      "encoded_file": "harness-window-final.png.b64",
+      "bytes": 32969,
+      "sha256": "ce9db593b8ef13fcb24f98a4ec087e96bc7ee051b0fe8f1d8b56913a3e70a205",
+      "b64_bytes": 43960
+    },
+    {
+      "filename": "harness-window.png",
+      "encoded_file": "harness-window.png.b64",
+      "bytes": 32969,
+      "sha256": "ce9db593b8ef13fcb24f98a4ec087e96bc7ee051b0fe8f1d8b56913a3e70a205",
+      "b64_bytes": 43960
+    }
+  ]
+}

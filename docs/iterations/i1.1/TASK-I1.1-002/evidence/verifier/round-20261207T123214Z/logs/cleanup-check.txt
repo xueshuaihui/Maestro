@@ -1,0 +1,9 @@
+checked_utc=2026-12-07T12:50:07Z
+app_processes: (tasklist filter maestro-desktop.exe)
+信息: 没有运行的任务匹配指定标准。
+install_dir_present: no
+registry_check: NOT_RUN (reg.exe blocked by host program blacklist; MSI uninstall returned exit 0 and install dir is gone)
+startmenu_shortcut_Maestro Desktop Client: 0
+startmenu_other_maestro_shortcuts_left_untouched: Maestro Spike Harness I0.1-009.lnk;Maestro.lnk;
+webview2_profile_restored_bytes: 8.5M
+diagnostic_http_server_listeners_on_8731: 0

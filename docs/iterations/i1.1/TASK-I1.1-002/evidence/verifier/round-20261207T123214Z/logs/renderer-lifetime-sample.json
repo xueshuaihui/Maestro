@@ -1,0 +1,109 @@
+{
+  "app_pid": 24836,
+  "samples": [
+    {
+      "t_ms": 0,
+      "utc": "2026-12-07T12:48:51.153Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 1114,
+      "utc": "2026-12-07T12:48:52.267Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 2075,
+      "utc": "2026-12-07T12:48:53.228Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 3034,
+      "utc": "2026-12-07T12:48:54.187Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 3988,
+      "utc": "2026-12-07T12:48:55.141Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 5015,
+      "utc": "2026-12-07T12:48:56.168Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 6151,
+      "utc": "2026-12-07T12:48:57.304Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 7270,
+      "utc": "2026-12-07T12:48:58.423Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 8459,
+      "utc": "2026-12-07T12:48:59.612Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    },
+    {
+      "t_ms": 9561,
+      "utc": "2026-12-07T12:49:00.714Z",
+      "children": [
+        {
+          "pid": "23720",
+          "type": "browser"
+        }
+      ]
+    }
+  ],
+  "renderer_seen": [],
+  "types_seen": [
+    "browser"
+  ]
+}

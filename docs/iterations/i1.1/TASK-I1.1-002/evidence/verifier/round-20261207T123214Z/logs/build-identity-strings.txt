@@ -1,0 +1,17 @@
+captured_utc=2026-12-07T12:50:48Z
+# target/release exe
+f373ce31dd9ae2e5a6f857c2de8bf05fe787e1d0a7fbedfc9582b262052bb9b5 *src-tauri/desktop/target/release/maestro-desktop.exe
+commit_strings:
+4b17f0cd7f1e1422f952ec72fe1b148e47481f316b16a6f3
+build_id:
+6b16a6f3-4b17f0c
+bundle_asset_ref:
+1
+# installed exe (before uninstall)
+NOT_PRESENT_AFTER_UNINSTALL (hash recorded at 12:41:21 as c92ba7bb410538d08d5559e249cb1a7929a6ad2c774594bcb588cd37730f9dd5)
+
+# installed exe grep output observed live at 2026-12-07T12:43Z (before uninstall):
+#   commit_strings: 4b17f0cd7f1e1422f952ec72fe1b148e47481f316b16a6f3
+#   build_id:       6b16a6f3-4b17f0c
+#   bundle_asset_ref: 1
+# (installed copy was byte-different from target/release copy, identical size 21353779 B)

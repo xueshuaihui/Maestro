@@ -1,0 +1,20 @@
+=== cleanup check 2026-12-07T13:06:55Z ===
+-- maestro-desktop process --
+信息: 没有运行的任务匹配指定标准。
+-- maestro-spike-harness process --
+信息: 没有运行的任务匹配指定标准。
+-- maestro webview2 processes (com.maestro spike / local.maestro) --
+18
+-- client install dir --
+absent (never installed this round; uninstalled in prior round)
+-- harness UDF state --
+/c/Users/xuesh/AppData/Local/com.maestro.spike.i0.1-009/EBWebView
+/c/Users/xuesh/AppData/Local/com.maestro.spike.i0.1-009/EBWebView.verifier-fresh-20261207T210618Z
+-- MSI install/uninstall this round --
+INSTALL: NOT RUN (Phase C not executed: host WebView2 cannot create renderer)
+UNINSTALL: N/A
+-- git status (must show only new round dir + prior round dir untracked) --
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T123214Z/
+?? docs/iterations/i1.1/TASK-I1.1-002/evidence/verifier/round-20261207T125640Z/
+-- HEAD --
+4b17f0cd7f1e1422f952ec72fe1b148e47481f31

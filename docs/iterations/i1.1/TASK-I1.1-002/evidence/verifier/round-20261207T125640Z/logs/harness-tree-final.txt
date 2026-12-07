@@ -1,0 +1,8 @@
+WindowControl name='Maestro Spike Harness — TASK-I0.1-009' class='Tauri Window' offscreen=False
+  PaneControl name='' class='WRY_WEBVIEW' offscreen=False
+  TitleBarControl name='' class='' offscreen=False
+    MenuBarControl name='系统' class='' offscreen=False
+      MenuItemControl name='系统' class='' offscreen=False
+    ButtonControl name='最小化' class='' offscreen=False
+    ButtonControl name='最大化' class='' offscreen=False
+    ButtonControl name='关闭' class='' offscreen=False

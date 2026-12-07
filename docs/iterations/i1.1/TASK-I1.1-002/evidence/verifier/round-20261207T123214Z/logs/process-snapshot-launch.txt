@@ -1,0 +1,9 @@
+
+
+ProcessId      : 16596
+Name           : maestro-desktop.exe
+ExecutablePath : C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe
+CommandLine    : "C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe"
+
+
+

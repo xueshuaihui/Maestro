@@ -202,5 +202,29 @@
   ],
   "next_role": "code_reviewer_and_qa_verifier",
   "handoff_summary": "Tauri v2 shell, 14-nav light workbench, real IPC diagnostics, unit tests and an npm-CLI-built MSI are available; installer/client evidence remains for independent verifiers at the final PR head.",
-  "commands_status_note": "commands 段为历史实现者自测快照（head 4e32e18）。独立 CR/QA 在 head 445df2a 重跑全矩阵全部 exit 0（pnpm test 21/21、desktop crate 6/6、lint、typecheck、workspace test、TEP schema），以 evidence/verifier/round-*/run-metadata.json 与 status 为准。"
+  "commands_status_note": "commands 段为历史实现者自测快照（head 4e32e18）。独立 CR/QA 在 head 445df2a 重跑全矩阵全部 exit 0（pnpm test 21/21、desktop crate 6/6、lint、typecheck、workspace test、TEP schema），以 evidence/verifier/round-*/run-metadata.json 与 status 为准。",
+  "verifier_runs": [
+    {
+      "round_id": "round-20261206T175543Z",
+      "tested_commit_sha": "04099e15eebadd9d1523d73bd9ad8b5c0d36e299",
+      "verdict": "01 PASS / 02 FAIL / 03 PASS",
+      "reason": "AC-02: Show Loading 未观察 Loading…/skeleton；Error correlation_id=PROBE-PENDING 与 Rust 日志 0 匹配。已在 79bdf15 修复，但该 head 的结论不得继承。",
+      "retained_as_history": true
+    },
+    {
+      "round_id": "round-20261207T123214Z",
+      "tested_commit_sha": "4b17f0cd7f1e1422f952ec72fe1b148e47481f31",
+      "verdict": "BLOCKED (all three)",
+      "reason": "安装版仅显示 SadTabView/错误代码 5；renderer_seen=[]、DidFinishNavigation uncommitted、无导航 URL；9 次启动同结果。",
+      "retained_as_history": true
+    },
+    {
+      "round_id": "round-20261207T125640Z",
+      "tested_commit_sha": "4b17f0cd7f1e1422f952ec72fe1b148e47481f31",
+      "verdict": "BLOCKED (host diagnosis HOST_BROKEN)",
+      "reason": "无关预构建 Tauri 应用 I0.1-009 Harness 同样无法创建 renderer，chrome_debug.log 与产品同源（无 kRenderProcess）；WebView2 运行时 158.0.4370.61 自 12-06 未变，排除版本回归；3 种修复手段均失败（exit 501/109）。",
+      "retained_as_history": true
+    }
+  ],
+  "blocked_reason_summary": "G-CLIENT 未通过：机 B 主机 WebView2 自 2026-12-07 起无法为新启动的 Tauri 应用创建 renderer（同机无关 Tauri 应用同症状）。这不是本任务代码缺陷，也不构成 PASS；需先重启整机或重装 WebView2 运行时，随后在同一 head 4b17f0c + MSI sha256 e8edbd4a… 上重跑三条场景。详见 evidence/SUMMARY.md §8。"
 }

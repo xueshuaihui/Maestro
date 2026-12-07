@@ -1,0 +1,57 @@
+﻿captured_utc=2026-12-07T12:50:15Z event_count=7
+--- 12/07/2026 20:33:23 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:32:32 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:25:59 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:25:40 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:25:21 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:24:13 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
+--- 12/07/2026 20:17:23 provider=Windows Error Reporting id=1001
+事件名称: APPCRASH
+P1: msedgewebview2.exe
+P2: 158.0.4370.45
+P4: msedge.dll
+P7: c0000005
+P8: 000000000ea7807f
+\\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_msedgewebview2.e_e0243c7478e1a8162c5482c3b78b4d1021e4c4_204b3291_b52faa1b-9763-43d8-a4b1-48509bb61701
