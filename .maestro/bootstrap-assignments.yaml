@@ -9,11 +9,12 @@ assignments:
   assigned_at_utc: "2026-12-06T10:20:00Z"
 - machine_alias: dev-machine-b
   task_id: TASK-I1.1-002
-  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
+  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: workstream_orchestrator
   max_parallel_subagents: 3
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
+# 2026-12-07（DB-I1.1-005-001，维护者批准 D3）：新增 TASK-I1.1-016（Desktop/DB Diagnostics 接线与命令契约）加入 dev-machine-b 池。理由：005 的强制真实客户端门不可达（无 DB 命令契约、诊断页无 DB 控件、005 write_scopes 不含客户端），015 不新增命令故不能解决；016 以 additive-only 新增 4 个 DB 命令并 bump 1.5.0（db.restore 受控开放），005 依赖追加 016。
 # 2026-12-07（DB-I1.1-003-001，维护者批准 D2）：新增 TASK-I1.1-015（Desktop↔Daemon 接线与 Diagnostics 可观测）加入 dev-machine-b 池。理由：002 完成但诊断页为骨架，003 与其后继任务均无客户端写权限，003 的强制真实客户端门不可达；015 自带最小真实 Daemon 接线，003 依赖追加 015。
 # 2026-12-06（I1.1 Kickoff，维护者批准）：本文件由 I0.1 双池切换为 I1.1 双池（D-K4）。
 #   池是**累积式**的：活跃迭代任务排在前面，已 completed 的历史任务保留在池尾。原因不是偏好，
