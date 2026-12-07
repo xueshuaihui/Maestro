@@ -6,7 +6,7 @@
 #        repository root since the repo-root migration and are covered by the
 #        CI jobs and guards that own them, not by this index.
 
-File count: 249
+File count: 250
 
 00_文档治理与变更流程.md
 01_产品概述与范围.md
@@ -119,6 +119,7 @@ tasks/cards/TASK-I1.1-012.md
 tasks/cards/TASK-I1.1-013.md
 tasks/cards/TASK-I1.1-014.md
 tasks/cards/TASK-I1.1-015.md
+tasks/cards/TASK-I1.1-016.md
 tasks/cards/TASK-I1.2-001.md
 tasks/cards/TASK-I1.2-002.md
 tasks/cards/TASK-I1.2-003.md
