@@ -10949,7 +10949,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   claim:
     claim_id: claim-i1.1-014-aafeae78-412a-4be6-88a7-ac04be6de0ac
     claim_epoch: 1
@@ -10958,12 +10958,25 @@ tasks:
     agent_runtime: native_subagent
     claimed_at_utc: "2026-12-07T14:52:00Z"
     heartbeat_at_utc: "2026-12-07T14:52:00Z"
-    lease_expires_at_utc: "2026-12-07T16:52:00Z"
+    leases_released_at_utc: "2026-12-07T17:05:00Z"
     base_sha: 685a5372b9428e30b97fd10fa6a02a49796963b3
-    # task_spec_sha256 = sha256 of the claim-freezing task card bytes (D-9),
-    # recomputed after each PCR that amends the card (last: PCR-005, the AC-04
-    # CI execution path). Previous value: cdbd910f8f5876479e854ad4b7a5a6a36fc02ef54e1299e8819c44677d772df9
-    task_spec_sha256: 760dd6c85fe3ef22d5be21ba0cee5ac3f1dea9909e3122f36d0e0d6e43d16cb5
+    # task_spec_sha256 = sha256 of the current task card bytes (D-9), recomputed
+    # after the state mirror claimed -> completed (state row + AC ticks only, the
+    # exact value test_task_readiness expects). Previous values:
+    # cdbd910f… (claim) -> 760dd6c8… (PCR-005)
+    task_spec_sha256: 8fda26d627620abab7e6967edcf680d01d8060afee79b35fde8f0dbcfbd00306
+  completion:
+    pull_request_url: https://github.com/xueshuaihui/Maestro/pull/62
+    merge_commit_sha: 41e6eddfeb79e7a81d7fb35ddfecdd55babe3d1e
+    verified_head_sha: 3470a85d44f3463fb745a06ea61b7d04d9bb827a
+    completed_at_utc: "2026-12-07T17:05:00Z"
+    evidence_refs:
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/result.json
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/SUMMARY.md
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/FIX-LOG.md
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/verifier/round-20261207T160157Z/run-metadata.json
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/qa/QA-20261207T154024Z.md
+    - docs/iterations/i1.1/TASK-I1.1-014/evidence/e2e/E2E-20261207T165602Z.md
   readiness: ready
   write_scopes:
   - src/src/shared/ui/
