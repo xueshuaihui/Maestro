@@ -244,3 +244,76 @@ summary JSON and the licence-probe log). `docs/SHA256SUMS.txt` and
 (`git cat-file blob :<path>`, never the CRLF working copy): `File count` 261 =
 261 SHA-256 lines = 261 index paths. The two manifest files are not self-listed,
 consistent with the existing convention.
+
+---
+
+## 7. Round 2 — independent re-verification of `038630f`
+
+The rejected head `a572853` was fixed at `038630f1d43b5e073e2c4130be30b3f1769041ee`
+(this PR's current head). Three independent reviewers re-ran their gates on that
+SHA. Their verdicts, quoted from the reports archived beside this log:
+
+| Gate | Verdict | Round-2 report | Reviewer role |
+|---|---|---|---|
+| G-CR | **APPROVE** | `reviews/REVIEW-CR2-I1.1-005-20261208T171146Z.md` | code_reviewer |
+| G-AUTO, G-INT | **PASS** | `qa/QA2-I1.1-005-20261208T170855Z.md` + `qa/QA2-I1.1-005-20261208T170855Z.summary.json` | qa_verifier |
+| G-SEC | **PASS_WITH_NON_BLOCKING_RESIDUAL** | `security/SEC2-I1.1-005-20261208T171019Z.md` | security reviewer |
+| G-CLIENT | **DEFERRED_TO_TASK-I1.1-016** | `verifier/CLIENT-VERIFY-I1.1-005-20261208T164820Z.md` | client_operation_verifier |
+
+G-CLIENT was **not run**: A' (PCR-I1.1-005-001) defers
+`CLIENT-TASK-I1.1-005-01` and `-02` to TASK-I1.1-016's Head SHA, where the
+Diagnostics DB block and `db.*` commands first exist. It is never a PASS for
+this task; the backfill obligation and the revert trigger are recorded in
+`GATE-DECISIONS.md` and `result.json`.
+
+### 7.1 CR round-2 findings (new at `038630f`)
+
+No new BLOCKER and no new MAJOR: five MINOR and six NIT. None blocks the merge;
+all are accepted as non-blocking residuals and none is deferred to 016 — they
+are hardening of 005's own tests, messages and docs, owned by the backlog.
+
+| ID | Severity | Finding (short) | Disposition |
+|---|---|---|---|
+| N-1 | MINOR | populated-DB auto-restore test cannot distinguish a real restore from a no-op | accepted, backlog |
+| N-2 | MINOR | restore post-check rollback test cannot distinguish a rollback from a no-op | accepted, backlog |
+| N-3 | MINOR | two new safety controls (restore un-marks; migrate refuses a marked handle) have no failing test | accepted, backlog |
+| N-4 | MINOR | `without_foreign_key_pragmas` can silently drop statements sharing the PRAGMA's line | accepted, backlog |
+| N-5 | MINOR | licence-guard hardening has no automated negative test (the one-shot probe log is not CI) | accepted, backlog |
+| N-6 | NIT | recovery message contradicts itself on the populated path | accepted, backlog |
+| N-7 | NIT | fresh-DB test's message assertion is still non-discriminating | accepted, backlog |
+| N-8 | NIT | unresolved intra-doc link `BackupStore::restore` in `Db::open` (`cargo doc` only) | accepted, backlog |
+| N-9 | NIT | `DbErrorCode::RestoreFailed` doc is broader than the actual code paths | accepted, backlog |
+| N-10 | NIT | `reset_to_empty` test does not assert the object kinds it seeds | accepted, backlog |
+| N-11 | NIT | claims in this log (§3) are stronger than the assertions they cite | accepted, backlog |
+
+CR-005-004 remains `PARTIALLY_CLOSED` (the guard behaves correctly — 8/8
+adversarial cases — but its negative tests are still not automated; tracked as
+N-5). CR-005-011 remains `OPEN` as an accepted NIT. All 17 other round-1
+findings are CLOSED.
+
+### 7.2 SEC round-2 findings
+
+| ID | Severity | Finding (short) | Disposition |
+|---|---|---|---|
+| SEC-R2-01 | MINOR | the "exactly seven local members" check is a name set, so a Cargo-resolved path package can reuse a member name and pass | accepted non-blocking; backlog (guard hardening) |
+| SEC-R2-02 | NIT | `restore`'s post-copy `schema_version()` read can return without rollback or marker (pre-existing; doc overstates the guarantee) | accepted non-blocking; **TASK-I1.1-016** (restore is consumed by Diagnostics) |
+
+Round-1 MAJORs SEC-01 and SEC-03 are CLOSED.
+
+### 7.3 QA round-2 residuals
+
+F-001 and F-002 are CLOSED and mutation-verified. Still open and accepted:
+F-003 (Low, no automated guard over on-disk plan files — pre-existing, backlog),
+F-004 (Low, unknown-schema-version early return writes no marker — fail-closed
+depends on the caller passing the expected version, owned by **TASK-I1.1-016**),
+F-005 (Low, the populated-recovery test is not load-bearing against a no-op
+restore — backlog).
+
+### 7.4 Documentation manifests after this write-back
+
+This round-2 write-back adds six curated docs files (the three archived report
+files with their QA summary JSON, `result.json` and `GATE-DECISIONS.md`) and
+modifies this log. `docs/SHA256SUMS.txt` and `docs/FILE_INDEX.txt` were rebuilt
+from blob bytes (`git cat-file blob :<path>`, never the CRLF working copy):
+`File count` 267 = 267 SHA-256 lines = 267 index paths, and
+`sha256sum -c` exits 0 in a throwaway LF worktree.
