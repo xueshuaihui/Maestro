@@ -83,15 +83,26 @@
 - 阶段 3 要求 005 与 016 的证据指向**同一个 Head SHA**，且 005 的 G-CLIENT 由独立
   `client_operation_verifier` 执行、逐条对账 005 的两条冻结场景（`CLIENT-TASK-I1.1-005-01/02`），
   不能借用 016 的结论。
-- 005 在阶段 1 结束后**不得标记 `completed`**，只能停在 `claimed`；直到阶段 3 证据齐备才可完成。
-  否则即构成"以代码合并替代验收"，正是 DOC-44 §3.3 禁止的。
+- 005 的 G-CLIENT 在阶段 1 记为 **`DEFERRED`，不是 `PASS`**：证据文件必须逐字写
+  `gate_status: DEFERRED_TO_TASK-I1.1-016` 与未执行的场景 ID，禁止写成 PASS、禁止留空。
+- 阶段 3 回填时，若 005 的任一场景 FAIL，**005 的 `completed` 必须撤销并回到 `claimed`**，
+  按 DOC-44 的修复闭环在新 Head SHA 上重跑，不得以"016 已通过"替代。
 
-**残余风险 R-1**：005 的核心语义验证提前于 GUI 链路，若 016 的 IPC seam 设计不当，
+**为什么 005 必须先完成而不能停在 claimed（此条为 claim 时补充的修正）**：DOC-045 规定
+"一个 Controller 同时最多一个未完成父任务"。若让 005 停在 `claimed` 等 016，机 B 就再也
+claim 不了 016——那才是真正的死锁。故 A′ 的实际顺序是：005 交付并完成（G-CLIENT 标
+DEFERRED）→ 016 claim → 016 交付并完成 → 005 的 G-CLIENT 在 016 的 Head SHA 上回填。
+
+**残余风险 R-1（计划层，A′ 授权范围内）**：005 的 `completed` 在证据齐备前就已存在。这不构成"以代码合并
+替代验收"，因为 G-CLIENT 被显式标为 DEFERRED 并带强制回填义务；但确实是 DOC-44 的一条例外，
+由维护者批准 A′ 时一并授权。缓解：回填失败即撤销 005 的 completed。
+
+**残余风险 R-2**：005 的核心语义验证提前于 GUI 链路，若 016 的 IPC seam 设计不当，
 005 的 DB 代码可能需要在阶段 2 返工。缓解：016 卡的 implementation_steps 已要求
 "handler 与 005 sqlite 实现之间保持稳定的 IPC 契约 seam"；阶段 1 按 method 语义设计
 （`getStatus` / `migrate` / `backup` / `restore`）而非按 UI 控件设计。
 
-**残余风险 R-2**：005/016 串行意味着本会话连续持有两个父子任务。DOC-045 允许
+**残余风险 R-3**：005/016 串行意味着本会话连续持有两个父子任务。DOC-045 允许
 "一个 Controller 同时最多一个未完成父任务"，故 005 完成后才 claim 016，不并发。
 
 ## 4. 同批修复的基线缺陷（与本 PCR 无关但必须先修）
