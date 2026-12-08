@@ -1,0 +1,2494 @@
+//! Real DB runtime owned by the daemon (TASK-I1.1-016, WP-B/WP-D).
+//!
+//! Every operation in this module calls the **real** SQLite execution layer from
+//! TASK-I1.1-005 (`maestro-infrastructure`): `Db`, `DbConfig`, `MigrationRunner`,
+//! `BackupStore`, `BackupId` and `RestoreOutcome`. There is no stub, no in-memory
+//! SQLite and no hardcoded database state; a state that cannot be observed by a
+//! real probe is reported as `ERROR`, never guessed.
+//!
+//! Layout (all under the per-user app local data directory, next to 015's
+//! `runtime/`; nothing here adds a process, port, service or bundle resource):
+//!
+//! ```text
+//! <app data>/maestro.db
+//! <app data>/backups/
+//! <app data>/migrations/            # written from include_str! bytes on first use
+//! <app data>/diagnostics/failure-injection.db
+//! <app data>/diagnostics/migrations/0001_initial.sql   # deliberately broken
+//! ```
+//!
+//! `system.getStatus` and `db.getStatus` derive `db_state` from the real files:
+//! `NOT_INITIALIZED` / `READY` / `MIGRATION_REQUIRED` / `UNSTARTABLE` / `ERROR`.
+//! `NOT_CONFIGURED` is gone: it was a constant that could not be wrong, which is
+//! exactly what the acceptance criteria forbid.
+//!
+//! Idempotency (WP-D) reuses `contracts/schema.sql`'s `command_idempotency`
+//! table. The table's primary key is a single global `idempotency_key`, so the
+//! stored key is namespaced as `{method}|{target_scope}|{client_key}`:
+//!
+//! * `target_scope` is the first 16 hex chars of SHA-256 over the canonical
+//!   database path for `db.migrate` / `db.backup`, and the `backup_id` for
+//!   `db.restore`;
+//! * `request_hash` is SHA-256 over the canonical JSON of the params with
+//!   `idempotency_key` removed.
+//!
+//! Same key + same hash replays the recorded result with `replayed: true`; same
+//! key + different hash is `IDEMPOTENCY_CONFLICT`. Before the first migration the
+//! table does not exist (005's `has_user_tables()` fresh-database detection must
+//! not be defeated by pre-creating it), so idempotency is process-local and
+//! explicitly reported as `session_only`; after the first successful migration it
+//! automatically becomes persistent.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use maestro_infrastructure::sqlite::{
+    latest_published_version, load_migrations, BackupId, BackupStore, Db, DbConfig, DbError,
+    DbErrorCode, MigrationRunner,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use crate::runtime::{now_ms, rfc3339_from_ms};
+
+/// The four published migrations, embedded as the exact repository bytes.
+///
+/// The bytes are written to `<app data>/migrations/` on first use and then
+/// verified by 005's checksum ledger. `tauri.conf.json` is deliberately not
+/// touched: bundle-resource changes would drag 002/015 packaging into scope.
+const PUBLISHED_MIGRATION_FILES: [(&str, &str); 4] = [
+    (
+        "0001_initial.sql",
+        include_str!("../../../migrations/0001_initial.sql"),
+    ),
+    (
+        "0002_v1_1_to_v1_2.sql",
+        include_str!("../../../migrations/0002_v1_1_to_v1_2.sql"),
+    ),
+    (
+        "0003_v1_2_to_v1_3.sql",
+        include_str!("../../../migrations/0003_v1_2_to_v1_3.sql"),
+    ),
+    (
+        "0004_v1_3_to_v1_4.sql",
+        include_str!("../../../migrations/0004_v1_3_to_v1_4.sql"),
+    ),
+];
+
+/// The single fixed failure-injection migration. It is real SQL that a real
+/// `MigrationRunner` executes and that really fails with a syntax error.
+const INJECTION_MIGRATION_FILE: &str = "0001_initial.sql";
+const INJECTION_FAILURE_KIND: &str = "syntax_error";
+const INJECTION_SQL: &str = "-- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n";
+
+/// A `processing` row older than this is considered crashed, not in progress.
+const IDEMPOTENCY_IN_PROGRESS_TTL_MS: u64 = 10 * 60 * 1000;
+
+/// State tokens that mirror `contracts/schema.sql`'s `command_idempotency.state`.
+const STATE_PROCESSING: &str = "processing";
+const STATE_COMPLETED: &str = "completed";
+const STATE_FAILED: &str = "failed";
+
+const READY: &str = "READY";
+const NOT_INITIALIZED: &str = "NOT_INITIALIZED";
+const MIGRATION_REQUIRED: &str = "MIGRATION_REQUIRED";
+const UNSTARTABLE: &str = "UNSTARTABLE";
+const ERROR: &str = "ERROR";
+
+/// One applied migration, as reported by the real ledger.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbMigrationInfo {
+    pub version: u32,
+    pub file_name: String,
+    pub checksum: String,
+}
+
+/// One migration that this database does not need.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbWaivedInfo {
+    pub version: u32,
+    pub file_name: String,
+    pub reason: String,
+}
+
+/// One restorable snapshot. `bytes`/`sha256` are the snapshot file's own values
+/// from 005's metadata, never recomputed or estimated here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbBackupInfo {
+    pub backup_id: String,
+    pub schema_version: Option<String>,
+    pub created_at: String,
+    pub bytes: u64,
+    pub sha256: String,
+}
+
+/// Failure-injection scratch database status.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbInjectionStatus {
+    pub target_database: String,
+    pub migration_file: String,
+    pub failure_kind: String,
+    pub db_state: String,
+    pub last_error_code: Option<String>,
+    pub unstartable: bool,
+    pub unstartable_marker: Option<String>,
+}
+
+/// `ipc.schema.json#/$defs/DbGetStatusResult`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbStatusResult {
+    pub db_state: String,
+    pub schema_version: Option<String>,
+    pub latest_schema_version: String,
+    pub database_file: String,
+    pub unstartable: bool,
+    pub backup_dir: String,
+    pub backup_count: u32,
+    pub applied_migrations: Vec<DbMigrationInfo>,
+    pub waived_migrations: Vec<DbWaivedInfo>,
+    pub backups: Vec<DbBackupInfo>,
+    pub idempotency_scope: String,
+    pub injection: DbInjectionStatus,
+    pub correlation_id: String,
+}
+
+/// `ipc.schema.json#/$defs/DbMigrateResult`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbMigrateResult {
+    pub state: String,
+    pub target: String,
+    pub schema_version: Option<String>,
+    pub applied_count: u32,
+    pub waived_count: u32,
+    pub applied_migrations: Vec<DbMigrationInfo>,
+    pub waived_migrations: Vec<DbWaivedInfo>,
+    pub pre_migration_backup_id: Option<String>,
+    pub replayed: bool,
+    pub correlation_id: String,
+}
+
+/// `ipc.schema.json#/$defs/DbBackupResult`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbBackupResult {
+    pub state: String,
+    pub backup_id: String,
+    pub snapshot_path: String,
+    pub metadata_path: String,
+    pub snapshot_bytes: u64,
+    pub snapshot_sha256: String,
+    pub schema_version: Option<String>,
+    pub created_at: String,
+    pub replayed: bool,
+    pub correlation_id: String,
+}
+
+/// `ipc.schema.json#/$defs/DbRestoreResult`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DbRestoreResult {
+    pub state: String,
+    pub restored_backup_id: String,
+    pub pre_restore_backup_id: String,
+    pub schema_version: Option<String>,
+    pub restored_snapshot_sha256: String,
+    pub restored_snapshot_bytes: u64,
+    pub replayed: bool,
+    pub correlation_id: String,
+}
+
+/// A daemon-layer DB failure carrying the stable code the contract reports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbCommandError {
+    pub code: String,
+    pub message: String,
+    pub retryable: bool,
+    pub correlation_id: String,
+}
+
+impl DbCommandError {
+    pub fn new(code: &str, message: impl Into<String>, retryable: bool, cid: &str) -> Self {
+        Self {
+            code: code.to_string(),
+            message: message.into(),
+            retryable,
+            correlation_id: cid.to_string(),
+        }
+    }
+
+    pub fn invalid(message: impl Into<String>, cid: &str) -> Self {
+        Self::new("IPC_INVALID_ARGUMENT", message, false, cid)
+    }
+
+    pub fn conflict(message: impl Into<String>, retryable: bool, cid: &str) -> Self {
+        Self::new("IDEMPOTENCY_CONFLICT", message, retryable, cid)
+    }
+
+    /// Map 005's stable code onto the wire error, with the frozen retry table.
+    pub fn from_db(error: DbError, cid: &str) -> Self {
+        Self {
+            code: error.code().as_str().to_string(),
+            message: error.message().to_string(),
+            retryable: retryable_for(error.code()),
+            correlation_id: cid.to_string(),
+        }
+    }
+}
+
+/// The frozen retryability table from the execution plan.
+fn retryable_for(code: DbErrorCode) -> bool {
+    match code {
+        DbErrorCode::OpenFailed
+        | DbErrorCode::PragmaFailed
+        | DbErrorCode::BackupFailed
+        | DbErrorCode::LockPoisoned => true,
+        // Everything else is a deterministic refusal: retrying the same call
+        // cannot succeed without operator action.
+        _ => false,
+    }
+}
+
+fn log(line: &str) {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{line}");
+    let _ = stdout.flush();
+}
+
+/// Live DB context owned by one daemon instance.
+pub struct DbRuntime {
+    db_path: PathBuf,
+    backup_dir: PathBuf,
+    migrations_dir: PathBuf,
+    injection_db_path: PathBuf,
+    injection_migrations_dir: PathBuf,
+    /// Serialises every mutating operation. `try_lock` makes a concurrent second
+    /// mutation report `RESOURCE_BUSY` instead of silently interleaving two
+    /// restores over the same file.
+    mutation_gate: Mutex<()>,
+    /// Process-local idempotency, used only while `command_idempotency` cannot
+    /// exist yet (before the first migration).
+    session: Mutex<BTreeMap<String, SessionEntry>>,
+    /// Last failure code observed for the injection scratch database.
+    injection_last_code: Mutex<Option<String>>,
+}
+
+#[derive(Debug, Clone)]
+struct SessionEntry {
+    request_hash: String,
+    response_json: Option<String>,
+    state: String,
+    updated_at_ms: u64,
+}
+
+impl DbRuntime {
+    /// `root` is the per-user app data directory (the parent of `runtime/`).
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        let root = root.into();
+        let injection_root = root.join("diagnostics");
+        let injection_db_path = injection_root.join("failure-injection.db");
+        let injection_migrations_dir = injection_root.join("migrations");
+        Self {
+            db_path: root.join("maestro.db"),
+            backup_dir: root.join("backups"),
+            migrations_dir: root.join("migrations"),
+            injection_db_path,
+            injection_migrations_dir,
+            mutation_gate: Mutex::new(()),
+            session: Mutex::new(BTreeMap::new()),
+            injection_last_code: Mutex::new(None),
+        }
+    }
+
+    fn marker_for(path: &Path) -> PathBuf {
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "maestro.db".to_string());
+        let mut marker = path.to_path_buf();
+        marker.set_file_name(format!("{name}.unstartable"));
+        marker
+    }
+
+    /// Whether the marker exists for a database path (no handle needed).
+    fn is_marked_unstartable_at(path: &Path) -> bool {
+        Self::marker_for(path).exists()
+    }
+
+    /// Real `db_state` probe used by both `db.getStatus` and `system.getStatus`.
+    pub fn probe_state(&self) -> &'static str {
+        probe_state_at(&self.db_path)
+    }
+
+    pub fn probe_injection_state(&self) -> &'static str {
+        probe_state_at(&self.injection_db_path)
+    }
+
+    /// Mark stale `processing` rows left by a crashed process as `unknown`.
+    ///
+    /// Best effort by design: a database that does not exist yet, is marked
+    /// unstartable, or has no idempotency table simply has nothing to recover.
+    pub fn recover_stale_processing(&self) {
+        if !self.db_path.exists() || Self::is_marked_unstartable_at(&self.db_path) {
+            return;
+        }
+        let Ok(db) = Db::open(&DbConfig::new(self.db_path.clone())) else {
+            return;
+        };
+        if !idempotency_table_exists(&db).unwrap_or(false) {
+            return;
+        }
+        let now = rfc3339_from_ms(now_ms());
+        let cutoff = rfc3339_from_ms(now_ms().saturating_sub(IDEMPOTENCY_IN_PROGRESS_TTL_MS));
+        let _ = db.with(|connection| {
+            connection
+                .execute(
+                    "UPDATE command_idempotency SET state = 'unknown', updated_at = ?1 \
+                     WHERE state = 'processing' AND updated_at < ?2",
+                    [now.as_str(), cutoff.as_str()],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::LockPoisoned,
+                        "recover stale idempotency rows",
+                        error,
+                    )
+                })?;
+            Ok(())
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // db.getStatus
+    // ------------------------------------------------------------------
+
+    pub fn get_status(&self, correlation_id: &str) -> DbStatusResult {
+        let state = self.probe_state();
+        let mut schema_version = None;
+        let mut applied_migrations = Vec::new();
+        let mut waived_migrations = Vec::new();
+        let mut idempotency_scope = "session_only";
+        if self.db_path.exists() && !Self::is_marked_unstartable_at(&self.db_path) {
+            if let Ok(db) = Db::open(&DbConfig::new(self.db_path.clone())) {
+                schema_version = db.schema_version().ok().flatten();
+                if idempotency_table_exists(&db).unwrap_or(false) {
+                    idempotency_scope = "persistent";
+                }
+                if schema_version.is_some() {
+                    if let Ok((applied, waived)) = describe_migrations(&db, &self.migrations_dir) {
+                        applied_migrations = applied;
+                        waived_migrations = waived;
+                    }
+                }
+            }
+        }
+        let backups = self.list_backups();
+        let injection_state = self.probe_injection_state();
+        let marker = Self::marker_for(&self.injection_db_path);
+        let marker_exists = marker.exists();
+        let last_error_code = if marker_exists {
+            marker_error_code(&marker).or_else(|| self.injection_last_code())
+        } else {
+            self.injection_last_code()
+        };
+        let injection = DbInjectionStatus {
+            target_database: self.injection_db_path.display().to_string(),
+            migration_file: INJECTION_MIGRATION_FILE.to_string(),
+            failure_kind: INJECTION_FAILURE_KIND.to_string(),
+            db_state: injection_state.to_string(),
+            last_error_code,
+            unstartable: injection_state == UNSTARTABLE,
+            unstartable_marker: if marker_exists {
+                Some(marker.display().to_string())
+            } else {
+                None
+            },
+        };
+        let result = DbStatusResult {
+            db_state: state.to_string(),
+            schema_version,
+            latest_schema_version: latest_published_version().to_string(),
+            database_file: self.db_path.display().to_string(),
+            unstartable: state == UNSTARTABLE || Self::is_marked_unstartable_at(&self.db_path),
+            backup_dir: self.backup_dir.display().to_string(),
+            backup_count: u32::try_from(backups.len()).unwrap_or(u32::MAX),
+            applied_migrations,
+            waived_migrations,
+            backups,
+            idempotency_scope: idempotency_scope.to_string(),
+            injection,
+            correlation_id: correlation_id.to_string(),
+        };
+        log(&format!(
+            "[maestro-daemon] command=db.getStatus outcome=ok correlation_id={correlation_id} db_state={} schema_version={} backup_count={} idempotency_scope={}",
+            result.db_state,
+            result.schema_version.as_deref().unwrap_or("-"),
+            result.backup_count,
+            result.idempotency_scope
+        ));
+        result
+    }
+
+    fn injection_last_code(&self) -> Option<String> {
+        self.injection_last_code
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+
+    /// Enumerate snapshots through the public 005 seam.
+    ///
+    /// 005 has no `BackupStore::list()`, so the backup directory is enumerated
+    /// and each candidate id is accepted only if `snapshot_path`/`metadata_path`
+    /// round-trip back to the exact file that was found; the record itself still
+    /// comes from the public `load()`, never from parsing `.meta` text here.
+    fn list_backups(&self) -> Vec<DbBackupInfo> {
+        let Ok(entries) = std::fs::read_dir(&self.backup_dir) else {
+            return Vec::new();
+        };
+        let Ok(store) = BackupStore::new(&self.backup_dir) else {
+            return Vec::new();
+        };
+        let mut backups = Vec::new();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            let Some(candidate) = name.strip_suffix(".db") else {
+                continue;
+            };
+            let Ok(id) = BackupId::new(candidate.to_string()) else {
+                continue;
+            };
+            if !same_path(&store.snapshot_path(&id), &path) || !store.metadata_path(&id).exists() {
+                continue;
+            }
+            let Ok(record) = store.load(&id) else {
+                continue;
+            };
+            backups.push(DbBackupInfo {
+                backup_id: record.metadata.backup_id.clone(),
+                schema_version: record.metadata.schema_version.clone(),
+                created_at: record.metadata.created_at_utc.clone(),
+                bytes: record.metadata.snapshot_bytes,
+                sha256: record.metadata.snapshot_sha256.clone(),
+            });
+        }
+        backups.sort_by(|left, right| {
+            (left.created_at.as_str(), left.backup_id.as_str())
+                .cmp(&(right.created_at.as_str(), right.backup_id.as_str()))
+        });
+        backups
+    }
+
+    // ------------------------------------------------------------------
+    // db.migrate
+    // ------------------------------------------------------------------
+
+    pub fn migrate(
+        &self,
+        correlation_id: &str,
+        idempotency_key: &str,
+        failure_injection: &str,
+    ) -> Result<DbMigrateResult, DbCommandError> {
+        if idempotency_key.trim().is_empty() {
+            return Err(DbCommandError::invalid(
+                "idempotency_key must not be empty",
+                correlation_id,
+            ));
+        }
+        let injection = match failure_injection {
+            "none" => false,
+            "broken_initial" => true,
+            other => {
+                return Err(DbCommandError::invalid(
+                    format!(
+                        "failure_injection must be \"none\" or \"broken_initial\", got {other:?}"
+                    ),
+                    correlation_id,
+                ))
+            }
+        };
+        let target_label = if injection {
+            "INJECTION_SCRATCH"
+        } else {
+            "MAIN"
+        };
+        let target_path = if injection {
+            &self.injection_db_path
+        } else {
+            &self.db_path
+        };
+        let _gate = self.acquire_gate(correlation_id)?;
+
+        if !injection {
+            self.ensure_migrations_dir(correlation_id)?;
+        }
+
+        let scope = target_scope_for_path(target_path);
+        let key = scoped_idempotency_key("db.migrate", &scope, idempotency_key);
+        let hash = request_hash(serde_json::json!({ "failure_injection": failure_injection }));
+
+        // The idempotency backend is the main database. For the injection target
+        // that is a *different* file, so replay detection must run before the
+        // scratch database is recreated; otherwise a replay would reset it again.
+        let idem_db = if injection {
+            self.open_idempotency_db()
+        } else if self.db_path.exists() && !Self::is_marked_unstartable_at(&self.db_path) {
+            Db::open(&DbConfig::new(self.db_path.clone())).ok()
+        } else {
+            None
+        };
+        let idem_ref = idem_db
+            .as_ref()
+            .filter(|db| idempotency_table_exists(db).unwrap_or(false));
+
+        match self.idempotency_check(idem_ref, &key, &hash, correlation_id)? {
+            IdempotencyCheck::Replay(response) => {
+                if let Some(error) = replay_error(&response, correlation_id) {
+                    log(&format!(
+                        "[maestro-daemon] command=db.migrate outcome=idempotent_replay code={} correlation_id={correlation_id} target={target_label}",
+                        error.code
+                    ));
+                    return Err(error);
+                }
+                let stored: DbMigrateResult = serde_json::from_str(&response).map_err(|error| {
+                    DbCommandError::new(
+                        "IPC_ERROR",
+                        format!("stored db.migrate result is unreadable: {error}"),
+                        true,
+                        correlation_id,
+                    )
+                })?;
+                let mut replayed = stored;
+                replayed.state = "IDEMPOTENT_REPLAY".to_string();
+                replayed.replayed = true;
+                replayed.correlation_id = correlation_id.to_string();
+                log(&format!(
+                    "[maestro-daemon] command=db.migrate outcome=idempotent_replay correlation_id={correlation_id} target={target_label} state={} schema_version={}",
+                    replayed.state,
+                    replayed.schema_version.as_deref().unwrap_or("-")
+                ));
+                return Ok(replayed);
+            }
+            IdempotencyCheck::Conflict(error) => return Err(error),
+            IdempotencyCheck::Proceed => {}
+        }
+
+        self.idempotency_begin(idem_ref, &key, "db.migrate", &hash, correlation_id)?;
+
+        if injection {
+            self.prepare_injection(correlation_id)?;
+        }
+
+        let migrations_dir = if injection {
+            self.injection_migrations_dir.clone()
+        } else {
+            self.migrations_dir.clone()
+        };
+        let db = match Db::open(&DbConfig::new(target_path.clone())) {
+            Ok(db) => db,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.migrate",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+
+        let expected = if injection {
+            None
+        } else {
+            Some(latest_published_version())
+        };
+        let store = match BackupStore::new(&self.backup_dir) {
+            Ok(store) => store,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.migrate",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        let runner = MigrationRunner::new(&db, migrations_dir).with_backups(store);
+        let report = match runner.migrate(expected) {
+            Ok(report) => report,
+            Err(error) => {
+                if injection {
+                    *self
+                        .injection_last_code
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner()) =
+                        Some(error.code().as_str().to_string());
+                }
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.migrate",
+                    &hash,
+                    error,
+                    correlation_id,
+                ));
+            }
+        };
+
+        let applied: Vec<DbMigrationInfo> = report
+            .applied
+            .iter()
+            .map(|migration| DbMigrationInfo {
+                version: migration.version,
+                file_name: format!("{:04}_{}.sql", migration.version, migration.name),
+                checksum: migration.checksum.clone(),
+            })
+            .collect();
+        // 005's report also lists already-applied migrations as "waived"; the
+        // status contract means "not applicable to this database", so the
+        // already-applied reason is filtered out here.
+        let waived: Vec<DbWaivedInfo> = report
+            .waived
+            .iter()
+            .filter(|migration| migration.reason != "already applied and recorded")
+            .map(|migration| DbWaivedInfo {
+                version: migration.version,
+                file_name: migration.file_name.clone(),
+                reason: migration.reason.clone(),
+            })
+            .collect();
+        let result = DbMigrateResult {
+            state: if report.is_noop() { "NOOP" } else { "MIGRATED" }.to_string(),
+            target: target_label.to_string(),
+            schema_version: report.schema_version.clone(),
+            applied_count: u32::try_from(applied.len()).unwrap_or(u32::MAX),
+            waived_count: u32::try_from(waived.len()).unwrap_or(u32::MAX),
+            applied_migrations: applied,
+            waived_migrations: waived,
+            pre_migration_backup_id: report
+                .pre_migration_backup
+                .as_ref()
+                .map(|record| record.id.as_str().to_string()),
+            replayed: false,
+            correlation_id: correlation_id.to_string(),
+        };
+        if injection {
+            *self
+                .injection_last_code
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()) = None;
+        }
+        // After a fresh main migration the table exists for the first time, so
+        // finish against the target handle (it is the main database) and switch
+        // this key from session-only to persistent.
+        let finish_db = if injection { idem_ref } else { Some(&db) };
+        self.idempotency_finish(
+            finish_db,
+            &key,
+            "db.migrate",
+            &hash,
+            &result,
+            correlation_id,
+        )?;
+        log(&format!(
+            "[maestro-daemon] command=db.migrate outcome=ok correlation_id={correlation_id} target={} state={} schema_version={} applied={} waived={} idempotency_scope={}",
+            result.target,
+            result.state,
+            result.schema_version.as_deref().unwrap_or("-"),
+            result.applied_count,
+            result.waived_count,
+            if finish_db.is_some() { "persistent" } else { "session_only" }
+        ));
+        Ok(result)
+    }
+
+    // ------------------------------------------------------------------
+    // db.backup
+    // ------------------------------------------------------------------
+
+    pub fn backup(
+        &self,
+        correlation_id: &str,
+        idempotency_key: &str,
+    ) -> Result<DbBackupResult, DbCommandError> {
+        if idempotency_key.trim().is_empty() {
+            return Err(DbCommandError::invalid(
+                "idempotency_key must not be empty",
+                correlation_id,
+            ));
+        }
+        if !self.db_path.exists() {
+            return Err(DbCommandError::invalid(
+                "database is not initialized; run db.migrate first",
+                correlation_id,
+            ));
+        }
+        let _gate = self.acquire_gate(correlation_id)?;
+        let db = Db::open(&DbConfig::new(self.db_path.clone()))
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        if db
+            .schema_version()
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+            .is_none()
+        {
+            return Err(DbCommandError::invalid(
+                "database is not initialized; run db.migrate first",
+                correlation_id,
+            ));
+        }
+        let idem_ref = if idempotency_table_exists(&db).unwrap_or(false) {
+            Some(&db)
+        } else {
+            None
+        };
+        let scope = target_scope_for_path(&self.db_path);
+        let key = scoped_idempotency_key("db.backup", &scope, idempotency_key);
+        let hash = request_hash(serde_json::json!({}));
+        match self.idempotency_check(idem_ref, &key, &hash, correlation_id)? {
+            IdempotencyCheck::Replay(response) => {
+                if let Some(error) = replay_error(&response, correlation_id) {
+                    log(&format!(
+                        "[maestro-daemon] command=db.backup outcome=idempotent_replay code={} correlation_id={correlation_id}",
+                        error.code
+                    ));
+                    return Err(error);
+                }
+                let stored: DbBackupResult = serde_json::from_str(&response).map_err(|error| {
+                    DbCommandError::new(
+                        "IPC_ERROR",
+                        format!("stored db.backup result is unreadable: {error}"),
+                        true,
+                        correlation_id,
+                    )
+                })?;
+                let mut replayed = stored;
+                replayed.state = "IDEMPOTENT_REPLAY".to_string();
+                replayed.replayed = true;
+                replayed.correlation_id = correlation_id.to_string();
+                log(&format!(
+                    "[maestro-daemon] command=db.backup outcome=idempotent_replay correlation_id={correlation_id} backup_id={}",
+                    replayed.backup_id
+                ));
+                return Ok(replayed);
+            }
+            IdempotencyCheck::Conflict(error) => return Err(error),
+            IdempotencyCheck::Proceed => {}
+        }
+        self.idempotency_begin(idem_ref, &key, "db.backup", &hash, correlation_id)?;
+        let store = match BackupStore::new(&self.backup_dir) {
+            Ok(store) => store,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.backup",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        let record = match store.create(&db) {
+            Ok(record) => record,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.backup",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        let result = DbBackupResult {
+            state: "BACKED_UP".to_string(),
+            backup_id: record.metadata.backup_id.clone(),
+            snapshot_path: record.snapshot_path.display().to_string(),
+            metadata_path: record.metadata_path.display().to_string(),
+            snapshot_bytes: record.metadata.snapshot_bytes,
+            snapshot_sha256: record.metadata.snapshot_sha256.clone(),
+            schema_version: record.metadata.schema_version.clone(),
+            created_at: record.metadata.created_at_utc.clone(),
+            replayed: false,
+            correlation_id: correlation_id.to_string(),
+        };
+        self.idempotency_finish(idem_ref, &key, "db.backup", &hash, &result, correlation_id)?;
+        log(&format!(
+            "[maestro-daemon] command=db.backup outcome=ok correlation_id={correlation_id} backup_id={} schema_version={} snapshot_bytes={} snapshot_sha256={}",
+            result.backup_id,
+            result.schema_version.as_deref().unwrap_or("-"),
+            result.snapshot_bytes,
+            result.snapshot_sha256
+        ));
+        Ok(result)
+    }
+
+    // ------------------------------------------------------------------
+    // db.restore
+    // ------------------------------------------------------------------
+
+    pub fn restore(
+        &self,
+        correlation_id: &str,
+        idempotency_key: &str,
+        backup_id: &str,
+        expected_version: &str,
+        confirm: bool,
+    ) -> Result<DbRestoreResult, DbCommandError> {
+        if !confirm {
+            return Err(DbCommandError::invalid(
+                "db.restore requires confirm: true; no side effect was performed",
+                correlation_id,
+            ));
+        }
+        if idempotency_key.trim().is_empty() {
+            return Err(DbCommandError::invalid(
+                "idempotency_key must not be empty",
+                correlation_id,
+            ));
+        }
+        if expected_version.trim().is_empty() {
+            return Err(DbCommandError::invalid(
+                "expected_version must not be empty",
+                correlation_id,
+            ));
+        }
+        // Rejecting the id before any open/backup is what keeps a hostile value
+        // from steering a file write outside the backup directory.
+        let id = BackupId::new(backup_id.to_string()).map_err(|error| {
+            DbCommandError::invalid(
+                format!("backup_id is not a valid backup id: {}", error.message()),
+                correlation_id,
+            )
+        })?;
+        let _gate = self.acquire_gate(correlation_id)?;
+        // Restore is the sanctioned recovery path, so the escape hatch is
+        // required: `Db::open` fails closed on a marked database.
+        let db = Db::open_for_restore(&DbConfig::new(self.db_path.clone()))
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let idem_ref = if idempotency_table_exists(&db).unwrap_or(false) {
+            Some(&db)
+        } else {
+            None
+        };
+        let scope = id.as_str();
+        let key = scoped_idempotency_key("db.restore", scope, idempotency_key);
+        let hash = request_hash(serde_json::json!({
+            "backup_id": backup_id,
+            "expected_version": expected_version,
+            "confirm": confirm,
+        }));
+        match self.idempotency_check(idem_ref, &key, &hash, correlation_id)? {
+            IdempotencyCheck::Replay(response) => {
+                if let Some(error) = replay_error(&response, correlation_id) {
+                    log(&format!(
+                        "[maestro-daemon] command=db.restore outcome=idempotent_replay code={} correlation_id={correlation_id} backup_id={backup_id}",
+                        error.code
+                    ));
+                    return Err(error);
+                }
+                let stored: DbRestoreResult = serde_json::from_str(&response).map_err(|error| {
+                    DbCommandError::new(
+                        "IPC_ERROR",
+                        format!("stored db.restore result is unreadable: {error}"),
+                        true,
+                        correlation_id,
+                    )
+                })?;
+                let mut replayed = stored;
+                replayed.state = "IDEMPOTENT_REPLAY".to_string();
+                replayed.replayed = true;
+                replayed.correlation_id = correlation_id.to_string();
+                log(&format!(
+                    "[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id={correlation_id} backup_id={} expected_version={} pre_restore_backup_id={}",
+                    replayed.restored_backup_id,
+                    expected_version,
+                    replayed.pre_restore_backup_id
+                ));
+                return Ok(replayed);
+            }
+            IdempotencyCheck::Conflict(error) => return Err(error),
+            IdempotencyCheck::Proceed => {}
+        }
+
+        let store = match BackupStore::new(&self.backup_dir) {
+            Ok(store) => store,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.restore",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        let record = match store.load(&id) {
+            Ok(record) => record,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.restore",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        // The version binding is checked here, before 005 takes its safety
+        // snapshot: a mismatch must leave zero side effects.
+        if record.metadata.schema_version.as_deref() != Some(expected_version) {
+            let error = DbError::new(
+                DbErrorCode::RestoreVersionMismatch,
+                format!(
+                    "snapshot {id} holds schema version {:?}, caller expects {expected_version}",
+                    record.metadata.schema_version
+                ),
+            );
+            return Err(self.finish_error(
+                idem_ref,
+                &key,
+                "db.restore",
+                &hash,
+                error,
+                correlation_id,
+            ));
+        }
+        self.idempotency_begin(idem_ref, &key, "db.restore", &hash, correlation_id)?;
+        let outcome = match store.restore(&db, &id, Some(expected_version)) {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                return Err(self.finish_error(
+                    idem_ref,
+                    &key,
+                    "db.restore",
+                    &hash,
+                    error,
+                    correlation_id,
+                ))
+            }
+        };
+        // The pre-restore snapshot is 005's automatic safety backup. Its presence
+        // is a command-layer hard assertion, not a hope.
+        if outcome.pre_restore.snapshot_path.as_os_str().is_empty()
+            || !outcome.pre_restore.snapshot_path.exists()
+        {
+            let error = DbError::new(
+                DbErrorCode::RestoreFailed,
+                "005 restore returned no pre-restore snapshot on disk",
+            );
+            return Err(self.finish_error(
+                idem_ref,
+                &key,
+                "db.restore",
+                &hash,
+                error,
+                correlation_id,
+            ));
+        }
+        let result = DbRestoreResult {
+            state: "RESTORED".to_string(),
+            restored_backup_id: outcome.restored.metadata.backup_id.clone(),
+            pre_restore_backup_id: outcome.pre_restore.metadata.backup_id.clone(),
+            schema_version: outcome.restored.metadata.schema_version.clone(),
+            restored_snapshot_sha256: outcome.restored.metadata.snapshot_sha256.clone(),
+            restored_snapshot_bytes: outcome.restored.metadata.snapshot_bytes,
+            replayed: false,
+            correlation_id: correlation_id.to_string(),
+        };
+        // The restore replaced the database, including the idempotency row written
+        // above. Re-insert this restore's own completed row into the restored
+        // database so a same-key replay stays side-effect free (scenario 03).
+        let finish_db = if idempotency_table_exists(&db).unwrap_or(false) {
+            Some(&db)
+        } else {
+            None
+        };
+        self.idempotency_finish(
+            finish_db,
+            &key,
+            "db.restore",
+            &hash,
+            &result,
+            correlation_id,
+        )?;
+        log(&format!(
+            "[maestro-daemon] command=db.restore outcome=ok correlation_id={correlation_id} backup_id={} expected_version={} pre_restore_backup_id={} schema_version={}",
+            result.restored_backup_id,
+            expected_version,
+            result.pre_restore_backup_id,
+            result.schema_version.as_deref().unwrap_or("-")
+        ));
+        Ok(result)
+    }
+
+    // ------------------------------------------------------------------
+    // Internals
+    // ------------------------------------------------------------------
+
+    fn acquire_gate(
+        &self,
+        correlation_id: &str,
+    ) -> Result<std::sync::MutexGuard<'_, ()>, DbCommandError> {
+        self.mutation_gate.try_lock().map_err(|_| {
+            DbCommandError::new(
+                "RESOURCE_BUSY",
+                "another DB mutation is already in progress",
+                true,
+                correlation_id,
+            )
+        })
+    }
+
+    fn ensure_migrations_dir(&self, correlation_id: &str) -> Result<(), DbCommandError> {
+        std::fs::create_dir_all(&self.migrations_dir).map_err(|error| {
+            DbCommandError::new(
+                "DB_OPEN_FAILED",
+                format!(
+                    "cannot create migrations directory {}: {error}",
+                    self.migrations_dir.display()
+                ),
+                true,
+                correlation_id,
+            )
+        })?;
+        for (name, bytes) in PUBLISHED_MIGRATION_FILES {
+            let path = self.migrations_dir.join(name);
+            if path.exists() {
+                // Never rewrite an existing file: if it was edited after being
+                // applied, 005's checksum ledger must report the mismatch instead
+                // of this layer silently healing it.
+                continue;
+            }
+            std::fs::write(&path, bytes).map_err(|error| {
+                DbCommandError::new(
+                    "DB_OPEN_FAILED",
+                    format!("cannot write migration {}: {error}", path.display()),
+                    true,
+                    correlation_id,
+                )
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Recreate the fixed diagnostics scratch database with one real, broken
+    /// migration. The main database is never the injection target.
+    fn prepare_injection(&self, correlation_id: &str) -> Result<(), DbCommandError> {
+        std::fs::create_dir_all(&self.injection_migrations_dir).map_err(|error| {
+            DbCommandError::new(
+                "DB_OPEN_FAILED",
+                format!(
+                    "cannot create injection directory {}: {error}",
+                    self.injection_migrations_dir.display()
+                ),
+                true,
+                correlation_id,
+            )
+        })?;
+        let migration_path = self.injection_migrations_dir.join(INJECTION_MIGRATION_FILE);
+        std::fs::write(&migration_path, INJECTION_SQL).map_err(|error| {
+            DbCommandError::new(
+                "DB_OPEN_FAILED",
+                format!(
+                    "cannot write injected migration {}: {error}",
+                    migration_path.display()
+                ),
+                true,
+                correlation_id,
+            )
+        })?;
+        for path in [
+            self.injection_db_path.clone(),
+            with_suffix(&self.injection_db_path, "-wal"),
+            with_suffix(&self.injection_db_path, "-shm"),
+            Self::marker_for(&self.injection_db_path),
+        ] {
+            match std::fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(DbCommandError::new(
+                        "DB_OPEN_FAILED",
+                        format!(
+                            "cannot reset injection database {}: {error}",
+                            path.display()
+                        ),
+                        true,
+                        correlation_id,
+                    ))
+                }
+            }
+        }
+        *self
+            .injection_last_code
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner()) = None;
+        Ok(())
+    }
+
+    /// Open the main database only when the persistent idempotency table exists.
+    fn open_idempotency_db(&self) -> Option<Db> {
+        if !self.db_path.exists() || Self::is_marked_unstartable_at(&self.db_path) {
+            return None;
+        }
+        let db = Db::open(&DbConfig::new(self.db_path.clone())).ok()?;
+        if idempotency_table_exists(&db).unwrap_or(false) {
+            Some(db)
+        } else {
+            None
+        }
+    }
+
+    fn idempotency_check(
+        &self,
+        db: Option<&Db>,
+        key: &str,
+        hash: &str,
+        correlation_id: &str,
+    ) -> Result<IdempotencyCheck, DbCommandError> {
+        if let Some(db) = db {
+            let row = read_idempotency_row(db, key)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+            let Some(row) = row else {
+                return Ok(IdempotencyCheck::Proceed);
+            };
+            return self.decide(row, hash, correlation_id);
+        }
+        let mut session = self
+            .session
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let Some(entry) = session.get(key).cloned() else {
+            return Ok(IdempotencyCheck::Proceed);
+        };
+        match entry.state.as_str() {
+            STATE_COMPLETED | STATE_FAILED => match entry.response_json {
+                Some(response) if entry.request_hash == hash => {
+                    Ok(IdempotencyCheck::Replay(response))
+                }
+                None if entry.request_hash == hash => Ok(IdempotencyCheck::Proceed),
+                Some(_) | None => Ok(IdempotencyCheck::Conflict(DbCommandError::conflict(
+                    "same idempotency_key was used with a different request body",
+                    false,
+                    correlation_id,
+                ))),
+            },
+            STATE_PROCESSING => {
+                if now_ms().saturating_sub(entry.updated_at_ms) > IDEMPOTENCY_IN_PROGRESS_TTL_MS {
+                    session.remove(key);
+                    Ok(IdempotencyCheck::Proceed)
+                } else {
+                    Ok(IdempotencyCheck::Conflict(DbCommandError::conflict(
+                        "the same idempotency_key is still processing",
+                        true,
+                        correlation_id,
+                    )))
+                }
+            }
+            _ => {
+                session.remove(key);
+                Ok(IdempotencyCheck::Proceed)
+            }
+        }
+    }
+
+    fn decide(
+        &self,
+        row: StoredIdempotency,
+        hash: &str,
+        correlation_id: &str,
+    ) -> Result<IdempotencyCheck, DbCommandError> {
+        if row.request_hash != hash {
+            return Ok(IdempotencyCheck::Conflict(DbCommandError::conflict(
+                "same idempotency_key was used with a different request body",
+                false,
+                correlation_id,
+            )));
+        }
+        match row.state.as_str() {
+            STATE_COMPLETED | STATE_FAILED => match row.response_json {
+                Some(response) => Ok(IdempotencyCheck::Replay(response)),
+                None => Ok(IdempotencyCheck::Proceed),
+            },
+            STATE_PROCESSING => {
+                if row.is_stale(now_ms()) {
+                    Ok(IdempotencyCheck::Proceed)
+                } else {
+                    Ok(IdempotencyCheck::Conflict(DbCommandError::conflict(
+                        "the same idempotency_key is still processing",
+                        true,
+                        correlation_id,
+                    )))
+                }
+            }
+            _ => Ok(IdempotencyCheck::Proceed),
+        }
+    }
+
+    fn idempotency_begin(
+        &self,
+        db: Option<&Db>,
+        key: &str,
+        command: &str,
+        hash: &str,
+        correlation_id: &str,
+    ) -> Result<(), DbCommandError> {
+        if let Some(db) = db {
+            return begin_persistent(db, key, command, hash)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id));
+        }
+        let mut session = self
+            .session
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        session.insert(
+            key.to_string(),
+            SessionEntry {
+                request_hash: hash.to_string(),
+                response_json: None,
+                state: STATE_PROCESSING.to_string(),
+                updated_at_ms: now_ms(),
+            },
+        );
+        Ok(())
+    }
+
+    fn idempotency_finish<T: Serialize>(
+        &self,
+        db: Option<&Db>,
+        key: &str,
+        command: &str,
+        hash: &str,
+        result: &T,
+        correlation_id: &str,
+    ) -> Result<(), DbCommandError> {
+        let response = serde_json::to_string(result).map_err(|error| {
+            DbCommandError::new(
+                "IPC_ERROR",
+                format!("cannot serialise the command result: {error}"),
+                true,
+                correlation_id,
+            )
+        })?;
+        self.write_idempotency(db, key, command, hash, &response, STATE_COMPLETED)
+    }
+
+    fn finish_error(
+        &self,
+        db: Option<&Db>,
+        key: &str,
+        command: &str,
+        hash: &str,
+        error: DbError,
+        correlation_id: &str,
+    ) -> DbCommandError {
+        let command_error = DbCommandError::from_db(error, correlation_id);
+        let stored = serde_json::json!({
+            "code": command_error.code,
+            "message": command_error.message,
+            "retryable": command_error.retryable,
+        })
+        .to_string();
+        // A failure to record the failure must not replace the original stable
+        // code the caller branches on.
+        let _ = self.write_idempotency(db, key, command, hash, &stored, STATE_FAILED);
+        log(&format!(
+            "[maestro-daemon] command={command} outcome=error code={} correlation_id={}",
+            command_error.code, command_error.correlation_id
+        ));
+        command_error
+    }
+
+    fn write_idempotency(
+        &self,
+        db: Option<&Db>,
+        key: &str,
+        command: &str,
+        hash: &str,
+        response: &str,
+        state: &str,
+    ) -> Result<(), DbCommandError> {
+        if let Some(db) = db {
+            return finish_persistent(db, key, command, hash, response, state)
+                .map_err(|error| DbCommandError::from_db(error, "idempotency"));
+        }
+        let mut session = self
+            .session
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let entry = session.entry(key.to_string()).or_insert(SessionEntry {
+            request_hash: hash.to_string(),
+            response_json: None,
+            state: STATE_PROCESSING.to_string(),
+            updated_at_ms: now_ms(),
+        });
+        entry.response_json = Some(response.to_string());
+        entry.state = state.to_string();
+        entry.updated_at_ms = now_ms();
+        Ok(())
+    }
+}
+
+/// Outcome of the idempotency pre-check.
+enum IdempotencyCheck {
+    Proceed,
+    Replay(String),
+    Conflict(DbCommandError),
+}
+
+#[derive(Debug, Clone)]
+struct StoredIdempotency {
+    request_hash: String,
+    response_json: Option<String>,
+    state: String,
+    updated_at: String,
+}
+
+impl StoredIdempotency {
+    fn is_stale(&self, now: u64) -> bool {
+        let cutoff = rfc3339_from_ms(now.saturating_sub(IDEMPOTENCY_IN_PROGRESS_TTL_MS));
+        self.updated_at.as_str() < cutoff.as_str()
+    }
+}
+
+fn probe_state_at(path: &Path) -> &'static str {
+    if !path.exists() {
+        return NOT_INITIALIZED;
+    }
+    if DbRuntime::is_marked_unstartable_at(path) {
+        return UNSTARTABLE;
+    }
+    match Db::open(&DbConfig::new(path.to_path_buf())) {
+        Err(error) if error.code() == DbErrorCode::Unstartable => UNSTARTABLE,
+        Err(_) => ERROR,
+        Ok(db) => match db.schema_version() {
+            Err(_) => ERROR,
+            Ok(None) => {
+                if db.has_user_tables().unwrap_or(false) {
+                    // Tables without a schema version is not a state any published
+                    // migration chain produces, so it is reported as an error.
+                    ERROR
+                } else {
+                    NOT_INITIALIZED
+                }
+            }
+            Ok(Some(version)) if version == latest_published_version() => READY,
+            Ok(Some(_)) => MIGRATION_REQUIRED,
+        },
+    }
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    match (left.canonicalize(), right.canonicalize()) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => left == right,
+    }
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut value = path.as_os_str().to_os_string();
+    value.push(suffix);
+    PathBuf::from(value)
+}
+
+fn marker_error_code(marker: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(marker).ok()?;
+    text.lines()
+        .find_map(|line| line.strip_prefix("code=").map(str::trim))
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+}
+
+fn table_exists(db: &Db, name: &str) -> Result<bool, DbError> {
+    db.with(|connection| {
+        let count: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                [name],
+                |row| row.get(0),
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::OpenFailed, "inspect sqlite_master", error)
+            })?;
+        Ok(count > 0)
+    })
+}
+
+fn idempotency_table_exists(db: &Db) -> Result<bool, DbError> {
+    table_exists(db, "command_idempotency")
+}
+
+/// Read 005's migration ledger (read-only; the runner remains the authority).
+fn read_ledger(db: &Db) -> Result<BTreeMap<u32, String>, DbError> {
+    db.with(|connection| {
+        let mut ledger = BTreeMap::new();
+        let schema_meta: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta'",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::OpenFailed, "inspect schema_meta", error)
+            })?;
+        if schema_meta == 0 {
+            return Ok(ledger);
+        }
+        let mut statement = connection
+            .prepare("SELECT key, value FROM schema_meta WHERE key LIKE 'migration.%.sha256'")
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::PostCheckFailed, "read migration ledger", error)
+            })?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::PostCheckFailed, "read migration ledger", error)
+            })?;
+        for row in rows {
+            let (key, value) = row.map_err(|error| {
+                DbError::sqlite(DbErrorCode::PostCheckFailed, "read migration ledger", error)
+            })?;
+            let version = key
+                .strip_prefix("migration.")
+                .and_then(|rest| rest.strip_suffix(".sha256"))
+                .and_then(|digits| digits.parse::<u32>().ok());
+            if let Some(version) = version {
+                ledger.insert(version, value);
+            }
+        }
+        Ok(ledger)
+    })
+}
+
+/// Read-only projection of the migration plan used by `db.getStatus`.
+///
+/// The authoritative plan lives in 005's private `plan()`. This projection is
+/// display-only (it never mutates or decides an apply), and it is kept honest by
+/// a test that compares it with the real `MigrationReport` of a real migration.
+fn describe_migrations(
+    db: &Db,
+    migrations_dir: &Path,
+) -> Result<(Vec<DbMigrationInfo>, Vec<DbWaivedInfo>), DbError> {
+    let files = load_migrations(migrations_dir)?;
+    let ledger = read_ledger(db)?;
+    let current = db.schema_version()?;
+    let fresh = !db.has_user_tables()?;
+    let mut applied = Vec::new();
+    let mut waived = Vec::new();
+    let mut projected = current.clone();
+    for file in &files {
+        if let Some(checksum) = ledger.get(&file.version) {
+            applied.push(DbMigrationInfo {
+                version: file.version,
+                file_name: file.file_name.clone(),
+                checksum: checksum.clone(),
+            });
+            continue;
+        }
+        let applies = match &file.applies_from {
+            None => fresh,
+            Some(from) => projected.as_deref() == Some(from.as_str()),
+        };
+        if applies {
+            projected = Some(file.target_version.clone());
+        } else {
+            let reason = match &file.applies_from {
+                None => "bootstrap migration applies only to an empty database".to_string(),
+                Some(from) => format!(
+                    "upgrades from {from} but the database is at {}",
+                    projected.as_deref().unwrap_or("no schema version")
+                ),
+            };
+            waived.push(DbWaivedInfo {
+                version: file.version,
+                file_name: file.file_name.clone(),
+                reason,
+            });
+        }
+    }
+    Ok((applied, waived))
+}
+
+fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredIdempotency>, DbError> {
+    db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT request_hash, response_json, state, updated_at \
+                 FROM command_idempotency WHERE idempotency_key = ?1",
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+            })?;
+        let mut rows = statement.query([key]).map_err(|error| {
+            DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+        })?;
+        let Some(row) = rows.next().map_err(|error| {
+            DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+        })?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(StoredIdempotency {
+            request_hash: row.get(0).map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+            })?,
+            response_json: row.get(1).map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+            })?,
+            state: row.get(2).map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+            })?,
+            updated_at: row.get(3).map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "read idempotency row", error)
+            })?,
+        }))
+    })
+}
+
+fn begin_persistent(db: &Db, key: &str, command: &str, hash: &str) -> Result<(), DbError> {
+    let now = rfc3339_from_ms(now_ms());
+    db.with(|connection| {
+        connection
+            .execute(
+                "INSERT INTO command_idempotency \
+                 (idempotency_key, command_name, request_hash, response_json, state, created_at, updated_at) \
+                 VALUES (?1, ?2, ?3, NULL, 'processing', ?4, ?4) \
+                 ON CONFLICT(idempotency_key) DO UPDATE SET \
+                   command_name = excluded.command_name, \
+                   request_hash = excluded.request_hash, \
+                   response_json = NULL, \
+                   state = 'processing', \
+                   updated_at = excluded.updated_at",
+                [key, command, hash, now.as_str()],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::LockPoisoned, "begin idempotency row", error)
+            })?;
+        Ok(())
+    })
+}
+
+fn finish_persistent(
+    db: &Db,
+    key: &str,
+    command: &str,
+    hash: &str,
+    response: &str,
+    state: &str,
+) -> Result<(), DbError> {
+    let now = rfc3339_from_ms(now_ms());
+    db.with(|connection| {
+        connection
+            .execute(
+                "INSERT INTO command_idempotency \
+                 (idempotency_key, command_name, request_hash, response_json, state, created_at, updated_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6) \
+                 ON CONFLICT(idempotency_key) DO UPDATE SET \
+                   command_name = excluded.command_name, \
+                   request_hash = excluded.request_hash, \
+                   response_json = excluded.response_json, \
+                   state = excluded.state, \
+                   updated_at = excluded.updated_at",
+                [key, command, hash, response, state, now.as_str()],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::OpenFailed, "finish idempotency row", error)
+            })?;
+        Ok(())
+    })
+}
+
+/// Recover the stable error recorded for a failed operation, if the stored
+/// response is one. A successful result never carries a `code` field.
+fn replay_error(response: &str, correlation_id: &str) -> Option<DbCommandError> {
+    let value: Value = serde_json::from_str(response).ok()?;
+    let code = value.get("code")?.as_str()?;
+    Some(DbCommandError {
+        code: code.to_string(),
+        message: value
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("replayed failure")
+            .to_string(),
+        retryable: value
+            .get("retryable")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        correlation_id: correlation_id.to_string(),
+    })
+}
+
+/// `{method}|{target_scope}|{client_key}` — the table PK is global, so the
+/// namespace prevents two methods (or two databases) from overwriting each other.
+fn scoped_idempotency_key(method: &str, scope: &str, client_key: &str) -> String {
+    format!("{method}|{scope}|{client_key}")
+}
+
+/// First 16 hex chars of SHA-256 over the canonical database path.
+///
+/// Deliberately lexical: `canonicalize` returns a different form before and
+/// after the file exists (and a `\\?\` prefix on Windows), which would give the
+/// injection scratch database a different idempotency namespace on its second
+/// use. Making it absolute and resolving `.`/`..` is stable either way.
+fn target_scope_for_path(path: &Path) -> String {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(path))
+            .unwrap_or_else(|_| path.to_path_buf())
+    };
+    let digest = sha256_hex(normalized_path(&absolute).to_string_lossy().as_bytes());
+    digest[..16].to_string()
+}
+
+fn normalized_path(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normalized.pop();
+            }
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+    normalized
+}
+
+/// SHA-256 of the canonical JSON of the request params (minus idempotency_key).
+fn request_hash(params: Value) -> String {
+    sha256_hex(canonical_json(&params).as_bytes())
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    format!("{:x}", hasher.finalize())
+}
+
+/// Deterministic JSON rendering: object keys are sorted at every level.
+fn canonical_json(value: &Value) -> String {
+    match value {
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let inner = keys
+                .iter()
+                .map(|key| {
+                    format!(
+                        "{}:{}",
+                        serde_json::to_string(key).unwrap_or_default(),
+                        canonical_json(&map[*key])
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("{{{inner}}}")
+        }
+        Value::Array(items) => format!(
+            "[{}]",
+            items
+                .iter()
+                .map(canonical_json)
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        other => serde_json::to_string(other).unwrap_or_default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    /// A real, uniquely named directory removed on drop (and on panic).
+    struct TempRoot {
+        path: PathBuf,
+    }
+
+    impl TempRoot {
+        fn new(tag: &str) -> Self {
+            let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_nanos())
+                .unwrap_or(0);
+            let path = std::env::temp_dir().join(format!(
+                "maestro-016-db-{tag}-{}-{nanos}-{unique}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).expect("create temp root");
+            Self { path }
+        }
+
+        fn runtime(&self) -> DbRuntime {
+            DbRuntime::new(&self.path)
+        }
+    }
+
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    fn cid(tag: &str) -> String {
+        format!("cid-016-{tag}-00000001")
+    }
+
+    fn migrated(root: &TempRoot) -> DbRuntime {
+        let runtime = root.runtime();
+        let result = runtime
+            .migrate(&cid("setup"), "setup-key", "none")
+            .expect("setup migration");
+        assert_eq!(result.state, "MIGRATED");
+        runtime
+    }
+
+    fn backup(runtime: &DbRuntime, key: &str) -> DbBackupResult {
+        runtime
+            .backup(&cid("backup"), key)
+            .expect("real backup must succeed")
+    }
+
+    // ------------------------------------------------------------------
+    // TC-035 — real migration / backup / restore
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc035_fresh_database_migrates_to_1_4_0_through_the_real_runner() {
+        let root = TempRoot::new("fresh");
+        let runtime = root.runtime();
+        assert_eq!(runtime.probe_state(), "NOT_INITIALIZED");
+        assert_eq!(
+            runtime.get_status(&cid("empty")).db_state,
+            "NOT_INITIALIZED"
+        );
+
+        let result = runtime
+            .migrate(&cid("migrate"), "migrate-key-1", "none")
+            .expect("migrate");
+
+        assert_eq!(result.state, "MIGRATED");
+        assert_eq!(result.target, "MAIN");
+        assert_eq!(result.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(result.applied_count, 3);
+        assert_eq!(result.waived_count, 1);
+        assert_eq!(
+            result
+                .applied_migrations
+                .iter()
+                .map(|migration| migration.version)
+                .collect::<Vec<_>>(),
+            vec![1, 3, 4]
+        );
+        assert_eq!(
+            result
+                .waived_migrations
+                .iter()
+                .map(|migration| migration.version)
+                .collect::<Vec<_>>(),
+            vec![2]
+        );
+        assert_eq!(result.correlation_id, cid("migrate"));
+        assert!(!result.replayed);
+
+        // The real files exist: database, all four migrations embedded from the
+        // repository bytes, and the backup directory created by a real store.
+        assert!(runtime.db_path.exists());
+        assert!(runtime.db_path.metadata().expect("db metadata").len() > 0);
+        for (name, _) in PUBLISHED_MIGRATION_FILES {
+            assert!(
+                runtime.migrations_dir.join(name).exists(),
+                "migration {name} must be written"
+            );
+        }
+
+        // The database itself reports the frozen schema version and integrity.
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.4.0")
+        );
+        assert_eq!(db.foreign_key_violations().expect("fk check"), 0);
+        assert!(db
+            .table_names()
+            .expect("tables")
+            .contains(&"command_idempotency".to_string()));
+
+        assert_eq!(runtime.probe_state(), "READY");
+        let status = runtime.get_status(&cid("status"));
+        assert_eq!(status.db_state, "READY");
+        assert_eq!(status.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(status.idempotency_scope, "persistent");
+        // The status projection and the real migration report agree on which
+        // migrations were applied and which were waived. The *reason* text is
+        // allowed to differ: the report describes the mid-chain projection of
+        // that run, the status describes the final database.
+        assert_eq!(status.applied_migrations, result.applied_migrations);
+        assert_eq!(
+            status
+                .waived_migrations
+                .iter()
+                .map(|migration| (migration.version, migration.file_name.clone()))
+                .collect::<Vec<_>>(),
+            result
+                .waived_migrations
+                .iter()
+                .map(|migration| (migration.version, migration.file_name.clone()))
+                .collect::<Vec<_>>()
+        );
+        assert!(status
+            .waived_migrations
+            .iter()
+            .all(|migration| !migration.reason.is_empty()));
+        assert!(status.backups.is_empty());
+        assert_eq!(status.backup_count, 0);
+        assert_eq!(status.injection.db_state, "NOT_INITIALIZED");
+        assert!(!status.unstartable);
+    }
+
+    #[test]
+    fn tc035_repeat_migrate_is_a_noop_and_a_same_key_replay_is_side_effect_free() {
+        let root = TempRoot::new("noop");
+        let runtime = migrated(&root);
+        let ledger_before = ledger_rows(&runtime);
+
+        let noop = runtime
+            .migrate(&cid("noop"), "noop-key", "none")
+            .expect("second migrate");
+        assert_eq!(noop.state, "NOOP");
+        assert_eq!(noop.applied_count, 0);
+        assert_eq!(noop.waived_count, 1);
+        assert_eq!(noop.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(ledger_rows(&runtime), ledger_before);
+
+        // Same key, same body: the recorded NOOP result is replayed with a new
+        // correlation id and no new ledger row.
+        let replay = runtime
+            .migrate(&cid("noop-replay"), "noop-key", "none")
+            .expect("replay");
+        assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
+        assert!(replay.replayed);
+        assert_eq!(replay.applied_count, 0);
+        assert_eq!(replay.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(replay.correlation_id, cid("noop-replay"));
+        assert_eq!(ledger_rows(&runtime), ledger_before);
+    }
+
+    #[test]
+    fn tc035_backup_and_restore_use_real_files_and_a_real_pre_restore_snapshot() {
+        let root = TempRoot::new("backup-restore");
+        let runtime = migrated(&root);
+
+        let first = backup(&runtime, "backup-key-1");
+        assert_eq!(first.state, "BACKED_UP");
+        assert!(!first.replayed);
+        let snapshot = PathBuf::from(&first.snapshot_path);
+        let metadata = PathBuf::from(&first.metadata_path);
+        assert!(snapshot.exists(), "snapshot file must exist");
+        assert!(metadata.exists(), "metadata file must exist");
+        let bytes = std::fs::read(&snapshot).expect("read snapshot");
+        assert_eq!(sha256_hex(&bytes), first.snapshot_sha256);
+        assert_eq!(bytes.len() as u64, first.snapshot_bytes);
+        assert_eq!(first.schema_version.as_deref(), Some("1.4.0"));
+        // The public 005 seam loads the snapshot back, checksum included.
+        let id = BackupId::new(first.backup_id.clone()).expect("backup id");
+        BackupStore::new(&runtime.backup_dir)
+            .expect("store")
+            .load(&id)
+            .expect("005 load must accept the snapshot");
+
+        let restored = runtime
+            .restore(
+                &cid("restore"),
+                "restore-key-1",
+                &first.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("restore");
+        assert_eq!(restored.state, "RESTORED");
+        assert_eq!(restored.restored_backup_id, first.backup_id);
+        assert!(!restored.pre_restore_backup_id.is_empty());
+        assert_eq!(restored.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(restored.restored_snapshot_sha256, first.snapshot_sha256);
+        assert_eq!(restored.correlation_id, cid("restore"));
+
+        // The automatic safety snapshot is a real file on disk.
+        let pre = BackupId::new(restored.pre_restore_backup_id.clone()).expect("pre id");
+        let pre_record = BackupStore::new(&runtime.backup_dir)
+            .expect("store")
+            .load(&pre)
+            .expect("pre-restore snapshot must load");
+        assert!(pre_record.snapshot_path.exists());
+
+        // B1 was not deleted or overwritten by the restore.
+        assert_eq!(
+            std::fs::read(&snapshot).expect("snapshot after restore"),
+            bytes
+        );
+
+        // The restored live database is back at 1.4.0.
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.4.0")
+        );
+        assert_eq!(runtime.get_status(&cid("status")).backup_count, 2);
+    }
+
+    #[test]
+    fn tc035_missing_backup_version_mismatch_and_missing_confirm_leave_no_side_effects() {
+        let root = TempRoot::new("restore-negative");
+        let runtime = migrated(&root);
+        let first = backup(&runtime, "backup-key-neg");
+        let count_before = runtime.get_status(&cid("before")).backup_count;
+        assert_eq!(count_before, 1);
+
+        let missing = runtime
+            .restore(
+                &cid("missing"),
+                "r-missing",
+                "backup-does-not-exist",
+                "1.4.0",
+                true,
+            )
+            .expect_err("missing backup must fail");
+        assert_eq!(missing.code, "DB_BACKUP_NOT_FOUND");
+        assert!(!missing.retryable);
+        assert_eq!(missing.correlation_id, cid("missing"));
+
+        let mismatch = runtime
+            .restore(
+                &cid("mismatch"),
+                "r-mismatch",
+                &first.backup_id,
+                "1.2.0",
+                true,
+            )
+            .expect_err("version mismatch must fail");
+        assert_eq!(mismatch.code, "DB_RESTORE_VERSION_MISMATCH");
+        assert!(!mismatch.retryable);
+        // The version binding is checked before 005 takes a safety snapshot.
+        assert_eq!(runtime.get_status(&cid("after")).backup_count, count_before);
+
+        let no_confirm = runtime
+            .restore(
+                &cid("no-confirm"),
+                "r-noconfirm",
+                &first.backup_id,
+                "1.4.0",
+                false,
+            )
+            .expect_err("confirm=false must be rejected");
+        assert_eq!(no_confirm.code, "IPC_INVALID_ARGUMENT");
+        assert_eq!(
+            runtime.get_status(&cid("after2")).backup_count,
+            count_before
+        );
+
+        let hostile = runtime
+            .restore(&cid("hostile"), "r-hostile", "../../escape", "1.4.0", true)
+            .expect_err("path traversal is not a backup id");
+        assert_eq!(hostile.code, "IPC_INVALID_ARGUMENT");
+        assert_eq!(
+            runtime.get_status(&cid("after3")).backup_count,
+            count_before
+        );
+    }
+
+    #[test]
+    fn tc035_injected_migration_fails_for_real_and_never_touches_the_main_database() {
+        let root = TempRoot::new("injection");
+        let runtime = migrated(&root);
+        let db_before = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        let version_before = db_before.schema_version().expect("version");
+        let tables_before = db_before.table_names().expect("tables");
+
+        let failure = runtime
+            .migrate(&cid("inject"), "inject-key-1", "broken_initial")
+            .expect_err("the injected migration must really fail");
+        assert_eq!(failure.code, "DB_MIGRATION_FAILED");
+        assert!(!failure.retryable);
+        assert_eq!(failure.correlation_id, cid("inject"));
+
+        // Main database is completely unchanged.
+        assert_eq!(runtime.probe_state(), "READY");
+        let db_after = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        assert_eq!(db_after.schema_version().expect("version"), version_before);
+        assert_eq!(db_after.table_names().expect("tables"), tables_before);
+
+        // The injection scratch database is a real SQLite file with zero tables
+        // and a real unstartable marker carrying the stable code.
+        let header = std::fs::read(&runtime.injection_db_path).expect("injection db");
+        assert_eq!(&header[..16], b"SQLite format 3\0");
+        let marker = DbRuntime::marker_for(&runtime.injection_db_path);
+        let marker_text = std::fs::read_to_string(&marker).expect("unstartable marker");
+        assert!(marker_text.contains("DB_MIGRATION_FAILED"));
+        let injection = Db::open_for_restore(&DbConfig::new(runtime.injection_db_path.clone()))
+            .expect("escape hatch for inspection");
+        assert!(injection.table_names().expect("tables").is_empty());
+        assert_eq!(injection.schema_version().expect("version"), None);
+        assert!(injection.is_marked_unstartable());
+        assert_eq!(runtime.probe_injection_state(), "UNSTARTABLE");
+
+        let status = runtime.get_status(&cid("status"));
+        assert_eq!(status.db_state, "READY");
+        assert_eq!(status.injection.db_state, "UNSTARTABLE");
+        assert_eq!(
+            status.injection.last_error_code.as_deref(),
+            Some("DB_MIGRATION_FAILED")
+        );
+        assert!(status.injection.unstartable);
+        assert!(status.injection.unstartable_marker.is_some());
+        assert!(!status.injection.target_database.ends_with("maestro.db"));
+        assert_ne!(
+            Path::new(&status.injection.target_database),
+            runtime.db_path.as_path()
+        );
+    }
+
+    #[test]
+    fn tc035_failed_injection_replays_without_recreating_the_scratch_database() {
+        let root = TempRoot::new("injection-replay");
+        let runtime = migrated(&root);
+        let first = runtime
+            .migrate(&cid("inject-1"), "inject-key-2", "broken_initial")
+            .expect_err("first injection fails");
+        assert_eq!(first.code, "DB_MIGRATION_FAILED");
+        let marker = DbRuntime::marker_for(&runtime.injection_db_path);
+        let marker_before = std::fs::read(&marker).expect("marker");
+        let db_bytes_before = std::fs::read(&runtime.injection_db_path).expect("db");
+
+        let replay = runtime
+            .migrate(&cid("inject-2"), "inject-key-2", "broken_initial")
+            .expect_err("replay returns the recorded failure");
+        assert_eq!(replay.code, "DB_MIGRATION_FAILED");
+        assert_eq!(replay.correlation_id, cid("inject-2"));
+        // A replay must not reset/recreate the scratch database.
+        assert_eq!(std::fs::read(&marker).expect("marker"), marker_before);
+        assert_eq!(
+            std::fs::read(&runtime.injection_db_path).expect("db"),
+            db_bytes_before
+        );
+    }
+
+    #[test]
+    fn tc035_restore_recovers_an_unstartable_database() {
+        let root = TempRoot::new("restore-unstartable");
+        let runtime = migrated(&root);
+        let first = backup(&runtime, "backup-key-recovery");
+        // Simulate the fail-closed marker a crashed/failed migration leaves.
+        std::fs::write(
+            DbRuntime::marker_for(&runtime.db_path),
+            "code=DB_MIGRATION_FAILED\ndetail=test\n",
+        )
+        .expect("write marker");
+        assert_eq!(runtime.probe_state(), "UNSTARTABLE");
+        assert!(runtime.get_status(&cid("marked")).unstartable);
+
+        let restored = runtime
+            .restore(
+                &cid("recover"),
+                "recover-key",
+                &first.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("restore is the sanctioned recovery");
+        assert_eq!(restored.state, "RESTORED");
+        assert!(!DbRuntime::marker_for(&runtime.db_path).exists());
+        assert_eq!(runtime.probe_state(), "READY");
+    }
+
+    // ------------------------------------------------------------------
+    // TC-106 — idempotency
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc106_backup_replay_creates_no_second_snapshot() {
+        let root = TempRoot::new("backup-idem");
+        let runtime = migrated(&root);
+        let first = backup(&runtime, "backup-key-idem");
+        assert_eq!(runtime.get_status(&cid("s1")).backup_count, 1);
+
+        let replay = runtime
+            .backup(&cid("backup-replay"), "backup-key-idem")
+            .expect("replay");
+        assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
+        assert!(replay.replayed);
+        assert_eq!(replay.backup_id, first.backup_id);
+        assert_eq!(replay.snapshot_sha256, first.snapshot_sha256);
+        assert_eq!(replay.correlation_id, cid("backup-replay"));
+        assert_eq!(runtime.get_status(&cid("s2")).backup_count, 1);
+
+        // A new key is a new operation and does produce a new snapshot.
+        let second = backup(&runtime, "backup-key-2");
+        assert_eq!(second.state, "BACKED_UP");
+        assert_ne!(second.backup_id, first.backup_id);
+        assert_eq!(runtime.get_status(&cid("s3")).backup_count, 2);
+    }
+
+    #[test]
+    fn tc106_restore_replay_creates_no_third_snapshot() {
+        let root = TempRoot::new("restore-idem");
+        let runtime = migrated(&root);
+        let first = backup(&runtime, "backup-key-r");
+        let restored = runtime
+            .restore(
+                &cid("restore-1"),
+                "restore-key-idem",
+                &first.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("restore");
+        assert_eq!(runtime.get_status(&cid("s1")).backup_count, 2);
+
+        let replay = runtime
+            .restore(
+                &cid("restore-2"),
+                "restore-key-idem",
+                &first.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("replay");
+        assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
+        assert!(replay.replayed);
+        assert_eq!(replay.restored_backup_id, restored.restored_backup_id);
+        assert_eq!(replay.pre_restore_backup_id, restored.pre_restore_backup_id);
+        assert_eq!(replay.correlation_id, cid("restore-2"));
+        // This is the scenario-03 invariant: a replay must not create a third
+        // (second pre-restore) snapshot.
+        assert_eq!(runtime.get_status(&cid("s2")).backup_count, 2);
+    }
+
+    #[test]
+    fn tc043_same_key_with_a_different_body_is_a_conflict() {
+        let root = TempRoot::new("conflict");
+        let runtime = migrated(&root);
+        let first = backup(&runtime, "backup-key-conflict");
+        runtime
+            .restore(
+                &cid("restore-ok"),
+                "conflict-key",
+                &first.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("first restore");
+
+        let conflict = runtime
+            .restore(
+                &cid("restore-conflict"),
+                "conflict-key",
+                &first.backup_id,
+                "1.3.0",
+                true,
+            )
+            .expect_err("same key, different body must conflict");
+        assert_eq!(conflict.code, "IDEMPOTENCY_CONFLICT");
+        assert!(!conflict.retryable);
+        assert_eq!(conflict.correlation_id, cid("restore-conflict"));
+    }
+
+    #[test]
+    fn tc043_a_concurrent_mutation_reports_resource_busy() {
+        let root = TempRoot::new("busy");
+        let runtime = migrated(&root);
+        // Hold the serialisation gate the way a long restore would.
+        let _held = runtime.mutation_gate.lock().expect("gate");
+        let busy = runtime
+            .migrate(&cid("busy"), "busy-key", "none")
+            .expect_err("a concurrent mutation must be rejected");
+        assert_eq!(busy.code, "RESOURCE_BUSY");
+        assert!(busy.retryable);
+    }
+
+    // ------------------------------------------------------------------
+    // TC-109 — state probes are real, never constants
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc109_db_state_probe_reflects_the_real_files() {
+        let root = TempRoot::new("probe");
+        let runtime = root.runtime();
+        assert_eq!(runtime.probe_state(), "NOT_INITIALIZED");
+
+        // A corrupt file is ERROR, not NOT_INITIALIZED and not NOT_CONFIGURED.
+        std::fs::write(&runtime.db_path, b"this is not a sqlite database").expect("corrupt db");
+        assert_eq!(runtime.probe_state(), "ERROR");
+        let status = runtime.get_status(&cid("error"));
+        assert_eq!(status.db_state, "ERROR");
+        assert_eq!(status.schema_version, None);
+
+        // A real migrated database is READY; adding the fail-closed marker makes
+        // it UNSTARTABLE without changing the file.
+        let root = TempRoot::new("probe-marked");
+        let runtime = migrated(&root);
+        assert_eq!(runtime.probe_state(), "READY");
+        std::fs::write(
+            DbRuntime::marker_for(&runtime.db_path),
+            "code=DB_MIGRATION_FAILED\ndetail=test\n",
+        )
+        .expect("marker");
+        assert_eq!(runtime.probe_state(), "UNSTARTABLE");
+        assert_eq!(runtime.get_status(&cid("marked")).db_state, "UNSTARTABLE");
+    }
+
+    // ------------------------------------------------------------------
+    // Contract conformance (the schema file is the authority)
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc109_result_json_conforms_to_the_contract_definitions() {
+        let root = TempRoot::new("schema");
+        let runtime = migrated(&root);
+        let status = runtime.get_status(&cid("schema-status"));
+        validate_definition(
+            "DbGetStatusResult",
+            &serde_json::to_value(&status).expect("json"),
+        )
+        .expect("DbGetStatusResult example");
+
+        let migrated = runtime
+            .migrate(&cid("schema-migrate"), "schema-migrate", "none")
+            .expect("noop migrate");
+        validate_definition(
+            "DbMigrateResult",
+            &serde_json::to_value(&migrated).expect("json"),
+        )
+        .expect("DbMigrateResult example");
+
+        let backup = backup(&runtime, "schema-backup");
+        validate_definition(
+            "DbBackupResult",
+            &serde_json::to_value(&backup).expect("json"),
+        )
+        .expect("DbBackupResult example");
+
+        let restore = runtime
+            .restore(
+                &cid("schema-restore"),
+                "schema-restore",
+                &backup.backup_id,
+                "1.4.0",
+                true,
+            )
+            .expect("restore");
+        validate_definition(
+            "DbRestoreResult",
+            &serde_json::to_value(&restore).expect("json"),
+        )
+        .expect("DbRestoreResult example");
+
+        // Request examples, positive and negative.
+        validate_definition("DbGetStatusRequest", &serde_json::json!({}))
+            .expect("DbGetStatusRequest example");
+        validate_definition(
+            "DbMigrateRequest",
+            &serde_json::json!({"idempotency_key": "k", "failure_injection": "none"}),
+        )
+        .expect("DbMigrateRequest example");
+        validate_definition(
+            "DbBackupRequest",
+            &serde_json::json!({"idempotency_key": "k"}),
+        )
+        .expect("DbBackupRequest example");
+        validate_definition(
+            "DbRestoreRequest",
+            &serde_json::json!({
+                "idempotency_key": "k",
+                "backup_id": "b1",
+                "expected_version": "1.4.0",
+                "confirm": true,
+            }),
+        )
+        .expect("DbRestoreRequest example");
+        assert!(
+            validate_definition(
+                "DbRestoreRequest",
+                &serde_json::json!({
+                    "idempotency_key": "k",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                    "confirm": false,
+                }),
+            )
+            .is_err(),
+            "confirm: false must violate the const:true contract"
+        );
+        assert!(
+            validate_definition(
+                "DbMigrateRequest",
+                &serde_json::json!({"idempotency_key": "k"}),
+            )
+            .is_err(),
+            "failure_injection is required"
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    fn ledger_rows(runtime: &DbRuntime) -> i64 {
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        db.with(|connection| {
+            let count: i64 = connection
+                .query_row(
+                    "SELECT count(*) FROM schema_meta WHERE key LIKE 'migration.%.sha256'",
+                    [],
+                    |row| row.get(0),
+                )
+                .expect("count ledger");
+            Ok(count)
+        })
+        .expect("ledger rows")
+    }
+
+    /// Minimal Draft 2020-12 evaluator for the keywords the DB defs use.
+    fn validate_definition(name: &str, instance: &Value) -> Result<(), String> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contracts/ipc.schema.json");
+        let text = std::fs::read_to_string(&path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+        let schema: Value =
+            serde_json::from_str(&text).map_err(|error| format!("invalid schema JSON: {error}"))?;
+        let definition = schema
+            .get("$defs")
+            .and_then(|defs| defs.get(name))
+            .ok_or_else(|| format!("$defs/{name} is missing"))?
+            .clone();
+        validate_value(instance, &definition, &schema)
+    }
+
+    fn validate_value(value: &Value, schema: &Value, root: &Value) -> Result<(), String> {
+        if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
+            let name = reference
+                .strip_prefix("#/$defs/")
+                .ok_or_else(|| format!("unsupported $ref {reference}"))?;
+            let target = root
+                .get("$defs")
+                .and_then(|defs| defs.get(name))
+                .ok_or_else(|| format!("unresolved $ref {reference}"))?
+                .clone();
+            return validate_value(value, &target, root);
+        }
+        if let Some(expected) = schema.get("const") {
+            if value != expected {
+                return Err(format!("expected const {expected}, got {value}"));
+            }
+        }
+        if let Some(allowed) = schema.get("enum").and_then(Value::as_array) {
+            if !allowed.contains(value) {
+                return Err(format!("{value} is not one of {allowed:?}"));
+            }
+        }
+        if let Some(kind) = schema.get("type") {
+            let accepted: Vec<&str> = match kind {
+                Value::String(kind) => vec![kind.as_str()],
+                Value::Array(kinds) => kinds.iter().filter_map(Value::as_str).collect(),
+                _ => Vec::new(),
+            };
+            if !accepted.iter().any(|kind| type_matches(value, kind)) {
+                return Err(format!("type mismatch: {value} is not any of {accepted:?}"));
+            }
+        }
+        if let Some(minimum) = schema.get("minLength").and_then(Value::as_u64) {
+            if let Some(text) = value.as_str() {
+                if (text.chars().count() as u64) < minimum {
+                    return Err(format!("{text:?} is shorter than {minimum}"));
+                }
+            }
+        }
+        if let Some(minimum) = schema.get("minimum").and_then(Value::as_i64) {
+            match value.as_i64() {
+                Some(number) if number >= minimum => {}
+                _ => return Err(format!("{value} is below the minimum {minimum}")),
+            }
+        }
+        if let Some(required) = schema.get("required").and_then(Value::as_array) {
+            let object = value
+                .as_object()
+                .ok_or_else(|| format!("required applies to an object, got {value}"))?;
+            for key in required.iter().filter_map(Value::as_str) {
+                if !object.contains_key(key) {
+                    return Err(format!("missing required property {key}"));
+                }
+            }
+        }
+        if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
+            let object = value
+                .as_object()
+                .ok_or_else(|| format!("properties applies to an object, got {value}"))?;
+            for (key, property_schema) in properties {
+                if let Some(field) = object.get(key) {
+                    validate_value(field, property_schema, root)?;
+                }
+            }
+            if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
+                for key in object.keys() {
+                    if !properties.contains_key(key) {
+                        return Err(format!("unexpected property {key}"));
+                    }
+                }
+            }
+        }
+        if let Some(items) = schema.get("items") {
+            if let Some(array) = value.as_array() {
+                for item in array {
+                    validate_value(item, items, root)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn type_matches(value: &Value, kind: &str) -> bool {
+        match kind {
+            "object" => value.is_object(),
+            "array" => value.is_array(),
+            "string" => value.is_string(),
+            "boolean" => value.is_boolean(),
+            "number" => value.is_number(),
+            "integer" => {
+                value.as_i64().is_some()
+                    || value.as_u64().is_some()
+                    || value
+                        .as_f64()
+                        .map(|number| number.fract() == 0.0)
+                        .unwrap_or(false)
+            }
+            "null" => value.is_null(),
+            _ => false,
+        }
+    }
+}

@@ -11,7 +11,9 @@ fn extract_schema_version(schema: &str) -> String {
         .unwrap_or_else(|| panic!("contracts/ipc.schema.json title is missing"))
         + prefix.len();
     let rest = &schema[start..];
-    let end = rest.find('"').unwrap_or_else(|| panic!("unterminated contract title"));
+    let end = rest
+        .find('"')
+        .unwrap_or_else(|| panic!("unterminated contract title"));
     let version = rest[..end].to_string();
     assert!(!version.is_empty(), "empty contract version");
     version
@@ -23,7 +25,9 @@ fn extract_db_schema_version(migrations: &Path) -> String {
         let entry = entry.expect("cannot read migrations entry");
         let name = entry.file_name().to_string_lossy().into_owned();
         let digits: String = name.chars().take_while(|c| c.is_ascii_digit()).collect();
-        let Ok(number) = digits.parse::<u32>() else { continue };
+        let Ok(number) = digits.parse::<u32>() else {
+            continue;
+        };
         let stem = name.trim_end_matches(".sql");
         let tail = stem.split_once('_').map(|(_, tail)| tail).unwrap_or("");
         let version = match tail {
@@ -186,12 +190,16 @@ fn main() {
         rerun_conditions.join("|")
     );
 
-    tauri_build::try_build(
-        tauri_build::Attributes::new()
-            .app_manifest(
-                tauri_build::AppManifest::new()
-                    .commands(&["system.getStatus", "system.getVersion", "system.shutdown"]),
-            ),
-    )
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "system.getStatus",
+            "system.getVersion",
+            "system.shutdown",
+            "db.getStatus",
+            "db.migrate",
+            "db.backup",
+            "db.restore",
+        ]),
+    ))
     .expect("tauri build setup failed");
 }

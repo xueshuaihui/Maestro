@@ -27,7 +27,21 @@ use crate::runtime::{
 /// runtime file before calling it `spawn_no_response`.
 pub const SPAWN_WAIT_MS: u64 = 5_000;
 
+/// Budget for a `db.*` mutation. Migrations, snapshots and restores run against
+/// bundled SQLite and may legitimately exceed the 800 ms health-probe budget;
+/// using the probe budget here would report a healthy DB operation as a timeout.
+pub const MUTATION_TIMEOUT_MS: u64 = 30_000;
+
 const POLL_STEP: Duration = Duration::from_millis(40);
+
+/// Why a forward of a command failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallFailure {
+    /// The daemon answered with a well-formed `ErrorResponse`.
+    Rpc(RpcError),
+    /// No live daemon publication, or the channel did not answer.
+    Unavailable(String),
+}
 
 /// What one observation concluded. Every field except `daemon_state`/`reason`
 /// is a value the daemon itself reported (over IPC when alive, from its last
@@ -131,7 +145,10 @@ impl Supervisor {
 
     /// Start the real daemon and wait (bounded) for its publication.
     pub fn spawn(&self) -> Result<(), &'static str> {
-        let mut guard = self.child.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut guard = self
+            .child
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         if let Some(handle) = guard.as_mut() {
             if matches!(handle.child.try_wait(), Ok(None)) {
                 return Ok(()); // an earlier child is still alive
@@ -183,11 +200,7 @@ impl Supervisor {
 
     /// Same, but a failed start attempt is reported instead of being hidden
     /// behind `no_runtime_file`.
-    pub fn status_with(
-        &self,
-        correlation_id: &str,
-        spawn_failure: Option<&'static str>,
-    ) -> Health {
+    pub fn status_with(&self, correlation_id: &str, spawn_failure: Option<&'static str>) -> Health {
         let runtime = match read_runtime(&self.runtime_dir) {
             Ok(runtime) => runtime,
             Err(error) => {
@@ -278,8 +291,54 @@ impl Supervisor {
         method: &str,
         params: Value,
     ) -> Result<Value, ProbeFailure> {
+        self.call_with_budget(
+            runtime,
+            correlation_id,
+            method,
+            params,
+            Duration::from_millis(PROBE_TIMEOUT_MS),
+        )
+    }
+
+    /// Forward a command only to a daemon that is fresh right now.
+    ///
+    /// Unlike the observation path this never spawns: a DB mutation is a user
+    /// action that must fail with `DAEMON_UNAVAILABLE` when there is no daemon,
+    /// rather than starting one behind the operator's back.
+    pub fn call_if_running(
+        &self,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, CallFailure> {
+        let runtime = match read_runtime(&self.runtime_dir) {
+            Ok(runtime) if runtime.stopped => {
+                return Err(CallFailure::Unavailable("shutdown_completed".to_string()))
+            }
+            Ok(runtime) if is_fresh(&runtime, now_ms()) => runtime,
+            Ok(_) => return Err(CallFailure::Unavailable("heartbeat_stale".to_string())),
+            Err(error) => return Err(CallFailure::Unavailable(error.reason().to_string())),
+        };
+        match self.call_with_budget(&runtime, correlation_id, method, params, budget) {
+            Ok(result) => Ok(result),
+            Err(ProbeFailure::Rpc(error)) => Err(CallFailure::Rpc(error)),
+            Err(failure) => Err(CallFailure::Unavailable(failure.reason().to_string())),
+        }
+    }
+
+    /// Same round trip but with an explicit budget. The 800 ms probe budget is
+    /// kept for health observation only; `db.migrate`/`db.backup`/`db.restore`
+    /// use [`MUTATION_TIMEOUT_MS`] instead.
+    pub fn call_with_budget(
+        &self,
+        runtime: &DaemonRuntime,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, ProbeFailure> {
         let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
-        let budget = Duration::from_millis(PROBE_TIMEOUT_MS);
         // One absolute deadline for the whole round trip, not three independent
         // 800 ms socket timeouts: connect + write + read may never add up to
         // 2.4 s while the contract still promises an 800 ms probe.
@@ -340,28 +399,43 @@ impl Supervisor {
         let shell: Value = serde_json::from_str(line.trim())
             .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
         if !shell.is_object() {
-            return Err(ProbeFailure::Protocol("transport shell must be an object".into()));
+            return Err(ProbeFailure::Protocol(
+                "transport shell must be an object".into(),
+            ));
         }
         let response = shell
             .get("response")
             .and_then(Value::as_object)
-            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response object".into()))?;
+            .ok_or_else(|| {
+                ProbeFailure::Protocol("transport shell carries no response object".into())
+            })?;
         // Validate the contract envelope on the way in as strictly as the
         // daemon validates it on the way out. A future maestro-ipc transport
         // must not be able to downgrade this channel silently.
         let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
-        if response.keys().any(|key| !response_fields.contains(&key.as_str())) {
-            return Err(ProbeFailure::Protocol("response has an undeclared field".into()));
+        if response
+            .keys()
+            .any(|key| !response_fields.contains(&key.as_str()))
+        {
+            return Err(ProbeFailure::Protocol(
+                "response has an undeclared field".into(),
+            ));
         }
         if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-            return Err(ProbeFailure::Protocol("response jsonrpc must be \"2.0\"".into()));
+            return Err(ProbeFailure::Protocol(
+                "response jsonrpc must be \"2.0\"".into(),
+            ));
         }
         if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
-            return Err(ProbeFailure::Protocol("response id does not match the request".into()));
+            return Err(ProbeFailure::Protocol(
+                "response id does not match the request".into(),
+            ));
         }
         if let Some(version) = response.get("contract_version") {
             if !version.is_string() {
-                return Err(ProbeFailure::Protocol("contract_version must be a string".into()));
+                return Err(ProbeFailure::Protocol(
+                    "contract_version must be a string".into(),
+                ));
             }
         }
         let has_error = response.contains_key("error");
@@ -377,8 +451,13 @@ impl Supervisor {
                 .and_then(Value::as_object)
                 .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
             let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
-            if error.keys().any(|key| !error_fields.contains(&key.as_str())) {
-                return Err(ProbeFailure::Protocol("error has an undeclared field".into()));
+            if error
+                .keys()
+                .any(|key| !error_fields.contains(&key.as_str()))
+            {
+                return Err(ProbeFailure::Protocol(
+                    "error has an undeclared field".into(),
+                ));
             }
             return Err(ProbeFailure::Rpc(RpcError {
                 code: error

@@ -78,8 +78,8 @@ pub fn read_runtime(dir: &Path) -> Result<DaemonRuntime, RuntimeReadError> {
         }
         Err(error) => return Err(RuntimeReadError::Corrupt(error.to_string())),
     };
-    let parsed: DaemonRuntime = serde_json::from_str(&raw)
-        .map_err(|error| RuntimeReadError::Corrupt(error.to_string()))?;
+    let parsed: DaemonRuntime =
+        serde_json::from_str(&raw).map_err(|error| RuntimeReadError::Corrupt(error.to_string()))?;
     if parsed.schema != RUNTIME_SCHEMA {
         return Err(RuntimeReadError::UnsupportedSchema(parsed.schema));
     }

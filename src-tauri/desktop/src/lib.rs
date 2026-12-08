@@ -11,6 +11,7 @@
 
 mod client;
 mod daemon;
+mod db;
 mod runtime;
 
 use std::io::Write;
@@ -19,9 +20,11 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
+use serde_json::Value;
 use tauri::{command, Manager};
 
-use client::{Health, Supervisor};
+use client::{CallFailure, Health, Supervisor, MUTATION_TIMEOUT_MS};
+use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -310,6 +313,180 @@ async fn system_shutdown(
     })?
 }
 
+fn invalid_argument(message: impl Into<String>, correlation_id: &str) -> CommandError {
+    CommandError {
+        code: "IPC_INVALID_ARGUMENT".to_string(),
+        message: message.into(),
+        retryable: false,
+        correlation_id: correlation_id.to_string(),
+    }
+}
+
+fn required_argument(
+    value: Option<String>,
+    name: &str,
+    correlation_id: &str,
+) -> Result<String, CommandError> {
+    match value {
+        Some(value) if !value.trim().is_empty() => Ok(value),
+        _ => Err(invalid_argument(
+            format!("{name} is required and must not be empty"),
+            correlation_id,
+        )),
+    }
+}
+
+/// Forward one `db.*` command to the real daemon, then parse the daemon result
+/// into the strict contract type. A result that violates the schema is rejected
+/// instead of being handed to the UI as a partially-typed object.
+async fn run_db_command(
+    supervisor: Arc<Supervisor>,
+    method: &'static str,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let budget = std::time::Duration::from_millis(MUTATION_TIMEOUT_MS);
+        match supervisor.call_if_running(&correlation_id, method, params, budget) {
+            Ok(value) => {
+                emit_log(&format!(
+                    "[maestro-desktop] command={method} outcome=ok correlation_id={correlation_id}"
+                ));
+                Ok(value)
+            }
+            Err(CallFailure::Rpc(error)) => {
+                let effective = error.correlation_id.unwrap_or(correlation_id);
+                emit_log(&format!(
+                    "[maestro-desktop] command={method} outcome=error code={} correlation_id={effective}",
+                    error.code
+                ));
+                Err(CommandError {
+                    code: error.code,
+                    message: error.message,
+                    retryable: error.retryable,
+                    correlation_id: effective,
+                })
+            }
+            Err(CallFailure::Unavailable(reason)) => {
+                emit_log(&format!(
+                    "[maestro-desktop] command={method} outcome=error code=DAEMON_UNAVAILABLE correlation_id={correlation_id}"
+                ));
+                Err(CommandError {
+                    code: "DAEMON_UNAVAILABLE".to_string(),
+                    message: format!("daemon is not reachable ({reason})"),
+                    retryable: true,
+                    correlation_id,
+                })
+            }
+        }
+    })
+    .await
+    .map_err(|_| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: format!("{method} task failed"),
+        retryable: true,
+        correlation_id: cid,
+    })?
+}
+
+fn parse_db_result<T: serde::de::DeserializeOwned>(
+    value: Value,
+    method: &str,
+    correlation_id: &str,
+) -> Result<T, CommandError> {
+    serde_json::from_value(value).map_err(|error| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: format!(
+            "{method} returned a result that violates contracts/ipc.schema.json: {error}"
+        ),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    })
+}
+
+// The DB commands are the four additive methods from contract 1.5.0. They are
+// proxies onto the real daemon; this shell never opens a database itself.
+#[command(rename = "db.getStatus", rename_all = "snake_case")]
+async fn db_get_status(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+) -> Result<DbStatusResult, CommandError> {
+    let cid = correlation_id();
+    let value = run_db_command(
+        Arc::clone(&supervisor),
+        "db.getStatus",
+        serde_json::json!({}),
+        cid.clone(),
+    )
+    .await?;
+    parse_db_result(value, "db.getStatus", &cid)
+}
+
+#[command(rename = "db.migrate", rename_all = "snake_case")]
+async fn db_migrate(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+    failure_injection: Option<String>,
+) -> Result<DbMigrateResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let injection = required_argument(failure_injection, "failure_injection", &cid)?;
+    if !matches!(injection.as_str(), "none" | "broken_initial") {
+        return Err(invalid_argument(
+            "failure_injection must be \"none\" or \"broken_initial\"",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({
+        "idempotency_key": key,
+        "failure_injection": injection,
+    });
+    let value = run_db_command(Arc::clone(&supervisor), "db.migrate", params, cid.clone()).await?;
+    parse_db_result(value, "db.migrate", &cid)
+}
+
+#[command(rename = "db.backup", rename_all = "snake_case")]
+async fn db_backup(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+) -> Result<DbBackupResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let params = serde_json::json!({ "idempotency_key": key });
+    let value = run_db_command(Arc::clone(&supervisor), "db.backup", params, cid.clone()).await?;
+    parse_db_result(value, "db.backup", &cid)
+}
+
+#[command(rename = "db.restore", rename_all = "snake_case")]
+async fn db_restore(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+    backup_id: Option<String>,
+    expected_version: Option<String>,
+    confirm: Option<bool>,
+) -> Result<DbRestoreResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let backup_id = required_argument(backup_id, "backup_id", &cid)?;
+    let expected_version = required_argument(expected_version, "expected_version", &cid)?;
+    // Server-side second confirmation: a missing/false `confirm` never reaches
+    // the daemon, so a disabled UI button is not the only protection.
+    if confirm != Some(true) {
+        return Err(invalid_argument(
+            "db.restore requires confirm: true; no side effect was performed",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({
+        "idempotency_key": key,
+        "backup_id": backup_id,
+        "expected_version": expected_version,
+        "confirm": true,
+    });
+    let value = run_db_command(Arc::clone(&supervisor), "db.restore", params, cid.clone()).await?;
+    parse_db_result(value, "db.restore", &cid)
+}
+
 /// Runtime directory for the daemon publication.
 ///
 /// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
@@ -333,7 +510,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             system_get_status,
             system_get_version,
-            system_shutdown
+            system_shutdown,
+            db_get_status,
+            db_migrate,
+            db_backup,
+            db_restore
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -415,7 +596,10 @@ mod tests {
         assert!(error.message.contains("diagnostic_probe"));
 
         let line = probe_error_log_line(&error.correlation_id);
-        assert!(line.contains(&id), "stdout log must carry the UI correlation id");
+        assert!(
+            line.contains(&id),
+            "stdout log must carry the UI correlation id"
+        );
         assert!(line.contains("command=system.getStatus"));
         assert!(line.contains("outcome=error"));
         assert!(!line.to_ascii_lowercase().contains("secret"));
@@ -425,8 +609,7 @@ mod tests {
     #[test]
     fn normal_status_keeps_the_verified_success_log_format() {
         let supervisor = Supervisor::new(empty_runtime_dir("status"));
-        let status =
-            status_result(&supervisor, None, None).expect("normal getStatus must succeed");
+        let status = status_result(&supervisor, None, None).expect("normal getStatus must succeed");
         let line = success_log_line(&status);
         assert!(line.contains(&status.correlation_id));
         assert!(line.contains("command=system.getStatus"));
@@ -456,7 +639,10 @@ mod tests {
         let wire = serde_json::to_value(&result).expect("serialise OperationResult");
         assert_eq!(wire["correlation_id"], serde_json::Value::from(cid.clone()));
         let line = shutdown_log_line("already_stopped", &cid, &result.state);
-        assert!(line.contains(&cid), "stdout log and result must share the id");
+        assert!(
+            line.contains(&cid),
+            "stdout log and result must share the id"
+        );
         assert!(line.contains("command=system.shutdown"));
         assert!(!line.to_ascii_lowercase().contains("token"));
     }
@@ -498,14 +684,32 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    const COMMANDS: [&str; 3] = ["system.getStatus", "system.getVersion", "system.shutdown"];
+    // The exact command surface of contract 1.5.0: the three TASK-I1.1-015
+    // system commands plus the four additive DB diagnostics commands.
+    const COMMANDS: [&str; 7] = [
+        "system.getStatus",
+        "system.getVersion",
+        "system.shutdown",
+        "db.getStatus",
+        "db.migrate",
+        "db.backup",
+        "db.restore",
+    ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 3] = [
+    const ALIASES: [&str; 7] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
+        "allow-db-get-status",
+        "allow-db-migrate",
+        "allow-db-backup",
+        "allow-db-restore",
     ];
+
+    fn acl_allows(permissions: &[String], alias: &str) -> bool {
+        permissions.iter().any(|permission| permission == alias)
+    }
 
     fn all_bracketed_strings(text: &str, marker: &str, label: &str) -> Vec<Vec<String>> {
         let mut result = Vec::new();
@@ -545,7 +749,7 @@ mod acl_tests {
     }
 
     #[test]
-    fn capabilities_allow_only_the_three_registered_system_commands() {
+    fn capabilities_allow_only_the_seven_registered_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -559,13 +763,19 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the three command aliases"
+            "capabilities must grant exactly the seven command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
                 !permission.contains('*') && !permission.starts_with("deny-")
             }),
             "capabilities must not grant wildcard or deny permissions"
+        );
+        // Negative assertion: a command outside the frozen seven is not allowed.
+        // This is what an accidental widening of the allowlist would trip.
+        assert!(
+            !acl_allows(&permissions, "allow-agent-client-list"),
+            "an eighth command alias must not be granted by the capability"
         );
 
         let build_rs = fs::read_to_string(root.join("build.rs")).expect("build.rs is missing");
