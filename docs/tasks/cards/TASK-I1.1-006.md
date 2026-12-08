@@ -9,7 +9,7 @@
 | 验收角色 | QA |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
 | 状态 | ready |
-| 依赖 | TASK-I1.1-005 |
+| 依赖 | TASK-I1.1-005、TASK-I1.1-017 |
 | 测试 | TC-024、TC-026、TC-041、TC-105、TC-106、TC-109 |
 
 ## 目标
@@ -85,11 +85,25 @@ EventService/Outbox worker skeleton。
 ### Write Scopes
 - `tests/`
 - `src-tauri/crates/maestro-application/tests/`
+- `src-tauri/crates/maestro-application/src/events/`
+- `src-tauri/crates/maestro-application/src/lib.rs`
+- `src-tauri/crates/maestro-infrastructure/src/sqlite/`
+- `src-tauri/desktop/`
+- `src/src/features/diagnostics/`
+- `src/src/shared/api/ipc.ts`
+- `src/src/ipc.test.ts`
+- `src/src/app/`
+- `docs/`
 
 ### Test Commands
 ```bash
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
+pnpm --dir src test
+pnpm --dir src run typecheck
+cargo test --manifest-path src-tauri/desktop/Cargo.toml
+python tests/test_document_contracts.py
+python tests/test_client_validation_contracts.py
 ```
 
 ### Implementation Steps

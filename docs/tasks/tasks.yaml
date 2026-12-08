@@ -1682,6 +1682,7 @@ tasks:
   estimate_points: 8
   depends_on:
   - TASK-I1.1-005
+  - TASK-I1.1-017
   scope: 实现 append-only events、游标、outbox leases、事件去重和 command idempotency 表 Repository。
   deliverables: EventService/Outbox worker skeleton。
   acceptance_criteria: event cursor 单调；相同 event_id 去重；Outbox 重启后可恢复且未知动作不盲重发。
@@ -1697,9 +1698,23 @@ tasks:
   write_scopes:
   - tests/
   - src-tauri/crates/maestro-application/tests/
+  - src-tauri/crates/maestro-application/src/events/
+  - src-tauri/crates/maestro-application/src/lib.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/
+  - src-tauri/desktop/
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  - src/src/ipc.test.ts
+  - src/src/app/
+  - docs/
   test_commands:
   - cargo test --workspace
   - cargo clippy --workspace -- -D warnings
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 append-only events、游标、outbox leases、事件去重和 command idempotency 表 Repository。
   - 在声明的写入路径内实现：EventService/Outbox worker skeleton。
@@ -10882,6 +10897,8 @@ tasks:
   estimate_points: 8
   depends_on:
   - TASK-I1.1-005
+  - TASK-I1.1-017
+  - TASK-I1.1-006
   scope: 实现 PATH、macOS/Windows/Linux 应用发现、包管理器元数据、IDE 扩展目录和用户路径 Provider；支持未知候选、证据记录、去重和超时隔离。
   deliverables: DiscoveryProvider 接口、跨平台 Provider、客户端签名目录、fixture。
   acceptance_criteria: 三平台 Provider 可独立运行；Doubao desktop/doubao CLI/dbx 分类分离；未知客户端保留；不读取浏览器 profile/凭证/用户文档；不递归全盘扫描。
@@ -10896,9 +10913,21 @@ tasks:
   write_scopes:
   - src-tauri/crates/maestro-daemon/
   - src-tauri/crates/maestro-application/
+  - src-tauri/desktop/
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  - src/src/ipc.test.ts
+  - src/src/app/
+  - tests/
+  - docs/
   test_commands:
   - cargo test --workspace
   - cargo clippy --workspace -- -D warnings
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
   implementation_steps:
   - 读取本卡引用的需求/设计/契约，并将实现目标限定为：实现 PATH、macOS/Windows/Linux 应用发现、包管理器元数据、IDE 扩展目录和用户路径 Provider；支持未知候选、证据记录、去重和超时隔离。
   - 在声明的写入路径内实现：DiscoveryProvider 接口、跨平台 Provider、客户端签名目录、fixture。
