@@ -280,7 +280,11 @@ impl Supervisor {
     ) -> Result<Value, ProbeFailure> {
         let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
         let budget = Duration::from_millis(PROBE_TIMEOUT_MS);
-        let started = Instant::now();
+        // One absolute deadline for the whole round trip, not three independent
+        // 800 ms socket timeouts: connect + write + read may never add up to
+        // 2.4 s while the contract still promises an 800 ms probe.
+        let deadline = Instant::now() + budget;
+        let remaining = || deadline.saturating_duration_since(Instant::now());
         let stream = TcpStream::connect_timeout(&address, budget)
             .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
         let _ = stream.set_read_timeout(Some(budget));
@@ -301,10 +305,18 @@ impl Supervisor {
         });
         let mut payload = frame.to_string();
         payload.push('\n');
+        if remaining().is_zero() {
+            return Err(ProbeFailure::Timeout);
+        }
+        let _ = writer.set_write_timeout(Some(remaining()));
         writer
             .write_all(payload.as_bytes())
             .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
         let _ = writer.flush();
+        if remaining().is_zero() {
+            return Err(ProbeFailure::Timeout);
+        }
+        let _ = reader.get_mut().set_read_timeout(Some(remaining()));
 
         let mut line = String::new();
         match reader.read_line(&mut line) {
@@ -322,15 +334,52 @@ impl Supervisor {
             }
             Err(error) => return Err(ProbeFailure::Connect(error.kind().to_string())),
         }
-        if started.elapsed() > budget {
+        if remaining().is_zero() {
             return Err(ProbeFailure::Timeout);
         }
         let shell: Value = serde_json::from_str(line.trim())
             .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
+        if !shell.is_object() {
+            return Err(ProbeFailure::Protocol("transport shell must be an object".into()));
+        }
         let response = shell
             .get("response")
-            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response".into()))?;
-        if let Some(error) = response.get("error") {
+            .and_then(Value::as_object)
+            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response object".into()))?;
+        // Validate the contract envelope on the way in as strictly as the
+        // daemon validates it on the way out. A future maestro-ipc transport
+        // must not be able to downgrade this channel silently.
+        let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
+        if response.keys().any(|key| !response_fields.contains(&key.as_str())) {
+            return Err(ProbeFailure::Protocol("response has an undeclared field".into()));
+        }
+        if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+            return Err(ProbeFailure::Protocol("response jsonrpc must be \"2.0\"".into()));
+        }
+        if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
+            return Err(ProbeFailure::Protocol("response id does not match the request".into()));
+        }
+        if let Some(version) = response.get("contract_version") {
+            if !version.is_string() {
+                return Err(ProbeFailure::Protocol("contract_version must be a string".into()));
+            }
+        }
+        let has_error = response.contains_key("error");
+        let has_result = response.contains_key("result");
+        if has_error == has_result {
+            return Err(ProbeFailure::Protocol(
+                "response must carry exactly one of result and error".into(),
+            ));
+        }
+        if has_error {
+            let error = response
+                .get("error")
+                .and_then(Value::as_object)
+                .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
+            let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
+            if error.keys().any(|key| !error_fields.contains(&key.as_str())) {
+                return Err(ProbeFailure::Protocol("error has an undeclared field".into()));
+            }
             return Err(ProbeFailure::Rpc(RpcError {
                 code: error
                     .get("code")
@@ -352,10 +401,10 @@ impl Supervisor {
                     .map(str::to_owned),
             }));
         }
-        response
+        Ok(response
             .get("result")
             .cloned()
-            .ok_or_else(|| ProbeFailure::Protocol("SuccessResponse has no result".into()))
+            .expect("exactly one result was checked above"))
     }
 }
 

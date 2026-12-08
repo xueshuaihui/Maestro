@@ -66,10 +66,12 @@ export interface SystemStatusView {
   readonly build?: BuildIdentityView;
 }
 
-/** `$defs/OperationResult`: `state` is required, `message` is not. */
+/** `$defs/OperationResult`: `state` is required, the rest are contract-allowed extras. */
 export interface OperationResultView {
   readonly state: string;
   readonly message?: string;
+  /** The id the Desktop wrote to stdout and sent to the Daemon as JSON-RPC `id`. */
+  readonly correlation_id?: string;
 }
 
 export interface AppError {
@@ -173,7 +175,16 @@ export function asOperationResult(value: unknown): OperationResultView {
   const state = readString(value, "state");
   if (state.trim().length === 0) throw new IpcContractError("OperationResult.state must be non-empty");
   const message = readOptionalString(value, "message");
-  return message === undefined ? { state } : { state, message };
+  const correlationId = readOptionalString(value, "correlation_id");
+  if (correlationId !== undefined && (correlationId.length < 8 || correlationId.length > 128)) {
+    throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+  }
+  const view: {
+    -readonly [K in keyof OperationResultView]: OperationResultView[K];
+  } = { state };
+  if (message !== undefined) view.message = message;
+  if (correlationId !== undefined) view.correlation_id = correlationId;
+  return view;
 }
 
 export function asVersionInfo(value: unknown): VersionInfoView {

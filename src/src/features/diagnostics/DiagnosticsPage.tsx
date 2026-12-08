@@ -123,6 +123,10 @@ export function DiagnosticsPage({
           <BuildField label="Correlation ID" value={text(lastStatus?.correlation_id)} />
           <BuildField label="Shutdown Result" value={text(shutdownResult?.state)} />
           <BuildField label="Shutdown Message" value={text(shutdownResult?.message)} />
+          <BuildField
+            label="Shutdown Correlation ID"
+            value={text(shutdownResult?.correlation_id)}
+          />
         </dl>
         <div className="maestro-actions">
           <Button onClick={onRefreshHealth}>Refresh Health</Button>

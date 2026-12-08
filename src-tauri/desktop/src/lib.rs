@@ -174,6 +174,11 @@ struct OperationResult {
     state: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     message: Option<String>,
+    /// The very same id this command wrote to stdout and sent to the daemon
+    /// as the JSON-RPC `id`. `OperationResult` allows extra properties in the
+    /// contract, so the UI can reconcile three logs without a new command.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    correlation_id: Option<String>,
 }
 
 /// Observation only: this never spawns, so it is safe to call from tests and
@@ -223,7 +228,11 @@ fn shutdown_result(
                 "ok"
             };
             emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
-            Ok(OperationResult { state, message })
+            Ok(OperationResult {
+                state,
+                message,
+                correlation_id: Some(correlation_id),
+            })
         }
         Err(error) => {
             emit_log(&format!(
@@ -429,6 +438,27 @@ mod tests {
         assert_eq!(status.daemon_state, "DISCONNECTED");
         assert_eq!(status.reason, "no_runtime_file");
         assert_eq!(status.instance_id, None);
+    }
+
+    #[test]
+    fn tc106_shutdown_result_carries_the_id_used_in_both_logs() {
+        let supervisor = Supervisor::new(empty_runtime_dir("shutdown-cid"));
+        // No publication: the idempotent ALREADY_STOPPED path still has to be
+        // reconcilable from the UI against the desktop log line.
+        let result = shutdown_result(&supervisor, "graceful", "cid-key")
+            .expect("shutdown without a daemon is idempotent");
+        assert_eq!(result.state, "ALREADY_STOPPED");
+        let cid = result
+            .correlation_id
+            .clone()
+            .expect("OperationResult must carry the command correlation id");
+        assert!(cid.starts_with("cid-"));
+        let wire = serde_json::to_value(&result).expect("serialise OperationResult");
+        assert_eq!(wire["correlation_id"], serde_json::Value::from(cid.clone()));
+        let line = shutdown_log_line("already_stopped", &cid, &result.state);
+        assert!(line.contains(&cid), "stdout log and result must share the id");
+        assert!(line.contains("command=system.shutdown"));
+        assert!(!line.to_ascii_lowercase().contains("token"));
     }
 
     #[test]

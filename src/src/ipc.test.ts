@@ -202,3 +202,18 @@ test("TC-109 shutdown: OperationResult without a state is a contract violation",
     state: "ALREADY_STOPPED",
   });
 });
+
+test("TC-109 shutdown: the OperationResult correlation id survives to the UI contract", () => {
+  assert.deepEqual(
+    asOperationResult({ state: "STOPPED", correlation_id: "cid-shutdown-0001" }),
+    { state: "STOPPED", correlation_id: "cid-shutdown-0001" },
+  );
+  assert.throws(
+    () => asOperationResult({ state: "STOPPED", correlation_id: 42 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asOperationResult({ state: "STOPPED", correlation_id: "short" }),
+    IpcContractError,
+  );
+});

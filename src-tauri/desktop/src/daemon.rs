@@ -331,6 +331,11 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
             return;
         }
         let _ = writer.flush();
+        if too_large {
+            // PCR-002 §3.1: an oversized frame is answered once, then the
+            // connection is dropped. Never leave it open for another frame.
+            return;
+        }
         if shared
             .lock()
             .map(|seq| seq.stopped)
