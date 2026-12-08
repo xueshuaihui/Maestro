@@ -9,7 +9,7 @@
 | 验收角色 | Security |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
 | 状态 | ready |
-| 依赖 | TASK-I1.1-005 |
+| 依赖 | TASK-I1.1-005、TASK-I1.1-017、TASK-I1.1-006 |
 | 测试 | TC-049、TC-050、TC-105、TC-106、TC-109 |
 
 ## 目标
@@ -56,11 +56,23 @@ Provider 接口、平台实现、客户端签名规则、fixture、发现证据�
 ### Write Scopes
 - `src-tauri/crates/maestro-daemon/`
 - `src-tauri/crates/maestro-application/`
+- `src-tauri/desktop/`
+- `src/src/features/diagnostics/`
+- `src/src/shared/api/ipc.ts`
+- `src/src/ipc.test.ts`
+- `src/src/app/`
+- `tests/`
+- `docs/`
 
 ### Test Commands
 ```bash
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
+pnpm --dir src test
+pnpm --dir src run typecheck
+cargo test --manifest-path src-tauri/desktop/Cargo.toml
+python tests/test_document_contracts.py
+python tests/test_client_validation_contracts.py
 ```
 
 ### Implementation Steps
