@@ -1,6 +1,6 @@
 [package]
 name = "maestro-infrastructure"
-description = "Maestro infrastructure layer: migration manifest gate (TC-035 baseline)."
+description = "Maestro infrastructure layer: migration manifest gate and the real SQLite execution layer (TC-035)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,3 +8,11 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+rusqlite.workspace = true
+sha2.workspace = true
+
+# dev-only: the migration/backup tests must run against real database files on a
+# real filesystem (WAL behaviour, -wal sidecar files, restore-by-replacement are
+# exactly what the task is about), and each test needs its own directory that is
+# removed even when an assertion panics. A shared std::env::temp_dir() path would
+# make concurrent tests collide and would leak files on failure.

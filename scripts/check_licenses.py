@@ -5,8 +5,12 @@ This is a **dependency inventory + license whitelist assertion**, not a full
 SBOM and not signature verification:
 
   * Rust side: `src-tauri/Cargo.lock` must contain exactly the seven local
-    workspace members and zero third-party packages (D-K7). A registry package
-    would carry a `source` entry and fails here.
+    workspace members plus exactly the pinned third-party inventory below.
+    D-K7 originally read "zero third-party packages"; TASK-I1.1-005 needs a real
+    SQLite driver, so PCR-I1.1-005-002 replaced the property with an explicit
+    name@version inventory (D-K7'). The control is not weaker: the set must match
+    **exactly**, so an added, removed or re-versioned crate — including a
+    transitive one — fails here, and every entry was license-reviewed once.
   * Front-end side: every package installed under `src/node_modules`
     (top-level and pnpm's `.pnpm` store, so transitive packages are included)
     must declare an SPDX license that is in the whitelist.
@@ -49,11 +53,45 @@ EXPECTED_RUST_MEMBERS = {
     "maestro-daemon",
 }
 
+# The complete third-party inventory (D-K7', PCR-I1.1-005-002). Every entry was
+# license-reviewed; all are MIT and/or Apache-2.0, both inside WHITELIST.
+#
+# Keep the licence of each entry in the comment: a version bump is a review point,
+# not a formality.
+PINNED_RUST_DEPENDENCIES = {
+    # --- runtime: SQLite driver (0001..0004 migrations, backup/restore) ---
+    "rusqlite": "0.43.0",  # MIT
+    "libsqlite3-sys": "0.40.0",  # MIT
+    "bitflags": "2.13.2",  # MIT OR Apache-2.0
+    "fallible-iterator": "0.3.0",  # MIT/Apache-2.0
+    "fallible-streaming-iterator": "0.1.9",  # MIT/Apache-2.0
+    "smallvec": "1.16.6",  # MIT OR Apache-2.0
+    # --- runtime: migration checksums ---
+    "sha2": "0.10.9",  # MIT OR Apache-2.0
+    "digest": "0.10.7",  # MIT OR Apache-2.0
+    "crypto-common": "0.1.7",  # MIT OR Apache-2.0
+    "block-buffer": "0.10.4",  # MIT OR Apache-2.0
+    "generic-array": "0.14.7",  # MIT
+    "typenum": "1.20.1",  # MIT OR Apache-2.0
+    "cfg-if": "1.0.5",  # MIT OR Apache-2.0
+    "cpufeatures": "0.2.17",  # MIT OR Apache-2.0
+    # --- build-time only: compiling the bundled SQLite amalgamation ---
+    "cc": "1.13.0",  # MIT OR Apache-2.0
+    "shlex": "2.0.1",  # MIT OR Apache-2.0
+    "find-msvc-tools": "0.1.17",  # MIT OR Apache-2.0
+    "pkg-config": "0.3.34",  # MIT OR Apache-2.0
+    "vcpkg": "0.2.15",  # MIT/Apache-2.0
+    # --- pulled in by the build of the above on some hosts ---
+    "libc": "0.2.191",  # MIT OR Apache-2.0
+    "version_check": "0.9.5",  # MIT/Apache-2.0
+}
 
-def rust_packages() -> tuple[set[str], list[str]]:
+
+def rust_packages() -> tuple[set[str], dict[str, str], list[str]]:
     text = LOCK.read_text(encoding="utf-8")
     blocks = text.split("[[package]]")[1:]
-    names: set[str] = set()
+    members: set[str] = set()
+    third_party: dict[str, str] = {}
     problems: list[str] = []
     for block in blocks:
         name_match = re.search(r'^name = "([^"]+)"', block, re.MULTILINE)
@@ -63,15 +101,34 @@ def rust_packages() -> tuple[set[str], list[str]]:
             continue
         name = name_match.group(1)
         version = version_match.group(1) if version_match else "?"
-        names.add(name)
         if re.search(r"^source = ", block, re.MULTILINE):
-            problems.append(f"Cargo.lock has a third-party crate: {name}@{version} (D-K7 forbids it)")
-    if names != EXPECTED_RUST_MEMBERS:
+            third_party[name] = version
+        else:
+            members.add(name)
+
+    if members != EXPECTED_RUST_MEMBERS:
         problems.append(
             "Cargo.lock members drift: "
-            f"got {sorted(names)} expected {sorted(EXPECTED_RUST_MEMBERS)}"
+            f"got {sorted(members)} expected {sorted(EXPECTED_RUST_MEMBERS)}"
         )
-    return names, problems
+
+    for name in sorted(set(third_party) - set(PINNED_RUST_DEPENDENCIES)):
+        problems.append(
+            f"Cargo.lock has an unpinned third-party crate: {name}@{third_party[name]} "
+            "(D-K7' requires an explicit inventory entry; review its license first)"
+        )
+    for name in sorted(set(PINNED_RUST_DEPENDENCIES) - set(third_party)):
+        problems.append(
+            f"pinned crate {name}@{PINNED_RUST_DEPENDENCIES[name]} is gone from Cargo.lock "
+            "(drop the inventory entry in the same change that removes it)"
+        )
+    for name in sorted(set(PINNED_RUST_DEPENDENCIES) & set(third_party)):
+        if PINNED_RUST_DEPENDENCIES[name] != third_party[name]:
+            problems.append(
+                f"pinned crate {name} moved: pinned {PINNED_RUST_DEPENDENCIES[name]}, "
+                f"locked {third_party[name]} (re-review the license, then update the pin)"
+            )
+    return members, third_party, problems
 
 
 def license_tokens(value: str) -> set[str]:
@@ -150,7 +207,7 @@ def node_licenses() -> tuple[list[tuple[str, str, str]], list[str]]:
 
 def main() -> int:
     problems: list[str] = []
-    members, rust_problems = rust_packages()
+    members, third_party, rust_problems = rust_packages()
     problems.extend(rust_problems)
     licenses, node_problems = node_licenses()
     problems.extend(node_problems)
@@ -162,8 +219,8 @@ def main() -> int:
         return 1
     described = ", ".join(f"{name}@{version} ({license_value})" for name, version, license_value in licenses)
     print(
-        f"check_licenses: PASS (Rust: {len(members)} local members, 0 third-party; "
-        f"node: {described})"
+        f"check_licenses: PASS (Rust: {len(members)} local members, "
+        f"{len(third_party)} pinned third-party; node: {described})"
     )
     return 0
 

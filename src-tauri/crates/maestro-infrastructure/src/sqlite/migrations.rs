@@ -1,0 +1,1137 @@
+//! Migration loading, verification and application.
+//!
+//! ## Why the chain is version-gated and not "run everything in order"
+//!
+//! The published migrations are **not** a linear chain that can be replayed from
+//! an empty database:
+//!
+//! - `0001_initial.sql` already *is* the V1.2.0 baseline; it writes
+//!   `schema_version = 1.2.0`.
+//! - `0002_v1_1_to_v1_2.sql` upgrades an **existing V1.1.0** database to 1.2.0.
+//!   Running it on a fresh 1.2.0 database fails with `duplicate column name:
+//!   work_item_revision_id`, because 0001 already created that column.
+//! - `0003` and `0004` then upgrade 1.2.0 → 1.3.0 → 1.4.0.
+//!
+//! So the two real paths are:
+//!
+//! ```text
+//! empty      --0001--> 1.2.0 --0003--> 1.3.0 --0004--> 1.4.0
+//! V1.1.0 db             --0002--> 1.2.0 --0003--> 1.3.0 --0004--> 1.4.0
+//! ```
+//!
+//! The authority for this is the repository's own migration tests
+//! (`tests/test_migration_v1_1_to_v1_2.py` and friends), which each apply one
+//! migration to the matching `tests/fixtures/schema_v1_*.sql` fixture. This module
+//! encodes the same facts in [`PUBLISHED_MIGRATIONS`] and fails closed when a
+//! migration file has no declaration there — adding `0005` without declaring which
+//! version it upgrades from is a loud error, not a silent skip.
+//!
+//! ## Two shapes of migration
+//!
+//! `0001` has no transaction of its own; `0002`, `0003` and `0004` open with
+//! `BEGIN IMMEDIATE;` and `COMMIT;`. Wrapping the second kind fails with "cannot
+//! start a transaction within a transaction". The shape is detected from the
+//! engine's own answer instead of grepping the SQL, because all four files also
+//! contain `CREATE TRIGGER ... BEGIN ... END;` bodies that a naive text search
+//! would mistake for a transaction opener.
+//!
+//! ## What the manifest gate does not do
+//!
+//! [`crate::MigrationManifest`] validates names, ordering and non-empty checksums.
+//! It never hashes a file. Comparing a recorded checksum with the bytes it claims
+//! to describe is this module's job, and it is what turns an in-place edit of a
+//! published migration into a hard error instead of a silently different history.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use rusqlite::Connection;
+
+use super::backup::{now_iso8601, BackupRecord, BackupStore};
+use super::connection::{has_table, set_foreign_keys_on};
+use super::{sha256_hex, Db, DbError, DbErrorCode};
+use crate::{MigrationEntry, MigrationManifest};
+
+/// `schema_meta` key prefix that records which migrations were applied.
+const LEDGER_PREFIX: &str = "migration.";
+const LEDGER_DIGEST_SUFFIX: &str = ".sha256";
+const LEDGER_APPLIED_SUFFIX: &str = ".applied_at";
+/// Auxiliary scripts that live next to the migrations but are not migrations.
+const AUXILIARY_PREFIX: &str = "preflight";
+
+/// The published migration chain: `(version, applies_from, target_version)`.
+///
+/// `applies_from = None` marks the bootstrap: it applies only to an empty
+/// database. Every other entry applies only when the database sits at exactly the
+/// version it upgrades from — a database at an unknown version is not guessed at,
+/// it fails the post-check instead.
+///
+/// Keep this in step with `migrations/*.sql`. [`load_migrations`] rejects a file
+/// without a declaration and a declaration without a file, and there is a test for
+/// each direction.
+pub const PUBLISHED_MIGRATIONS: &[(u32, Option<&str>, &str)] = &[
+    // 0001_initial.sql — the V1.2.0 baseline, for a brand new database.
+    (1, None, "1.2.0"),
+    // 0002_v1_1_to_v1_2.sql — data upgrade for databases that are still on V1.1.
+    (2, Some("1.1.0"), "1.2.0"),
+    // 0003_v1_2_to_v1_3.sql — agent client discovery.
+    (3, Some("1.2.0"), "1.3.0"),
+    // 0004_v1_3_to_v1_4.sql — execution journal, artifact governance, knowledge.
+    (4, Some("1.3.0"), "1.4.0"),
+];
+
+/// The version a database reaches after every applicable migration.
+pub fn latest_published_version() -> &'static str {
+    PUBLISHED_MIGRATIONS
+        .last()
+        .map(|(_, _, target)| *target)
+        .unwrap_or("unknown")
+}
+
+/// One migration file, loaded, hashed and placed on the chain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MigrationFile {
+    pub version: u32,
+    pub name: String,
+    pub file_name: String,
+    /// Lowercase hex SHA-256 of the file bytes.
+    pub checksum: String,
+    /// The version this migration upgrades from; `None` means "empty database".
+    pub applies_from: Option<String>,
+    /// The version the database reports after this migration.
+    pub target_version: String,
+    sql: String,
+}
+
+/// One migration that was applied in this run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppliedMigration {
+    pub version: u32,
+    pub name: String,
+    pub checksum: String,
+    /// `true` when the script carried its own `BEGIN`/`COMMIT`.
+    pub self_transacting: bool,
+    pub target_version: String,
+}
+
+/// One migration that this database does not need, and why.
+///
+/// Reported rather than hidden: "0002 was not applied" is the single most
+/// surprising fact about this chain, so a caller can see it instead of inferring
+/// it from a version number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaivedMigration {
+    pub version: u32,
+    pub file_name: String,
+    pub reason: String,
+}
+
+/// What a call to [`MigrationRunner::migrate`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MigrationReport {
+    pub applied: Vec<AppliedMigration>,
+    pub waived: Vec<WaivedMigration>,
+    pub schema_version: Option<String>,
+    /// Snapshot taken before touching an existing database, if one was needed.
+    pub pre_migration_backup: Option<BackupRecord>,
+}
+
+impl MigrationReport {
+    /// Whether the database was left completely untouched.
+    pub fn is_noop(&self) -> bool {
+        self.applied.is_empty()
+    }
+}
+
+/// Load every migration in `dir`, hash it, place it on the published chain and
+/// validate the set.
+///
+/// Fails closed on anything unexpected: an unreadable directory, a `.sql` file
+/// whose name is not `NNNN_name.sql`, a migration missing from
+/// [`PUBLISHED_MIGRATIONS`], a duplicate version, a non-UTF-8 body. Silently
+/// skipping a misnamed or undeclared migration would let a database be built from
+/// an incomplete history while every check reported success.
+pub fn load_migrations(dir: &Path) -> Result<Vec<MigrationFile>, DbError> {
+    let read_dir = std::fs::read_dir(dir).map_err(|error| {
+        DbError::new(
+            DbErrorCode::ManifestInvalid,
+            format!("cannot read migration directory {}: {error}", dir.display()),
+        )
+    })?;
+
+    let mut candidates: Vec<String> = Vec::new();
+    for entry in read_dir {
+        let entry = entry.map_err(|error| {
+            DbError::new(
+                DbErrorCode::ManifestInvalid,
+                format!("cannot read migration directory {}: {error}", dir.display()),
+            )
+        })?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(file_name) = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+        else {
+            continue;
+        };
+        if !file_name.to_ascii_lowercase().ends_with(".sql") {
+            continue;
+        }
+        if file_name.starts_with(AUXILIARY_PREFIX) {
+            continue;
+        }
+        candidates.push(file_name);
+    }
+    if candidates.is_empty() {
+        return Err(DbError::new(
+            DbErrorCode::ManifestInvalid,
+            format!("no migrations found in {}", dir.display()),
+        ));
+    }
+    // Sorting first makes the manifest order deterministic; the gate below still
+    // rejects duplicates, which sorting must not paper over.
+    candidates.sort();
+
+    let mut files = Vec::with_capacity(candidates.len());
+    let mut gate_entries = Vec::with_capacity(candidates.len());
+    for file_name in &candidates {
+        let bytes = std::fs::read(dir.join(file_name)).map_err(|error| {
+            DbError::new(
+                DbErrorCode::ManifestInvalid,
+                format!("cannot read migration {file_name}: {error}"),
+            )
+        })?;
+        let digest = sha256_hex(&bytes);
+        let entry =
+            MigrationEntry::parse(file_name, format!("sha256:{digest}")).map_err(|error| {
+                DbError::new(
+                    DbErrorCode::ManifestInvalid,
+                    format!("{file_name} is not a valid migration name: {error}"),
+                )
+            })?;
+        let Some((_, applies_from, target_version)) = PUBLISHED_MIGRATIONS
+            .iter()
+            .find(|(version, _, _)| *version == entry.version)
+        else {
+            return Err(DbError::new(
+                DbErrorCode::ManifestInvalid,
+                format!(
+                    "migration {file_name} (version {}) is not declared in PUBLISHED_MIGRATIONS; \
+                     record which schema version it upgrades from before it can be applied",
+                    entry.version
+                ),
+            ));
+        };
+        let sql = String::from_utf8(bytes).map_err(|error| {
+            DbError::new(
+                DbErrorCode::ManifestInvalid,
+                format!("migration {file_name} is not UTF-8: {error}"),
+            )
+        })?;
+        files.push(MigrationFile {
+            version: entry.version,
+            name: entry.name.clone(),
+            file_name: file_name.clone(),
+            checksum: digest,
+            applies_from: applies_from.map(str::to_string),
+            target_version: (*target_version).to_string(),
+            sql,
+        });
+        gate_entries.push(entry);
+    }
+
+    MigrationManifest::build(gate_entries).map_err(|error| {
+        DbError::new(
+            DbErrorCode::ManifestInvalid,
+            format!(
+                "migration manifest in {} is invalid: {error}",
+                dir.display()
+            ),
+        )
+    })?;
+
+    Ok(files)
+}
+
+/// Applied migrations, as recorded inside the database itself.
+///
+/// The ledger lives in `schema_meta` rather than in a table of its own: adding a
+/// table would be a schema change, and a schema change would need its own
+/// contracts update and decision level. `schema_meta` is a key/value table that
+/// already exists in every version of the schema, so recording
+/// `migration.<version>.sha256` there costs nothing and changes nothing.
+fn read_ledger(connection: &Connection) -> Result<BTreeMap<u32, String>, DbError> {
+    let mut ledger = BTreeMap::new();
+    if !has_table(connection, "schema_meta")? {
+        return Ok(ledger);
+    }
+    let mut statement = connection
+        .prepare("SELECT key, value FROM schema_meta WHERE key LIKE ?1")
+        .map_err(|error| {
+            DbError::sqlite(DbErrorCode::MigrationFailed, "read migration ledger", error)
+        })?;
+    let mut rows = statement
+        .query([format!("{LEDGER_PREFIX}%{LEDGER_DIGEST_SUFFIX}")])
+        .map_err(|error| {
+            DbError::sqlite(DbErrorCode::MigrationFailed, "read migration ledger", error)
+        })?;
+    while let Some(row) = rows.next().map_err(|error| {
+        DbError::sqlite(DbErrorCode::MigrationFailed, "read migration ledger", error)
+    })? {
+        let key: String = row.get(0).map_err(|error| {
+            DbError::sqlite(DbErrorCode::MigrationFailed, "read migration ledger", error)
+        })?;
+        let value: String = row.get(1).map_err(|error| {
+            DbError::sqlite(DbErrorCode::MigrationFailed, "read migration ledger", error)
+        })?;
+        let version = key
+            .strip_prefix(LEDGER_PREFIX)
+            .and_then(|rest| rest.strip_suffix(LEDGER_DIGEST_SUFFIX))
+            .and_then(|digits| digits.parse::<u32>().ok());
+        if let Some(version) = version {
+            ledger.insert(version, value);
+        }
+    }
+    Ok(ledger)
+}
+
+fn record_migration(
+    connection: &Connection,
+    file: &MigrationFile,
+    applied_at: &str,
+) -> Result<(), DbError> {
+    let version = format!("{:04}", file.version);
+    for (key, value) in [
+        (
+            format!("{LEDGER_PREFIX}{version}{LEDGER_DIGEST_SUFFIX}"),
+            file.checksum.clone(),
+        ),
+        (
+            format!("{LEDGER_PREFIX}{version}{LEDGER_APPLIED_SUFFIX}"),
+            applied_at.to_string(),
+        ),
+    ] {
+        connection
+            .execute(
+                "INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?1, ?2)",
+                rusqlite::params![key, value],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "record migration", error)
+            })?;
+    }
+    Ok(())
+}
+
+/// Applies pending migrations to one database.
+pub struct MigrationRunner<'a> {
+    db: &'a Db,
+    migrations_dir: PathBuf,
+    backups: Option<BackupStore>,
+}
+
+impl<'a> MigrationRunner<'a> {
+    pub fn new(db: &'a Db, migrations_dir: impl Into<PathBuf>) -> Self {
+        Self {
+            db,
+            migrations_dir: migrations_dir.into(),
+            backups: None,
+        }
+    }
+
+    /// Where pre-migration snapshots go.
+    ///
+    /// Optional only for fresh databases and for tests that assert the refusal
+    /// path; upgrading a database that already holds tables without a snapshot is
+    /// rejected, because `migrations/README.md` requires a backup before every
+    /// upgrade and an unenforced requirement is a comment, not a control.
+    pub fn with_backups(mut self, backups: BackupStore) -> Self {
+        self.backups = Some(backups);
+        self
+    }
+
+    /// Apply every migration this database actually needs.
+    ///
+    /// `expected_schema_version` is the version the caller believes this database
+    /// should end up at (for TASK-I1.1-016 that is `contracts/schema.sql`). Pass
+    /// `None` when the caller has nothing to compare against.
+    pub fn migrate(
+        &self,
+        expected_schema_version: Option<&str>,
+    ) -> Result<MigrationReport, DbError> {
+        let files = load_migrations(&self.migrations_dir)?;
+        let ledger = self.db.with(read_ledger)?;
+
+        // Even with nothing pending, a migration that changed on disk after being
+        // applied is a hard error: the database was built from bytes that no
+        // longer exist.
+        for file in &files {
+            if let Some(recorded) = ledger.get(&file.version) {
+                if recorded != &file.checksum {
+                    return Err(DbError::new(
+                        DbErrorCode::ChecksumMismatch,
+                        format!(
+                            "migration {} was already applied with checksum {recorded} but the file now hashes to {}; published migrations must not be edited",
+                            file.file_name, file.checksum
+                        ),
+                    ));
+                }
+            }
+        }
+
+        let current_version = self.db.schema_version()?;
+        let fresh_database = !self.db.has_user_tables()?;
+        let (pending, waived) = plan(&files, &ledger, current_version.as_deref(), fresh_database);
+
+        if pending.is_empty() {
+            let schema_version = self.db.schema_version()?;
+            self.check_expected_version(schema_version.as_deref(), expected_schema_version)?;
+            // Nothing is pending, so every migration must be accounted for: either
+            // recorded, or explicitly waived for this database.
+            for file in &files {
+                let recorded = ledger.contains_key(&file.version);
+                let waived_here = waived.iter().any(|skipped| skipped.version == file.version);
+                if !recorded && !waived_here {
+                    return Err(DbError::new(
+                        DbErrorCode::PostCheckFailed,
+                        format!(
+                            "migration {} is neither applied nor waived, but nothing is pending; \
+                             the database is at version {:?} which no migration upgrades from",
+                            file.file_name, schema_version
+                        ),
+                    ));
+                }
+            }
+            return Ok(MigrationReport {
+                applied: Vec::new(),
+                waived,
+                schema_version,
+                pre_migration_backup: None,
+            });
+        }
+
+        // Snapshot before touching anything that already holds data.
+        let pre_migration_backup = if fresh_database {
+            None
+        } else {
+            match &self.backups {
+                Some(store) => Some(store.create(self.db)?),
+                None => {
+                    return Err(DbError::new(
+                        DbErrorCode::BackupFailed,
+                        "refusing to migrate a non-empty database without a backup store: \
+                         migrations/README.md requires a snapshot before every upgrade",
+                    ))
+                }
+            }
+        };
+
+        let result = self.apply_pending(&files, &pending, expected_schema_version);
+        match result {
+            Ok(applied) => {
+                let schema_version = self.db.schema_version()?;
+                self.db.clear_unstartable()?;
+                Ok(MigrationReport {
+                    applied,
+                    waived,
+                    schema_version,
+                    pre_migration_backup,
+                })
+            }
+            Err(error) => {
+                // Fail closed: mark the file unusable, then try to put the
+                // previous state back. The recovery outcome is appended to the
+                // error because a caller that only sees the original failure
+                // would not know whether the database is safe to reopen.
+                let marker = self.db.mark_unstartable(error.code(), error.message());
+                let recovery = self.recover(pre_migration_backup.as_ref());
+                Err(DbError::new(
+                    error.code(),
+                    format!(
+                        "{}; recovery: {}; marker: {}",
+                        error.message(),
+                        recovery,
+                        if marker.is_ok() { "written" } else { "FAILED" }
+                    ),
+                ))
+            }
+        }
+    }
+
+    fn apply_pending(
+        &self,
+        files: &[MigrationFile],
+        pending: &[&MigrationFile],
+        expected_schema_version: Option<&str>,
+    ) -> Result<Vec<AppliedMigration>, DbError> {
+        // Best effort: every published migration sets `PRAGMA foreign_keys = ON`
+        // itself, so a script can override this. It is kept for migrations that do
+        // not, because a table rebuild under enforcement can abort mid-way.
+        self.db.set_foreign_keys(false)?;
+
+        let mut applied = Vec::with_capacity(pending.len());
+        for file in pending {
+            let self_transacting = self.apply_one(file)?;
+            let applied_at = now_iso8601();
+            self.db
+                .with(|connection| record_migration(connection, file, &applied_at))?;
+            applied.push(AppliedMigration {
+                version: file.version,
+                name: file.name.clone(),
+                checksum: file.checksum.clone(),
+                self_transacting,
+                target_version: file.target_version.clone(),
+            });
+        }
+
+        set_foreign_keys_on_handle(self.db)?;
+        self.post_check(files, expected_schema_version)?;
+        Ok(applied)
+    }
+
+    /// Apply one migration, returning whether it carried its own transaction.
+    fn apply_one(&self, file: &MigrationFile) -> Result<bool, DbError> {
+        let wrapped = self.db.with_mut(|connection| {
+            let transaction = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "begin migration", error)
+            })?;
+            match transaction.execute_batch(&file.sql) {
+                Ok(()) => {
+                    transaction.commit().map_err(|error| {
+                        DbError::sqlite(DbErrorCode::MigrationFailed, "commit migration", error)
+                    })?;
+                    Ok(Some(()))
+                }
+                Err(error) => {
+                    // Undo whatever the wrapper already executed, then decide.
+                    if is_self_transaction_error(&error.to_string()) {
+                        transaction.rollback().map_err(|rollback| {
+                            DbError::sqlite(
+                                DbErrorCode::MigrationFailed,
+                                "rollback after nested transaction",
+                                rollback,
+                            )
+                        })?;
+                        Ok(None)
+                    } else {
+                        let _ = transaction.rollback();
+                        Err(DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            &format!("apply migration {}", file.file_name),
+                            error,
+                        ))
+                    }
+                }
+            }
+        })?;
+
+        if wrapped.is_some() {
+            return Ok(false);
+        }
+
+        // The script manages its own BEGIN/COMMIT, so it runs unwrapped. If it
+        // failed part-way it may have left its transaction open; close it here so
+        // the handle is not handed back in an unrecoverable state.
+        let executed = self.db.with(|connection| {
+            connection.execute_batch(&file.sql).map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::MigrationFailed,
+                    &format!("apply migration {}", file.file_name),
+                    error,
+                )
+            })
+        });
+        if let Err(error) = executed {
+            let _ = self.db.with(|connection| {
+                if connection.is_autocommit() {
+                    return Ok(());
+                }
+                connection.execute_batch("ROLLBACK").map_err(|rollback| {
+                    DbError::sqlite(DbErrorCode::MigrationFailed, "rollback", rollback)
+                })
+            });
+            return Err(error);
+        }
+        Ok(true)
+    }
+
+    fn post_check(
+        &self,
+        files: &[MigrationFile],
+        expected_schema_version: Option<&str>,
+    ) -> Result<(), DbError> {
+        let violations = self.db.foreign_key_violations()?;
+        if violations > 0 {
+            return Err(DbError::new(
+                DbErrorCode::PostCheckFailed,
+                format!("PRAGMA foreign_key_check reported {violations} violation(s)"),
+            ));
+        }
+
+        let schema_version = self.db.schema_version()?;
+        self.check_expected_version(schema_version.as_deref(), expected_schema_version)?;
+
+        // Every migration that claims to be part of the achieved state must be in
+        // the ledger with the checksum of the bytes that produced it.
+        let ledger = self.db.with(read_ledger)?;
+        for file in files {
+            let Some(recorded) = ledger.get(&file.version) else {
+                // Never applied to this database: waived, or not needed here.
+                continue;
+            };
+            if recorded != &file.checksum {
+                return Err(DbError::new(
+                    DbErrorCode::PostCheckFailed,
+                    format!(
+                        "migration {} is recorded with checksum {recorded}, file hashes to {}",
+                        file.file_name, file.checksum
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_expected_version(
+        &self,
+        observed: Option<&str>,
+        expected: Option<&str>,
+    ) -> Result<(), DbError> {
+        if let Some(expected) = expected {
+            if observed != Some(expected) {
+                return Err(DbError::new(
+                    DbErrorCode::PostCheckFailed,
+                    format!("schema version is {observed:?}, expected {expected}"),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Put the database back after a failed migration.
+    fn recover(&self, pre_migration_backup: Option<&BackupRecord>) -> String {
+        match pre_migration_backup {
+            None => {
+                // Nothing was snapshotted because nothing existed yet. The
+                // partially written file is useless; removing it is the only way
+                // the next start sees a clean slate rather than a half schema.
+                match std::fs::remove_file(self.db.path()) {
+                    Ok(()) => format!(
+                        "fresh database discarded so the next start begins clean ({})",
+                        self.db.path().display()
+                    ),
+                    Err(error) => format!("could not discard fresh database: {error}"),
+                }
+            }
+            Some(record) => {
+                let outcome = self.backups.as_ref().map(|store| {
+                    store.restore(
+                        self.db,
+                        &record.id,
+                        record.metadata.schema_version.as_deref(),
+                    )
+                });
+                match outcome {
+                    Some(Ok(_)) => match self.db.clear_unstartable() {
+                        Ok(()) => format!("restored snapshot {} and cleared the marker", record.id),
+                        Err(error) => format!(
+                            "restored snapshot {} but could not clear the marker: {error}",
+                            record.id
+                        ),
+                    },
+                    Some(Err(error)) => {
+                        format!("restore of snapshot {} FAILED: {error}", record.id)
+                    }
+                    None => "no backup store configured, cannot restore".to_string(),
+                }
+            }
+        }
+    }
+}
+
+/// Decide which migrations apply to this database, and why the rest do not.
+fn plan<'f>(
+    files: &'f [MigrationFile],
+    ledger: &BTreeMap<u32, String>,
+    current_version: Option<&str>,
+    fresh_database: bool,
+) -> (Vec<&'f MigrationFile>, Vec<WaivedMigration>) {
+    let mut pending = Vec::new();
+    let mut waived = Vec::new();
+    // Tracks the version the database would report after each step, so a chain of
+    // several pending migrations gates correctly against a version that only
+    // exists once their predecessors have run.
+    let mut projected = current_version.map(str::to_string);
+
+    for file in files {
+        if ledger.contains_key(&file.version) {
+            waived.push(WaivedMigration {
+                version: file.version,
+                file_name: file.file_name.clone(),
+                reason: "already applied and recorded".to_string(),
+            });
+            continue;
+        }
+        let applies = match &file.applies_from {
+            None => fresh_database,
+            Some(from) => projected.as_deref() == Some(from.as_str()),
+        };
+        if applies {
+            projected = Some(file.target_version.clone());
+            pending.push(file);
+        } else {
+            let reason = match &file.applies_from {
+                None => "bootstrap migration applies only to an empty database".to_string(),
+                Some(from) => format!(
+                    "upgrades from {from} but the database is at {}",
+                    projected.as_deref().unwrap_or("no schema version")
+                ),
+            };
+            waived.push(WaivedMigration {
+                version: file.version,
+                file_name: file.file_name.clone(),
+                reason,
+            });
+        }
+    }
+    (pending, waived)
+}
+
+fn set_foreign_keys_on_handle(db: &Db) -> Result<(), DbError> {
+    db.with(|connection| set_foreign_keys_on(connection, true))
+}
+
+/// Whether SQLite refused to open a transaction because one is already open.
+fn is_self_transaction_error(message: &str) -> bool {
+    message.contains("cannot start a transaction within a transaction")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sqlite::test_support::TempDir;
+    use crate::sqlite::DbConfig;
+
+    /// The repository's real migration directory.
+    fn repo_migrations() -> PathBuf {
+        // CARGO_MANIFEST_DIR is src-tauri/crates/maestro-infrastructure, so the
+        // repository root is three levels up.
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("..")
+            .join("migrations")
+    }
+
+    fn repo_file(relative: &str) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("..")
+            .join(relative);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
+    }
+
+    /// The repository's schema fixtures, one per historical version.
+    fn fixture_sql(name: &str) -> String {
+        repo_file(&format!("tests/fixtures/{name}"))
+    }
+
+    /// Sorted names of the schema objects of one kind.
+    fn object_names(db: &Db, object_type: &str) -> Vec<String> {
+        db.with(|connection| {
+            let mut statement = connection
+                .prepare(
+                    "SELECT name FROM sqlite_master \
+                     WHERE type = ?1 AND name NOT LIKE 'sqlite_%' ORDER BY name",
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::PostCheckFailed, "list schema objects", error)
+                })?;
+            let rows = statement
+                .query_map([object_type], |row| row.get::<_, String>(0))
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::PostCheckFailed, "list schema objects", error)
+                })?;
+            let mut names = Vec::new();
+            for row in rows {
+                names.push(row.map_err(|error| {
+                    DbError::sqlite(DbErrorCode::PostCheckFailed, "list schema objects", error)
+                })?);
+            }
+            Ok(names)
+        })
+        .expect("list schema objects")
+    }
+
+    fn fixture(dir: &Path) -> (Db, BackupStore) {
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("db");
+        let store = BackupStore::new(dir.join("backups")).expect("store");
+        (db, store)
+    }
+
+    fn runner<'a>(db: &'a Db, store: &BackupStore) -> MigrationRunner<'a> {
+        MigrationRunner::new(db, repo_migrations()).with_backups(store.clone())
+    }
+
+    fn applied_versions(report: &MigrationReport) -> Vec<u32> {
+        report
+            .applied
+            .iter()
+            .map(|applied| applied.version)
+            .collect()
+    }
+
+    fn waived_versions(report: &MigrationReport) -> Vec<u32> {
+        report.waived.iter().map(|waived| waived.version).collect()
+    }
+
+    #[test]
+    fn loads_every_published_migration_in_order() {
+        let files = load_migrations(&repo_migrations()).expect("load");
+        let versions: Vec<u32> = files.iter().map(|file| file.version).collect();
+        assert_eq!(versions, vec![1, 2, 3, 4]);
+        // preflight_v1_2.sql sits next to the migrations and is not one.
+        assert!(files
+            .iter()
+            .all(|file| !file.file_name.starts_with("preflight")));
+        assert!(files.iter().all(|file| file.checksum.len() == 64));
+        assert_eq!(latest_published_version(), "1.4.0");
+        // The declaration table must not drift from the directory. (Checked here
+        // rather than in load_migrations: a partial directory is legitimate for
+        // tooling and tests, but the shipped set must match exactly.)
+        let declared: Vec<u32> = PUBLISHED_MIGRATIONS
+            .iter()
+            .map(|(version, _, _)| *version)
+            .collect();
+        assert_eq!(declared, versions);
+    }
+
+    #[test]
+    fn a_renamed_migration_is_rejected_rather_than_skipped() {
+        let dir = TempDir::new();
+        std::fs::write(dir.path().join("oops_backup.sql"), "-- not a migration").expect("write");
+        let err = load_migrations(dir.path()).expect_err("must fail closed");
+        assert_eq!(err.code(), DbErrorCode::ManifestInvalid);
+    }
+
+    #[test]
+    fn an_undeclared_migration_is_rejected_rather_than_guessed() {
+        let dir = TempDir::new();
+        std::fs::write(dir.path().join("0001_initial.sql"), "-- whatever").expect("write");
+        std::fs::write(dir.path().join("0005_next.sql"), "-- not declared").expect("write");
+        let err = load_migrations(dir.path()).expect_err("must fail closed");
+        assert_eq!(err.code(), DbErrorCode::ManifestInvalid);
+        assert!(err
+            .message()
+            .contains("not declared in PUBLISHED_MIGRATIONS"));
+    }
+
+    #[test]
+    fn a_fresh_database_skips_the_v1_1_data_upgrade() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let report = runner(&db, &store)
+            .migrate(Some("1.4.0"))
+            .expect("migrate fresh database");
+
+        assert_eq!(
+            applied_versions(&report),
+            vec![1, 3, 4],
+            "0002 upgrades V1.1 databases; 0001 already produced its result"
+        );
+        assert_eq!(waived_versions(&report), vec![2]);
+        assert!(report.waived[0].reason.contains("upgrades from 1.1.0"));
+
+        assert_eq!(report.schema_version.as_deref(), Some("1.4.0"));
+        assert!(report.pre_migration_backup.is_none());
+
+        // 0001 is wrapped by the runner; 0003/0004 carry their own BEGIN/COMMIT.
+        let shapes: Vec<(u32, bool)> = report
+            .applied
+            .iter()
+            .map(|applied| (applied.version, applied.self_transacting))
+            .collect();
+        assert_eq!(shapes, vec![(1, false), (3, true), (4, true)]);
+
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.4.0")
+        );
+        assert_eq!(db.foreign_key_violations().expect("fk"), 0);
+        // docs/09 records the inventory: 48 tables at V1.2.0, 49 at V1.3.0 and 59
+        // at V1.4.0. A drift here means the chain and the document disagree.
+        assert_eq!(db.table_names().expect("tables").len(), 59);
+        assert!(!db.is_marked_unstartable());
+    }
+
+    #[test]
+    fn the_migrated_schema_matches_the_contract_snapshot() {
+        // docs/09: "正确性验证方式是从空库执行迁移，与加载 snapshot 后比较表/索引/触发器结构".
+        // This is that comparison: the migrated database and the snapshot must agree
+        // on the object sets, not merely on a version string.
+        let dir = TempDir::new();
+        let (migrated, store) = fixture(dir.path());
+        runner(&migrated, &store)
+            .migrate(Some("1.4.0"))
+            .expect("migrate fresh database");
+
+        let snapshot =
+            Db::open(&DbConfig::new(dir.path().join("snapshot.db"))).expect("snapshot db");
+        let contract = repo_file("contracts/schema.sql");
+        snapshot
+            .with(|connection| {
+                connection.execute_batch(&contract).map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::PostCheckFailed,
+                        "load contract snapshot",
+                        error,
+                    )
+                })
+            })
+            .expect("load contract snapshot");
+
+        for object_type in ["table", "index", "trigger", "view"] {
+            let from_migrations = object_names(&migrated, object_type);
+            let from_snapshot = object_names(&snapshot, object_type);
+            assert_eq!(
+                from_migrations, from_snapshot,
+                "{object_type} sets differ between the migration chain and contracts/schema.sql"
+            );
+        }
+        assert_eq!(
+            snapshot.schema_version().expect("version").as_deref(),
+            migrated.schema_version().expect("version").as_deref()
+        );
+    }
+
+    #[test]
+    fn a_v1_1_database_runs_the_data_upgrade_and_skips_the_bootstrap() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let fixture = fixture_sql("schema_v1_1.sql");
+        db.with(|connection| {
+            connection.execute_batch(&fixture).map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "load v1.1 fixture", error)
+            })
+        })
+        .expect("load fixture");
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.1.0")
+        );
+
+        let report = runner(&db, &store)
+            .migrate(Some("1.4.0"))
+            .expect("upgrade a V1.1 database");
+
+        assert_eq!(
+            applied_versions(&report),
+            vec![2, 3, 4],
+            "a V1.1 database needs the data upgrade, not a second bootstrap"
+        );
+        assert_eq!(waived_versions(&report), vec![1]);
+        assert_eq!(report.schema_version.as_deref(), Some("1.4.0"));
+        // It already held data, so it must have been snapshotted first.
+        let snapshot = report
+            .pre_migration_backup
+            .expect("snapshot before upgrade");
+        assert_eq!(snapshot.metadata.schema_version.as_deref(), Some("1.1.0"));
+        assert_eq!(db.foreign_key_violations().expect("fk"), 0);
+    }
+
+    #[test]
+    fn a_second_run_reruns_nothing() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let first = runner(&db, &store).migrate(Some("1.4.0")).expect("first");
+        assert_eq!(first.applied.len(), 3);
+
+        let second = runner(&db, &store).migrate(Some("1.4.0")).expect("second");
+        assert!(second.is_noop(), "nothing must be re-applied");
+        assert!(
+            second.pre_migration_backup.is_none(),
+            "no-op must not snapshot"
+        );
+        // After the first run, 0002 stays waived and the rest are recorded, so
+        // nothing is left unaccounted for.
+        assert_eq!(waived_versions(&second), vec![1, 2, 3, 4]);
+        for entry in &second.waived {
+            let reason = if entry.version == 2 {
+                // 0002 was never applied to this database and still is not.
+                "upgrades from 1.1.0"
+            } else {
+                "already applied"
+            };
+            assert!(
+                entry.reason.contains(reason),
+                "version {}: unexpected reason {:?}",
+                entry.version,
+                entry.reason
+            );
+        }
+    }
+
+    #[test]
+    fn a_wrong_expected_version_fails_the_post_check() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let err = runner(&db, &store)
+            .migrate(Some("1.9.9"))
+            .expect_err("must reject");
+        assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
+        assert!(err.message().contains("1.9.9"));
+        assert!(db.is_marked_unstartable());
+    }
+
+    #[test]
+    fn an_unknown_schema_version_is_not_guessed_at() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                     INSERT INTO schema_meta(key, value) VALUES ('schema_version', '0.9.0');",
+                )
+                .map_err(|error| DbError::sqlite(DbErrorCode::MigrationFailed, "seed", error))?;
+            Ok(())
+        })
+        .expect("seed");
+
+        let err = runner(&db, &store)
+            .migrate(Some("1.4.0"))
+            .expect_err("must not guess");
+        assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
+    }
+
+    #[test]
+    fn editing_an_applied_migration_is_rejected() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let migrations = dir.path().join("migrations");
+        let bootstrap =
+            "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+             INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '1.2.0');\
+             CREATE TABLE alpha (id INTEGER PRIMARY KEY);"
+                .to_string();
+        std::fs::create_dir_all(&migrations).expect("dir");
+        std::fs::write(migrations.join("0001_initial.sql"), &bootstrap).expect("write");
+        MigrationRunner::new(&db, migrations.clone())
+            .with_backups(store.clone())
+            .migrate(Some("1.2.0"))
+            .expect("first apply");
+
+        // Same version, different bytes: the database was built from a history
+        // that no longer exists.
+        std::fs::write(
+            migrations.join("0001_initial.sql"),
+            bootstrap.replace("alpha (id INTEGER", "alpha (id INTEGER, extra TEXT"),
+        )
+        .expect("tamper");
+
+        let err = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.2.0"))
+            .expect_err("must reject");
+        assert_eq!(err.code(), DbErrorCode::ChecksumMismatch);
+        assert!(err.message().contains("must not be edited"));
+    }
+
+    #[test]
+    fn a_failing_migration_leaves_nothing_behind() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let migrations = dir.path().join("migrations");
+        std::fs::create_dir_all(&migrations).expect("dir");
+        std::fs::write(
+            migrations.join("0001_initial.sql"),
+            "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+             INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '1.2.0');",
+        )
+        .expect("write 0001");
+        // 0003 upgrades from 1.2.0, which is exactly where 0001 leaves us, so this
+        // one really does run — and then fails.
+        std::fs::write(
+            migrations.join("0003_v1_2_to_v1_3.sql"),
+            "CREATE TABLE broken (id INTEGER PRIMARY KEY;\n",
+        )
+        .expect("write 0003");
+
+        let err = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.3.0"))
+            .expect_err("syntax error must fail");
+        assert_eq!(err.code(), DbErrorCode::MigrationFailed);
+        assert!(err.message().contains("recovery:"));
+        assert!(db.is_marked_unstartable());
+        let marker = std::fs::read_to_string(db.unstartable_marker()).expect("marker");
+        assert!(marker.contains("DB_MIGRATION_FAILED"));
+    }
+
+    #[test]
+    fn a_migration_without_a_backup_store_is_refused_once_data_exists() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        // Byte-identical copy of the real 0001, so the ledger checksum matches and
+        // the run reaches the backup guard instead of tripping the checksum guard.
+        let first_only = dir.path().join("first-only");
+        std::fs::create_dir_all(&first_only).expect("dir");
+        std::fs::copy(
+            repo_migrations().join("0001_initial.sql"),
+            first_only.join("0001_initial.sql"),
+        )
+        .expect("copy 0001");
+        MigrationRunner::new(&db, first_only)
+            .with_backups(store.clone())
+            .migrate(Some("1.2.0"))
+            .expect("bootstrap");
+        assert!(db.has_user_tables().expect("tables"));
+
+        let err = MigrationRunner::new(&db, repo_migrations())
+            .migrate(Some("1.4.0"))
+            .expect_err("must refuse to upgrade without a snapshot");
+        assert_eq!(err.code(), DbErrorCode::BackupFailed);
+        assert!(err.message().contains("README.md"));
+    }
+
+    #[test]
+    fn upgrading_a_populated_database_snapshots_it_first() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let fixture = fixture_sql("schema_v1_3.sql");
+        db.with(|connection| {
+            connection.execute_batch(&fixture).map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "load v1.3 fixture", error)
+            })
+        })
+        .expect("load fixture");
+
+        let report = runner(&db, &store)
+            .migrate(Some("1.4.0"))
+            .expect("upgrade V1.3 database");
+
+        assert_eq!(applied_versions(&report), vec![4]);
+        let snapshot = report
+            .pre_migration_backup
+            .expect("snapshot before upgrade");
+        assert_eq!(snapshot.metadata.schema_version.as_deref(), Some("1.3.0"));
+        // The snapshot must be restorable, not just present.
+        let outcome = store
+            .restore(
+                &db,
+                &snapshot.id,
+                snapshot.metadata.schema_version.as_deref(),
+            )
+            .expect("restore the pre-upgrade snapshot");
+        assert_eq!(outcome.restored.id, snapshot.id);
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.3.0")
+        );
+    }
+}

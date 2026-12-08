@@ -17,7 +17,7 @@
 
 schema_version: 2
 parent_task_id: TASK-I1.1-005
-task_spec_sha256: 523b222a6db2487de8c716bbaede7646b633360d74a3870f57f08e6e7cd3f0c2
+task_spec_sha256: e245b3e1a3cb627c8663b4b00b215ae26977416a3e0d4434bce90a552552c55f
 base_commit: 528519f281d40c49501aaf25060412194badc530
 
 work_packages:
@@ -54,6 +54,7 @@ work_packages:
   - migrations/
   - tests/
   - docs/
+  - scripts/check_licenses.py
   depends_on: []
   input_refs:
   - docs/tasks/cards/TASK-I1.1-005.md
@@ -140,6 +141,13 @@ decision_briefs:
   加同名 metadata 侧车（backup_id、schema_version、created_at、源库路径摘要）。
   理由：WAL 模式下纯文件复制会得到不一致快照；侧车 metadata 让恢复前能对账
   expected_version，避免把新版本库降级到旧备份而不自知。可逆性：高——格式为内部产物，未进 contracts/。
+- >-
+  DB-I1.1-005-005（D2，已批准，PCR-I1.1-005-002）：D-K7 从「零第三方 Rust 依赖」改为
+  「精确到 name@version 的钉死清单」（21 条，全部 MIT 和/或 Apache-2.0，WHITELIST 未改动），
+  并把 scripts/check_licenses.py 纳入写范围。理由：真实 SQLite 执行在 Rust 侧不可能零依赖；
+  不改守卫则 CI 的 license whitelist 必然红。控制强度不变——清单外 crate、清单内缺失、
+  版本漂移三种情况都 fail-closed，且已做负向实测。顺带去掉 tempfile（自写 Drop 助手替代），
+  依赖面从 31 降到 21，同时消除了 4 条无法本地核实许可证的平台 crate。
 - >-
   DB-I1.1-005-004（D1）决策：连接策略选"单连接 + Mutex"，不开连接池。
   理由：卡片的"连接池策略"在 SQLite + 单进程 daemon 语境下的正确解法是不池化——WAL 已允许
