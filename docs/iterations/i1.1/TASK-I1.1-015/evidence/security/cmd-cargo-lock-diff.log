@@ -1,0 +1,66 @@
+$ git diff 3ef11ee..8177862 -- src-tauri/desktop/Cargo.toml
+diff --git a/src-tauri/desktop/Cargo.toml b/src-tauri/desktop/Cargo.toml
+index 8dbde77..7c00085 100644
+--- a/src-tauri/desktop/Cargo.toml
++++ b/src-tauri/desktop/Cargo.toml
+@@ -16,4 +16,10 @@ tauri-build = { version = "2", features = [] }
+ 
+ [dependencies]
+ serde = { version = "1", features = ["derive"] }
++# PCR-I1.1-015-002 (D2, maintainer-approved): the JSON-RPC envelope in
++# contracts/ipc.schema.json needs a JSON serialiser, and `serde` alone has none.
++# 1.0.154 is already resolved in this crate's Cargo.lock through `tauri`, so the
++# lock file and the release binary bytes do not change. The root workspace
++# (D-K7) stays at zero third-party crates; this crate is its own workspace.
++serde_json = "1"
+ tauri = { version = "2", features = [] }
+
+$ git diff 3ef11ee..8177862 -- src-tauri/desktop/Cargo.lock
+diff --git a/src-tauri/desktop/Cargo.lock b/src-tauri/desktop/Cargo.lock
+index aec7389..a768c32 100644
+--- a/src-tauri/desktop/Cargo.lock
++++ b/src-tauri/desktop/Cargo.lock
+@@ -1775,6 +1775,7 @@ name = "maestro-desktop"
+ version = "0.1.0"
+ dependencies = [
+  "serde",
++ "serde_json",
+  "tauri",
+  "tauri-build",
+ ]
+
+$ grep -n -A6 '^name = "serde_json"' src-tauri/desktop/Cargo.lock
+2658:name = "serde_json"
+2659-version = "1.0.154"
+2660-source = "registry+https://github.com/rust-lang/crates.io-index"
+2661-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+2662-dependencies = [
+2663- "itoa",
+2664- "memchr",
+
+$ sed -n '1,40p' src-tauri/desktop/Cargo.toml
+[package]
+name = "maestro-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98"
+license = "UNLICENSED"
+publish = false
+description = "Maestro Desktop Client shell (Tauri v2)."
+
+# This crate is deliberately its own workspace: TASK-I1.1-001 froze the root
+# src-tauri workspace at zero third-party crates (D-K7 / ci-plan digest).
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# PCR-I1.1-015-002 (D2, maintainer-approved): the JSON-RPC envelope in
+# contracts/ipc.schema.json needs a JSON serialiser, and `serde` alone has none.
+# 1.0.154 is already resolved in this crate's Cargo.lock through `tauri`, so the
+# lock file and the release binary bytes do not change. The root workspace
+# (D-K7) stays at zero third-party crates; this crate is its own workspace.
+serde_json = "1"
+tauri = { version = "2", features = [] }

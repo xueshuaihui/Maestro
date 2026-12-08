@@ -1,0 +1,21 @@
+$ grep -rn -E 'https?://|//[^ /][^ ]*\.(js|css|woff|woff2|ttf|png|svg)|srcset|@import|url\(' src/src src/index.html src-tauri/desktop/tauri.conf.json
+src-tauri/desktop/tauri.conf.json:2:  "$schema": "https://schema.tauri.app/config/2",
+MATCH_COUNT=1
+
+$ grep -n -E 'devUrl|frontendDist|externalUrl|contentSecurityPolicy|window' src-tauri/desktop/tauri.conf.json
+7:    "frontendDist": "../../src/dist/web",
+12:    "windows": [
+
+$ sed -n '1,45p' src/index.html
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maestro Desktop Client</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

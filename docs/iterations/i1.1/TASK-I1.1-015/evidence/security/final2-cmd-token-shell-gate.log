@@ -1,0 +1,117 @@
+CMD: sed -n "299,390p" src-tauri/desktop/src/daemon.rs
+fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
+    let _ = stream.set_read_timeout(Some(FRAME_READ_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(FRAME_READ_TIMEOUT));
+    let Ok(reader_stream) = stream.try_clone() else {
+        return;
+    };
+    let mut reader = BufReader::new(reader_stream);
+    let mut writer = stream;
+    loop {
+        let mut line = Vec::new();
+        match reader.read_until(b'\n', &mut line) {
+            Ok(0) => return,
+            Ok(_) => {}
+            Err(_) => return,
+        }
+        let too_large = line.len() > MAX_FRAME_BYTES;
+        let text = String::from_utf8_lossy(&line);
+        let text = text.trim_end_matches(['\r', '\n']);
+        let response = if too_large {
+            error_envelope(
+                Value::from(0),
+                "IPC_FRAME_TOO_LARGE",
+                "frame exceeds 64 KiB",
+                false,
+                None,
+            )
+        } else {
+            dispatch(text, node, shared)
+        };
+        // PCR-002 §3.1: the contract envelope travels inside the private
+        // transport shell. A bare JSON-RPC response is rejected by the client's
+        // strict shell parser, which would make a healthy daemon look dead.
+        // The response `auth` is only echoed for a successful call: a rejected
+        // peer must never learn the real token from the rejection itself.
+        let mut shell = Map::new();
+        if response.get("error").is_none() {
+            shell.insert("auth".to_string(), Value::from(node.token.clone()));
+        }
+        shell.insert("response".to_string(), response);
+        let mut payload = Value::Object(shell).to_string();
+        payload.push('\n');
+        if writer.write_all(payload.as_bytes()).is_err() {
+            return;
+        }
+        let _ = writer.flush();
+        if too_large {
+            // PCR-002 §3.1: an oversized frame is answered once, then the
+            // connection is dropped. Never leave it open for another frame.
+            return;
+        }
+        if shared
+            .lock()
+            .map(|seq| seq.stopped)
+            .unwrap_or(false)
+        {
+            // Graceful stop already published `stopped=true`; give the client a
+            // moment to read the response, then terminate for real.
+            thread::sleep(RESPONSE_FLUSH_DELAY);
+            std::process::exit(0);
+        }
+    }
+}
+
+fn error_envelope(
+    id: Value,
+    code: &str,
+    message: &str,
+    retryable: bool,
+    correlation_id: Option<&str>,
+) -> Value {
+    let mut error = Map::new();
+    error.insert("code".into(), Value::from(code));
+    error.insert("message".into(), Value::from(message));
+    error.insert("retryable".into(), Value::from(retryable));
+    if let Some(correlation_id) = correlation_id {
+        error.insert("correlation_id".into(), Value::from(correlation_id));
+    }
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": Value::Object(error),
+    })
+}
+
+fn success_envelope(id: Value, result: Value) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "result": result,
+        "contract_version": env!("MAESTRO_CONTRACT_VERSION"),
+    })
+}
+CMD: grep -n -E "error_envelope\\(|success_envelope\\(|shell\\.insert|response\\.get\\(\\\"error\\\"\\)" src-tauri/desktop/src/daemon.rs
+318:            error_envelope(
+334:        if response.get("error").is_none() {
+335:            shell.insert("auth".to_string(), Value::from(node.token.clone()));
+337:        shell.insert("response".to_string(), response);
+362:fn error_envelope(
+383:fn success_envelope(id: Value, result: Value) -> Value {
+396:            return error_envelope(
+406:        return error_envelope(
+417:            return error_envelope(
+429:            return error_envelope(
+452:        return error_envelope(
+466:        return error_envelope(
+475:        return error_envelope(
+486:            return error_envelope(
+496:        return error_envelope(
+507:            return error_envelope(
+522:                return error_envelope(
+550:            success_envelope(id, result)
+556:                return error_envelope(
+573:                return error_envelope(
+588:                return success_envelope(
+618:            success_envelope(
+626:        other => error_envelope(

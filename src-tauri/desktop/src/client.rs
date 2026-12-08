@@ -1,0 +1,652 @@
+//! Desktop-side supervisor for the minimal real Daemon.
+//!
+//! Two hard rules, both from PCR-I1.1-015-003:
+//!
+//! 1. `RUNNING` is only ever reported after a real TCP round trip succeeded.
+//!    A fresh runtime file proves nothing on its own — that is exactly the
+//!    stale-healthy state AC-02 forbids.
+//! 2. The supervisor never quietly resurrects a daemon it saw die. A daemon
+//!    that was killed leaves a stale runtime file, and the state must stay
+//!    `DISCONNECTED` until the user asks for a restart. Auto-respawn inside the
+//!    1.5 s poll would make the flip unobservable.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use crate::runtime::{
+    is_fresh, now_ms, read_runtime, runtime_path, DaemonRuntime, PROBE_TIMEOUT_MS, RUNTIME_FILE,
+};
+
+/// How long the supervisor waits for a freshly spawned daemon to publish its
+/// runtime file before calling it `spawn_no_response`.
+pub const SPAWN_WAIT_MS: u64 = 5_000;
+
+const POLL_STEP: Duration = Duration::from_millis(40);
+
+/// What one observation concluded. Every field except `daemon_state`/`reason`
+/// is a value the daemon itself reported (over IPC when alive, from its last
+/// publication when not) — the desktop never invents one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Health {
+    pub daemon_state: &'static str,
+    pub reason: &'static str,
+    pub active_runs: u32,
+    pub db_state: String,
+    pub scan_state: Option<String>,
+    pub instance_id: Option<String>,
+    pub pid: Option<u32>,
+    pub parent_pid: Option<u32>,
+    pub heartbeat_seq: Option<u64>,
+    pub heartbeat_at: Option<String>,
+    pub started_at: Option<String>,
+    pub uptime_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RpcError {
+    pub code: String,
+    pub message: String,
+    pub retryable: bool,
+    pub correlation_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProbeFailure {
+    /// Connection refused / reset — the process is gone.
+    Connect(String),
+    /// The 800 ms budget expired without a complete answer.
+    Timeout,
+    /// Bytes came back but they are not a contract envelope.
+    Protocol(String),
+    /// The daemon answered with a well-formed `ErrorResponse`.
+    Rpc(RpcError),
+}
+
+impl ProbeFailure {
+    pub fn reason(&self) -> &'static str {
+        match self {
+            ProbeFailure::Connect(_) => "connect_refused",
+            ProbeFailure::Timeout => "probe_timeout",
+            ProbeFailure::Protocol(_) => "probe_protocol_error",
+            ProbeFailure::Rpc(_) => "daemon_error",
+        }
+    }
+}
+
+struct ChildHandle {
+    /// Held so the daemon's stdin pipe closes when this process dies; the
+    /// daemon treats EOF as "parent is gone" (PCR-003 §1). Never written to,
+    /// hence the leading underscore — dropping it is the whole point.
+    _stdin: Option<ChildStdin>,
+    child: Child,
+}
+
+pub struct Supervisor {
+    runtime_dir: PathBuf,
+    child: Mutex<Option<ChildHandle>>,
+    /// Serialises spawn decisions so two concurrent status calls cannot start
+    /// two daemons for the same runtime directory.
+    spawn_gate: Mutex<()>,
+}
+
+impl Supervisor {
+    pub fn new(runtime_dir: PathBuf) -> Self {
+        Self {
+            runtime_dir,
+            child: Mutex::new(None),
+            spawn_gate: Mutex::new(()),
+        }
+    }
+
+    /// Bring up a daemon **only** when there is no publication to attach to.
+    ///
+    /// Returns a stable reason token when the daemon could not be brought up.
+    /// A stale or stopped publication deliberately does not spawn: that is the
+    /// crash-suppression rule AC-02 depends on.
+    pub fn ensure_running(&self) -> Option<&'static str> {
+        let _gate = self
+            .spawn_gate
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        match read_runtime(&self.runtime_dir) {
+            Ok(runtime) => {
+                if runtime.stopped {
+                    return None; // explicitly stopped: wait for a restart request
+                }
+                if is_fresh(&runtime, now_ms()) {
+                    return None; // attach, never spawn a second daemon
+                }
+                None // stale: the daemon died; do not hide that by respawning
+            }
+            Err(crate::runtime::RuntimeReadError::NotFound) => self.spawn().err(),
+            Err(_) => None, // corrupt publication: reported as such, never guessed
+        }
+    }
+
+    /// Start the real daemon and wait (bounded) for its publication.
+    pub fn spawn(&self) -> Result<(), &'static str> {
+        let mut guard = self.child.lock().unwrap_or_else(|poison| poison.into_inner());
+        if let Some(handle) = guard.as_mut() {
+            if matches!(handle.child.try_wait(), Ok(None)) {
+                return Ok(()); // an earlier child is still alive
+            }
+        }
+        let exe = std::env::current_exe().map_err(|_| "spawn_failed")?;
+        let session_id = format!("sess-{}-{:x}", std::process::id(), now_ms());
+        let mut command = Command::new(exe);
+        command
+            .arg("--daemon")
+            .arg("--runtime-dir")
+            .arg(&self.runtime_dir)
+            .arg("--parent-pid")
+            .arg(std::process::id().to_string())
+            .arg("--session-id")
+            .arg(session_id)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::inherit())
+            .stderr(Stdio::inherit());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW: a background daemon must not flash a console.
+            command.creation_flags(0x0800_0000);
+        }
+        let mut child = command.spawn().map_err(|_| "spawn_failed")?;
+        let stdin = child.stdin.take();
+        *guard = Some(ChildHandle {
+            _stdin: stdin,
+            child,
+        });
+        drop(guard);
+
+        // Wait for the publication, not for a fixed sleep.
+        let deadline = Instant::now() + Duration::from_millis(SPAWN_WAIT_MS);
+        while Instant::now() < deadline {
+            match read_runtime(&self.runtime_dir) {
+                Ok(runtime) if !runtime.stopped && runtime.port != 0 => return Ok(()),
+                _ => std::thread::sleep(POLL_STEP),
+            }
+        }
+        Err("spawn_no_response")
+    }
+
+    /// One observation of the daemon, never cached.
+    pub fn status(&self, correlation_id: &str) -> Health {
+        self.status_with(correlation_id, None)
+    }
+
+    /// Same, but a failed start attempt is reported instead of being hidden
+    /// behind `no_runtime_file`.
+    pub fn status_with(
+        &self,
+        correlation_id: &str,
+        spawn_failure: Option<&'static str>,
+    ) -> Health {
+        let runtime = match read_runtime(&self.runtime_dir) {
+            Ok(runtime) => runtime,
+            Err(error) => {
+                let reason = if error.reason() == "no_runtime_file" {
+                    spawn_failure.unwrap_or_else(|| error.reason())
+                } else {
+                    error.reason()
+                };
+                return absent(reason);
+            }
+        };
+        if runtime.stopped {
+            return from_publication(&runtime, "STOPPED", "shutdown_completed");
+        }
+        if !is_fresh(&runtime, now_ms()) {
+            // The file is older than three missed beats: not evidence of life.
+            return from_publication(&runtime, "DISCONNECTED", "heartbeat_stale");
+        }
+        // Fresh file *and* a real round trip, or it is not RUNNING.
+        match self.call(&runtime, correlation_id, "system.getStatus", json!({})) {
+            Ok(result) => {
+                let mut health = from_ipc(&result);
+                health.daemon_state = "RUNNING";
+                health.reason = "ok";
+                health
+            }
+            Err(failure) => from_publication(&runtime, "DISCONNECTED", failure.reason()),
+        }
+    }
+
+    /// Forward `system.shutdown`, keeping the two contractual modes honest.
+    ///
+    /// * `graceful` stops a live daemon and leaves the `stopped` publication in
+    ///   place, so the UI can show STOPPED afterwards.
+    /// * `force_after_confirmation` also clears the publication once nothing is
+    ///   running any more; that is what makes a later start/reconnect possible
+    ///   without inventing a fourth command.
+    ///
+    /// In both modes a second call is idempotent: it reports `ALREADY_STOPPED`
+    /// and never produces a second exit.
+    pub fn shutdown(
+        &self,
+        correlation_id: &str,
+        mode: &str,
+        idempotency_key: &str,
+    ) -> Result<Value, RpcError> {
+        let force = mode == "force_after_confirmation";
+        let runtime = match read_runtime(&self.runtime_dir) {
+            Ok(runtime) => runtime,
+            Err(error) => {
+                if force {
+                    clear_publication(&self.runtime_dir);
+                }
+                return Ok(already_stopped(error.reason()));
+            }
+        };
+        if runtime.stopped {
+            if force {
+                clear_publication(&self.runtime_dir);
+            }
+            return Ok(already_stopped("shutdown_completed"));
+        }
+        let params = json!({ "mode": mode, "idempotency_key": idempotency_key });
+        match self.call(&runtime, correlation_id, "system.shutdown", params) {
+            Ok(result) => {
+                if force {
+                    clear_publication(&self.runtime_dir);
+                }
+                Ok(result)
+            }
+            Err(ProbeFailure::Rpc(error)) => Err(error),
+            Err(failure) => {
+                // The daemon is not answering: it was killed, or it is gone.
+                if force {
+                    clear_publication(&self.runtime_dir);
+                }
+                Ok(already_stopped(failure.reason()))
+            }
+        }
+    }
+
+    /// One JSON-RPC round trip over the loopback channel, bounded by
+    /// `PROBE_TIMEOUT_MS` end to end.
+    pub fn call(
+        &self,
+        runtime: &DaemonRuntime,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, ProbeFailure> {
+        let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
+        let budget = Duration::from_millis(PROBE_TIMEOUT_MS);
+        // One absolute deadline for the whole round trip, not three independent
+        // 800 ms socket timeouts: connect + write + read may never add up to
+        // 2.4 s while the contract still promises an 800 ms probe.
+        let deadline = Instant::now() + budget;
+        let remaining = || deadline.saturating_duration_since(Instant::now());
+        let stream = TcpStream::connect_timeout(&address, budget)
+            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
+        let _ = stream.set_read_timeout(Some(budget));
+        let _ = stream.set_write_timeout(Some(budget));
+        let mut writer = stream
+            .try_clone()
+            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
+        let mut reader = BufReader::new(stream);
+
+        let frame = json!({
+            "auth": runtime.token,
+            "request": {
+                "jsonrpc": "2.0",
+                "id": correlation_id,
+                "method": method,
+                "params": params,
+            },
+        });
+        let mut payload = frame.to_string();
+        payload.push('\n');
+        if remaining().is_zero() {
+            return Err(ProbeFailure::Timeout);
+        }
+        let _ = writer.set_write_timeout(Some(remaining()));
+        writer
+            .write_all(payload.as_bytes())
+            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
+        let _ = writer.flush();
+        if remaining().is_zero() {
+            return Err(ProbeFailure::Timeout);
+        }
+        let _ = reader.get_mut().set_read_timeout(Some(remaining()));
+
+        let mut line = String::new();
+        match reader.read_line(&mut line) {
+            Ok(0) => {
+                return Err(ProbeFailure::Protocol(
+                    "channel closed without a response".into(),
+                ))
+            }
+            Ok(_) => {}
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock
+                    || error.kind() == std::io::ErrorKind::TimedOut =>
+            {
+                return Err(ProbeFailure::Timeout)
+            }
+            Err(error) => return Err(ProbeFailure::Connect(error.kind().to_string())),
+        }
+        if remaining().is_zero() {
+            return Err(ProbeFailure::Timeout);
+        }
+        let shell: Value = serde_json::from_str(line.trim())
+            .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
+        if !shell.is_object() {
+            return Err(ProbeFailure::Protocol("transport shell must be an object".into()));
+        }
+        let response = shell
+            .get("response")
+            .and_then(Value::as_object)
+            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response object".into()))?;
+        // Validate the contract envelope on the way in as strictly as the
+        // daemon validates it on the way out. A future maestro-ipc transport
+        // must not be able to downgrade this channel silently.
+        let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
+        if response.keys().any(|key| !response_fields.contains(&key.as_str())) {
+            return Err(ProbeFailure::Protocol("response has an undeclared field".into()));
+        }
+        if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+            return Err(ProbeFailure::Protocol("response jsonrpc must be \"2.0\"".into()));
+        }
+        if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
+            return Err(ProbeFailure::Protocol("response id does not match the request".into()));
+        }
+        if let Some(version) = response.get("contract_version") {
+            if !version.is_string() {
+                return Err(ProbeFailure::Protocol("contract_version must be a string".into()));
+            }
+        }
+        let has_error = response.contains_key("error");
+        let has_result = response.contains_key("result");
+        if has_error == has_result {
+            return Err(ProbeFailure::Protocol(
+                "response must carry exactly one of result and error".into(),
+            ));
+        }
+        if has_error {
+            let error = response
+                .get("error")
+                .and_then(Value::as_object)
+                .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
+            let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
+            if error.keys().any(|key| !error_fields.contains(&key.as_str())) {
+                return Err(ProbeFailure::Protocol("error has an undeclared field".into()));
+            }
+            return Err(ProbeFailure::Rpc(RpcError {
+                code: error
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .unwrap_or("IPC_ERROR")
+                    .to_string(),
+                message: error
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("daemon rejected the call")
+                    .to_string(),
+                retryable: error
+                    .get("retryable")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                correlation_id: error
+                    .get("correlation_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            }));
+        }
+        Ok(response
+            .get("result")
+            .cloned()
+            .expect("exactly one result was checked above"))
+    }
+}
+
+fn already_stopped(reason: &str) -> Value {
+    json!({
+        "state": "ALREADY_STOPPED",
+        "message": format!("daemon is not running ({reason})"),
+    })
+}
+
+fn clear_publication(dir: &Path) {
+    let _ = std::fs::remove_file(runtime_path(dir));
+    let _ = std::fs::remove_file(dir.join(format!("{RUNTIME_FILE}.tmp")));
+}
+
+/// No publication at all: only the state and the reason are real information,
+/// so no identity field is filled in.
+fn absent(reason: &'static str) -> Health {
+    Health {
+        daemon_state: "DISCONNECTED",
+        reason,
+        active_runs: 0,
+        db_state: "NOT_CONFIGURED".to_string(),
+        scan_state: None,
+        instance_id: None,
+        pid: None,
+        parent_pid: None,
+        heartbeat_seq: None,
+        heartbeat_at: None,
+        started_at: None,
+        uptime_ms: None,
+    }
+}
+
+/// Project the daemon's own last publication (it is not answering right now, so
+/// the identity and the frozen heartbeat are all we may claim).
+fn from_publication(
+    runtime: &DaemonRuntime,
+    daemon_state: &'static str,
+    reason: &'static str,
+) -> Health {
+    Health {
+        daemon_state,
+        reason,
+        active_runs: 0,
+        db_state: "NOT_CONFIGURED".to_string(),
+        scan_state: None,
+        instance_id: Some(runtime.instance_id.clone()),
+        pid: Some(runtime.pid),
+        parent_pid: Some(runtime.parent_pid),
+        heartbeat_seq: Some(runtime.heartbeat_seq),
+        heartbeat_at: Some(runtime.heartbeat_at.clone()),
+        started_at: Some(runtime.started_at.clone()),
+        uptime_ms: None,
+    }
+}
+
+fn from_ipc(result: &Value) -> Health {
+    Health {
+        daemon_state: "RUNNING",
+        reason: "ok",
+        active_runs: result
+            .get("active_runs")
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as u32,
+        db_state: result
+            .get("db_state")
+            .and_then(Value::as_str)
+            .unwrap_or("NOT_CONFIGURED")
+            .to_string(),
+        scan_state: result
+            .get("scan_state")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        instance_id: result
+            .get("instance_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        pid: result
+            .get("pid")
+            .and_then(Value::as_u64)
+            .map(|value| value as u32),
+        parent_pid: result
+            .get("parent_pid")
+            .and_then(Value::as_u64)
+            .map(|value| value as u32),
+        heartbeat_seq: result.get("heartbeat_seq").and_then(Value::as_u64),
+        heartbeat_at: result
+            .get("heartbeat_at")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        started_at: result
+            .get("started_at")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        uptime_ms: result.get("uptime_ms").and_then(Value::as_u64),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::runtime::{write_runtime_atomic, HEARTBEAT_STALE_MS, RUNTIME_SCHEMA};
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("maestro-015-client-{tag}-{}", now_ms()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    fn publication(dir: &Path, fresh: bool, stopped: bool) -> DaemonRuntime {
+        // Port 1 is never listened on by this test suite: a connect attempt to
+        // it is refused, which is exactly the "process is gone" case.
+        let runtime = DaemonRuntime {
+            schema: RUNTIME_SCHEMA.to_string(),
+            instance_id: "inst-dead".to_string(),
+            pid: 99_999,
+            parent_pid: 1,
+            session_id: "sess".to_string(),
+            port: 1,
+            token: "t0ken".to_string(),
+            started_at: "2026-12-08T00:00:00Z".to_string(),
+            heartbeat_seq: 12,
+            heartbeat_at: "2026-12-08T00:00:12Z".to_string(),
+            updated_at_ms: if fresh {
+                now_ms()
+            } else {
+                now_ms().saturating_sub(HEARTBEAT_STALE_MS + 1_000)
+            },
+            last_idempotency_key: None,
+            stopped,
+        };
+        write_runtime_atomic(dir, &runtime).expect("publish");
+        runtime
+    }
+
+    #[test]
+    fn tc043_no_publication_is_disconnected_without_inventing_fields() {
+        let dir = temp_dir("missing");
+        let supervisor = Supervisor::new(dir.clone());
+        let health = supervisor.status("cid-00000001");
+        assert_eq!(health.daemon_state, "DISCONNECTED");
+        assert_eq!(health.reason, "no_runtime_file");
+        assert_eq!(health.instance_id, None);
+        assert_eq!(health.pid, None);
+        // Observation alone never spawns; the file is still absent afterwards.
+        assert!(!runtime_path(&dir).exists());
+        // A start that cannot produce a publication is reported as such, not
+        // silently downgraded to `no_runtime_file`.
+        let failed = supervisor.status_with("cid-00000001", Some("spawn_no_response"));
+        assert_eq!(failed.reason, "spawn_no_response");
+    }
+
+    #[test]
+    fn tc043_fresh_file_with_a_dead_socket_is_not_reported_running() {
+        // The stale-healthy trap: the file is brand new, the process is gone.
+        let dir = temp_dir("stalehealthy");
+        publication(&dir, true, false);
+        let supervisor = Supervisor::new(dir.clone());
+        let health = supervisor.status("cid-00000002");
+        assert_eq!(health.daemon_state, "DISCONNECTED");
+        assert_ne!(health.reason, "ok");
+        assert!(health.reason == "connect_refused" || health.reason == "probe_timeout");
+        // The dead pid stays visible so the operator can see what died.
+        assert_eq!(health.pid, Some(99_999));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc043_stale_heartbeat_is_disconnected_before_any_socket_work() {
+        let dir = temp_dir("stale");
+        publication(&dir, false, false);
+        let supervisor = Supervisor::new(dir.clone());
+        let health = supervisor.status("cid-00000003");
+        assert_eq!(health.daemon_state, "DISCONNECTED");
+        assert_eq!(health.reason, "heartbeat_stale");
+        // Crash suppression: a stale publication must not be respawned by a poll.
+        assert_eq!(supervisor.ensure_running(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc043_a_stopped_publication_is_stopped_and_never_restarted() {
+        let dir = temp_dir("stopped");
+        publication(&dir, true, true);
+        let supervisor = Supervisor::new(dir.clone());
+        let health = supervisor.status("cid-00000004");
+        assert_eq!(health.daemon_state, "STOPPED");
+        assert_eq!(health.reason, "shutdown_completed");
+        assert_eq!(supervisor.ensure_running(), None);
+        assert!(runtime_path(&dir).exists(), "STOPPED evidence must survive");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc106_repeat_shutdown_is_idempotent_and_never_signals_a_second_exit() {
+        let dir = temp_dir("idem");
+        publication(&dir, true, true);
+        let supervisor = Supervisor::new(dir.clone());
+        let first = supervisor
+            .shutdown("cid-00000005", "graceful", "k-1")
+            .expect("idempotent shutdown");
+        assert_eq!(first["state"], "ALREADY_STOPPED");
+        let second = supervisor
+            .shutdown("cid-00000006", "graceful", "k-1")
+            .expect("still idempotent");
+        assert_eq!(second["state"], "ALREADY_STOPPED");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc106_force_shutdown_clears_the_publication_so_a_restart_can_spawn() {
+        let dir = temp_dir("force");
+        publication(&dir, false, false);
+        let supervisor = Supervisor::new(dir.clone());
+        let result = supervisor
+            .shutdown("cid-00000007", "force_after_confirmation", "k-2")
+            .expect("force shutdown");
+        assert_eq!(result["state"], "ALREADY_STOPPED");
+        assert!(
+            !runtime_path(&dir).exists(),
+            "force shutdown must clear the stale publication"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_corrupt_publication_fails_closed_without_spawning() {
+        let dir = temp_dir("corrupt");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        std::fs::write(runtime_path(&dir), b"{ not json").expect("write");
+        let supervisor = Supervisor::new(dir.clone());
+        let health = supervisor.status("cid-00000008");
+        assert_eq!(health.daemon_state, "DISCONNECTED");
+        assert_eq!(health.reason, "runtime_file_corrupt");
+        assert_eq!(supervisor.ensure_running(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_probe_budget_and_stale_threshold_are_the_frozen_values() {
+        assert_eq!(PROBE_TIMEOUT_MS, 800);
+        assert_eq!(HEARTBEAT_STALE_MS, 3_000);
+    }
+}

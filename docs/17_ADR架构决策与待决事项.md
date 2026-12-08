@@ -3,7 +3,7 @@
 | 属性 | 值 |
 |---|---|
 | 文档 ID | ADR-INDEX |
-| 版本 | 1.2.0 |
+| 版本 | 1.3.0 |
 | 状态 | Engineering Baseline（验证门禁除外） |
 | 责任角色 | 技术负责人 / 产品负责人 |
 | 关联 | ARC-001..006、DOM-001、DB-001、API-001、TEST-001 |
@@ -29,6 +29,7 @@
 | ADR-0016 | 应用退出 | 关窗口默认隐藏到托盘；用户显式 Quit 时选择继续后台运行或受控停止；不可确认 Host 停止时保留 Daemon 监督和 Unknown 状态 | Accepted |
 | ADR-0017 | 主机权限 | 用户授权根目录 + Daemon 路径校验为基础；Host/OS sandbox 能力按 profile 标注 enforced/best-effort/unsupported，不宣称统一强沙箱 | Accepted |
 | ADR-0019 | 组件库与视觉基线 | antd v6 为唯一基础库；`@maestro/ui` 是单包内路径别名而非独立子包；视觉回归取"CI DOM 结构基线 + 真实客户端像素截图"双层 | Accepted |
+| ADR-0020 | Desktop↔Daemon 临时通道 | I1.1 期间桌面与自 spawn 的最小真实 Daemon 走 `127.0.0.1` 临时端口 + JSON-RPC 2.0 契约信封（传输外壳承载一次性 token）；存活取"心跳新鲜 + 800ms 真探活"双判据；父亡用 stdin EOF；004 落地时由 `maestro-ipc` 收编，不得并列第二套协议 | Accepted |
 
 ## 2. 受控验证门禁（不是未定义需求）
 以下项目属于环境/Host/平台实测事实，不能仅凭静态文档决定。每项都有责任人、证据和退出动作。
@@ -90,6 +91,54 @@
 - `src/src/shared/theme/tokens.test.ts`（5 项）、`src/src/shared/ui/antd/surface.test.ts`（5 项）、`src/src/features/design-system/components.test.tsx`（19 项）、`design-system.test.tsx`（5 项），共 31 项组件测试。
 - CI `front-end workspace` job 的 `unit test` 步骤（`pnpm test`）内执行的组件测试；`test:components` 由 `pnpm test` 串联，失败按测试名归因（PCR-005：不新增工作流步骤）。
 - 真实客户端 Gate：`CLIENT-TASK-I1.1-014-01..04`。
+
+## ADR-0020：Desktop↔Daemon 的最小真实通道、依赖边界与向 `maestro-ipc` 的收敛路径
+
+- **编号**：ADR-0020
+- **日期**：2026-12-08
+- **参与角色**：Desktop Implementer、Code Reviewer、Project Maintainer（批准 PCR-I1.1-015-002/003）
+- **状态**：Accepted（由 `TASK-I1.1-015` 落地，证据见 `docs/iterations/i1.1/TASK-I1.1-015/`）
+
+### 背景
+`TASK-I1.1-002` 交付的 Dev/Diagnostics Screen 只显示硬编码 `DISCONNECTED`：桌面壳没有 Daemon 进程，也没有任何 IPC 通道。`TASK-I1.1-003`（Daemon 单实例生命周期与监督）的验收必须从真实客户端观测，而 003 及其后继任务都没有客户端写权限，于是形成 `DB-I1.1-003-001`（D2）识别的集成缺口：必须先在桌面壳内接上**真实可观测**的 Daemon，才能让 003 的 Gate 可执行。
+
+### 约束
+- 根 workspace `src-tauri/Cargo.lock` 冻结为零第三方 crate（D-K7 / `ci-plan` digest）；`src-tauri/desktop` 自 001 起是独立 workspace，已含 `tauri`/`serde`。
+- `contracts/ipc.schema.json#/$defs/CommandEnvelope|SuccessResponse|ErrorResponse` 均为 `additionalProperties: false`，鉴权信息无法塞进信封。
+- 卡片冻结「不新增 command/event/schema」：可用命令仅 `system.getStatus` / `system.getVersion` / `system.shutdown`。
+- `ADR-0008` 的传输优先级是 UDS / Windows Named Pipe 优先，loopback 仅受控回退；Windows Named Pipe 在 std 内**没有**客户端 API（需 `windows-sys` 或第三方 crate）。
+- I0.1 的父亡检测范式用 Unix `kill(pid, 0)`，Windows 无等价 std 能力。
+
+### 候选方案
+1. Windows Named Pipe + 手写帧协议。
+2. `127.0.0.1` 临时端口 + 契约 JSON-RPC 2.0 换行分帧（`serde_json` 直依赖）。
+3. 子进程 stdout 管道 + 自研 `key=value` 行协议。
+
+### 决策
+采用方案 2，并把三处语义一并冻结：
+- **通道**：`TcpListener::bind(("127.0.0.1", 0))`（绝不绑定可路由网卡）；每帧一行 UTF-8 JSON，上限 64 KiB；传输外壳 `{"auth":…,"request":CommandEnvelope}` / `{"auth":…,"response":SuccessResponse|ErrorResponse}`，信封本体保持契约原样。
+- **鉴权**：Daemon 在 `daemon.json` 发布一次性 token，客户端只放进传输外壳的 `auth`；token 错误一律 `IPC_UNAUTHORIZED`，不回显正确值，比较为定长时间。
+- **存活**：`RUNNING` 只在「心跳文件 ≤3000ms **且** 800ms 内 TCP 往返成功」时出现；单靠文件会放过 stale healthy，单靠连接会放过卡死进程。
+- **父亡**：Desktop 以 `Stdio::piped()` 持写端，Daemon 阻塞读 stdin，EOF 即退出（`PCR-I1.1-015-003`）。
+
+### 后果
+- **正面**：桌面与 Daemon 之间流动的是**契约信封本身**，不是私有格式；`TASK-I1.1-004` 只需把这个通道收编为正式传输，无需推翻重写。锁文件只多一条依赖边、零新增包、零版本变化。
+- **负面/限制**：
+  - TCP loopback 对同用户进程可达，token 只把风险**降级而非消除**；同一用户会话内仍可读到 `daemon.json`，正式鉴权模型需在 003 另立条目。
+  - 本任务**不做**单实例锁、崩溃退避重启与僵尸回收（属 003），所以并发启动两个客户端仍可能拉起两个 Daemon。
+  - macOS 未覆盖：仅声明构建配置不被破坏，不得声称 macOS 构建或客户端验证通过。
+- **技术陷阱（已固化为注释/测试）**：
+  - `Cargo.lock` 会记录每个 package 的依赖列表，因此「声明 `serde_json` 为直接依赖」**不是**字节零变化，而是 `maestro-desktop` 的 `dependencies` 数组多一行；判据必须是「零新增包 / 零版本变化 / 仅一条依赖边」，不能写成「锁文件不变」。
+  - `tauri build` 会以 "Patching … with bundle type information: msi" 改写 exe，安装后 exe 的 sha256 与构建产物不同，build identity 必须分列两值。
+  - Tauri v2 默认把命令参数按 camelCase 反序列化，snake_case 需 `rename_all = "snake_case"`，否则 `Option<T>` 静默变 `None` 而调用「成功」。
+
+### 收敛路径
+`src-tauri/crates/maestro-ipc` 的注释已写明「serialisation lands with the real IPC contract in TASK-I1.1-004」。本 ADR 的通道是它在 004 之前的落点：004 须把 `daemon.rs` 的帧编解码与 `client.rs` 的探活迁入 `maestro-ipc`，而不是让两套协议并列存在。本任务**不改** `maestro-ipc`（不在写范围内）。
+
+### 验证证据
+- Rust：`cargo test --manifest-path src-tauri/desktop/Cargo.toml` → 26 passed（runtime 5 / daemon 6 / client 8 / lib 5 / acl 1 / 其他）。
+- 前端：`pnpm --dir src test` → 33 unit + 32 component。
+- 真实客户端：`CLIENT-TASK-I1.1-015-01..03`（见 `docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/`）。
 
 ## ADR-ACP-001：采用官方 ACP Rust SDK（待用户审核后批准）
 - Decision: Rust Adapter 依赖官方 `agent-client-protocol` crate，稳定 v1；SDK 版本精确 pin，Cargo.lock 固定。

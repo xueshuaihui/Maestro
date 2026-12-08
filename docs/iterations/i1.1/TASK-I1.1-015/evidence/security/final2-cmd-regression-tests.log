@@ -1,0 +1,87 @@
+CMD: git show HEAD:src-tauri/desktop/src/daemon.rs | grep -n -E "fn tc105_response_envelope_travels_inside_the_transport_shell|fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell"
+704:    fn tc105_response_envelope_travels_inside_the_transport_shell() {
+746:    fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell() {
+CMD: sed -n "703,780p" src-tauri/desktop/src/daemon.rs
+    #[test]
+    fn tc105_response_envelope_travels_inside_the_transport_shell() {
+        // Regression guard for the real-loopback gap: a bare JSON-RPC response
+        // is invisible to the strict client shell parser, so a healthy daemon
+        // was being reported as DISCONNECTED/probe_protocol_error.
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+        let port = listener.local_addr().expect("local addr").port();
+        let dir = temp_dir("shell");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let server = thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                serve(stream, &node, &shared);
+            }
+        });
+
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("set read timeout");
+        let request = frame("t0ken-value", "system.getStatus", "cid-shell-0001", json!({}));
+        stream
+            .write_all(format!("{request}\n").as_bytes())
+            .expect("write frame");
+        let mut line = String::new();
+        BufReader::new(stream)
+            .read_line(&mut line)
+            .expect("read response shell");
+
+        let shell: Value = serde_json::from_str(line.trim()).expect("response is JSON");
+        assert_eq!(shell["auth"], "t0ken-value");
+        assert_eq!(shell["response"]["jsonrpc"], "2.0");
+        assert_eq!(shell["response"]["id"], "cid-shell-0001");
+        assert_eq!(shell["response"]["result"]["daemon_state"], "RUNNING");
+        assert!(
+            shell.get("result").is_none(),
+            "the contract envelope must stay inside the transport shell"
+        );
+        server.join().expect("daemon serve thread");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+        let port = listener.local_addr().expect("local addr").port();
+        let dir = temp_dir("shell-secret");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let server = thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                serve(stream, &node, &shared);
+            }
+        });
+
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("set read timeout");
+        let request = frame("wrong-token", "system.getStatus", "cid-shell-0002", json!({}));
+        stream
+            .write_all(format!("{request}\n").as_bytes())
+            .expect("write frame");
+        let mut line = String::new();
+        BufReader::new(stream)
+            .read_line(&mut line)
+            .expect("read rejection shell");
+
+        assert!(
+            !line.contains("t0ken-value"),
+            "a rejected peer must not learn the real token"
+        );
+        let shell: Value = serde_json::from_str(line.trim()).expect("rejection is JSON");
+        assert!(shell.get("auth").is_none(), "error shells carry no auth echo");
+        assert_eq!(shell["response"]["error"]["code"], "IPC_UNAUTHORIZED");
+        server.join().expect("daemon serve thread");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+CMD: git diff 192b9c9..ec829f2 -- src-tauri/desktop/src/daemon.rs | grep -E "tc105_unauthorized_reply|shell.insert|response.get"
++        if response.get("error").is_none() {
++            shell.insert("auth".to_string(), Value::from(node.token.clone()));
++        shell.insert("response".to_string(), response);
++    fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell() {

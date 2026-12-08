@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { JSX } from "react";
 import { Button, Layout, MaestroProvider, Menu, Typography } from "@maestro/ui";
 
@@ -9,6 +9,7 @@ import {
 } from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
 import {
+  daemonIsRunning,
   initialPageSnapshot,
   pageReducer,
   waitForLoadingWindow,
@@ -22,6 +23,7 @@ import {
   toAppError,
   type AppError,
   type IpcClient,
+  type OperationResultView,
   type VersionInfoView,
 } from "../shared/api/ipc.js";
 
@@ -31,12 +33,27 @@ export interface AppProps {
 
 type StatusMode = "success" | "empty" | "offline" | "none";
 
+/**
+ * Silent health poll cadence while Diagnostics is on screen
+ * (PCR-I1.1-015-003 §2). It never mounts a loading state.
+ */
+export const HEALTH_POLL_INTERVAL_MS = 1500;
+
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
   const [lastStatus, setLastStatus] = useState<SystemStatusView | null>(null);
   const [versionInfo, setVersionInfo] = useState<VersionInfoView | null>(null);
   const [rawResponse, setRawResponse] = useState("");
+  const [shutdownResult, setShutdownResult] = useState<OperationResultView | null>(null);
+  // One idempotency key per shutdown episode: a second click must reuse it so
+  // the repeat is provably idempotent (PCR-003 risk R-7).
+  const shutdownKey = useRef<string | null>(null);
+  const restartKey = useRef<string | null>(null);
+  const polling = useRef(false);
+
+  const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
+  const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
 
   const refreshStatus = useCallback(
     async (mode: StatusMode) => {
@@ -58,9 +75,39 @@ export function App({ client }: AppProps): JSX.Element {
     [client],
   );
 
+  /**
+   * One real `system.getStatus` round trip, painted without a loading state.
+   * Overlapping polls are dropped rather than queued.
+   */
+  const silentStatus = useCallback(async (): Promise<SystemStatusView | null> => {
+    if (polling.current) return null;
+    polling.current = true;
+    try {
+      const status = await client.getStatus();
+      setLastStatus(status);
+      setRawResponse(JSON.stringify(status, null, 2));
+      dispatch({ type: "HEALTH_UPDATED", status });
+      return status;
+    } catch {
+      // A failed poll must not fabricate a screen state: what the last real
+      // response said stays on screen until a real answer replaces it.
+      return null;
+    } finally {
+      polling.current = false;
+    }
+  }, [client]);
+
   useEffect(() => {
     void refreshStatus("success");
   }, [refreshStatus]);
+
+  useEffect(() => {
+    if (!isDiagnostics) return;
+    const timer = setInterval(() => {
+      void silentStatus();
+    }, HEALTH_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [isDiagnostics, silentStatus]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -108,8 +155,42 @@ export function App({ client }: AppProps): JSX.Element {
     await fetchVersion();
   }, [fetchVersion, refreshStatus]);
 
-  const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
-  const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
+  const handleRefreshHealth = useCallback(async () => {
+    await silentStatus();
+  }, [silentStatus]);
+
+  /**
+   * Restart path, built only from the two contract commands:
+   * `force_after_confirmation` clears the publication once nothing runs, and
+   * the next `system.getStatus` therefore starts a fresh daemon instead of
+   * attaching to a dead one.
+   */
+  const handleRestartDaemon = useCallback(async () => {
+    if (restartKey.current === null) restartKey.current = newCorrelationId();
+    try {
+      await client.shutdown("force_after_confirmation", restartKey.current);
+      const status = await silentStatus();
+      if (status !== null && daemonIsRunning(status)) {
+        restartKey.current = null;
+        shutdownKey.current = null;
+      }
+    } catch (reason: unknown) {
+      const error = toAppError(reason, newCorrelationId());
+      setShutdownResult({ state: "ERROR", message: `${error.code}: ${error.message}` });
+    }
+  }, [client, silentStatus]);
+
+  const handleShutdownDaemon = useCallback(async () => {
+    if (shutdownKey.current === null) shutdownKey.current = newCorrelationId();
+    try {
+      const result = await client.shutdown("graceful", shutdownKey.current);
+      setShutdownResult(result);
+      await silentStatus();
+    } catch (reason: unknown) {
+      const error = toAppError(reason, newCorrelationId());
+      setShutdownResult({ state: "ERROR", message: `${error.code}: ${error.message}` });
+    }
+  }, [client, silentStatus]);
 
   return (
     <MaestroProvider>
@@ -139,6 +220,7 @@ export function App({ client }: AppProps): JSX.Element {
                 lastStatus={lastStatus}
                 versionInfo={versionInfo}
                 rawResponse={rawResponse}
+                shutdownResult={shutdownResult}
                 onShowLoading={() => void refreshStatus("none")}
                 onShowEmpty={() => void refreshStatus("empty")}
                 onShowError={() => void handleErrorProbe()}
@@ -147,6 +229,9 @@ export function App({ client }: AppProps): JSX.Element {
                 onInvokeVersion={() => void fetchVersion()}
                 onInvokeStatus={() => void refreshStatus("none")}
                 onOpenDesignSystem={() => route.navigate(DESIGN_SYSTEM_PATH)}
+                onRefreshHealth={() => void handleRefreshHealth()}
+                onRestartDaemon={() => void handleRestartDaemon()}
+                onShutdownDaemon={() => void handleShutdownDaemon()}
               />
             ) : (
               <WorkbenchPage

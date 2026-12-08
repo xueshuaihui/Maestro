@@ -1,0 +1,4 @@
+CMD: grep -rn -i -E "log\\([^)]*token|format!\\([^)]*token|writeln!\\([^)]*token|emit_log\\([^)]*token|dbg!|trace!" src-tauri/desktop/src/ || echo NO_MATCH
+NO_MATCH
+CMD: grep -rn -i -E "console\\.(log|debug|info|warn|error)[^;]*token" src/src/ || echo NO_MATCH
+NO_MATCH

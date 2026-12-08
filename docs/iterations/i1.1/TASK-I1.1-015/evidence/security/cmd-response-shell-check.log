@@ -1,0 +1,2 @@
+$ grep -n '"response"' src-tauri/desktop/src/daemon.rs src-tauri/desktop/src/client.rs
+src-tauri/desktop/src/client.rs:346:            .get("response")

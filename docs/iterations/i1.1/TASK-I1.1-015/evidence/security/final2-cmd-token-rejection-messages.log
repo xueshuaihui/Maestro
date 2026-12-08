@@ -1,0 +1,131 @@
+CMD: sed -n "392,459p;626,651p" src-tauri/desktop/src/daemon.rs
+fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
+    let shell: Value = match serde_json::from_str(frame) {
+        Ok(value) => value,
+        Err(_) => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "frame is not valid JSON",
+                false,
+                None,
+            )
+        }
+    };
+    let Some(shell) = shell.as_object() else {
+        return error_envelope(
+            Value::from(0),
+            "IPC_INVALID_FRAME",
+            "transport shell must be an object",
+            false,
+            None,
+        );
+    };
+    let request = match shell.get("request") {
+        Some(value) => value,
+        None => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "transport shell carries no request",
+                false,
+                None,
+            )
+        }
+    };
+    let request = match request.as_object() {
+        Some(value) => value,
+        None => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "request must be an object",
+                false,
+                None,
+            )
+        }
+    };
+    let id = request.get("id").cloned().unwrap_or(Value::from(0));
+    let audit_id = id
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| id.as_i64().map(|value| value.to_string()));
+
+    // The token lives only in the transport shell: the contract envelopes are
+    // `additionalProperties: false`, so it can never be smuggled inside them.
+    let authorised = shell
+        .get("auth")
+        .and_then(Value::as_str)
+        .map(|value| constant_time_eq(value, &node.token))
+        .unwrap_or(false);
+    if !authorised {
+        return error_envelope(
+            id,
+            "IPC_UNAUTHORIZED",
+            "transport token rejected",
+            false,
+            None,
+        );
+    }
+        other => error_envelope(
+            id,
+            "IPC_UNKNOWN_METHOD",
+            &format!("method is not declared in contracts/commands.yaml: {other}"),
+            false,
+            Some(&correlation_id),
+        ),
+    }
+}
+
+fn publish_record(dir: &Path, record: DaemonRuntime) {
+    let _ = write_runtime_atomic(dir, &record);
+}
+
+/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+fn constant_time_eq(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (a, b) in left.iter().zip(right.iter()) {
+        diff |= a ^ b;
+    }
+    diff == 0
+}
+CMD: grep -rn -i "token" src-tauri/desktop/src/
+src-tauri/desktop/src/client.rs:109:    /// Returns a stable reason token when the daemon could not be brought up.
+src-tauri/desktop/src/client.rs:298:            "auth": runtime.token,
+src-tauri/desktop/src/client.rs:528:            token: "t0ken".to_string(),
+src-tauri/desktop/src/daemon.rs:50:    token: String,
+src-tauri/desktop/src/daemon.rs:74:fn random_token() -> String {
+src-tauri/desktop/src/daemon.rs:135:        token: random_token(),
+src-tauri/desktop/src/daemon.rs:161:                    token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:182:    token: String,
+src-tauri/desktop/src/daemon.rs:201:        token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:219:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:237:            token: token.clone(),
+src-tauri/desktop/src/daemon.rs:256:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:284:                token,
+src-tauri/desktop/src/daemon.rs:332:        // peer must never learn the real token from the rejection itself.
+src-tauri/desktop/src/daemon.rs:335:            shell.insert("auth".to_string(), Value::from(node.token.clone()));
+src-tauri/desktop/src/daemon.rs:444:    // The token lives only in the transport shell: the contract envelopes are
+src-tauri/desktop/src/daemon.rs:449:        .map(|value| constant_time_eq(value, &node.token))
+src-tauri/desktop/src/daemon.rs:455:            "transport token rejected",
+src-tauri/desktop/src/daemon.rs:605:                token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:640:/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+src-tauri/desktop/src/daemon.rs:660:            token: "t0ken-value".to_string(),
+src-tauri/desktop/src/daemon.rs:746:    fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell() {
+src-tauri/desktop/src/daemon.rs:762:        let request = frame("wrong-token", "system.getStatus", "cid-shell-0002", json!({}));
+src-tauri/desktop/src/daemon.rs:773:            "a rejected peer must not learn the real token"
+src-tauri/desktop/src/daemon.rs:783:    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+src-tauri/desktop/src/daemon.rs:800:        // The rejection must never echo the real token.
+src-tauri/desktop/src/daemon.rs:894:                "token": "leak",
+src-tauri/desktop/src/daemon.rs:918:    fn tc109_transport_token_comparison_is_exact() {
+src-tauri/desktop/src/lib.rs:422:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:461:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:475:            token: "t0ken".to_string(),
+src-tauri/desktop/src/runtime.rs:4://! channel (port + one-shot token) and the heartbeat source. Liveness is never
+src-tauri/desktop/src/runtime.rs:40:    pub token: String,
+src-tauri/desktop/src/runtime.rs:58:    /// Stable reason token reported to the UI and to the log.
+src-tauri/desktop/src/runtime.rs:177:            token: "t0ken".to_string(),

@@ -1,0 +1,35 @@
+$ grep -rn -E 'log\(|format!|println!|eprintln!|console\.' src-tauri/desktop/src/ src/src/app/App.tsx src/src/features/diagnostics/DiagnosticsPage.tsx src/src/shared/api/ipc.ts | grep -v '^.*tests'
+src-tauri/desktop/src/client.rs:141:        let session_id = format!("sess-{}-{:x}", std::process::id(), now_ms());
+src-tauri/desktop/src/client.rs:157:            // CREATE_NO_WINDOW: a background daemon must not flash a console.
+src-tauri/desktop/src/client.rs:414:        "message": format!("daemon is not running ({reason})"),
+src-tauri/desktop/src/client.rs:420:    let _ = std::fs::remove_file(dir.join(format!("{RUNTIME_FILE}.tmp")));
+src-tauri/desktop/src/client.rs:513:        let dir = std::env::temp_dir().join(format!("maestro-015-client-{tag}-{}", now_ms()));
+src-tauri/desktop/src/daemon.rs:75:    format!("{:016x}{:016x}", random_u64(), random_u64())
+src-tauri/desktop/src/daemon.rs:78:fn log(line: &str) {
+src-tauri/desktop/src/daemon.rs:105:        log("[maestro-daemon] outcome=error reason=daemon_arguments correlation_id=-");
+src-tauri/desktop/src/daemon.rs:119:            log(&format!(
+src-tauri/desktop/src/daemon.rs:134:        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+src-tauri/desktop/src/daemon.rs:145:        log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+src-tauri/desktop/src/daemon.rs:148:    log(&format!(
+src-tauri/desktop/src/daemon.rs:294:        log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
+src-tauri/desktop/src/daemon.rs:536:            log(&format!(
+src-tauri/desktop/src/daemon.rs:574:                log(&format!(
+src-tauri/desktop/src/daemon.rs:604:            log(&format!(
+src-tauri/desktop/src/daemon.rs:619:            &format!("method is not declared in contracts/commands.yaml: {other}"),
+src-tauri/desktop/src/daemon.rs:670:        std::env::temp_dir().join(format!("maestro-015-daemon-{tag}-{}", now_ms()))
+src-tauri/desktop/src/lib.rs:34:    format!("cid-{nanos:x}-{sequence:x}")
+src-tauri/desktop/src/lib.rs:38:fn emit_log(line: &str) {
+src-tauri/desktop/src/lib.rs:45:    format!(
+src-tauri/desktop/src/lib.rs:52:    format!(
+src-tauri/desktop/src/lib.rs:58:    format!(
+src-tauri/desktop/src/lib.rs:193:        emit_log(&probe_error_log_line(&error.correlation_id));
+src-tauri/desktop/src/lib.rs:204:    emit_log(&line);
+src-tauri/desktop/src/lib.rs:230:            emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
+src-tauri/desktop/src/lib.rs:238:            emit_log(&format!(
+src-tauri/desktop/src/lib.rs:288:    emit_log(&format!(
+src-tauri/desktop/src/lib.rs:348:        let dir = std::env::temp_dir().join(format!(
+src-tauri/desktop/src/lib.rs:596:            let toml = fs::read_to_string(generated_dir.join(format!("{command}.toml")))
+src-tauri/desktop/src/lib.rs:600:                vec![format!("allow-{command}"), format!("deny-{command}")],
+src-tauri/desktop/src/runtime.rs:95:    let tmp_path = dir.join(format!("{RUNTIME_FILE}.tmp"));
+src-tauri/desktop/src/runtime.rs:133:    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+src-tauri/desktop/src/runtime.rs:160:        let dir = std::env::temp_dir().join(format!(

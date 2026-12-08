@@ -1,0 +1,625 @@
+﻿=== Verbose logging started: 2026/12/8  20:34:24  Build type: SHIP UNICODE 5.00.10011.00  Calling process: C:\Windows\system32\msiexec.exe ===
+MSI (c) (78:20) [20:34:24:458]: Resetting cached policy values
+MSI (c) (78:20) [20:34:24:458]: Machine policy value 'Debug' is 0
+MSI (c) (78:20) [20:34:24:458]: ******* RunEngine:
+           ******* Product: C:\Users\xuesh\maestro015\maestro-015.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (c) (78:20) [20:34:24:459]: Client-side and UI is none or basic: Running entire install on the server.
+MSI (c) (78:20) [20:34:24:459]: Grabbed execution mutex.
+MSI (c) (78:20) [20:34:24:470]: Cloaking enabled.
+MSI (c) (78:20) [20:34:24:470]: Attempting to enable all disabled privileges before calling Install on Server
+MSI (c) (78:20) [20:34:24:473]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (2C:90) [20:34:24:488]: Running installation inside multi-package transaction C:\Users\xuesh\maestro015\maestro-015.msi
+MSI (s) (2C:90) [20:34:24:488]: Grabbed execution mutex.
+MSI (s) (2C:70) [20:34:24:492]: Resetting cached policy values
+MSI (s) (2C:70) [20:34:24:492]: Machine policy value 'Debug' is 0
+MSI (s) (2C:70) [20:34:24:492]: ******* RunEngine:
+           ******* Product: C:\Users\xuesh\maestro015\maestro-015.msi
+           ******* Action: 
+           ******* CommandLine: **********
+MSI (s) (2C:70) [20:34:24:495]: Machine policy value 'DisableUserInstalls' is 0
+MSI (s) (2C:70) [20:34:24:525]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:530]: SRSetRestorePoint skipped for this transaction.
+MSI (s) (2C:70) [20:34:24:531]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer 3: 2 
+MSI (s) (2C:70) [20:34:24:532]: Access database with Impersonation
+MSI (s) (2C:70) [20:34:24:535]: File will have security applied from OpCode.
+MSI (s) (2C:70) [20:34:24:549]: SOFTWARE RESTRICTION POLICY: Verifying package --> 'C:\Users\xuesh\maestro015\maestro-015.msi' against software restriction policy
+MSI (s) (2C:70) [20:34:24:551]: Note: 1: 2262 2: DigitalSignature 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:552]: SOFTWARE RESTRICTION POLICY: C:\Users\xuesh\maestro015\maestro-015.msi is not digitally signed
+MSI (s) (2C:70) [20:34:24:555]: SOFTWARE RESTRICTION POLICY: C:\Users\xuesh\maestro015\maestro-015.msi is permitted to run at the 'unrestricted' authorization level.
+MSI (s) (2C:70) [20:34:24:555]: MSCOREE not loaded loading copy from system32
+MSI (s) (2C:70) [20:34:24:586]: End dialog not enabled
+MSI (s) (2C:70) [20:34:24:586]: Original package ==> C:\Users\xuesh\maestro015\maestro-015.msi
+MSI (s) (2C:70) [20:34:24:586]: Package we're running from ==> C:\Windows\Installer\4f60df8.msi
+MSI (s) (2C:70) [20:34:24:590]: APPCOMPAT: Compatibility mode property overrides found.
+MSI (s) (2C:70) [20:34:24:591]: APPCOMPAT: looking for appcompat database entry with ProductCode '{04223006-1E96-41F5-9CF3-3674D10C5BEF}'.
+MSI (s) (2C:70) [20:34:24:592]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (2C:70) [20:34:24:611]: Machine policy value 'TransformsSecure' is 0
+MSI (s) (2C:70) [20:34:24:611]: User policy value 'TransformsAtSource' is 0
+MSI (s) (2C:70) [20:34:24:612]: Note: 1: 2205 2:  3: MsiFileHash 
+MSI (s) (2C:70) [20:34:24:612]: Machine policy value 'DisablePatch' is 0
+MSI (s) (2C:70) [20:34:24:612]: Machine policy value 'AllowLockdownPatch' is 0
+MSI (s) (2C:70) [20:34:24:613]: Machine policy value 'DisableMsi' is 0
+MSI (s) (2C:70) [20:34:24:613]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:613]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:613]: Running product '{04223006-1E96-41F5-9CF3-3674D10C5BEF}' with user privileges: It's not assigned.
+MSI (s) (2C:70) [20:34:24:613]: Machine policy value 'DisableLUAPatching' is 0
+MSI (s) (2C:70) [20:34:24:614]: Machine policy value 'DisableFlyWeightPatching' is 0
+MSI (s) (2C:70) [20:34:24:616]: APPCOMPAT: looking for appcompat database entry with ProductCode '{04223006-1E96-41F5-9CF3-3674D10C5BEF}'.
+MSI (s) (2C:70) [20:34:24:617]: APPCOMPAT: no matching ProductCode found in database.
+MSI (s) (2C:70) [20:34:24:620]: Transforms are not secure.
+MSI (s) (2C:70) [20:34:24:620]: PROPERTY CHANGE: Adding MsiLogFileLocation property. Its value is 'C:\Users\xuesh\maestro015\install.log'.
+MSI (s) (2C:70) [20:34:24:620]: Command Line: ALLUSERS=2 MSIINSTALLPERUSER=1 CURRENTDIRECTORY=C:\Users\xuesh\maestro015 CLIENTUILEVEL=3 CLIENTPROCESSID=4216 
+MSI (s) (2C:70) [20:34:24:620]: PROPERTY CHANGE: Adding PackageCode property. Its value is '{7508E988-1FE0-4AB4-A17C-373A0E560B13}'.
+MSI (s) (2C:70) [20:34:24:620]: Product Code passed to Engine.Initialize:           ''
+MSI (s) (2C:70) [20:34:24:620]: Product Code from property table before transforms: '{04223006-1E96-41F5-9CF3-3674D10C5BEF}'
+MSI (s) (2C:70) [20:34:24:620]: Product Code from property table after transforms:  '{04223006-1E96-41F5-9CF3-3674D10C5BEF}'
+MSI (s) (2C:70) [20:34:24:621]: Product not registered: beginning first-time install
+MSI (s) (2C:70) [20:34:24:621]: PROPERTY CHANGE: Modifying ALLUSERS property. Its current value is '1'. Its new value: '2'.
+MSI (s) (2C:70) [20:34:24:621]: PROPERTY CHANGE: Adding MSIINSTALLPERUSER property. Its value is '1'.
+MSI (s) (2C:70) [20:34:24:621]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'.
+MSI (s) (2C:70) [20:34:24:621]: Product {04223006-1E96-41F5-9CF3-3674D10C5BEF} is not managed.
+MSI (s) (2C:70) [20:34:24:623]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:623]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:623]: MSI_LUA: Package is a dual mode package and is being installed in Per-User mode. No elevation is required.
+MSI (s) (2C:70) [20:34:24:623]: PROPERTY CHANGE: Adding ProductState property. Its value is '-1'.
+MSI (s) (2C:70) [20:34:24:623]: Entering CMsiConfigurationManager::SetLastUsedSource.
+MSI (s) (2C:70) [20:34:24:624]: User policy value 'SearchOrder' is 'nmu'
+MSI (s) (2C:70) [20:34:24:624]: Adding new sources is allowed.
+MSI (s) (2C:70) [20:34:24:624]: PROPERTY CHANGE: Adding PackagecodeChanging property. Its value is '1'.
+MSI (s) (2C:70) [20:34:24:625]: Package name extracted from package path: 'maestro-015.msi'
+MSI (s) (2C:70) [20:34:24:625]: Package to be registered: 'maestro-015.msi'
+MSI (s) (2C:70) [20:34:24:625]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:24:629]: Note: 1: 2262 2: AdminProperties 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:629]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:629]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:629]: Running product '{04223006-1E96-41F5-9CF3-3674D10C5BEF}' with user privileges: It's not assigned.
+MSI (s) (2C:70) [20:34:24:629]: PROPERTY CHANGE: Adding ALLUSERS property. Its value is '2'.
+MSI (s) (2C:70) [20:34:24:629]: PROPERTY CHANGE: Adding CURRENTDIRECTORY property. Its value is 'C:\Users\xuesh\maestro015'.
+MSI (s) (2C:70) [20:34:24:629]: PROPERTY CHANGE: Adding CLIENTUILEVEL property. Its value is '3'.
+MSI (s) (2C:70) [20:34:24:629]: PROPERTY CHANGE: Adding CLIENTPROCESSID property. Its value is '4216'.
+MSI (s) (2C:70) [20:34:24:630]: Machine policy value 'DisableAutomaticApplicationShutdown' is 0
+MSI (s) (2C:70) [20:34:24:637]: PROPERTY CHANGE: Adding MsiRestartManagerSessionKey property. Its value is 'a7d8f5ae2fbe8b4ca8245b953c73a040'.
+MSI (s) (2C:70) [20:34:24:638]: RESTART MANAGER: Session opened.
+MSI (s) (2C:70) [20:34:24:638]: PROPERTY CHANGE: Adding MsiSystemRebootPending property. Its value is '1'.
+MSI (s) (2C:70) [20:34:24:638]: PROPERTY CHANGE: Deleting ALLUSERS property. Its current value is '2'.
+MSI (s) (2C:70) [20:34:24:638]: TRANSFORMS property is now: 
+MSI (s) (2C:70) [20:34:24:638]: PROPERTY CHANGE: Adding VersionDatabase property. Its value is '450'.
+MSI (s) (2C:70) [20:34:24:699]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:24:702]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\Favorites
+MSI (s) (2C:70) [20:34:24:705]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Network Shortcuts
+MSI (s) (2C:70) [20:34:24:708]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\Documents
+MSI (s) (2C:70) [20:34:24:710]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Printer Shortcuts
+MSI (s) (2C:70) [20:34:24:713]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Recent
+MSI (s) (2C:70) [20:34:24:716]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\SendTo
+MSI (s) (2C:70) [20:34:24:720]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Templates
+MSI (s) (2C:70) [20:34:24:721]: SHELL32::SHGetFolderPath returned: C:\ProgramData
+MSI (s) (2C:70) [20:34:24:723]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Local
+MSI (s) (2C:70) [20:34:24:726]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\Pictures
+MSI (s) (2C:70) [20:34:24:732]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (2C:70) [20:34:24:734]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (2C:70) [20:34:24:737]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs
+MSI (s) (2C:70) [20:34:24:740]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu
+MSI (s) (2C:70) [20:34:24:746]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\Desktop
+MSI (s) (2C:70) [20:34:24:752]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools
+MSI (s) (2C:70) [20:34:24:755]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup
+MSI (s) (2C:70) [20:34:24:757]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu\Programs
+MSI (s) (2C:70) [20:34:24:761]: SHELL32::SHGetFolderPath returned: C:\ProgramData\Microsoft\Windows\Start Menu
+MSI (s) (2C:70) [20:34:24:764]: SHELL32::SHGetFolderPath returned: C:\Users\Public\Desktop
+MSI (s) (2C:70) [20:34:24:765]: SHELL32::SHGetFolderPath returned: C:\Windows\Fonts
+MSI (s) (2C:70) [20:34:24:767]: Note: 1: 2898 2: MS Sans Serif 3: MS Sans Serif 4: 0 5: 16 
+MSI (s) (2C:70) [20:34:24:786]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (2C:70) [20:34:24:786]: PROPERTY CHANGE: Adding USERNAME property. Its value is 'xueshuaihui@outlook.com'.
+MSI (s) (2C:70) [20:34:24:786]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\Microsoft\MS Setup (ACME)\User Info 3: 2 
+MSI (s) (2C:70) [20:34:24:786]: PROPERTY CHANGE: Adding DATABASE property. Its value is 'C:\Windows\Installer\4f60df8.msi'.
+MSI (s) (2C:70) [20:34:24:786]: PROPERTY CHANGE: Adding OriginalDatabase property. Its value is 'C:\Users\xuesh\maestro015\maestro-015.msi'.
+MSI (s) (2C:70) [20:34:24:786]: Machine policy value 'MsiDisableEmbeddedUI' is 0
+MSI (s) (2C:70) [20:34:24:786]: EEUI - Disabling MsiEmbeddedUI for service because it's not a quiet/basic install
+MSI (s) (2C:70) [20:34:24:787]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (2C:70) [20:34:24:787]: Machine policy value 'DisableRollback' is 0
+MSI (s) (2C:70) [20:34:24:787]: User policy value 'DisableRollback' is 0
+MSI (s) (2C:70) [20:34:24:787]: PROPERTY CHANGE: Adding UILevel property. Its value is '2'.
+=== Logging started: 2026/12/8  20:34:24 ===
+MSI (s) (2C:70) [20:34:24:788]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:791]: Note: 1: 2205 2:  3: LaunchCondition 
+MSI (s) (2C:70) [20:34:24:791]: Note: 1: 2228 2:  3: LaunchCondition 4: SELECT `Condition` FROM `LaunchCondition` 
+MSI (s) (2C:70) [20:34:24:791]: APPCOMPAT: [DetectVersionLaunchCondition] Failed to initialize pRecErr.
+MSI (s) (2C:70) [20:34:24:857]: PROPERTY CHANGE: Adding ACTION property. Its value is 'INSTALL'.
+MSI (s) (2C:70) [20:34:24:858]: Doing action: INSTALL
+MSI (s) (2C:70) [20:34:24:858]: Note: 1: 2205 2:  3: ActionText 
+Action start 20:34:24: INSTALL.
+MSI (s) (2C:70) [20:34:24:860]: Running ExecuteSequence
+MSI (s) (2C:70) [20:34:24:860]: Doing action: FindRelatedProducts
+MSI (s) (2C:70) [20:34:24:861]: Note: 1: 2205 2:  3: ActionText 
+Action start 20:34:24: FindRelatedProducts.
+MSI (s) (2C:70) [20:34:24:867]: Doing action: AppSearch
+MSI (s) (2C:70) [20:34:24:867]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: FindRelatedProducts. Return value 1.
+Action start 20:34:24: AppSearch.
+MSI (s) (2C:70) [20:34:24:869]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\maestro\Maestro Desktop Client 3: 2 
+MSI (s) (2C:70) [20:34:24:870]: Note: 1: 1402 2: HKEY_CURRENT_USER\Software\maestro\Maestro Desktop Client 3: 2 
+MSI (s) (2C:70) [20:34:24:872]: Note: 1: 1322 2:  
+MSI (s) (2C:70) [20:34:24:872]: Note: 1: 1322 2:  
+MSI (s) (2C:70) [20:34:24:873]: Note: 1: 1324 2: Maestro Desktop Client.lnk 3: 1 
+MSI (s) (2C:70) [20:34:24:874]: PROPERTY CHANGE: Adding INSTALLED_WEBVIEW2_VERSION property. Its value is '158.0.4370.61'.
+MSI (s) (2C:70) [20:34:24:875]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5} 3: 2 
+MSI (s) (2C:70) [20:34:24:875]: Note: 1: 1402 2: HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5} 3: 2 
+MSI (s) (2C:70) [20:34:24:878]: Doing action: ValidateProductID
+MSI (s) (2C:70) [20:34:24:878]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: AppSearch. Return value 1.
+Action start 20:34:24: ValidateProductID.
+MSI (s) (2C:70) [20:34:24:879]: Doing action: CostInitialize
+MSI (s) (2C:70) [20:34:24:879]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: ValidateProductID. Return value 1.
+MSI (s) (2C:70) [20:34:24:881]: Machine policy value 'MaxPatchCacheSize' is 10
+MSI (s) (2C:70) [20:34:24:885]: PROPERTY CHANGE: Adding ROOTDRIVE property. Its value is 'D:\'.
+MSI (s) (2C:70) [20:34:24:885]: PROPERTY CHANGE: Adding CostingComplete property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2205 2:  3: MsiPatchHeaders 
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2205 2:  3: __MsiPatchFileList 
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (2C:70) [20:34:24:886]: Note: 1: 2228 2:  3: PatchPackage 4: SELECT `DiskId`, `PatchId`, `LastSequence` FROM `Media`, `PatchPackage` WHERE `Media`.`DiskId`=`PatchPackage`.`Media_` ORDER BY `DiskId`  
+MSI (s) (2C:70) [20:34:24:887]: Note: 1: 2205 2:  3: Patch 
+Action start 20:34:24: CostInitialize.
+MSI (s) (2C:70) [20:34:24:888]: Doing action: FileCost
+MSI (s) (2C:70) [20:34:24:888]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: CostInitialize. Return value 1.
+MSI (s) (2C:70) [20:34:24:889]: Note: 1: 2205 2:  3: MsiAssembly 
+MSI (s) (2C:70) [20:34:24:890]: Note: 1: 2205 2:  3: Class 
+MSI (s) (2C:70) [20:34:24:890]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (2C:70) [20:34:24:890]: Note: 1: 2205 2:  3: TypeLib 
+Action start 20:34:24: FileCost.
+MSI (s) (2C:70) [20:34:24:890]: Doing action: CostFinalize
+MSI (s) (2C:70) [20:34:24:890]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: FileCost. Return value 1.
+MSI (s) (2C:70) [20:34:24:893]: PROPERTY CHANGE: Adding OutOfDiskSpace property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:893]: PROPERTY CHANGE: Adding OutOfNoRbDiskSpace property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:893]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceAvailable property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:893]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceRequired property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:893]: PROPERTY CHANGE: Adding PrimaryVolumeSpaceRemaining property. Its value is '0'.
+MSI (s) (2C:70) [20:34:24:893]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (2C:70) [20:34:24:893]: Note: 1: 2205 2:  3: Condition 
+MSI (s) (2C:70) [20:34:24:894]: PROPERTY CHANGE: Adding TARGETDIR property. Its value is 'D:\'.
+MSI (s) (2C:70) [20:34:24:894]: PROPERTY CHANGE: Adding ApplicationProgramsFolder property. Its value is 'C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Desktop Client\'.
+MSI (s) (2C:70) [20:34:24:894]: PROPERTY CHANGE: Adding INSTALLDIR property. Its value is 'C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\'.
+MSI (s) (2C:70) [20:34:24:894]: Target path resolution complete. Dumping Directory table...
+MSI (s) (2C:70) [20:34:24:894]: Note: target paths subject to change (via custom actions or browsing)
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: TARGETDIR	, Object: D:\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: WindowsFolder	, Object: C:\Windows\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: ProgramMenuFolder	, Object: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: ApplicationProgramsFolder	, Object: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Desktop Client\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: DesktopFolder	, Object: C:\Users\xuesh\Desktop\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: ProgramFiles64Folder	, Object: C:\Users\xuesh\AppData\Local\Programs\
+MSI (s) (2C:70) [20:34:24:894]: Dir (target): Key: INSTALLDIR	, Object: C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+MSI (s) (2C:70) [20:34:24:895]: PROPERTY CHANGE: Adding INSTALLLEVEL property. Its value is '1'.
+MSI (s) (2C:70) [20:34:24:895]: Note: 1: 2205 2:  3: MsiAssembly 
+MSI (s) (2C:70) [20:34:24:895]: Note: 1: 2228 2:  3: MsiAssembly 4:  SELECT `MsiAssembly`.`Attributes`, `MsiAssembly`.`File_Application`, `MsiAssembly`.`File_Manifest`,  `Component`.`KeyPath` FROM `MsiAssembly`, `Component` WHERE  `MsiAssembly`.`Component_` = `Component`.`Component` AND `MsiAssembly`.`Component_` = ? 
+Action start 20:34:24: CostFinalize.
+MSI (s) (2C:70) [20:34:24:896]: Doing action: SetARPINSTALLLOCATION
+MSI (s) (2C:70) [20:34:24:896]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: CostFinalize. Return value 1.
+MSI (s) (2C:70) [20:34:24:897]: PROPERTY CHANGE: Adding ARPINSTALLLOCATION property. Its value is 'C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\'.
+Action start 20:34:24: SetARPINSTALLLOCATION.
+MSI (s) (2C:70) [20:34:24:898]: Doing action: MigrateFeatureStates
+MSI (s) (2C:70) [20:34:24:898]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: SetARPINSTALLLOCATION. Return value 1.
+Action start 20:34:24: MigrateFeatureStates.
+MSI (s) (2C:70) [20:34:24:900]: Doing action: InstallValidate
+MSI (s) (2C:70) [20:34:24:900]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: MigrateFeatureStates. Return value 0.
+MSI (s) (2C:70) [20:34:24:901]: PROPERTY CHANGE: Deleting MsiRestartManagerSessionKey property. Its current value is 'a7d8f5ae2fbe8b4ca8245b953c73a040'.
+MSI (s) (2C:70) [20:34:24:901]: Feature: ShortcutsFeature; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Feature: MainProgram; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Feature: Environment; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Feature: External; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: Path; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: ApplicationShortcutDesktop; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: RegistryEntries; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: Ia79bd518f1c14dbbb6009be79f46421e; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: CMP_UninstallShortcut; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: ApplicationShortcut; Installed: Absent;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: __ApplicationShortcutDesktop65; Installed: Null;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: __RegistryEntries65; Installed: Null;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: __CMP_UninstallShortcut65; Installed: Null;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Component: __ApplicationShortcut65; Installed: Null;   Request: Local;   Action: Local
+MSI (s) (2C:70) [20:34:24:901]: Note: 1: 2205 2:  3: BindImage 
+MSI (s) (2C:70) [20:34:24:901]: Note: 1: 2205 2:  3: ProgId 
+MSI (s) (2C:70) [20:34:24:901]: Note: 1: 2205 2:  3: PublishComponent 
+MSI (s) (2C:70) [20:34:24:901]: Note: 1: 2205 2:  3: SelfReg 
+MSI (s) (2C:70) [20:34:24:901]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (2C:70) [20:34:24:902]: Note: 1: 2205 2:  3: Font 
+MSI (s) (2C:70) [20:34:24:902]: Note: 1: 2205 2:  3: Class 
+MSI (s) (2C:70) [20:34:24:902]: Note: 1: 2205 2:  3: TypeLib 
+Action start 20:34:24: InstallValidate.
+MSI (s) (2C:70) [20:34:24:902]: Note: 1: 2205 2:  3: _RemoveFilePath 
+MSI (s) (2C:70) [20:34:24:902]: Note: 1: 2205 2:  3: MsiFileHash 
+MSI (s) (2C:70) [20:34:24:906]: PROPERTY CHANGE: Modifying CostingComplete property. Its current value is '0'. Its new value: '1'.
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: BindImage 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: ProgId 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: PublishComponent 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: SelfReg 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: Extension 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: Font 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: Class 
+MSI (s) (2C:70) [20:34:24:906]: Note: 1: 2205 2:  3: TypeLib 
+MSI (s) (2C:70) [20:34:24:907]: Note: 1: 2727 2:  
+MSI (s) (2C:70) [20:34:24:907]: Note: 1: 2205 2:  3: FilesInUse 
+MSI (s) (2C:70) [20:34:24:926]: Note: 1: 2727 2:  
+MSI (s) (2C:70) [20:34:24:930]: Doing action: SetARPNOMODIFY
+MSI (s) (2C:70) [20:34:24:930]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: InstallValidate. Return value 1.
+Action start 20:34:24: SetARPNOMODIFY.
+MSI (s) (2C:70) [20:34:24:932]: Doing action: InstallInitialize
+MSI (s) (2C:70) [20:34:24:932]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: SetARPNOMODIFY. Return value 1.
+MSI (s) (2C:70) [20:34:24:932]: Machine policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:932]: User policy value 'AlwaysInstallElevated' is 0
+MSI (s) (2C:70) [20:34:24:932]: BeginTransaction: Locking Server
+MSI (s) (2C:70) [20:34:24:933]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:933]: SRSetRestorePoint skipped for this transaction.
+MSI (s) (2C:70) [20:34:24:933]: Note: 1: 2203 2: C:\Windows\Installer\inprogressinstallinfo.ipi 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:933]: Server not locked: locking for product {04223006-1E96-41F5-9CF3-3674D10C5BEF}
+Action start 20:34:24: InstallInitialize.
+MSI (s) (2C:70) [20:34:24:944]: Doing action: RemoveExistingProducts
+MSI (s) (2C:70) [20:34:24:944]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: InstallInitialize. Return value 1.
+MSI (s) (2C:70) [20:34:24:946]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:24:946]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 22 
+Action start 20:34:24: RemoveExistingProducts.
+MSI (s) (2C:70) [20:34:24:946]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:24:946]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 23 
+MSI (s) (2C:70) [20:34:24:947]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:24:947]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 16 
+MSI (s) (2C:70) [20:34:24:948]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:24:948]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 21 
+MSI (s) (2C:70) [20:34:24:948]: Doing action: ProcessComponents
+MSI (s) (2C:70) [20:34:24:948]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: RemoveExistingProducts. Return value 1.
+MSI (s) (2C:70) [20:34:24:950]: Note: 1: 2205 2:  3: MsiPatchCertificate 
+MSI (s) (2C:70) [20:34:24:950]: LUA patching is disabled: missing MsiPatchCertificate table
+MSI (s) (2C:70) [20:34:24:951]: Resolving source.
+MSI (s) (2C:70) [20:34:24:951]: Resolving source to launched-from source.
+MSI (s) (2C:70) [20:34:24:951]: Setting launched-from source as last-used.
+MSI (s) (2C:70) [20:34:24:952]: PROPERTY CHANGE: Adding SourceDir property. Its value is 'C:\Users\xuesh\maestro015\'.
+MSI (s) (2C:70) [20:34:24:952]: PROPERTY CHANGE: Adding SOURCEDIR property. Its value is 'C:\Users\xuesh\maestro015\'.
+MSI (s) (2C:70) [20:34:24:952]: PROPERTY CHANGE: Adding SourcedirProduct property. Its value is '{04223006-1E96-41F5-9CF3-3674D10C5BEF}'.
+MSI (s) (2C:70) [20:34:24:952]: SOURCEDIR ==> C:\Users\xuesh\maestro015\
+MSI (s) (2C:70) [20:34:24:952]: SOURCEDIR product ==> {04223006-1E96-41F5-9CF3-3674D10C5BEF}
+MSI (s) (2C:70) [20:34:24:952]: Determining source type
+MSI (s) (2C:70) [20:34:24:953]: Source type from package 'maestro-015.msi': 2
+MSI (s) (2C:70) [20:34:24:953]: SECREPAIR: Hash Database: C:\Windows\Installer\SourceHash{04223006-1E96-41F5-9CF3-3674D10C5BEF}
+MSI (s) (2C:70) [20:34:24:957]: Note: 1: 2262 2: SourceHash 3: -2147287038 
+MSI (s) (2C:70) [20:34:24:960]: SECREPAIR: New Hash Database creation complete.
+MSI (s) (2C:70) [20:34:24:987]: Source path resolution complete. Dumping Directory table...
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: TARGETDIR	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: 	, ShortSubPath: 
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: WindowsFolder	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: 	, ShortSubPath: 
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: ProgramMenuFolder	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: 	, ShortSubPath: 
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: ApplicationProgramsFolder	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: Maestro Desktop Client\	, ShortSubPath: kzucqlok\
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: DesktopFolder	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: Desktop\	, ShortSubPath: 
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: ProgramFiles64Folder	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: PFiles\	, ShortSubPath: 
+MSI (s) (2C:70) [20:34:24:987]: Dir (source): Key: INSTALLDIR	, Object: C:\Users\xuesh\maestro015\	, LongSubPath: PFiles\Maestro Desktop Client\	, ShortSubPath: PFiles\33doxzg0\
+MSI (s) (2C:70) [20:34:24:987]: Note: 1: 2205 2:  3: ActionText 
+MSI (s) (2C:70) [20:34:24:988]: Note: 1: 2205 2:  3: ActionText 
+MSI (s) (2C:70) [20:34:24:992]: Note: 1: 2205 2:  3: ActionText 
+Action start 20:34:24: ProcessComponents.
+MSI (s) (2C:70) [20:34:24:997]: Doing action: UnpublishFeatures
+MSI (s) (2C:70) [20:34:24:997]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: ProcessComponents. Return value 1.
+Action start 20:34:24: UnpublishFeatures.
+MSI (s) (2C:70) [20:34:24:999]: Doing action: RemoveRegistryValues
+MSI (s) (2C:70) [20:34:24:999]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:24: UnpublishFeatures. Return value 1.
+Action start 20:34:25: RemoveRegistryValues.
+MSI (s) (2C:70) [20:34:25:001]: Skipping action: RemoveShortcuts (condition is false)
+MSI (s) (2C:70) [20:34:25:001]: Doing action: RemoveFiles
+MSI (s) (2C:70) [20:34:25:001]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: RemoveRegistryValues. Return value 1.
+Action start 20:34:25: RemoveFiles.
+MSI (s) (2C:70) [20:34:25:002]: Doing action: RemoveFolders
+MSI (s) (2C:70) [20:34:25:002]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: RemoveFiles. Return value 1.
+Action start 20:34:25: RemoveFolders.
+MSI (s) (2C:70) [20:34:25:003]: Doing action: CreateFolders
+MSI (s) (2C:70) [20:34:25:003]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: RemoveFolders. Return value 1.
+Action start 20:34:25: CreateFolders.
+MSI (s) (2C:70) [20:34:25:005]: Doing action: InstallFiles
+MSI (s) (2C:70) [20:34:25:005]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: CreateFolders. Return value 1.
+Action start 20:34:25: InstallFiles.
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2205 2:  3: Patch 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2228 2:  3: Patch 4: SELECT `Patch`.`File_`, `Patch`.`Header`, `Patch`.`Attributes`, `Patch`.`Sequence`, `Patch`.`StreamRef_` FROM `Patch` WHERE `Patch`.`File_` = ? AND `Patch`.`#_MsiActive`=? ORDER BY `Patch`.`Sequence` 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1302 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2205 2:  3: MsiSFCBypass 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2228 2:  3: MsiSFCBypass 4: SELECT `File_` FROM `MsiSFCBypass` WHERE `File_` = ? 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2205 2:  3: MsiPatchHeaders 
+MSI (s) (2C:70) [20:34:25:009]: Note: 1: 2228 2:  3: MsiPatchHeaders 4: SELECT `Header` FROM `MsiPatchHeaders` WHERE `StreamRef` = ? 
+MSI (s) (2C:70) [20:34:25:011]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (2C:70) [20:34:25:011]: Note: 1: 2205 2:  3: MsiPatchHeaders 
+MSI (s) (2C:70) [20:34:25:011]: Note: 1: 2205 2:  3: PatchPackage 
+MSI (s) (2C:70) [20:34:25:013]: Doing action: CreateShortcuts
+MSI (s) (2C:70) [20:34:25:013]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: InstallFiles. Return value 1.
+Action start 20:34:25: CreateShortcuts.
+MSI (s) (2C:70) [20:34:25:032]: Doing action: WriteRegistryValues
+MSI (s) (2C:70) [20:34:25:032]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: CreateShortcuts. Return value 1.
+Action start 20:34:25: WriteRegistryValues.
+MSI (s) (2C:70) [20:34:25:034]: Doing action: RegisterUser
+MSI (s) (2C:70) [20:34:25:034]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: WriteRegistryValues. Return value 1.
+Action start 20:34:25: RegisterUser.
+MSI (s) (2C:70) [20:34:25:039]: Doing action: RegisterProduct
+MSI (s) (2C:70) [20:34:25:039]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: RegisterUser. Return value 1.
+MSI (s) (2C:70) [20:34:25:040]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:25:040]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1302 
+Action start 20:34:25: RegisterProduct.
+MSI (s) (2C:70) [20:34:25:049]: PROPERTY CHANGE: Adding ProductToBeRegistered property. Its value is '1'.
+MSI (s) (2C:70) [20:34:25:050]: Doing action: PublishFeatures
+MSI (s) (2C:70) [20:34:25:050]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: RegisterProduct. Return value 1.
+Action start 20:34:25: PublishFeatures.
+MSI (s) (2C:70) [20:34:25:057]: Doing action: PublishProduct
+MSI (s) (2C:70) [20:34:25:057]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: PublishFeatures. Return value 1.
+Action start 20:34:25: PublishProduct.
+MSI (s) (2C:70) [20:34:25:060]: Skipping action: DownloadAndInvokeBootstrapper (condition is false)
+MSI (s) (2C:70) [20:34:25:060]: Doing action: InstallFinalize
+MSI (s) (2C:70) [20:34:25:060]: Note: 1: 2205 2:  3: ActionText 
+Action ended 20:34:25: PublishProduct. Return value 1.
+MSI (s) (2C:70) [20:34:25:063]: Running Script: C:\Windows\Installer\MSIFCD.tmp
+MSI (s) (2C:70) [20:34:25:063]: PROPERTY CHANGE: Adding UpdateStarted property. Its value is '1'.
+MSI (s) (2C:70) [20:34:25:070]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (2C:70) [20:34:25:071]: Machine policy value 'DisableRollback' is 0
+MSI (s) (2C:70) [20:34:25:075]: Note: 1: 2318 2:  
+MSI (s) (2C:70) [20:34:25:086]: Note: 1: 2318 2:  
+MSI (s) (2C:70) [20:34:25:086]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (2C:70) [20:34:25:090]: Executing op: Header(Signature=1397708873,Version=500,Timestamp=1569236045,LangId=0,Platform=589824,ScriptType=1,ScriptMajorVersion=21,ScriptMinorVersion=4,ScriptAttributes=0)
+Action start 20:34:25: InstallFinalize.
+MSI (s) (2C:70) [20:34:25:091]: Executing op: ProductInfo(ProductKey={04223006-1E96-41F5-9CF3-3674D10C5BEF},ProductName=Maestro Desktop Client,PackageName=maestro-015.msi,Language=0,Version=65536,Assignment=0,ObsoleteArg=0,ProductIcon=ProductIcon,,PackageCode={7508E988-1FE0-4AB4-A17C-373A0E560B13},,,InstanceType=0,LUASetting=0,RemoteURTInstalls=0,ProductDeploymentFlags=6)
+MSI (s) (2C:70) [20:34:25:097]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:25:101]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:25:109]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:25:113]: Executing op: DialogInfo(Type=0,Argument=0)
+MSI (s) (2C:70) [20:34:25:115]: Executing op: DialogInfo(Type=1,Argument=Maestro Desktop Client)
+MSI (s) (2C:70) [20:34:25:116]: Executing op: RollbackInfo(,RollbackAction=Rollback,RollbackDescription=Rolling back action: [1],,CleanupAction=RollbackCleanup,CleanupDescription=Removing backup files File: [1],)
+MSI (s) (2C:70) [20:34:25:116]: Executing op: SetBaseline(Baseline=0,)
+MSI (s) (2C:70) [20:34:25:116]: Executing op: SetBaseline(Baseline=1,)
+MSI (s) (2C:70) [20:34:25:116]: Executing op: ActionStart(Name=ProcessComponents,Description=Updating component registration,)
+MSI (s) (2C:70) [20:34:25:118]: Executing op: ProgressTotal(Total=6,Type=1,ByteEquivalent=24000)
+MSI (s) (2C:70) [20:34:25:118]: Executing op: ComponentRegister(ComponentId={2420CC1C-83F1-57E4-9921-18EF776E8B0C},KeyPath=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:120]: Executing op: ComponentRegister(ComponentId={A0F267AC-056E-5086-B2BD-6B03CAB5B080},KeyPath=21:\Software\maestro\Maestro Desktop Client\Desktop Shortcut,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:122]: Executing op: ComponentRegister(ComponentId={1575441F-4C86-5C2D-97E0-115B447B76E4},KeyPath=21:\Software\maestro\Maestro Desktop Client\InstallDir,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:123]: Executing op: ComponentRegister(ComponentId={8A5C4CF0-F0BE-4065-9A45-8B67B9F15430},KeyPath=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:126]: Executing op: ComponentRegister(ComponentId={E4434F54-9D56-5B0F-B2E1-43464E9A9904},KeyPath=21:\Software\maestro\Maestro Desktop Client\Uninstaller Shortcut,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:127]: Executing op: ComponentRegister(ComponentId={7A34A3CE-30DE-53EA-97CC-706A7A9B032A},KeyPath=21:\Software\maestro\Maestro Desktop Client\Start Menu Shortcut,State=3,,Disk=1,SharedDllRefCount=0,BinaryType=1)
+MSI (s) (2C:70) [20:34:25:128]: Executing op: ActionStart(Name=CreateFolders,Description=Creating folders Folder: [1],)
+MSI (s) (2C:70) [20:34:25:129]: Executing op: FolderCreate(Folder=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,Foreign=0,,)
+MSI (s) (2C:70) [20:34:25:131]: Executing op: ActionStart(Name=InstallFiles,Description=Copying new files File: [1],  Directory: [9],  Size: [6],)
+MSI (s) (2C:70) [20:34:25:131]: Executing op: ProgressTotal(Total=21935855,Type=0,ByteEquivalent=1)
+MSI (s) (2C:70) [20:34:25:132]: Executing op: SetTargetFolder(Folder=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\)
+MSI (s) (2C:70) [20:34:25:132]: Executing op: SetSourceFolder(Folder=1\PFiles\33doxzg0\|PFiles\Maestro Desktop Client\)
+MSI (s) (2C:70) [20:34:25:132]: Executing op: ChangeMedia(,MediaPrompt=Please insert the disk: ,MediaCabinet=app.cab,BytesPerTick=65536,CopierType=2,ModuleFileName=C:\Windows\Installer\4f60df8.msi,,,,,IsFirstPhysicalMedia=1)
+MSI (s) (2C:70) [20:34:25:132]: Executing op: FileCopy(SourceName=2lwdwiyp.exe|maestro-desktop.exe,SourceCabKey=Path,DestName=maestro-desktop.exe,Attributes=1536,FileSize=21774975,PerTick=65536,,VerifyMedia=1,,,,,CheckCRC=0,Version=0.1.0.0,Language=0,InstallMode=62914560,,,,,,,)
+MSI (s) (2C:70) [20:34:25:142]: File: C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe;	To be installed;	Won't patch;	No existing file
+MSI (s) (2C:70) [20:34:25:142]: Source for file 'Path' is compressed
+MSI (s) (2C:70) [20:34:25:392]: Executing op: FileCopy(SourceName=xr8qg-qn.dll|WebView2Loader.dll,SourceCabKey=PathFile_Ia79bd518f1c14dbbb6009be79f46421e,DestName=WebView2Loader.dll,Attributes=512,FileSize=160880,PerTick=65536,,VerifyMedia=1,,,,,CheckCRC=0,Version=1.0.3800.47,Language=1033,InstallMode=62914560,,,,,,,)
+MSI (s) (2C:70) [20:34:25:393]: File: C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\WebView2Loader.dll;	To be installed;	Won't patch;	No existing file
+MSI (s) (2C:70) [20:34:25:393]: Source for file 'PathFile_Ia79bd518f1c14dbbb6009be79f46421e' is compressed
+MSI (s) (2C:70) [20:34:25:399]: Executing op: CacheSizeFlush(,)
+MSI (s) (2C:70) [20:34:25:399]: Executing op: ActionStart(Name=CreateShortcuts,Description=Creating shortcuts Shortcut: [1],)
+MSI (s) (2C:70) [20:34:25:402]: Executing op: IconCreate(Icon=ProductIcon,Data=BinaryData)
+MSI (s) (2C:70) [20:34:25:405]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:25:409]: Executing op: SetTargetFolder(Folder=2\Maestro Desktop Client\)
+MSI (s) (2C:70) [20:34:25:416]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs
+MSI (s) (2C:70) [20:34:25:416]: Executing op: ShortcutCreate(Name=s5yzazll|Maestro Desktop Client,,,FileName=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe,,WorkingDir=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,Icon=ProductIcon,,,,Description=Runs Maestro Desktop Client,,,,)
+MSI (s) (2C:70) [20:34:25:826]: Executing op: ShortcutPropertyCreate(ShortcutName=s5yzazll|Maestro Desktop Client,PropertyKey=System.AppUserModel.ID,PropVariantValue=local.maestro.desktop)
+MSI (s) (2C:70) [20:34:26:156]: Executing op: SetTargetFolder(Folder=16)
+MSI (s) (2C:70) [20:34:26:160]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\Desktop
+MSI (s) (2C:70) [20:34:26:161]: Executing op: ShortcutCreate(Name=_fqx2ctj|Maestro Desktop Client,,,FileName=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe,,WorkingDir=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,,,,,Description=Runs Maestro Desktop Client,,,,)
+MSI (s) (2C:70) [20:34:26:359]: Executing op: SetTargetFolder(Folder=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\)
+MSI (s) (2C:70) [20:34:26:359]: Executing op: ShortcutCreate(Name=hin4e13d|Uninstall Maestro Desktop Client,,,FileName=C:\Windows\system32\msiexec.exe,Arguments=/x {04223006-1E96-41F5-9CF3-3674D10C5BEF},,,,,,Description=Uninstalls Maestro Desktop Client,,,,)
+MSI (s) (2C:70) [20:34:26:453]: Executing op: ActionStart(Name=WriteRegistryValues,Description=Writing system registry values Key: [1], Name: [2], Value: [3],)
+MSI (s) (2C:70) [20:34:26:454]: Executing op: ProgressTotal(Total=4,Type=1,ByteEquivalent=13200)
+MSI (s) (2C:70) [20:34:26:454]: Executing op: RegOpenKey(Root=-2147483647,Key=Software\maestro\Maestro Desktop Client,,BinaryType=1,,)
+MSI (s) (2C:70) [20:34:26:454]: Executing op: RegAddValue(Name=Desktop Shortcut,Value=#1,)
+MSI (s) (2C:70) [20:34:26:457]: Executing op: RegAddValue(Name=InstallDir,Value=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,)
+MSI (s) (2C:70) [20:34:26:458]: Executing op: RegAddValue(Name=Uninstaller Shortcut,Value=#1,)
+MSI (s) (2C:70) [20:34:26:458]: Executing op: RegAddValue(Name=Start Menu Shortcut,Value=#1,)
+MSI (s) (2C:70) [20:34:26:459]: Executing op: ActionStart(Name=RegisterProduct,Description=Registering product [1],)
+MSI (s) (2C:70) [20:34:26:460]: Executing op: ChangeMedia(,MediaPrompt=Please insert the disk: ,MediaCabinet=app.cab,BytesPerTick=0,CopierType=2,ModuleFileName=C:\Windows\Installer\4f60df8.msi,,,,,IsFirstPhysicalMedia=1)
+MSI (s) (2C:70) [20:34:26:460]: Executing op: DatabaseCopy(DatabasePath=C:\Windows\Installer\4f60df8.msi,ProductCode={04223006-1E96-41F5-9CF3-3674D10C5BEF},,,)
+MSI (s) (2C:70) [20:34:26:460]: Note: 1: 1402 2: UNKNOWN\Products\6003224069E15F14C93F63471DC0B5FE\InstallProperties 3: 2 
+MSI (s) (2C:70) [20:34:26:463]: Note: 1: 2318 2: C:\Windows\Installer\4f60dfc.msi 
+MSI (s) (2C:70) [20:34:26:463]: File will have security applied from OpCode.
+MSI (s) (2C:70) [20:34:26:473]: Executing op: ProductRegister(UpgradeCode={9EAF430E-242A-5428-87CE-C1E2D0C4E26A},VersionString=0.1.0,,,InstallLocation=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\,InstallSource=C:\Users\xuesh\maestro015\,Publisher=maestro,,,,NoModify=1,NoRepair=1,,,,,,,EstimatedSize=21424,,,,)
+MSI (s) (2C:70) [20:34:26:486]: Executing op: ProductCPDisplayInfoRegister()
+MSI (s) (2C:70) [20:34:26:489]: Executing op: ActionStart(Name=PublishFeatures,Description=Publishing Product Features Feature: [1],)
+MSI (s) (2C:70) [20:34:26:490]: Executing op: FeaturePublish(Feature=ShortcutsFeature,Parent=MainProgram,Absent=2,Component=UB}[.*%.9D@7lpuP$e%'{htf[s0nsA][N+$*ObFQIftFr,@c=EF1XY=YeaP$IKT?Ov)O{BhJp5Jl2kR1)
+MSI (s) (2C:70) [20:34:26:492]: Executing op: FeaturePublish(Feature=MainProgram,,Absent=2,Component=lv5u)*`2^Ecmw=ECtELrLrqOT!O@d8P6e?IXZGU3)
+MSI (s) (2C:70) [20:34:26:494]: Executing op: FeaturePublish(Feature=Environment,Parent=MainProgram,Absent=2,Component=UB}[.*%.9D@7lpuP$e%')
+MSI (s) (2C:70) [20:34:26:496]: Executing op: FeaturePublish(Feature=External,,Absent=2,)
+MSI (s) (2C:70) [20:34:26:497]: Executing op: ActionStart(Name=PublishProduct,Description=Publishing product information,)
+MSI (s) (2C:70) [20:34:26:498]: Executing op: CleanupConfigData()
+MSI (s) (2C:70) [20:34:26:498]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-21-4053245183-438292912-633722948-1001\Products\6003224069E15F14C93F63471DC0B5FE\Patches 3: 2 
+MSI (s) (2C:70) [20:34:26:498]: Executing op: RegisterPatchOrder(Continue=0,SequenceType=1,Remove=0)
+MSI (s) (2C:70) [20:34:26:498]: Note: 1: 1402 2: UNKNOWN\Products\6003224069E15F14C93F63471DC0B5FE\Patches 3: 2 
+MSI (s) (2C:70) [20:34:26:500]: Executing op: ProductPublish(PackageKey={7508E988-1FE0-4AB4-A17C-373A0E560B13})
+MSI (s) (2C:70) [20:34:26:503]: SHELL32::SHGetFolderPath returned: C:\Users\xuesh\AppData\Roaming
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:504]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:505]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:505]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:505]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE 3: 2 
+MSI (s) (2C:70) [20:34:26:509]: Executing op: UpgradeCodePublish(UpgradeCode={9EAF430E-242A-5428-87CE-C1E2D0C4E26A})
+MSI (s) (2C:70) [20:34:26:510]: Executing op: SourceListPublish(,,,,NumberOfDisks=1)
+MSI (s) (2C:70) [20:34:26:511]: Note: 1: 1402 2: UNKNOWN\Installer\Products\6003224069E15F14C93F63471DC0B5FE\SourceList 3: 2 
+MSI (s) (2C:70) [20:34:26:512]: Executing op: ProductPublishClient(,,)
+MSI (s) (2C:70) [20:34:26:514]: Executing op: SourceListRegisterLastUsed(SourceProduct={04223006-1E96-41F5-9CF3-3674D10C5BEF},LastUsedSource=C:\Users\xuesh\maestro015\)
+MSI (s) (2C:70) [20:34:26:514]: Entering CMsiConfigurationManager::SetLastUsedSource.
+MSI (s) (2C:70) [20:34:26:514]: Specifed source is already in a list.
+MSI (s) (2C:70) [20:34:26:514]: User policy value 'SearchOrder' is 'nmu'
+MSI (s) (2C:70) [20:34:26:514]: Adding new sources is allowed.
+MSI (s) (2C:70) [20:34:26:514]: Set LastUsedSource to: C:\Users\xuesh\maestro015\.
+MSI (s) (2C:70) [20:34:26:514]: Set LastUsedType to: n.
+MSI (s) (2C:70) [20:34:26:514]: Set LastUsedIndex to: 1.
+MSI (s) (2C:70) [20:34:26:514]: Executing op: End(Checksum=0,ProgressTotalHDWord=0,ProgressTotalLDWord=28465071)
+MSI (s) (2C:70) [20:34:26:532]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (2C:70) [20:34:26:533]: User policy value 'DisableRollback' is 0
+MSI (s) (2C:70) [20:34:26:533]: Machine policy value 'DisableRollback' is 0
+MSI (s) (2C:70) [20:34:26:536]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (2C:70) [20:34:26:550]: Note: 1: 2318 2:  
+MSI (s) (2C:70) [20:34:26:553]: Note: 1: 2318 2:  
+MSI (s) (2C:70) [20:34:26:555]: No System Restore sequence number for this installation.
+MSI (s) (2C:70) [20:34:26:555]: Unlocking Server
+MSI (s) (2C:70) [20:34:26:558]: PROPERTY CHANGE: Deleting UpdateStarted property. Its current value is '1'.
+MSI (s) (2C:70) [20:34:26:559]: Skipping action: LaunchApplication (condition is false)
+Action ended 20:34:26: InstallFinalize. Return value 1.
+Action ended 20:34:26: INSTALL. Return value 1.
+Property(S): UpgradeCode = {9EAF430E-242A-5428-87CE-C1E2D0C4E26A}
+Property(S): INSTALLDIR = C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+Property(S): INSTALLED_WEBVIEW2_VERSION = 158.0.4370.61
+Property(S): WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1
+Property(S): DesktopFolder = C:\Users\xuesh\Desktop\
+Property(S): ApplicationProgramsFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Maestro Desktop Client\
+Property(S): WIXUI_INSTALLDIR = INSTALLDIR
+Property(S): WixUIRMOption = UseRM
+Property(S): ARPNOMODIFY = 1
+Property(S): ARPNOREPAIR = yes
+Property(S): ARPINSTALLLOCATION = C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\
+Property(S): TARGETDIR = D:\
+Property(S): ProgramFiles64Folder = C:\Users\xuesh\AppData\Local\Programs\
+Property(S): ProgramMenuFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\
+Property(S): SourceDir = C:\Users\xuesh\maestro015\
+Property(S): REINSTALLMODE = amus
+Property(S): ARPPRODUCTICON = ProductIcon
+Property(S): WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT = Launch Maestro Desktop Client
+Property(S): Manufacturer = maestro
+Property(S): ProductCode = {04223006-1E96-41F5-9CF3-3674D10C5BEF}
+Property(S): ProductLanguage = 1033
+Property(S): ProductName = Maestro Desktop Client
+Property(S): ProductVersion = 0.1.0
+Property(S): DefaultUIFont = WixUI_Font_Normal
+Property(S): WixUI_Mode = InstallDir
+Property(S): ErrorDialog = ErrorDlg
+Property(S): SecureCustomProperties = ARPNOREPAIR;AUTOLAUNCHAPP;DESKTOPSHORTCUTEXISTS;LAUNCHAPPARGS;WIX_UPGRADE_DETECTED
+Property(S): MsiLogFileLocation = C:\Users\xuesh\maestro015\install.log
+Property(S): PackageCode = {7508E988-1FE0-4AB4-A17C-373A0E560B13}
+Property(S): ProductState = -1
+Property(S): MSIINSTALLPERUSER = 1
+Property(S): PackagecodeChanging = 1
+Property(S): CURRENTDIRECTORY = C:\Users\xuesh\maestro015
+Property(S): CLIENTUILEVEL = 3
+Property(S): CLIENTPROCESSID = 4216
+Property(S): VersionDatabase = 450
+Property(S): MsiSystemRebootPending = 1
+Property(S): VersionMsi = 5.00
+Property(S): VersionNT = 603
+Property(S): VersionNT64 = 603
+Property(S): WindowsBuild = 9600
+Property(S): ServicePackLevel = 0
+Property(S): ServicePackLevelMinor = 0
+Property(S): MsiNTProductType = 1
+Property(S): MsiNTSuitePersonal = 1
+Property(S): WindowsFolder = C:\Windows\
+Property(S): WindowsVolume = C:\
+Property(S): System64Folder = C:\Windows\system32\
+Property(S): SystemFolder = C:\Windows\SysWOW64\
+Property(S): RemoteAdminTS = 1
+Property(S): TempFolder = C:\Users\xuesh\AppData\Local\Temp\
+Property(S): ProgramFilesFolder = C:\Users\xuesh\AppData\Local\Programs\
+Property(S): CommonFilesFolder = C:\Users\xuesh\AppData\Local\Programs\Common\
+Property(S): CommonFiles64Folder = C:\Users\xuesh\AppData\Local\Programs\Common\
+Property(S): AppDataFolder = C:\Users\xuesh\AppData\Roaming\
+Property(S): FavoritesFolder = C:\Users\xuesh\Favorites\
+Property(S): NetHoodFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Network Shortcuts\
+Property(S): PersonalFolder = C:\Users\xuesh\Documents\
+Property(S): PrintHoodFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Printer Shortcuts\
+Property(S): RecentFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Recent\
+Property(S): SendToFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\SendTo\
+Property(S): TemplateFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Templates\
+Property(S): CommonAppDataFolder = C:\ProgramData\
+Property(S): LocalAppDataFolder = C:\Users\xuesh\AppData\Local\
+Property(S): MyPicturesFolder = C:\Users\xuesh\Pictures\
+Property(S): AdminToolsFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Administrative Tools\
+Property(S): StartupFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\
+Property(S): StartMenuFolder = C:\Users\xuesh\AppData\Roaming\Microsoft\Windows\Start Menu\
+Property(S): FontsFolder = C:\Windows\Fonts\
+Property(S): GPTSupport = 1
+Property(S): OLEAdvtSupport = 1
+Property(S): ShellAdvtSupport = 1
+Property(S): MsiAMD64 = 6
+Property(S): Msix64 = 6
+Property(S): Intel = 6
+Property(S): PhysicalMemory = 16109
+Property(S): VirtualMemory = 10557
+Property(S): LogonUser = xuesh
+Property(S): UserSID = S-1-5-21-4053245183-438292912-633722948-1001
+Property(S): UserLanguageID = 2052
+Property(S): ComputerName = XUESH
+Property(S): SystemLanguageID = 2052
+Property(S): ScreenX = 1024
+Property(S): ScreenY = 768
+Property(S): CaptionHeight = 23
+Property(S): BorderTop = 1
+Property(S): BorderSide = 1
+Property(S): TextHeight = 16
+Property(S): TextInternalLeading = 3
+Property(S): ColorBits = 32
+Property(S): TTCSupport = 1
+Property(S): Time = 20:34:26
+Property(S): Date = 2026/12/8
+Property(S): MsiNetAssemblySupport = 4.8.9221.0
+Property(S): MsiWin32AssemblySupport = 6.3.26100.9818
+Property(S): RedirectedDllSupport = 2
+Property(S): USERNAME = xueshuaihui@outlook.com
+Property(S): DATABASE = C:\Windows\Installer\4f60df8.msi
+Property(S): OriginalDatabase = C:\Users\xuesh\maestro015\maestro-015.msi
+Property(S): UILevel = 2
+Property(S): ACTION = INSTALL
+Property(S): ROOTDRIVE = D:\
+Property(S): CostingComplete = 1
+Property(S): OutOfDiskSpace = 0
+Property(S): OutOfNoRbDiskSpace = 0
+Property(S): PrimaryVolumeSpaceAvailable = 0
+Property(S): PrimaryVolumeSpaceRequired = 0
+Property(S): PrimaryVolumeSpaceRemaining = 0
+Property(S): INSTALLLEVEL = 1
+Property(S): SOURCEDIR = C:\Users\xuesh\maestro015\
+Property(S): SourcedirProduct = {04223006-1E96-41F5-9CF3-3674D10C5BEF}
+Property(S): ProductToBeRegistered = 1
+MSI (s) (2C:70) [20:34:26:575]: Note: 1: 1707 
+MSI (s) (2C:70) [20:34:26:575]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:26:575]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1707 
+MSI (s) (2C:70) [20:34:26:575]: Note: 1: 2205 2:  3: Error 
+MSI (s) (2C:70) [20:34:26:575]: Note: 1: 2228 2:  3: Error 4: SELECT `Message` FROM `Error` WHERE `Error` = 1709 
+MSI (s) (2C:70) [20:34:26:575]: Product: Maestro Desktop Client -- Installation completed successfully.
+
+MSI (s) (2C:70) [20:34:26:577]: Windows Installer 已安装产品。产品名称: Maestro Desktop Client。产品版本: 0.1.0。产品语言: 1033。制造商: maestro。安装成功或错误状态: 0。
+
+MSI (s) (2C:70) [20:34:26:582]: Deferring clean up of packages/files, if any exist
+MSI (s) (2C:70) [20:34:26:583]: MainEngineThread is returning 0
+MSI (s) (2C:90) [20:34:26:585]: RESTART MANAGER: Session closed.
+MSI (s) (2C:90) [20:34:26:585]: No System Restore sequence number for this installation.
+=== Logging stopped: 2026/12/8  20:34:26 ===
+MSI (s) (2C:90) [20:34:26:587]: User policy value 'DisableRollback' is 0
+MSI (s) (2C:90) [20:34:26:587]: Machine policy value 'DisableRollback' is 0
+MSI (s) (2C:90) [20:34:26:587]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (2C:90) [20:34:26:587]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (2C:90) [20:34:26:588]: Note: 1: 2265 2:  3: -2147287035 
+MSI (s) (2C:90) [20:34:26:590]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2 
+MSI (s) (2C:90) [20:34:26:590]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (78:20) [20:34:26:591]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (78:20) [20:34:26:591]: MainEngineThread is returning 0
+=== Verbose logging stopped: 2026/12/8  20:34:26 ===
+

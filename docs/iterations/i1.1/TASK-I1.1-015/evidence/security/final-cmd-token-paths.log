@@ -1,0 +1,102 @@
+=== CMD A: token/auth references in desktop src ===
+src-tauri/desktop/src/client.rs:109:    /// Returns a stable reason token when the daemon could not be brought up.
+src-tauri/desktop/src/client.rs:298:            "auth": runtime.token,
+src-tauri/desktop/src/client.rs:528:            token: "t0ken".to_string(),
+src-tauri/desktop/src/daemon.rs:50:    token: String,
+src-tauri/desktop/src/daemon.rs:74:fn random_token() -> String {
+src-tauri/desktop/src/daemon.rs:135:        token: random_token(),
+src-tauri/desktop/src/daemon.rs:161:                    token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:182:    token: String,
+src-tauri/desktop/src/daemon.rs:201:        token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:219:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:237:            token: token.clone(),
+src-tauri/desktop/src/daemon.rs:256:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:284:                token,
+src-tauri/desktop/src/daemon.rs:331:        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
+src-tauri/desktop/src/daemon.rs:437:    // The token lives only in the transport shell: the contract envelopes are
+src-tauri/desktop/src/daemon.rs:440:        .get("auth")
+src-tauri/desktop/src/daemon.rs:442:        .map(|value| constant_time_eq(value, &node.token))
+src-tauri/desktop/src/daemon.rs:448:            "transport token rejected",
+src-tauri/desktop/src/daemon.rs:598:                token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:633:/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+src-tauri/desktop/src/daemon.rs:653:            token: "t0ken-value".to_string(),
+src-tauri/desktop/src/daemon.rs:664:    fn frame(auth: &str, method: &str, id: &str, params: Value) -> String {
+src-tauri/desktop/src/daemon.rs:666:            "auth": auth,
+src-tauri/desktop/src/daemon.rs:726:        assert_eq!(shell["auth"], "t0ken-value");
+src-tauri/desktop/src/daemon.rs:739:    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+src-tauri/desktop/src/daemon.rs:756:        // The rejection must never echo the real token.
+src-tauri/desktop/src/daemon.rs:844:            "auth": "t0ken-value",
+src-tauri/desktop/src/daemon.rs:850:                "token": "leak",
+src-tauri/desktop/src/daemon.rs:874:    fn tc109_transport_token_comparison_is_exact() {
+src-tauri/desktop/src/lib.rs:422:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:461:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:475:            token: "t0ken".to_string(),
+src-tauri/desktop/src/runtime.rs:4://! channel (port + one-shot token) and the heartbeat source. Liveness is never
+src-tauri/desktop/src/runtime.rs:40:    pub token: String,
+src-tauri/desktop/src/runtime.rs:58:    /// Stable reason token reported to the UI and to the log.
+src-tauri/desktop/src/runtime.rs:177:            token: "t0ken".to_string(),
+=== CMD B: new diff token/auth lines ===
+115:+    /// Returns a stable reason token when the daemon could not be brought up.
+304:+            "auth": runtime.token,
+534:+            token: "t0ken".to_string(),
+714:+    token: String,
+738:+fn random_token() -> String {
+799:+        token: random_token(),
+825:+                    token: node.token.clone(),
+846:+    token: String,
+865:+        token: node.token.clone(),
+883:+    let token = node.token.clone();
+901:+            token: token.clone(),
+920:+    let token = node.token.clone();
+948:+                token,
+995:+        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
+1101:+    // The token lives only in the transport shell: the contract envelopes are
+1104:+        .get("auth")
+1106:+        .map(|value| constant_time_eq(value, &node.token))
+1112:+            "transport token rejected",
+1262:+                token: node.token.clone(),
+1297:+/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+1317:+            token: "t0ken-value".to_string(),
+1328:+    fn frame(auth: &str, method: &str, id: &str, params: Value) -> String {
+1330:+            "auth": auth,
+1390:+        assert_eq!(shell["auth"], "t0ken-value");
+1403:+    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+1420:+        // The rejection must never echo the real token.
+1508:+            "auth": "t0ken-value",
+1514:+                "token": "leak",
+1538:+    fn tc109_transport_token_comparison_is_exact() {
+1932:+        assert!(!line.to_ascii_lowercase().contains("token"));
+1946:+            token: "t0ken".to_string(),
+2024:+//! channel (port + one-shot token) and the heartbeat source. Liveness is never
+2060:+    pub token: String,
+2078:+    /// Stable reason token reported to the UI and to the log.
+2197:+            token: "t0ken".to_string(),
+=== CMD C: runtime file / token publication ===
+src-tauri/desktop/src/client.rs:23:    is_fresh, now_ms, read_runtime, runtime_path, DaemonRuntime, PROBE_TIMEOUT_MS, RUNTIME_FILE,
+src-tauri/desktop/src/client.rs:419:    let _ = std::fs::remove_file(runtime_path(dir));
+src-tauri/desktop/src/client.rs:420:    let _ = std::fs::remove_file(dir.join(format!("{RUNTIME_FILE}.tmp")));
+src-tauri/desktop/src/client.rs:510:    use crate::runtime::{write_runtime_atomic, HEARTBEAT_STALE_MS, RUNTIME_SCHEMA};
+src-tauri/desktop/src/client.rs:540:        write_runtime_atomic(dir, &runtime).expect("publish");
+src-tauri/desktop/src/client.rs:554:        assert!(!runtime_path(&dir).exists());
+src-tauri/desktop/src/client.rs:598:        assert!(runtime_path(&dir).exists(), "STOPPED evidence must survive");
+src-tauri/desktop/src/client.rs:628:            !runtime_path(&dir).exists(),
+src-tauri/desktop/src/client.rs:638:        std::fs::write(runtime_path(&dir), b"{ not json").expect("write");
+src-tauri/desktop/src/daemon.rs:24:    now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
+src-tauri/desktop/src/daemon.rs:212:    write_runtime_atomic(&node.config.runtime_dir, &record)
+src-tauri/desktop/src/daemon.rs:245:        let _ = write_runtime_atomic(&dir, &record);
+src-tauri/desktop/src/daemon.rs:292:            let _ = write_runtime_atomic(&dir, &record);
+src-tauri/desktop/src/daemon.rs:630:    let _ = write_runtime_atomic(dir, &record);
+src-tauri/desktop/src/lib.rs:318:    let base = app.path().app_local_data_dir()?;
+src-tauri/desktop/src/lib.rs:483:        runtime::write_runtime_atomic(&dir, &runtime).expect("publish");
+src-tauri/desktop/src/runtime.rs:21:pub const RUNTIME_FILE: &str = "daemon.json";
+src-tauri/desktop/src/runtime.rs:68:pub fn runtime_path(dir: &Path) -> PathBuf {
+src-tauri/desktop/src/runtime.rs:69:    dir.join(RUNTIME_FILE)
+src-tauri/desktop/src/runtime.rs:73:    let path = runtime_path(dir);
+src-tauri/desktop/src/runtime.rs:90:/// `daemon.json`: readers would then parse garbage and the UI would report a
+src-tauri/desktop/src/runtime.rs:92:pub fn write_runtime_atomic(dir: &Path, runtime: &DaemonRuntime) -> std::io::Result<()> {
+src-tauri/desktop/src/runtime.rs:94:    let final_path = runtime_path(dir);
+src-tauri/desktop/src/runtime.rs:95:    let tmp_path = dir.join(format!("{RUNTIME_FILE}.tmp"));
+src-tauri/desktop/src/runtime.rs:191:        write_runtime_atomic(&dir, &runtime).expect("write must succeed");
+src-tauri/desktop/src/runtime.rs:193:            !dir.join("daemon.json.tmp").exists(),
+src-tauri/desktop/src/runtime.rs:206:        fs::write(runtime_path(&dir), b"{ not json").expect("write corrupt");
+src-tauri/desktop/src/runtime.rs:223:        write_runtime_atomic(&dir, &runtime).expect("write");

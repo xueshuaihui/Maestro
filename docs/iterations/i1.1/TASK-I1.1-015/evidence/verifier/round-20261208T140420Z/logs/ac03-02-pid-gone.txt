@@ -1,0 +1,4 @@
+=== tasklist PID 8108 after shutdown (expect none) ===
+信息: 没有运行的任务匹配指定标准。
+=== any maestro --daemon left? ===
+"maestro-desktop.exe","12124","Console","1","31,764 K"

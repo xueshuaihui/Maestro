@@ -1,0 +1,58 @@
+{
+ "records": [
+  {
+   "tag": "pre",
+   "at": "2026-12-08T14:14:49Z",
+   "epoch_ms": 1796739289188,
+   "state": "RUNNING",
+   "reason": "ok",
+   "instance_id": "inst-6424-5973fb92e4248eb8",
+   "pid": "25636",
+   "heartbeat_seq": "548",
+   "heartbeat_at": "2026-12-08T14:14:48Z",
+   "cid": "cid-18ef4cdcff454f44-40"
+  },
+  {
+   "tag": "click1_result",
+   "cmd": "{\"ok\": true, \"clicked\": \"Refresh Health\", \"type\": \"ButtonControl\", \"point\": [515, 996], \"rect\": [454, 980, 576, 1013]}"
+  },
+  {
+   "tag": "post1",
+   "at": "2026-12-08T14:14:52Z",
+   "epoch_ms": 1796739292508,
+   "state": "RUNNING",
+   "reason": "ok",
+   "instance_id": "inst-6424-5973fb92e4248eb8",
+   "pid": "25636",
+   "heartbeat_seq": "551",
+   "heartbeat_at": "2026-12-08T14:14:51Z",
+   "cid": "cid-18ef4cddb2758278-43"
+  },
+  {
+   "tag": "click2_result",
+   "cmd": "{\"ok\": true, \"clicked\": \"Refresh Health\", \"type\": \"ButtonControl\", \"point\": [515, 996], \"rect\": [454, 980, 576, 1013]}"
+  },
+  {
+   "tag": "post2",
+   "at": "2026-12-08T14:14:58Z",
+   "epoch_ms": 1796739298224,
+   "state": "RUNNING",
+   "reason": "ok",
+   "instance_id": "inst-6424-5973fb92e4248eb8",
+   "pid": "25636",
+   "heartbeat_seq": "557",
+   "heartbeat_at": "2026-12-08T14:14:57Z",
+   "cid": "cid-18ef4cdf17b7e044-48"
+  }
+ ],
+ "seqs": [
+  "548",
+  "551",
+  "557"
+ ],
+ "strictly_increasing": true,
+ "instance_ids": [
+  "inst-6424-5973fb92e4248eb8"
+ ],
+ "instance_stable": true
+}

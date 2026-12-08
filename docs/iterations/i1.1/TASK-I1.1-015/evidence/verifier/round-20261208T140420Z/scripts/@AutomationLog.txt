@@ -1,0 +1,1 @@
+2026-12-08 22:10:46.537 <stdin>[4] <module> -> Find Control Timeout(10s): {Name: 'Maestro Desktop Client', ControlType: WindowControl}

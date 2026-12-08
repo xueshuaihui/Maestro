@@ -1,0 +1,871 @@
+{
+ "captured_at_utc": "2026-12-08T14:15:40Z",
+ "captured_at_epoch_ms": 1796739340168,
+ "window_title": "Maestro Desktop Client",
+ "window_handle": 68418,
+ "window_rect": [
+  182,
+  182,
+  1478,
+  1021
+ ],
+ "uia_text_item_count": 26,
+ "total_nodes": 55,
+ "named_text_nodes": [
+  "Maestro",
+  "启动与资源",
+  "需求工作台",
+  "执行中心",
+  "团队库",
+  "工作流库",
+  "员工档案",
+  "角色库",
+  "产物与事件",
+  "项目与仓库",
+  "研发计划",
+  "工作区与集成",
+  "缺陷与返工",
+  "运行队列",
+  "系统设置",
+  "Dev / Diagnostics",
+  "Maestro Desktop Client",
+  "需求工作台",
+  "需求工作台",
+  "Offline / Daemon Disconnected",
+  "daemon_state=DISCONNECTED",
+  "Retry",
+  "系统",
+  "最小化",
+  "最大化",
+  "关闭"
+ ],
+ "health_banner": [],
+ "fields": {},
+ "nodes": [
+  {
+   "depth": 0,
+   "type": "WindowControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "Tauri Window",
+   "rect": [
+    182,
+    182,
+    1478,
+    1021
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 1,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "WRY_WEBVIEW",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 2,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "Chrome_WidgetWin_0",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 3,
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "Chrome_WidgetWin_1",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 4,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "Intermediate D3D Window",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": false,
+   "offscreen": false
+  },
+  {
+   "depth": 4,
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client - Web 内容",
+   "automation_id": "",
+   "class": "RootView",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 5,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "NonClientView",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 6,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "EmbeddedBrowserTabRootView",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 6,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "NativeFrameView",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 7,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ClientView",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 8,
+   "type": "PaneControl",
+   "name": "Chrome Legacy Window",
+   "automation_id": "12",
+   "class": "Chrome_RenderWidgetHostHWND",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 9,
+   "type": "DocumentControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "RootWebArea",
+   "class": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 10,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 11,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "root",
+   "class": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-sider ant-layout-sider-light css-nsjaak css-var-_r_0_",
+   "rect": [
+    190,
+    213,
+    430,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "maestro-brand",
+   "rect": [
+    190,
+    213,
+    430,
+    271
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "Maestro",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    206,
+    231,
+    266,
+    252
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 13,
+   "type": "MenuControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-menu ant-menu-root ant-menu-inline ant-menu-light css-nsjaak css-var-_r_0_ ant-menu-css-var",
+   "rect": [
+    190,
+    270,
+    430,
+    835
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "启动与资源",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    274,
+    425,
+    311
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "需求工作台",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-selected ant-menu-item-only-child",
+   "rect": [
+    194,
+    314,
+    425,
+    351
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "执行中心",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-active ant-menu-item-only-child",
+   "rect": [
+    194,
+    354,
+    425,
+    391
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "团队库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    394,
+    425,
+    431
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "工作流库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    434,
+    425,
+    471
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "员工档案",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    474,
+    425,
+    511
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "角色库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    514,
+    425,
+    551
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "产物与事件",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    554,
+    425,
+    591
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "项目与仓库",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    594,
+    425,
+    631
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "研发计划",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    634,
+    425,
+    671
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "工作区与集成",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    674,
+    425,
+    711
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "缺陷与返工",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    714,
+    425,
+    751
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "运行队列",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    754,
+    425,
+    791
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "MenuItemControl",
+   "name": "系统设置",
+   "automation_id": "",
+   "class": "ant-menu-item ant-menu-item-only-child",
+   "rect": [
+    194,
+    794,
+    425,
+    831
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 13,
+   "type": "ButtonControl",
+   "name": "Dev / Diagnostics",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block",
+   "rect": [
+    190,
+    834,
+    430,
+    867
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-header css-nsjaak css-var-_r_0_",
+   "rect": [
+    430,
+    213,
+    1470,
+    269
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    480,
+    231,
+    630,
+    250
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    480,
+    231,
+    630,
+    250
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "Maestro Desktop Client",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    480,
+    231,
+    630,
+    250
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 12,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-layout-content maestro-content css-nsjaak css-var-_r_0_",
+   "rect": [
+    430,
+    269,
+    1470,
+    1013
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 13,
+   "type": "GroupControl",
+   "name": "需求工作台",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    454,
+    319,
+    1446,
+    493
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "需求工作台",
+   "automation_id": "",
+   "class": "ant-typography css-nsjaak css-var-_r_0_",
+   "rect": [
+    454,
+    319,
+    1446,
+    348
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 15,
+   "type": "TextControl",
+   "name": "需求工作台",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    454,
+    319,
+    554,
+    347
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "TextControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-alert ant-alert-warning ant-alert-outlined ant-alert-with-description css-var-_r_0_ css-nsjaak",
+   "rect": [
+    454,
+    363,
+    1174,
+    461
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 15,
+   "type": "ImageControl",
+   "name": "exclamation-circle",
+   "automation_id": "",
+   "class": "anticon anticon-exclamation-circle",
+   "rect": [
+    479,
+    384,
+    503,
+    409
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 15,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-alert-title",
+   "rect": [
+    515,
+    384,
+    1149,
+    410
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "Offline / Daemon Disconnected",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    515,
+    386,
+    738,
+    408
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 15,
+   "type": "GroupControl",
+   "name": "",
+   "automation_id": "",
+   "class": "ant-alert-description",
+   "rect": [
+    515,
+    417,
+    1149,
+    440
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 16,
+   "type": "TextControl",
+   "name": "daemon_state=DISCONNECTED",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    515,
+    418,
+    712,
+    438
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 14,
+   "type": "ButtonControl",
+   "name": "Retry",
+   "automation_id": "",
+   "class": "ant-btn css-nsjaak css-var-_r_0_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined",
+   "rect": [
+    454,
+    460,
+    518,
+    493
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 8,
+   "type": "PaneControl",
+   "name": "",
+   "automation_id": "",
+   "class": "EmbeddedBrowserDownloadView",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 1,
+   "type": "TitleBarControl",
+   "name": "",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    206,
+    185,
+    1470,
+    213
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 2,
+   "type": "MenuBarControl",
+   "name": "系统",
+   "automation_id": "MenuBar",
+   "class": "",
+   "rect": [
+    190,
+    190,
+    212,
+    212
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 3,
+   "type": "MenuItemControl",
+   "name": "系统",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    190,
+    190,
+    212,
+    212
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最小化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1331,
+    183,
+    1378,
+    213
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "最大化",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1378,
+    183,
+    1424,
+    213
+   ],
+   "enabled": true,
+   "offscreen": false
+  },
+  {
+   "depth": 2,
+   "type": "ButtonControl",
+   "name": "关闭",
+   "automation_id": "",
+   "class": "",
+   "rect": [
+    1424,
+    183,
+    1471,
+    213
+   ],
+   "enabled": true,
+   "offscreen": false
+  }
+ ]
+}

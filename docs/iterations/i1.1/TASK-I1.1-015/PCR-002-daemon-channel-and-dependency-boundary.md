@@ -8,7 +8,7 @@
 | 提出 | Planner（DoR 检查：卡片写死「零第三方 Rust crate」与「真实 IPC 回包」在技术上互斥，2026-12-08 01:2x GMT+8） |
 | 审批人 | 项目维护者（WorkBuddy 会话选择「真 JSON-RPC + serde_json 直依赖」，2026-12-08） |
 | 审批结论 | **批准**：通道采用契约信封的 JSON-RPC over TCP loopback；`serde_json` 作为 desktop crate 直依赖 |
-| 状态 | `APPROVED` / `APPLIED` |
+| 状态 | `APPROVED` / `APPLIED`（含实现期实测修订 R1） |
 
 ## 1. 变更内容
 
@@ -70,8 +70,8 @@
 
 ## 4. 影响与残余风险
 
-- **影响**：`src-tauri/desktop/Cargo.toml` 增加 `serde_json = "1"`；`Cargo.lock`、根 workspace、
-  `contracts/`、`.github/` 全部零改动（锁文件由实现期 `cargo test` 复核）。
+- **影响**：`src-tauri/desktop/Cargo.toml` 增加 `serde_json = "1"`；根 workspace、
+  `contracts/`、`.github/` 全部零改动。锁文件的实测差异见 §6（R1 修订）。
 - **残余风险 R-1**：本通道是「desktop 与它自己 spawn 的最小 Daemon」之间的**临时**进程通道，
   `maestro-ipc`/004 落地时应把它收编为正式传输，而不是并列存在第二套协议。ADR-0020 记录该收敛路径。
 - **残余风险 R-2**：TCP loopback 端口对所有本机进程可达。缓解：Daemon 在 `.runtime` 文件里发布
@@ -88,3 +88,28 @@
 由本 PCR 修订为：**根 workspace 维持零第三方（D-K7）；desktop crate 内新增 `serde_json` 直依赖（锁内已有版本）；
 I0.1 的「同一二进制 `--daemon` 自 spawn、心跳文件、父亡自退」三条范式全部保留，其中
 `kill(pid,0)` 因 Windows 无该语义而替换为 stdin EOF 父亡检测（见 PCR-003）**。
+
+## 6. 修订 R1（实现期实测，2026-12-08）
+
+§2.2 与 §4 原文断言「**锁文件零变化**」，实测**不成立**，按实测更正如下；决策本身（`serde_json` 直依赖）不变。
+
+实测 `git diff src-tauri/desktop/Cargo.lock` 的完整内容只有一处新增：
+
+```diff
+@@ name = "maestro-desktop"
+ dependencies = [
+   "serde",
++  "serde_json",
+   "tauri",
+ ]
+```
+
+- **原因**：`Cargo.lock` 记录每个 package 的依赖数组，把一个既有的传递依赖提升为直接依赖会新增一条**边**。
+  「锁文件不记录直接/传递」只对「包与版本」成立，对依赖数组不成立。
+- **判据更正**：`cargo_lock_no_drift` 的正确读法是**无供应链漂移**——
+  新增包 **0**、删除包 **0**、版本变化 **0**、依赖边 +1（`maestro-desktop → serde_json 1.0.154`，该版本本就在锁内）。
+- **许可零新增**：`serde_json` 为 MIT/Apache-2.0；`scripts/check_licenses.py` 的 D-K7 断言只扫根
+  `src-tauri/Cargo.lock` 的七个本地成员，desktop 是独立 workspace，实测 `check_licenses: PASS`。
+- **产物字节**：该 crate 原本就被 `tauri` 传递链接进 release 二进制，声明为直接依赖不新增代码路径；
+  但 `tauri build` 会以 "Patching … with bundle type information: msi" 改写 exe，
+  故**安装后 exe 的 sha256 不等于构建产物 exe 的 sha256**，两者都必须记录（见 `evidence/result.json`）。

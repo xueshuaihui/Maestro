@@ -1,0 +1,15 @@
+$ grep -rn -E "idempotency|randomUUID|Date.now" src/src/app/App.tsx src/src/shared/api/ipc.ts src-tauri/desktop/src/lib.rs | head -40
+src/src/app/App.tsx:49:  // One idempotency key per shutdown episode: a second click must reuse it so
+src/src/shared/api/ipc.ts:209: * expose `crypto.randomUUID`; there is deliberately no fallback constant.
+src/src/shared/api/ipc.ts:213:  if (source === undefined || typeof source.randomUUID !== "function") {
+src/src/shared/api/ipc.ts:216:  return `cid-${source.randomUUID()}`;
+src/src/shared/api/ipc.ts:243:  readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
+src/src/shared/api/ipc.ts:257:    shutdown: async (mode, idempotencyKey) => {
+src/src/shared/api/ipc.ts:261:      if (idempotencyKey.trim().length === 0) {
+src/src/shared/api/ipc.ts:262:        throw new IpcContractError("idempotency_key must not be empty");
+src/src/shared/api/ipc.ts:266:        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
+src-tauri/desktop/src/lib.rs:211:    idempotency_key: &str,
+src-tauri/desktop/src/lib.rs:214:    match supervisor.shutdown(&correlation_id, mode, idempotency_key) {
+src-tauri/desktop/src/lib.rs:298:    idempotency_key: String,
+src-tauri/desktop/src/lib.rs:302:        shutdown_result(&supervisor, &mode, &idempotency_key)
+src-tauri/desktop/src/lib.rs:480:            last_idempotency_key: None,

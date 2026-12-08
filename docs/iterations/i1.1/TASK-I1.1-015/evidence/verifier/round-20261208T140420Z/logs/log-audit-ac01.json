@@ -1,0 +1,421 @@
+{
+ "audited_at_utc": "2026-12-08T14:15:05Z",
+ "raw_log": "../logs/client-stdout.log",
+ "sanitized_log": "../logs/client-stdout.sanitized.log",
+ "line_count": 155,
+ "redaction_count": 0,
+ "redactions": [],
+ "cid_audits": {
+  "cid-18ef4cd5505fa620-2a": {
+   "all_lines": [
+    {
+     "line": 84,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5505fa620-2a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=515 state=RUNNING"
+    },
+    {
+     "line": 85,
+     "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cd5505fa620-2a daemon_state=RUNNING active_runs=0 reason=ok"
+    }
+   ],
+   "getstatus_outcome_ok": [
+    {
+     "line": 84,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5505fa620-2a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=515 state=RUNNING"
+    }
+   ],
+   "desktop_shutdown_outcome_ok": [],
+   "daemon_shutdown_outcome_ok": []
+  },
+  "cid-18ef4cd5aa5c2f40-2b": {
+   "all_lines": [
+    {
+     "line": 86,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5aa5c2f40-2b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=517 state=RUNNING"
+    },
+    {
+     "line": 87,
+     "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cd5aa5c2f40-2b daemon_state=RUNNING active_runs=0 reason=ok"
+    }
+   ],
+   "getstatus_outcome_ok": [
+    {
+     "line": 86,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5aa5c2f40-2b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=517 state=RUNNING"
+    }
+   ],
+   "desktop_shutdown_outcome_ok": [],
+   "daemon_shutdown_outcome_ok": []
+  },
+  "cid-18ef4cdcff454f44-40": {
+   "all_lines": [
+    {
+     "line": 128,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdcff454f44-40 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=548 state=RUNNING"
+    },
+    {
+     "line": 129,
+     "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cdcff454f44-40 daemon_state=RUNNING active_runs=0 reason=ok"
+    }
+   ],
+   "getstatus_outcome_ok": [
+    {
+     "line": 128,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdcff454f44-40 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=548 state=RUNNING"
+    }
+   ],
+   "desktop_shutdown_outcome_ok": [],
+   "daemon_shutdown_outcome_ok": []
+  },
+  "cid-18ef4cddb2758278-43": {
+   "all_lines": [
+    {
+     "line": 134,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cddb2758278-43 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=551 state=RUNNING"
+    },
+    {
+     "line": 135,
+     "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cddb2758278-43 daemon_state=RUNNING active_runs=0 reason=ok"
+    }
+   ],
+   "getstatus_outcome_ok": [
+    {
+     "line": 134,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cddb2758278-43 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=551 state=RUNNING"
+    }
+   ],
+   "desktop_shutdown_outcome_ok": [],
+   "daemon_shutdown_outcome_ok": []
+  },
+  "cid-18ef4cdf17b7e044-48": {
+   "all_lines": [
+    {
+     "line": 144,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdf17b7e044-48 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=557 state=RUNNING"
+    },
+    {
+     "line": 145,
+     "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cdf17b7e044-48 daemon_state=RUNNING active_runs=0 reason=ok"
+    }
+   ],
+   "getstatus_outcome_ok": [
+    {
+     "line": 144,
+     "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdf17b7e044-48 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=557 state=RUNNING"
+    }
+   ],
+   "desktop_shutdown_outcome_ok": [],
+   "daemon_shutdown_outcome_ok": []
+  }
+ },
+ "shutdown_outcome_ok_lines": [],
+ "getstatus_outcome_ok_lines": [
+  {
+   "line": 2,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4c5bd06f9354-1 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=0 state=RUNNING"
+  },
+  {
+   "line": 4,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc7582f1d94-2 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=456 state=RUNNING"
+  },
+  {
+   "line": 6,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc7b2130ab4-3 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=458 state=RUNNING"
+  },
+  {
+   "line": 8,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc80b14512c-4 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=459 state=RUNNING"
+  },
+  {
+   "line": 10,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc864276aec-5 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=461 state=RUNNING"
+  },
+  {
+   "line": 12,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc8be277b2c-6 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=462 state=RUNNING"
+  },
+  {
+   "line": 14,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc917a53d9c-7 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=464 state=RUNNING"
+  },
+  {
+   "line": 16,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc9706edc08-8 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=465 state=RUNNING"
+  },
+  {
+   "line": 18,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cc9ca188204-9 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=467 state=RUNNING"
+  },
+  {
+   "line": 20,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cca240c0560-a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=468 state=RUNNING"
+  },
+  {
+   "line": 22,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cca7caf7594-b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=469 state=RUNNING"
+  },
+  {
+   "line": 24,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccad611dd48-c instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=471 state=RUNNING"
+  },
+  {
+   "line": 26,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccb30226b68-d instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=472 state=RUNNING"
+  },
+  {
+   "line": 28,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccb897e1eb4-e instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=474 state=RUNNING"
+  },
+  {
+   "line": 30,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccbe271e8d4-f instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=475 state=RUNNING"
+  },
+  {
+   "line": 32,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccc3c4d7e68-10 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=477 state=RUNNING"
+  },
+  {
+   "line": 34,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccc95a35938-11 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=478 state=RUNNING"
+  },
+  {
+   "line": 36,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cccef3dc910-12 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=480 state=RUNNING"
+  },
+  {
+   "line": 38,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccd48140720-13 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=481 state=RUNNING"
+  },
+  {
+   "line": 40,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccda1d5280c-14 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=483 state=RUNNING"
+  },
+  {
+   "line": 42,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccdfb1df3e4-15 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=484 state=RUNNING"
+  },
+  {
+   "line": 44,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cce540c45a0-16 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=486 state=RUNNING"
+  },
+  {
+   "line": 46,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccead7cc1a0-17 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=487 state=RUNNING"
+  },
+  {
+   "line": 48,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccf077a8214-18 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=489 state=RUNNING"
+  },
+  {
+   "line": 50,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccf60250b14-19 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=490 state=RUNNING"
+  },
+  {
+   "line": 52,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ccfba3aa3d4-1a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=492 state=RUNNING"
+  },
+  {
+   "line": 54,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd0136ec50c-1b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=493 state=RUNNING"
+  },
+  {
+   "line": 56,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd06cd3a400-1c instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=495 state=RUNNING"
+  },
+  {
+   "line": 58,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd0c5f0f2a4-1d instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=496 state=RUNNING"
+  },
+  {
+   "line": 60,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd11fc1f274-1e instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=498 state=RUNNING"
+  },
+  {
+   "line": 62,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd178f22f30-1f instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=499 state=RUNNING"
+  },
+  {
+   "line": 64,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd1d21fe0c0-20 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=501 state=RUNNING"
+  },
+  {
+   "line": 66,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd22b7d1084-21 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=502 state=RUNNING"
+  },
+  {
+   "line": 68,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd2858d5980-22 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=504 state=RUNNING"
+  },
+  {
+   "line": 70,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd2ded2f554-23 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=505 state=RUNNING"
+  },
+  {
+   "line": 72,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd3384977e8-24 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=507 state=RUNNING"
+  },
+  {
+   "line": 74,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd391786d4c-25 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=508 state=RUNNING"
+  },
+  {
+   "line": 76,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd3eb6496a0-26 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=510 state=RUNNING"
+  },
+  {
+   "line": 78,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd444beb924-27 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=511 state=RUNNING"
+  },
+  {
+   "line": 80,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd49dcbb864-28 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=512 state=RUNNING"
+  },
+  {
+   "line": 82,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd4f6ec8a40-29 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=514 state=RUNNING"
+  },
+  {
+   "line": 84,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5505fa620-2a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=515 state=RUNNING"
+  },
+  {
+   "line": 86,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd5aa5c2f40-2b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=517 state=RUNNING"
+  },
+  {
+   "line": 88,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd603c1f574-2c instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=518 state=RUNNING"
+  },
+  {
+   "line": 90,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd65cf5a8e8-2d instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=520 state=RUNNING"
+  },
+  {
+   "line": 92,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd6b648b6ec-2e instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=521 state=RUNNING"
+  },
+  {
+   "line": 94,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd70f983984-2f instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=523 state=RUNNING"
+  },
+  {
+   "line": 96,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd7694fdb30-30 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=524 state=RUNNING"
+  },
+  {
+   "line": 98,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd7c2a3e140-31 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=526 state=RUNNING"
+  },
+  {
+   "line": 100,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd81ba45fb8-32 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=527 state=RUNNING"
+  },
+  {
+   "line": 102,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd874ee2b6c-33 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=529 state=RUNNING"
+  },
+  {
+   "line": 104,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd8ce3c2570-34 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=530 state=RUNNING"
+  },
+  {
+   "line": 106,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd927d1cb1c-35 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=532 state=RUNNING"
+  },
+  {
+   "line": 108,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd981d369cc-36 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=533 state=RUNNING"
+  },
+  {
+   "line": 110,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cd9db292ad4-37 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=535 state=RUNNING"
+  },
+  {
+   "line": 112,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cda33d94150-38 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=536 state=RUNNING"
+  },
+  {
+   "line": 114,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cda8dea2754-39 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=538 state=RUNNING"
+  },
+  {
+   "line": 116,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdae748a898-3a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=539 state=RUNNING"
+  },
+  {
+   "line": 118,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdb404d6a14-3b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=541 state=RUNNING"
+  },
+  {
+   "line": 120,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdb9a4ea7e4-3c instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=542 state=RUNNING"
+  },
+  {
+   "line": 122,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdbf32858c4-3d instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=544 state=RUNNING"
+  },
+  {
+   "line": 124,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdc4c85e4b8-3e instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=545 state=RUNNING"
+  },
+  {
+   "line": 126,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdca5a2e7f8-3f instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=547 state=RUNNING"
+  },
+  {
+   "line": 128,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdcff454f44-40 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=548 state=RUNNING"
+  },
+  {
+   "line": 130,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdd55672514-41 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=549 state=RUNNING"
+  },
+  {
+   "line": 132,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdd592822c0-42 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=550 state=RUNNING"
+  },
+  {
+   "line": 134,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cddb2758278-43 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=551 state=RUNNING"
+  },
+  {
+   "line": 136,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cde0c10c66c-44 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=553 state=RUNNING"
+  },
+  {
+   "line": 138,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cde651f573c-45 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=554 state=RUNNING"
+  },
+  {
+   "line": 140,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdeacfac168-46 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=555 state=RUNNING"
+  },
+  {
+   "line": 142,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdebe2d1bc0-47 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=555 state=RUNNING"
+  },
+  {
+   "line": 144,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdf17b7e044-48 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=557 state=RUNNING"
+  },
+  {
+   "line": 146,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdf70f3d94c-49 instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=558 state=RUNNING"
+  },
+  {
+   "line": 148,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4cdfcaffdfa8-4a instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=560 state=RUNNING"
+  },
+  {
+   "line": 150,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ce024318748-4b instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=561 state=RUNNING"
+  },
+  {
+   "line": 152,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ce07da63f44-4c instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=563 state=RUNNING"
+  },
+  {
+   "line": 154,
+   "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef4ce0d6f37f58-4d instance_id=inst-6424-5973fb92e4248eb8 heartbeat_seq=564 state=RUNNING"
+  }
+ ]
+}

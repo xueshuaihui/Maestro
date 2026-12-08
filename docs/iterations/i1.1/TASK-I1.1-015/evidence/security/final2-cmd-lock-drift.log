@@ -1,0 +1,19 @@
+old packages: 406 new packages: 406
+added packages: []
+removed packages: []
+version changes: []
+added dependency edges: [('maestro-desktop', 'serde_json')]
+removed dependency edges: []
+CMD: git diff 3ef11ee..ec829f2 -- src-tauri/desktop/Cargo.lock
+diff --git a/src-tauri/desktop/Cargo.lock b/src-tauri/desktop/Cargo.lock
+index aec7389..a768c32 100644
+--- a/src-tauri/desktop/Cargo.lock
++++ b/src-tauri/desktop/Cargo.lock
+@@ -1775,6 +1775,7 @@ name = "maestro-desktop"
+ version = "0.1.0"
+ dependencies = [
+  "serde",
++ "serde_json",
+  "tauri",
+  "tauri-build",
+ ]

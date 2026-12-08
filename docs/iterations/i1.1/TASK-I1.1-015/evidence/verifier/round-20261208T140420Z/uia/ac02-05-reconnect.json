@@ -1,0 +1,46 @@
+[
+ {
+  "tag": "click",
+  "cmd": "{\"ok\": true, \"clicked\": \"Start / Reconnect Daemon\", \"type\": \"ButtonControl\", \"point\": [681, 803], \"rect\": [584, 787, 779, 820]}",
+  "elapsed_ms": 1381
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:41Z",
+  "elapsed_ms": 1638,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "parent_pid": "12124",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf709e31548-83",
+  "uptime": "—"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:41Z",
+  "elapsed_ms": 2137,
+  "state": "RUNNING",
+  "reason": "ok",
+  "instance_id": "inst-1fac-c7a5849b94a66651",
+  "pid": "8108",
+  "parent_pid": "12124",
+  "heartbeat_seq": "0",
+  "cid": "cid-18ef4cf74b3ca34c-85",
+  "uptime": "19"
+ },
+ {
+  "tag": "settle",
+  "at": "2026-12-08T14:16:43Z",
+  "elapsed_ms": 3751,
+  "state": "RUNNING",
+  "reason": "ok",
+  "instance_id": "inst-1fac-c7a5849b94a66651",
+  "pid": "8108",
+  "parent_pid": "12124",
+  "heartbeat_seq": "1",
+  "cid": "cid-18ef4cf7bd3cd020-87",
+  "uptime": "1931"
+ }
+]

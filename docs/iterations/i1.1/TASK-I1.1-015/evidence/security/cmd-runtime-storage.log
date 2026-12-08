@@ -1,0 +1,41 @@
+$ grep -rn -E 'app_local_data_dir|runtime_dir|daemon\.json|RUNTIME_FILE|path\(\)|display\(\)' src-tauri/desktop/src/
+src-tauri/desktop/src/client.rs:23:    is_fresh, now_ms, read_runtime, runtime_path, DaemonRuntime, PROBE_TIMEOUT_MS, RUNTIME_FILE,
+src-tauri/desktop/src/client.rs:91:    runtime_dir: PathBuf,
+src-tauri/desktop/src/client.rs:99:    pub fn new(runtime_dir: PathBuf) -> Self {
+src-tauri/desktop/src/client.rs:101:            runtime_dir,
+src-tauri/desktop/src/client.rs:117:        match read_runtime(&self.runtime_dir) {
+src-tauri/desktop/src/client.rs:146:            .arg(&self.runtime_dir)
+src-tauri/desktop/src/client.rs:171:            match read_runtime(&self.runtime_dir) {
+src-tauri/desktop/src/client.rs:191:        let runtime = match read_runtime(&self.runtime_dir) {
+src-tauri/desktop/src/client.rs:238:        let runtime = match read_runtime(&self.runtime_dir) {
+src-tauri/desktop/src/client.rs:242:                    clear_publication(&self.runtime_dir);
+src-tauri/desktop/src/client.rs:249:                clear_publication(&self.runtime_dir);
+src-tauri/desktop/src/client.rs:257:                    clear_publication(&self.runtime_dir);
+src-tauri/desktop/src/client.rs:265:                    clear_publication(&self.runtime_dir);
+src-tauri/desktop/src/client.rs:420:    let _ = std::fs::remove_file(dir.join(format!("{RUNTIME_FILE}.tmp")));
+src-tauri/desktop/src/daemon.rs:40:    runtime_dir: PathBuf,
+src-tauri/desktop/src/daemon.rs:91:    let mut runtime_dir: Option<PathBuf> = None;
+src-tauri/desktop/src/daemon.rs:96:            "--runtime-dir" => runtime_dir = rest.next().map(PathBuf::from),
+src-tauri/desktop/src/daemon.rs:102:    let (Some(runtime_dir), Some(parent_pid), Some(session_id)) =
+src-tauri/desktop/src/daemon.rs:103:        (runtime_dir, parent_pid, session_id)
+src-tauri/desktop/src/daemon.rs:109:        runtime_dir,
+src-tauri/desktop/src/daemon.rs:168:                    runtime_dir: node.config.runtime_dir.clone(),
+src-tauri/desktop/src/daemon.rs:189:    runtime_dir: PathBuf,
+src-tauri/desktop/src/daemon.rs:212:    write_runtime_atomic(&node.config.runtime_dir, &record)
+src-tauri/desktop/src/daemon.rs:216:    let dir = node.config.runtime_dir.clone();
+src-tauri/desktop/src/daemon.rs:253:    let dir = node.config.runtime_dir.clone();
+src-tauri/desktop/src/daemon.rs:603:            publish_record(&node.runtime_dir, record);
+src-tauri/desktop/src/daemon.rs:657:            runtime_dir: dir,
+src-tauri/desktop/src/lib.rs:317:fn runtime_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
+src-tauri/desktop/src/lib.rs:318:    let base = app.path().app_local_data_dir()?;
+src-tauri/desktop/src/lib.rs:329:            let dir = runtime_dir(app.handle())?;
+src-tauri/desktop/src/lib.rs:347:    fn empty_runtime_dir(tag: &str) -> PathBuf {
+src-tauri/desktop/src/lib.rs:409:        let supervisor = Supervisor::new(empty_runtime_dir("probe"));
+src-tauri/desktop/src/lib.rs:427:        let supervisor = Supervisor::new(empty_runtime_dir("status"));
+src-tauri/desktop/src/lib.rs:445:        let supervisor = Supervisor::new(empty_runtime_dir("shutdown-cid"));
+src-tauri/desktop/src/lib.rs:466:        let dir = empty_runtime_dir("respawn");
+src-tauri/desktop/src/runtime.rs:21:pub const RUNTIME_FILE: &str = "daemon.json";
+src-tauri/desktop/src/runtime.rs:69:    dir.join(RUNTIME_FILE)
+src-tauri/desktop/src/runtime.rs:90:/// `daemon.json`: readers would then parse garbage and the UI would report a
+src-tauri/desktop/src/runtime.rs:95:    let tmp_path = dir.join(format!("{RUNTIME_FILE}.tmp"));
+src-tauri/desktop/src/runtime.rs:193:            !dir.join("daemon.json.tmp").exists(),

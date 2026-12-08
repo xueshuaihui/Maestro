@@ -1,0 +1,28 @@
+$ grep -n -E 'TcpListener|bind|0\.0\.0\.0|\[::\]|127\.0\.0\.1|localhost|Ipv4Addr|SocketAddr|port' src-tauri/desktop/src/daemon.rs
+3://! This is a real, separate OS process: it binds a real TCP loopback port,
+15:use std::net::{TcpListener, TcpStream};
+52:    port: u16,
+116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+120:                "[maestro-daemon] outcome=error reason=bind_failed detail={} correlation_id=-",
+126:    // Loopback only: never bind a routable interface (PCR-002 §3.1).
+127:    let port = match listener.local_addr() {
+128:        Ok(address) => address.port(),
+137:        port,
+149:        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} correlation_id=-",
+150:        node.instance_id, node.pid, node.config.parent_pid, node.port
+165:                    port: node.port,
+186:    port: u16,
+192:fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
+200:        port: if port == 0 { node.port } else { port },
+222:    let (pid, parent_pid, port) = (node.pid, node.config.parent_pid, node.port);
+236:            port,
+259:    let (pid, parent_pid, port) = (node.pid, node.config.parent_pid, node.port);
+283:                port,
+399:            "transport shell must be an object",
+410:                "transport shell carries no request",
+434:    // The token lives only in the transport shell: the contract envelopes are
+445:            "transport token rejected",
+594:                port: node.port,
+654:            port: 51_234,
+674:    fn tc105_status_round_trip_reports_the_real_process_identity() {
+829:    fn tc109_transport_token_comparison_is_exact() {

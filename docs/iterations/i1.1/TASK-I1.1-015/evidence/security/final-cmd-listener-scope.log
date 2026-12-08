@@ -1,0 +1,24 @@
+=== CMD A: grep bind/listener/address patterns in daemon.rs ===
+15:use std::net::{TcpListener, TcpStream};
+116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+127:    let port = match listener.local_addr() {
+701:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+702:        let port = listener.local_addr().expect("local addr").port();
+712:        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+=== CMD B: all bind sites in desktop src ===
+src-tauri/desktop/src/daemon.rs:15:use std::net::{TcpListener, TcpStream};
+src-tauri/desktop/src/daemon.rs:116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+src-tauri/desktop/src/daemon.rs:701:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+=== CMD C: diff 3ef11ee..HEAD bind sites ===
+18:+| ADR-0020 | Desktop↔Daemon 临时通道 | I1.1 期间桌面与自 spawn 的最小真实 Daemon 走 `127.0.0.1` 临时端口 + JSON-RPC 2.0 契约信封（传输外壳承载一次性 token）；存活取"心跳新鲜 + 800ms 真探活"双判据；父亡用 stdin EOF；004 落地时由 `maestro-ipc` 收编，不得并列第二套协议 | Accepted |
+45:+2. `127.0.0.1` 临时端口 + 契约 JSON-RPC 2.0 换行分帧（`serde_json` 直依赖）。
+50:+- **通道**：`TcpListener::bind(("127.0.0.1", 0))`（绝不绑定可路由网卡）；每帧一行 UTF-8 JSON，上限 64 KiB；传输外壳 `{"auth":…,"request":CommandEnvelope}` / `{"auth":…,"response":SuccessResponse|ErrorResponse}`，信封本体保持契约原样。
+972:+use std::net::{TcpListener, TcpStream};
+1073:+    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+1658:+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+1669:+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+=== CMD D: wildcard addresses anywhere in final diff ===
+NO_MATCH
+=== CMD E: client connect target ===
+14:use std::net::{SocketAddr, TcpStream};
+281:        let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));

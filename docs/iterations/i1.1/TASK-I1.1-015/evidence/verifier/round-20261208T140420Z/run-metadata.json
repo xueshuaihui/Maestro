@@ -1,0 +1,103 @@
+{
+  "schema": "maestro.verifier.round/1",
+  "task": "TASK-I1.1-015",
+  "gate": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "round_id": "round-20261208T140420Z",
+  "round_dir": "C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-014/docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/round-20261208T140420Z",
+  "started_at_utc": "2026-12-08T14:12:00Z",
+  "finished_at_utc": "2026-12-08T14:19:10Z",
+  "verdicts": {
+    "CLIENT-TASK-I1.1-015-01": "PASS",
+    "CLIENT-TASK-I1.1-015-02": "PASS",
+    "CLIENT-TASK-I1.1-015-03": "PASS"
+  },
+  "client": {
+    "exe": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+    "exe_mtime": "2026-12-08T14:02:00Z",
+    "shell_pid": 12124,
+    "shell_parent_pid": 15088,
+    "shell_parent_cmd": "cmd.exe /c ...\\round-20261208T140420Z\\scripts\\launch.cmd",
+    "window_class": "Tauri Window",
+    "window_title": "Maestro Desktop Client",
+    "window_hwnd": 68418,
+    "commit_ui": "ec829f2d3ac26fc02aa3afc0ce1409d5c595fea9",
+    "build_id_ui": "6b180dc0-ec829f2",
+    "contract_version_ui": "1.2.0",
+    "data_source_ui": "TAURI_IPC_REAL",
+    "mock_mode_ui": "DISABLED",
+    "worktree_head": "ec829f2d3ac26fc02aa3afc0ce1409d5c595fea9"
+  },
+  "daemons": [
+    {
+      "stage": "AC-01 (initial)",
+      "instance_id": "inst-6424-5973fb92e4248eb8",
+      "pid": 25636,
+      "parent_pid": 12124,
+      "cmdline": "\"...maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid 12124 --session-id sess-12124-1a255f955ce",
+      "state": "RUNNING",
+      "reason": "ok",
+      "started_at": "2026-12-08T14:05:33Z",
+      "fate": "taskkill /F by verifier (AC-02), PID confirmed gone"
+    },
+    {
+      "stage": "AC-02/AC-03 (reconnected)",
+      "instance_id": "inst-1fac-c7a5849b94a66651",
+      "pid": 8108,
+      "parent_pid": 12124,
+      "cmdline_has_daemon": true,
+      "state": "STOPPED",
+      "reason": "shutdown_completed",
+      "started_at": "2026-12-08T14:16:41Z",
+      "fate": "system.shutdown (graceful) from UI, PID confirmed gone, daemon.json stopped=true"
+    }
+  ],
+  "key_measurements": {
+    "ac01_heartbeat_seqs": ["548", "551", "557"],
+    "ac01_instance_stable": true,
+    "ac01_cids_matched_in_log": 5,
+    "ac02_first_flip_ms": 1212,
+    "ac02_first_flip_reason": "connect_refused",
+    "ac02_second_reason": "heartbeat_stale",
+    "ac02_any_running_after_flip": false,
+    "ac02_seq_after_flip_frozen_at": "576",
+    "ac02_heartbeat_at_after_flip_frozen_at": "2026-12-08T14:15:16Z",
+    "ac02_reconnect_to_running_ms": 756,
+    "ac02_new_instance_id": "inst-1fac-c7a5849b94a66651",
+    "ac02_new_pid": 8108,
+    "ac03_stopped_after_ms": 212,
+    "ac03_shutdown_cid": "cid-18ef4cfe4fca4174-9a",
+    "ac03_shutdown_ok_lines_total": 2,
+    "ac03_second_click_result": "ALREADY_STOPPED",
+    "ac03_second_click_log_outcome": "already_stopped",
+    "ac03_second_click_new_ok_lines": 0
+  },
+  "probe_protocol_error_occurrences": 0,
+  "log": {
+    "raw": "logs/client-stdout.log",
+    "sanitized": "logs/client-stdout.sanitized.log",
+    "redactions": 0,
+    "audits": [
+      "logs/log-audit-ac01.json",
+      "logs/log-audit-ac03.json",
+      "logs/log-audit-ac03-final.json"
+    ]
+  },
+  "verifier_deviations": [
+    "Round dir was found under the product worktree C:/Users/xuesh/.maestro/worktrees/maestro-i1.1-014/... (confirmed via the shell's parent cmd line), not under d:/WWW/Maestro; all evidence was written there.",
+    "scripts/health_snapshot.py, act.py, uia_dump.py and shotpy.py resolve the window via Win32 FindWindowW + ControlFromHandle (new scripts/winctrl.py) because UIA root search by Name timed out for the Tauri window in this environment. No product code was touched.",
+    "scripts/proc_snapshot.py decodes tasklist output as cp936 so the Chinese console text is captured as UTF-8 instead of raising UnicodeDecodeError.",
+    "Action buttons move below the viewport once the Daemon Health field list grows; the content pane was scrolled (real wheel events) before the reconnect/shutdown clicks. One click attempt landed off-window ([681,1103]) and had no effect; it was retried after scrolling.",
+    "The app leaves the Diagnostics route ~2.7 s after the daemon dies and lands on the workbench Offline panel; it was re-navigated to Dev / Diagnostics before reconnecting. Recorded as observed behaviour, not scored.",
+    "Another verifier round (round-20261208T141800Z) launched its own client instance (PID 14328) at 14:18:31Z. It was left untouched; it is not an orphan of this round."
+  ],
+  "final_state": {
+    "shell_12124_closed": true,
+    "orphan_daemon_children_of_12124": 0,
+    "maestro_processes_left": [
+      { "pid": 14328, "owner": "round-20261208T141800Z (peer round)", "touched": false }
+    ],
+    "package_uninstalled": false,
+    "committed": false
+  }
+}

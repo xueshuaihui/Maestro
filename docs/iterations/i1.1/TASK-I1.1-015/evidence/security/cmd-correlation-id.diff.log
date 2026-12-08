@@ -1,0 +1,33 @@
+$ git diff 3ef11ee..8177862 -- src/src/features/diagnostics/DiagnosticsPage.tsx src/src/features/diagnostics/state-machine.ts src/src/shared/api/ipc.ts | grep -n -i -E "correlation|shutdown|log"
+24:+  readonly shutdownResult: OperationResultView | null;
+34:+  readonly onShutdownDaemon: () => void;
+73:+  shutdownResult,
+83:+  onShutdownDaemon,
+104:+          <BuildField label="Correlation ID" value={text(lastStatus?.correlation_id)} />
+105:+          <BuildField label="Shutdown Result" value={text(shutdownResult?.state)} />
+106:+          <BuildField label="Shutdown Message" value={text(shutdownResult?.message)} />
+108:+            label="Shutdown Correlation ID"
+109:+            value={text(shutdownResult?.correlation_id)}
+115:+          <Button danger onClick={onShutdownDaemon}>
+116:+            Shutdown Daemon
+210:+  "system.shutdown",
+214:+ * The two `mode` values of `contracts/ipc.schema.json#/$defs/ShutdownRequest`.
+220:+export const SHUTDOWN_MODES = ["graceful", "force_after_confirmation"] as const;
+222:+export type ShutdownMode = (typeof SHUTDOWN_MODES)[number];
+239:   readonly correlation_id: string;
+257:+  readonly correlation_id?: string;
+287:   if (correlationId.length < 8 || correlationId.length > 128) {
+288:     throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+292:+  } = { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
+314:-  if (build === undefined) return { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
+319:-    correlation_id: correlationId,
+331:+  const correlationId = readOptionalString(value, "correlation_id");
+332:+  if (correlationId !== undefined && (correlationId.length < 8 || correlationId.length > 128)) {
+333:+    throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+339:+  if (correlationId !== undefined) view.correlation_id = correlationId;
+348:+  readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
+356:+    shutdown: async (mode, idempotencyKey) => {
+357:+      if (!(SHUTDOWN_MODES as readonly string[]).includes(mode)) {
+358:+        throw new IpcContractError(`mode is not declared in ShutdownRequest: ${mode}`);
+365:+        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
+369:       const correlationId = newCorrelationId();

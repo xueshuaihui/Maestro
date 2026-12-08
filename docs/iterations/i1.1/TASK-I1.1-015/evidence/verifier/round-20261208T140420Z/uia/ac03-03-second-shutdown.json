@@ -1,0 +1,42 @@
+[
+ {
+  "tag": "pre_second_click",
+  "at": "2026-12-08T14:17:37Z",
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "pid": "8108",
+  "heartbeat_seq": "29",
+  "shutdown_result": "STOPPED",
+  "shutdown_message": "daemon stopped by system.shutdown",
+  "shutdown_cid": "cid-18ef4cfe4fca4174-9a",
+  "correlation_id": "cid-18ef4d044f45dbcc-ad"
+ },
+ {
+  "tag": "click",
+  "cmd": "{\"ok\": true, \"clicked\": \"Shutdown Daemon\", \"type\": \"ButtonControl\", \"point\": [861, 803], \"rect\": [786, 787, 937, 820]}"
+ },
+ {
+  "tag": "post1",
+  "at": "2026-12-08T14:17:40Z",
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "pid": "8108",
+  "heartbeat_seq": "29",
+  "shutdown_result": "ALREADY_STOPPED",
+  "shutdown_message": "daemon is not running (shutdown_completed)",
+  "shutdown_cid": "cid-18ef4d049017a0e0-ae",
+  "correlation_id": "cid-18ef4d05024f7368-b1"
+ },
+ {
+  "tag": "post2",
+  "at": "2026-12-08T14:17:43Z",
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "pid": "8108",
+  "heartbeat_seq": "29",
+  "shutdown_result": "ALREADY_STOPPED",
+  "shutdown_message": "daemon is not running (shutdown_completed)",
+  "shutdown_cid": "cid-18ef4d049017a0e0-ae",
+  "correlation_id": "cid-18ef4d055b9154f0-b2"
+ }
+]

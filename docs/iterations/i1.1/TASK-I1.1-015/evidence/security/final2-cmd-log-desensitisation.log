@@ -1,0 +1,14 @@
+CMD: grep -rn -i -E "(log|format!|writeln!|emit_log).*(prompt|private|userInput|query|content)" src-tauri/desktop/src/ src/src/ || echo NO_MATCH
+NO_MATCH
+CMD: grep -rn -E "console\\.(log|debug|info|warn|error)" src/src/ || echo NO_MATCH
+NO_MATCH
+CMD: grep -n -E "randomUUID|newCorrelationId|cid-" src/src/shared/api/ipc.ts src-tauri/desktop/src/lib.rs | head -20
+src/src/shared/api/ipc.ts:209: * expose `crypto.randomUUID`; there is deliberately no fallback constant.
+src/src/shared/api/ipc.ts:211:export function newCorrelationId(): string {
+src/src/shared/api/ipc.ts:213:  if (source === undefined || typeof source.randomUUID !== "function") {
+src/src/shared/api/ipc.ts:216:  return `cid-${source.randomUUID()}`;
+src/src/shared/api/ipc.ts:270:      const correlationId = newCorrelationId();
+src-tauri/desktop/src/lib.rs:34:    format!("cid-{nanos:x}-{sequence:x}")
+src-tauri/desktop/src/lib.rs:402:        assert!(id.starts_with("cid-"));
+src-tauri/desktop/src/lib.rs:448:        let result = shutdown_result(&supervisor, "graceful", "cid-key")
+src-tauri/desktop/src/lib.rs:455:        assert!(cid.starts_with("cid-"));

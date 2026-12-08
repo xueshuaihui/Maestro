@@ -1,0 +1,15 @@
+{
+ "schema": "maestro.daemon.runtime/1",
+ "instance_id": "inst-1fac-c7a5849b94a66651",
+ "pid": 8108,
+ "parent_pid": 12124,
+ "session_id": "sess-12124-1a25603864a",
+ "port": 50708,
+ "token": "[REDACTED]",
+ "started_at": "2026-12-08T14:16:41Z",
+ "heartbeat_seq": 29,
+ "heartbeat_at": "2026-12-08T14:17:11Z",
+ "updated_at_ms": 1796739431488,
+ "last_idempotency_key": "cid-29fd1013-5f95-4bb2-962f-991feede5605",
+ "stopped": true
+}

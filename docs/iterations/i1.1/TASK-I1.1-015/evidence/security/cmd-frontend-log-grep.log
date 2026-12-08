@@ -1,0 +1,42 @@
+$ grep -rn -E 'console\.|log\(|logger' src/src/ | head -80
+EXIT_CODE=0
+
+$ grep -rn -i -E 'token|secret|password|prompt' src/src/ | head -80
+src/src/features/design-system/component-coverage.ts:63:    test_name: "TC-051 component: Button renders a real antd button with theme tokens",
+src/src/features/design-system/DesignSystemPage.tsx:93:      <section aria-label="Design Tokens" style={{ marginTop: maestroSpacing.lg }}>
+src/src/features/design-system/DesignSystemPage.tsx:94:        <Typography.Title level={5}>Design Tokens</Typography.Title>
+src/src/features/design-system/DesignSystemPage.tsx:106:            <span key={name} data-token={name} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+src/src/features/design-system/DesignSystemPage.tsx:182:              { key: "tokens", label: "Tokens", children: <Typography.Text>Token tab</Typography.Text> },
+src/src/shared/theme/index.ts:10:  maestroThemeToken,
+src/src/shared/theme/index.ts:13:} from "./tokens.js";
+src/src/shared/theme/light.ts:11:import { maestroColor, maestroSpacing, maestroThemeToken } from "./tokens.js";
+src/src/shared/theme/light.ts:14:  token: { ...maestroThemeToken },
+src/src/shared/theme/tokens.test.ts:10:  maestroThemeToken,
+src/src/shared/theme/tokens.test.ts:12:} from "./tokens.js";
+src/src/shared/theme/tokens.test.ts:14:/** The token names docs/24 §2.3 requires to exist. */
+src/src/shared/theme/tokens.test.ts:15:const REQUIRED_THEME_TOKENS = [
+src/src/shared/theme/tokens.test.ts:31:test("TC-051 tokens success: every token docs/24 §2.3 names is present and non-empty", () => {
+src/src/shared/theme/tokens.test.ts:32:  for (const key of REQUIRED_THEME_TOKENS) {
+src/src/shared/theme/tokens.test.ts:33:    const value = (maestroThemeToken as Record<string, unknown>)[key];
+src/src/shared/theme/tokens.test.ts:34:    assert.notEqual(value, undefined, `missing theme token: ${key}`);
+src/src/shared/theme/tokens.test.ts:35:    assert.notEqual(value, "", `empty theme token: ${key}`);
+src/src/shared/theme/tokens.test.ts:37:  assert.equal(maestroThemeToken.colorPrimary, maestroColor.primary);
+src/src/shared/theme/tokens.test.ts:40:test("TC-051 tokens boundary: colours are literal hex, never CSS variables or named colours", () => {
+src/src/shared/theme/tokens.test.ts:44:  // A var(--x) token would render unstyled inside the WebView without a stylesheet.
+src/src/shared/theme/tokens.test.ts:45:  assert.doesNotMatch(maestroThemeToken.colorPrimary, /var\(/);
+src/src/shared/theme/tokens.test.ts:48:test("TC-051 tokens boundary: the spacing scale stays on the 4px grid", () => {
+src/src/shared/theme/tokens.test.ts:56:test("TC-051 tokens recovery: motion durations are short, ordered and unit-bearing", () => {
+src/src/shared/theme/tokens.test.ts:83:    assert.notEqual(maestroColor[meta.colorToken], undefined, `${tone} colour must resolve`);
+src/src/shared/theme/tokens.ts:2: * Maestro design tokens — the single source of truth for the light workbench
+src/src/shared/theme/tokens.ts:71:export const maestroThemeToken = {
+src/src/shared/theme/tokens.ts:126:  readonly colorToken: keyof typeof maestroColor;
+src/src/shared/theme/tokens.ts:134:    colorToken: "textSecondary",
+src/src/shared/theme/tokens.ts:140:    colorToken: "info",
+src/src/shared/theme/tokens.ts:146:    colorToken: "success",
+src/src/shared/theme/tokens.ts:152:    colorToken: "warning",
+src/src/shared/theme/tokens.ts:158:    colorToken: "error",
+src/src/shared/theme/tokens.ts:164:    colorToken: "warning",
+src/src/shared/theme/tokens.ts:170:    colorToken: "textTertiary",
+src/src/shared/ui/index.ts:20:  maestroThemeToken,
+src/src/shared/ui/maestro/status-tag.tsx:46:      color={maestroColor[meta.colorToken]}
+EXIT_CODE=0

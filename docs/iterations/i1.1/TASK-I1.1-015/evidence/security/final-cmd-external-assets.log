@@ -1,0 +1,770 @@
+=== CMD A: external URLs / remote assets in frontend + tauri config ===
+src-tauri/desktop/tauri.conf.json:2:  "$schema": "https://schema.tauri.app/config/2",
+=== CMD B: tauri config devUrl/externalUrl ===
+2:  "$schema": "https://schema.tauri.app/config/2",
+7:    "frontendDist": "../../src/dist/web",
+=== CMD C: index.html script/link srcs ===
+10:    <script type="module" src="/src/main.tsx"></script>
+=== CMD D: final diff external asset changes ===
+diff --git a/src/src/app/App.tsx b/src/src/app/App.tsx
+index 1862d8c..66671fc 100644
+--- a/src/src/app/App.tsx
++++ b/src/src/app/App.tsx
+@@ -1,4 +1,4 @@
+-import { useCallback, useEffect, useReducer, useState } from "react";
++import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+ import type { JSX } from "react";
+ import { Button, Layout, MaestroProvider, Menu, Typography } from "@maestro/ui";
+ 
+@@ -9,6 +9,7 @@ import {
+ } from "../features/navigation/navigation.js";
+ import { useRoute } from "../features/navigation/useRoute.js";
+ import {
++  daemonIsRunning,
+   initialPageSnapshot,
+   pageReducer,
+   waitForLoadingWindow,
+@@ -22,6 +23,7 @@ import {
+   toAppError,
+   type AppError,
+   type IpcClient,
++  type OperationResultView,
+   type VersionInfoView,
+ } from "../shared/api/ipc.js";
+ 
+@@ -31,12 +33,27 @@ export interface AppProps {
+ 
+ type StatusMode = "success" | "empty" | "offline" | "none";
+ 
++/**
++ * Silent health poll cadence while Diagnostics is on screen
++ * (PCR-I1.1-015-003 §2). It never mounts a loading state.
++ */
++export const HEALTH_POLL_INTERVAL_MS = 1500;
++
+ export function App({ client }: AppProps): JSX.Element {
+   const route = useRoute();
+   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
+   const [lastStatus, setLastStatus] = useState<SystemStatusView | null>(null);
+   const [versionInfo, setVersionInfo] = useState<VersionInfoView | null>(null);
+   const [rawResponse, setRawResponse] = useState("");
++  const [shutdownResult, setShutdownResult] = useState<OperationResultView | null>(null);
++  // One idempotency key per shutdown episode: a second click must reuse it so
++  // the repeat is provably idempotent (PCR-003 risk R-7).
++  const shutdownKey = useRef<string | null>(null);
++  const restartKey = useRef<string | null>(null);
++  const polling = useRef(false);
++
++  const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
++  const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
+ 
+   const refreshStatus = useCallback(
+     async (mode: StatusMode) => {
+@@ -58,10 +75,40 @@ export function App({ client }: AppProps): JSX.Element {
+     [client],
+   );
+ 
++  /**
++   * One real `system.getStatus` round trip, painted without a loading state.
++   * Overlapping polls are dropped rather than queued.
++   */
++  const silentStatus = useCallback(async (): Promise<SystemStatusView | null> => {
++    if (polling.current) return null;
++    polling.current = true;
++    try {
++      const status = await client.getStatus();
++      setLastStatus(status);
++      setRawResponse(JSON.stringify(status, null, 2));
++      dispatch({ type: "HEALTH_UPDATED", status });
++      return status;
++    } catch {
++      // A failed poll must not fabricate a screen state: what the last real
++      // response said stays on screen until a real answer replaces it.
++      return null;
++    } finally {
++      polling.current = false;
++    }
++  }, [client]);
++
+   useEffect(() => {
+     void refreshStatus("success");
+   }, [refreshStatus]);
+ 
++  useEffect(() => {
++    if (!isDiagnostics) return;
++    const timer = setInterval(() => {
++      void silentStatus();
++    }, HEALTH_POLL_INTERVAL_MS);
++    return () => clearInterval(timer);
++  }, [isDiagnostics, silentStatus]);
++
+   useEffect(() => {
+     const onKeyDown = (event: KeyboardEvent) => {
+       if (event.altKey && event.key === "ArrowLeft") {
+@@ -108,8 +155,42 @@ export function App({ client }: AppProps): JSX.Element {
+     await fetchVersion();
+   }, [fetchVersion, refreshStatus]);
+ 
+-  const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
+-  const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
++  const handleRefreshHealth = useCallback(async () => {
++    await silentStatus();
++  }, [silentStatus]);
++
++  /**
++   * Restart path, built only from the two contract commands:
++   * `force_after_confirmation` clears the publication once nothing runs, and
++   * the next `system.getStatus` therefore starts a fresh daemon instead of
++   * attaching to a dead one.
++   */
++  const handleRestartDaemon = useCallback(async () => {
++    if (restartKey.current === null) restartKey.current = newCorrelationId();
++    try {
++      await client.shutdown("force_after_confirmation", restartKey.current);
++      const status = await silentStatus();
++      if (status !== null && daemonIsRunning(status)) {
++        restartKey.current = null;
++        shutdownKey.current = null;
++      }
++    } catch (reason: unknown) {
++      const error = toAppError(reason, newCorrelationId());
++      setShutdownResult({ state: "ERROR", message: `${error.code}: ${error.message}` });
++    }
++  }, [client, silentStatus]);
++
++  const handleShutdownDaemon = useCallback(async () => {
++    if (shutdownKey.current === null) shutdownKey.current = newCorrelationId();
++    try {
++      const result = await client.shutdown("graceful", shutdownKey.current);
++      setShutdownResult(result);
++      await silentStatus();
++    } catch (reason: unknown) {
++      const error = toAppError(reason, newCorrelationId());
++      setShutdownResult({ state: "ERROR", message: `${error.code}: ${error.message}` });
++    }
++  }, [client, silentStatus]);
+ 
+   return (
+     <MaestroProvider>
+@@ -139,6 +220,7 @@ export function App({ client }: AppProps): JSX.Element {
+                 lastStatus={lastStatus}
+                 versionInfo={versionInfo}
+                 rawResponse={rawResponse}
++                shutdownResult={shutdownResult}
+                 onShowLoading={() => void refreshStatus("none")}
+                 onShowEmpty={() => void refreshStatus("empty")}
+                 onShowError={() => void handleErrorProbe()}
+@@ -147,6 +229,9 @@ export function App({ client }: AppProps): JSX.Element {
+                 onInvokeVersion={() => void fetchVersion()}
+                 onInvokeStatus={() => void refreshStatus("none")}
+                 onOpenDesignSystem={() => route.navigate(DESIGN_SYSTEM_PATH)}
++                onRefreshHealth={() => void handleRefreshHealth()}
++                onRestartDaemon={() => void handleRestartDaemon()}
++                onShutdownDaemon={() => void handleShutdownDaemon()}
+               />
+             ) : (
+               <WorkbenchPage
+diff --git a/src/src/features/diagnostics/DiagnosticsPage.tsx b/src/src/features/diagnostics/DiagnosticsPage.tsx
+index 7342c6f..6c1134c 100644
+--- a/src/src/features/diagnostics/DiagnosticsPage.tsx
++++ b/src/src/features/diagnostics/DiagnosticsPage.tsx
+@@ -2,7 +2,13 @@ import type { JSX } from "react";
+ import { Button, Typography } from "@maestro/ui";
+ 
+ import type { PageSnapshot } from "./state-machine.js";
+-import type { BuildIdentityView, SystemStatusView, VersionInfoView } from "../../shared/api/ipc.js";
++import { daemonIsRunning } from "./state-machine.js";
++import type {
++  BuildIdentityView,
++  OperationResultView,
++  SystemStatusView,
++  VersionInfoView,
++} from "../../shared/api/ipc.js";
+ import { StatusPanel } from "../workbench/StatusPanel.js";
+ 
+ export interface DiagnosticsPageProps {
+@@ -10,6 +16,7 @@ export interface DiagnosticsPageProps {
+   readonly lastStatus: SystemStatusView | null;
+   readonly versionInfo: VersionInfoView | null;
+   readonly rawResponse: string;
++  readonly shutdownResult: OperationResultView | null;
+   readonly onShowLoading: () => void;
+   readonly onShowEmpty: () => void;
+   readonly onShowError: () => void;
+@@ -18,6 +25,9 @@ export interface DiagnosticsPageProps {
+   readonly onInvokeVersion: () => void;
+   readonly onInvokeStatus: () => void;
+   readonly onOpenDesignSystem: () => void;
++  readonly onRefreshHealth: () => void;
++  readonly onRestartDaemon: () => void;
++  readonly onShutdownDaemon: () => void;
+ }
+ 
+ function BuildField({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
+@@ -33,11 +43,38 @@ function buildIdentity(status: SystemStatusView | null): BuildIdentityView | nul
+   return status?.build ?? null;
+ }
+ 
++function text(value: string | number | undefined): string {
++  return value === undefined ? "—" : String(value);
++}
++
++/**
++ * Daemon health is stated three ways — word, icon and colour — so it never
++ * depends on colour alone. The word is the accessible name of the icon.
++ */
++function HealthState({ status }: { readonly status: SystemStatusView | null }): JSX.Element {
++  if (status === null) {
++    return <p role="status">Health pending</p>;
++  }
++  const running = daemonIsRunning(status);
++  const stopped = status.daemon_state === "STOPPED";
++  const icon = running ? "●" : stopped ? "■" : "▲";
++  const word = running ? "running" : stopped ? "stopped" : "disconnected";
++  return (
++    <p className="maestro-health" role="status" aria-live="polite">
++      <span aria-hidden="true">{icon}</span>{" "}
++      <strong>{status.daemon_state}</strong>{" "}
++      <span>({word})</span>
++      {status.reason === undefined ? null : <span> — reason: {status.reason}</span>}
++    </p>
++  );
++}
++
+ export function DiagnosticsPage({
+   snapshot,
+   lastStatus,
+   versionInfo,
+   rawResponse,
++  shutdownResult,
+   onShowLoading,
+   onShowEmpty,
+   onShowError,
+@@ -46,6 +83,9 @@ export function DiagnosticsPage({
+   onInvokeVersion,
+   onInvokeStatus,
+   onOpenDesignSystem,
++  onRefreshHealth,
++  onRestartDaemon,
++  onShutdownDaemon,
+ }: DiagnosticsPageProps): JSX.Element {
+   const build = buildIdentity(lastStatus);
+ 
+@@ -67,6 +107,36 @@ export function DiagnosticsPage({
+         <StatusPanel snapshot={snapshot} onRetry={onRetry} />
+       </section>
+ 
++      <section aria-label="Daemon Health" style={{ marginTop: 32 }}>
++        <Typography.Title level={5}>Daemon Health</Typography.Title>
++        <HealthState status={lastStatus} />
++        <dl className="maestro-kv">
++          <BuildField label="Instance ID" value={text(lastStatus?.instance_id)} />
++          <BuildField label="PID" value={text(lastStatus?.pid)} />
++          <BuildField label="Parent PID" value={text(lastStatus?.parent_pid)} />
++          <BuildField label="State" value={text(lastStatus?.daemon_state)} />
++          <BuildField label="Reason" value={text(lastStatus?.reason)} />
++          <BuildField label="Heartbeat Seq" value={text(lastStatus?.heartbeat_seq)} />
++          <BuildField label="Heartbeat At" value={text(lastStatus?.heartbeat_at)} />
++          <BuildField label="Started At" value={text(lastStatus?.started_at)} />
++          <BuildField label="Uptime (ms)" value={text(lastStatus?.uptime_ms)} />
++          <BuildField label="Correlation ID" value={text(lastStatus?.correlation_id)} />
++          <BuildField label="Shutdown Result" value={text(shutdownResult?.state)} />
++          <BuildField label="Shutdown Message" value={text(shutdownResult?.message)} />
++          <BuildField
++            label="Shutdown Correlation ID"
++            value={text(shutdownResult?.correlation_id)}
++          />
++        </dl>
++        <div className="maestro-actions">
++          <Button onClick={onRefreshHealth}>Refresh Health</Button>
++          <Button onClick={onRestartDaemon}>Start / Reconnect Daemon</Button>
++          <Button danger onClick={onShutdownDaemon}>
++            Shutdown Daemon
++          </Button>
++        </div>
++      </section>
++
+       <section aria-label="Build & Runtime" style={{ marginTop: 32 }}>
+         <Typography.Title level={5}>Build &amp; Runtime</Typography.Title>
+         {build === null ? (
+diff --git a/src/src/features/diagnostics/state-machine.ts b/src/src/features/diagnostics/state-machine.ts
+index 47deeda..42aeaf6 100644
+--- a/src/src/features/diagnostics/state-machine.ts
++++ b/src/src/features/diagnostics/state-machine.ts
+@@ -40,7 +40,13 @@ export type PageEvent =
+   | { readonly type: "SHOW_EMPTY"; readonly status: SystemStatusView }
+   | { readonly type: "SHOW_ERROR"; readonly error: AppError }
+   | { readonly type: "SHOW_OFFLINE"; readonly status: SystemStatusView }
+-  | { readonly type: "RETRY" };
++  | { readonly type: "RETRY" }
++  /**
++   * Silent poll result (1.5 s). Deliberately a separate event from
++   * STATUS_SUCCESS: polling must never mount a loading state, and must never
++   * overwrite a state the operator selected in the State Matrix on purpose.
++   */
++  | { readonly type: "HEALTH_UPDATED"; readonly status: SystemStatusView };
+ 
+ export const initialPageSnapshot: PageSnapshot = { state: "initial", label: "Initializing" };
+ 
+@@ -67,6 +73,16 @@ export async function waitForLoadingWindow(
+   }
+ }
+ 
++/** `RUNNING` is the only value that may render as Ready (no stale healthy). */
++export function daemonIsRunning(status: SystemStatusView): boolean {
++  return status.daemon_state === "RUNNING";
++}
++
++/** States that represent "no daemon is serving right now". */
++export function daemonIsDown(status: SystemStatusView): boolean {
++  return status.daemon_state === "DISCONNECTED" || status.daemon_state === "STOPPED";
++}
++
+ function readyOrEmpty(status: SystemStatusView): PageSnapshot {
+   return {
+     state: "ready",
+@@ -93,13 +109,31 @@ export function pageReducer(state: PageSnapshot, event: PageEvent): PageSnapshot
+     case "SHOW_ERROR":
+       return { state: "error", label: "Error", error: event.error };
+     case "SHOW_OFFLINE":
+-      return event.status.daemon_state === "DISCONNECTED"
++      return daemonIsDown(event.status)
+         ? {
+             state: "offline",
+             label: "Offline / Daemon Disconnected",
+             status: event.status,
+           }
+         : readyOrEmpty(event.status);
++    case "HEALTH_UPDATED":
++      // A poll is evidence, not a user intent: it may flip Ready <-> Offline,
++      // but it must not pull the page out of a deliberately shown
++      // Loading/Empty/Error state (that would break the 002 State Matrix).
++      if (
++        state.state !== "ready" &&
++        state.state !== "offline" &&
++        state.state !== "initial"
++      ) {
++        return state;
++      }
++      return daemonIsRunning(event.status)
++        ? readyOrEmpty(event.status)
++        : {
++            state: "offline",
++            label: "Offline / Daemon Disconnected",
++            status: event.status,
++          };
+   }
+ }
+ 
+diff --git a/src/src/ipc.test.ts b/src/src/ipc.test.ts
+index d60f119..fc60956 100644
+--- a/src/src/ipc.test.ts
++++ b/src/src/ipc.test.ts
+@@ -5,6 +5,8 @@ import {
+   ALLOWED_COMMANDS,
+   CONTRACT_PROBE_ARGUMENT,
+   IpcContractError,
++  SHUTDOWN_MODES,
++  asOperationResult,
+   asSystemStatus,
+   asVersionInfo,
+   createIpcClient,
+@@ -29,8 +31,11 @@ const REAL_SHAPE = {
+   },
+ };
+ 
+-test("IPC allowlist contains only the two declared system commands", () => {
+-  assert.deepEqual([...ALLOWED_COMMANDS], ["system.getStatus", "system.getVersion"]);
++test("IPC allowlist contains only the three declared system commands", () => {
++  assert.deepEqual(
++    [...ALLOWED_COMMANDS],
++    ["system.getStatus", "system.getVersion", "system.shutdown"],
++  );
+ });
+ 
+ test("TC-001 IPC success: real status and version shapes pass validation", async () => {
+@@ -121,3 +126,94 @@ test("TC-043 boundary: the Rust-reported correlation id wins over the locally ge
+   // The desensitised Rust stdout log only ever carries the id Rust reported.
+   assert.equal(error.correlation_id, "cid-00000000-0000-4000-8000-000000000000");
+ });
++
++
++const HEALTHY_STATUS = {
++  daemon_state: "RUNNING",
++  db_state: "NOT_CONFIGURED",
++  active_runs: 0,
++  scan_state: "NOT_RUN",
++  reason: "ok",
++  correlation_id: "cid-20261208-0001",
++  instance_id: "inst-2f3a-91bc",
++  pid: 4242,
++  parent_pid: 1111,
++  heartbeat_seq: 17,
++  heartbeat_at: "2026-12-08T00:00:17Z",
++  started_at: "2026-12-08T00:00:00Z",
++  uptime_ms: 17000,
++};
++
++test("TC-105 health: the daemon's own fields survive validation unchanged", () => {
++  const view = asSystemStatus(HEALTHY_STATUS);
++  assert.equal(view.daemon_state, "RUNNING");
++  assert.equal(view.instance_id, "inst-2f3a-91bc");
++  assert.equal(view.pid, 4242);
++  assert.equal(view.parent_pid, 1111);
++  assert.equal(view.heartbeat_seq, 17);
++  assert.equal(view.heartbeat_at, "2026-12-08T00:00:17Z");
++  assert.equal(view.uptime_ms, 17000);
++  assert.equal(view.reason, "ok");
++});
++
++test("TC-105 health: a field with the wrong type fails closed instead of being coerced", () => {
++  assert.throws(() => asSystemStatus({ ...HEALTHY_STATUS, pid: "4242" }), IpcContractError);
++  assert.throws(() => asSystemStatus({ ...HEALTHY_STATUS, heartbeat_seq: -1 }), IpcContractError);
++  assert.throws(
++    () => asSystemStatus({ ...HEALTHY_STATUS, instance_id: 7 }),
++    IpcContractError,
++  );
++});
++
++test("TC-106 shutdown: the wire payload is snake_case and the mode is contract-bound", async () => {
++  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
++  const transport: InvokeFn = async (command, args) => {
++    seen.push({ command, args });
++    return { state: "STOPPED", message: "daemon stopped by system.shutdown" };
++  };
++  const client = createIpcClient(transport);
++  const result = await client.shutdown("graceful", "key-0001");
++  assert.equal(result.state, "STOPPED");
++  assert.equal(seen.length, 1);
++  assert.equal(seen[0]?.command, "system.shutdown");
++  assert.deepEqual(seen[0]?.args, { mode: "graceful", idempotency_key: "key-0001" });
++  assert.deepEqual([...SHUTDOWN_MODES], ["graceful", "force_after_confirmation"]);
++});
++
++test("TC-106 shutdown: an out-of-contract mode or empty key never reaches the transport", async () => {
++  let calls = 0;
++  const transport: InvokeFn = async () => {
++    calls += 1;
++    return { state: "STOPPED" };
++  };
++  const client = createIpcClient(transport);
++  await assert.rejects(
++    client.shutdown("immediately" as never, "key-0002"),
++    IpcContractError,
++  );
++  await assert.rejects(client.shutdown("graceful", "   "), IpcContractError);
++  assert.equal(calls, 0);
++});
++
++test("TC-109 shutdown: OperationResult without a state is a contract violation", () => {
++  assert.throws(() => asOperationResult({ message: "no state" }), IpcContractError);
++  assert.throws(() => asOperationResult({ state: "" }), IpcContractError);
++  assert.deepEqual(asOperationResult({ state: "ALREADY_STOPPED" }), {
++    state: "ALREADY_STOPPED",
++  });
++});
++
++test("TC-109 shutdown: the OperationResult correlation id survives to the UI contract", () => {
++  assert.deepEqual(
++    asOperationResult({ state: "STOPPED", correlation_id: "cid-shutdown-0001" }),
++    { state: "STOPPED", correlation_id: "cid-shutdown-0001" },
++  );
++  assert.throws(
++    () => asOperationResult({ state: "STOPPED", correlation_id: 42 }),
++    IpcContractError,
++  );
++  assert.throws(
++    () => asOperationResult({ state: "STOPPED", correlation_id: "short" }),
++    IpcContractError,
++  );
++});
+diff --git a/src/src/shared/api/ipc.ts b/src/src/shared/api/ipc.ts
+index 3bb3f3c..fe79c96 100644
+--- a/src/src/shared/api/ipc.ts
++++ b/src/src/shared/api/ipc.ts
+@@ -1,11 +1,26 @@
+ /**
+- * Typed IPC facade for the two commands declared in contracts/commands.yaml.
++ * Typed IPC facade for the three commands declared in contracts/commands.yaml.
+  *
+  * No other command name can be sent through this facade. Build identity and
+  * runtime status are supplied by the Rust process, never by this module.
+  */
+ 
+-export const ALLOWED_COMMANDS = ["system.getStatus", "system.getVersion"] as const;
++export const ALLOWED_COMMANDS = [
++  "system.getStatus",
++  "system.getVersion",
++  "system.shutdown",
++] as const;
++
++/**
++ * The two `mode` values of `contracts/ipc.schema.json#/$defs/ShutdownRequest`.
++ * `graceful` stops a live daemon and leaves its STOPPED publication in place;
++ * `force_after_confirmation` additionally clears that publication once nothing
++ * runs any more, which is what makes a later start possible without inventing
++ * a fourth command.
++ */
++export const SHUTDOWN_MODES = ["graceful", "force_after_confirmation"] as const;
++
++export type ShutdownMode = (typeof SHUTDOWN_MODES)[number];
+ 
+ /** Out-of-contract argument used only by the diagnostics boundary probe. */
+ export const CONTRACT_PROBE_ARGUMENT = "diagnostic_probe";
+@@ -29,14 +44,36 @@ export interface VersionInfoView {
+   readonly db_schema_version?: string;
+ }
+ 
++/**
++ * `SystemStatus` from the contract plus the daemon health fields the contract
++ * already allows (`additionalProperties: true`). Every extra field is optional
++ * because a daemon that never answered cannot report them.
++ */
+ export interface SystemStatusView {
+   readonly daemon_state: string;
+   readonly db_state: string;
+   readonly active_runs: number;
+   readonly correlation_id: string;
++  readonly scan_state?: string;
++  readonly reason?: string;
++  readonly instance_id?: string;
++  readonly pid?: number;
++  readonly parent_pid?: number;
++  readonly heartbeat_seq?: number;
++  readonly heartbeat_at?: string;
++  readonly started_at?: string;
++  readonly uptime_ms?: number;
+   readonly build?: BuildIdentityView;
+ }
+ 
++/** `$defs/OperationResult`: `state` is required, the rest are contract-allowed extras. */
++export interface OperationResultView {
++  readonly state: string;
++  readonly message?: string;
++  /** The id the Desktop wrote to stdout and sent to the Daemon as JSON-RPC `id`. */
++  readonly correlation_id?: string;
++}
++
+ export interface AppError {
+   readonly code: string;
+   readonly message: string;
+@@ -77,6 +114,22 @@ function asBuildIdentity(value: unknown): BuildIdentityView {
+   };
+ }
+ 
++function readOptionalString(value: Record<string, unknown>, key: string): string | undefined {
++  const field = value[key];
++  if (field === undefined) return undefined;
++  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string`);
++  return field;
++}
++
++function readOptionalCount(value: Record<string, unknown>, key: string): number | undefined {
++  const field = value[key];
++  if (field === undefined) return undefined;
++  if (typeof field !== "number" || !Number.isInteger(field) || field < 0) {
++    throw new IpcContractError(`${key} must be a non-negative integer`);
++  }
++  return field;
++}
++
+ export function asSystemStatus(value: unknown): SystemStatusView {
+   if (!isRecord(value)) throw new IpcContractError("SystemStatus must be an object");
+   const daemonState = readString(value, "daemon_state");
+@@ -89,15 +142,49 @@ export function asSystemStatus(value: unknown): SystemStatusView {
+   if (correlationId.length < 8 || correlationId.length > 128) {
+     throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+   }
++  const view: {
++    -readonly [K in keyof SystemStatusView]: SystemStatusView[K];
++  } = { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
++
++  const scanState = readOptionalString(value, "scan_state");
++  if (scanState !== undefined) view.scan_state = scanState;
++  const reason = readOptionalString(value, "reason");
++  if (reason !== undefined) view.reason = reason;
++  const instanceId = readOptionalString(value, "instance_id");
++  if (instanceId !== undefined) view.instance_id = instanceId;
++  const pid = readOptionalCount(value, "pid");
++  if (pid !== undefined) view.pid = pid;
++  const parentPid = readOptionalCount(value, "parent_pid");
++  if (parentPid !== undefined) view.parent_pid = parentPid;
++  const heartbeatSeq = readOptionalCount(value, "heartbeat_seq");
++  if (heartbeatSeq !== undefined) view.heartbeat_seq = heartbeatSeq;
++  const heartbeatAt = readOptionalString(value, "heartbeat_at");
++  if (heartbeatAt !== undefined) view.heartbeat_at = heartbeatAt;
++  const startedAt = readOptionalString(value, "started_at");
++  if (startedAt !== undefined) view.started_at = startedAt;
++  const uptimeMs = readOptionalCount(value, "uptime_ms");
++  if (uptimeMs !== undefined) view.uptime_ms = uptimeMs;
++
+   const build = value["build"];
+-  if (build === undefined) return { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
+-  return {
+-    daemon_state: daemonState,
+-    db_state: dbState,
+-    active_runs: activeRuns,
+-    correlation_id: correlationId,
+-    build: asBuildIdentity(build),
+-  };
++  if (build !== undefined) view.build = asBuildIdentity(build);
++  return view;
++}
++
++export function asOperationResult(value: unknown): OperationResultView {
++  if (!isRecord(value)) throw new IpcContractError("OperationResult must be an object");
++  const state = readString(value, "state");
++  if (state.trim().length === 0) throw new IpcContractError("OperationResult.state must be non-empty");
++  const message = readOptionalString(value, "message");
++  const correlationId = readOptionalString(value, "correlation_id");
++  if (correlationId !== undefined && (correlationId.length < 8 || correlationId.length > 128)) {
++    throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
++  }
++  const view: {
++    -readonly [K in keyof OperationResultView]: OperationResultView[K];
++  } = { state };
++  if (message !== undefined) view.message = message;
++  if (correlationId !== undefined) view.correlation_id = correlationId;
++  return view;
+ }
+ 
+ export function asVersionInfo(value: unknown): VersionInfoView {
+@@ -153,6 +240,7 @@ export interface IpcClient {
+   readonly getStatus: () => Promise<SystemStatusView>;
+   readonly getVersion: () => Promise<VersionInfoView>;
+   readonly checkContractBoundary: () => Promise<AppError>;
++  readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
+ }
+ 
+ export function createIpcClient(invoke: InvokeFn): IpcClient {
+@@ -166,6 +254,18 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
+   return {
+     getStatus: async () => asSystemStatus(await call("system.getStatus", {})),
+     getVersion: async () => asVersionInfo(await call("system.getVersion", {})),
++    shutdown: async (mode, idempotencyKey) => {
++      if (!(SHUTDOWN_MODES as readonly string[]).includes(mode)) {
++        throw new IpcContractError(`mode is not declared in ShutdownRequest: ${mode}`);
++      }
++      if (idempotencyKey.trim().length === 0) {
++        throw new IpcContractError("idempotency_key must not be empty");
++      }
++      // Snake_case wire keys, matching the Rust command's rename_all="snake_case".
++      return asOperationResult(
++        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
++      );
++    },
+     checkContractBoundary: async () => {
+       const correlationId = newCorrelationId();
+       try {
+diff --git a/src/src/state-machine.test.ts b/src/src/state-machine.test.ts
+index c808577..b969e12 100644
+--- a/src/src/state-machine.test.ts
++++ b/src/src/state-machine.test.ts
+@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
+ 
+ import {
+   MIN_LOADING_VISIBLE_MS,
++  daemonIsDown,
++  daemonIsRunning,
+   initialPageSnapshot,
+   isVersionInfoComplete,
+   pageReducer,
+@@ -103,3 +105,98 @@ test("TC-043 version contract: empty product/contract versions fail closed", ()
+   assert.equal(isVersionInfoComplete({ product_version: "", contract_version: "1.2.0" }), false);
+   assert.equal(isVersionInfoComplete(null), false);
+ });
++
++
++function health(daemonState: string, heartbeatSeq: number): SystemStatusView {
++  return {
++    daemon_state: daemonState,
++    db_state: "NOT_CONFIGURED",
++    active_runs: 0,
++    correlation_id: "cid-20261207-0010",
++    reason: daemonState === "RUNNING" ? "ok" : "connect_refused",
++    instance_id: "inst-1",
++    pid: 4242,
++    parent_pid: 1111,
++    heartbeat_seq: heartbeatSeq,
++  };
++}
++
++test("TC-043 health poll: a silent poll flips Ready to Offline without a loading state", () => {
++  let snapshot = pageReducer(initialPageSnapshot, { type: "BOOT" });
++  snapshot = pageReducer(snapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 5) });
++  assert.equal(snapshot.state, "ready");
++
++  const polled = pageReducer(snapshot, {
++    type: "HEALTH_UPDATED",
++    status: health("DISCONNECTED", 5),
++  });
++  // It must never pass through "loading": the operator sees the real flip.
++  assert.equal(polled.state, "offline");
++  assert.equal(polled.label, "Offline / Daemon Disconnected");
++  // The frozen heartbeat is preserved evidence, not an invented value.
++  assert.equal(polled.state === "offline" && polled.status.heartbeat_seq, 5);
++});
++
++test("TC-043 health poll: a disconnected daemon never renders as Ready (no stale healthy)", () => {
++  let snapshot = pageReducer(initialPageSnapshot, {
++    type: "STATUS_SUCCESS",
++    status: health("DISCONNECTED", 9),
++  });
++  for (let attempt = 0; attempt < 3; attempt += 1) {
++    snapshot = pageReducer(snapshot, {
++      type: "HEALTH_UPDATED",
++      status: health("DISCONNECTED", 9),
++    });
++    assert.notEqual(snapshot.state, "ready");
++    assert.notEqual(snapshot.label, "Ready");
++  }
++  assert.equal(daemonIsRunning(health("DISCONNECTED", 9)), false);
++  assert.equal(daemonIsDown(health("STOPPED", 9)), true);
++});
++
++test("TC-043 health poll: a stopped daemon is Offline, never Ready", () => {
++  const snapshot = pageReducer(
++    pageReducer(initialPageSnapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 12) }),
++    { type: "HEALTH_UPDATED", status: health("STOPPED", 12) },
++  );
++  assert.equal(snapshot.state, "offline");
++  assert.equal(snapshot.state === "offline" && snapshot.status.daemon_state, "STOPPED");
++});
++
++test("TC-043 health poll: a recovery poll returns to Ready with the new daemon", () => {
++  const offline = pageReducer(
++    pageReducer(initialPageSnapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 2) }),
++    { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 2) },
++  );
++  assert.equal(offline.state, "offline");
++  const recovered = pageReducer(offline, {
++    type: "HEALTH_UPDATED",
++    status: { ...health("RUNNING", 1), instance_id: "inst-2" },
++  });
++  assert.equal(recovered.state, "ready");
++  assert.equal(recovered.state === "ready" && recovered.status.instance_id, "inst-2");
++});
++
++test("TC-043 health poll: a poll never yanks the page out of a chosen Loading/Empty/Error state", () => {
++  const empty = pageReducer(initialPageSnapshot, {
++    type: "SHOW_EMPTY",
++    status: health("RUNNING", 3),
++  });
++  assert.equal(empty.state, "empty");
++  assert.equal(
++    pageReducer(empty, { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 3) }),
++    empty,
++  );
++
++  const error = pageReducer(initialPageSnapshot, { type: "SHOW_ERROR", error: boundaryError });
++  assert.equal(
++    pageReducer(error, { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 3) }),
++    error,
++  );
++
++  const loading = pageReducer(initialPageSnapshot, { type: "STATUS_PENDING" });
++  assert.equal(
++    pageReducer(loading, { type: "HEALTH_UPDATED", status: health("RUNNING", 3) }),
++    loading,
++  );
++});
