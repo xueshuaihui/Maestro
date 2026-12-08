@@ -186,6 +186,24 @@ export interface RestoreDbParams {
   readonly confirm: true;
 }
 
+/**
+ * Display-only projection of the last `db.*` mutation result.
+ *
+ * Every field is copied from the real IPC response by `App.tsx`; the page uses
+ * this only to render. It is deliberately kept away from the status snapshot so
+ * the automatic `db.getStatus` refresh cannot overwrite the mutation result.
+ */
+export interface DbMutationView {
+  readonly kind: "migrate" | "backup" | "restore";
+  readonly state: string;
+  readonly backup_id: string | null;
+  readonly snapshot_path: string | null;
+  readonly metadata_path: string | null;
+  readonly schema_version: string | null;
+  readonly pre_restore_backup_id: string | null;
+  readonly correlation_id: string;
+}
+
 export interface AppError {
   readonly code: string;
   readonly message: string;
@@ -423,7 +441,9 @@ function asDbBackupInfo(value: unknown): DbBackupInfoView {
     backup_id: readString(value, "backup_id"),
     schema_version: readNullableString(value, "schema_version"),
     created_at: readString(value, "created_at"),
-    bytes: readPositiveInteger(value, "bytes"),
+    // `$defs/DbGetStatusResult.backups[].bytes` has `minimum: 0`; only the
+    // mutation results require a positive byte count.
+    bytes: readCount(value, "bytes"),
     sha256: readString(value, "sha256"),
   };
 }

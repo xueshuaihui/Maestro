@@ -24,6 +24,10 @@ import {
   toAppError,
   type AppError,
   type DbBackupInfoView,
+  type DbBackupResultView,
+  type DbMigrateResultView,
+  type DbMutationView,
+  type DbRestoreResultView,
   type DbStatusView,
   type IpcClient,
   type OperationResultView,
@@ -64,6 +68,8 @@ function migrateOutcome(result: {
 function backupOutcome(result: {
   readonly state: string;
   readonly backup_id: string;
+  readonly snapshot_path: string;
+  readonly metadata_path: string;
   readonly snapshot_bytes: number;
   readonly snapshot_sha256: string;
   readonly correlation_id: string;
@@ -71,6 +77,8 @@ function backupOutcome(result: {
   return [
     `state=${result.state}`,
     `backup_id=${result.backup_id}`,
+    `snapshot_path=${result.snapshot_path}`,
+    `metadata_path=${result.metadata_path}`,
     `snapshot_bytes=${result.snapshot_bytes}`,
     `snapshot_sha256=${result.snapshot_sha256}`,
     `correlation_id=${result.correlation_id}`,
@@ -106,6 +114,51 @@ function failureOutcome(error: AppError, target?: string): string {
   ].join(" ");
 }
 
+/**
+ * Display projections of the real IPC results. They are derived only from a
+ * resolved response and exist so the DB block can render the fields the frozen
+ * `ui_steps` require recording (including the backup snapshot/metadata paths)
+ * without the automatic status refresh overwriting the mutation result.
+ */
+function migrateView(result: DbMigrateResultView): DbMutationView {
+  return {
+    kind: "migrate",
+    state: result.state,
+    backup_id: result.pre_migration_backup_id,
+    snapshot_path: null,
+    metadata_path: null,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: null,
+    correlation_id: result.correlation_id,
+  };
+}
+
+function backupView(result: DbBackupResultView): DbMutationView {
+  return {
+    kind: "backup",
+    state: result.state,
+    backup_id: result.backup_id,
+    snapshot_path: result.snapshot_path,
+    metadata_path: result.metadata_path,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: null,
+    correlation_id: result.correlation_id,
+  };
+}
+
+function restoreView(result: DbRestoreResultView): DbMutationView {
+  return {
+    kind: "restore",
+    state: result.state,
+    backup_id: result.restored_backup_id,
+    snapshot_path: null,
+    metadata_path: null,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: result.pre_restore_backup_id,
+    correlation_id: result.correlation_id,
+  };
+}
+
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
@@ -122,8 +175,12 @@ export function App({ client }: AppProps): JSX.Element {
   // ---- DB diagnostics state (TASK-I1.1-016). Every value below is written
   // only from a real IPC response; the component never computes DB state.
   const [dbStatus, setDbStatus] = useState<DbStatusView | null>(null);
+  const [dbStatusJson, setDbStatusJson] = useState("");
   const [dbError, setDbError] = useState<AppError | null>(null);
+  // The raw mutation result and its projection are kept in their own state so
+  // the automatic `db.getStatus` refresh can never overwrite them.
   const [dbResult, setDbResult] = useState("");
+  const [dbLast, setDbLast] = useState<DbMutationView | null>(null);
   const [dbOutcome, setDbOutcome] = useState("");
   const [dbBusy, setDbBusy] = useState(false);
   const [dbReplay, setDbReplay] = useState(false);
@@ -196,9 +253,12 @@ export function App({ client }: AppProps): JSX.Element {
     try {
       const status = await client.getDbStatus();
       setDbStatus(status);
-      setDbResult(JSON.stringify(status, null, 2));
-      setDbError(null);
+      // The status snapshot has its own panel. It must not overwrite the raw
+      // mutation result the operator is reading (M-2).
+      setDbStatusJson(JSON.stringify(status, null, 2));
     } catch (reason: unknown) {
+      // Do not clear a mutation error here: this refresh runs automatically
+      // after every mutation and the operator must keep seeing the failure.
       setDbError(toAppError(reason, newCorrelationId()));
     }
   }, [client]);
@@ -228,11 +288,13 @@ export function App({ client }: AppProps): JSX.Element {
       try {
         const result = await client.migrateDb("none", key);
         setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(migrateView(result));
         setDbOutcome(migrateOutcome(result));
         setDbError(null);
       } catch (reason: unknown) {
         const error = toAppError(reason, newCorrelationId());
         setDbError(error);
+        setDbLast(null);
         setDbResult(JSON.stringify(error, null, 2));
         setDbOutcome(failureOutcome(error, "MAIN"));
       }
@@ -245,11 +307,13 @@ export function App({ client }: AppProps): JSX.Element {
       try {
         const result = await client.backupDb(key);
         setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(backupView(result));
         setDbOutcome(backupOutcome(result));
         setDbError(null);
       } catch (reason: unknown) {
         const error = toAppError(reason, newCorrelationId());
         setDbError(error);
+        setDbLast(null);
         setDbResult(JSON.stringify(error, null, 2));
         setDbOutcome(failureOutcome(error));
       }
@@ -262,14 +326,19 @@ export function App({ client }: AppProps): JSX.Element {
       try {
         const result = await client.migrateDb("broken_initial", key);
         setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(migrateView(result));
         setDbOutcome(migrateOutcome(result));
         setDbError(null);
         setInjectionArmed(false);
       } catch (reason: unknown) {
         const error = toAppError(reason, newCorrelationId());
         setDbError(error);
+        setDbLast(null);
         setDbResult(JSON.stringify(error, null, 2));
         setDbOutcome(failureOutcome(error, "INJECTION_SCRATCH"));
+        // The run consumed the arm even when it failed: leaving "Injection
+        // Armed" on screen after the attempt is stale state (m-5).
+        setInjectionArmed(false);
       }
     });
   }, [client, nextDbKey, runDbMutation]);
@@ -284,6 +353,7 @@ export function App({ client }: AppProps): JSX.Element {
           correlation_id: newCorrelationId(),
         };
         setDbError(error);
+        setDbLast(null);
         setDbResult(JSON.stringify(error, null, 2));
         setDbOutcome(failureOutcome(error));
         return;
@@ -298,11 +368,13 @@ export function App({ client }: AppProps): JSX.Element {
             confirm: true,
           });
           setDbResult(JSON.stringify(result, null, 2));
+          setDbLast(restoreView(result));
           setDbOutcome(restoreOutcome(result));
           setDbError(null);
         } catch (reason: unknown) {
           const error = toAppError(reason, newCorrelationId());
           setDbError(error);
+          setDbLast(null);
           setDbResult(JSON.stringify(error, null, 2));
           setDbOutcome(failureOutcome(error));
         }
@@ -444,8 +516,10 @@ export function App({ client }: AppProps): JSX.Element {
                 rawResponse={rawResponse}
                 shutdownResult={shutdownResult}
                 dbStatus={dbStatus}
+                dbStatusJson={dbStatusJson}
                 dbError={dbError}
                 dbResult={dbResult}
+                dbLast={dbLast}
                 dbOutcome={dbOutcome}
                 dbBusy={dbBusy}
                 dbReplay={dbReplay}

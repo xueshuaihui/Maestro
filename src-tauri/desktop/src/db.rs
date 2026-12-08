@@ -19,8 +19,16 @@
 //!
 //! `system.getStatus` and `db.getStatus` derive `db_state` from the real files:
 //! `NOT_INITIALIZED` / `READY` / `MIGRATION_REQUIRED` / `UNSTARTABLE` / `ERROR`.
-//! `NOT_CONFIGURED` is gone: it was a constant that could not be wrong, which is
-//! exactly what the acceptance criteria forbid.
+//! A state that cannot be observed is reported as `ERROR` everywhere — including
+//! `src-tauri/desktop/src/client.rs`, which reports `ERROR` when no live probe
+//! is possible (`NOT_CONFIGURED` no longer exists in the crate).
+//!
+//! Known, accepted idempotency limitation (SEC-01, out of this task's fix
+//! scope): `command_idempotency` lives inside the database that `db.restore`
+//! replaces, and a `processing` row is written before the operation, so a
+//! snapshot can embed an in-flight row and a pre-restore key can be executed
+//! again after a restore. Reusing the 005 table is a frozen decision; moving or
+//! re-seeding the ledger is a registered follow-up, not silent behaviour.
 //!
 //! Idempotency (WP-D) reuses `contracts/schema.sql`'s `command_idempotency`
 //! table. The table's primary key is a single global `idempotency_key`, so the
@@ -263,6 +271,75 @@ fn log(line: &str) {
     let _ = stdout.flush();
 }
 
+/// Render one caller-supplied value on an audit line.
+///
+/// `db.restore`'s `backup_id`/`expected_version` are caller input; a newline in
+/// either would forge a second audit entry, so control characters are replaced
+/// (the daemon rejects the value itself later, but the audit line is written
+/// before that check for the early validation paths).
+fn audit_token(value: &str) -> String {
+    let cleaned: String = value
+        .chars()
+        .map(|character| {
+            if character.is_control() {
+                '?'
+            } else {
+                character
+            }
+        })
+        .collect();
+    if cleaned.is_empty() {
+        "-".to_string()
+    } else {
+        cleaned
+    }
+}
+
+/// The binding fields every `db.restore` audit line must carry.
+fn restore_audit_fields(
+    backup_id: &str,
+    expected_version: &str,
+    pre_restore_backup_id: Option<&str>,
+) -> String {
+    format!(
+        "backup_id={} expected_version={} pre_restore_backup_id={}",
+        audit_token(backup_id),
+        audit_token(expected_version),
+        pre_restore_backup_id
+            .map(audit_token)
+            .unwrap_or_else(|| "-".to_string()),
+    )
+}
+
+/// Frozen `db.restore` error audit line. A binding that is not known yet is `-`.
+fn restore_error_audit_line(
+    correlation_id: &str,
+    backup_id: &str,
+    expected_version: &str,
+    pre_restore_backup_id: Option<&str>,
+    code: &str,
+) -> String {
+    format!(
+        "[maestro-daemon] command=db.restore outcome=error code={code} correlation_id={correlation_id} {}",
+        restore_audit_fields(backup_id, expected_version, pre_restore_backup_id)
+    )
+}
+
+/// Frozen `db.restore` success audit line.
+fn restore_ok_audit_line(
+    correlation_id: &str,
+    backup_id: &str,
+    expected_version: &str,
+    pre_restore_backup_id: &str,
+    schema_version: &str,
+) -> String {
+    format!(
+        "[maestro-daemon] command=db.restore outcome=ok correlation_id={correlation_id} {} schema_version={}",
+        restore_audit_fields(backup_id, expected_version, Some(pre_restore_backup_id)),
+        audit_token(schema_version)
+    )
+}
+
 /// Live DB context owned by one daemon instance.
 pub struct DbRuntime {
     db_path: PathBuf,
@@ -451,6 +528,12 @@ impl DbRuntime {
     /// round-trip back to the exact file that was found; the record itself still
     /// comes from the public `load()`, never from parsing `.meta` text here.
     fn list_backups(&self) -> Vec<DbBackupInfo> {
+        // `db.getStatus` is declared read-only and must not create directories as
+        // a side effect. `BackupStore::new` creates `backups/`, so it is only
+        // constructed when the directory already exists.
+        if !self.backup_dir.exists() {
+            return Vec::new();
+        }
         let Ok(entries) = std::fs::read_dir(&self.backup_dir) else {
             return Vec::new();
         };
@@ -605,6 +688,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    None,
                 ))
             }
         };
@@ -624,6 +708,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    None,
                 ))
             }
         };
@@ -645,6 +730,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    None,
                 ));
             }
         };
@@ -696,22 +782,40 @@ impl DbRuntime {
         // finish against the target handle (it is the main database) and switch
         // this key from session-only to persistent.
         let finish_db = if injection { idem_ref } else { Some(&db) };
-        self.idempotency_finish(
+        // The first successful main migration begins session-only and ends
+        // persistent; the audit line records both so the transition is visible.
+        let started_scope = if idem_ref.is_some() {
+            "persistent"
+        } else {
+            "session_only"
+        };
+        if let Err(error) = self.idempotency_finish(
             finish_db,
             &key,
             "db.migrate",
             &hash,
             &result,
             correlation_id,
-        )?;
+        ) {
+            log(&format!(
+                "[maestro-daemon] command=db.migrate outcome=error code={} correlation_id={} target={} state={} schema_version={}",
+                error.code,
+                error.correlation_id,
+                result.target,
+                result.state,
+                result.schema_version.as_deref().unwrap_or("-")
+            ));
+            return Err(error);
+        }
         log(&format!(
-            "[maestro-daemon] command=db.migrate outcome=ok correlation_id={correlation_id} target={} state={} schema_version={} applied={} waived={} idempotency_scope={}",
+            "[maestro-daemon] command=db.migrate outcome=ok correlation_id={correlation_id} target={} state={} schema_version={} applied={} waived={} idempotency_scope={} idempotency_scope_start={}",
             result.target,
             result.state,
             result.schema_version.as_deref().unwrap_or("-"),
             result.applied_count,
             result.waived_count,
-            if finish_db.is_some() { "persistent" } else { "session_only" }
+            if finish_db.is_some() { "persistent" } else { "session_only" },
+            started_scope
         ));
         Ok(result)
     }
@@ -799,6 +903,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    None,
                 ))
             }
         };
@@ -812,6 +917,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    None,
                 ))
             }
         };
@@ -827,7 +933,18 @@ impl DbRuntime {
             replayed: false,
             correlation_id: correlation_id.to_string(),
         };
-        self.idempotency_finish(idem_ref, &key, "db.backup", &hash, &result, correlation_id)?;
+        if let Err(error) =
+            self.idempotency_finish(idem_ref, &key, "db.backup", &hash, &result, correlation_id)
+        {
+            log(&format!(
+                "[maestro-daemon] command=db.backup outcome=error code={} correlation_id={} backup_id={} schema_version={}",
+                error.code,
+                error.correlation_id,
+                result.backup_id,
+                result.schema_version.as_deref().unwrap_or("-")
+            ));
+            return Err(error);
+        }
         log(&format!(
             "[maestro-daemon] command=db.backup outcome=ok correlation_id={correlation_id} backup_id={} schema_version={} snapshot_bytes={} snapshot_sha256={}",
             result.backup_id,
@@ -850,37 +967,69 @@ impl DbRuntime {
         expected_version: &str,
         confirm: bool,
     ) -> Result<DbRestoreResult, DbCommandError> {
+        // Every error path is audited with the same binding fields the success
+        // line carries (WP-D freezes `backup_id`/`expected_version` on
+        // `outcome=ok|error`). A binding that is not known yet is rendered `-`.
+        let audit = |code: &str, pre_restore_backup_id: Option<&str>| {
+            log(&restore_error_audit_line(
+                correlation_id,
+                backup_id,
+                expected_version,
+                pre_restore_backup_id,
+                code,
+            ));
+        };
+
         if !confirm {
-            return Err(DbCommandError::invalid(
+            let error = DbCommandError::invalid(
                 "db.restore requires confirm: true; no side effect was performed",
                 correlation_id,
-            ));
+            );
+            audit(&error.code, None);
+            return Err(error);
         }
         if idempotency_key.trim().is_empty() {
-            return Err(DbCommandError::invalid(
-                "idempotency_key must not be empty",
-                correlation_id,
-            ));
+            let error =
+                DbCommandError::invalid("idempotency_key must not be empty", correlation_id);
+            audit(&error.code, None);
+            return Err(error);
         }
         if expected_version.trim().is_empty() {
-            return Err(DbCommandError::invalid(
-                "expected_version must not be empty",
-                correlation_id,
-            ));
+            let error =
+                DbCommandError::invalid("expected_version must not be empty", correlation_id);
+            audit(&error.code, None);
+            return Err(error);
         }
         // Rejecting the id before any open/backup is what keeps a hostile value
         // from steering a file write outside the backup directory.
-        let id = BackupId::new(backup_id.to_string()).map_err(|error| {
-            DbCommandError::invalid(
-                format!("backup_id is not a valid backup id: {}", error.message()),
-                correlation_id,
-            )
-        })?;
-        let _gate = self.acquire_gate(correlation_id)?;
+        let id = match BackupId::new(backup_id.to_string()) {
+            Ok(id) => id,
+            Err(error) => {
+                let error = DbCommandError::invalid(
+                    format!("backup_id is not a valid backup id: {}", error.message()),
+                    correlation_id,
+                );
+                audit(&error.code, None);
+                return Err(error);
+            }
+        };
+        let _gate = match self.acquire_gate(correlation_id) {
+            Ok(gate) => gate,
+            Err(error) => {
+                audit(&error.code, None);
+                return Err(error);
+            }
+        };
         // Restore is the sanctioned recovery path, so the escape hatch is
         // required: `Db::open` fails closed on a marked database.
-        let db = Db::open_for_restore(&DbConfig::new(self.db_path.clone()))
-            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let db = match Db::open_for_restore(&DbConfig::new(self.db_path.clone())) {
+            Ok(db) => db,
+            Err(error) => {
+                let error = DbCommandError::from_db(error, correlation_id);
+                audit(&error.code, None);
+                return Err(error);
+            }
+        };
         let idem_ref = if idempotency_table_exists(&db).unwrap_or(false) {
             Some(&db)
         } else {
@@ -893,39 +1042,59 @@ impl DbRuntime {
             "expected_version": expected_version,
             "confirm": confirm,
         }));
-        match self.idempotency_check(idem_ref, &key, &hash, correlation_id)? {
+        let check = match self.idempotency_check(idem_ref, &key, &hash, correlation_id) {
+            Ok(check) => check,
+            Err(error) => {
+                audit(&error.code, None);
+                return Err(error);
+            }
+        };
+        match check {
             IdempotencyCheck::Replay(response) => {
                 if let Some(error) = replay_error(&response, correlation_id) {
                     log(&format!(
-                        "[maestro-daemon] command=db.restore outcome=idempotent_replay code={} correlation_id={correlation_id} backup_id={backup_id}",
-                        error.code
+                        "[maestro-daemon] command=db.restore outcome=idempotent_replay code={} correlation_id={correlation_id} {}",
+                        error.code,
+                        restore_audit_fields(backup_id, expected_version, None)
                     ));
                     return Err(error);
                 }
-                let stored: DbRestoreResult = serde_json::from_str(&response).map_err(|error| {
-                    DbCommandError::new(
-                        "IPC_ERROR",
-                        format!("stored db.restore result is unreadable: {error}"),
-                        true,
-                        correlation_id,
-                    )
-                })?;
+                let stored: DbRestoreResult = match serde_json::from_str(&response) {
+                    Ok(stored) => stored,
+                    Err(error) => {
+                        let error = DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored db.restore result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        );
+                        audit(&error.code, None);
+                        return Err(error);
+                    }
+                };
                 let mut replayed = stored;
                 replayed.state = "IDEMPOTENT_REPLAY".to_string();
                 replayed.replayed = true;
                 replayed.correlation_id = correlation_id.to_string();
                 log(&format!(
-                    "[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id={correlation_id} backup_id={} expected_version={} pre_restore_backup_id={}",
-                    replayed.restored_backup_id,
-                    expected_version,
-                    replayed.pre_restore_backup_id
+                    "[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id={correlation_id} {} schema_version={}",
+                    restore_audit_fields(
+                        backup_id,
+                        expected_version,
+                        Some(&replayed.pre_restore_backup_id)
+                    ),
+                    replayed.schema_version.as_deref().unwrap_or("-")
                 ));
                 return Ok(replayed);
             }
-            IdempotencyCheck::Conflict(error) => return Err(error),
+            IdempotencyCheck::Conflict(error) => {
+                audit(&error.code, None);
+                return Err(error);
+            }
             IdempotencyCheck::Proceed => {}
         }
 
+        let audit_fields = restore_audit_fields(backup_id, expected_version, None);
         let store = match BackupStore::new(&self.backup_dir) {
             Ok(store) => store,
             Err(error) => {
@@ -936,6 +1105,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    Some(&audit_fields),
                 ))
             }
         };
@@ -949,6 +1119,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    Some(&audit_fields),
                 ))
             }
         };
@@ -969,9 +1140,15 @@ impl DbRuntime {
                 &hash,
                 error,
                 correlation_id,
+                Some(&audit_fields),
             ));
         }
-        self.idempotency_begin(idem_ref, &key, "db.restore", &hash, correlation_id)?;
+        if let Err(error) =
+            self.idempotency_begin(idem_ref, &key, "db.restore", &hash, correlation_id)
+        {
+            audit(&error.code, None);
+            return Err(error);
+        }
         let outcome = match store.restore(&db, &id, Some(expected_version)) {
             Ok(outcome) => outcome,
             Err(error) => {
@@ -982,6 +1159,7 @@ impl DbRuntime {
                     &hash,
                     error,
                     correlation_id,
+                    Some(&audit_fields),
                 ))
             }
         };
@@ -994,6 +1172,9 @@ impl DbRuntime {
                 DbErrorCode::RestoreFailed,
                 "005 restore returned no pre-restore snapshot on disk",
             );
+            let pre_restore_backup_id = outcome.pre_restore.metadata.backup_id.as_str();
+            let fields =
+                restore_audit_fields(backup_id, expected_version, Some(pre_restore_backup_id));
             return Err(self.finish_error(
                 idem_ref,
                 &key,
@@ -1001,6 +1182,7 @@ impl DbRuntime {
                 &hash,
                 error,
                 correlation_id,
+                Some(&fields),
             ));
         }
         let result = DbRestoreResult {
@@ -1021,20 +1203,31 @@ impl DbRuntime {
         } else {
             None
         };
-        self.idempotency_finish(
+        if let Err(error) = self.idempotency_finish(
             finish_db,
             &key,
             "db.restore",
             &hash,
             &result,
             correlation_id,
-        )?;
-        log(&format!(
-            "[maestro-daemon] command=db.restore outcome=ok correlation_id={correlation_id} backup_id={} expected_version={} pre_restore_backup_id={} schema_version={}",
-            result.restored_backup_id,
+        ) {
+            // The replacement already happened; audit the ledger-write failure
+            // with the real correlation id and the same bindings, then report it.
+            log(&restore_error_audit_line(
+                correlation_id,
+                backup_id,
+                expected_version,
+                Some(&result.pre_restore_backup_id),
+                &error.code,
+            ));
+            return Err(error);
+        }
+        log(&restore_ok_audit_line(
+            correlation_id,
+            backup_id,
             expected_version,
-            result.pre_restore_backup_id,
-            result.schema_version.as_deref().unwrap_or("-")
+            &result.pre_restore_backup_id,
+            result.schema_version.as_deref().unwrap_or("-"),
         ));
         Ok(result)
     }
@@ -1288,9 +1481,20 @@ impl DbRuntime {
                 correlation_id,
             )
         })?;
-        self.write_idempotency(db, key, command, hash, &response, STATE_COMPLETED)
+        self.write_idempotency(
+            db,
+            key,
+            command,
+            hash,
+            &response,
+            STATE_COMPLETED,
+            correlation_id,
+        )
     }
 
+    // The audit fields are passed explicitly (rather than hidden in a struct) so
+    // every caller has to decide what a failure line carries.
+    #[allow(clippy::too_many_arguments)]
     fn finish_error(
         &self,
         db: Option<&Db>,
@@ -1299,6 +1503,7 @@ impl DbRuntime {
         hash: &str,
         error: DbError,
         correlation_id: &str,
+        audit: Option<&str>,
     ) -> DbCommandError {
         let command_error = DbCommandError::from_db(error, correlation_id);
         let stored = serde_json::json!({
@@ -1309,14 +1514,30 @@ impl DbRuntime {
         .to_string();
         // A failure to record the failure must not replace the original stable
         // code the caller branches on.
-        let _ = self.write_idempotency(db, key, command, hash, &stored, STATE_FAILED);
-        log(&format!(
-            "[maestro-daemon] command={command} outcome=error code={} correlation_id={}",
-            command_error.code, command_error.correlation_id
-        ));
+        let _ = self.write_idempotency(
+            db,
+            key,
+            command,
+            hash,
+            &stored,
+            STATE_FAILED,
+            correlation_id,
+        );
+        let line = match audit {
+            Some(fields) => format!(
+                "[maestro-daemon] command={command} outcome=error code={} correlation_id={} {fields}",
+                command_error.code, command_error.correlation_id
+            ),
+            None => format!(
+                "[maestro-daemon] command={command} outcome=error code={} correlation_id={}",
+                command_error.code, command_error.correlation_id
+            ),
+        };
+        log(&line);
         command_error
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn write_idempotency(
         &self,
         db: Option<&Db>,
@@ -1325,10 +1546,11 @@ impl DbRuntime {
         hash: &str,
         response: &str,
         state: &str,
+        correlation_id: &str,
     ) -> Result<(), DbCommandError> {
         if let Some(db) = db {
             return finish_persistent(db, key, command, hash, response, state)
-                .map_err(|error| DbCommandError::from_db(error, "idempotency"));
+                .map_err(|error| DbCommandError::from_db(error, correlation_id));
         }
         let mut session = self
             .session
@@ -2233,6 +2455,80 @@ mod tests {
         assert!(busy.retryable);
     }
 
+    #[test]
+    fn tc043_an_in_flight_processing_row_is_a_retryable_conflict() {
+        let root = TempRoot::new("in-flight");
+        let runtime = migrated(&root);
+        let key = scoped_idempotency_key(
+            "db.migrate",
+            &target_scope_for_path(&runtime.db_path),
+            "in-flight-key",
+        );
+        let hash = request_hash(serde_json::json!({ "failure_injection": "none" }));
+        // Another process (or an earlier request) is still holding the key.
+        // The row is written directly so the mutation gate is not involved: this
+        // is exactly the "processing row younger than the TTL" branch.
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        begin_persistent(&db, &key, "db.migrate", &hash).expect("processing row");
+        drop(db);
+
+        let conflict = runtime
+            .migrate(&cid("in-flight"), "in-flight-key", "none")
+            .expect_err("an in-flight key must not run twice");
+        assert_eq!(conflict.code, "IDEMPOTENCY_CONFLICT");
+        assert!(conflict.retryable);
+        assert_eq!(conflict.correlation_id, cid("in-flight"));
+    }
+
+    #[test]
+    fn tc043_stale_processing_rows_become_retryable_after_startup_recovery() {
+        let root = TempRoot::new("stale-processing");
+        let runtime = migrated(&root);
+        let key = scoped_idempotency_key(
+            "db.migrate",
+            &target_scope_for_path(&runtime.db_path),
+            "stale-key",
+        );
+        let hash = request_hash(serde_json::json!({ "failure_injection": "none" }));
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        begin_persistent(&db, &key, "db.migrate", &hash).expect("processing row");
+        // Age the row past the 10-minute TTL: a crashed process left it behind.
+        let old = rfc3339_from_ms(now_ms().saturating_sub(IDEMPOTENCY_IN_PROGRESS_TTL_MS + 60_000));
+        db.with(|connection| {
+            connection
+                .execute(
+                    "UPDATE command_idempotency SET updated_at = ?1 WHERE idempotency_key = ?2",
+                    [old.as_str(), key.as_str()],
+                )
+                .expect("age row");
+            Ok(())
+        })
+        .expect("age row");
+        assert!(read_idempotency_row(&db, &key)
+            .expect("read row")
+            .expect("row exists")
+            .is_stale(now_ms()));
+        drop(db);
+
+        // Startup recovery turns it into `unknown`, which `decide` retries.
+        runtime.recover_stale_processing();
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        assert_eq!(
+            read_idempotency_row(&db, &key)
+                .expect("read row")
+                .expect("row exists")
+                .state,
+            "unknown"
+        );
+        drop(db);
+
+        let retried = runtime
+            .migrate(&cid("stale-retry"), "stale-key", "none")
+            .expect("a recovered key may be retried");
+        assert_eq!(retried.state, "NOOP");
+        assert!(!retried.replayed);
+    }
+
     // ------------------------------------------------------------------
     // TC-109 — state probes are real, never constants
     // ------------------------------------------------------------------
@@ -2262,6 +2558,159 @@ mod tests {
         .expect("marker");
         assert_eq!(runtime.probe_state(), "UNSTARTABLE");
         assert_eq!(runtime.get_status(&cid("marked")).db_state, "UNSTARTABLE");
+    }
+
+    #[test]
+    fn tc109_first_migration_session_only_failure_replays_from_the_session() {
+        let root = TempRoot::new("session-replay");
+        let runtime = root.runtime();
+        // Before the first migration the persistent table cannot exist.
+        assert_eq!(
+            runtime.get_status(&cid("pre")).idempotency_scope,
+            "session_only"
+        );
+        // The injected migration fails for real before any main database exists,
+        // so both the `processing` and the `failed` rows are process-local.
+        let first = runtime
+            .migrate(&cid("session-first"), "session-key", "broken_initial")
+            .expect_err("the injected migration must fail");
+        assert_eq!(first.code, "DB_MIGRATION_FAILED");
+        assert!(!runtime.db_path.exists(), "no main database was created");
+        let marker = DbRuntime::marker_for(&runtime.injection_db_path);
+        let marker_before = std::fs::read(&marker).expect("marker");
+        let scratch_before = std::fs::read(&runtime.injection_db_path).expect("scratch db");
+
+        // Same key + same body replays the recorded session failure: it must not
+        // recreate the scratch database or touch the main database path.
+        let replay = runtime
+            .migrate(&cid("session-replay"), "session-key", "broken_initial")
+            .expect_err("the recorded failure is replayed");
+        assert_eq!(replay.code, "DB_MIGRATION_FAILED");
+        assert_eq!(replay.correlation_id, cid("session-replay"));
+        assert_eq!(std::fs::read(&marker).expect("marker"), marker_before);
+        assert_eq!(
+            std::fs::read(&runtime.injection_db_path).expect("scratch db"),
+            scratch_before
+        );
+        assert!(!runtime.db_path.exists());
+    }
+
+    #[test]
+    fn tc109_the_first_migration_key_replays_after_the_persistent_switch() {
+        let root = TempRoot::new("first-key-replay");
+        let runtime = root.runtime();
+        let first = runtime
+            .migrate(&cid("first"), "first-key", "none")
+            .expect("first migrate");
+        assert_eq!(first.state, "MIGRATED");
+        // The successful first migrate persisted its own row, so replaying the
+        // very first key is served by the persistent table.
+        let replay = runtime
+            .migrate(&cid("first-replay"), "first-key", "none")
+            .expect("first key replay");
+        assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
+        assert!(replay.replayed);
+        // A replay returns the recorded payload verbatim (the first migrate
+        // applied 3 migrations), with only state/replayed/correlation_id updated.
+        assert_eq!(replay.applied_count, first.applied_count);
+        assert_eq!(replay.correlation_id, cid("first-replay"));
+        assert_eq!(
+            runtime.get_status(&cid("post")).idempotency_scope,
+            "persistent"
+        );
+    }
+
+    #[test]
+    fn tc043_restore_error_audit_line_carries_every_bound_field() {
+        // The frozen WP-D format for `outcome=error` carries the same bindings as
+        // the success line. Removing any field from the builder fails this test.
+        let line = restore_error_audit_line(
+            "cid-016-restore-audit-00000001",
+            "backup-v1_4_0-1796753868594261900",
+            "1.4.0",
+            None,
+            "DB_RESTORE_VERSION_MISMATCH",
+        );
+        for needle in [
+            "command=db.restore",
+            "outcome=error",
+            "code=DB_RESTORE_VERSION_MISMATCH",
+            "correlation_id=cid-016-restore-audit-00000001",
+            "backup_id=backup-v1_4_0-1796753868594261900",
+            "expected_version=1.4.0",
+            "pre_restore_backup_id=-",
+        ] {
+            assert!(
+                line.contains(needle),
+                "audit line is missing {needle}: {line}"
+            );
+        }
+        // Once 005 has made its safety snapshot, the error line carries its id.
+        let with_pre = restore_error_audit_line(
+            "cid-016-restore-audit-00000002",
+            "backup-v1_4_0-1",
+            "1.4.0",
+            Some("backup-v1_4_0-2"),
+            "DB_RESTORE_FAILED",
+        );
+        assert!(with_pre.contains("pre_restore_backup_id=backup-v1_4_0-2"));
+        // Caller input cannot forge a second audit line.
+        let hostile = restore_error_audit_line("cid", "b\ninjected", "1.4.0", None, "X");
+        assert!(
+            !hostile.contains('\n'),
+            "control characters must be neutralised"
+        );
+        // The success line carries the same binding fields (and the schema).
+        let ok = restore_ok_audit_line("cid", "b1", "1.4.0", "b2", "1.4.0");
+        assert!(ok.contains("outcome=ok"));
+        assert!(ok.contains("backup_id=b1 expected_version=1.4.0 pre_restore_backup_id=b2"));
+        assert!(ok.contains("schema_version=1.4.0"));
+    }
+
+    #[test]
+    fn tc043_a_failed_idempotency_write_uses_the_operation_correlation_id() {
+        let root = TempRoot::new("write-cid");
+        let runtime = migrated(&root);
+        let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
+        // Make the persistent write fail: the table is the only thing missing.
+        db.with(|connection| {
+            connection
+                .execute("DROP TABLE command_idempotency", [])
+                .expect("drop idempotency table");
+            Ok(())
+        })
+        .expect("drop");
+        let error = runtime
+            .write_idempotency(
+                Some(&db),
+                "k",
+                "db.restore",
+                "h",
+                "{}",
+                STATE_COMPLETED,
+                "cid-016-write-failure-00000001",
+            )
+            .expect_err("a missing table makes the write fail");
+        assert_eq!(
+            error.correlation_id, "cid-016-write-failure-00000001",
+            "the failure must carry the operation cid, not a hardcoded token"
+        );
+    }
+
+    #[test]
+    fn tc109_get_status_does_not_create_the_backup_directory() {
+        let root = TempRoot::new("status-side-effect");
+        let runtime = migrated(&root);
+        // A real backup creates the directory; remove it and prove `getStatus`
+        // does not recreate it (read-only means read-only).
+        std::fs::remove_dir_all(&runtime.backup_dir).expect("remove backups dir");
+        assert!(!runtime.backup_dir.exists());
+        let status = runtime.get_status(&cid("status"));
+        assert_eq!(status.backup_count, 0);
+        assert!(
+            !runtime.backup_dir.exists(),
+            "db.getStatus must not create backups/ as a side effect"
+        );
     }
 
     // ------------------------------------------------------------------

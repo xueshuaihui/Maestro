@@ -1,0 +1,126 @@
+{
+ "audited_at_utc": "2026-12-08T18:19:27Z",
+ "raw_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.log",
+ "sanitized_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.sanitized.log",
+ "line_count": 686,
+ "redaction_count": 0,
+ "redactions": [],
+ "checks": [
+  {
+   "cid": "cid-18ef5a1fb52b0318-40",
+   "method": "db.restore",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 531,
+     "text": "[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-18ef5a1fb52b0318-40 backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753868594261900 schema_version=1.4.0"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 532,
+     "text": "[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef5a1fb52b0318-40"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef5a24323a3820-4f",
+   "method": "db.restore",
+   "expected_daemon_outcome": "idempotent_replay",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 561,
+     "text": "[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id=cid-18ef5a24323a3820-4f backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753868594261900"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 562,
+     "text": "[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef5a24323a3820-4f"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef5a282f6cc3d4-5c",
+   "method": "db.backup",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 587,
+     "text": "[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18ef5a282f6cc3d4-5c backup_id=backup-v1_4_0-1796753904995852300 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=c2661a5945fa59854ba493a4295746f1c2f530f14c46f858bcad50761a79d567"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 588,
+     "text": "[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef5a282f6cc3d4-5c"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef5a2e168258ec-70",
+   "method": "db.restore",
+   "expected_daemon_outcome": "error",
+   "expected_desktop_outcome": "error",
+   "daemon_lines": [
+    {
+     "line": 627,
+     "text": "[maestro-daemon] command=db.restore outcome=error code=DB_RESTORE_VERSION_MISMATCH correlation_id=cid-18ef5a2e168258ec-70"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 628,
+     "text": "[maestro-desktop] command=db.restore outcome=error code=DB_RESTORE_VERSION_MISMATCH correlation_id=cid-18ef5a2e168258ec-70"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef5a33e844455c-84",
+   "method": "db.restore",
+   "expected_daemon_outcome": "error",
+   "expected_desktop_outcome": "error",
+   "daemon_lines": [
+    {
+     "line": 667,
+     "text": "[maestro-daemon] command=db.restore outcome=error code=DB_BACKUP_NOT_FOUND correlation_id=cid-18ef5a33e844455c-84"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 668,
+     "text": "[maestro-desktop] command=db.restore outcome=error code=DB_BACKUP_NOT_FOUND correlation_id=cid-18ef5a33e844455c-84"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  }
+ ],
+ "all_pass": true
+}

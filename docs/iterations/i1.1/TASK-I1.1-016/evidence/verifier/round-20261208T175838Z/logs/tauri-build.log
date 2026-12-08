@@ -1,0 +1,1167 @@
+pnpm :         Info Looking up installed tauri packages to check mismatched versions...
+所在位置 行:7 字符: 1
++ pnpm --dir src exec tauri build 2>&1 | Tee-Object -FilePath C:\Users\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (        Info Lo...hed versions...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running beforeBuildCommand `pnpm run build`
+$ tsc -p tsconfig.json && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/index.js (1:0): Module l
+evel directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1
+__react@19.3.1/node_modules/antd/es/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/alert/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/alert/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/anchor/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/anchor/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/app/index.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/app/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/auto-complete/index.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/auto-complete/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/badge/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/avatar/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/avatar/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/index.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/button/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/index.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/calendar/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/calendar/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/card/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/card/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/collapse/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/collapse/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/col/index.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/col/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/index.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/drawer/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/drawer/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/index.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/index.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/grid/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/grid/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/layout/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/layout/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/masonry/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/masonry/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/pagination/index.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/pagination/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/radio/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/radio/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/progress/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/progress/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/row/index.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/row/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/splitter/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/input/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/table/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/index.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/statistic/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/timeline/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/timeline/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/tree/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/index.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/typography/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/theme/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/theme/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/form/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/upload/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/version/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/version/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/popover/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/popover/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tag/index.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/tag/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/message/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/message/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/flex/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/flex/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tabs/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/tabs/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/alert/ErrorBoundary.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/alert/ErrorBoundary.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/PurePanel.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/_util/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/buttonHelpers.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/buttonHelpers.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/empty/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/empty/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/watermark/index.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/watermark/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/space/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/space/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input-number/index.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/input-number/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/index.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/steps/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/steps/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/BreadcrumbIte
+m.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom
+@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/BreadcrumbItem.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/BreadcrumbSep
+arator.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_reac
+t-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/BreadcrumbSeparator.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/PurePanel.j
+s (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19
+.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/grid/hooks/useBreakpoint
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/grid/hooks/useBreakpoint.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/radio/group.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/radio/group.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/radio/radioButton.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/radio/radioButton.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Timer.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Timer.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Paragraph.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Paragraph.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/ErrorList.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/form/ErrorList.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/popover/PurePanel.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/popover/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/Disabled
+Context.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_rea
+ct-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/DisabledContext.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tag/CheckableTag.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/tag/CheckableTag.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/message/PurePanel.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/message/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/message/PureList.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/message/PureList.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/space/Addon.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/space/Addon.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/space/Item.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/space/Item.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/Group.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/Group.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/ContextIsolator.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/ContextIsolator.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/time-picker/index.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/time-picker/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/popconfirm/index.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/popconfirm/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/affix/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/affix/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tour/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/tour/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/listy/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/listy/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/back-top/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/back-top/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/segmented/index.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/segmented/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/list/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/list/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/select/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/select/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/spin/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/slider/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/slider/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree-select/index.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/tree-select/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/carousel/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/carousel/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/result/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/result/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/transfer/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/index.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/switch/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/switch/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/menu/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/modal/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/rate/index.js (1:0): Mod
+ule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@1
+9.3.1__react@19.3.1/node_modules/antd/es/rate/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/cascader/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/qr-code/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/qr-code/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/index.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/image/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/image/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/mentions/index.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/mentions/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/divider/index.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/divider/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/Row.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/Row.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/steps/PanelArrow.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/steps/PanelArrow.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/steps/ProgressIcon.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/steps/ProgressIcon.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/useItemRender
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/useItemRender.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/index.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/style/index.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/style/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/hooks/useClosable.
+js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@1
+9.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/hooks/useClosable.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorPresets.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorPresets.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/SizeCont
+ext.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-d
+om@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/SizeContext.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/popconfirm/PurePanel.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/popconfirm/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tour/PurePanel.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/tour/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tour/panelRender.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/tour/panelRender.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/UniqueProvider/i
+ndex.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/UniqueProvider/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/PurePanel.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/defaultR
+enderEmpty.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_
+react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/defaultRenderEmpty.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/list/Item.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/list/Item.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/select/usePopupRender.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/select/usePopupRender.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/select/useIcons.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/select/useIcons.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/index.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/utils/iconUtil.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/utils/iconUtil.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/result/noFound.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/result/noFound.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/result/serverError.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/result/serverError.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/result/unauthorized.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/result/unauthorized.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/PureList.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/PureList.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuDivider.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuDivider.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuItem.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuItem.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/SubMenu.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/menu/SubMenu.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/PurePanel.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/modal/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/useModal/index.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/useModal/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/hooks/useChecka
+ble.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-d
+om@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/hooks/useCheckable.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/hooks/useIcons.
+js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@1
+9.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/hooks/useIcons.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/cascader/Panel.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/cascader/Panel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/qr-code/QrcodeStatus.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/qr-code/QrcodeStatus.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/validateMessagesCon
+text.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/validateMessagesContext.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/image/PreviewGroup.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/image/PreviewGroup.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/layout/layout.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/layout/layout.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/Group.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/input/Group.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/Breadcrumb.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/breadcrumb/Breadcrumb.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/anchor/Anchor.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/anchor/Anchor.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/Tree.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/tree/Tree.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/Search.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/input/Search.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/locale/index.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/locale/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Statistic.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Statistic.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/Input.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/input/Input.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/alert/Alert.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/alert/Alert.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Text.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/typography/Text.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/Password.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/input/Password.js" was ignored.
+node_modules/.pnpm/@ant-design+icons@6.3.4_rea_8e85adde4fd83fd2804706d7e9d57401/node_modules/@ant-design/icons/es/compo
+nents/AntdIcon.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/@ant-de
+sign+icons@6.3.4_rea_8e85adde4fd83fd2804706d7e9d57401/node_modules/@ant-design/icons/es/components/AntdIcon.js" was ign
+ored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/message/useMessage.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/message/useMessage.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/Dragger.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/upload/Dragger.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/pagination/Pagination.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/pagination/Pagination.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/dropdown.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/dropdown.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/empty/simple.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/empty/simple.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormList.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/form/FormList.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/Upload.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/upload/Upload.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/empty/empty.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/empty/empty.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/app/App.js (1:0): Module
+ level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3
+.1__react@19.3.1/node_modules/antd/es/app/App.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/Ribbon.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/badge/Ribbon.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/avatar/Avatar.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/avatar/Avatar.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/card/CardMeta.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/card/CardMeta.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/FloatButton
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/FloatButton.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/BackTop.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/BackTop.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/card/CardGrid.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/card/CardGrid.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/anchor/AnchorLink.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/anchor/AnchorLink.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/Badge.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/badge/Badge.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/drawer/Drawer.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/drawer/Drawer.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/Table.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/table/Table.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/Form.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/form/Form.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/DirectoryTree.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/DirectoryTree.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/FloatButton
+Group.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react
+-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/float-button/FloatButtonGroup.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Skeleton.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Skeleton.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/avatar/AvatarGroup.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/avatar/AvatarGroup.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/ColorPicker
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/ColorPicker.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Link.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/typography/Link.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/OTP/index.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/input/OTP/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/BorderBeam.j
+s (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19
+.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/BorderBeam.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/dropdown-button
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/dropdown/dropdown-button.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/card/Card.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/card/Card.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/masonry/Masonry.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/masonry/Masonry.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/radio/radio.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/radio/radio.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/Button.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/button/Button.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/collapse/Collapse.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/collapse/Collapse.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Countdown.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Countdown.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePick
+er/index.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_re
+act-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePicker/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/space/Compact.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/space/Compact.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/Checkbox.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/checkbox/Checkbox.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/calendar/generateCalenda
+r.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom
+@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/calendar/generateCalendar.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/auto-complete/AutoComple
+te.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-do
+m@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/auto-complete/AutoComplete.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Typography.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Typography.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/grid/col.js (1:0): Modul
+e level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.
+3.1__react@19.3.1/node_modules/antd/es/grid/col.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/layout/Sider.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/layout/Sider.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/progress/progress.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/progress/progress.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/grid/row.js (1:0): Modul
+e level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.
+3.1__react@19.3.1/node_modules/antd/es/grid/row.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/TextArea.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/input/TextArea.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/Splitter.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/Splitter.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/Panel.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/splitter/Panel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/timeline/Timeline.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/timeline/Timeline.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Title.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/typography/Title.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/context.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/form/context.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/PropWarn
+ing.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-d
+om@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/PropWarning.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/slider/SliderTooltip.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/slider/SliderTooltip.js" was ignored.
+node_modules/.pnpm/@ant-design+icons@6.3.4_rea_8e85adde4fd83fd2804706d7e9d57401/node_modules/@ant-design/icons/es/compo
+nents/AntdIconLight.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/@a
+nt-design+icons@6.3.4_rea_8e85adde4fd83fd2804706d7e9d57401/node_modules/@ant-design/icons/es/components/AntdIconLight.j
+s" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tag/CheckableTagGroup.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tag/CheckableTagGroup.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/PurePanel.j
+s (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19
+.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/PurePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/index.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/hooks/useAllowClea
+r.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom
+@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/hooks/useAllowClear.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/Actions.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/transfer/Actions.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/menu.js (1:0): Modu
+le level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19
+.3.1__react@19.3.1/node_modules/antd/es/menu/menu.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/image/Progress.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/image/Progress.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/MotionWr
+apper.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react
+-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/config-provider/MotionWrapper.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/useNotifica
+tion.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/notification/useNotification.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/Section.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/transfer/Section.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/search.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/transfer/search.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/Modal.js (1:0): Mo
+dule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@
+19.3.1__react@19.3.1/node_modules/antd/es/modal/Modal.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/confirm.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/modal/confirm.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/Cell.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/descriptions/Cell.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Editable.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Editable.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/CopyBtn.
+js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@1
+9.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/CopyBtn.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/Ellipsis
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/Ellipsis.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/ActionButton.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/ActionButton.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/UniqueProvider/M
+otionContent.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tooltip/UniqueProvider/MotionContent.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/Looper.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/Looper.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuContext.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/menu/MenuContext.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/shared.js (1:0): M
+odule level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react
+@19.3.1__react@19.3.1/node_modules/antd/es/modal/shared.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/useModal/HookModal
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/useModal/HookModal.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/utils/dropIndicator
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/tree/utils/dropIndicator.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/OverrideContext.js 
+(1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3
+.1_react@19.3.1__react@19.3.1/node_modules/antd/es/menu/OverrideContext.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/ScrollNumber.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/ScrollNumber.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/drawer/DrawerPanel.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/drawer/DrawerPanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Avatar.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Avatar.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Image.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Image.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Button.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Button.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Input.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Input.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Paragraph.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Paragraph.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Node.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Node.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Title.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Title.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorTrigger.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorTrigger.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/input/OTP/OTPInput.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/input/OTP/OTPInput.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/BorderBeamEf
+fect.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/border-beam/BorderBeamEffect.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/DefaultLoadingIco
+n.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom
+@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/DefaultLoadingIcon.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/IconWrapper.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/button/IconWrapper.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/calendar/Header.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/calendar/Header.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/progress/Steps.js (1:0):
+ Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_rea
+ct@19.3.1__react@19.3.1/node_modules/antd/es/progress/Steps.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/progress/Circle.js (1:0)
+: Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_re
+act@19.3.1__react@19.3.1/node_modules/antd/es/progress/Circle.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/SplitBar.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/splitter/SplitBar.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/timeline/useItems.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/timeline/useItems.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/ItemHolder
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/ItemHolder.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/StatusProv
+ider.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItem/StatusProvider.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/Ellipsis
+Tooltip.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_rea
+ct-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/typography/Base/EllipsisTooltip.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/Progress.
+js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@1
+9.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/spin/Indicator/Progress.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/NormalC
+ancelBtn.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_re
+act-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/NormalCancelBtn.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/NormalO
+kBtn.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-
+dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/NormalOkBtn.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/wave/WaveEffect.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/_util/wave/WaveEffect.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/SingleNumber.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/badge/SingleNumber.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorClear.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_
+react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorClear.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItemInput.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItemInput.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItemLabel.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/form/FormItemLabel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/button/ButtonGroup.js (1
+:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1
+_react@19.3.1__react@19.3.1/node_modules/antd/es/button/ButtonGroup.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Number.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/statistic/Number.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Element.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/skeleton/Element.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/progress/Line.js (1:0): 
+Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_reac
+t@19.3.1__react@19.3.1/node_modules/antd/es/progress/Line.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/ColorPicker
+Panel.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react
+-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/ColorPickerPanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/collapse/CollapsePanel.j
+s (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19
+.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/collapse/CollapsePanel.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/ListBody.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/ListBody.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/InternalTable.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/InternalTable.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/ConfirmDialog.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/ConfirmDialog.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePick
+er/generateSinglePicker.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnp
+m/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePicker/generateSingle
+Picker.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useSelection
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useSelection.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/masonry/MasonryItem.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/masonry/MasonryItem.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePick
+er/generateRangePicker.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm
+/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePicker/generateRangePi
+cker.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/UploadList/index.
+js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@1
+9.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/UploadList/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+PanelPicker/index.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd
+@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/PanelPicker/index.js" w
+as ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+PanelPresets.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/PanelPresets.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/ListItem.js (1:
+0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_
+react@19.3.1__react@19.3.1/node_modules/antd/es/transfer/ListItem.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/ExpandIcon.js (1:0
+): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_r
+eact@19.3.1__react@19.3.1/node_modules/antd/es/table/ExpandIcon.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/RcTable/index.js (
+1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.3.
+1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/RcTable/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useSorter.js
+ (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@19.
+3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useSorter.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/RcTable/VirtualTab
+le.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-do
+m@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/RcTable/VirtualTable.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/Confirm
+OkBtn.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react
+-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/ConfirmOkBtn.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/Confirm
+CancelBtn.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_r
+eact-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/modal/components/ConfirmCancelBtn.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePick
+er/useSuffix.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/generatePicker/useSuffix.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+PanelPicker/GradientColorBar.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules
+/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/PanelPicker/
+GradientColorBar.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorSlider.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2
+_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorSlider.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorInput.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_
+react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorInput.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/PickerButton
+.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-dom@
+19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/PickerButton.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/UploadList/ListIt
+em.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-do
+m@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/upload/UploadList/ListItem.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/in
+dex.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_react-d
+om@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/index.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorHsbInput.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7
+.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHsbInput.js" was ignor
+ed.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorHexInput.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7
+.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHexInput.js" was ignor
+ed.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorAlphaInput.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6
+.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorAlphaInput.js" was i
+gnored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorRgbInput.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7
+.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorRgbInput.js" was ignor
+ed.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/
+ColorSteppers.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7
+.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorSteppers.js" was ignor
+ed.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/Fi
+lterDropdown.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.
+2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterDropdown.js" was ignored
+.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/Fi
+lterSearch.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2_
+react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterSearch.js" was ignored.
+node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/Fi
+lterWrapper.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/.pnpm/antd@6.7.2
+_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterWrapper.js" was ignored.
+✓ 3159 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/web/index.html                     0.42 kB │ gzip:   0.29 kB
+dist/web/assets/index-BlLc7F2G.css      0.83 kB │ gzip:   0.41 kB
+dist/web/assets/index-DMHUfppL.js   1,205.33 kB │ gzip: 386.70 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-m
+anualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 12.63s
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling siphasher v1.0.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling cfg-if v1.0.5
+   Compiling fastrand v2.5.0
+   Compiling windows-link v0.2.1
+   Compiling thiserror v2.0.21
+   Compiling zmij v1.0.23
+   Compiling phf_shared v0.14.0
+   Compiling smallvec v1.16.6
+   Compiling memchr v2.8.4
+   Compiling parking_lot_core v0.9.12
+   Compiling typeid v1.0.3
+   Compiling serde v1.0.229
+   Compiling time-core v0.1.9
+   Compiling phf_generator v0.14.0
+   Compiling num-conv v0.2.2
+   Compiling ident_case v1.0.1
+   Compiling utf_types v1.0.0
+   Compiling erased-serde v0.4.11
+   Compiling strsim v0.11.1
+   Compiling itoa v1.0.19
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling scopeguard v1.2.0
+   Compiling anyhow v1.0.105
+   Compiling phf_codegen v0.14.0
+   Compiling lock_api v0.4.14
+   Compiling precomputed-hash v0.1.1
+   Compiling serde_json v1.0.154
+   Compiling version_check v0.9.5
+   Compiling getrandom v0.4.3
+   Compiling winnow v1.0.5
+   Compiling parking_lot v0.12.5
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling string_cache_codegen v0.11.2
+   Compiling semver v1.0.28
+   Compiling string_cache v0.11.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling web_atoms v0.3.0
+   Compiling percent-encoding v2.3.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling bitflags v2.13.2
+   Compiling log v0.4.35
+   Compiling dtoa v1.0.11
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling form_urlencoded v1.2.3
+   Compiling uuid v1.29.3
+   Compiling tendril v0.5.1
+   Compiling aho-corasick v1.1.5
+   Compiling dtoa-short v0.3.5
+   Compiling windows-sys v0.61.2
+   Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
+   Compiling regex-syntax v0.8.12
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling camino v1.2.6
+   Compiling alloc-stdlib v0.3.0
+   Compiling servo_arc v0.5.0
+   Compiling schemars v0.8.22
+   Compiling equivalent v1.0.3
+   Compiling rustc-hash v2.1.4
+   Compiling winapi-util v0.1.11
+   Compiling find-msvc-tools v0.1.17
+   Compiling powerfmt v0.2.1
+   Compiling hashbrown v0.17.2
+   Compiling fnv v1.0.7
+   Compiling web-time v1.1.0
+   Compiling shlex v2.0.1
+   Compiling bit-vec v0.10.2
+   Compiling deranged v0.5.9
+   Compiling cfb v0.14.0
+   Compiling bit-set v0.11.1
+   Compiling cc v1.13.0
+   Compiling regex-automata v0.4.19
+   Compiling same-file v1.0.6
+   Compiling synstructure v0.14.0
+   Compiling darling_core v0.24.1
+   Compiling serde_derive_internals v0.29.1
+   Compiling indexmap v2.14.2
+   Compiling time v0.3.55
+   Compiling phf_macros v0.14.0
+   Compiling derive_more-impl v2.1.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling phf v0.14.0
+   Compiling cssparser-macros v0.7.1
+   Compiling windows-interface v0.59.3
+   Compiling zerofrom v0.1.8
+   Compiling windows-implement v0.60.2
+   Compiling cssparser v0.38.0
+   Compiling derive_more v2.1.1
+   Compiling regex v1.13.2
+   Compiling schemars_derive v0.8.22
+   Compiling windows-core v0.62.2
+   Compiling brotli-decompressor v6.4.2
+   Compiling cargo-platform v0.3.3
+   Compiling darling_macro v0.24.1
+   Compiling yoke v0.8.4
+   Compiling selectors v0.41.0
+   Compiling darling v0.24.1
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling quick-xml v0.42.0
+   Compiling dunce v1.0.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling tauri-utils v2.11.0
+   Compiling icu_locale_core v2.4.0
+   Compiling serde_with_macros v3.25.0
+   Compiling jsonptr v0.8.2
+   Compiling foldhash v0.2.0
+   Compiling dyn-clone v1.0.20
+   Compiling bytes v1.12.2
+   Compiling base64 v0.23.1
+   Compiling json-patch v5.0.0
+   Compiling cargo_metadata v0.23.1
+   Compiling brotli v9.1.5
+   Compiling plist v1.10.5
+   Compiling http v1.6.0
+   Compiling serde-untagged v0.1.9
+   Compiling serde_with v3.25.0
+   Compiling infer v0.22.0
+   Compiling icu_provider v2.4.0
+   Compiling walkdir v2.5.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling windows-threading v0.2.1
+   Compiling ctor v1.0.14
+   Compiling glob v0.3.4
+   Compiling simd-adler32 v0.3.10
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling time-macros v0.2.32
+   Compiling crc32fast v1.5.6
+   Compiling typenum v1.20.1
+   Compiling adler2 v2.0.1
+   Compiling url v2.5.9
+   Compiling windows v0.62.2
+   Compiling hybrid-array v0.4.15
+   Compiling webview2-com-sys v0.39.1
+   Compiling urlpattern v0.6.0
+   Compiling generic-array v0.14.7
+   Compiling raw-window-handle v0.6.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling miniz_oxide v0.9.1
+   Compiling dpi v0.1.2
+   Compiling cookie v0.18.3
+   Compiling windows-link v0.101.0
+   Compiling windows-sys v0.101.0
+   Compiling flate2 v1.1.11
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling webview2-com-macros v0.8.1
+   Compiling rustc_version v0.4.1
+   Compiling windows-version v0.1.7
+   Compiling pkg-config v0.3.34
+   Compiling heck v0.5.0
+   Compiling option-ext v0.2.0
+   Compiling pin-project-lite v0.2.19
+   Compiling const-oid v0.10.3
+   Compiling libc v0.2.191
+   Compiling vcpkg v0.2.15
+   Compiling digest v0.11.3
+   Compiling dirs-sys v0.5.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling embed-resource v3.0.12
+   Compiling png v0.18.1
+   Compiling crossbeam-channel v0.5.17
+   Compiling tracing-core v0.1.36
+   Compiling wry v0.58.2
+   Compiling tauri-runtime v2.13.0
+   Compiling cpufeatures v0.3.1
+   Compiling byteorder v1.5.1
+   Compiling sha2 v0.11.3
+   Compiling tracing v0.1.44
+   Compiling ico v0.6.0
+   Compiling tauri-winres v0.3.7
+   Compiling dirs v7.0.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling cargo_toml v1.0.1
+   Compiling tauri-runtime-wry v2.13.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling getrandom v0.3.4
+   Compiling static_vcruntime v3.0.0
+   Compiling muda v0.22.2
+   Compiling digest v0.10.7
+   Compiling softbuffer v0.4.8
+   Compiling keyboard-types v0.8.3
+   Compiling serialize-to-javascript-impl v0.1.2
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling markup5ever v0.40.0
+   Compiling cpufeatures v0.2.17
+   Compiling serialize-to-javascript v0.1.2
+   Compiling sha2 v0.10.9
+   Compiling html5ever v0.40.1
+   Compiling tokio v1.54.1
+   Compiling window-vibrancy v0.8.1
+   Compiling serde_repr v0.1.21
+   Compiling dom_query v0.30.0
+   Compiling mime v0.3.18
+   Compiling tao v0.38.0
+   Compiling tauri-build v2.8.0
+   Compiling tauri-codegen v2.8.0
+   Compiling tauri v2.13.0
+   Compiling maestro-desktop v0.1.0 (C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\desktop)
+   Compiling tauri-macros v2.8.0
+   Compiling webview2-com v0.39.1
+   Compiling rusqlite v0.43.0
+   Compiling maestro-infrastructure v0.1.0 (C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\crates\maestro-inf
+rastructure)
+    Finished `release` profile [optimized] target(s) in 4m 44s
+       Built application at: C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\desktop\target\release\maestro-de
+sktop.exe
+        Info Patching C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\desktop\target\release\maestro-desktop.e
+xe with bundle type information: msi
+        Info Target: x64
+     Running candle for "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016\\src-tauri\\desktop\\target\\release\\wix\
+\x64\\main.wxs"
+     Running light to produce C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\desktop\target\release\bundle\ms
+i\Maestro Desktop Client_0.1.0_x64_en-US.msi
+    Finished 1 bundle at:
+        C:\Users\xuesh\.maestro\worktrees\w-client-016\src-tauri\desktop\target\release\bundle\msi\Maestro Desktop Clie
+nt_0.1.0_x64_en-US.msi (7.49 MiB)
+

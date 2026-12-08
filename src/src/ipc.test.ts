@@ -23,7 +23,7 @@ import {
 
 const REAL_SHAPE = {
   daemon_state: "DISCONNECTED",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   correlation_id: "cid-20261207-0101",
   build: {
@@ -112,7 +112,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
 
 test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({
     daemon_state: "DISCONNECTED",
-    db_state: "NOT_CONFIGURED",
+    db_state: "ERROR",
     active_runs: 0,
     correlation_id: "cid-20261207-0303",
   });
@@ -145,7 +145,7 @@ test("TC-043 boundary: the Rust-reported correlation id wins over the locally ge
 
 const HEALTHY_STATUS = {
   daemon_state: "RUNNING",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   scan_state: "NOT_RUN",
   reason: "ok",

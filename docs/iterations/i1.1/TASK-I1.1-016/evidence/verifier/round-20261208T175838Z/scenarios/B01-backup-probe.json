@@ -1,0 +1,101 @@
+{
+ "exists": true,
+ "uri": "file:C:/Users/xuesh/AppData/Local/local.maestro.desktop/backups/backup-v1_4_0-1796754029827246300.db?mode=ro",
+ "tables": [
+  "agent_client_apps",
+  "approvals",
+  "artifacts",
+  "attempts",
+  "cli_installations",
+  "cli_scan_candidates",
+  "cli_scan_runs",
+  "command_idempotency",
+  "context_pack_items",
+  "context_packs",
+  "defects",
+  "development_iteration_revision_dependencies",
+  "development_iteration_revisions",
+  "development_iterations",
+  "development_task_claims",
+  "development_task_revision_dependencies",
+  "development_task_revisions",
+  "development_tasks",
+  "employee_leases",
+  "employee_profiles",
+  "employee_role_qualifications",
+  "employee_sessions",
+  "events",
+  "execution_log_records",
+  "execution_streams",
+  "handoffs",
+  "host_session_bindings",
+  "knowledge_entries",
+  "knowledge_versions",
+  "node_executor_mappings",
+  "node_tasks",
+  "notification_preferences",
+  "notifications",
+  "outbox",
+  "project_artifact_governance",
+  "project_artifact_links",
+  "project_decisions",
+  "project_issues",
+  "project_repositories",
+  "projects",
+  "rework_cycles",
+  "role_definitions",
+  "role_versions",
+  "schema_meta",
+  "sqlite_sequence",
+  "task_artifacts",
+  "task_assignments",
+  "task_workspaces",
+  "team_definitions",
+  "team_member_role_qualifications",
+  "team_version_members",
+  "team_versions",
+  "work_item_revisions",
+  "work_items",
+  "workflow_definitions",
+  "workflow_edges",
+  "workflow_nodes",
+  "workflow_runs",
+  "workflow_versions",
+  "workspace_operations"
+ ],
+ "schema_meta": {
+  "migration.0001.sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1",
+  "migration.0001.applied_at": "2026-12-08T18:20:17Z",
+  "migration.0003.sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a",
+  "migration.0003.applied_at": "2026-12-08T18:20:17Z",
+  "schema_version": "1.4.0",
+  "migration.0004.sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785",
+  "migration.0004.applied_at": "2026-12-08T18:20:17Z"
+ },
+ "applied_ledger": [
+  [
+   "migration.0001.applied_at",
+   "2026-12-08T18:20:17Z"
+  ],
+  [
+   "migration.0001.sha256",
+   "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1"
+  ],
+  [
+   "migration.0003.applied_at",
+   "2026-12-08T18:20:17Z"
+  ],
+  [
+   "migration.0003.sha256",
+   "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a"
+  ],
+  [
+   "migration.0004.applied_at",
+   "2026-12-08T18:20:17Z"
+  ],
+  [
+   "migration.0004.sha256",
+   "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785"
+  ]
+ ]
+}

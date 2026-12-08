@@ -43,9 +43,15 @@ pub enum CallFailure {
     Unavailable(String),
 }
 
-/// What one observation concluded. Every field except `daemon_state`/`reason`
-/// is a value the daemon itself reported (over IPC when alive, from its last
-/// publication when not) — the desktop never invents one.
+/// What one observation concluded. Every identity field is a value the daemon
+/// itself reported (over IPC when alive, from its last publication when not) —
+/// the desktop never invents one.
+///
+/// `db_state` is the daemon's real probe when a live round trip succeeded. When
+/// no probe can be made (no publication, stale/stopped publication, protocol
+/// error, or a result that omits the field) it is the contract's `ERROR`: a DB
+/// state that could not be observed is reported as an error, never disguised as
+/// a state that sounds valid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
     pub daemon_state: &'static str,
@@ -500,13 +506,13 @@ fn clear_publication(dir: &Path) {
 }
 
 /// No publication at all: only the state and the reason are real information,
-/// so no identity field is filled in.
+/// so no identity field is filled in and the DB state is the error sentinel.
 fn absent(reason: &'static str) -> Health {
     Health {
         daemon_state: "DISCONNECTED",
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: None,
         pid: None,
@@ -519,7 +525,9 @@ fn absent(reason: &'static str) -> Health {
 }
 
 /// Project the daemon's own last publication (it is not answering right now, so
-/// the identity and the frozen heartbeat are all we may claim).
+/// the identity and the frozen heartbeat are all we may claim). The last
+/// published `db_state` is not trusted as current: without a live probe the
+/// honest value is `ERROR`.
 fn from_publication(
     runtime: &DaemonRuntime,
     daemon_state: &'static str,
@@ -529,7 +537,7 @@ fn from_publication(
         daemon_state,
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: Some(runtime.instance_id.clone()),
         pid: Some(runtime.pid),
@@ -552,7 +560,9 @@ fn from_ipc(result: &Value) -> Health {
         db_state: result
             .get("db_state")
             .and_then(Value::as_str)
-            .unwrap_or("NOT_CONFIGURED")
+            // A result that does not carry the probe state is malformed; report
+            // ERROR instead of inventing a plausible-looking state.
+            .unwrap_or("ERROR")
             .to_string(),
         scan_state: result
             .get("scan_state")
@@ -629,6 +639,9 @@ mod tests {
         assert_eq!(health.reason, "no_runtime_file");
         assert_eq!(health.instance_id, None);
         assert_eq!(health.pid, None);
+        // No live probe was possible, so the DB state is the frozen `ERROR`
+        // sentinel, never a fabricated `NOT_CONFIGURED`.
+        assert_eq!(health.db_state, "ERROR");
         // Observation alone never spawns; the file is still absent afterwards.
         assert!(!runtime_path(&dir).exists());
         // A start that cannot produce a publication is reported as such, not
@@ -649,6 +662,7 @@ mod tests {
         assert!(health.reason == "connect_refused" || health.reason == "probe_timeout");
         // The dead pid stays visible so the operator can see what died.
         assert_eq!(health.pid, Some(99_999));
+        assert_eq!(health.db_state, "ERROR");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -660,6 +674,7 @@ mod tests {
         let health = supervisor.status("cid-00000003");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "heartbeat_stale");
+        assert_eq!(health.db_state, "ERROR");
         // Crash suppression: a stale publication must not be respawned by a poll.
         assert_eq!(supervisor.ensure_running(), None);
         let _ = std::fs::remove_dir_all(&dir);
@@ -673,6 +688,7 @@ mod tests {
         let health = supervisor.status("cid-00000004");
         assert_eq!(health.daemon_state, "STOPPED");
         assert_eq!(health.reason, "shutdown_completed");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
         assert!(runtime_path(&dir).exists(), "STOPPED evidence must survive");
         let _ = std::fs::remove_dir_all(&dir);
@@ -719,7 +735,91 @@ mod tests {
         let health = supervisor.status("cid-00000008");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "runtime_file_corrupt");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_a_status_result_without_a_probe_state_is_reported_as_error() {
+        // A malformed result must not be defaulted to a plausible-looking state.
+        let health = from_ipc(&json!({ "active_runs": 0 }));
+        assert_eq!(health.db_state, "ERROR");
+        assert_eq!(health.daemon_state, "RUNNING");
+        // A real daemon-reported state is passed through untouched.
+        let health = from_ipc(&json!({ "active_runs": 0, "db_state": "READY" }));
+        assert_eq!(health.db_state, "READY");
+    }
+
+    #[test]
+    fn tc043_call_if_running_reports_daemon_unavailable_without_spawning() {
+        let dir = temp_dir("unavailable");
+        let supervisor = Supervisor::new(dir.clone());
+        // No publication at all: a DB command must report DAEMON_UNAVAILABLE and
+        // must NOT start a daemon behind the operator's back.
+        let missing = supervisor
+            .call_if_running(
+                "cid-00000009",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("no daemon must be unavailable");
+        assert_eq!(
+            missing,
+            CallFailure::Unavailable("no_runtime_file".to_string())
+        );
+        assert!(
+            !runtime_path(&dir).exists(),
+            "call_if_running must never spawn"
+        );
+
+        // A stopped publication is unavailable with the frozen reason.
+        publication(&dir, true, true);
+        let stopped = supervisor
+            .call_if_running(
+                "cid-00000010",
+                "db.restore",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stopped daemon must be unavailable");
+        assert_eq!(
+            stopped,
+            CallFailure::Unavailable("shutdown_completed".to_string())
+        );
+
+        // A stale heartbeat is unavailable before any socket work.
+        publication(&dir, false, false);
+        let stale = supervisor
+            .call_if_running(
+                "cid-00000011",
+                "db.backup",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stale daemon must be unavailable");
+        assert_eq!(
+            stale,
+            CallFailure::Unavailable("heartbeat_stale".to_string())
+        );
+
+        // A fresh publication with no listener is a connect failure, not a hang.
+        publication(&dir, true, false);
+        let dead = supervisor
+            .call_if_running(
+                "cid-00000012",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(1_000),
+            )
+            .expect_err("dead socket must be unavailable");
+        match dead {
+            CallFailure::Unavailable(reason) => {
+                assert_eq!(reason, "connect_refused");
+            }
+            other => panic!("expected Unavailable, got {other:?}"),
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

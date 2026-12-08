@@ -9,6 +9,7 @@ import type {
   AppError,
   BuildIdentityView,
   DbBackupInfoView,
+  DbMutationView,
   DbStatusView,
   OperationResultView,
   SystemStatusView,
@@ -23,8 +24,10 @@ export interface DiagnosticsPageProps {
   readonly rawResponse: string;
   readonly shutdownResult: OperationResultView | null;
   readonly dbStatus: DbStatusView | null;
+  readonly dbStatusJson: string;
   readonly dbError: AppError | null;
   readonly dbResult: string;
+  readonly dbLast: DbMutationView | null;
   readonly dbOutcome: string;
   readonly dbBusy: boolean;
   readonly dbReplay: boolean;
@@ -101,8 +104,10 @@ function HealthState({ status }: { readonly status: SystemStatusView | null }): 
  */
 function DatabaseSection({
   dbStatus,
+  dbStatusJson,
   dbError,
   dbResult,
+  dbLast,
   dbOutcome,
   dbBusy,
   dbReplay,
@@ -115,8 +120,10 @@ function DatabaseSection({
 }: Pick<
   DiagnosticsPageProps,
   | "dbStatus"
+  | "dbStatusJson"
   | "dbError"
   | "dbResult"
+  | "dbLast"
   | "dbOutcome"
   | "dbBusy"
   | "dbReplay"
@@ -166,7 +173,7 @@ function DatabaseSection({
   };
 
   const confirmRestore = (): void => {
-    if (!canRestore || !restoreConfirmed || selectedBackup === null) return;
+    if (!canRestore || !restoreConfirmed || dbBusy || selectedBackup === null) return;
     setRestoreOpen(false);
     setRestoreConfirmed(false);
     onRestoreBackup(selectedBackup);
@@ -200,6 +207,23 @@ function DatabaseSection({
         </span>{" "}
         <strong>Last DB Result</strong> <span>{dbOutcome.length === 0 ? "—" : dbOutcome}</span>
       </p>
+
+      {/* The mutation result is rendered from its own projection; the periodic
+          `db.getStatus` snapshot never replaces it. Every field the frozen
+          ui_steps record is readable here, including the backup file paths. */}
+      <dl className="maestro-kv" aria-label="Last DB response fields">
+        <BuildField label="Result Kind" value={nullableText(dbLast?.kind)} />
+        <BuildField label="Result State" value={nullableText(dbLast?.state)} />
+        <BuildField label="Result Backup ID" value={nullableText(dbLast?.backup_id)} />
+        <BuildField label="Result Snapshot Path" value={nullableText(dbLast?.snapshot_path)} />
+        <BuildField label="Result Metadata Path" value={nullableText(dbLast?.metadata_path)} />
+        <BuildField label="Result Schema Version" value={nullableText(dbLast?.schema_version)} />
+        <BuildField
+          label="Result Pre-restore Backup ID"
+          value={nullableText(dbLast?.pre_restore_backup_id)}
+        />
+        <BuildField label="Result Correlation ID" value={nullableText(dbLast?.correlation_id)} />
+      </dl>
 
       {dbError === null ? null : (
         <p className="maestro-health" role="status" aria-live="polite">
@@ -243,6 +267,9 @@ function DatabaseSection({
       <pre className="maestro-raw" aria-label="Last DB IPC response">
         {dbResult}
       </pre>
+      <pre className="maestro-raw" aria-label="Last DB status snapshot">
+        {dbStatusJson}
+      </pre>
 
       <Modal
         open={restoreOpen}
@@ -265,7 +292,7 @@ function DatabaseSection({
             key="confirm"
             type="primary"
             danger
-            disabled={!restoreConfirmed}
+            disabled={!restoreConfirmed || dbBusy}
             onClick={confirmRestore}
           >
             Confirm Restore
@@ -354,8 +381,10 @@ export function DiagnosticsPage({
   rawResponse,
   shutdownResult,
   dbStatus,
+  dbStatusJson,
   dbError,
   dbResult,
+  dbLast,
   dbOutcome,
   dbBusy,
   dbReplay,
@@ -433,8 +462,10 @@ export function DiagnosticsPage({
 
       <DatabaseSection
         dbStatus={dbStatus}
+        dbStatusJson={dbStatusJson}
         dbError={dbError}
         dbResult={dbResult}
+        dbLast={dbLast}
         dbOutcome={dbOutcome}
         dbBusy={dbBusy}
         dbReplay={dbReplay}

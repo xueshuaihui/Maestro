@@ -14,7 +14,7 @@
       "format": "date-time"
     },
     "Error": {
-      "description": "DB_OPEN_FAILED, DB_PRAGMA_FAILED, DB_MIGRATION_MANIFEST_INVALID, DB_MIGRATION_CHECKSUM_MISMATCH, DB_MIGRATION_FAILED, DB_MIGRATION_POSTCHECK_FAILED, DB_LOCK_POISONED, DB_BACKUP_FAILED, DB_BACKUP_NOT_FOUND, DB_BACKUP_ALREADY_EXISTS, DB_RESTORE_VERSION_MISMATCH, DB_RESTORE_FAILED, DB_UNSTARTABLE (TASK-I1.1-005); command-layer codes IDEMPOTENCY_CONFLICT, DAEMON_UNAVAILABLE and IPC_INVALID_ARGUMENT are the existing stable codes from docs/10. No new Error field or error code is introduced by TASK-I1.1-016.",
+      "description": "DB_OPEN_FAILED, DB_PRAGMA_FAILED, DB_MIGRATION_MANIFEST_INVALID, DB_MIGRATION_CHECKSUM_MISMATCH, DB_MIGRATION_FAILED, DB_MIGRATION_POSTCHECK_FAILED, DB_LOCK_POISONED, DB_BACKUP_FAILED, DB_BACKUP_NOT_FOUND, DB_BACKUP_ALREADY_EXISTS, DB_RESTORE_VERSION_MISMATCH, DB_RESTORE_FAILED, DB_UNSTARTABLE (TASK-I1.1-005); command-layer codes IDEMPOTENCY_CONFLICT, DAEMON_UNAVAILABLE and IPC_INVALID_ARGUMENT are the existing stable codes from docs/10; the command layer can also surface the pre-existing IPC_ERROR and RESOURCE_BUSY codes. No new Error field or error code is introduced by TASK-I1.1-016.",
       "type": "object",
       "required": [
         "code",
@@ -5712,501 +5712,501 @@
         }
       }
     },
-      "DbGetStatusRequest": {
-        "type": "object",
-        "description": "Read-only database diagnostics.",
-        "required": [],
-        "properties": {},
-        "additionalProperties": false
-      },
-      "DbGetStatusResult": {
-        "type": "object",
-        "description": "Everything in this result is read from the real database or a real probe.",
-        "required": [
-          "db_state",
-          "schema_version",
-          "latest_schema_version",
-          "database_file",
-          "unstartable",
-          "backup_dir",
-          "backup_count",
-          "applied_migrations",
-          "waived_migrations",
-          "backups",
-          "idempotency_scope",
-          "injection",
-          "correlation_id"
-        ],
-        "properties": {
-          "db_state": {
-            "enum": [
-              "NOT_INITIALIZED",
-              "READY",
-              "MIGRATION_REQUIRED",
-              "UNSTARTABLE",
-              "ERROR"
-            ]
-          },
-          "schema_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "latest_schema_version": {
-            "type": "string",
-            "minLength": 1
-          },
-          "database_file": {
-            "type": "string",
-            "minLength": 1
-          },
-          "unstartable": {
-            "type": "boolean"
-          },
-          "backup_dir": {
-            "type": "string"
-          },
-          "backup_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "applied_migrations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "version",
-                "file_name",
-                "checksum"
-              ],
-              "properties": {
-                "version": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "file_name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "checksum": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "waived_migrations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "version",
-                "file_name",
-                "reason"
-              ],
-              "properties": {
-                "version": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "file_name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "reason": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "backups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "backup_id",
-                "schema_version",
-                "created_at",
-                "bytes",
-                "sha256"
-              ],
-              "properties": {
-                "backup_id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "schema_version": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "created_at": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "bytes": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "sha256": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "idempotency_scope": {
-            "enum": [
-              "persistent",
-              "session_only"
-            ]
-          },
-          "injection": {
+    "DbGetStatusRequest": {
+      "type": "object",
+      "description": "Read-only database diagnostics.",
+      "required": [],
+      "properties": {},
+      "additionalProperties": false
+    },
+    "DbGetStatusResult": {
+      "type": "object",
+      "description": "Everything in this result is read from the real database or a real probe.",
+      "required": [
+        "db_state",
+        "schema_version",
+        "latest_schema_version",
+        "database_file",
+        "unstartable",
+        "backup_dir",
+        "backup_count",
+        "applied_migrations",
+        "waived_migrations",
+        "backups",
+        "idempotency_scope",
+        "injection",
+        "correlation_id"
+      ],
+      "properties": {
+        "db_state": {
+          "enum": [
+            "NOT_INITIALIZED",
+            "READY",
+            "MIGRATION_REQUIRED",
+            "UNSTARTABLE",
+            "ERROR"
+          ]
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "latest_schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "database_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unstartable": {
+          "type": "boolean"
+        },
+        "backup_dir": {
+          "type": "string"
+        },
+        "backup_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "applied_migrations": {
+          "type": "array",
+          "items": {
             "type": "object",
-            "description": "Failure-injection scratch database status. Probe-derived, never hardcoded.",
             "required": [
-              "target_database",
-              "migration_file",
-              "failure_kind",
-              "db_state",
-              "last_error_code",
-              "unstartable",
-              "unstartable_marker"
+              "version",
+              "file_name",
+              "checksum"
             ],
             "properties": {
-              "target_database": {
-                "type": "string",
-                "minLength": 1,
-                "description": "Fixed diagnostics scratch path. It is never the main database file."
+              "version": {
+                "type": "integer",
+                "minimum": 1
               },
-              "migration_file": {
+              "file_name": {
                 "type": "string",
                 "minLength": 1
               },
-              "failure_kind": {
-                "enum": [
-                  "syntax_error"
-                ]
-              },
-              "db_state": {
-                "enum": [
-                  "NOT_INITIALIZED",
-                  "READY",
-                  "MIGRATION_REQUIRED",
-                  "UNSTARTABLE",
-                  "ERROR"
-                ]
-              },
-              "last_error_code": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "unstartable": {
-                "type": "boolean"
-              },
-              "unstartable_marker": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+              "checksum": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "additionalProperties": false
-          },
-          "correlation_id": {
-            "$ref": "#/$defs/Id"
           }
         },
-        "additionalProperties": false
-      },
-      "DbMigrateRequest": {
-        "type": "object",
-        "description": "failure_injection=broken_initial targets the fixed diagnostics scratch database.",
-        "required": [
-          "idempotency_key",
-          "failure_injection"
-        ],
-        "properties": {
-          "idempotency_key": {
-            "type": "string",
-            "minLength": 1
-          },
-          "failure_injection": {
-            "enum": [
-              "none",
-              "broken_initial"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "DbMigrateResult": {
-        "type": "object",
-        "required": [
-          "state",
-          "target",
-          "schema_version",
-          "applied_count",
-          "waived_count",
-          "applied_migrations",
-          "waived_migrations",
-          "pre_migration_backup_id",
-          "replayed",
-          "correlation_id"
-        ],
-        "properties": {
-          "state": {
-            "enum": [
-              "MIGRATED",
-              "NOOP",
-              "IDEMPOTENT_REPLAY"
-            ]
-          },
-          "target": {
-            "enum": [
-              "MAIN",
-              "INJECTION_SCRATCH"
-            ]
-          },
-          "schema_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "applied_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "waived_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "applied_migrations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "version",
-                "file_name",
-                "checksum"
-              ],
-              "properties": {
-                "version": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "file_name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "checksum": {
-                  "type": "string",
-                  "minLength": 1
-                }
+        "waived_migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "version",
+              "file_name",
+              "reason"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1
               },
-              "additionalProperties": false
+              "file_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "backups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "backup_id",
+              "schema_version",
+              "created_at",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "backup_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "schema_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "idempotency_scope": {
+          "enum": [
+            "persistent",
+            "session_only"
+          ]
+        },
+        "injection": {
+          "type": "object",
+          "description": "Failure-injection scratch database status. Probe-derived, never hardcoded.",
+          "required": [
+            "target_database",
+            "migration_file",
+            "failure_kind",
+            "db_state",
+            "last_error_code",
+            "unstartable",
+            "unstartable_marker"
+          ],
+          "properties": {
+            "target_database": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Fixed diagnostics scratch path. It is never the main database file."
+            },
+            "migration_file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "failure_kind": {
+              "enum": [
+                "syntax_error"
+              ]
+            },
+            "db_state": {
+              "enum": [
+                "NOT_INITIALIZED",
+                "READY",
+                "MIGRATION_REQUIRED",
+                "UNSTARTABLE",
+                "ERROR"
+              ]
+            },
+            "last_error_code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "unstartable": {
+              "type": "boolean"
+            },
+            "unstartable_marker": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
-          "waived_migrations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "version",
-                "file_name",
-                "reason"
-              ],
-              "properties": {
-                "version": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "file_name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "reason": {
-                  "type": "string",
-                  "minLength": 1
-                }
+          "additionalProperties": false
+        },
+        "correlation_id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DbMigrateRequest": {
+      "type": "object",
+      "description": "failure_injection=broken_initial targets the fixed diagnostics scratch database.",
+      "required": [
+        "idempotency_key",
+        "failure_injection"
+      ],
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failure_injection": {
+          "enum": [
+            "none",
+            "broken_initial"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "DbMigrateResult": {
+      "type": "object",
+      "required": [
+        "state",
+        "target",
+        "schema_version",
+        "applied_count",
+        "waived_count",
+        "applied_migrations",
+        "waived_migrations",
+        "pre_migration_backup_id",
+        "replayed",
+        "correlation_id"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "MIGRATED",
+            "NOOP",
+            "IDEMPOTENT_REPLAY"
+          ]
+        },
+        "target": {
+          "enum": [
+            "MAIN",
+            "INJECTION_SCRATCH"
+          ]
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "applied_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waived_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "applied_migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "version",
+              "file_name",
+              "checksum"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1
               },
-              "additionalProperties": false
-            }
-          },
-          "pre_migration_backup_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "replayed": {
-            "type": "boolean"
-          },
-          "correlation_id": {
-            "$ref": "#/$defs/Id"
+              "file_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "checksum": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
           }
         },
-        "additionalProperties": false
+        "waived_migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "version",
+              "file_name",
+              "reason"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "file_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "pre_migration_backup_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "correlation_id": {
+          "$ref": "#/$defs/Id"
+        }
       },
-      "DbBackupRequest": {
-        "type": "object",
-        "required": [
-          "idempotency_key"
-        ],
-        "properties": {
-          "idempotency_key": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "additionalProperties": false
+      "additionalProperties": false
+    },
+    "DbBackupRequest": {
+      "type": "object",
+      "required": [
+        "idempotency_key"
+      ],
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
       },
-      "DbBackupResult": {
-        "type": "object",
-        "required": [
-          "state",
-          "backup_id",
-          "snapshot_path",
-          "metadata_path",
-          "snapshot_bytes",
-          "snapshot_sha256",
-          "schema_version",
-          "created_at",
-          "replayed",
-          "correlation_id"
-        ],
-        "properties": {
-          "state": {
-            "enum": [
-              "BACKED_UP",
-              "IDEMPOTENT_REPLAY"
-            ]
-          },
-          "backup_id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "snapshot_path": {
-            "type": "string",
-            "minLength": 1
-          },
-          "metadata_path": {
-            "type": "string",
-            "minLength": 1
-          },
-          "snapshot_bytes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "snapshot_sha256": {
-            "type": "string",
-            "minLength": 1
-          },
-          "schema_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "created_at": {
-            "type": "string",
-            "minLength": 1
-          },
-          "replayed": {
-            "type": "boolean"
-          },
-          "correlation_id": {
-            "$ref": "#/$defs/Id"
-          }
+      "additionalProperties": false
+    },
+    "DbBackupResult": {
+      "type": "object",
+      "required": [
+        "state",
+        "backup_id",
+        "snapshot_path",
+        "metadata_path",
+        "snapshot_bytes",
+        "snapshot_sha256",
+        "schema_version",
+        "created_at",
+        "replayed",
+        "correlation_id"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "BACKED_UP",
+            "IDEMPOTENT_REPLAY"
+          ]
         },
-        "additionalProperties": false
+        "backup_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshot_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshot_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "correlation_id": {
+          "$ref": "#/$defs/Id"
+        }
       },
-      "DbRestoreRequest": {
-        "type": "object",
-        "description": "Destructive: confirm must be the literal true; expected_version is bound to the snapshot metadata.",
-        "required": [
-          "idempotency_key",
-          "backup_id",
-          "expected_version",
-          "confirm"
-        ],
-        "properties": {
-          "idempotency_key": {
-            "type": "string",
-            "minLength": 1
-          },
-          "backup_id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "expected_version": {
-            "type": "string",
-            "minLength": 1
-          },
-          "confirm": {
-            "const": true
-          }
+      "additionalProperties": false
+    },
+    "DbRestoreRequest": {
+      "type": "object",
+      "description": "Destructive: confirm must be the literal true; expected_version is bound to the snapshot metadata.",
+      "required": [
+        "idempotency_key",
+        "backup_id",
+        "expected_version",
+        "confirm"
+      ],
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
         },
-        "additionalProperties": false
+        "backup_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confirm": {
+          "const": true
+        }
       },
-      "DbRestoreResult": {
-        "type": "object",
-        "required": [
-          "state",
-          "restored_backup_id",
-          "pre_restore_backup_id",
-          "schema_version",
-          "restored_snapshot_sha256",
-          "restored_snapshot_bytes",
-          "replayed",
-          "correlation_id"
-        ],
-        "properties": {
-          "state": {
-            "enum": [
-              "RESTORED",
-              "IDEMPOTENT_REPLAY"
-            ]
-          },
-          "restored_backup_id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "pre_restore_backup_id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "schema_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "restored_snapshot_sha256": {
-            "type": "string",
-            "minLength": 1
-          },
-          "restored_snapshot_bytes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "replayed": {
-            "type": "boolean"
-          },
-          "correlation_id": {
-            "$ref": "#/$defs/Id"
-          }
+      "additionalProperties": false
+    },
+    "DbRestoreResult": {
+      "type": "object",
+      "required": [
+        "state",
+        "restored_backup_id",
+        "pre_restore_backup_id",
+        "schema_version",
+        "restored_snapshot_sha256",
+        "restored_snapshot_bytes",
+        "replayed",
+        "correlation_id"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "RESTORED",
+            "IDEMPOTENT_REPLAY"
+          ]
         },
-        "additionalProperties": false
-      }
+        "restored_backup_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pre_restore_backup_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "restored_snapshot_sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "restored_snapshot_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "correlation_id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "additionalProperties": false
+    }
   }
 }

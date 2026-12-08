@@ -1,0 +1,72 @@
+[
+    {
+        "rel":  "maestro.db",
+        "bytes":  950272,
+        "sha256":  "330DCDF5DD8B27EF5B43684860B5BB4C90691CE54221FEAC5BD0C846BA7DC1A3"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796754029827246300.db",
+        "bytes":  950272,
+        "sha256":  "13580EC3FD707F8EB3F298DAB535D663386D5D438A0102B980F15EF4620C802D"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796754029827246300.db-shm",
+        "bytes":  32768,
+        "sha256":  "FD4C9FDA9CD3F9AE7C962B0DDF37232294D55580E1AA165AA06129B8549389EB"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796754029827246300.db-wal",
+        "bytes":  0,
+        "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796754029827246300.meta",
+        "bytes":  303,
+        "sha256":  "63566974C6F3F39047873B54EE4E4854BD4354D2670FEF1ADFBF1D8A67056591"
+    },
+    {
+        "rel":  "migrations\\0001_initial.sql",
+        "bytes":  70317,
+        "sha256":  "4C6540EB3D38AF9F045D5D29AB5B2476B3B1AE14158D110C9C920440ACF514D1"
+    },
+    {
+        "rel":  "migrations\\0002_v1_1_to_v1_2.sql",
+        "bytes":  50824,
+        "sha256":  "9367DBC083EDD9D669D4A2E3130B8E2207E8167EF09DD9D54523DC9302ED3AAC"
+    },
+    {
+        "rel":  "migrations\\0003_v1_2_to_v1_3.sql",
+        "bytes":  1576,
+        "sha256":  "6907868DF63680B8EA7FB1E75D821CC3F182FD785F33BF2DD18FE45917B1DC4A"
+    },
+    {
+        "rel":  "migrations\\0004_v1_3_to_v1_4.sql",
+        "bytes":  22064,
+        "sha256":  "91D19C66FCA08BDA618B48FAE431717A79434EB9983986EDC020643A735A6785"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db",
+        "bytes":  4096,
+        "sha256":  "89A2318C76452BE80E1D743F163F3DD96623B2B05604AA06985C6B5501238362"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db-shm",
+        "bytes":  32768,
+        "sha256":  "FD4C9FDA9CD3F9AE7C962B0DDF37232294D55580E1AA165AA06129B8549389EB"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db-wal",
+        "bytes":  0,
+        "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db.unstartable",
+        "bytes":  258,
+        "sha256":  "8C5BE519E1B5851B1CF00CC02364667822F2EAA1B2EA04F3F71EF7BE3E6E7DEF"
+    },
+    {
+        "rel":  "diagnostics\\migrations\\0001_initial.sql",
+        "bytes":  151,
+        "sha256":  "4F9068A368781C1C4EEEEFD9BADFE1A0F7DBFB6FA527D9A2F59C85961021C8B3"
+    }
+]
