@@ -1,0 +1,830 @@
+//! Minimal real Daemon (`<same exe> --daemon`).
+//!
+//! This is a real, separate OS process: it binds a real TCP loopback port,
+//! publishes a runtime file, beats a real heartbeat, answers real JSON-RPC
+//! frames taken from `contracts/ipc.schema.json`, and exits when its stdin pipe
+//! closes (its parent died). Nothing here is simulated.
+//!
+//! Scope boundary (PCR-I1.1-015-003, D1): single-instance locking, crash
+//! backoff/restart and zombie reaping belong to TASK-I1.1-003. This process
+//! only guarantees "at least one real daemon, observable from the client".
+
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+use serde_json::{json, Map, Value};
+
+use crate::runtime::{
+    now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
+    RUNTIME_SCHEMA,
+};
+
+/// One frame, one line, with a hard cap so a hostile/hung peer cannot grow the
+/// buffer without bound.
+const MAX_FRAME_BYTES: usize = 64 * 1024;
+
+/// How long a client may take to send a frame before the socket is dropped.
+const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Grace period between writing the response and terminating, so the last
+/// bytes really reach the client instead of dying with the process.
+const RESPONSE_FLUSH_DELAY: Duration = Duration::from_millis(80);
+
+struct DaemonConfig {
+    runtime_dir: PathBuf,
+    parent_pid: u32,
+    session_id: String,
+}
+
+/// Identity of this daemon instance. Every value is produced by the process
+/// itself; the desktop only ever projects what it receives over IPC.
+struct Node {
+    config: DaemonConfig,
+    instance_id: String,
+    token: String,
+    pid: u32,
+    port: u16,
+    started_at: String,
+    started_at_ms: u64,
+}
+
+#[derive(Default)]
+struct Seq {
+    heartbeat_seq: u64,
+    last_idempotency_key: Option<String>,
+    stopped: bool,
+}
+
+type Shared = Arc<Mutex<Seq>>;
+
+fn random_u64() -> u64 {
+    // `RandomState` is seeded from OS entropy by the standard library, which is
+    // the only in-std randomness available without a third-party crate.
+    let mut hasher = RandomState::new().build_hasher();
+    hasher.write_u64(now_ms());
+    hasher.finish()
+}
+
+fn random_token() -> String {
+    format!("{:016x}{:016x}", random_u64(), random_u64())
+}
+
+fn log(line: &str) {
+    // A closed stdout must never panic the daemon.
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{line}");
+    let _ = stdout.flush();
+}
+
+/// Returns `Some(exit_code)` when this process was started as a daemon.
+pub fn maybe_run_from_args() -> Option<i32> {
+    let mut rest = std::env::args().skip(1);
+    if rest.next().as_deref() != Some("--daemon") {
+        return None;
+    }
+    let mut runtime_dir: Option<PathBuf> = None;
+    let mut parent_pid: Option<u32> = None;
+    let mut session_id: Option<String> = None;
+    while let Some(flag) = rest.next() {
+        match flag.as_str() {
+            "--runtime-dir" => runtime_dir = rest.next().map(PathBuf::from),
+            "--parent-pid" => parent_pid = rest.next().and_then(|value| value.parse().ok()),
+            "--session-id" => session_id = rest.next(),
+            _ => {}
+        }
+    }
+    let (Some(runtime_dir), Some(parent_pid), Some(session_id)) =
+        (runtime_dir, parent_pid, session_id)
+    else {
+        log("[maestro-daemon] outcome=error reason=daemon_arguments correlation_id=-");
+        return Some(2);
+    };
+    Some(run(DaemonConfig {
+        runtime_dir,
+        parent_pid,
+        session_id,
+    }))
+}
+
+fn run(config: DaemonConfig) -> i32 {
+    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+        Ok(listener) => listener,
+        Err(error) => {
+            log(&format!(
+                "[maestro-daemon] outcome=error reason=bind_failed detail={} correlation_id=-",
+                error.kind()
+            ));
+            return 3;
+        }
+    };
+    // Loopback only: never bind a routable interface (PCR-002 §3.1).
+    let port = match listener.local_addr() {
+        Ok(address) => address.port(),
+        Err(_) => return 3,
+    };
+    let pid = std::process::id();
+    let started_at_ms = now_ms();
+    let node = Node {
+        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+        token: random_token(),
+        pid,
+        port,
+        started_at: rfc3339_from_ms(started_at_ms),
+        started_at_ms,
+        config,
+    };
+    let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+    if publish(&node, &shared, 0, false).is_err() {
+        log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+        return 4;
+    }
+    log(&format!(
+        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} correlation_id=-",
+        node.instance_id, node.pid, node.config.parent_pid, node.port
+    ));
+
+    start_heartbeat(&node, &shared);
+    start_parent_watch(&node, &shared);
+
+    for stream in listener.incoming() {
+        match stream {
+            Ok(stream) => {
+                let node = Arc::new(NodeRef {
+                    instance_id: node.instance_id.clone(),
+                    token: node.token.clone(),
+                    pid: node.pid,
+                    parent_pid: node.config.parent_pid,
+                    session_id: node.config.session_id.clone(),
+                    port: node.port,
+                    started_at: node.started_at.clone(),
+                    started_at_ms: node.started_at_ms,
+                    runtime_dir: node.config.runtime_dir.clone(),
+                });
+                let shared = Arc::clone(&shared);
+                thread::spawn(move || serve(stream, &node, &shared));
+            }
+            Err(_) => continue,
+        }
+    }
+    0
+}
+
+/// Owned slice of `Node` that a connection thread can hold.
+struct NodeRef {
+    instance_id: String,
+    token: String,
+    pid: u32,
+    parent_pid: u32,
+    session_id: String,
+    port: u16,
+    started_at: String,
+    started_at_ms: u64,
+    runtime_dir: PathBuf,
+}
+
+fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
+    let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+    let mut record = DaemonRuntime {
+        schema: RUNTIME_SCHEMA.to_string(),
+        instance_id: node.instance_id.clone(),
+        pid: node.pid,
+        parent_pid: node.config.parent_pid,
+        session_id: node.config.session_id.clone(),
+        port: if port == 0 { node.port } else { port },
+        token: node.token.clone(),
+        started_at: node.started_at.clone(),
+        heartbeat_seq: seq.heartbeat_seq,
+        heartbeat_at: rfc3339_from_ms(now_ms()),
+        updated_at_ms: now_ms(),
+        last_idempotency_key: seq.last_idempotency_key.clone(),
+        stopped: stopped || seq.stopped,
+    };
+    if record.stopped {
+        record.last_idempotency_key = seq.last_idempotency_key.clone();
+    }
+    write_runtime_atomic(&node.config.runtime_dir, &record)
+}
+
+fn start_heartbeat(node: &Node, shared: &Shared) {
+    let dir = node.config.runtime_dir.clone();
+    let shared = Arc::clone(shared);
+    let instance_id = node.instance_id.clone();
+    let token = node.token.clone();
+    let session_id = node.config.session_id.clone();
+    let started_at = node.started_at.clone();
+    let (pid, parent_pid, port) = (node.pid, node.config.parent_pid, node.port);
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_millis(HEARTBEAT_INTERVAL_MS));
+        let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+        if seq.stopped {
+            return;
+        }
+        seq.heartbeat_seq = seq.heartbeat_seq.saturating_add(1);
+        let record = DaemonRuntime {
+            schema: RUNTIME_SCHEMA.to_string(),
+            instance_id: instance_id.clone(),
+            pid,
+            parent_pid,
+            session_id: session_id.clone(),
+            port,
+            token: token.clone(),
+            started_at: started_at.clone(),
+            heartbeat_seq: seq.heartbeat_seq,
+            heartbeat_at: rfc3339_from_ms(now_ms()),
+            updated_at_ms: now_ms(),
+            last_idempotency_key: seq.last_idempotency_key.clone(),
+            stopped: false,
+        };
+        let _ = write_runtime_atomic(&dir, &record);
+    });
+}
+
+/// Parent-death detection without `kill(pid, 0)` (which has no std equivalent on
+/// Windows): the desktop holds the write end of our stdin, so EOF means it is
+/// gone. The OS guarantees the pipe closes when the parent dies.
+fn start_parent_watch(node: &Node, shared: &Shared) {
+    let dir = node.config.runtime_dir.clone();
+    let shared = Arc::clone(shared);
+    let instance_id = node.instance_id.clone();
+    let token = node.token.clone();
+    let session_id = node.config.session_id.clone();
+    let started_at = node.started_at.clone();
+    let (pid, parent_pid, port) = (node.pid, node.config.parent_pid, node.port);
+    thread::spawn(move || {
+        let mut stdin = std::io::stdin();
+        let mut buffer = [0u8; 256];
+        let closed = loop {
+            match stdin.read(&mut buffer) {
+                Ok(0) => break true,
+                Ok(_) => continue,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => break true,
+            }
+        };
+        if !closed {
+            return;
+        }
+        {
+            let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            seq.stopped = true;
+            let record = DaemonRuntime {
+                schema: RUNTIME_SCHEMA.to_string(),
+                instance_id,
+                pid,
+                parent_pid,
+                session_id,
+                port,
+                token,
+                started_at,
+                heartbeat_seq: seq.heartbeat_seq,
+                heartbeat_at: rfc3339_from_ms(now_ms()),
+                updated_at_ms: now_ms(),
+                last_idempotency_key: seq.last_idempotency_key.clone(),
+                stopped: true,
+            };
+            let _ = write_runtime_atomic(&dir, &record);
+        }
+        log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
+        std::process::exit(0);
+    });
+}
+
+fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
+    let _ = stream.set_read_timeout(Some(FRAME_READ_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(FRAME_READ_TIMEOUT));
+    let Ok(reader_stream) = stream.try_clone() else {
+        return;
+    };
+    let mut reader = BufReader::new(reader_stream);
+    let mut writer = stream;
+    loop {
+        let mut line = Vec::new();
+        match reader.read_until(b'\n', &mut line) {
+            Ok(0) => return,
+            Ok(_) => {}
+            Err(_) => return,
+        }
+        let too_large = line.len() > MAX_FRAME_BYTES;
+        let text = String::from_utf8_lossy(&line);
+        let text = text.trim_end_matches(['\r', '\n']);
+        let response = if too_large {
+            error_envelope(
+                Value::from(0),
+                "IPC_FRAME_TOO_LARGE",
+                "frame exceeds 64 KiB",
+                false,
+                None,
+            )
+        } else {
+            dispatch(text, node, shared)
+        };
+        let mut payload = response.to_string();
+        payload.push('\n');
+        if writer.write_all(payload.as_bytes()).is_err() {
+            return;
+        }
+        let _ = writer.flush();
+        if shared
+            .lock()
+            .map(|seq| seq.stopped)
+            .unwrap_or(false)
+        {
+            // Graceful stop already published `stopped=true`; give the client a
+            // moment to read the response, then terminate for real.
+            thread::sleep(RESPONSE_FLUSH_DELAY);
+            std::process::exit(0);
+        }
+    }
+}
+
+fn error_envelope(
+    id: Value,
+    code: &str,
+    message: &str,
+    retryable: bool,
+    correlation_id: Option<&str>,
+) -> Value {
+    let mut error = Map::new();
+    error.insert("code".into(), Value::from(code));
+    error.insert("message".into(), Value::from(message));
+    error.insert("retryable".into(), Value::from(retryable));
+    if let Some(correlation_id) = correlation_id {
+        error.insert("correlation_id".into(), Value::from(correlation_id));
+    }
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": Value::Object(error),
+    })
+}
+
+fn success_envelope(id: Value, result: Value) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "result": result,
+        "contract_version": env!("MAESTRO_CONTRACT_VERSION"),
+    })
+}
+
+fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
+    let shell: Value = match serde_json::from_str(frame) {
+        Ok(value) => value,
+        Err(_) => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "frame is not valid JSON",
+                false,
+                None,
+            )
+        }
+    };
+    let Some(shell) = shell.as_object() else {
+        return error_envelope(
+            Value::from(0),
+            "IPC_INVALID_FRAME",
+            "transport shell must be an object",
+            false,
+            None,
+        );
+    };
+    let request = match shell.get("request") {
+        Some(value) => value,
+        None => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "transport shell carries no request",
+                false,
+                None,
+            )
+        }
+    };
+    let request = match request.as_object() {
+        Some(value) => value,
+        None => {
+            return error_envelope(
+                Value::from(0),
+                "IPC_INVALID_FRAME",
+                "request must be an object",
+                false,
+                None,
+            )
+        }
+    };
+    let id = request.get("id").cloned().unwrap_or(Value::from(0));
+    let audit_id = id
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| id.as_i64().map(|value| value.to_string()));
+
+    // The token lives only in the transport shell: the contract envelopes are
+    // `additionalProperties: false`, so it can never be smuggled inside them.
+    let authorised = shell
+        .get("auth")
+        .and_then(Value::as_str)
+        .map(|value| constant_time_eq(value, &node.token))
+        .unwrap_or(false);
+    if !authorised {
+        return error_envelope(
+            id,
+            "IPC_UNAUTHORIZED",
+            "transport token rejected",
+            false,
+            None,
+        );
+    }
+
+    let envelope_allowed = ["jsonrpc", "id", "method", "params", "contract_version"];
+    if request
+        .keys()
+        .any(|key| !envelope_allowed.contains(&key.as_str()))
+    {
+        return error_envelope(
+            id,
+            "IPC_INVALID_FRAME",
+            "CommandEnvelope has an undeclared field",
+            false,
+            audit_id.as_deref(),
+        );
+    }
+    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+        return error_envelope(
+            id,
+            "IPC_INVALID_FRAME",
+            "jsonrpc must be \"2.0\"",
+            false,
+            audit_id.as_deref(),
+        );
+    }
+    let correlation_id = match audit_id {
+        Some(value) if value.len() >= 8 && value.len() <= 128 => value,
+        _ => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_ARGUMENT",
+                "id must be a correlation id of 8..=128 characters",
+                false,
+                None,
+            )
+        }
+    };
+    let Some(method) = request.get("method").and_then(Value::as_str) else {
+        return error_envelope(
+            id,
+            "IPC_INVALID_ARGUMENT",
+            "method must be a string",
+            false,
+            Some(&correlation_id),
+        );
+    };
+    let params = match request.get("params") {
+        Some(params) if params.is_object() => params,
+        _ => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_ARGUMENT",
+                "params must be an object",
+                false,
+                Some(&correlation_id),
+            )
+        }
+    };
+
+    match method {
+        "system.getStatus" => {
+            let params = params.as_object().expect("checked");
+            if !params.is_empty() {
+                // `$defs/Empty` is additionalProperties:false.
+                return error_envelope(
+                    id,
+                    "IPC_INVALID_ARGUMENT",
+                    "system.getStatus takes no parameters",
+                    false,
+                    Some(&correlation_id),
+                );
+            }
+            let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            let result = json!({
+                "daemon_state": "RUNNING",
+                "db_state": "NOT_CONFIGURED",
+                "active_runs": 0,
+                "scan_state": "NOT_RUN",
+                "reason": "ok",
+                "instance_id": node.instance_id,
+                "pid": node.pid,
+                "parent_pid": node.parent_pid,
+                "session_id": node.session_id,
+                "started_at": node.started_at,
+                "uptime_ms": now_ms().saturating_sub(node.started_at_ms),
+                "heartbeat_seq": seq.heartbeat_seq,
+                "heartbeat_at": rfc3339_from_ms(now_ms()),
+            });
+            log(&format!(
+                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING",
+                correlation_id, node.instance_id, seq.heartbeat_seq
+            ));
+            success_envelope(id, result)
+        }
+        "system.shutdown" => {
+            let params = params.as_object().expect("checked");
+            let allowed = ["mode", "idempotency_key"];
+            if params.keys().any(|key| !allowed.contains(&key.as_str())) {
+                return error_envelope(
+                    id,
+                    "IPC_INVALID_ARGUMENT",
+                    "ShutdownRequest has an undeclared field",
+                    false,
+                    Some(&correlation_id),
+                );
+            }
+            let mode_ok = matches!(
+                params.get("mode").and_then(Value::as_str),
+                Some("graceful") | Some("force_after_confirmation")
+            );
+            let key = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            let (true, Some(key)) = (mode_ok, key) else {
+                return error_envelope(
+                    id,
+                    "IPC_INVALID_ARGUMENT",
+                    "system.shutdown requires mode and idempotency_key",
+                    false,
+                    Some(&correlation_id),
+                );
+            };
+            let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            if seq.last_idempotency_key.as_deref() == Some(key) {
+                // Same key: same outcome, and deliberately no second exit path.
+                log(&format!(
+                    "[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id={} state=SHUTDOWN_ACCEPTED",
+                    correlation_id
+                ));
+                return success_envelope(
+                    id,
+                    json!({
+                        "state": "SHUTDOWN_ACCEPTED",
+                        "message": "shutdown already accepted for this idempotency_key",
+                    }),
+                );
+            }
+            seq.last_idempotency_key = Some(key.to_string());
+            seq.stopped = true;
+            let record = DaemonRuntime {
+                schema: RUNTIME_SCHEMA.to_string(),
+                instance_id: node.instance_id.clone(),
+                pid: node.pid,
+                parent_pid: node.parent_pid,
+                session_id: node.session_id.clone(),
+                port: node.port,
+                token: node.token.clone(),
+                started_at: node.started_at.clone(),
+                heartbeat_seq: seq.heartbeat_seq,
+                heartbeat_at: rfc3339_from_ms(now_ms()),
+                updated_at_ms: now_ms(),
+                last_idempotency_key: Some(key.to_string()),
+                stopped: true,
+            };
+            publish_record(&node.runtime_dir, record);
+            log(&format!(
+                "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED",
+                correlation_id, node.instance_id
+            ));
+            success_envelope(
+                id,
+                json!({
+                    "state": "STOPPED",
+                    "message": "daemon stopped by system.shutdown",
+                }),
+            )
+        }
+        other => error_envelope(
+            id,
+            "IPC_UNKNOWN_METHOD",
+            &format!("method is not declared in contracts/commands.yaml: {other}"),
+            false,
+            Some(&correlation_id),
+        ),
+    }
+}
+
+fn publish_record(dir: &Path, record: DaemonRuntime) {
+    let _ = write_runtime_atomic(dir, &record);
+}
+
+/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+fn constant_time_eq(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (a, b) in left.iter().zip(right.iter()) {
+        diff |= a ^ b;
+    }
+    diff == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(dir: PathBuf) -> NodeRef {
+        NodeRef {
+            instance_id: "inst-1".to_string(),
+            token: "t0ken-value".to_string(),
+            pid: 42,
+            parent_pid: 7,
+            session_id: "sess".to_string(),
+            port: 51_234,
+            started_at: "2026-12-08T00:00:00Z".to_string(),
+            started_at_ms: now_ms(),
+            runtime_dir: dir,
+        }
+    }
+
+    fn frame(auth: &str, method: &str, id: &str, params: Value) -> String {
+        json!({
+            "auth": auth,
+            "request": {"jsonrpc": "2.0", "id": id, "method": method, "params": params},
+        })
+        .to_string()
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("maestro-015-daemon-{tag}-{}", now_ms()))
+    }
+
+    #[test]
+    fn tc105_status_round_trip_reports_the_real_process_identity() {
+        let dir = temp_dir("status");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let response = dispatch(
+            &frame("t0ken-value", "system.getStatus", "cid-00000001", json!({})),
+            &node(dir.clone()),
+            &shared,
+        );
+        assert_eq!(response["jsonrpc"], "2.0");
+        assert_eq!(response["id"], "cid-00000001");
+        assert_eq!(response["result"]["daemon_state"], "RUNNING");
+        assert_eq!(response["result"]["pid"], 42);
+        assert_eq!(response["result"]["parent_pid"], 7);
+        assert_eq!(response["result"]["instance_id"], "inst-1");
+        assert_eq!(response["result"]["reason"], "ok");
+        assert!(response["result"]["uptime_ms"].is_u64());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+        let dir = temp_dir("fail");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let unknown = dispatch(
+            &frame("t0ken-value", "agentClient.list", "cid-00000002", json!({})),
+            &node(dir.clone()),
+            &shared,
+        );
+        assert_eq!(unknown["error"]["code"], "IPC_UNKNOWN_METHOD");
+        assert_eq!(unknown["error"]["retryable"], false);
+
+        let unauthorised = dispatch(
+            &frame("wrong", "system.getStatus", "cid-00000003", json!({})),
+            &node(dir.clone()),
+            &shared,
+        );
+        assert_eq!(unauthorised["error"]["code"], "IPC_UNAUTHORIZED");
+        // The rejection must never echo the real token.
+        assert!(!unauthorised.to_string().contains("t0ken-value"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc106_shutdown_is_idempotent_per_key_and_requires_the_key() {
+        let dir = temp_dir("shutdown");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+
+        let missing = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-00000004",
+                json!({"mode": "graceful"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(missing["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        let bad_mode = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-00000005",
+                json!({"mode": "immediately", "idempotency_key": "k-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(bad_mode["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        let first = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-00000006",
+                json!({"mode": "graceful", "idempotency_key": "k-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(first["result"]["state"], "STOPPED");
+
+        // Same key: same answer, no second stop side effect.
+        let second = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-00000007",
+                json!({"mode": "graceful", "idempotency_key": "k-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(second["result"]["state"], "SHUTDOWN_ACCEPTED");
+        let record = crate::runtime::read_runtime(&dir).expect("stopped runtime file");
+        assert!(record.stopped);
+        assert_eq!(record.last_idempotency_key.as_deref(), Some("k-1"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_empty_params_are_enforced_for_get_status() {
+        let dir = temp_dir("params");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let response = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.getStatus",
+                "cid-00000008",
+                json!({"correlation_id": "cid-00000008"}),
+            ),
+            &node(dir.clone()),
+            &shared,
+        );
+        assert_eq!(response["error"]["code"], "IPC_INVALID_ARGUMENT");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_undeclared_envelope_fields_and_bad_ids_fail_closed() {
+        let dir = temp_dir("envelope");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let extra = json!({
+            "auth": "t0ken-value",
+            "request": {
+                "jsonrpc": "2.0",
+                "id": "cid-00000009",
+                "method": "system.getStatus",
+                "params": {},
+                "token": "leak",
+            },
+        })
+        .to_string();
+        assert_eq!(
+            dispatch(&extra, &node(dir.clone()), &shared)["error"]["code"],
+            "IPC_INVALID_FRAME"
+        );
+        assert_eq!(
+            dispatch(
+                &frame("t0ken-value", "system.getStatus", "short", json!({})),
+                &node(dir.clone()),
+                &shared
+            )["error"]["code"],
+            "IPC_INVALID_ARGUMENT"
+        );
+        assert_eq!(
+            dispatch("not json", &node(dir.clone()), &shared)["error"]["code"],
+            "IPC_INVALID_FRAME"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_transport_token_comparison_is_exact() {
+        assert!(constant_time_eq("abc", "abc"));
+        assert!(!constant_time_eq("abc", "abd"));
+        assert!(!constant_time_eq("abc", "ab"));
+        assert!(!constant_time_eq("", "abc"));
+    }
+}

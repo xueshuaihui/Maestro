@@ -16,4 +16,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+# PCR-I1.1-015-002 (D2, maintainer-approved): the JSON-RPC envelope in
+# contracts/ipc.schema.json needs a JSON serialiser, and `serde` alone has none.
+# 1.0.154 is already resolved in this crate's Cargo.lock through `tauri`, so the
+# lock file and the release binary bytes do not change. The root workspace
+# (D-K7) stays at zero third-party crates; this crate is its own workspace.
+serde_json = "1"
 tauri = { version = "2", features = [] }

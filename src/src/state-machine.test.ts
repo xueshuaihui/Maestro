@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   MIN_LOADING_VISIBLE_MS,
+  daemonIsDown,
+  daemonIsRunning,
   initialPageSnapshot,
   isVersionInfoComplete,
   pageReducer,
@@ -102,4 +104,99 @@ test("TC-043 version contract: empty product/contract versions fail closed", () 
   assert.equal(isVersionInfoComplete({ product_version: "0.1.0", contract_version: "1.2.0" }), true);
   assert.equal(isVersionInfoComplete({ product_version: "", contract_version: "1.2.0" }), false);
   assert.equal(isVersionInfoComplete(null), false);
+});
+
+
+function health(daemonState: string, heartbeatSeq: number): SystemStatusView {
+  return {
+    daemon_state: daemonState,
+    db_state: "NOT_CONFIGURED",
+    active_runs: 0,
+    correlation_id: "cid-20261207-0010",
+    reason: daemonState === "RUNNING" ? "ok" : "connect_refused",
+    instance_id: "inst-1",
+    pid: 4242,
+    parent_pid: 1111,
+    heartbeat_seq: heartbeatSeq,
+  };
+}
+
+test("TC-043 health poll: a silent poll flips Ready to Offline without a loading state", () => {
+  let snapshot = pageReducer(initialPageSnapshot, { type: "BOOT" });
+  snapshot = pageReducer(snapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 5) });
+  assert.equal(snapshot.state, "ready");
+
+  const polled = pageReducer(snapshot, {
+    type: "HEALTH_UPDATED",
+    status: health("DISCONNECTED", 5),
+  });
+  // It must never pass through "loading": the operator sees the real flip.
+  assert.equal(polled.state, "offline");
+  assert.equal(polled.label, "Offline / Daemon Disconnected");
+  // The frozen heartbeat is preserved evidence, not an invented value.
+  assert.equal(polled.state === "offline" && polled.status.heartbeat_seq, 5);
+});
+
+test("TC-043 health poll: a disconnected daemon never renders as Ready (no stale healthy)", () => {
+  let snapshot = pageReducer(initialPageSnapshot, {
+    type: "STATUS_SUCCESS",
+    status: health("DISCONNECTED", 9),
+  });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    snapshot = pageReducer(snapshot, {
+      type: "HEALTH_UPDATED",
+      status: health("DISCONNECTED", 9),
+    });
+    assert.notEqual(snapshot.state, "ready");
+    assert.notEqual(snapshot.label, "Ready");
+  }
+  assert.equal(daemonIsRunning(health("DISCONNECTED", 9)), false);
+  assert.equal(daemonIsDown(health("STOPPED", 9)), true);
+});
+
+test("TC-043 health poll: a stopped daemon is Offline, never Ready", () => {
+  const snapshot = pageReducer(
+    pageReducer(initialPageSnapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 12) }),
+    { type: "HEALTH_UPDATED", status: health("STOPPED", 12) },
+  );
+  assert.equal(snapshot.state, "offline");
+  assert.equal(snapshot.state === "offline" && snapshot.status.daemon_state, "STOPPED");
+});
+
+test("TC-043 health poll: a recovery poll returns to Ready with the new daemon", () => {
+  const offline = pageReducer(
+    pageReducer(initialPageSnapshot, { type: "STATUS_SUCCESS", status: health("RUNNING", 2) }),
+    { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 2) },
+  );
+  assert.equal(offline.state, "offline");
+  const recovered = pageReducer(offline, {
+    type: "HEALTH_UPDATED",
+    status: { ...health("RUNNING", 1), instance_id: "inst-2" },
+  });
+  assert.equal(recovered.state, "ready");
+  assert.equal(recovered.state === "ready" && recovered.status.instance_id, "inst-2");
+});
+
+test("TC-043 health poll: a poll never yanks the page out of a chosen Loading/Empty/Error state", () => {
+  const empty = pageReducer(initialPageSnapshot, {
+    type: "SHOW_EMPTY",
+    status: health("RUNNING", 3),
+  });
+  assert.equal(empty.state, "empty");
+  assert.equal(
+    pageReducer(empty, { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 3) }),
+    empty,
+  );
+
+  const error = pageReducer(initialPageSnapshot, { type: "SHOW_ERROR", error: boundaryError });
+  assert.equal(
+    pageReducer(error, { type: "HEALTH_UPDATED", status: health("DISCONNECTED", 3) }),
+    error,
+  );
+
+  const loading = pageReducer(initialPageSnapshot, { type: "STATUS_PENDING" });
+  assert.equal(
+    pageReducer(loading, { type: "HEALTH_UPDATED", status: health("RUNNING", 3) }),
+    loading,
+  );
 });

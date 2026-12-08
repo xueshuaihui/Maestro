@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-system.shutdown"
+description = "Enables the system.shutdown command without any pre-configured scope."
+commands.allow = ["system.shutdown"]
+
+[[permission]]
+identifier = "deny-system.shutdown"
+description = "Denies the system.shutdown command without any pre-configured scope."
+commands.deny = ["system.shutdown"]

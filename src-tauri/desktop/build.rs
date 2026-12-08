@@ -190,7 +190,7 @@ fn main() {
         tauri_build::Attributes::new()
             .app_manifest(
                 tauri_build::AppManifest::new()
-                    .commands(&["system.getStatus", "system.getVersion"]),
+                    .commands(&["system.getStatus", "system.getVersion", "system.shutdown"]),
             ),
     )
     .expect("tauri build setup failed");

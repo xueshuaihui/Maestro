@@ -1,11 +1,26 @@
 /**
- * Typed IPC facade for the two commands declared in contracts/commands.yaml.
+ * Typed IPC facade for the three commands declared in contracts/commands.yaml.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
  */
 
-export const ALLOWED_COMMANDS = ["system.getStatus", "system.getVersion"] as const;
+export const ALLOWED_COMMANDS = [
+  "system.getStatus",
+  "system.getVersion",
+  "system.shutdown",
+] as const;
+
+/**
+ * The two `mode` values of `contracts/ipc.schema.json#/$defs/ShutdownRequest`.
+ * `graceful` stops a live daemon and leaves its STOPPED publication in place;
+ * `force_after_confirmation` additionally clears that publication once nothing
+ * runs any more, which is what makes a later start possible without inventing
+ * a fourth command.
+ */
+export const SHUTDOWN_MODES = ["graceful", "force_after_confirmation"] as const;
+
+export type ShutdownMode = (typeof SHUTDOWN_MODES)[number];
 
 /** Out-of-contract argument used only by the diagnostics boundary probe. */
 export const CONTRACT_PROBE_ARGUMENT = "diagnostic_probe";
@@ -29,12 +44,32 @@ export interface VersionInfoView {
   readonly db_schema_version?: string;
 }
 
+/**
+ * `SystemStatus` from the contract plus the daemon health fields the contract
+ * already allows (`additionalProperties: true`). Every extra field is optional
+ * because a daemon that never answered cannot report them.
+ */
 export interface SystemStatusView {
   readonly daemon_state: string;
   readonly db_state: string;
   readonly active_runs: number;
   readonly correlation_id: string;
+  readonly scan_state?: string;
+  readonly reason?: string;
+  readonly instance_id?: string;
+  readonly pid?: number;
+  readonly parent_pid?: number;
+  readonly heartbeat_seq?: number;
+  readonly heartbeat_at?: string;
+  readonly started_at?: string;
+  readonly uptime_ms?: number;
   readonly build?: BuildIdentityView;
+}
+
+/** `$defs/OperationResult`: `state` is required, `message` is not. */
+export interface OperationResultView {
+  readonly state: string;
+  readonly message?: string;
 }
 
 export interface AppError {
@@ -77,6 +112,22 @@ function asBuildIdentity(value: unknown): BuildIdentityView {
   };
 }
 
+function readOptionalString(value: Record<string, unknown>, key: string): string | undefined {
+  const field = value[key];
+  if (field === undefined) return undefined;
+  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string`);
+  return field;
+}
+
+function readOptionalCount(value: Record<string, unknown>, key: string): number | undefined {
+  const field = value[key];
+  if (field === undefined) return undefined;
+  if (typeof field !== "number" || !Number.isInteger(field) || field < 0) {
+    throw new IpcContractError(`${key} must be a non-negative integer`);
+  }
+  return field;
+}
+
 export function asSystemStatus(value: unknown): SystemStatusView {
   if (!isRecord(value)) throw new IpcContractError("SystemStatus must be an object");
   const daemonState = readString(value, "daemon_state");
@@ -89,15 +140,40 @@ export function asSystemStatus(value: unknown): SystemStatusView {
   if (correlationId.length < 8 || correlationId.length > 128) {
     throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
   }
+  const view: {
+    -readonly [K in keyof SystemStatusView]: SystemStatusView[K];
+  } = { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
+
+  const scanState = readOptionalString(value, "scan_state");
+  if (scanState !== undefined) view.scan_state = scanState;
+  const reason = readOptionalString(value, "reason");
+  if (reason !== undefined) view.reason = reason;
+  const instanceId = readOptionalString(value, "instance_id");
+  if (instanceId !== undefined) view.instance_id = instanceId;
+  const pid = readOptionalCount(value, "pid");
+  if (pid !== undefined) view.pid = pid;
+  const parentPid = readOptionalCount(value, "parent_pid");
+  if (parentPid !== undefined) view.parent_pid = parentPid;
+  const heartbeatSeq = readOptionalCount(value, "heartbeat_seq");
+  if (heartbeatSeq !== undefined) view.heartbeat_seq = heartbeatSeq;
+  const heartbeatAt = readOptionalString(value, "heartbeat_at");
+  if (heartbeatAt !== undefined) view.heartbeat_at = heartbeatAt;
+  const startedAt = readOptionalString(value, "started_at");
+  if (startedAt !== undefined) view.started_at = startedAt;
+  const uptimeMs = readOptionalCount(value, "uptime_ms");
+  if (uptimeMs !== undefined) view.uptime_ms = uptimeMs;
+
   const build = value["build"];
-  if (build === undefined) return { daemon_state: daemonState, db_state: dbState, active_runs: activeRuns, correlation_id: correlationId };
-  return {
-    daemon_state: daemonState,
-    db_state: dbState,
-    active_runs: activeRuns,
-    correlation_id: correlationId,
-    build: asBuildIdentity(build),
-  };
+  if (build !== undefined) view.build = asBuildIdentity(build);
+  return view;
+}
+
+export function asOperationResult(value: unknown): OperationResultView {
+  if (!isRecord(value)) throw new IpcContractError("OperationResult must be an object");
+  const state = readString(value, "state");
+  if (state.trim().length === 0) throw new IpcContractError("OperationResult.state must be non-empty");
+  const message = readOptionalString(value, "message");
+  return message === undefined ? { state } : { state, message };
 }
 
 export function asVersionInfo(value: unknown): VersionInfoView {
@@ -153,6 +229,7 @@ export interface IpcClient {
   readonly getStatus: () => Promise<SystemStatusView>;
   readonly getVersion: () => Promise<VersionInfoView>;
   readonly checkContractBoundary: () => Promise<AppError>;
+  readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
 }
 
 export function createIpcClient(invoke: InvokeFn): IpcClient {
@@ -166,6 +243,18 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
   return {
     getStatus: async () => asSystemStatus(await call("system.getStatus", {})),
     getVersion: async () => asVersionInfo(await call("system.getVersion", {})),
+    shutdown: async (mode, idempotencyKey) => {
+      if (!(SHUTDOWN_MODES as readonly string[]).includes(mode)) {
+        throw new IpcContractError(`mode is not declared in ShutdownRequest: ${mode}`);
+      }
+      if (idempotencyKey.trim().length === 0) {
+        throw new IpcContractError("idempotency_key must not be empty");
+      }
+      // Snake_case wire keys, matching the Rust command's rename_all="snake_case".
+      return asOperationResult(
+        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
+      );
+    },
     checkContractBoundary: async () => {
       const correlationId = newCorrelationId();
       try {

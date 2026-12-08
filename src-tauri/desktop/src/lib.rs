@@ -1,15 +1,27 @@
 //! Real Tauri v2 desktop shell for Maestro.
 //!
-//! Only the two commands declared in contracts/commands.yaml are registered.
-//! Build identity comes from build.rs (git HEAD, contract file, migrations,
-//! build clock); no value is hardcoded in the UI.
+//! Only the three commands declared in contracts/commands.yaml are registered
+//! (`system.getStatus`, `system.getVersion`, `system.shutdown`). Build identity
+//! comes from build.rs (git HEAD, contract file, migrations, build clock); no
+//! value is hardcoded in the UI.
+//!
+//! `system.getStatus` projects the real Daemon: it is a projection of a real
+//! JSON-RPC round trip (or a real failure to reach the daemon), never a
+//! constant. See `client::Supervisor` for the liveness rules.
+
+mod client;
+mod daemon;
+mod runtime;
 
 use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use tauri::command;
+use tauri::{command, Manager};
+
+use client::{Health, Supervisor};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -29,9 +41,10 @@ fn emit_log(line: &str) {
     let _ = stdout.flush();
 }
 
-fn success_log_line(correlation_id: &str) -> String {
+fn success_log_line(status: &SystemStatus) -> String {
     format!(
-        "[maestro-desktop] command=system.getStatus correlation_id={correlation_id} daemon_state=DISCONNECTED active_runs=0"
+        "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={}",
+        status.correlation_id, status.daemon_state, status.active_runs, status.reason
     )
 }
 
@@ -41,9 +54,15 @@ fn probe_error_log_line(correlation_id: &str) -> String {
     )
 }
 
+fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
+    format!(
+        "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state}"
+    )
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 struct CommandError {
-    code: &'static str,
+    code: String,
     message: String,
     retryable: bool,
     correlation_id: String,
@@ -51,7 +70,7 @@ struct CommandError {
 
 fn contract_probe_error(correlation_id: &str) -> CommandError {
     CommandError {
-        code: "IPC_INVALID_ARGUMENT",
+        code: "IPC_INVALID_ARGUMENT".to_string(),
         message: "unexpected argument diagnostic_probe for system.getStatus".to_string(),
         retryable: true,
         correlation_id: correlation_id.to_string(),
@@ -98,17 +117,72 @@ fn version_info() -> VersionInfo {
     }
 }
 
+/// `SystemStatus` plus the daemon's own health fields.
+///
+/// `contracts/ipc.schema.json#/$defs/SystemStatus` is `additionalProperties:
+/// true`, so these extra fields stay inside the frozen contract. Every one of
+/// them is copied from the daemon's `system.getStatus` result; the desktop only
+/// adds the correlation id and the build identity it owns.
 #[derive(Debug, Clone, Serialize)]
 struct SystemStatus {
     daemon_state: &'static str,
-    db_state: &'static str,
+    db_state: String,
     active_runs: u32,
-    scan_state: &'static str,
+    scan_state: String,
+    reason: &'static str,
     correlation_id: String,
     build: BuildIdentity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    instance_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pid: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parent_pid: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heartbeat_seq: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heartbeat_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    started_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    uptime_ms: Option<u64>,
 }
 
-fn status_result(diagnostic_probe: Option<String>) -> Result<SystemStatus, CommandError> {
+impl SystemStatus {
+    fn from_health(health: Health, correlation_id: String) -> Self {
+        Self {
+            daemon_state: health.daemon_state,
+            db_state: health.db_state,
+            active_runs: health.active_runs,
+            scan_state: health.scan_state.unwrap_or_else(|| "NOT_RUN".to_string()),
+            reason: health.reason,
+            correlation_id,
+            build: build_identity(),
+            instance_id: health.instance_id,
+            pid: health.pid,
+            parent_pid: health.parent_pid,
+            heartbeat_seq: health.heartbeat_seq,
+            heartbeat_at: health.heartbeat_at,
+            started_at: health.started_at,
+            uptime_ms: health.uptime_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct OperationResult {
+    state: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+/// Observation only: this never spawns, so it is safe to call from tests and
+/// from every poll.
+fn status_result(
+    supervisor: &Supervisor,
+    diagnostic_probe: Option<String>,
+    spawn_failure: Option<&'static str>,
+) -> Result<SystemStatus, CommandError> {
     if let Some(correlation_id) = diagnostic_probe {
         let error = contract_probe_error(&correlation_id);
         emit_log(&probe_error_log_line(&error.correlation_id));
@@ -116,27 +190,87 @@ fn status_result(diagnostic_probe: Option<String>) -> Result<SystemStatus, Comma
     }
 
     let correlation_id = correlation_id();
-    emit_log(&success_log_line(&correlation_id));
-    Ok(SystemStatus {
-        // I1.1-002 does not start a Daemon or a database: these are the real
-        // current states, not a simulated run.
-        daemon_state: "DISCONNECTED",
-        db_state: "NOT_CONFIGURED",
-        active_runs: 0,
-        scan_state: "NOT_RUN",
-        correlation_id,
-        build: build_identity(),
-    })
+    let health = match spawn_failure {
+        Some(reason) => supervisor.status_with(&correlation_id, Some(reason)),
+        None => supervisor.status(&correlation_id),
+    };
+    let status = SystemStatus::from_health(health, correlation_id);
+    let line = success_log_line(&status);
+    emit_log(&line);
+    Ok(status)
 }
 
-// The wire argument is deliberately snake_case (`diagnostic_probe`): the
-// front end, contracts/commands.yaml and this command must agree on one name.
+fn shutdown_result(
+    supervisor: &Supervisor,
+    mode: &str,
+    idempotency_key: &str,
+) -> Result<OperationResult, CommandError> {
+    let correlation_id = correlation_id();
+    match supervisor.shutdown(&correlation_id, mode, idempotency_key) {
+        Ok(result) => {
+            let state = result
+                .get("state")
+                .and_then(|value| value.as_str())
+                .unwrap_or("UNKNOWN")
+                .to_string();
+            let message = result
+                .get("message")
+                .and_then(|value| value.as_str())
+                .map(str::to_owned);
+            let outcome = if state == "ALREADY_STOPPED" {
+                "already_stopped"
+            } else {
+                "ok"
+            };
+            emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
+            Ok(OperationResult { state, message })
+        }
+        Err(error) => {
+            emit_log(&format!(
+                "[maestro-desktop] command=system.shutdown outcome=error reason={} correlation_id={correlation_id}",
+                error.code
+            ));
+            Err(CommandError {
+                code: error.code,
+                message: error.message,
+                retryable: error.retryable,
+                correlation_id: error.correlation_id.unwrap_or(correlation_id),
+            })
+        }
+    }
+}
+
+async fn status_on_blocking_thread(
+    supervisor: Arc<Supervisor>,
+    diagnostic_probe: Option<String>,
+) -> Result<SystemStatus, CommandError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        // Attach when a real daemon is already there, start one only when there
+        // is no publication to attach to. A daemon this app saw die is left
+        // dead on purpose: AC-02 must stay observable.
+        let spawn_failure = supervisor.ensure_running();
+        status_result(&supervisor, diagnostic_probe, spawn_failure)
+    })
+    .await
+    .map_err(|_| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: "status task failed".to_string(),
+        retryable: true,
+        correlation_id: correlation_id(),
+    })?
+}
+
+// The wire arguments are deliberately snake_case: the front end,
+// contracts/commands.yaml and these commands must agree on one spelling.
 // Tauri v2 otherwise camel-cases Rust parameter names, which silently turned
 // the out-of-contract probe into a missing `Option` (None) and let the call
 // succeed — the client-gate round 20261207T133942Z caught exactly that.
 #[command(rename = "system.getStatus", rename_all = "snake_case")]
-fn system_get_status(diagnostic_probe: Option<String>) -> Result<SystemStatus, CommandError> {
-    status_result(diagnostic_probe)
+async fn system_get_status(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    diagnostic_probe: Option<String>,
+) -> Result<SystemStatus, CommandError> {
+    status_on_blocking_thread(Arc::clone(&supervisor), diagnostic_probe).await
 }
 
 #[command(rename = "system.getVersion")]
@@ -148,9 +282,50 @@ fn system_get_version() -> VersionInfo {
     version_info()
 }
 
+#[command(rename = "system.shutdown", rename_all = "snake_case")]
+async fn system_shutdown(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    mode: String,
+    idempotency_key: String,
+) -> Result<OperationResult, CommandError> {
+    let supervisor = Arc::clone(&supervisor);
+    tauri::async_runtime::spawn_blocking(move || {
+        shutdown_result(&supervisor, &mode, &idempotency_key)
+    })
+    .await
+    .map_err(|_| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: "shutdown task failed".to_string(),
+        retryable: true,
+        correlation_id: correlation_id(),
+    })?
+}
+
+/// Runtime directory for the daemon publication.
+///
+/// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
+/// is done: the file lives in the per-user local app data directory.
+fn runtime_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
+    let base = app.path().app_local_data_dir()?;
+    Ok(base.join("runtime"))
+}
+
 pub fn run() {
+    // The same binary is the daemon: `--daemon` never boots a window.
+    if let Some(code) = daemon::maybe_run_from_args() {
+        std::process::exit(code);
+    }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![system_get_status, system_get_version])
+        .setup(|app| {
+            let dir = runtime_dir(app.handle())?;
+            app.manage(Arc::new(Supervisor::new(dir)));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            system_get_status,
+            system_get_version,
+            system_shutdown
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
 }
@@ -158,6 +333,17 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+
+    fn empty_runtime_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "maestro-015-lib-{tag}-{}-{}",
+            std::process::id(),
+            runtime::now_ms()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
 
     #[test]
     fn build_identity_is_traceable_to_the_build() {
@@ -211,10 +397,12 @@ mod tests {
     #[test]
     fn contract_probe_error_and_stdout_log_share_the_same_correlation_id() {
         let id = correlation_id();
-        let error = status_result(Some(id.clone())).expect_err("probe must be rejected");
+        let supervisor = Supervisor::new(empty_runtime_dir("probe"));
+        let error =
+            status_result(&supervisor, Some(id.clone()), None).expect_err("probe must be rejected");
         assert_eq!(error.code, "IPC_INVALID_ARGUMENT");
         assert_eq!(error.correlation_id, id);
-        assert_eq!(error.retryable, true);
+        assert!(error.retryable);
         assert!(error.message.contains("diagnostic_probe"));
 
         let line = probe_error_log_line(&error.correlation_id);
@@ -227,14 +415,51 @@ mod tests {
 
     #[test]
     fn normal_status_keeps_the_verified_success_log_format() {
-        let status = status_result(None).expect("normal getStatus must succeed");
-        let line = success_log_line(&status.correlation_id);
+        let supervisor = Supervisor::new(empty_runtime_dir("status"));
+        let status =
+            status_result(&supervisor, None, None).expect("normal getStatus must succeed");
+        let line = success_log_line(&status);
         assert!(line.contains(&status.correlation_id));
         assert!(line.contains("command=system.getStatus"));
         assert!(line.contains("daemon_state=DISCONNECTED"));
         assert!(line.contains("active_runs=0"));
         assert_eq!(status.active_runs, 0);
+        // No daemon was ever started for this runtime directory, and the real
+        // reason says exactly that instead of a hardcoded constant.
         assert_eq!(status.daemon_state, "DISCONNECTED");
+        assert_eq!(status.reason, "no_runtime_file");
+        assert_eq!(status.instance_id, None);
+    }
+
+    #[test]
+    fn tc043_a_daemon_this_app_saw_die_is_not_silently_restarted() {
+        let dir = empty_runtime_dir("respawn");
+        // A publication older than the stale threshold: the process is gone.
+        let runtime = runtime::DaemonRuntime {
+            schema: runtime::RUNTIME_SCHEMA.to_string(),
+            instance_id: "inst-dead".to_string(),
+            pid: 1,
+            parent_pid: 1,
+            session_id: "sess".to_string(),
+            port: 1,
+            token: "t0ken".to_string(),
+            started_at: "2026-12-08T00:00:00Z".to_string(),
+            heartbeat_seq: 3,
+            heartbeat_at: "2026-12-08T00:00:03Z".to_string(),
+            updated_at_ms: runtime::now_ms() - 10_000,
+            last_idempotency_key: None,
+            stopped: false,
+        };
+        runtime::write_runtime_atomic(&dir, &runtime).expect("publish");
+        let supervisor = Supervisor::new(dir.clone());
+        assert_eq!(supervisor.ensure_running(), None);
+        let status = status_result(&supervisor, None, None).expect("status");
+        assert_eq!(status.daemon_state, "DISCONNECTED");
+        assert_eq!(status.reason, "heartbeat_stale");
+        // The dead identity is still reported: nothing is invented, nothing hidden.
+        assert_eq!(status.instance_id.as_deref(), Some("inst-dead"));
+        assert_eq!(status.heartbeat_seq, Some(3));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 
@@ -243,10 +468,14 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    const COMMANDS: [&str; 2] = ["system.getStatus", "system.getVersion"];
+    const COMMANDS: [&str; 3] = ["system.getStatus", "system.getVersion", "system.shutdown"];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
-    // capability references; these aliases grant the same two commands only.
-    const ALIASES: [&str; 2] = ["allow-system-get-status", "allow-system-get-version"];
+    // capability references; these aliases grant the same commands only.
+    const ALIASES: [&str; 3] = [
+        "allow-system-get-status",
+        "allow-system-get-version",
+        "allow-system-shutdown",
+    ];
 
     fn all_bracketed_strings(text: &str, marker: &str, label: &str) -> Vec<Vec<String>> {
         let mut result = Vec::new();
@@ -286,7 +515,7 @@ mod acl_tests {
     }
 
     #[test]
-    fn capabilities_allow_only_the_two_registered_system_commands() {
+    fn capabilities_allow_only_the_three_registered_system_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -300,7 +529,7 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the two command aliases"
+            "capabilities must grant exactly the three command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
@@ -338,10 +567,7 @@ mod acl_tests {
                 .unwrap_or_else(|_| panic!("permission for {command} is missing"));
             assert_eq!(
                 all_identifier_values(&toml),
-                vec![
-                    format!("allow-{command}"),
-                    format!("deny-{command}")
-                ],
+                vec![format!("allow-{command}"), format!("deny-{command}")],
                 "autogenerated identifiers drifted from the AppManifest commands"
             );
             assert_eq!(

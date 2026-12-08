@@ -40,7 +40,13 @@ export type PageEvent =
   | { readonly type: "SHOW_EMPTY"; readonly status: SystemStatusView }
   | { readonly type: "SHOW_ERROR"; readonly error: AppError }
   | { readonly type: "SHOW_OFFLINE"; readonly status: SystemStatusView }
-  | { readonly type: "RETRY" };
+  | { readonly type: "RETRY" }
+  /**
+   * Silent poll result (1.5 s). Deliberately a separate event from
+   * STATUS_SUCCESS: polling must never mount a loading state, and must never
+   * overwrite a state the operator selected in the State Matrix on purpose.
+   */
+  | { readonly type: "HEALTH_UPDATED"; readonly status: SystemStatusView };
 
 export const initialPageSnapshot: PageSnapshot = { state: "initial", label: "Initializing" };
 
@@ -65,6 +71,16 @@ export async function waitForLoadingWindow(
   if (delay > 0) {
     await new Promise<void>((resolve) => setTimeout(resolve, delay));
   }
+}
+
+/** `RUNNING` is the only value that may render as Ready (no stale healthy). */
+export function daemonIsRunning(status: SystemStatusView): boolean {
+  return status.daemon_state === "RUNNING";
+}
+
+/** States that represent "no daemon is serving right now". */
+export function daemonIsDown(status: SystemStatusView): boolean {
+  return status.daemon_state === "DISCONNECTED" || status.daemon_state === "STOPPED";
 }
 
 function readyOrEmpty(status: SystemStatusView): PageSnapshot {
@@ -93,13 +109,31 @@ export function pageReducer(state: PageSnapshot, event: PageEvent): PageSnapshot
     case "SHOW_ERROR":
       return { state: "error", label: "Error", error: event.error };
     case "SHOW_OFFLINE":
-      return event.status.daemon_state === "DISCONNECTED"
+      return daemonIsDown(event.status)
         ? {
             state: "offline",
             label: "Offline / Daemon Disconnected",
             status: event.status,
           }
         : readyOrEmpty(event.status);
+    case "HEALTH_UPDATED":
+      // A poll is evidence, not a user intent: it may flip Ready <-> Offline,
+      // but it must not pull the page out of a deliberately shown
+      // Loading/Empty/Error state (that would break the 002 State Matrix).
+      if (
+        state.state !== "ready" &&
+        state.state !== "offline" &&
+        state.state !== "initial"
+      ) {
+        return state;
+      }
+      return daemonIsRunning(event.status)
+        ? readyOrEmpty(event.status)
+        : {
+            state: "offline",
+            label: "Offline / Daemon Disconnected",
+            status: event.status,
+          };
   }
 }
 
