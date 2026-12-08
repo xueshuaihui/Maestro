@@ -1,0 +1,211 @@
+{
+  "qa_id": "QA2-I1.1-005-20261208T170855Z",
+  "tested_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+  "round": 2,
+  "role": "independent_qa_verifier",
+  "pr": 70,
+  "base_ref": "main",
+  "base_sha": "4f71f575547d52c3556e8cc2eca28f527d1d92ff",
+  "worktree": "C:/Users/xuesh/.maestro/worktrees/w-qa-005",
+  "worktree_clean": true,
+  "environment": {
+    "host": "Windows 10.0.26200 x86_64",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "target": "x86_64-pc-windows-gnu",
+    "mingw": "C:/msys64/mingw64/bin",
+    "python": "3.12.14"
+  },
+  "gates_owned": ["G-AUTO", "G-INT"],
+  "command_table": [
+    {"id": 1, "command": "cargo fmt --all --check", "cwd": "src-tauri", "exit_code": 0, "verdict": "PASS", "tail": "no output"},
+    {"id": 2, "command": "cargo clippy --workspace --all-targets -- -D warnings", "cwd": "src-tauri", "exit_code": 0, "verdict": "PASS", "tail": "Finished dev profile [unoptimized + debuginfo] target(s) in 0.92s"},
+    {"id": 3, "command": "cargo test --workspace", "cwd": "src-tauri", "exit_code": 0, "verdict": "PASS", "tail": "81 passed; 0 failed; 0 ignored"},
+    {"id": 4, "command": "python3 tests/test_schema_invariants.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "foreign_key_check []; ALL INVARIANT TESTS PASSED"},
+    {"id": 5, "command": "python3 scripts/check_licenses.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "check_licenses: PASS (Rust: 7 local members, 21 pinned third-party)"},
+    {"id": 6, "command": "python3 scripts/lint_sql.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "lint_sql: PASS (6 file(s))"},
+    {"id": 7, "command": "python3 tests/test_document_contracts.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "commands=139 events=60 schema_defs=232 tasks=132 cards=132 requirements=91 tests=108 pages=30"},
+    {"id": 8, "command": "python3 tests/test_doc_encoding.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "PASS UTF-8 strict decode: 2245 files; skipped 208 binary payloads"},
+    {"id": 9, "command": "python3 tests/test_task_readiness.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "total=132 spec_ready=132 lifecycle_ready=12 lifecycle_claimed=1 lifecycle_completed=13 in_refinement=106"},
+    {"id": 10, "command": "python3 tests/test_client_validation_contracts.py", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "tasks=132, acceptance_criteria=373, scenarios=373, verification_methods=6, iterations=11, sessions=10"},
+    {"id": "11-LF", "command": "python3 scripts/ci_plan_sync.py", "cwd": "LF worktree", "exit_code": 0, "verdict": "PASS", "tail": "PASS (17 steps mirror ci.yml, cargo.lock digest current)"},
+    {"id": "12-LF", "command": "python3 tests/test_ci_plan_sync_guard.py", "cwd": "LF worktree", "exit_code": 0, "verdict": "PASS", "tail": "PASS ci plan sync guard"},
+    {"id": "11-CRLF", "command": "python3 scripts/ci_plan_sync.py", "cwd": "repo root (CRLF)", "exit_code": 1, "verdict": "NOT_APPLICABLE_CRLF_ARTIFACT", "tail": "recorded=099d7fe1... actual=c5e3f85c..."},
+    {"id": "12-CRLF", "command": "python3 tests/test_ci_plan_sync_guard.py", "cwd": "repo root (CRLF)", "exit_code": 1, "verdict": "NOT_APPLICABLE_CRLF_ARTIFACT", "tail": "test_cli_documented_check_flag_is_accepted expects 0"},
+    {"id": 13, "command": "cd docs && sha256sum -c SHA256SUMS.txt", "cwd": "LF worktree/docs", "exit_code": 0, "verdict": "PASS", "tail": "261 OK, 0 FAILED"},
+    {"id": 14, "command": "gh pr checks 70", "cwd": "repo root", "exit_code": 0, "verdict": "PASS", "tail": "6/6 jobs pass, run 48113187715"},
+    {"id": 15, "command": "cargo build --workspace --offline --locked", "cwd": "src-tauri (fresh CARGO_TARGET_DIR)", "exit_code": 0, "verdict": "PASS", "tail": "Finished dev profile in 15.99s"},
+    {"id": 16, "command": "cargo test -p maestro-infrastructure --lib <10 named tests> -- --exact", "cwd": "src-tauri", "exit_code": 0, "verdict": "PASS", "tail": "10/10 individual tests pass"},
+    {"id": 17, "command": "mutation probes in isolated scratch checkout", "cwd": "scratch", "exit_code": "101/0 as designed", "verdict": "PASS", "tail": "f001/f002/f004 mutations fail; f002b passes (finding F-005)"},
+    {"id": 18, "command": "jsonschema Draft202012Validator on TASK-EXECUTION-PLAN.yaml", "cwd": "LF worktree", "exit_code": 0, "verdict": "PASS", "tail": "0 schema errors; 6 methods; G-CLIENT required; G-E2E not_applicable + reason"},
+    {"id": "CLIENT", "command": "CLIENT-TASK-I1.1-005-01/-02", "cwd": "-", "exit_code": null, "verdict": "NOT_RUN_DEFERRED", "tail": "approved A' to TASK-I1.1-016; not judged"}
+  ],
+  "test_totals": {
+    "total": 81,
+    "passed": 81,
+    "failed": 0,
+    "ignored": 0,
+    "by_target": {
+      "maestro-adapters": 14,
+      "maestro-application": 4,
+      "maestro-daemon": 3,
+      "maestro-domain": 5,
+      "maestro-infrastructure": 50,
+      "maestro-ipc": 3,
+      "maestro-ports": 2,
+      "doc-tests": 0
+    },
+    "round1": {"total": 74, "infrastructure": 43},
+    "delta": {"total": 7, "infrastructure": 7}
+  },
+  "repeat_runs": {
+    "default_run_1": {"passed": 81, "failed": 0, "exit": 0},
+    "default_run_2": {"passed": 81, "failed": 0, "exit": 0},
+    "single_threaded": {"passed": 81, "failed": 0, "exit": 0},
+    "flaky": false
+  },
+  "finding_adjudication": {
+    "F-001": {
+      "severity": "Medium",
+      "status": "CLOSED",
+      "proving_test": "sqlite::migrations::tests::a_failing_migration_leaves_the_fresh_database_empty_and_unstartable",
+      "asserts": ["err.message().contains(\"empty pre-migration state\")", "schema_version() == None", "table_names().is_empty()", "!has_user_tables()", "is_marked_unstartable()", "Db::open refused with Unstartable", "open_for_restore + clear_unstartable makes Db::open succeed with empty schema"],
+      "would_fail_if_bug_reintroduced": true,
+      "mutation_evidence": "Reverted recover(None) to old std::fs::remove_file; test FAILED (exit 101) with 'could not discard fresh database: ... (os error 32)' and no 'empty pre-migration state'"
+    },
+    "F-002": {
+      "severity": "Medium",
+      "status": "CLOSED",
+      "proving_test": "sqlite::migrations::tests::a_failing_upgrade_restores_the_pre_migration_snapshot",
+      "asserts": ["err.message().contains(\"restored snapshot\")", "err.message().contains(\"cleared the marker\")", "schema_version() == version_before", "table_names() == tables_before", "!is_marked_unstartable()", "Db::open succeeds"],
+      "exercises": "recover(Some(pre_migration_backup)) -> BackupStore::restore",
+      "would_fail_if_bug_reintroduced": true,
+      "mutation_evidence": "Set recover(Some) to None (no restore); test FAILED (exit 101) on 'a populated database must be restored from its pre-migration snapshot'",
+      "nuance": "Silent no-op restore returning Ok(()) still passes (mutation f002b); recorded as new finding F-005"
+    },
+    "F-004": {
+      "severity": "Low",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "proving_test": "sqlite::migrations::tests::an_unknown_schema_version_is_not_guessed_at",
+      "asserts": ["err.code() == DbErrorCode::PostCheckFailed"],
+      "not_asserted": ["is_marked_unstartable()"],
+      "would_fail_if_bug_reintroduced": false,
+      "mutation_evidence": "Added assert!(db.is_marked_unstartable()) to a scratch copy; test FAILED (exit 101) 'F-004 probe: expected an unstartable marker' — current code writes no marker",
+      "rationale": "No mutation occurs before the early return; migrate(Some(expected)) fails closed on every call. migrate(None) on an unknown version would be a silent Ok no-op, so safety depends on the caller passing the expected version (016 does)."
+    }
+  },
+  "new_behaviour_tests": [
+    {"behaviour": "fresh-DB failure reset", "test": "sqlite::migrations::tests::a_failing_migration_leaves_the_fresh_database_empty_and_unstartable", "status": "PASS"},
+    {"behaviour": "reset primitive", "test": "sqlite::connection::tests::reset_to_empty_removes_every_user_object", "status": "PASS"},
+    {"behaviour": "marker enforcement + escape hatch", "test": "sqlite::connection::tests::open_refuses_a_marked_database_until_the_escape_hatch_clears_it", "status": "PASS"},
+    {"behaviour": "self-transacting rollback", "test": "sqlite::migrations::tests::a_failing_self_transacting_migration_is_rolled_back", "status": "PASS"},
+    {"behaviour": "restore post-check rollback", "test": "sqlite::backup::tests::a_restore_that_fails_its_post_check_rolls_back_to_the_safety_snapshot", "status": "PASS"},
+    {"behaviour": "FK override protection", "test": "sqlite::migrations::tests::migration_bodies_cannot_override_foreign_key_off", "status": "PASS"},
+    {"behaviour": "stale sidecar cleanup", "test": "sqlite::backup::tests::a_stale_snapshot_sidecar_is_ignored_and_removed", "status": "PASS"},
+    {"behaviour": "restore sidecar assertions", "test": "sqlite::backup::tests::restore_brings_back_a_deleted_row", "status": "PASS"},
+    {"behaviour": "populated recovery (F-002)", "test": "sqlite::migrations::tests::a_failing_upgrade_restores_the_pre_migration_snapshot", "status": "PASS"},
+    {"behaviour": "rejected-run freshness", "test": "sqlite::migrations::tests::a_wrong_expected_version_fails_the_post_check", "status": "PASS"}
+  ],
+  "cold_build": {
+    "target_dir": "C:/Users/xuesh/.maestro/scratch/i1.1-005-verify/qa2/cold-target",
+    "fresh": true,
+    "command": "cargo build --workspace --offline --locked",
+    "cwd": "w-qa-005/src-tauri",
+    "exit_code": 0,
+    "elapsed_seconds": 15.99,
+    "compiled_third_party": 20,
+    "inventory_third_party": 21,
+    "note": "libc@0.2.191 is in the inventory but is unix-cfg and not compiled on Windows"
+  },
+  "lock_inventory": {
+    "package_blocks": 28,
+    "local_members": 7,
+    "third_party": 21,
+    "matches_pinned_inventory": true,
+    "lock_changed_by_fix_round": false,
+    "no_new_crate": true
+  },
+  "licence_probes": {
+    "script": "scratch copy of scripts/check_licenses.py (repo copy untouched)",
+    "control": {"mutation": "none", "expected_exit": 0, "actual_exit": 0, "status": "PASS"},
+    "probe_a_duplicate_version": {"mutation": "add sha2@0.10.8 beside pinned sha2@0.10.9", "expected_exit": 1, "actual_exit": 1, "status": "PASS", "diagnostic": "unpinned third-party crate + multiple versions"},
+    "probe_b_git_source": {"mutation": "rusqlite@0.43.0 source -> git+https://...", "expected_exit": 1, "actual_exit": 1, "status": "PASS", "diagnostic": "only registry source is pinned"},
+    "probe_c_pinned_removal": {"mutation": "remove pinned version_check@0.9.5 block", "expected_exit": 1, "actual_exit": 1, "status": "PASS", "diagnostic": "pinned crate is gone"},
+    "overall": "PASS 4/4"
+  },
+  "manifest": {
+    "command": "cd docs && sha256sum -c SHA256SUMS.txt",
+    "cwd": "LF worktree/docs",
+    "exit_code": 0,
+    "ok": 261,
+    "failed": 0,
+    "sha256sums_lines": 261,
+    "file_index_file_count": 261,
+    "file_index_path_lines": 261,
+    "counts_equal": true,
+    "path_sets_identical": true,
+    "blob_spot_checks": {"checked": 10, "ok": 10, "method": "git cat-file blob HEAD:docs/<path>"}
+  },
+  "ci": {
+    "pr_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+    "head_sha_matches_tested": true,
+    "merge_state_status": "CLEAN",
+    "run_id": 48113187715,
+    "workflow": "ci",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-08T17:01:31Z",
+    "jobs": {
+      "toolchain pin": "pass",
+      "rust workspace": "pass",
+      "front-end workspace": "pass",
+      "sql assets": "pass",
+      "yaml and json contracts": "pass",
+      "documentation guards": "pass"
+    }
+  },
+  "tc_coverage": {
+    "TC-035": {
+      "verdict": "COVERED_TASK_LEVEL",
+      "covers_success": ["a_fresh_database_skips_the_v1_1_data_upgrade", "the_migrated_schema_matches_the_contract_snapshot", "a_v1_1_database_runs_the_data_upgrade_and_skips_the_bootstrap", "upgrading_a_populated_database_snapshots_it_first", "a_second_run_reruns_nothing"],
+      "covers_failure_conflict": ["a_failing_migration_leaves_the_fresh_database_empty_and_unstartable", "a_failing_upgrade_restores_the_pre_migration_snapshot", "a_wrong_expected_version_fails_the_post_check", "an_unknown_schema_version_is_not_guessed_at", "editing_an_applied_migration_is_rejected", "a_migration_without_a_backup_store_is_refused_once_data_exists", "a_renamed_migration_is_rejected_rather_than_skipped", "an_undeclared_migration_is_rejected_rather_than_guessed", "migration_bodies_cannot_override_foreign_key_off", "a_failing_self_transacting_migration_is_rolled_back"],
+      "covers_boundary": true,
+      "covers_recovery": true,
+      "known_limitation": "Repo-wide TC-035 also names V1.1->V1.2 data backfill/provenance; the Rust schema_v1_1.sql fixture is schema-only (0 INSERTs), so that clause is exercised only by the unwired tests/test_migration_v1_1_to_v1_2.py and belongs to 001/I1.3-013."
+    },
+    "TC-105": {"verdict": "DEFERRED_TO_TASK_I1.1_016", "executed": false, "counted_as_pass": false, "authority": "PCR-I1.1-005-001 (A')"},
+    "TC-106": {"verdict": "PROCESS_ONLY_SATISFIED_FOR_THIS_SHA", "unit_test": false, "note": "This round is the mandatory full rerun on the new Head SHA; any further fix invalidates this evidence."},
+    "TC-109": {"verdict": "COVERED_FOR_THIS_PLAN_MANUAL", "schema_errors": 0, "schema_version": 2, "gate_methods": 6, "g_client": "required", "g_e2e": "not_applicable_with_reason", "residual": "F-003: no automated guard over on-disk plan files"}
+  },
+  "invariants": {
+    "tasks_yaml_diff_empty": true,
+    "no_changes_src": true,
+    "no_changes_src_tauri_desktop": true,
+    "no_changes_contracts": true,
+    "worktree_clean": true,
+    "head": "038630f1d43b5e073e2c4130be30b3f1769041ee"
+  },
+  "findings": [
+    {"id": "F-001", "severity": "Medium", "status": "CLOSED", "title": "failure-injection test tautology / Windows fresh-DB discard", "resolved_by": "a_failing_migration_leaves_the_fresh_database_empty_and_unstartable + reset_to_empty; mutation-verified"},
+    {"id": "F-002", "severity": "Medium", "status": "CLOSED", "title": "populated-DB failed-upgrade restore path untested", "resolved_by": "a_failing_upgrade_restores_the_pre_migration_snapshot; mutation-verified"},
+    {"id": "F-003", "severity": "Low", "status": "OPEN_ACCEPTED_RESIDUAL", "title": "TC-109 has no automated guard over on-disk plan files", "scope": "pre-existing, not introduced by 005"},
+    {"id": "F-004", "severity": "Low", "status": "OPEN_ACCEPTED_RESIDUAL", "title": "unknown-schema-version early return writes no unstartable marker", "impact": "no mutation occurs; migrate(Some(expected)) fails closed; test asserts only the error code"},
+    {"id": "F-005", "severity": "Low", "status": "OPEN_NON_BLOCKING", "title": "populated-recovery test is not load-bearing for a material restore", "evidence": "mutation f002b (no-op restore returning Ok) still passes; injected 0004 rolls back before recovery", "suggestion": "inject a failure that commits damage before erroring, or assert restore evidence"}
+  ],
+  "gate_verdicts": {
+    "G-AUTO": "PASS",
+    "G-INT": "PASS",
+    "G-CLIENT": "NOT_RUN_DEFERRED_TO_TASK_I1.1_016"
+  },
+  "overall_verdict": "PASS",
+  "overall_verdict_scope": "QA-owned gates G-AUTO and G-INT at 038630f1d43b5e073e2c4130be30b3f1769041ee; not a task-completion PASS because G-CLIENT is deferred to TASK-I1.1-016",
+  "report_path": "C:/Users/xuesh/.maestro/scratch/i1.1-005-verify/qa2/QA2-I1.1-005-20261208T170855Z.md",
+  "limitations": [
+    "Real-client gate not run (approved A' deferral); not judged or counted.",
+    "Gates 11/12/13 require LF; run in a throwaway LF worktree. The CRLF failures are raw-byte artifacts, not code results.",
+    "Cold build proves target-dir cold, not registry cold; --offline --locked proves the exact pinned closure.",
+    "TC-035 data-backfill content is schema-only in the Rust suite; data semantics belong to 001/I1.3-013.",
+    "migrate(None) on an unknown-version DB is a silent Ok no-op; fail-closed depends on the caller passing the expected version."
+  ]
+}

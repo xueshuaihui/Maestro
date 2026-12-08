@@ -1,12 +1,20 @@
 //! Infrastructure layer.
 //!
-//! This task delivers the **migration manifest gate** only (D-K8, TC-035
-//! baseline layer): filenames are parsed, versions must be strictly increasing,
-//! duplicates are rejected and every entry must carry a non-empty checksum.
-//! The checksum is registered, not verified here: content comparison (hashing
-//! the file and comparing it to the recorded value) is the job of the loader
-//! delivered by TASK-I1.1-005. Executing SQL against SQLite and the V1.1 ->
-//! V1.2 data upgrade also belong to TASK-I1.1-005.
+//! Two layers live here:
+//!
+//! - the **migration manifest gate** (D-K8, TC-035 baseline layer): filenames are
+//!   parsed, versions must be strictly increasing, duplicates are rejected and
+//!   every entry must carry a non-empty checksum;
+//! - the **real SQLite execution layer** ([`sqlite`], TASK-I1.1-005): checksum
+//!   verification against file bytes, atomic application of the published
+//!   migrations, consistent backup/restore and `schema_version` reporting.
+//!
+//! The gate registers checksums but never hashes anything; comparing a recorded
+//! checksum with the file it claims to describe is [`sqlite::MigrationRunner`]'s
+//! job, and it is what makes an in-place edit of a published migration fail
+//! loudly instead of silently building a different history.
+
+pub mod sqlite;
 
 use std::collections::BTreeMap;
 use std::fmt;

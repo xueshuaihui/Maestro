@@ -17,7 +17,28 @@ rust-version = "1.98"
 license = "UNLICENSED"
 publish = false
 
-# D-K7: this baseline intentionally has ZERO third-party Rust dependencies so the
-# CI floor also works offline. Real dependencies (serde, sqlx, tauri, ...) are
-# introduced by TASK-I1.1-002 and later tasks, each with its own card.
+# D-K7: the baseline floor used to sit at ZERO third-party Rust dependencies so
+# the CI floor also worked offline. That floor was lifted deliberately by
+# TASK-I1.1-005 (PCR-I1.1-005-002), which delivers the real SQLite execution
+# layer: migrations cannot be executed, snapshotted or restored without a driver.
+# The dependency set is therefore kept as small and as explicit as possible, and
+# every entry below records why it is here. Anything new must come with a card
+# and a recorded decision level (DOC-42); do not grow this list casually.
+#
+# MSRV note: rusqlite 0.43 declares rust-version 1.89, libsqlite3-sys 0.40
+# declares 1.88, sha2 0.10 has no MSRV constraint above edition 2021 — all
+# satisfied by the pinned toolchain (1.98) and by the local one (1.100).
 [workspace.dependencies]
+# `bundled` compiles the SQLite amalgamation into the binary so the daemon does
+# not depend on whatever libsqlite3 the host happens to ship (the exact class of
+# Windows/macOS drift this project already paid for once).
+# `default-features = false` drops hashlink / sqlite-wasm-rs / rsqlite-vfs:
+# with defaults the tree resolves 22 packages, with this set it resolves 5.
+rusqlite = { version = "0.43", default-features = false, features = [
+    "bundled",
+    "backup",
+] }
+# Migration integrity: the manifest gate registers checksums, TASK-I1.1-005
+# verifies them against file bytes, so a published migration that was edited in
+# place is rejected instead of silently re-applied.
+sha2 = "0.10"

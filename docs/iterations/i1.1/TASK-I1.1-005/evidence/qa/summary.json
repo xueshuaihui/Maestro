@@ -1,0 +1,138 @@
+[
+  {
+    "qa_id": "QA-I1.1-005-20261208T163959Z",
+    "generated_at_utc": "2026-12-08T16:43:43Z",
+    "task_id": "TASK-I1.1-005",
+    "pr": 70,
+    "tested_head_sha": "a572853fff0386807d83e23357908effd1a1f701",
+    "base_ref": "main",
+    "base_sha": "4f71f57",
+    "worktree": "C:/Users/xuesh/.maestro/worktrees/w-qa-005",
+    "worktree_clean": true,
+    "role": "qa_verifier",
+    "gates_owned": ["G-AUTO", "G-INT"],
+    "gate_verdicts": {
+      "G-AUTO": "PASS",
+      "G-INT": "PASS",
+      "G-CLIENT": "DEFERRED_TO_TASK_I1.1_016"
+    },
+    "gate_statuses": {
+      "fmt_all_check": "PASS",
+      "clippy_workspace_all_targets_deny_warnings": "PASS",
+      "cargo_test_workspace": "PASS",
+      "test_schema_invariants": "PASS",
+      "check_licenses": "PASS",
+      "lint_sql": "PASS",
+      "test_document_contracts": "PASS",
+      "test_doc_encoding": "PASS",
+      "test_task_readiness": "PASS",
+      "test_client_validation_contracts": "PASS",
+      "ci_plan_sync": "PASS_LF",
+      "test_ci_plan_sync_guard": "PASS_LF",
+      "docs_sha256sums": "PASS_LF",
+      "gh_pr_checks": "PASS",
+      "cold_build": "PASS",
+      "negative_path_rerun": "PASS"
+    },
+    "cargo_test": {
+      "total_passed": 74,
+      "total_failed": 0,
+      "total_ignored": 0,
+      "targets": {
+        "maestro-adapters": 14,
+        "maestro-application": 4,
+        "maestro-daemon": 3,
+        "maestro-domain": 5,
+        "maestro-infrastructure": 43,
+        "maestro-ipc": 3,
+        "maestro-ports": 2
+      }
+    },
+    "tc_coverage": {
+      "TC-035": {
+        "status": "PARTIAL",
+        "success_tests": [
+          "sqlite::migrations::tests::a_fresh_database_skips_the_v1_1_data_upgrade",
+          "sqlite::migrations::tests::the_migrated_schema_matches_the_contract_snapshot",
+          "sqlite::migrations::tests::a_v1_1_database_runs_the_data_upgrade_and_skips_the_bootstrap",
+          "sqlite::migrations::tests::upgrading_a_populated_database_snapshots_it_first"
+        ],
+        "failure_conflict_tests": [
+          "sqlite::migrations::tests::a_failing_migration_leaves_nothing_behind",
+          "sqlite::migrations::tests::editing_an_applied_migration_is_rejected",
+          "sqlite::migrations::tests::a_wrong_expected_version_fails_the_post_check",
+          "sqlite::migrations::tests::an_unknown_schema_version_is_not_guessed_at",
+          "sqlite::migrations::tests::a_migration_without_a_backup_store_is_refused_once_data_exists",
+          "sqlite::migrations::tests::a_renamed_migration_is_rejected_rather_than_skipped",
+          "sqlite::migrations::tests::an_undeclared_migration_is_rejected_rather_than_guessed"
+        ],
+        "gaps": ["F-001 failing-migration test does not assert schema/table invariance", "F-002 no populated-DB failed-upgrade restore-from-backup test"]
+      },
+      "TC-105": {
+        "status": "DEFERRED",
+        "reason": "real-client gate deferred to TASK-I1.1-016 by PCR-I1.1-005-001 (A'); not executed, not counted as pass"
+      },
+      "TC-106": {
+        "status": "PROCESS_ONLY",
+        "reason": "no automated test can represent fix->new-SHA->full-rerun; no fix occurred in this run"
+      },
+      "TC-109": {
+        "status": "COVERED_FOR_THIS_PLAN",
+        "reason": "real plan validated independently against task-execution-plan.schema.json -> 0 errors, 6 methods, G-CLIENT required; CI guard itself validates only a synthesised plan (F-003)"
+      }
+    },
+    "cold_build": {
+      "cargo_target_dir": "C:/Users/xuesh/AppData/Local/Temp/maestro-cold-b442bb42",
+      "command": "cargo build --workspace",
+      "cwd": "src-tauri",
+      "exit": 0,
+      "duration": "16.19s",
+      "third_party_in_lock": 21,
+      "workspace_members_in_lock": 7,
+      "compiled_on_windows": 20,
+      "note": "libc is unix-only, not compiled on Windows"
+    },
+    "cargo_lock_digest": {
+      "recorded": "099d7fe1d42480d433881e274d6b037e80143249f941b7a41690a91695204d3b",
+      "main_raw_crlf": "c5e3f85cc1c4aa3ac4ea6a6d9cfe12088754472fe9e2123bfa24feae014df601",
+      "main_lf_normalized": "099d7fe1d42480d433881e274d6b037e80143249f941b7a41690a91695204d3b",
+      "lf_worktree_raw": "099d7fe1d42480d433881e274d6b037e80143249f941b7a41690a91695204d3b",
+      "matches": true
+    },
+    "docs_manifest": {"command": "sha256sum -c SHA256SUMS.txt", "cwd": "w-qa-005-lf/docs", "exit": 0, "ok": 254, "failed": 0},
+    "ci": {
+      "run_id": 48108273617,
+      "head_sha": "a572853fff0386807d83e23357908effd1a1f701",
+      "conclusion": "success",
+      "jobs": {
+        "toolchain pin": "pass",
+        "rust workspace": "pass",
+        "front-end workspace": "pass",
+        "sql assets": "pass",
+        "yaml and json contracts": "pass",
+        "documentation guards": "pass"
+      }
+    },
+    "negative_path_tests": {
+      "a_failing_migration_leaves_nothing_behind": "PASS",
+      "a_file_copy_loses_what_the_backup_api_keeps": "PASS",
+      "restore_refuses_a_snapshot_whose_version_is_not_expected": "PASS",
+      "a_second_run_reruns_nothing": "PASS"
+    },
+    "findings": {
+      "total": 4,
+      "by_severity": {"Medium": 2, "Low": 2},
+      "defects": 0,
+      "items": [
+        {"id": "F-001", "type": "FINDING", "severity": "Medium", "title": "failure-injection test does not assert schema/table invariance; fresh-DB discard fails on Windows (SQLite opens without FILE_SHARE_DELETE)"},
+        {"id": "F-002", "type": "FINDING", "severity": "Medium", "title": "populated-DB failed-upgrade -> restore-from-backup (recover(Some)) path untested"},
+        {"id": "F-003", "type": "FINDING", "severity": "Low", "title": "TC-109 CI guard validates only synthesis; on-disk plan files unchecked"},
+        {"id": "F-004", "type": "FINDING", "severity": "Low", "title": "unknown-schema-version early return does not write the unstartable marker"}
+      ]
+    },
+    "overall_verdict": "PASS",
+    "task_completion_eligible": false,
+    "task_completion_blocker": "G-CLIENT deferred to TASK-I1.1-016 by PCR-I1.1-005-001 (A')",
+    "report_path": "C:/Users/xuesh/.maestro/scratch/i1.1-005-verify/qa/QA-I1.1-005-20261208T163959Z.md"
+  }
+]

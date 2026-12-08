@@ -1,0 +1,249 @@
+{
+  "task_id": "TASK-I1.1-005",
+  "iteration": "I1.1",
+  "status": "claimed_pending_completion",
+  "pull_request_url": "https://github.com/xueshuaihui/Maestro/pull/70",
+  "head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+  "base_commit": "4f71f575547d52c3556e8cc2eca28f527d1d92ff",
+  "verification_round": 2,
+  "generated_at": "2026-12-09T01:20:00+08:00",
+  "gate_results": [
+    {
+      "gate_id": "G-CR",
+      "method": "code_review",
+      "applicability": "required",
+      "required_role": "code_reviewer",
+      "verdict": "APPROVE",
+      "evidence_ref": "evidence/reviews/REVIEW-CR2-I1.1-005-20261208T171146Z.md",
+      "review_id": "CR2-I1.1-005-20261208T171146Z",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "note": "17 of 19 round-1 items CLOSED; CR-005-004 PARTIALLY_CLOSED; CR-005-011 OPEN as accepted NIT; new findings are MINOR/NIT only"
+    },
+    {
+      "gate_id": "G-AUTO",
+      "method": "automated_unit_lint_typecheck",
+      "applicability": "required",
+      "required_role": "implementer_and_qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA2-I1.1-005-20261208T170855Z.md",
+      "review_id": "QA2-I1.1-005-20261208T170855Z",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "note": "81 passed / 0 failed / 0 ignored; fmt and clippy -D warnings exit 0"
+    },
+    {
+      "gate_id": "G-INT",
+      "method": "integration_contract_regression",
+      "applicability": "required",
+      "required_role": "qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA2-I1.1-005-20261208T170855Z.md",
+      "review_id": "QA2-I1.1-005-20261208T170855Z",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "note": "12/12 matrix commands exit 0 on an LF worktree; manifest 261/261; cold offline --locked build OK"
+    },
+    {
+      "gate_id": "G-CLIENT",
+      "method": "real_client_operation",
+      "applicability": "required",
+      "required_role": "client_operation_verifier",
+      "verdict": "DEFERRED_TO_TASK-I1.1-016",
+      "evidence_ref": "evidence/verifier/CLIENT-VERIFY-I1.1-005-20261208T164820Z.md",
+      "review_id": "CLIENT-VERIFY-I1.1-005-20261208T164820Z",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "deferred_scenario_ids": [
+        "CLIENT-TASK-I1.1-005-01",
+        "CLIENT-TASK-I1.1-005-02"
+      ],
+      "backfill_head_sha": "PENDING",
+      "authority": "PCR-I1.1-005-001 (A'), maintainer-approved 2026-12-08",
+      "note": "005's Head SHA has no DB controls and no db.* commands, so the real-client scenarios cannot be executed here; the obligation is mandatory at TASK-I1.1-016's Head SHA. Never recorded as PASS."
+    },
+    {
+      "gate_id": "G-E2E",
+      "method": "e2e_os_host",
+      "applicability": "not_applicable",
+      "required_role": "e2e_device_tester",
+      "verdict": "NOT_APPLICABLE",
+      "evidence_ref": "docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "non_applicability_reason": "TASK-I1.1-005 only adds an in-process DB execution layer (connection policy, migration runner, backup/restore): no installer change, no OS integration surface and no process-topology change. The install/uninstall chain is already covered by TASK-I1.1-002 and TASK-I1.1-015, and none of their inputs are in this task's write scope.",
+      "note": "Reason is the approved rationale frozen in the execution plan's verification_matrix."
+    },
+    {
+      "gate_id": "G-SEC",
+      "method": "security_performance_accessibility",
+      "applicability": "required",
+      "required_role": "security_reviewer_or_specialist",
+      "verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL",
+      "evidence_ref": "evidence/security/SEC2-I1.1-005-20261208T171019Z.md",
+      "review_id": "SEC2-I1.1-005-20261208T171019Z",
+      "reviewed_head_sha": "038630f1d43b5e073e2c4130be30b3f1769041ee",
+      "note": "round-1 MAJORs SEC-01 and SEC-03 CLOSED; SEC-R2-01 (MINOR) and SEC-R2-02 (NIT) accepted as non-blocking"
+    }
+  ],
+  "residual_findings": [
+    {
+      "source": "CR2",
+      "id": "CR-005-004",
+      "severity": "MAJOR",
+      "status": "PARTIALLY_CLOSED",
+      "title": "the hardened licence guard's negative cases are only a one-shot probe log, not an automated test",
+      "follow_up_owner": "backlog",
+      "note": "guard behaviour itself verified 8/8; the remaining gap is tracked as N-5"
+    },
+    {
+      "source": "CR2",
+      "id": "CR-005-011",
+      "severity": "NIT",
+      "status": "OPEN_ACCEPTED",
+      "title": "no independent repository-side registered checksum for a first migration application",
+      "follow_up_owner": "backlog",
+      "note": "the loader's own hash is the registration; later runs are protected by the ledger"
+    },
+    {
+      "source": "CR2",
+      "id": "N-1",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "populated-DB auto-restore test cannot distinguish a real restore from a no-op",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-2",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "restore post-check rollback test cannot distinguish a real rollback from a no-op",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-3",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "two new safety controls (restore un-marks a DB; migrate refuses a marked handle) have no failing test",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-4",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "without_foreign_key_pragmas can silently drop statements sharing the PRAGMA's line",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-5",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "licence-guard hardening has no automated negative test",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-6",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "recovery message contradicts itself on the populated path",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-7",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "fresh-DB test's message assertion is still non-discriminating",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-8",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "unresolved intra-doc link to BackupStore::restore in Db::open",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-9",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "DbErrorCode::RestoreFailed doc is broader than the code paths",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-10",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "reset_to_empty test does not assert the object kinds it seeds",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "CR2",
+      "id": "N-11",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "fix-log evidence claims are stronger than the assertions",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "SEC2",
+      "id": "SEC-R2-01",
+      "severity": "MINOR",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "the licence guard's local-member check is a name set, so a Cargo-resolved path package can reuse a member name and pass",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "SEC2",
+      "id": "SEC-R2-02",
+      "severity": "NIT",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "restore's post-copy schema_version() read can return without rollback or marker",
+      "follow_up_owner": "TASK-I1.1-016"
+    },
+    {
+      "source": "QA2",
+      "id": "F-003",
+      "severity": "Low",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "TC-109 has no automated guard over on-disk plan files",
+      "follow_up_owner": "backlog"
+    },
+    {
+      "source": "QA2",
+      "id": "F-004",
+      "severity": "Low",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "unknown-schema-version early return writes no unstartable marker",
+      "follow_up_owner": "TASK-I1.1-016"
+    },
+    {
+      "source": "QA2",
+      "id": "F-005",
+      "severity": "Low",
+      "status": "OPEN_NON_BLOCKING",
+      "title": "populated-recovery test is not load-bearing for a material restore",
+      "follow_up_owner": "backlog"
+    }
+  ],
+  "deferred_obligations": [
+    {
+      "obligation": "execute CLIENT-TASK-I1.1-005-01 and -02 on the real maestro_desktop_client",
+      "owner": "TASK-I1.1-016",
+      "trigger": "TASK-I1.1-016's Head SHA is built and installed; record backfill_head_sha and tested_commit_sha equality with the PR head",
+      "on_failure": "TASK-I1.1-005 reverts from completed to claimed"
+    }
+  ],
+  "evidence_inventory": {
+    "reviews": ["evidence/reviews/REVIEW-CR-I1.1-005-20261208T164616Z.md", "evidence/reviews/REVIEW-CR2-I1.1-005-20261208T171146Z.md"],
+    "qa": ["evidence/qa/QA-I1.1-005-20261208T163959Z.md", "evidence/qa/summary.json", "evidence/qa/QA2-I1.1-005-20261208T170855Z.md", "evidence/qa/QA2-I1.1-005-20261208T170855Z.summary.json", "evidence/qa/LICENCE-GUARD-NEGATIVE-PROBES-20261209.txt"],
+    "security": ["evidence/security/SEC-I1.1-005-20261208T165153Z.md", "evidence/security/SEC2-I1.1-005-20261208T171019Z.md"],
+    "verifier": ["evidence/verifier/CLIENT-VERIFY-I1.1-005-20261208T164820Z.md"],
+    "baseline": ["evidence/baseline/BASELINE-VALIDATION-20261209T002404Z.md"],
+    "fix_log": "evidence/FIX-LOG.md",
+    "gate_decisions": "evidence/GATE-DECISIONS.md"
+  }
+}
