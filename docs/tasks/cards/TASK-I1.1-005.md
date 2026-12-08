@@ -92,6 +92,11 @@ migration 框架、空库初始化和升级脚本。
 - `migrations/`
 - `tests/`
 - `docs/`
+- `scripts/check_licenses.py`
+
+> `scripts/check_licenses.py` 于实现阶段按 PCR-I1.1-005-002 追加：D-K7 由「零第三方 Rust 依赖」
+> 改为钉死清单（21 条，全部 MIT/Apache-2.0），守卫必须在同一变更里改口径，否则 CI
+> `license whitelist` 会拒绝本任务必需的 SQLite 驱动。
 
 ### Test Commands
 ```bash

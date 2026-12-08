@@ -1565,6 +1565,10 @@ tasks:
   - migrations/
   - tests/
   - docs/
+  # PCR-I1.1-005-002 (maintainer-approved 2026-12-08): D-K7 changed from "zero
+  # third-party Rust dependencies" to a pinned inventory, so the guard that
+  # enforces it must change in the same commit.
+  - scripts/check_licenses.py
   test_commands:
   - cargo test --workspace
   - python tests/test_schema_invariants.py
@@ -1650,7 +1654,9 @@ tasks:
     # the card's `| 状态 |` row was mirrored ready -> claimed in this same PR, so the
     # value covers the post-claim card bytes (git blob bytes, LF) and needs no
     # follow-up fix PR.
-    task_spec_sha256: 523b222a6db2487de8c716bbaede7646b633360d74a3870f57f08e6e7cd3f0c2
+    # Re-frozen by PCR-I1.1-005-002: the write-scope expansion changed the card
+    # bytes, so the claim hash follows (D-9: sha256 of the card's git blob bytes).
+    task_spec_sha256: e245b3e1a3cb627c8663b4b00b215ae26977416a3e0d4434bce90a552552c55f
 - task_id: TASK-I1.1-006
   iteration: I1.1
   title: Event Store、Outbox 与 Cursor 基础设施
