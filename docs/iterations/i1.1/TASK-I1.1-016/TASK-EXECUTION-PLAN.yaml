@@ -1,0 +1,718 @@
+# TASK-I1.1-016 Task Execution Plan — Schema V2
+# 任务标题：Desktop/DB Diagnostics 接线与命令契约（D3）
+# 模型：docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml（同一键集、同一纪律）
+#
+# 本文件只使用 .maestro/schemas/task-execution-plan.schema.json 允许的键。顶层与
+# client_validation 均为 additionalProperties:false；场景对象亦为 false。标题、PCR 引用、
+# A′ 回填说明只写在注释里，不引入 task_title / pcr_refs / backfill 等 schema 之外的键。
+#
+# A′（PCR-I1.1-005-001，维护者 2026-12-08 批准）：005 先交付 DB 核心并把 G-CLIENT 记
+# DEFERRED_TO_TASK-I1.1-016；016 必须在**自己的 Head SHA** 上同时跑通：
+#   016 卡冻结的三条场景 CLIENT-TASK-I1.1-016-01/02/03
+#   + 005 卡冻结的两条场景 CLIENT-TASK-I1.1-005-01/02（原样保留 id 与 operation 文本）
+# 两条任务的证据必须指向同一个 Head SHA；005 的 G-CLIENT 在回填前不得记为 PASS。
+#
+# 计划时点事实（2026-12-09 01:00 +08:00）：origin/main = 4f71f575547d52c3556e8cc2eca28f527d1d92ff，
+# TASK-I1.1-005 分支 feature/TASK-I1.1-005/claim-i1.1-005-2e752344（PR #70）仍为 OPEN，
+# 未进入 origin/main。因此 WP-B 的 maestro-infrastructure 依赖在 claim 时若仍未合并，即为
+# DoR BLOCKED（见报告），不得 spawn Implementer。
+# claim 时若 origin/main 已前进（PR #70 合并），只把 base_commit 更新为 claim 的 base SHA 并
+# 重跑 plan 校验；卡字节未变时 task_spec_sha256 保持 d236d66e...526 不变。
+#
+# 契约现状（实测，2026-12-09）：contracts/commands.yaml 与 events.yaml 是 1.4.0，
+# contracts/ipc.schema.json title 仍是 1.2.0，src-tauri/desktop/src/lib.rs 断言 1.2.0。
+# 1.5.0 必须在同一个提交里同时改齐四个载体，否则 build.rs 注入的版本与 UI 自报版本漂移。
+
+schema_version: 2
+parent_task_id: TASK-I1.1-016
+task_spec_sha256: d0f3a10c8641326aeedcb9aca013fb5eaea3b4e393fca7b6a5eba057a6143d68
+base_commit: 6c8fcf27e3a3177d576a78c194c2a089375e1d49
+
+work_packages:
+- work_package_id: WP-A-CONTRACT-1.5.0
+  required_role: contract_implementer
+  objective: 以 additive-only 方式把四个 DB 命令写进 IPC 契约，并把 commands/events/ipc title 与 Rust 版本断言在同一个提交里对齐到 1.5.0；不删除、不改名、不改语义任何既有 method/字段。
+  scope:
+  - 'contracts/commands.yaml：在 commands 列表末尾追加四个 method，不动既有条目与顺序：db.getStatus（mutating:false，idempotency_required:false，params=#/$defs/DbGetStatusRequest，result=#/$defs/DbGetStatusResult）；db.migrate / db.backup / db.restore（mutating:true，idempotency_required:true，request 的 required 必须含 idempotency_key）。文件头 contract_version 1.4.0 -> 1.5.0。'
+  - 'contracts/ipc.schema.json：新增 8 个 $defs（DbGetStatusRequest/Result、DbMigrateRequest/Result、DbBackupRequest/Result、DbRestoreRequest/Result），全部 additionalProperties:false；DbRestoreRequest 的 required 为 [idempotency_key, backup_id, expected_version, confirm]，confirm 用 const:true；DbMigrateRequest 含 failure_injection 枚举 ["none","broken_initial"]；结果含 correlation_id（Id，8..=128）。title "Maestro IPC Contract 1.2.0" -> "Maestro IPC Contract 1.5.0"。$defs 总数 232 -> 240。'
+  - '错误码：不新增 Error schema 字段（additionalProperties:false）；在 $defs/Error 的 description 中列明 DB_* 稳定码（复用 005 的 13 个：DB_OPEN_FAILED / DB_PRAGMA_FAILED / DB_MIGRATION_MANIFEST_INVALID / DB_MIGRATION_CHECKSUM_MISMATCH / DB_MIGRATION_FAILED / DB_MIGRATION_POSTCHECK_FAILED / DB_LOCK_POISONED / DB_BACKUP_FAILED / DB_BACKUP_NOT_FOUND / DB_BACKUP_ALREADY_EXISTS / DB_RESTORE_VERSION_MISMATCH / DB_RESTORE_FAILED / DB_UNSTARTABLE）以及 016 命令层的 IDEMPOTENCY_CONFLICT / DAEMON_UNAVAILABLE / IPC_INVALID_ARGUMENT（均为 docs/10 §5 已有稳定码，不发明新码）。'
+  - 'contracts/events.yaml：contract_version 1.4.0 -> 1.5.0，事件零新增（AC-03 的审计由 correlation_id + stdout 日志承担，不新增事件类型）。若实现阶段确需事件，只能追加且仍需 additive-only。'
+  - '版本载体四处对齐（同一提交）：contracts/ipc.schema.json title、contracts/commands.yaml、contracts/events.yaml、src-tauri/desktop/src/lib.rs 的 build_identity 断言（1.2.0 -> 1.5.0）。build.rs 从 title 抽取 MAESTRO_CONTRACT_VERSION，UI Build & Runtime 必须显示 1.5.0。'
+  - 'tests/test_document_contracts.py：追加版本一致性断言（commands.contract_version == events.contract_version == ipc title 后缀）与「每个 mutating command 的 params $def 必须 required idempotency_key」的显式断言；既有泛化检查保持不变。'
+  - 'docs/10_IPC_API与事件契约.md：把 139 IPC Commands / 232 $defs 更新为 143 / 240，并在命令组段落补 db.*；docs/24_前端技术架构与实现规范.md 第 116 行「ALLOWED_COMMANDS 恰为三条」改为系统三条 + DB 四条共七条；两文件的 docs/SHA256SUMS.txt 条目按 git blob 字节重算。'
+  - '非目标：不实现任何 DB 语义、不写 Rust/TS 业务代码、不改 schema.sql / migrations、不新增依赖。'
+  non_goals:
+  - 不实现 daemon/handler/UI；不冻结 GUI 控件名（由 WP-C 交付）。
+  - 不修改 contracts/schema.sql（command_idempotency 表已存在，复用即可）。
+  - 不修改任何既有 command 的 params/result 引用，不重排既有命令。
+  - 不新增 event type；不 bump 到 1.6.0（1.6.0 由 TASK-I1.1-017 承接，session 记录已冻结）。
+  write_scopes:
+  - contracts/commands.yaml
+  - contracts/ipc.schema.json
+  - contracts/events.yaml
+  - tests/test_document_contracts.py
+  - docs/10_IPC_API与事件契约.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/SHA256SUMS.txt
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-016.md
+  - .maestro/schemas/task-execution-plan.schema.json
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - contracts/ipc.schema.json
+  - contracts/schema.sql
+  - docs/10_IPC_API与事件契约.md
+  - docs/24_前端技术架构与实现规范.md
+  - docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
+  - docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md
+  output_contract:
+  - commands.yaml 只追加四个 db.*，diff 中既有行零删除零修改；contract_version=1.5.0。
+  - ipc.schema.json $defs 232 -> 240，schema 自校验通过（Draft202012Validator.check_schema），四个 request/result 均可被示例实例验证。
+  - 四处版本载体逐字一致为 1.5.0；lib.rs 断言、build.rs 注入、UI 自报三者同值。
+  - tests/test_document_contracts.py 在 1.5.0 提交上 exit 0，并在删除任一版本载体时能失败（负向自检记录在 QA 日志）。
+  - docs/10 计数与 docs/24 命令清单与契约一致；docs/SHA256SUMS.txt 中两份文档条目按 git blob 字节重算后 sha256sum -c 通过。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - python tests/test_document_contracts.py
+  - python tests/test_i2_contracts.py
+  - python tests/test_schema_invariants.py
+  - python tests/test_client_validation_contracts.py
+  - python3 -c "import json;json.load(open('contracts/ipc.schema.json',encoding='utf-8'))"
+  test_environment:
+  - cwd=<repo>；Python 3.12.14 + PyYAML + jsonschema；无网络依赖；只读校验，不跑 Tauri。
+  parallel_group: P1-contract
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-B-RUST-IPC
+  required_role: desktop_implementer
+  objective: 让真实 daemon 拥有 DB 上下文并提供四个真实 JSON-RPC 方法，Desktop 侧四个 Tauri command 代理到 daemon；三处放行、invoke_handler、facade 五处一致，system.getStatus 的 db_state 改为真实探测值。
+  scope:
+  - '依赖（claim 时 005 必须已在 origin/main）：src-tauri/desktop/Cargo.toml 增加 path 依赖 maestro-infrastructure = { path = "../crates/maestro-infrastructure" }；这是独立 workspace 的本地 path，零 crates.io 新增、根 workspace D-K7 不变。desktop/Cargo.lock 随之更新并提交。若 005 未合并，本 WP 不启动（DoR BLOCKED）。'
+  - '运行目录（不新增进程/端口/服务）：DB 根 = app_local_data_dir（与 015 的 runtime/ 同级），maestro.db、backups/、migrations/、diagnostics/failure-injection.db 全部在其下；daemon 由 --runtime-dir 的父目录推导，测试可用 --db-dir 覆盖。'
+  - 'migrations 打包：用 include_str! 把根 migrations/0001..0004 的四份字节编入二进制，首次使用时按原字节写入 app data 的 migrations/ 目录，再交给 MigrationRunner::new(db, dir)；不复制到 src-tauri/crates/maestro-infrastructure/migrations/（那是 TC-035 fixture）。禁止改 tauri.conf.json bundle resources，避免触发 002 MSI/015 macOS 打包面。'
+  - 'daemon DB 上下文：新增 db 运行时（Db 按需 open、BackupStore、migrations dir、injection scratch 路径、串行化 mutating 操作的 Mutex）。db.getStatus/migrate/backup/restore 在 daemon::dispatch 内实现，全部调用 005 真实 API：DbConfig/Db::open、Db::schema_version/table_names/is_marked_unstartable、MigrationRunner::new/with_backups/migrate、BackupStore::new/create/create_with_id/load/restore、BackupId::new/generate、RestoreOutcome。禁止桩、禁止硬编码 DB 状态。'
+  - '备份列表 seam（005 无 list()）：db.getStatus 枚举 BackupStore::dir() 下的快照文件，用公开的 snapshot_path/metadata_path 做路径回环校验还原 BackupId，再调用公开的 load() 取得 BackupMetadata；不得读取/复刻 005 的私有 .meta 文本格式。'
+  - '错误映射：DbError.code().as_str() 原样作为 error.code；retryable 按固定表（MIGRATION_FAILED/UNSTARTABLE/RESTORE_VERSION_MISMATCH/RESTORE_FAILED/BACKUP_ALREADY_EXISTS=false，OPEN_FAILED/BACKUP_FAILED/LOCK_POISONED=true）；error.correlation_id 一律回填本命令 cid。'
+  - 'system.getStatus：daemon 的 db_state 由真实探测得出（NOT_INITIALIZED / READY / MIGRATION_REQUIRED / UNSTARTABLE / ERROR），删除 "db_state": "NOT_CONFIGURED" 硬编码；探测失败时 ERROR，不得伪装 NOT_CONFIGURED。'
+  - 'Tauri 命令：lib.rs 增 db_get_status/db_migrate/db_backup/db_restore，#[command(rename="db.getStatus"|"db.migrate"|"db.backup"|"db.restore", rename_all="snake_case")]；每个命令生成 correlation_id、写一行脱敏 stdout、经 Supervisor 发给 daemon，返回契约结果；daemon 不可达返回 DAEMON_UNAVAILABLE。'
+  - '超时：client.rs 增加 call_with_budget；800ms 仅保留给健康探测，db.* 用独立 30s 变更预算（migrate/backup/restore 可能超过 800ms）。'
+  - '五处放行原子一致（同一提交）：build.rs AppManifest.commands 七条；capabilities/system-ipc.json 七个 alias（allow-db-get-status / allow-db-migrate / allow-db-backup / allow-db-restore）；permissions/system-ipc.toml 四个新 [[permission]]；permissions/autogenerated/db.getStatus.toml 等四个文件；lib.rs invoke_handler 七个。acl_tests 的 COMMANDS/ALIASES 常量改为七条并保留「恰好」断言（不得改成子集判断）。'
+  - '非目标：不写前端、不改 contracts、不改 005 crate、不新增事件、不做 003/017 的 supervisor/单实例语义。'
+  non_goals:
+  - 不实现备份保留策略、不实现 daemon 单实例/崩溃重启（003/017）。
+  - 不接受客户端传入任意路径或任意 SQL；四个命令的 params 只允许契约字段。
+  - 不用 mock/in-memory SQLite 伪造 DB 语义。
+  write_scopes:
+  - src-tauri/desktop/Cargo.toml
+  - src-tauri/desktop/Cargo.lock
+  - src-tauri/desktop/build.rs
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/
+  - src-tauri/desktop/src/
+  depends_on:
+  - WP-A-CONTRACT-1.5.0
+  input_refs:
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/runtime.rs
+  - src-tauri/desktop/build.rs
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/system-ipc.toml
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/mod.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/connection.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/migrations.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/backup.rs
+  - contracts/commands.yaml
+  - contracts/ipc.schema.json
+  - contracts/schema.sql
+  - docs/09_持久化数据模型.md
+  output_contract:
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml 全绿，且含真实临时目录：空库 migrate 到 1.4.0、重复 migrate NOOP、真实备份文件落盘、restore 回原版本、失败 migration 留 unstartable marker 且无半成品表。
+  - 四个命令的 result JSON 用 contracts/ipc.schema.json 的对应 $def 做实例校验通过（Rust 测试内用 serde_json 构造）。
+  - system.getStatus 在空库/已迁移/失败注入三种目录下分别返回 NOT_INITIALIZED / READY / UNSTARTABLE，测试断言不是常量。
+  - acl_tests 断言 capabilities/permissions/build.rs/invoke_handler 四处恰好七条命令且无通配/deny；新增一个「第八条命令被拒」的负向断言。
+  - cargo fmt --check、cargo clippy -- -D warnings exit 0。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  test_environment:
+  - cwd=<repo>；Windows 10.0.26200 x86_64；rustc/cargo 1.100.1（CI pin 1.98.1，005 的 rusqlite 0.43 MSRV 1.89 两者均满足）；rusqlite bundled 需 MSVC C 编译器（cl.exe 不在 PATH，由 cargo/cc 经 vswhere 解析；015 已在本机产出 MSI，证明工具链可用）；首次构建预算 ≥8 分钟（bundled SQLite 编译）。
+  parallel_group: P2-rust-ipc
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-C-FRONTEND-DB
+  required_role: frontend_implementer
+  objective: 在 ipc.ts facade、App.tsx handler 与 DiagnosticsPage 交付真实 DB 区块：状态回显、migrate/backup/restore 操作、二次确认、失败注入入口、idempotency key 展示与重放；全部数据来自真实 IPC 回包。
+  scope:
+  - 'src/src/shared/api/ipc.ts：ALLOWED_COMMANDS 由三条改为七条（系统三条 + db.getStatus/db.migrate/db.backup/db.restore）；新增 Db*View 类型与 asDb*Result 严格校验（字段类型不符一律 IpcContractError，补默认值禁止）；IpcClient 增 getDbStatus/migrateDb/backupDb/restoreDb；封装 idempotency key 生成（crypto.randomUUID，前缀 op-）与「同键重放」参数。'
+  - 'src/src/app/App.tsx：DB 状态、最近一次 DB 结果、备份列表、注入状态纳入页面状态；四个 handler 经 client 调用，每个逻辑操作只 mint 一次 key，成功后的下一次点击是新操作（新 key）；错误经 toAppError 落到 DB 区块（code/message/retryable/correlation_id 全显示）；页面只接收快照的分层不破（IPC 只在 App.tsx 发）。'
+  - 'src/src/features/diagnostics/DiagnosticsPage.tsx：新增 aria-label="Database (diagnostics)" 区块，字段名逐字：DB State / Schema Version / Latest Schema Version / Database File / Unstartable / Backup Dir / Backup Count / Applied Migrations / Waived Migrations / Correlation ID；按钮逐字：Refresh DB Status / Create / Migrate / Backup Now / Restore…；备份表列：Backup ID / Schema Version / Created At / Bytes / SHA-256 / Restore…；每次 mutating 操作显示 Idempotency Key 与复选框 Reuse last key (replay)。'
+  - 'Restore 二次确认：antd Modal，标题 "Restore database snapshot"；只读展示 Backup ID / Snapshot Schema Version / Expected Version (bound)；固定警告 "A safety backup of the current database is taken before restore."；复选框 "I understand this replaces the current database"；按钮 Cancel 与 Confirm Restore（未勾选时 disabled）。backup 只能从列表选，不提供任意路径/任意 id 输入。'
+  - '失败注入区块 aria-label="Failure Injection (diagnostics only)"：只读 Target Database（固定 scratch 路径，必须显示其不等于 maestro.db）、按钮 Inject Failing Migration / Run Injected Migrate / Refresh Injection Status，字段 Injection DB State / Last Injection Code / Unstartable Marker。注入只允许经此区块触发，主 DB 不作为注入目标。'
+  - 'DB 结果回显：<pre aria-label="Last DB IPC response"> 显示 daemon 原始 result；状态文字 + 图标 + 文本三通道（不只靠颜色）；结果行 role="status" aria-live="polite"。'
+  - 'src/src/ipc.test.ts：ALLOWED_COMMANDS 断言改为恰好七条（不删断言）；新增 asDb*Result 成功/类型错误、restore 缺 confirm/expected_version、idempotent replay 结果、correlation_id 边界用例。禁止在 src/src/shared/api/ 新建测试文件（tsconfig/package.json 不在本卡 write_scopes，dist/*.test.js 只发现顶层测试）；所有新前端单测放入 ipc.test.ts。'
+  - '非目标：不实现 DB 语义、不发任意 IPC、不新增依赖、不改 tsconfig.ui.json/package.json、不改 state-machine.test.ts（不在 write_scopes）。'
+  non_goals:
+  - 不实现任何 Rust 侧逻辑；不修改 contracts。
+  - 不在 DiagnosticsPage 内直接 invoke（分层冻结）。
+  - 不做 DB 数据的业务展示，只做诊断回显。
+  write_scopes:
+  - src/src/shared/api/ipc.ts
+  - src/src/app/
+  - src/src/features/diagnostics/
+  - src/src/ipc.test.ts
+  depends_on:
+  - WP-A-CONTRACT-1.5.0
+  input_refs:
+  - src/src/shared/api/ipc.ts
+  - src/src/app/App.tsx
+  - src/src/features/diagnostics/DiagnosticsPage.tsx
+  - src/src/features/diagnostics/state-machine.ts
+  - src/src/ipc.test.ts
+  - contracts/ipc.schema.json
+  - contracts/commands.yaml
+  - docs/24_前端技术架构与实现规范.md
+  - docs/03_信息架构与页面交互规格.md
+  output_contract:
+  - pnpm --dir src test / typecheck / lint 全绿；ALLOWED_COMMANDS 恰好七条且越界命令在 facade 层抛 IpcContractError。
+  - UI 的每个 DB 字段/结果都能追到一次真实 invoke；不存在由 UI 计算的 DB 状态或时间戳。
+  - Restore 未确认时 Confirm Restore 不可点且不发 IPC；确认后发出的 payload 含 backup_id/expected_version/idempotency_key/confirm=true（由 Rust 端日志证明）。
+  - 失败注入区块在 UI 上明确区分注入目标与主 DB，且不提供任意路径/任意 SQL 输入。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src run typecheck
+  - pnpm --dir src test
+  - pnpm --dir src run lint
+  test_environment:
+  - cwd=<repo>；本机 Node 26.13.0 / pnpm 11.28.5（CI pin Node 22.23.4 / pnpm 12.5.1，以 CI 为准，本机绿灯不构成 CI 绿灯）；无真实 daemon 也可跑单测（transport 注入 InvokeFn）；GUI 行为由 G-CLIENT 真机验证。
+  parallel_group: P2-frontend
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-D-IDEMPOTENCY-RESTORE
+  required_role: desktop_implementer
+  objective: 让 mutating DB 命令具备可持久化、按 method+目标作用域隔离的幂等语义，并把 db.restore 的二次确认、backup_id/expected_version 绑定、恢复前自动备份与 correlation_id 审计做成命令层硬约束。
+  scope:
+  - '幂等存储：复用 contracts/schema.sql 的 command_idempotency 表；表 PK 是 idempotency_key，故写入键为 "{method}|{target_scope}|{client_key}"，target_scope = 规范库路径的 sha256 前 16 位（migrate/backup）或 backup_id（restore）；request_hash = 参数（去掉 idempotency_key）规范化 JSON 的 sha256；response_json 存完整结果或错误。'
+  - '语义：同键同 hash -> 原结果重放（result 增 replayed:true，日志 outcome=idempotent_replay 用新 cid）；同键异 hash -> IDEMPOTENCY_CONFLICT(retryable=false)；表内 state=processing 且未超 10 分钟 -> IDEMPOTENCY_CONFLICT(retryable=true) 提示进行中；进程启动时把超时 processing 置为 unknown，允许重试。'
+  - '首迁移前表不存在：005 的 fresh-database 判定依赖 has_user_tables()，命令层**禁止**在建库前 CREATE command_idempotency（否则 fresh 判定失效、0002 计划错乱）；此时 db.migrate 的幂等仅在 daemon 进程内存生效，并在 db.getStatus/日志标注 idempotency_scope=session_only；首次成功 migrate 之后自动切到持久表。这是可审计的限制，不是静默降级。'
+  - 'db.restore 命令层硬约束（在调用 005 restore 之前逐条校验）：confirm === true 否则 IPC_INVALID_ARGUMENT（拒绝，无副作用）；backup_id 经 BackupId::new 校验字符集/长度且必须能 load()；expected_version 必须等于该 backup metadata.schema_version（不等即 DB_RESTORE_VERSION_MISMATCH，retryable=false）；idempotency_key 非空。005 的 restore 自身会先 create 一个 pre_restore 快照，命令层断言 RestoreOutcome.pre_restore 非空并把它写进审计。'
+  - '审计日志（脱敏、stdout，一行一次）：command=db.restore outcome=ok|error correlation_id=<cid> backup_id=<id> expected_version=<v> pre_restore_backup_id=<id>；migrate/backup 同样输出 command/outcome/correlation_id/schema_version/backup_id（不写 token、不写密钥、不写私有推理）。'
+  - '互斥：daemon 内 mutating DB 操作串行（Mutex），并发第二个请求返回 RESOURCE_BUSY 或排队；禁止两个 restore 同时改写同一文件。'
+  - '非目标：不新增表、不改 schema.sql、不实现 003 的 supervisor 语义、不做备份保留/GC。'
+  non_goals:
+  - 不引入新依赖或新表；不改变 005 的 DB 语义。
+  - 不接受任意 SQL/任意路径/任意备份源。
+  write_scopes:
+  - src-tauri/desktop/src/
+  depends_on:
+  - WP-B-RUST-IPC
+  input_refs:
+  - contracts/schema.sql
+  - docs/09_持久化数据模型.md
+  - docs/10_IPC_API与事件契约.md
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/backup.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/mod.rs
+  output_contract:
+  - 同键重放不产生第二次副作用（备份文件数、迁移 ledger 行数、restore pre-backup 数均不增加），结果与原次一致且标 replayed。
+  - 同键不同请求体 -> IDEMPOTENCY_CONFLICT；restore 缺 confirm / 缺 expected_version / 版本不匹配 -> 稳定错误码且主库零改动。
+  - 幂等行可在 command_idempotency 表中按 method/target 对账；首迁移前的 session_only 限制有测试与文档记录。
+  - 每次 restore 都有 correlation_id 审计行，且 backup_id/expected_version/pre_restore_backup_id 可逐字对账。
+  acceptance_criteria:
+  - AC-01
+  - AC-03
+  test_commands:
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  test_environment:
+  - cwd=<repo>；真实临时目录 + 真实 SQLite 文件；并发用两个线程/两个 TCP 连接触发。
+  parallel_group: P3-idempotency-restore
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-E-TESTS
+  required_role: implementer
+  objective: 为 TC-035/TC-043/TC-105/TC-106/TC-109 提供成功 + 至少一个真实失败/冲突路径的自动化覆盖，并证明 TC-109 的六闸矩阵与真实客户端不可豁免。
+  scope:
+  - 'TC-035（migration/backup/restore）：空库真实 migrate 到 1.4.0（0001 applied、0002 waived、0003/0004 applied、schema_meta=1.4.0、foreign_key_check 空）；重复 migrate NOOP；真实备份文件落盘且 sha256/metadata 可读；restore 回 1.4.0 且返回 pre_restore；损坏/不存在 backup -> DB_BACKUP_NOT_FOUND；版本不匹配 -> DB_RESTORE_VERSION_MISMATCH。'
+  - 'TC-035 失败迁移：注入目录放真实 0001 + 语法错误的 0003（005 自身测试同款机制），断言 DB_MIGRATION_FAILED、broken 表不存在、unstartable marker 存在且 code=DB_MIGRATION_FAILED、schema_version 不推进到目标版本。'
+  - 'TC-043（错误/状态/correlation）：缺字段、多余字段、restore 未确认、daemon 不可达、同键异 hash 各自返回稳定码；错误对象含 correlation_id；UI 侧 asDb*Result 对错误类型 fail closed。'
+  - 'TC-105（客户端门覆盖）：五条场景（016 三条 + 005 两条）全部映射到 AC、tested_commit_sha == PR head、证据字段齐全；由 WP-F 的 verifier 证据证明，代码测试不代替。'
+  - 'TC-106（修复闭环）：FIX-LOG 记录每次 finding -> 新 Head SHA -> 全量矩阵重跑，不允许只补跑失败项。'
+  - 'TC-109（计划矩阵）：python tests/test_client_validation_contracts.py 与 plan schema 校验 exit 0；本计划六闸齐全、real_client_operation 恒 required、e2e not_applicable 带开发前理由。'
+  - '幂等重放：同 key 的 migrate/backup/restore 第二次不产生副作用；同 key 异 body -> IDEMPOTENCY_CONFLICT；restore 未确认拒绝且无新备份文件。'
+  - '前端测试只写 src/src/ipc.test.ts（顶层 dist/*.test.js 发现规则）；Rust 测试放 src-tauri/desktop/src/ 的 #[cfg(test)]。'
+  non_goals:
+  - 不新增顶层 Python 测试文件（tests/ 只用于 WP-A 的既有守卫增强与证据日志）。
+  - 不修改 005 的测试；不把客户端门降级为 API 测试。
+  write_scopes:
+  - src-tauri/desktop/src/
+  - src/src/ipc.test.ts
+  depends_on:
+  - WP-B-RUST-IPC
+  - WP-C-FRONTEND-DB
+  - WP-D-IDEMPOTENCY-RESTORE
+  input_refs:
+  - docs/15_测试策略与验收计划.md
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/desktop/src/lib.rs
+  - src/src/ipc.test.ts
+  - docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
+  output_contract:
+  - 每条 TC 在 QA 报告中有一行「TC -> 测试名 -> 命令 -> exit code」，成功/失败路径分列。
+  - 失败迁移后 unstartable 与 live DB 不变的断言都是对真实文件执行，不用 mock connection。
+  - 幂等重放/冲突、restore 未确认/版本不匹配四个负向用例各至少一条。
+  - 测试命令与卡片冻结的 5 条逐条对应；额外命令（fmt/clippy/lint/licenses）也记录 exit code。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - TASK-I1.1-005/AC-01
+  - TASK-I1.1-005/AC-02
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  - cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml
+  - pnpm --dir src run lint
+  test_environment:
+  - cwd=<repo>；Windows 10.0.26200 x86_64；真实临时目录（每测试独立 dir，Drop 清理）；Python 3.12.14；前端单测不需要 daemon。
+  parallel_group: P4-tests
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-F-INDEPENDENT-VERIFICATION
+  required_role: independent_verification_lead
+  objective: 在最终 Head SHA 上由四个独立角色产出 CR/QA/SEC/真实客户端证据，含 005 两条场景的回填，并按 015 的证据布局归档；任何 finding 触发修复闭环后在新 SHA 上全量重跑。
+  scope:
+  - '范围与独立性：本 WP 只编排与汇总；G-CR 由 code_reviewer、G-AUTO/G-INT 由 qa_verifier、G-SEC 由 security_reviewer_or_specialist、G-CLIENT 由 client_operation_verifier 各自独立会话执行。Implementer 不得自评任何 Gate。'
+  - 'CR：diff ⊆ 本卡 write_scopes；契约 additive-only（既有 method/字段零删除/零改名）；五处放行（capabilities/permissions/build.rs/invoke_handler/ipc.ts）与 ipc.test.ts 恰好七条一致；无桩、db_state 非硬编码；restore 二次确认/绑定/自动备份；correlation_id 三方对账；幂等键作用域。'
+  - 'QA：独立复跑卡片 5 条命令 + fmt/clippy/lint/licenses/doc guards；逐条 TC-035/043/105/106/109 成功与失败路径；记录每条命令 exit code 与日志。'
+  - 'SEC：无任意路径/任意 SQL；restore 只接受列表中的 backup_id；备份/DB 仅在 per-user app data；日志无 token/密钥；capabilities 无通配/deny；依赖零新增（desktop path 依赖不新增 registry 包）；a11y（DB 区块键盘可达、标签、文本状态、aria-live）。'
+  - 'CLIENT：在 Windows 10/11 x64 + WebView2 上安装由 Head SHA 构建的客户端，逐条执行 5 个冻结场景（016 的 3 条 + 005 的 2 条），每条有 expected/actual/PASS-FAIL、截图、脱敏 stdout 日志、correlation_id 对账、进程快照；launch 用 015 的 shell 转发 + UIA(FindWindowW/ControlFromHandle) + 真实鼠标/键盘技术。'
+  - '回填：005 的两条场景结果写入 016 的 verifier round，并另写 docs/iterations/i1.1/TASK-I1.1-005/evidence/CLIENT-BACKFILL-TASK-I1.1-016.md，逐字写明 backfill_for=TASK-I1.1-005、backfill_head_sha=016 Head、两条场景 verdict；禁止把 005 的 G-CLIENT 写成 PASS 除非两条场景在 016 Head 上真实 PASS。任一 FAIL 时按 DOC-044 回交 Fix，且 005 的 completed 必须撤销回 claimed（由编排侧执行）。'
+  - '修复闭环：任一 required Gate FAIL -> 生成 finding/FIX-LOG -> 新 Head SHA -> 旧证据全部失效 -> 在 新 SHA 上重跑全部 required Gate，不得只跑失败项。'
+  - '会话记录：把六闸记录追加到 docs/iterations/I1.1-session.md（Task ID、Head SHA、各 Gate 报告路径、verdict、已知限制）。'
+  non_goals:
+  - 不修改产品代码、测试或契约；不替 Implementer 修复。
+  - 不用 API/CLI/截图审阅/Mock 代替真实客户端操作。
+  - 不在 005 未回填前宣布 005 门 PASS。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-016/evidence/
+  - docs/iterations/i1.1/TASK-I1.1-005/evidence/
+  - docs/iterations/I1.1-session.md
+  depends_on:
+  - WP-E-TESTS
+  input_refs:
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/
+  - docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/round-20261208T140420Z/
+  - docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
+  - docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md
+  - docs/tasks/cards/TASK-I1.1-016.md
+  output_contract:
+  - 'evidence/result.json：task_id=TASK-I1.1-016、work_package_ids、role、status、status_reason、head_sha（== PR head == tested_commit_sha）、branch、pr_number、task_spec_sha256（d236d66e...）、gates{G-CR,G-AUTO,G-INT,G-CLIENT,G-E2E,G-SEC 的 verdict/report/role/head}、commands[{command,exit_code,note}]、known_limitations、environment_deviations、verified_at_utc。'
+  - 'evidence/GATE-DECISIONS.md（六闸汇总 + 独立性声明 + 环境限制）、evidence/FIX-LOG.md（finding -> 修复 -> 新 SHA -> 全量重跑表）。'
+  - 'evidence/reviews/REVIEW-*.md（review_id、reviewed_head_sha、diff_vs_write_scopes、contract_additive_review、five_registration_points_review、no_stub_review、idempotency_restore_review、findings、decision）。'
+  - 'evidence/qa/QA-*.md + qa/commands-*.log（每条命令 exit code；TC 映射表；负向路径结果）。'
+  - 'evidence/security/SEC-*.md + security/cmd-*.log（路径/日志/权限/a11y 证据）。'
+  - 'evidence/verifier/round-<UTC>/{run-metadata.json,SUMMARY.md,SCENARIO-01-AC01.md,SCENARIO-02-AC02.md,SCENARIO-03-AC03.md,SCENARIO-005-01-AC01.md,SCENARIO-005-02-AC02.md,uia/,screenshots/,process/,logs/client-stdout.log,logs/client-stdout.sanitized.log,logs/log-audit-*.json}。'
+  - 'docs/iterations/i1.1/TASK-I1.1-005/evidence/CLIENT-BACKFILL-TASK-I1.1-016.md（backfill_for/backfill_head_sha/两条场景 verdict/证据链接）。'
+  - 'docs/iterations/I1.1-session.md 追加 TASK-I1.1-016 六闸记录与已知限制（macOS 未实测）。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - TASK-I1.1-005/AC-01
+  - TASK-I1.1-005/AC-02
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - pnpm --dir src run lint
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  - cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  - python tests/test_schema_invariants.py
+  - python tests/test_client_validation_contracts.py
+  - python tests/test_doc_encoding.py
+  - python scripts/check_licenses.py
+  - python scripts/ci_plan_sync.py
+  test_environment:
+  - '独立 CR/QA/SEC/CLIENT 会话；Windows 10.0.26200 / Windows 11 家庭版 x64 + WebView2 pv=158.0.4370.61；安装由 Head SHA 构建的客户端（installer sha256 与 UI 自报 commit 记录）；Python 3.12.14；本机 Node 26.13.0 / pnpm 11.28.5（CI pin Node 22.23.4 / pnpm 12.5.1，CI 权威）；macOS 无宿主、无 CI runner -> macOS 只能声明构建配置未被本任务触碰，GUI/构建结果记 NOT_TESTED（DOC-044 §3.4），不得用其他 OS 顶替。'
+  parallel_group: P5-verification
+  decision_level: D1
+  human_approval_required: false
+
+risks:
+- >-
+  依赖未合并（计划时点 PR #70 OPEN，005 不在 origin/main）。WP-B 需要
+  maestro-infrastructure 的 sqlite 模块；若 claim 时仍未合并，base_commit 上没有该 crate 的
+  公开 API，Implementer 无法开工。这不是实现选择问题，是 DoR BLOCKED：必须等 PR #70 合并后
+  重新 freeze base_commit 与 task_spec_sha256（卡字节未变则应仍为 d236d66e...）。
+- >-
+  契约漂移面是五处放行 + 四个版本载体：capabilities/system-ipc.json、
+  permissions/system-ipc.toml（含 autogenerated 四个 toml）、build.rs AppManifest、
+  lib.rs invoke_handler、ipc.ts ALLOWED_COMMANDS；版本载体是 ipc title、commands.yaml、
+  events.yaml、lib.rs 断言。任何一处漏改都会被 acl_tests / ipc.test.ts / build.rs 抓到，
+  但漏改 ipc title 只会让 UI 显示旧版本而测试仍绿（015 当前就是 title 1.2.0 vs
+  commands 1.4.0 的既存漂移）。必须在同一提交改齐，并让 tests/test_document_contracts.py
+  新增的版本一致性断言成为守卫。
+- >-
+  幂等键作用域陷阱：command_idempotency 的 PK 是全局 idempotency_key，不同 method 复用同一
+  UUID 会互相覆盖响应；必须写入 "{method}|{target}|{key}"。另一个更危险的点是首次迁移前表不存在：
+  若为了幂等而在建库前 CREATE command_idempotency，005 的 has_user_tables() 会把空库判成
+  非 fresh，0002 计划与备份前置条件全部错乱。首迁移前只允许进程内幂等，并显式标注 session_only。
+- >-
+  db.restore 是本任务唯一的破坏性操作。风险不在 005 的恢复实现（它会先做 pre_restore 备份并校验
+  schema_version），而在命令层：confirm 必须由服务端强制（不能只靠 UI disabled）、backup_id 必须
+  来自列表并经 BackupId::new + load() 双重校验、expected_version 必须绑定该备份元数据、并发
+  restore 必须串行。任何一项只写在 UI 上，都等于没有。
+- >-
+  002 Windows MSI 与 015 macOS 构建能力必须保留。实现不得改 tauri.conf.json 的 bundle
+  resources/identifier/targets，不得新增 registry 依赖（只用桌面 crate 的本地 path 依赖），
+  不得新增进程/端口/服务。凡是触碰打包配置，G-E2E 的 not_applicable 立即失效，必须转为
+  required 并在 Head SHA 上重跑 MSI 安装/卸载。
+- >-
+  src/src/ipc.test.ts 断言 ALLOWED_COMMANDS「恰好」三条，是命令白名单漂移的守护。必须改为
+  恰好七条（系统三条 + DB 四条），不得改成 includes/子集判断，不得删除断言。同理 desktop
+  lib.rs acl_tests 的 COMMANDS/ALIASES 必须七条并保留 set 相等断言。
+- >-
+  correlation_id 三方对账（UI 字段、desktop stdout、daemon stdout）在 db.* 上比 system.* 更
+  容易断：desktop 代理与 daemon dispatch 都会生成/接收 id。约定是 Desktop 生成 cid 作为
+  JSON-RPC id，daemon 回包 result 内回填同一 cid，两侧各写一行；重放时用新 cid 但 outcome=
+  idempotent_replay。若 daemon 用了自己的 cid，UI 与日志对不上，场景 01/03 直接 FAIL。
+- >-
+  禁止用桩：db_state 不能继续硬编码 NOT_CONFIGURED；失败注入不能返回假错误。注入必须是真实
+  MigrationRunner 执行真实 SQLite 并真的失败（005 的失败迁移测试同款机制）。为了不毁坏操作者
+  的库，注入目标固定为 app data 下的 diagnostics/failure-injection.db，绝不指向 maestro.db；
+  UI 必须同时回显主库与注入库两个状态，避免把「注入库不可用」误读成「主库不可用」。
+- >-
+  005 没有 BackupStore::list()（只有 load(id)）。016 只能枚举备份目录并用公开的
+  snapshot_path/metadata_path 做路径回环还原 id，再调 load()；不得解析私有 .meta 文本。
+  如果 CR 认为该 seam 不可接受，正确的处置是提交 PCR 给 005 增加 ids()/list() 并扩 016
+  write_scopes 到 infra crate——本计划不擅自扩范围，但把该缺口登记为已知风险。
+- >-
+  800ms 的 PROBE_TIMEOUT_MS 是健康探测预算。db.migrate/backup/restore 在 bundled SQLite 与
+  首次建库/迁移下可能超过 800ms；若复用同一预算，健康探测超时会被误报为 DB 失败。必须另设
+  30s 变更预算，且不能把健康探测预算一起放大（015 的 AC-02 依赖 800ms 的可见翻转）。
+- >-
+  前端测试发现规则：tsconfig.json 只编译 src/**/*.ts 到 dist，pnpm test 只跑 dist/*.test.js；
+  tsconfig.ui.json 只收录 shared/ui 与 design-system。因此新增的 features/diagnostics/*.test.ts
+  不会被任何命令执行。本卡 write_scopes 不含 tsconfig/package.json，故所有新前端单测必须放进
+  顶层 src/src/ipc.test.ts；DB 区块的交互正确性由 G-CLIENT 真机场景承担，不得假装有单测。
+- >-
+  macOS 覆盖不可得：本机 Windows，CI 只有 ubuntu-latest，无 macOS host/runner。DOC-044 §3.4
+  要求 OS 相关变更覆盖受影响 OS；本任务新增的是跨平台 app data 文件路径，未写 OS 特定代码，
+  但 macOS 构建/运行仍是 NOT_TESTED。只能声明不触碰 macOS 打包输入；若维护者要求 macOS 实测，
+  本任务 BLOCKED，不得以「015 当时也没测」静默放行。
+- >-
+  1.5.0 与后续 017 的关系：session 记录已冻结 017 承接 daemon health 字段并 bump 1.6.0。016
+  不实现 supervisor/单实例语义，也不预留 1.6.0 字段；若 017 需要改同一批 desktop 文件，由 017
+  在其 Head SHA 上重跑全量矩阵。016 的契约只做 DB 四命令。
+- >-
+  文档守卫连带项：改 docs/10、docs/24 必须重算 docs/SHA256SUMS.txt 对应条目（docs 目录内
+  sha256sum -c）；tests/test_document_contracts.py 的计数打印会从 commands=139 变 143、
+  schema_defs=232 变 240，需同步 docs/10 的散文计数，否则文档与事实不一致（守卫不拦，但 CR 应拦）。
+
+decision_briefs:
+- >-
+  D1（已决）：DB 写入进程唯一化——daemon 持有 Db/BackupStore/migrations 目录，四个 db.* 由
+  Tauri command 经 015 已有的真实 loopback JSON-RPC 代理到 daemon，Desktop 不自开第二个连接。
+  理由：单写者避免 WAL 下多连接 schema 版本不一致；db_state 只有 daemon 能真实探测；
+  DOC-044 要求真实 IPC 回包。可逆性：高——代理层集中在 client.rs/daemon dispatch。
+- >-
+  D1（已决）：migrations 用 include_str! 编入二进制并在首次运行时原字节落到 app data 的
+  migrations/ 目录，再由 MigrationRunner 校验 checksum 执行；不改 tauri.conf.json bundle
+  resources。理由：安装后的客户端也能拿到与仓库完全一致的迁移字节；避免打包面变更把 G-E2E
+  从 not_applicable 变成 required；macOS/Windows 路径中性。可逆性：高。
+- >-
+  D1（已决）：失败注入只针对固定 scratch 库 <app data>/diagnostics/failure-injection.db，
+  每次重建后注入一份真实但语法错误的 0001_initial.sql，由真实 MigrationRunner 执行并真实失败；
+  主库绝不作为注入目标。理由：AC-02 要证明的是「失败迁移可见且不进入半可用状态」，不需要拿
+  操作者的库冒险；注入库会留下 unstartable marker，UI 分两栏回显主库与注入库。可逆性：高。
+- >-
+  D1（已决）：幂等键命名空间 "{method}|{target_scope}|{client_key}"，复用
+  contracts/schema.sql 的 command_idempotency；首迁移前表不存在时退化为 daemon 进程内幂等并
+  显式标注 session_only，禁止建库前预建该表（会破坏 005 的 fresh-database 判定）。可逆性：高。
+- >-
+  D1（已决）：db.restore 的 confirm 是服务端硬约束（const true），UI 的 disabled 只是第一道；
+  expected_version 从所选备份 metadata 预填并只读绑定；005 restore 的 pre_restore 快照即
+  「恢复前自动备份」，命令层断言其存在并写 correlation_id 审计。可逆性：中——契约字段一旦
+  发布只能 additive 调整。
+- >-
+  D1（已决）：版本 1.5.0 为 additive-only，四处载体同一提交；不新增 event type；DB_* 错误码
+  沿用 005 的 13 个稳定码，命令层只用 docs/10 既有的 IDEMPOTENCY_CONFLICT / DAEMON_UNAVAILABLE /
+  IPC_INVALID_ARGUMENT，不发明新码。可逆性：低（对外契约），但已由 DB-I1.1-005-001 D3 批准。
+- >-
+  D2/D3（已批准，仅记录）：A′（PCR-I1.1-005-001）反转 005/016 顺序并授权 005 的 G-CLIENT
+  后移到 016 Head SHA 回填；1.5.0 bump 与 db.restore 受控开放由 DB-I1.1-005-001 批准。
+  016 的计划把回填写成硬义务：005 两条场景必须在 016 Head 上由独立 client_operation_verifier
+  重跑并 PASS，失败则 005 completed 撤销回 claimed，不得借用 016 的结论。
+
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 本任务第一次把 DB 写路径从 UI 接到真实 SQLite，并引入唯一的破坏性操作（restore）；契约 additive-only、五处放行、无桩、幂等与恢复保护都必须由独立 Reviewer 在 Head SHA 上逐条核对。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_card_write_scopes
+  - contract_additive_only_review
+  - five_registration_points_consistency_review
+  - version_carriers_1_5_0_review
+  - no_stub_and_real_db_state_review
+  - idempotency_scope_review
+  - restore_confirmation_binding_review
+  - correlation_id_audit_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: 卡片冻结了 Rust/TS/契约守卫命令；DB 语义与幂等/恢复必须由真实 SQLite 文件与真实 runner 验证，不接受 mock 或内存断言。
+  evidence_requirements:
+  - commands_with_exit_codes
+  - pnpm_test_and_typecheck_and_lint_exit_codes
+  - cargo_test_desktop_exit_code
+  - cargo_fmt_and_clippy_dash_D_warnings_exit_codes
+  - test_id_coverage_TC-035_TC-043_TC-105_TC-106_TC-109
+  - real_sqlite_file_execution_results
+  - negative_path_results_failed_migration_idempotent_replay_restore_rejection_version_mismatch
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 四个命令同时出现在 commands.yaml、ipc.schema.json、capabilities/permissions、build.rs 与前端白名单；契约版本与文档计数、SHA256SUMS、既有系统命令必须零回归。
+  evidence_requirements:
+  - document_contracts_guard_exit
+  - schema_invariants_guard_exit
+  - i2_contracts_guard_exit
+  - client_validation_contracts_guard_exit
+  - cmd_and_events_and_ipc_title_version_alignment_evidence
+  - docs_sha256sums_check_exit
+  - ci_plan_sync_exit
+  - existing_system_commands_regression_results
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 V1.9.2 硬门；016 的三条 AC 全部要求从真实客户端 Diagnostics 操作并观察真实回包。A′ 下还必须在同一 Head SHA 上执行 005 的两条冻结场景并回填其 G-CLIENT，不得以 016 结论替代 005 的对账。
+  evidence_requirements:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id
+  - client_build_id_and_version
+  - installer_sha256
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - correlation_id_reconciliation
+  - backfill_scenarios_005_01_005_02_verdicts
+  - backfill_head_sha
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: not_applicable
+  required_role: e2e_device_tester
+  rationale: 本任务不改变安装/启动/退出/卸载链路、不新增进程/端口/服务/开机项，也不修改 tauri.conf.json 或打包输入；真实安装包由 G-CLIENT 的前置条件（Head SHA 构建并安装）覆盖启动与退出。
+  non_applicability_reason: 开发者时点可证：四个 DB 命令是 app data 目录内的文件 I/O，目录由 015 已创建的 runtime/ 同级目录复用；migrations 以 include_str! 编入二进制，不新增 bundle resources；capabilities/permissions/build.rs 的改动只影响 ACL 清单，不改变 MSI 组件、注册表、服务或卸载行为。002 的 MSI 与 015 的 macOS 打包输入零 diff。若实现阶段触碰 tauri.conf.json/bundle resources/依赖清单，该 not_applicable 立即失效并转 required，在 Head SHA 上重跑安装/启动/退出/卸载。
+  evidence_requirements:
+  - scope_review
+  - tauri_conf_and_bundle_inputs_unchanged
+  - installer_build_reference_from_client_round
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: restore 是破坏性操作且新增了本地文件写入；失败注入是受控的开发能力；DB 区块新增可操作控件与二次确认对话框，必须做安全与可访问性复核。
+  evidence_requirements:
+  - no_arbitrary_path_or_sql_report
+  - backup_path_scope_report
+  - restore_confirmation_and_version_binding_report
+  - no_secret_in_logs_or_backup_report
+  - capability_allowlist_no_wildcard_report
+  - dependency_no_new_registry_packages_report
+  - correlation_id_audit_log_report
+  - db_block_a11y_report
+  - mutation_timeout_and_error_mapping_report
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen → Database (diagnostics) 区块 + Failure Injection (diagnostics only) 区块
+  platform_scope:
+  - windows_10_11_x64_webview2_runtime
+  - macos_x86_64_build_only_no_host_available
+  evidence_required:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - installer_sha256
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - correlation_id_reconciliation
+  - evidence_artifact_refs
+  - backfill_scenarios_005_01_005_02_verdicts
+  - backfill_head_sha
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-016-01
+    operation: 从真实客户端界面操作并验证：Diagnostics 触发空库创建/migration 升级/备份/恢复并可见真实 IPC 回包与 correlation_id
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: DB 命令没有面向用户的产品页面，016 卡指定 Dev/Diagnostics 为受控入口；操作经真实 Tauri 构建产物、真实 loopback JSON-RPC 与真实 SQLite 文件执行，不是原型 HTML、不是直接调用 API。
+    preconditions:
+    - TASK-I1.1-005（PR #70）已合并且 016 分支包含其 sqlite 模块；被测 Head SHA = H。
+    - 独立 client_operation_verifier 会话；实现方不参与；客户端由 H 构建为 MSI 并在 Windows 10/11 x64 + WebView2 上安装，记录 installer_sha256。
+    - UI 的 Build & Runtime 面板自报 Commit 必须等于 H、Contract Version = 1.5.0、Data Source = TAURI_IPC_REAL、Mock Mode = DISABLED；否则直接 FAIL，不做后续场景。
+    - 全新 profile：%LOCALAPPDATA%\local.maestro.desktop\ 下不存在 maestro.db、backups\、migrations\、diagnostics\；若存在，先记录路径与哈希，仅移走这些 DB 产物（不碰其他用户数据）。
+    - 经 shell（cmd 转发的 launch.cmd，stdout 重定向到 round 日志）启动客户端；断言存在 --type=renderer 的 msedgewebview2 子进程、UIA 文本节点 > 100；窗口类为 Tauri Window，窗口名搜索超时时用 FindWindowW + ControlFromHandle 定位（015 实测技术）。
+    ui_steps:
+    - 启动客户端并等待首页 Hydrate 完成；点击侧边栏 Dev / Diagnostics；用真实滚轮滚到 Database (diagnostics) 区块。
+    - 记录初始 DB State / Schema Version / Backup Count / Unstartable / Latest Schema Version，截图 S01-01；期望 State=NOT_INITIALIZED、Schema Version 显示为 —、Backup Count=0。
+    - 点击 Refresh DB Status；期望仍是 NOT_INITIALIZED，Correlation ID 更新为新 cid。
+    - 点击 Create / Migrate；等待 ≤30s；逐字记录 Last DB Result：state=MIGRATED、schema_version=1.4.0、applied_count=3、waived_count=1、Correlation ID=cid-...；截图 S01-02。
+    - 文件系统核对：%LOCALAPPDATA%\local.maestro.desktop\maestro.db 存在且非零；migrations\0001..0004.sql 四份存在；用只读 python sqlite3 读取 SELECT value FROM schema_meta WHERE key='schema_version'，必须为 1.4.0；记录四个文件与 maestro.db 的 sha256。
+    - 点击 Refresh DB Status；期望 DB State=READY、Schema Version=1.4.0。
+    - 保持复选框 Reuse last key (replay) 未勾选，再点 Create / Migrate；期望 state=NOOP、applied_count=0、version 仍 1.4.0（migration ledger 幂等）。
+    - 勾选 Reuse last key (replay)，点击 Create / Migrate；期望 state=IDEMPOTENT_REPLAY、applied_count=0、无新的迁移 ledger 行；日志出现 command=db.migrate outcome=idempotent_replay 且带本次新 cid。
+    - 取消勾选，点击 Backup Now；记录 backup_id、snapshot_path、snapshot_bytes、snapshot_sha256、cid；在文件系统确认该 .db 与 .meta 存在，sha256 与 UI 显示逐字一致。
+    - 勾选 replay 后再点 Backup Now；期望 state=IDEMPOTENT_REPLAY、Backup Count 不增加、无第二个备份文件。
+    - 取消勾选；在备份表选中刚创建的 B1；点击 Restore…；断言对话框标题 Restore database snapshot，显示 Backup ID=B1、Snapshot Schema Version=1.4.0、Expected Version (bound)=1.4.0、警告文案与未勾选复选框，Confirm Restore 为 disabled；截图 S01-03。
+    - 点击 Confirm Restore（disabled 状态）；断言没有新的 db.restore 请求（两次 cid 之间日志无 command=db.restore 行）、Backup Count 不变；点 Cancel 关闭。
+    - 重新打开对话框，勾选 I understand this replaces the current database；断言 Confirm Restore 变为可点；记录当前 Backup Count=N；点击 Confirm Restore；等待并记录 Restored Backup=B1、Pre-restore Backup=B2、Schema Version=1.4.0、Restored Snapshot SHA-256 与 B1 相同、Correlation ID=cid-...；截图 S01-04。
+    - 文件系统核对：B2 的 .db 与 .meta 均存在且创建时间晚于点击时刻；Backup Count=N+1；只读查询 schema_meta 仍为 1.4.0。
+    - 日志对账：把本条场景 UI 上出现的每个 cid 与 logs/client-stdout.log 对照，每个 cid 必须恰好有一行 [maestro-daemon] command=<method> ... correlation_id=<cid> 与一行 [maestro-desktop] command=<method> ... correlation_id=<cid>；写入 logs/log-audit-db01.json。
+    - 确认 clients 与 daemon 日志中无 token/密钥；记录 daemon PID（UI 显示）与 tasklist/CIM 一致。
+    expected_result: 空库经真实 IPC 建库并迁移到 1.4.0；重复迁移与同键重放均不产生副作用（applied_count=0、Backup Count 不增）；备份文件真实落盘且 sha256 一致；restore 在二次确认后执行、绑定 B1 与 1.4.0、自动产生 pre-restore 快照 B2；UI 的每个 cid 与 desktop/daemon 日志逐字对账；DB State 始终来自真实回包。任一不符即 FAIL。
+    failure_or_recovery: 区块空白/字段显示 —、命令返回非稳定码、库文件或迁移文件不存在、schema_version 不是 1.4.0、重放产生第二个备份、restore 未经确认就发出请求、restore 后版本不是 1.4.0、日志对不上 cid、日志出现 token/密钥 -> 立即 FAIL 并回交 Fix Implementer；修复产生新 Head SHA 后旧证据全部失效，必须在 新 SHA 上重跑完整六闸，不得只补跑本场景。
+    cleanup_steps:
+    - 保留 maestro.db、migrations\ 四份文件、backups\ 下 B1/B2 的 .db/.meta，记录绝对路径与 sha256 后不删除现场。
+    - 关闭客户端窗口；等待 shell 退出并确认无 --daemon 子进程；记录残留 PID 与 daemon.json 的 stopped 状态。
+    - 不卸载、不清理 profile；把进程/文件清单写入 round 的 process/ 与 logs/。
+
+  - scenario_id: CLIENT-TASK-I1.1-016-02
+    operation: 从真实客户端界面操作并验证：注入失败 migration 时 Diagnostics 显示失败且不进入半可用状态
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 失败注入必须作用于真实迁移执行路径；「不进入半可用状态」只能由真实库文件、unstartable marker 与真实重启行为证明，源码断言或 mock 不能替代。
+    preconditions:
+    - 承接场景 01 的同一客户端会话；主库 maestro.db 为 READY/1.4.0，已记录表数量与表名清单（写入 logs/ac02-baseline.json）。
+    - Failure Injection (diagnostics only) 区块显示固定 Target Database = %LOCALAPPDATA%\local.maestro.desktop\diagnostics\failure-injection.db，且必须与主库路径不同。
+    - 记录注入前主库的 DB State / Schema Version / Table Count 与 failure-injection.db 不存在（或已由上一次运行留下 marker，记录其哈希后删除重建）。
+    ui_steps:
+    - 记录主库基线：DB State=READY、Schema Version=1.4.0、Table Count=T、Unstartable=no；截图 S02-01。
+    - 滚到 Failure Injection (diagnostics only)；逐字记录 Target Database，断言它不等于 ...\maestro.db；记录 Injection DB State 初始值。
+    - 点击 Inject Failing Migration；期望 UI 显示 Injection Armed、Injection Migration=0001_initial.sql、Failure Kind=syntax_error，且尚未发出 db.migrate（日志中该时点无 command=db.migrate）。
+    - 点击 Run Injected Migrate；等待 ≤30s；记录 Last DB Result：state=FAILED、error_code=DB_MIGRATION_FAILED、target=INJECTION_SCRATCH、message 含 syntax error、Correlation ID=cid-...；截图 S02-02。
+    - 断言 UI 的 Injection DB State=UNSTARTABLE 且不出现 READY/Ready；主库 DB State 仍 READY。
+    - 文件系统核对注入库：failure-injection.db 存在且以 SQLite 头开头；只读查询 sqlite_master 得到 0 张表（schema_meta 不存在）；failure-injection.db.unstartable 存在且内容含 code=DB_MIGRATION_FAILED；记录注入库与 marker 的 sha256。
+    - 点击 Refresh DB Status；期望主库 READY/1.4.0/Table Count 与基线完全一致，注入库仍 UNSTARTABLE。
+    - 关闭客户端窗口；等待 shell 退出并确认 daemon 进程消失；用同一个 launch.cmd 重新启动客户端并进入 Dev / Diagnostics。
+    - 记录重启后主库 DB State=READY、Schema Version=1.4.0、Table Count=T；注入库仍 UNSTARTABLE、marker 仍存在；截图 S02-03。
+    - 日志对账：注入 cid 必须对应 [maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=<cid> 与 [maestro-desktop] 同行 cid；日志无 token/密钥；写入 logs/log-audit-ac02.json。
+    expected_result: 注入的迁移真实失败并以 DB_MIGRATION_FAILED 显示；注入库被标记 unstartable、无任何表、重启后仍不可用且 UI 不显示 READY；主库的版本、表集合与可用性完全不变；失败与重启后的状态都有 cid 可对账。任一不符即 FAIL。
+    failure_or_recovery: 注入库出现 READY/可操作态、主库版本或表数变化、marker 缺失或内容不含稳定码、重启后注入库自动 healed、错误码是通用 IPC_ERROR 而非 DB_MIGRATION_FAILED、日志无同 cid -> FAIL 并回交 Fix；新 Head SHA 后全量重跑。
+    cleanup_steps:
+    - 保留主库、注入库、marker 及三者哈希；保留重启前后的进程快照。
+    - 关闭客户端并确认无残留 daemon；记录终止的 PID。
+    - 不删除注入产物；若需复跑，先记录再重建 diagnostics/ 目录。
+
+  - scenario_id: CLIENT-TASK-I1.1-016-03
+    operation: 从真实客户端界面操作并验证：db.restore 仅经显式二次确认、绑定 backup_id/expected_version/idempotency_key、恢复前自动备份后执行并留下 correlation_id 审计
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: restore 是唯一的破坏性操作；二次确认、绑定字段、自动备份与审计只能从真实 GUI 对话框与真实文件/日志观察，不能用 API 直调替代。
+    preconditions:
+    - 承接场景 01/02 的同一客户端；主库 READY/1.4.0；备份表已有场景 01 创建的 B1（及其 .db/.meta），并记录其 backup_id、schema_version、sha256。
+    - 记下当前 Backup Count=N 与主库 schema_version；记录点击前 stdout 日志行数 L。
+    - 若场景 01 与本场景之间重启过客户端，必须重新记录日志行数 L、Backup Count N 与客户端 PID，并在报告中注明重启；verifier 会话与 installer_sha256 沿用场景 01 的记录，不得换一个未记录的构建。
+    ui_steps:
+    - 在 Database (diagnostics) 区块记录 B1 行：Backup ID、Schema Version=1.4.0、Created At、Bytes、SHA-256。
+    - 选中 B1 并点击 Restore…；断言对话框字段：Backup ID=B1、Snapshot Schema Version=1.4.0、Expected Version (bound)=1.4.0 且只读、警告文案存在、复选框未勾选、Confirm Restore 为 disabled；截图 S03-01。
+    - 点击 Confirm Restore（disabled）；断言 stdout 从行数 L 起没有新的 command=db.restore 行，Backup Count 仍为 N；点击 Cancel 关闭对话框。
+    - 再次打开 Restore… 并勾选 I understand this replaces the current database；断言 Confirm Restore 可点；截图 S03-02。
+    - 点击 Confirm Restore；等待 ≤30s；逐字记录：Restored Backup=B1、Pre-restore Backup=B2、Schema Version=1.4.0、Restored Snapshot SHA-256=B1 的 sha、Correlation ID=cid-...；截图 S03-03。
+    - 文件系统核对：B2.db 与 B2.meta 存在且 mtime 晚于点击；Backup Count=N+1；B1 文件未被删除或覆盖（sha256 不变）。
+    - 日志核对：必须有一行 [maestro-daemon] command=db.restore outcome=ok correlation_id=<cid> backup_id=B1 expected_version=1.4.0 pre_restore_backup_id=B2，以及 [maestro-desktop] 同 cid 一行；写入 logs/log-audit-ac03.json。
+    - 勾选 Reuse last key (replay)，重开对话框、勾选确认并再次点击 Confirm Restore；期望 state=IDEMPOTENT_REPLAY、Backup Count 仍为 N+1（不产生第三个备份）、日志出现 command=db.restore outcome=idempotent_replay 且用新 cid。
+    - 记录 UI 上不存在 restore 的任意路径/任意 SQL 输入；backup_id 只能从列表选择；截图对话框与列表各一张。
+    expected_result: restore 只有在勾选确认后才会发出真实请求；请求绑定 B1 与 1.4.0 并携带 idempotency_key；005 在恢复前自动生成 B2 快照；成功后版本仍 1.4.0、B1 未被破坏、B2 真实落盘；UI/desktop/daemon 三方 cid 一致；同键重放不再产生第二个 pre-restore 快照。任一不符即 FAIL。
+    failure_or_recovery: 未勾选也能发出请求、对话框缺 expected_version 或可编辑、restore 未绑定 backup_id、无 B2 自动备份、B1 被覆盖、日志缺 backup_id/expected_version/pre_restore_backup_id/cid、重放产生新备份 -> FAIL 并回交 Fix；新 Head SHA 后全量重跑。
+    cleanup_steps:
+    - 保留 B1/B2 的 .db/.meta 与 sha256、对话框截图、日志审计 JSON；不删除现场。
+    - 关闭客户端并确认无残留 daemon；记录最终进程状态与 daemon.json（token 用 [REDACTED]）。
+    - 不卸载客户端。
+
+  - scenario_id: CLIENT-TASK-I1.1-005-01
+    operation: 从真实客户端界面操作并验证：空库创建、升级与备份恢复全部通过（AC-01）
+    acceptance_ref: TASK-I1.1-005/AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: A′ 回填场景。005 卡冻结的原场景与 id 原样保留；016 交付后 DB 区块与四个 db.* 命令已存在，005 的 G-CLIENT 在 016 的 Head SHA 上由独立 verifier 重新执行，不使用 016 的结论替代。
+    preconditions:
+    - 016 已合并候选 Head SHA=H；005 的 sqlite 模块在同一 H 上（PR #70 已合并）；Windows 10/11 x64 + WebView2，安装由 H 构建的客户端并记录 installer_sha256。
+    - 独立 client_operation_verifier 会话；全新 profile（无 maestro.db/backups/migrations）；UI 自报 Commit=H、Contract=1.5.0、Data Source=TAURI_IPC_REAL、Mock=DISABLED。
+    - 启动方式同 016-01（shell 转发 + renderer 断言 + UIA 定位）。
+    ui_steps:
+    - 启动客户端，进入 Dev/Diagnostics，滚动到 DB 区块。
+    - 点击 Create / Migrate，逐字记录返回的 schema version、applied migration 数量与 correlation_id。
+    - 用文件系统确认库文件真实落盘；用 tasklist 确认 daemon 仍存活且 PID 与 UI 显示一致。
+    - 点击 Backup Now，记录 backup_id、备份文件路径与大小；在文件系统中确认该文件存在且可被独立读取（只读 sqlite3 打开并查询 schema_meta）。
+    - 记录当前 schema version，再点击一次 Create / Migrate 验证幂等：确认 version 不变、applied 数量为 0。
+    - 打开客户端 stdout 日志，找到与 UI 最后显示的 correlation_id 完全相同的一行，确认 outcome=ok。
+    expected_result: 空库创建成功、migration 全部应用、备份文件真实落盘可读、重复 Migrate 幂等；UI 的 correlation_id 与日志逐字一致。任一不符即 FAIL。
+    failure_or_recovery: 区块空白、命令返回错误、备份文件不存在、schema version 意外跳变、日志无同值 cid -> FAIL 并回交 Fix Implementer；修复后必须换新 Head SHA 全量重跑（含 016 三条与 005 两条）。
+    cleanup_steps:
+    - 记录并保留库文件与备份文件的绝对路径及 sha256，不删除现场。
+    - 关闭客户端，确认 daemon 随退出结束；对残留进程记录 PID 后再终止。
+
+  - scenario_id: CLIENT-TASK-I1.1-005-02
+    operation: 从真实客户端界面操作并验证：注入失败迁移时客户端显示失败且不进入半可用状态（AC-02）
+    acceptance_ref: TASK-I1.1-005/AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: A′ 回填场景。005 冻结的失败注入路径由 016 的 Failure Injection 区块提供；注入执行真实 MigrationRunner 与真实 SQLite，005 的 G-CLIENT 必须在 016 Head 上独立判定。
+    preconditions:
+    - 承接 CLIENT-TASK-I1.1-005-01 的同一会话；记录当前主库 schema version、表集合与库文件路径。
+    - 通过 016 提供的失败注入入口选择一个必然失败的迁移（语法错误的 0001_initial.sql，由真实 runner 执行）。
+    ui_steps:
+    - 记录主库基线 schema version 与表集合（写入 logs/backfill-005-02-baseline.json）。
+    - 打开 Failure Injection (diagnostics only)，确认 Target Database 是固定 scratch 库而非主库，点击 Inject Failing Migration。
+    - 点击 Run Injected Migrate；记录返回的错误码 DB_MIGRATION_FAILED、错误消息与 correlation_id。
+    - 确认 DB 区块显示失败状态，且注入库不出现 Ready / 已连接之类的可操作态；主库仍 READY。
+    - 点击 Refresh DB Status，确认主库 schema version 仍为注入前的值，表集合与注入前一致；注入库 schema version 为空、表数为 0、unstartable marker 存在。
+    - 关闭并重新启动客户端，确认 daemon 能正常启动且主库仍报注入前的 schema version，注入库仍 UNSTARTABLE。
+    - 打开日志，确认该 correlation_id 对应 outcome=error 且 code=DB_MIGRATION_FAILED，且日志与库文件内均无明文密钥。
+    expected_result: 失败可见、主库 schema version 不变、表集合不变、重启后主库不带病启动且注入库不进入可用态；日志 correlation_id 与 UI 一致且 outcome=error。任一不符即 FAIL。
+    failure_or_recovery: 失败后主库 schema version 变化、库文件损坏、重启后注入库仍报 Ready、日志无同值 error 行 -> FAIL 并回交 Fix Implementer；修复后换新 Head SHA 全量重跑，005 的 completed 必须撤销回 claimed 直至回填 PASS。
+    cleanup_steps:
+    - 保留失败注入前后的主库/注入库副本、marker 与 sha256 对比结果。
+    - 关闭客户端，确认无残留 daemon 进程；记录终止的 PID。
