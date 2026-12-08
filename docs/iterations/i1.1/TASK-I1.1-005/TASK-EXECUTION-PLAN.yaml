@@ -1,0 +1,289 @@
+# TASK-I1.1-005 Task Execution Plan — Schema V2
+# 任务标题：SQLite migration、备份和 Repository 基础
+# 计划修订来源：docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md（A′）
+#
+# 本文件只使用 .maestro/schemas/task-execution-plan.schema.json 允许的键
+# （顶层与 client_validation 均 additionalProperties:false）。标题与 PCR 引用写在这里的注释中，
+# 不引入 `task_title` / `pcr_refs` / `navigation_constraint` 这类 schema 之外的键。
+# 说明：001/002/014/015 的既有计划带有上述越界键且 014/015 缺 `task_spec_sha256`，
+# 属于既存漂移（校验器 tests/test_client_validation_contracts.py 只校验内联合成样例，
+# 不校验磁盘上的真实计划文件，因此 CI 未拦下）。本任务不继承该漂移，另行登记跟进。
+#
+# A′ 对 G-CLIENT 的影响：阶段 1 的真实客户端里既没有 DB 控件也没有 db.* 命令，
+# 两条客户端场景无法在 005 自身 Head SHA 上执行。因此本 Gate 在计划里保持 `required`
+# （契约事实），执行时点后移到 TASK-I1.1-016 的 Head SHA，证据必须显式标注
+# gate_status=deferred_to_task_i1.1-016 与 backfill_head_sha。
+# 延迟门记 DEFERRED，永不记 PASS。
+
+schema_version: 2
+parent_task_id: TASK-I1.1-005
+task_spec_sha256: 523b222a6db2487de8c716bbaede7646b633360d74a3870f57f08e6e7cd3f0c2
+base_commit: 528519f281d40c49501aaf25060412194badc530
+
+work_packages:
+- work_package_id: WP-001-DB-CORE
+  required_role: implementer
+  objective: 在 maestro-infrastructure 内交付真实 SQLite 执行层——migration runner、备份/恢复 API、事务封装与 schema version 读写，使 003/004 的持久化逻辑有可运行的地基。
+  scope:
+  - '依赖口径（已实测解析与构建）：rusqlite 0.43，default-features=false + features=["bundled","backup"]，只带 bitflags / fallible-iterator / fallible-streaming-iterator / libsqlite3-sys / smallvec 五个运行时传递依赖；sha2 0.10 用于迁移文件校验和；tempfile 仅 dev-dependency 供真实文件测试用。不引入 sqlx / diesel / r2d2 等重型依赖。'
+  - '连接策略（卡片要求的"连接池策略"）：单 daemon 进程内持有单个 Connection 并由 Mutex 保护，不开连接池——SQLite WAL 下多读单写，而 daemon 是单进程单实例（003 引入单实例锁），引入池只会增加锁竞争与不一致风险。连接建立后必须 busy_timeout，且每个连接都要显式设置 PRAGMA。'
+  - 'PRAGMA 是 per-connection 而非持久化：foreign_keys 与 journal_mode 必须在每个新连接的初始化里设置；journal_mode=WAL 属非事务 PRAGMA，按 migrations/README.md 要求必须在迁移事务之外设置并记录结果。'
+  - 'migration runner：按文件名序号升序执行根 migrations/*.sql；若脚本自带 BEGIN/COMMIT（0002、0004 就是这种形态），不得再包一层事务，否则 SQLite 报 "cannot start a transaction within a transaction"；脚本无自带事务时才由 runner 包事务。两条路径都要有测试。'
+  - '迁移期外键：0002 含表重建，事务内必须 foreign_keys=OFF，提交后 PRAGMA foreign_key_check 必须为空，再恢复 ON；任一步失败即 fail closed。'
+  - 'checksum 校验：loader 计算每个迁移文件的 sha256 并与登记值比对，不一致即拒绝执行——这是 infra crate 现有注释明确留给 005 的职责（manifest gate 只登记不校验）。'
+  - '备份：使用 SQLite 在线备份 API（Backup::run_to_completion）产出一致性快照，带 backup_id 与 metadata；禁止用文件复制冒充备份（WAL 下实测主库文件 4096 字节而备份 24576 字节，裸复制会丢 WAL 中未 checkpoint 的数据）。'
+  - '恢复：绑定 backup_id + expected_version，恢复前先备份当前库，校验 schema version 后原子替换。'
+  - '迁移后校验与 fail closed：提交后必须核对 schema_meta.schema_version 等于目标版本、foreign_key_check 为空、ledger 有对应记录；任一不满足则把库标记为不可启动并从备份恢复，不允许带病启动。'
+  - '迁移 ledger：已应用迁移只跑一次（0002 自我声明 one-shot），重放幂等且不产生重复副作用。'
+  - 'schema version：以根 migrations 终态（1.4.0，与 contracts/schema.sql 一致）为准，暴露 016 的 getStatus 所需字段。'
+  - '所有 mutating 操作返回稳定错误码；重复执行不产生重复副作用。'
+  non_goals:
+  - 不新增 IPC 命令、不改 contracts/commands.yaml 与 contracts/ipc.schema.json（归 TASK-I1.1-016）。
+  - 不改桌面端（src-tauri/desktop）与前端（src/）（归 TASK-I1.1-016）。
+  - 不实现任何 UI 控件，不冻结 DB 的 GUI 场景实现细节。
+  - 不实现 003 的单实例生命周期与 supervisor 语义。
+  - 不改已发布的根 migrations/*.sql（README 明令：已发布迁移不得修改，只新增编号递增迁移）。
+  - 不动 src-tauri/crates/maestro-infrastructure/migrations/0001_baseline.sql：它是 TC-035 manifest gate 的 fixture（建的是 schema_version 表，与产品 schema_meta 不同），不属于产品迁移序列；runner 的迁移目录必须作为显式参数传入，禁止硬编码到 crate 内该目录。
+  write_scopes:
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/
+  - src-tauri/crates/maestro-infrastructure/src/lib.rs
+  - src-tauri/crates/maestro-infrastructure/Cargo.toml
+  - src-tauri/Cargo.toml
+  - src-tauri/Cargo.lock
+  - contracts/schema.sql
+  - migrations/
+  - tests/
+  - docs/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-005.md
+  - contracts/schema.sql
+  - migrations/0001_initial.sql
+  - migrations/0002_v1_1_to_v1_2.sql
+  - migrations/0003_v1_2_to_v1_3.sql
+  - migrations/0004_v1_3_to_v1_4.sql
+  - docs/09_持久化数据模型.md
+  - docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md
+  output_contract:
+  - cargo test --workspace 真实建库、真实执行根 migrations 全部四个文件、真实备份文件落盘、真实恢复回原版本。
+  - 注入必然失败的迁移后，库文件的 schema version 与表集合保持不变，并明确进入不可启动标记。
+  - 自带 BEGIN/COMMIT 的迁移（0002/0004）与不带事务的迁移（0001/0003）两条路径都有测试覆盖。
+  - 裸复制 .db 文件与 Backup API 两种做法有对照测试，证明只有后者在 WAL 下拿到完整数据。
+  - 每个 mutating 操作返回稳定错误码；幂等重放不产生重复副作用。
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo fmt --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - python tests/test_schema_invariants.py
+  test_environment:
+  - cwd=<repo>；Windows 10.0.26200 x86_64；CI 工具链 pin rustc 1.98.1（本机 1.100.1，rusqlite 0.43 的 MSRV 为 1.89，两者均满足）；临时目录作为 DB 根
+  parallel_group: P1-db-core
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-002-CR-QA
+  required_role: code_reviewer_and_qa_verifier
+  objective: 独立审查 DB 核心的迁移原子性、备份/恢复一致性与失败路径，并独立复跑四条 test_commands。
+  scope:
+  - 'CR：diff ⊆ 批准 write_scopes；migration 执行必须单事务（或由脚本自带事务）；失败迁移不得留下部分表。'
+  - 'CR：备份/恢复必须可对账 backup_id 与 schema version；禁止吞异常与静默降级；禁止用裸文件复制冒充备份。'
+  - 'CR：每个连接都设置 PRAGMA（foreign_keys / journal_mode / busy_timeout），不接受"schema.sql 顶部写了 PRAGMA 就算数"。'
+  - 'QA：独立执行四条 test_commands，记录 TC-035/105/106/109 覆盖与负向路径（坏 SQL、版本不匹配、重复 backup_id、checksum 不匹配、自带事务脚本、裸复制对照）。'
+  non_goals:
+  - 不实现、不修复缺陷；不代替 client_operation_verifier 执行 G-CLIENT。
+  write_scopes:
+  - docs/iterations/i1.1/TASK-I1.1-005/evidence/
+  depends_on:
+  - WP-001-DB-CORE
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md
+  - docs/iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
+  output_contract:
+  - evidence/reviews/ 与 evidence/qa/ 含 review_id、reviewed_head_sha、exit_codes、findings、decision。
+  acceptance_criteria:
+  - 范围外 diff=0；两条命令 exit 0；TC-035 具备成功/失败/边界/恢复四类覆盖。
+  test_commands:
+  - cargo test --workspace
+  - python tests/test_schema_invariants.py
+  test_environment:
+  - 独立 CR/QA 会话，不复用 Implementer 自测输出
+  parallel_group: P2-cr-qa
+  decision_level: D1
+  human_approval_required: false
+
+risks:
+- >-
+  本任务把仓库从"零第三方 Rust 依赖"变成有依赖。src-tauri/Cargo.toml 里那条 D-K7 注释
+  （baseline intentionally has ZERO third-party Rust dependencies so the CI floor also
+  works offline）必须同步改写，否则注释与事实相反；同时 scripts/check_licenses.py 需要确认
+  rusqlite(MIT) / libsqlite3-sys(MIT) / sha2(MIT OR Apache-2.0) 在放行范围内。
+- rusqlite 0.43 的 MSRV 是 1.89、libsqlite3-sys 0.40 是 1.88，CI 钉 1.98.1 满足；但本机是 1.100.1，本地通过不构成 CI 通过。以 CI 结果为准。
+- WAL 下"备份=复制 .db 文件"是错的，已实测：写入后主库文件 4096 字节，而 Backup API 产出的备份 24576 字节——未 checkpoint 的数据只在 -wal 里。必须用 Backup API，且要有对照测试把这件事钉死。
+- 0002 与 0004 自带 `BEGIN IMMEDIATE` / `COMMIT`。runner 若统一再包一层事务，SQLite 会报 "cannot start a transaction within a transaction"；必须按脚本是否自带事务分流，两条路径都要测。
+- 仓库里有两套 migrations 目录：根 migrations/（产品，0001..0004，终态 1.4.0）与 src-tauri/crates/maestro-infrastructure/migrations/（TC-035 fixture，建的是 schema_version 表）。若 runner 扫错目录，会建出一张与产品无关的表。迁移目录必须显式传参。
+- 迁移原子性最容易被写成"看起来回滚了"：SQLite 的 DDL 在显式事务内可回滚，但 PRAGMA journal_mode、部分 VACUUM/ATTACH 场景不受事务保护，实现时须逐条验证而不是默认成立。
+- G-CLIENT 在 005 无执行入口（A′），存在"忘记回填"的风险；缓解：把回填义务写进 016 的计划与 005 的 completion，并在 005 完成后立刻 claim 016。
+- 引入 rusqlite 会改动 src-tauri/Cargo.lock，触发 scripts/ci_plan_sync.py 的 cargo-lock 摘要更新；本机 core.autocrlf=true 会让该摘要在本地永远 stale（LF 归一后相等），须以 CI（ubuntu）结果为准，不得据本地结果放宽。
+
+decision_briefs:
+- >-
+  DB-I1.1-005-001（D1）决策：持久化驱动选 rusqlite（bundled），不选 sqlx / diesel。
+  理由：docs/09 已把 SQLite 指定为本地存储；本任务只需同步嵌入式访问，不需要 async 运行时
+  或编译期查询宏，rusqlite 依赖面最小且 bundled 免去系统 libsqlite3 版本差异，避免
+  Windows/macOS 构建漂移。可逆性：高——DB 访问集中在
+  maestro-infrastructure/src/sqlite/ 一个模块内，换驱动不影响上层契约。
+- >-
+  DB-I1.1-005-002（D1）决策：备份产物采用 SQLite 在线备份 API 生成的单文件快照
+  加同名 metadata 侧车（backup_id、schema_version、created_at、源库路径摘要）。
+  理由：WAL 模式下纯文件复制会得到不一致快照；侧车 metadata 让恢复前能对账
+  expected_version，避免把新版本库降级到旧备份而不自知。可逆性：高——格式为内部产物，未进 contracts/。
+- >-
+  DB-I1.1-005-004（D1）决策：连接策略选"单连接 + Mutex"，不开连接池。
+  理由：卡片的"连接池策略"在 SQLite + 单进程 daemon 语境下的正确解法是不池化——WAL 已允许
+  多读单写，daemon 由 003 保证单实例，引入 r2d2 之类只会增加锁竞争与"两个连接看到不同
+  schema 版本"的风险。可逆性：高——连接获取封装在一个 handle 内，将来真要池化只改这一处。
+- >-
+  DB-I1.1-005-003（D2，已批准，仅记录不新增）：把 G-CLIENT 的执行时点从 005 自身
+  Head SHA 后移到 TASK-I1.1-016 的 Head SHA 并回填。依据：A′（PCR-I1.1-005-001，
+  维护者 2026-12-08 批准）反转了 005/016 顺序，005 阶段真实客户端没有 DB 入口，
+  硬要在 005 上跑只能造假。回填义务：016 合并后必须执行；任一场景 FAIL 则 005
+  从 completed 退回 claimed。可逆性：低。
+
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 本任务第一次让仓库拥有真实 SQLite 执行能力，migration 原子性与恢复路径是 003/004 全部持久化逻辑的地基，带病合入后无法回退。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_pcr_write_scopes
+  - migration_atomicity_review
+  - backup_restore_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: 卡片冻结 cargo test --workspace 与 schema invariants；DB 语义必须由真实 SQLite 文件执行验证，不接受 mock 或纯内存断言。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_id_coverage_TC-035_TC-105_TC-106_TC-109
+  - real_sqlite_execution_results
+  - negative_path_results
+  - fmt_and_clippy_dash_D_warnings_exit_codes
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 引入 rusqlite 会改动 workspace 锁文件与 cargo-lock 摘要，且 contracts/schema.sql 与 migrations 必须保持一致，需回归既有契约守卫。
+  evidence_requirements:
+  - document_contract_guard_exit
+  - schema_invariants_guard_exit
+  - ci_plan_sync_cargo_lock_digest_refresh
+  - existing_infrastructure_tests_still_pass
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-44 V1.9.2 硬门，client_kind=maestro_desktop_client，不得 not_applicable。A′ 下 005 阶段真实客户端无 DB 控件与 db.* 命令，两条场景无法在 005 自身 Head SHA 执行，因此执行时点后移到 TASK-I1.1-016 的 Head SHA 并回填；证据须显式标 gate_status=deferred_to_task_i1.1-016 与 backfill_head_sha，不得写成 PASS。
+  evidence_requirements:
+  - gate_status_deferred_to_task_i1.1-016
+  - deferred_scenario_ids
+  - backfill_head_sha
+  - tested_commit_sha
+  - client_build_id
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - correlation_id_reconciliation
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: not_applicable
+  required_role: e2e_device_tester
+  rationale: 本任务不改变安装/启动/退出/卸载链路，也不新增监听端口或子进程。
+  non_applicability_reason: 005 只新增库内 DB 执行层，无安装器改动、无 OS 集成面、无进程拓扑变化；安装与卸载链路已由 002 与 015 覆盖，本任务的写入范围不含其任何输入。
+  evidence_requirements:
+  - scope_review
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: rusqlite bundled 引入 C 依赖与许可变化；备份文件写入用户目录涉及路径与权限边界；迁移失败必须 fail closed，而不是带着半可用库启动。
+  evidence_requirements:
+  - dependency_license_report
+  - cargo_lock_no_unexpected_drift
+  - backup_path_scope_report
+  - failed_migration_fails_closed_report
+  - no_secret_in_db_or_backup
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen → DB 区块
+  platform_scope:
+  - primary_supported_os
+  - every_additional_os_affected_by_this_task
+  evidence_required:
+  - tested_commit_sha
+  - backfill_head_sha
+  - client_build_id
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - correlation_id_reconciliation
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-005-01
+    operation: 从真实客户端界面操作并验证：空库创建、升级与备份恢复全部通过（AC-01）
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: Diagnostics 是真实客户端内的开发/诊断页，DB 操作经真实 Tauri 构建产物、真实命令与真实 SQLite 执行，不使用原型 HTML 或独立服务。
+    preconditions:
+    - TASK-I1.1-016 已合并，Diagnostics 存在 DB 区块与四个 db.* 命令（A′ 回填前提）。
+    - 独立 client_operation_verifier session；被测 Head SHA 已构建为安装包并安装，installer_sha256 记录在案。
+    - 客户端经 shell 启动（explorer / 开始菜单），已断言存在 --type=renderer 的 WebView2 子进程且 UIA 文本项远大于 6。
+    - DB 根目录为空（全新 profile），无既有库文件。
+    ui_steps:
+    - 启动客户端，进入 Dev/Diagnostics，滚动到 DB 区块。
+    - 点击 Create / Migrate，逐字记录返回的 schema version、applied migration 数量与 correlation_id。
+    - 用文件系统确认库文件真实落盘；用 tasklist 确认 daemon 仍存活且 PID 与 UI 显示一致。
+    - 点击 Backup，记录 backup_id、备份文件路径与大小；在文件系统中确认该文件存在且可被独立读取。
+    - 记录当前 schema version，再点击一次 Migrate 验证幂等：确认 version 不变、applied 数量为 0。
+    - 打开客户端 stdout 日志，找到与 UI 最后显示的 correlation_id 完全相同的一行，确认 outcome=ok。
+    expected_result: 空库创建成功、migration 全部应用、备份文件真实落盘可读、重复 Migrate 幂等；UI 的 correlation_id 与日志逐字一致。任一不符即 FAIL。
+    failure_or_recovery: 区块空白、命令返回错误、备份文件不存在、schema version 意外跳变、日志无同值 cid → FAIL 并回交 Fix Implementer，修复后必须换新 Head SHA 全量重跑。
+    cleanup_steps:
+    - 记录并保留库文件与备份文件的绝对路径及 sha256，不删除现场。
+    - 关闭客户端，确认 daemon 随退出结束；对残留进程记录 PID 后再终止。
+  - scenario_id: CLIENT-TASK-I1.1-005-02
+    operation: 从真实客户端界面操作并验证：注入失败迁移时客户端显示失败且不进入半可用状态（AC-02）
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 失败注入必须作用于真实迁移执行路径，且"不进入半可用状态"只能由真实库文件与真实重启行为证明，无法用源码断言替代。
+    preconditions:
+    - 承接场景 01 的同一会话；记录当前 schema version 与库文件路径。
+    - 通过 016 提供的失败注入入口选择一个必然失败的迁移（如违反约束的 SQL）。
+    ui_steps:
+    - 触发失败注入并执行 Migrate；记录返回的错误码、错误消息与 correlation_id。
+    - 确认 DB 区块显示失败状态，且不出现 Ready / 已连接之类的可操作态。
+    - 重新点击 Get Status，确认 schema version 仍为注入前的值，表集合与注入前一致。
+    - 关闭并重新启动客户端，确认 daemon 能正常启动且 DB 区块报注入前的 schema version。
+    - 打开日志，确认该 correlation_id 对应 outcome=error，且日志与库文件内均无明文密钥。
+    expected_result: 失败可见、schema version 不变、表集合不变、重启后不带病启动；日志 correlation_id 与 UI 一致且 outcome=error。任一不符即 FAIL。
+    failure_or_recovery: 失败后 schema version 变化、库文件损坏、重启后 DB 区块仍报 Ready、日志无同值 error 行 → FAIL 并回交 Fix Implementer，修复后换新 Head SHA 全量重跑。
+    cleanup_steps:
+    - 保留失败注入前后的库文件副本与 sha256 对比结果。
+    - 关闭客户端，确认无残留 daemon 进程；记录终止的 PID。
