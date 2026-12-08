@@ -1550,7 +1550,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   readiness: ready
   # A' (PCR-I1.1-005-001, maintainer-approved 2026-12-08): 005 now runs BEFORE 016.
   # The DB core needs its build manifest (rusqlite dependency) which the original
@@ -1656,7 +1656,22 @@ tasks:
     # follow-up fix PR.
     # Re-frozen by PCR-I1.1-005-002: the write-scope expansion changed the card
     # bytes, so the claim hash follows (D-9: sha256 of the card's git blob bytes).
-    task_spec_sha256: e245b3e1a3cb627c8663b4b00b215ae26977416a3e0d4434bce90a552552c55f
+    # Re-frozen for completion (D-9 state mirror): the card's `| 状态 |` row moved
+    # claimed -> completed and the AC boxes were ticked, so the hash follows.
+    task_spec_sha256: 190671fd2a460a09a203537cfb8f1aacae1578684900a880662c57563492783c
+  completion:
+    pull_request_url: https://github.com/xueshuaihui/Maestro/pull/70
+    merge_commit_sha: 7c3c69841008341584d8bbf351526856c34c94c7
+    verified_head_sha: 293b8f9079b4af8b21acb96c0f4b48320f440d90
+    completed_at_utc: "2026-12-08T17:19:51Z"
+    evidence_refs:
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/result.json
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/GATE-DECISIONS.md
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/FIX-LOG.md
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/reviews/REVIEW-CR2-I1.1-005-20261208T171146Z.md
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/qa/QA2-I1.1-005-20261208T170855Z.md
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/security/SEC2-I1.1-005-20261208T171019Z.md
+    - docs/iterations/i1.1/TASK-I1.1-005/evidence/verifier/CLIENT-VERIFY-I1.1-005-20261208T164820Z.md
 - task_id: TASK-I1.1-006
   iteration: I1.1
   title: Event Store、Outbox 与 Cursor 基础设施
