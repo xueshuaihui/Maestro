@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-002 |
 | 测试 | TC-043、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@
 可启动/连接真实 Daemon 的 Desktop 壳；显示真实 Daemon 状态与健康的 Dev/Diagnostics Screen；按既有契约放行的 IPC 命令与状态投影；macOS 可构建目标（不破坏 002 的 Windows MSI 能力）。
 
 ## 验收标准
-- [ ] AC-01：从真实客户端启动后 Diagnostics 显示真实 IPC 回包的状态与心跳而非硬编码常量
-- [ ] AC-02：真实 Daemon 终止后状态翻转且无 stale healthy
-- [ ] AC-03：基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id
+- [x] AC-01：从真实客户端启动后 Diagnostics 显示真实 IPC 回包的状态与心跳而非硬编码常量
+- [x] AC-02：真实 Daemon 终止后状态翻转且无 stale healthy
+- [x] AC-03：基于既有 system.shutdown 契约的关闭入口可对账真实回包与 correlation_id
 
 ## 测试要求
 实现对应测试：TC-043、TC-105、TC-106、TC-109。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
