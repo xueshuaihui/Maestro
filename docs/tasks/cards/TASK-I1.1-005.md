@@ -84,9 +84,14 @@ migration 框架、空库初始化和升级脚本。
 
 ### Write Scopes
 - `src-tauri/crates/maestro-infrastructure/src/sqlite/`
+- `src-tauri/crates/maestro-infrastructure/src/lib.rs`
+- `src-tauri/crates/maestro-infrastructure/Cargo.toml`
+- `src-tauri/Cargo.toml`
+- `src-tauri/Cargo.lock`
 - `contracts/schema.sql`
 - `migrations/`
 - `tests/`
+- `docs/`
 
 ### Test Commands
 ```bash

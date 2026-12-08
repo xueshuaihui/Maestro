@@ -9,7 +9,7 @@
 | 验收角色 | Tech Lead |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
 | 状态 | ready |
-| 依赖 | TASK-I1.1-015 |
+| 依赖 | TASK-I1.1-015、TASK-I1.1-005（A′ 反转，见 `docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md`） |
 | 测试 | TC-035、TC-043、TC-105、TC-106、TC-109 |
 
 ## 目标
@@ -95,7 +95,10 @@
 - `src-tauri/desktop/`
 - `src/src/features/diagnostics/`
 - `src/src/shared/api/ipc.ts`
+- `src/src/app/`
+- `src/src/ipc.test.ts`
 - `tests/`
+- `docs/`
 
 ### Test Commands
 ```bash
@@ -146,3 +149,4 @@ python tests/test_client_validation_contracts.py
 - `DB-I1.1-005-001`（D3，维护者 2026-12-07 会话批准）：方案 A 新增前置任务 `TASK-I1.1-016` + D3 契约；契约 additive-only bump 到 1.5.0（不 bump 的显式例外被否决）；`db.restore` 在 Diagnostics 受控开放（二次确认 + backup_id/expected_version/idempotency_key + 恢复前自动备份 + correlation_id 审计）。
 - 依据：`docs/iterations/I1.1-session.md`「TASK-I1.1-005 DoR 重判与 D3 决策」段；Brief `DB-I1.1-005-001` 存于仓库外 `/tmp/maestro-decision/TASK-I1.1-005-D3-20261207T150404Z/`。
 - 若 016 无法在不实现 DB 核心的情况下通过真实客户端门，须回报维护者改用 A′（016 依赖 005 且 005 获临时 DoR 例外），不得静默降级或放宽 DOC-44。
+- **`PCR-I1.1-005-001`（D3，维护者 2026-12-08 会话批准）**：该条款已触发并执行 A′。实测基线无任何 SQLite 执行层（无 `rusqlite`/`sqlx` 依赖、无连接代码、daemon 的 `db_state` 硬编码 `NOT_CONFIGURED`），016 的 AC-01 无法在不实现 DB 核心时真实通过；而 005 的客户端门又依赖本任务交付的 GUI，二者互为前置。据此反转执行顺序：005 先交付 DB 核心（其 G-CLIENT 暂缓、以 cargo 级真实测试覆盖语义，任务停在 `claimed` 不得完成），本任务随后交付契约 1.5.0 + 命令通道 + GUI，两条任务的客户端门在同一 Head SHA 上跑通并分别回填。详见 `docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md`。

@@ -2,18 +2,19 @@ schema_version: 1
 assignments:
 - machine_alias: dev-machine-a
   task_id: TASK-I1.1-001
-  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-005, TASK-I1.1-006, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
+  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-006, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
   controller_role: project_orchestrator
   max_parallel_subagents: 4
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
 - machine_alias: dev-machine-b
   task_id: TASK-I1.1-002
-  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
+  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-005, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: workstream_orchestrator
   max_parallel_subagents: 3
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
+# 2026-12-08（PCR-I1.1-005-001，维护者批准 A′，D3）：TASK-I1.1-005 由 dev-machine-a 迁入 dev-machine-b 池，依赖由 [001, 016] 改为 [001]，016 改为依赖 [015, 005]。理由：016 的 AC-01/02/03 要求真实 SQLite 执行，而仓库无任何 SQLite 层（无 rusqlite/sqlx 依赖、无连接代码），DB 语义只能由 005 提供；005 的客户端门又依赖 016 的 GUI，二者互为前置。A′ 反转顺序：005 先交付 DB 核心与 cargo 级真实测试（其 G-CLIENT 暂缓），016 随后在 005 之上交付契约+通道+GUI，两条任务的客户端门在 016 的 Head SHA 上一次性跑通并分别回填。005 同时扩容四条构建清单写范围（infra Cargo.toml / infra lib.rs / src-tauri/Cargo.toml / src-tauri/Cargo.lock），否则无法引入 rusqlite 依赖。机 A 当前无活动会话，故由机 B 承接。容量记账 A=34SP / B=44SP。
 # 2026-12-07（DB-I1.1-005-001，维护者批准 D3）：新增 TASK-I1.1-016（Desktop/DB Diagnostics 接线与命令契约）加入 dev-machine-b 池。理由：005 的强制真实客户端门不可达（无 DB 命令契约、诊断页无 DB 控件、005 write_scopes 不含客户端），015 不新增命令故不能解决；016 以 additive-only 新增 4 个 DB 命令并 bump 1.5.0（db.restore 受控开放），005 依赖追加 016。
 # 2026-12-07（DB-I1.1-003-001，维护者批准 D2）：新增 TASK-I1.1-015（Desktop↔Daemon 接线与 Diagnostics 可观测）加入 dev-machine-b 池。理由：002 完成但诊断页为骨架，003 与其后继任务均无客户端写权限，003 的强制真实客户端门不可达；015 自带最小真实 Daemon 接线，003 依赖追加 015。
 # 2026-12-06（I1.1 Kickoff，维护者批准）：本文件由 I0.1 双池切换为 I1.1 双池（D-K4）。
@@ -39,9 +40,22 @@ assignments:
 # 任务代码合入 main 且 Merge SHA 可达后，须在 main 把 status 更新为 completed 并再次确认；否则当前 Controller 不得领取下一项。
 # 功能分支/PR 禁止修改 docs/tasks/tasks.yaml 的 status/claim/completion 字段。
 # 每个 Controller 同时最多一个未完成父任务；不同 Controller 可并行领取不同任务。
-# I1.1 跨池依赖（tasks.yaml 为准，标注 ★ 的为跨池边）：
-#   001 → ★002；001 → 003；001 → 005
-#   003 → ★004；002 → 004
-#   004 → 007；005 → ★008；007 → 008
-#   002 + 008 → 009；005 → ★012；003 → ★012；002 → 014
-#   005 → 006；005 → 013；003 → 010；003 + 006 + 008 → 011
+# I1.1 跨池依赖（tasks.yaml 为准，标注 ★ 的为跨池边）。2026-12-08 复核：
+# TASK-I1.1-005 迁入 dev-machine-b 后，005 的出边只有 006 / 013 仍是跨池；
+# 005→008 / 005→012 已转为同池。★ 标记由脚本按当前池归属重算，不是手写推断。
+#   I0.1-008 → 001
+#   ★001 → 002
+#   001 + ★015 → 003
+#   002 + ★003 + I0.1-002 → 004
+#   ★001 → 005
+#   ★005 → 006
+#   004 → 007
+#   005 + 007 → 008
+#   002 + 008 → 009
+#   003 → 010
+#   003 + 006 + ★008 → 011
+#   002 + ★003 + 005 → 012
+#   ★005 → 013
+#   002 → 014
+#   002 → 015
+#   015 + 005 → 016
