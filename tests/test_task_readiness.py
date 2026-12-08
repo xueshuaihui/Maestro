@@ -3,6 +3,24 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 reg=yaml.safe_load((ROOT/'docs/tasks/tasks.yaml').read_text(encoding='utf-8'))
 tasks=reg['tasks']; by={t['task_id']:t for t in tasks}
 assert len(by)==len(tasks), 'duplicate task ids'
+
+# Claim/completion payload gate (D-9, DOC-045). This lives here, in a test the CI
+# workflow actually runs, because the authoritative protocol guard
+# (tests/test_main_branch_claim_protocol.py) is NOT wired into ci.yml — a
+# `leases_released_at_utc` field outside .maestro/schemas/task-claim.schema.json
+# was introduced by the TASK-I1.1-014 and -015 status PRs and went unnoticed on
+# main for two merges. Re-checking the same schema here means any future drift
+# fails `documentation guards` instead of only failing a locally-run script.
+import json as _json
+from jsonschema import Draft202012Validator as _Validator
+_claim_schema=_json.loads((ROOT/'.maestro/schemas/task-claim.schema.json').read_text(encoding='utf-8'))
+_claim_validator=_Validator(_claim_schema)
+for t in tasks:
+    if t.get('status') in {'claimed','completed'}:
+        _errors=sorted(_claim_validator.iter_errors(t), key=lambda e: list(e.path))
+        assert not _errors, \
+            f"{t['task_id']}: {t['status']} payload fails task-claim.schema.json -> {_errors[0].message}"
+
 for t in tasks:
     for dep in t.get('depends_on',[]): assert dep in by, f"{t['task_id']} missing dependency {dep}"
     card=ROOT/'docs/tasks/cards'/f"{t['task_id']}.md"
