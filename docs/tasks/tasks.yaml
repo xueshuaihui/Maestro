@@ -11254,7 +11254,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: ready
+  status: claimed
   readiness: ready
   write_scopes:
   - contracts/commands.yaml
@@ -11315,7 +11315,8 @@ tasks:
     entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen
     scenario_manifest: Task Execution Plan 中冻结的 client_validation.scenarios
     platform_scope:
-    - macos_x86_64
+    - windows_10_11_x64_webview2_runtime
+    - macos_x86_64_build_only_no_host_available
     scenarios:
     - scenario_id: CLIENT-TASK-I1.1-016-01
       operation: 从真实客户端界面操作并验证：Diagnostics 触发空库创建/migration 升级/备份/恢复并可见真实 IPC 回包与 correlation_id
@@ -11345,6 +11346,20 @@ tasks:
   - 从真实客户端 Diagnostics 触发空库创建/migration 升级/备份/恢复并可见真实 IPC 回包与 correlation_id
   - 注入失败 migration 时 Diagnostics 显示失败且不进入半可用状态
   - db.restore 仅在显式二次确认、绑定 backup_id/expected_version/idempotency_key、恢复前自动备份后执行并留下 correlation_id 审计
+  claim:
+    claim_id: claim-i1.1-016-27e486fb-b587-4b51-a073-8723d4b3c434
+    claim_epoch: 1
+    owner_machine: dev-machine-b
+    owner_controller: workstream_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-08T17:25:59Z"
+    heartbeat_at_utc: "2026-12-08T17:25:59Z"
+    lease_expires_at_utc: "2026-12-08T19:25:59Z"
+    base_sha: 6c8fcf27e3a3177d576a78c194c2a089375e1d49
+    # task_spec_sha256 = sha256 of the post-claim task card bytes (D-9 / DOC-045 §2.3):
+    # the card's `| 状态 |` row was mirrored ready -> claimed in this same PR,
+    # so the value covers the post-claim card blob (git blob bytes, LF).
+    task_spec_sha256: d0f3a10c8641326aeedcb9aca013fb5eaea3b4e393fca7b6a5eba057a6143d68
 - task_id: TASK-I1.1-017
   iteration: I1.1
   title: Desktop↔maestro-daemon Supervisor 接线与契约正式化（D2）

@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed |
 | 依赖 | TASK-I1.1-015、TASK-I1.1-005（A′ 反转，见 `docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md`） |
 | 测试 | TC-035、TC-043、TC-105、TC-106、TC-109 |
 
