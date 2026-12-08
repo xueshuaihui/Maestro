@@ -137,7 +137,8 @@
     "tasklist /FO CSV 的中文列头为 cp936：脚本按 mbcs 解码，避免 UnicodeDecodeError。",
     "GUI 必须经 shell 启动才能得到 renderer；本轮 explorer.exe 转发在本沙箱内返回 1，改由 cmd 转发的 launch.cmd 完成真实启动。",
     "本机 core.autocrlf=true 会让 scripts/ci_plan_sync.py 的 cargo-lock.sha256 假阳性；按 git blob（LF）口径复核后精确相等，CI（ubuntu）PASS。",
-    "docs/SHA256SUMS.txt 以 git blob 字节口径重算，工作树 CRLF 直接 sha256sum -c 会全红，属环境差异。"
+    "docs/SHA256SUMS.txt 以 git blob 字节口径重算，工作树 CRLF 直接 sha256sum -c 会全红，属环境差异。",
+    "Windows Installer 的 /l*v 日志是 UTF-16LE，cmd 的 %DATE% 是 GBK：入库前统一归一化为 UTF-8（文本未改写），否则 tests/test_doc_encoding.py 的严格解码守卫会退出 1（CI documentation guards 首次失败即此原因）。"
   ],
   "evidence_only_delta": {
     "paths": [

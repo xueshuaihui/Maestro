@@ -23,7 +23,8 @@
 ## 2. 安装 leg
 
 命令：`msiexec /i "<msi>" /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /l*v install-e2e.log`
-日志：`install-e2e.log` / `install-e2e.utf8.log` · 退出码：`install-e2e.exit` = `0`
+日志：`install-e2e.log`（Windows Installer 原始输出为 UTF-16LE，入库前已按字节无损归一化为 UTF-8，
+以满足 `tests/test_doc_encoding.py` 的严格解码守卫；文本内容未改写）· 退出码：`install-e2e.exit` = `0`
 
 - `MSI (s) (54:F0) [22:26:22:381]: Product: Maestro Desktop Client -- Installation completed successfully.`
 - `MainEngineThread is returning 0`（service 与 client 两侧均为 0）
@@ -57,7 +58,7 @@ per-machine 安装必须带 `ALLUSERS=2 MSIINSTALLPERUSER=1`，否则返回 1603
 ## 5. 卸载 leg
 
 命令：`msiexec /x {038E7EFE-2FA7-4B81-BD93-7C04CAC94CF9} /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /l*v uninstall.log`
-日志：`uninstall.log` / `uninstall.utf8.log` · 退出码：`uninstall.exit` = `0`
+日志：`uninstall.log`（同上，UTF-16LE → UTF-8 归一化）· 退出码：`uninstall.exit` = `0`
 
 | 检查点 | 卸载前 | 卸载后 |
 | --- | --- | --- |
