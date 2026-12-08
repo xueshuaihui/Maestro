@@ -8,9 +8,12 @@ SBOM and not signature verification:
     workspace members plus exactly the pinned third-party inventory below.
     D-K7 originally read "zero third-party packages"; TASK-I1.1-005 needs a real
     SQLite driver, so PCR-I1.1-005-002 replaced the property with an explicit
-    name@version inventory (D-K7'). The control is not weaker: the set must match
-    **exactly**, so an added, removed or re-versioned crate — including a
-    transitive one — fails here, and every entry was license-reviewed once.
+    name@version inventory (D-K7'). The control is not weaker: the pinned items
+    are compared as a **multiset** — so an added, removed, re-versioned or
+    duplicated crate (including a transitive one) fails here — and every
+    third-party source must be the crates.io registry, so re-sourcing a pinned
+    name@version from a git/patch URL fails too. Every entry was license-reviewed
+    once.
   * Front-end side: every package installed under `src/node_modules`
     (top-level and pnpm's `.pnpm` store, so transitive packages are included)
     must declare an SPDX license that is in the whitelist.
@@ -24,6 +27,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +46,10 @@ WHITELIST = frozenset(
         "MPL-2.0",
     }
 )
+
+# The only third-party source the inventory permits. Cargo writes this exact
+# string for crates.io; a git/patch source at the same name@version must fail.
+CRATES_IO_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 
 EXPECTED_RUST_MEMBERS = {
     "maestro-domain",
@@ -87,22 +95,23 @@ PINNED_RUST_DEPENDENCIES = {
 }
 
 
-def rust_packages() -> tuple[set[str], dict[str, str], list[str]]:
+def rust_packages() -> tuple[set[str], list[tuple[str, str]], list[str]]:
     text = LOCK.read_text(encoding="utf-8")
     blocks = text.split("[[package]]")[1:]
     members: set[str] = set()
-    third_party: dict[str, str] = {}
+    third_party: list[tuple[str, str, str]] = []
     problems: list[str] = []
     for block in blocks:
         name_match = re.search(r'^name = "([^"]+)"', block, re.MULTILINE)
         version_match = re.search(r'^version = "([^"]+)"', block, re.MULTILINE)
+        source_match = re.search(r'^source = "([^"]+)"', block, re.MULTILINE)
         if not name_match:
             problems.append("Cargo.lock has a package block without a name")
             continue
         name = name_match.group(1)
         version = version_match.group(1) if version_match else "?"
-        if re.search(r"^source = ", block, re.MULTILINE):
-            third_party[name] = version
+        if source_match:
+            third_party.append((name, version, source_match.group(1)))
         else:
             members.add(name)
 
@@ -112,23 +121,45 @@ def rust_packages() -> tuple[set[str], dict[str, str], list[str]]:
             f"got {sorted(members)} expected {sorted(EXPECTED_RUST_MEMBERS)}"
         )
 
-    for name in sorted(set(third_party) - set(PINNED_RUST_DEPENDENCIES)):
+    # Compare (name, version) as a multiset. Keying by name alone let a second,
+    # unreviewed version of an already-pinned crate hide behind whichever block
+    # Cargo wrote last (SEC-01 / CR-005-004).
+    locked = Counter((name, version) for name, version, _ in third_party)
+    pinned = Counter(PINNED_RUST_DEPENDENCIES.items())
+    for name, version in sorted(locked - pinned):
         problems.append(
-            f"Cargo.lock has an unpinned third-party crate: {name}@{third_party[name]} "
-            "(D-K7' requires an explicit inventory entry; review its license first)"
+            f"Cargo.lock has an unpinned third-party crate: {name}@{version} "
+            "(D-K7' requires exactly one reviewed, pinned version; review its "
+            "license before adding or re-versioning it)"
         )
-    for name in sorted(set(PINNED_RUST_DEPENDENCIES) - set(third_party)):
+    for name, version in sorted(pinned - locked):
         problems.append(
-            f"pinned crate {name}@{PINNED_RUST_DEPENDENCIES[name]} is gone from Cargo.lock "
+            f"pinned crate {name}@{version} is gone from Cargo.lock "
             "(drop the inventory entry in the same change that removes it)"
         )
-    for name in sorted(set(PINNED_RUST_DEPENDENCIES) & set(third_party)):
-        if PINNED_RUST_DEPENDENCIES[name] != third_party[name]:
+
+    versions_by_name: dict[str, set[str]] = {}
+    for name, version, _source in third_party:
+        versions_by_name.setdefault(name, set()).add(version)
+    for name in sorted(versions_by_name):
+        found = sorted(versions_by_name[name])
+        if len(found) > 1:
             problems.append(
-                f"pinned crate {name} moved: pinned {PINNED_RUST_DEPENDENCIES[name]}, "
-                f"locked {third_party[name]} (re-review the license, then update the pin)"
+                f"Cargo.lock resolves {name} to multiple versions {found}; "
+                "D-K7' pins exactly one and a duplicate can bypass the inventory"
             )
-    return members, third_party, problems
+
+    # The source is part of the pin: a `git+…?branch=main` (or [patch]) source at
+    # the same name@version would otherwise pass the inventory check unchanged
+    # (SEC-02).
+    for name, version, source in third_party:
+        if source != CRATES_IO_SOURCE:
+            problems.append(
+                f"third-party crate {name}@{version} comes from {source!r}; "
+                f"only {CRATES_IO_SOURCE!r} is pinned (re-source is a review point)"
+            )
+
+    return members, [(name, version) for name, version, _ in third_party], problems
 
 
 def license_tokens(value: str) -> set[str]:

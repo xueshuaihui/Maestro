@@ -56,8 +56,44 @@ pub struct Db {
 impl Db {
     /// Open (or create) the database and put the connection into the state the
     /// rest of the system relies on.
+    ///
+    /// Fails closed when a previous run left the `.unstartable` marker next to
+    /// the file: a database that the migration runner refused to certify must not
+    /// be used by an ordinary start. The only sanctioned ways forward are
+    /// [`BackupStore::restore`] (which clears the marker after a verified
+    /// restore) or [`Db::clear_unstartable`] after an explicit operator decision;
+    /// both need a handle, which [`Db::open_for_restore`] provides.
     pub fn open(config: &DbConfig) -> Result<Self, DbError> {
+        Self::open_internal(config, false)
+    }
+
+    /// Open a database that carries the `.unstartable` marker.
+    ///
+    /// This is the explicit escape hatch required to recover a marked database:
+    /// [`Db::open`] refuses it, but a restore (or a documented operator decision)
+    /// must still be possible. It has to be called out at the call site precisely
+    /// because it bypasses the normal fail-closed check, so it is not used by
+    /// [`MigrationRunner`](super::MigrationRunner) or by the daemon start path.
+    pub fn open_for_restore(config: &DbConfig) -> Result<Self, DbError> {
+        Self::open_internal(config, true)
+    }
+
+    fn open_internal(config: &DbConfig, allow_marked: bool) -> Result<Self, DbError> {
         let path = config.path.clone();
+        let marker = unstartable_marker_for(&path);
+        if !allow_marked && marker.exists() {
+            return Err(DbError::new(
+                DbErrorCode::Unstartable,
+                format!(
+                    "database {} is marked unstartable ({}); restore it from a verified \
+                     snapshot with BackupStore::restore, or open it with \
+                     Db::open_for_restore and call Db::clear_unstartable after an explicit \
+                     operator decision",
+                    path.display(),
+                    marker.display()
+                ),
+            ));
+        }
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
                 std::fs::create_dir_all(parent).map_err(|error| {
@@ -231,13 +267,7 @@ impl Db {
 
     /// Path of the marker that tells the next start "do not use this file".
     pub fn unstartable_marker(&self) -> PathBuf {
-        let mut marker = self.path.clone();
-        let name = marker
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "maestro.db".to_string());
-        marker.set_file_name(format!("{name}.unstartable"));
-        marker
+        unstartable_marker_for(&self.path)
     }
 
     /// Leave a fail-closed marker next to the database.
@@ -260,7 +290,14 @@ impl Db {
     }
 
     /// Remove the fail-closed marker after a verified recovery.
-    pub(crate) fn clear_unstartable(&self) -> Result<(), DbError> {
+    ///
+    /// `BackupStore::restore` calls this after its post-check, and the migration
+    /// runner calls it after a successful run. It is public because an operator
+    /// may have to acknowledge a discarded fresh database by hand: a `.unstartable`
+    /// file with no snapshot to restore from would otherwise wedge the next start
+    /// forever. Only call it after verifying (or deliberately discarding) the
+    /// database it protects.
+    pub fn clear_unstartable(&self) -> Result<(), DbError> {
         let marker = self.unstartable_marker();
         match std::fs::remove_file(&marker) {
             Ok(()) => Ok(()),
@@ -279,6 +316,106 @@ impl Db {
     pub fn is_marked_unstartable(&self) -> bool {
         self.unstartable_marker().exists()
     }
+
+    /// Return the file to the state it had before any migration ran: a valid
+    /// SQLite database with no user tables and no `schema_meta.schema_version`.
+    ///
+    /// The fresh-database recovery path cannot delete the file on Windows while
+    /// this handle still holds the connection: the bundled SQLite VFS opens the
+    /// main database with `FILE_SHARE_READ | FILE_SHARE_WRITE` and **not**
+    /// `FILE_SHARE_DELETE`, so `DeleteFile` fails with `ERROR_SHARING_VIOLATION`.
+    /// Dropping every user object through the live connection restores the same
+    /// observable precondition — the next start sees a clean database rather than
+    /// a half-applied schema — on every platform.
+    pub(crate) fn reset_to_empty(&self) -> Result<(), DbError> {
+        self.with_mut(|connection| {
+            if !connection.is_autocommit() {
+                connection.execute_batch("ROLLBACK").map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "rollback before resetting the fresh database",
+                        error,
+                    )
+                })?;
+            }
+            // An object graph the failed migration left inconsistent must still
+            // be removable, so the drops run with enforcement off.
+            set_foreign_keys_on(connection, false)?;
+
+            let mut statement = connection
+                .prepare(
+                    "SELECT type, name FROM sqlite_master \
+                     WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
+                )
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "list objects to reset the fresh database",
+                        error,
+                    )
+                })?;
+            let objects: Vec<(String, String)> = statement
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "list objects to reset the fresh database",
+                        error,
+                    )
+                })?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "read objects to reset the fresh database",
+                        error,
+                    )
+                })?;
+            drop(statement);
+
+            for (kind, name) in objects {
+                let keyword = match kind.as_str() {
+                    "table" => "TABLE",
+                    "view" => "VIEW",
+                    "trigger" => "TRIGGER",
+                    "index" => "INDEX",
+                    // sqlite_master can also report internal object kinds; the
+                    // fresh-database contract only covers the four public ones.
+                    _ => continue,
+                };
+                let quoted = name.replace('"', "\"\"");
+                connection
+                    .execute_batch(&format!("DROP {keyword} IF EXISTS \"{quoted}\""))
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            &format!("drop {kind} {name} while resetting the fresh database"),
+                            error,
+                        )
+                    })?;
+            }
+
+            // Land the drops in the main file and shrink the sidecar, so a crash
+            // right after recovery cannot resurrect the half schema from the WAL.
+            // Best effort: the drops are already committed, and the checkpoint
+            // only controls where the committed pages live.
+            let _ = connection.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)");
+
+            set_foreign_keys_on(connection, true)?;
+            Ok(())
+        })
+    }
+}
+
+/// `<database>.unstartable` next to the database file.
+fn unstartable_marker_for(path: &Path) -> PathBuf {
+    let mut marker = path.to_path_buf();
+    let name = marker
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "maestro.db".to_string());
+    marker.set_file_name(format!("{name}.unstartable"));
+    marker
 }
 
 /// Whether `name` exists as a table.
@@ -481,5 +618,74 @@ mod tests {
         assert!(!db.is_marked_unstartable());
         // Clearing twice is not an error: recovery must be idempotent.
         db.clear_unstartable().expect("clear again");
+    }
+
+    #[test]
+    fn open_refuses_a_marked_database_until_the_escape_hatch_clears_it() {
+        let dir = TempDir::new();
+        let config = DbConfig::new(dir.path().join("maestro.db"));
+        let db = Db::open(&config).expect("open");
+        db.mark_unstartable(DbErrorCode::MigrationFailed, "bad sql")
+            .expect("mark");
+        drop(db);
+
+        // An ordinary start must not touch a database the runner refused.
+        let err = Db::open(&config).expect_err("marked database must be refused");
+        assert_eq!(err.code(), DbErrorCode::Unstartable);
+        assert!(
+            err.message().contains("clear_unstartable"),
+            "the refusal must tell the operator how to recover: {}",
+            err.message()
+        );
+
+        // The explicit escape hatch exists so an operator is never permanently
+        // wedged; it does not clear the marker by itself.
+        let db = Db::open_for_restore(&config).expect("escape hatch");
+        assert!(db.is_marked_unstartable());
+        db.clear_unstartable().expect("clear");
+        drop(db);
+        Db::open(&config).expect("a cleared database opens normally again");
+    }
+
+    #[test]
+    fn reset_to_empty_removes_every_user_object() {
+        let dir = TempDir::new();
+        let db = temp_db(dir.path());
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                     INSERT INTO schema_meta(key, value) VALUES ('schema_version', '1.2.0');
+                     CREATE TABLE alpha (id INTEGER PRIMARY KEY REFERENCES beta(id));
+                     CREATE TABLE beta (id INTEGER PRIMARY KEY);
+                     CREATE VIEW alpha_view AS SELECT id FROM alpha;
+                     CREATE INDEX alpha_id ON alpha(id);
+                     CREATE TRIGGER alpha_trigger AFTER INSERT ON alpha BEGIN SELECT 1; END;",
+                )
+                .map_err(|error| DbError::sqlite(DbErrorCode::OpenFailed, "seed objects", error))?;
+            Ok(())
+        })
+        .expect("seed");
+        assert!(!db.table_names().expect("tables").is_empty());
+
+        db.reset_to_empty().expect("reset");
+
+        assert_eq!(db.schema_version().expect("version"), None);
+        assert!(db.table_names().expect("tables").is_empty());
+        // The connection is still usable, with the PRAGMA state `Db::open`
+        // promises, so a caller cannot inherit the half-migrated pragmas.
+        let (foreign_keys, journal_mode) = db
+            .with(|connection| {
+                let foreign_keys: i64 = connection
+                    .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                    .expect("pragma");
+                let journal_mode: String = connection
+                    .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+                    .expect("pragma");
+                Ok((foreign_keys, journal_mode))
+            })
+            .expect("pragmas");
+        assert_eq!(foreign_keys, 1);
+        assert_eq!(journal_mode.to_lowercase(), "wal");
     }
 }

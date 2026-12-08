@@ -67,9 +67,13 @@ pub enum DbErrorCode {
     BackupAlreadyExists,
     /// The backup's schema version is not the one the caller expects.
     RestoreVersionMismatch,
-    /// Restoring a snapshot failed; the live database is untouched.
+    /// Restoring a snapshot failed. The live database was rolled back to the
+    /// safety snapshot taken first, or — if that rollback could not be proven —
+    /// marked unstartable rather than left at an unexpected version.
     RestoreFailed,
     /// The database is marked unstartable and must be restored from a snapshot.
+    /// [`Db::open`] refuses it and [`MigrationRunner::migrate`] refuses it; a
+    /// verified [`BackupStore::restore`] clears the marker.
     Unstartable,
 }
 
@@ -97,8 +101,11 @@ impl DbErrorCode {
 /// A database-layer failure carrying a stable code and a human-readable cause.
 ///
 /// Deliberately not an enum: the code is the contract, the message is for humans,
-/// and every call site needs to attach its own context. Nothing here ever
-/// swallows an underlying `rusqlite` error — it is always carried in `message`.
+/// and every call site needs to attach its own context. A failure from an
+/// operation the caller asked for is never dropped silently — including a
+/// rollback that itself failed, which is appended to the original message rather
+/// than discarded. (Best-effort cleanup, such as removing a snapshot's empty
+/// sidecar, has no caller-facing result and is documented where it happens.)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DbError {
     code: DbErrorCode,

@@ -67,8 +67,11 @@ const AUXILIARY_PREFIX: &str = "preflight";
 /// it fails the post-check instead.
 ///
 /// Keep this in step with `migrations/*.sql`. [`load_migrations`] rejects a file
-/// without a declaration and a declaration without a file, and there is a test for
-/// each direction.
+/// that has no declaration here. The opposite direction — a declaration with no
+/// file — is asserted for the shipped directory by
+/// `loads_every_published_migration_in_order`, not by the loader: the loader is
+/// also used against deliberately partial directories (tests, tooling), so
+/// rejecting a subset would make it unusable for those callers.
 pub const PUBLISHED_MIGRATIONS: &[(u32, Option<&str>, &str)] = &[
     // 0001_initial.sql — the V1.2.0 baseline, for a brand new database.
     (1, None, "1.2.0"),
@@ -362,6 +365,24 @@ impl<'a> MigrationRunner<'a> {
         &self,
         expected_schema_version: Option<&str>,
     ) -> Result<MigrationReport, DbError> {
+        // Fail closed on a database a previous run refused to certify. Opening it
+        // is already refused by `Db::open`, but a handle can become marked while
+        // it is alive (a failed run), and a retry on that handle must not touch
+        // the file. Recovery is explicit: a verified `BackupStore::restore` or
+        // `Db::clear_unstartable` after an operator decision.
+        if self.db.is_marked_unstartable() {
+            return Err(DbError::new(
+                DbErrorCode::Unstartable,
+                format!(
+                    "database {} is marked unstartable ({}); restore it from a verified \
+                     snapshot with BackupStore::restore, or call Db::clear_unstartable \
+                     after an explicit operator decision",
+                    self.db.path().display(),
+                    self.db.unstartable_marker().display()
+                ),
+            ));
+        }
+
         let files = load_migrations(&self.migrations_dir)?;
         let ledger = self.db.with(read_ledger)?;
 
@@ -467,9 +488,11 @@ impl<'a> MigrationRunner<'a> {
         pending: &[&MigrationFile],
         expected_schema_version: Option<&str>,
     ) -> Result<Vec<AppliedMigration>, DbError> {
-        // Best effort: every published migration sets `PRAGMA foreign_keys = ON`
-        // itself, so a script can override this. It is kept for migrations that do
-        // not, because a table rebuild under enforcement can abort mid-way.
+        // The approved execution plan requires foreign key enforcement to be OFF
+        // for the whole migration period: `0002` rebuilds tables (drop + recreate)
+        // and a rebuild is exactly where enforcement aborts half-way. The PRAGMA
+        // is set here, in autocommit, because `PRAGMA foreign_keys` is silently a
+        // no-op inside a transaction.
         self.db.set_foreign_keys(false)?;
 
         let mut applied = Vec::with_capacity(pending.len());
@@ -487,18 +510,28 @@ impl<'a> MigrationRunner<'a> {
             });
         }
 
-        set_foreign_keys_on_handle(self.db)?;
+        // Plan order: the consistency check runs while enforcement is still OFF
+        // (it inspects the data regardless of the setting), and only after it is
+        // clean is `foreign_keys` restored to ON.
         self.post_check(files, expected_schema_version)?;
+        set_foreign_keys_on_handle(self.db)?;
         Ok(applied)
     }
 
     /// Apply one migration, returning whether it carried its own transaction.
     fn apply_one(&self, file: &MigrationFile) -> Result<bool, DbError> {
+        // The runner, not the migration body, owns foreign key enforcement (see
+        // `apply_pending`). Published scripts open with `PRAGMA foreign_keys = ON`,
+        // which would silently undo the approved OFF state for the duration of
+        // their transaction, so those statements are suppressed before execution.
+        // It is a control the data being processed cannot override; the file's
+        // checksum still covers the original bytes.
+        let sql = without_foreign_key_pragmas(&file.sql);
         let wrapped = self.db.with_mut(|connection| {
             let transaction = connection.transaction().map_err(|error| {
                 DbError::sqlite(DbErrorCode::MigrationFailed, "begin migration", error)
             })?;
-            match transaction.execute_batch(&file.sql) {
+            match transaction.execute_batch(&sql) {
                 Ok(()) => {
                     transaction.commit().map_err(|error| {
                         DbError::sqlite(DbErrorCode::MigrationFailed, "commit migration", error)
@@ -517,12 +550,22 @@ impl<'a> MigrationRunner<'a> {
                         })?;
                         Ok(None)
                     } else {
-                        let _ = transaction.rollback();
-                        Err(DbError::sqlite(
+                        let failure = DbError::sqlite(
                             DbErrorCode::MigrationFailed,
                             &format!("apply migration {}", file.file_name),
                             error,
-                        ))
+                        );
+                        // A rollback that itself fails can leave an open
+                        // transaction behind; it must not disappear from the
+                        // returned error (the module doc promises no swallowed
+                        // rusqlite error).
+                        match transaction.rollback() {
+                            Ok(()) => Err(failure),
+                            Err(rollback) => Err(DbError::new(
+                                failure.code(),
+                                format!("{}; rollback also failed: {rollback}", failure.message()),
+                            )),
+                        }
                     }
                 }
             }
@@ -536,7 +579,7 @@ impl<'a> MigrationRunner<'a> {
         // failed part-way it may have left its transaction open; close it here so
         // the handle is not handed back in an unrecoverable state.
         let executed = self.db.with(|connection| {
-            connection.execute_batch(&file.sql).map_err(|error| {
+            connection.execute_batch(&sql).map_err(|error| {
                 DbError::sqlite(
                     DbErrorCode::MigrationFailed,
                     &format!("apply migration {}", file.file_name),
@@ -545,15 +588,29 @@ impl<'a> MigrationRunner<'a> {
             })
         });
         if let Err(error) = executed {
-            let _ = self.db.with(|connection| {
+            let rolled_back = self.db.with(|connection| {
                 if connection.is_autocommit() {
                     return Ok(());
                 }
                 connection.execute_batch("ROLLBACK").map_err(|rollback| {
-                    DbError::sqlite(DbErrorCode::MigrationFailed, "rollback", rollback)
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "rollback after failed self-transacting migration",
+                        rollback,
+                    )
                 })
             });
-            return Err(error);
+            return Err(match rolled_back {
+                Ok(()) => error,
+                Err(rollback) => DbError::new(
+                    error.code(),
+                    format!(
+                        "{}; rollback also failed: {}",
+                        error.message(),
+                        rollback.message()
+                    ),
+                ),
+            });
         }
         Ok(true)
     }
@@ -563,6 +620,24 @@ impl<'a> MigrationRunner<'a> {
         files: &[MigrationFile],
         expected_schema_version: Option<&str>,
     ) -> Result<(), DbError> {
+        // Encodes the plan's order as an invariant instead of trusting the call
+        // site: the consistency check must be the first thing that runs with the
+        // migrated data, before enforcement is switched back on.
+        let foreign_keys: i64 = self.db.with(|connection| {
+            connection
+                .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::PostCheckFailed, "read foreign_keys", error)
+                })
+        })?;
+        if foreign_keys != 0 {
+            return Err(DbError::new(
+                DbErrorCode::PostCheckFailed,
+                "foreign_keys was restored before the post-commit foreign_key_check; \
+                 the plan requires the check while enforcement is still off",
+            ));
+        }
+
         let violations = self.db.foreign_key_violations()?;
         if violations > 0 {
             return Err(DbError::new(
@@ -615,15 +690,22 @@ impl<'a> MigrationRunner<'a> {
     fn recover(&self, pre_migration_backup: Option<&BackupRecord>) -> String {
         match pre_migration_backup {
             None => {
-                // Nothing was snapshotted because nothing existed yet. The
-                // partially written file is useless; removing it is the only way
-                // the next start sees a clean slate rather than a half schema.
-                match std::fs::remove_file(self.db.path()) {
+                // Nothing was snapshotted because nothing existed yet. The file
+                // cannot be deleted while this handle owns the open connection on
+                // Windows, so the same observable state is reached through the
+                // connection: every user object is dropped, leaving an empty
+                // database with no schema version — the pre-migration invariant.
+                match self.db.reset_to_empty() {
                     Ok(()) => format!(
-                        "fresh database discarded so the next start begins clean ({})",
+                        "fresh database restored to its empty pre-migration state at {} \
+                         (no user tables, no schema version); the unstartable marker is kept \
+                         until an operator restores a snapshot or calls Db::clear_unstartable",
                         self.db.path().display()
                     ),
-                    Err(error) => format!("could not discard fresh database: {error}"),
+                    Err(error) => format!(
+                        "could not restore the fresh database to its empty pre-migration \
+                         state: {error}"
+                    ),
                 }
             }
             Some(record) => {
@@ -650,6 +732,38 @@ impl<'a> MigrationRunner<'a> {
             }
         }
     }
+}
+
+/// Remove `PRAGMA foreign_keys = ...` statements from a migration body.
+///
+/// The migration runner owns foreign key enforcement for the migration period
+/// (the approved plan requires `foreign_keys = OFF` until the post-commit
+/// `PRAGMA foreign_key_check` has passed). Published scripts open with
+/// `PRAGMA foreign_keys = ON`, and SQLite applies that before their own
+/// `BEGIN`, so leaving it in place would let a migration body override the
+/// control. Removing it here keeps the ordering guarantee without editing a
+/// published migration file, whose bytes the checksum ledger still covers.
+///
+/// Only whole-line statements are removed, which is how every published
+/// migration writes it; anything else is left untouched so an unusual statement
+/// fails loudly instead of being silently altered.
+fn without_foreign_key_pragmas(sql: &str) -> String {
+    let mut out = String::with_capacity(sql.len());
+    for line in sql.split_inclusive('\n') {
+        let normalized = line.trim_start().to_ascii_lowercase();
+        let suppress = normalized
+            .strip_prefix("pragma")
+            .is_some_and(|rest| rest.trim_start().starts_with("foreign_keys"));
+        if suppress {
+            out.push_str(
+                "-- [migration runner] PRAGMA foreign_keys statement suppressed: \
+                 the runner owns this control\n",
+            );
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
 }
 
 /// Decide which migrations apply to this database, and why the rest do not.
@@ -863,6 +977,15 @@ mod tests {
             Some("1.4.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk"), 0);
+        // Enforcement is restored only after the post-commit check passed.
+        let foreign_keys: i64 = db
+            .with(|connection| {
+                connection
+                    .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                    .map_err(|error| DbError::sqlite(DbErrorCode::PostCheckFailed, "pragma", error))
+            })
+            .expect("pragma");
+        assert_eq!(foreign_keys, 1, "foreign_keys must be ON after migrate");
         // docs/09 records the inventory: 48 tables at V1.2.0, 49 at V1.3.0 and 59
         // at V1.4.0. A drift here means the chain and the document disagree.
         assert_eq!(db.table_names().expect("tables").len(), 59);
@@ -986,6 +1109,11 @@ mod tests {
         assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
         assert!(err.message().contains("1.9.9"));
         assert!(db.is_marked_unstartable());
+        // The same observable invariant as the injected-failure test: the
+        // rejected run leaves the pre-migration (empty) database, not a 1.4.0
+        // schema the caller was told was not accepted.
+        assert_eq!(db.schema_version().expect("version"), None);
+        assert!(db.table_names().expect("tables").is_empty());
     }
 
     #[test]
@@ -1043,7 +1171,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failing_migration_leaves_nothing_behind() {
+    fn a_failing_migration_leaves_the_fresh_database_empty_and_unstartable() {
         let dir = TempDir::new();
         let (db, store) = fixture(dir.path());
         let migrations = dir.path().join("migrations");
@@ -1067,10 +1195,178 @@ mod tests {
             .migrate(Some("1.3.0"))
             .expect_err("syntax error must fail");
         assert_eq!(err.code(), DbErrorCode::MigrationFailed);
-        assert!(err.message().contains("recovery:"));
+        // The recovery outcome has to be machine-checkable: the old assertion
+        // only looked for the "recovery:" prefix, which is emitted even when
+        // recovery failed, so it could not tell success from failure.
+        assert!(
+            err.message().contains("empty pre-migration state"),
+            "the fresh database must be restored to its pre-migration state, got: {}",
+            err.message()
+        );
+
+        // The frozen output contract: schema version and table set are the
+        // pre-migration ones (an empty database), not a half-applied schema.
+        assert_eq!(db.schema_version().expect("version"), None);
+        assert!(db.table_names().expect("tables").is_empty());
+        assert!(!db.has_user_tables().expect("tables"));
+
+        // ... and the file is explicitly marked unstartable.
         assert!(db.is_marked_unstartable());
         let marker = std::fs::read_to_string(db.unstartable_marker()).expect("marker");
         assert!(marker.contains("DB_MIGRATION_FAILED"));
+
+        // A subsequent start must be refused, and the documented escape hatch
+        // must be able to clear the marker so nobody is permanently wedged.
+        let config = DbConfig::new(db.path());
+        let refusal = Db::open(&config).expect_err("marked database must not start");
+        assert_eq!(refusal.code(), DbErrorCode::Unstartable);
+        let reopened = Db::open_for_restore(&config).expect("escape hatch");
+        reopened.clear_unstartable().expect("clear");
+        let clean = Db::open(&config).expect("a cleared database opens normally");
+        assert_eq!(clean.schema_version().expect("version"), None);
+        assert!(clean.table_names().expect("tables").is_empty());
+    }
+
+    #[test]
+    fn a_failing_upgrade_restores_the_pre_migration_snapshot() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        db.with(|connection| {
+            connection
+                .execute_batch(&fixture_sql("schema_v1_3.sql"))
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::MigrationFailed, "load v1.3 fixture", error)
+                })?;
+            Ok(())
+        })
+        .expect("load fixture");
+        let version_before = db.schema_version().expect("version");
+        let tables_before = db.table_names().expect("tables");
+        assert_eq!(version_before.as_deref(), Some("1.3.0"));
+
+        let migrations = dir.path().join("migrations");
+        std::fs::create_dir_all(&migrations).expect("dir");
+        for name in [
+            "0001_initial.sql",
+            "0002_v1_1_to_v1_2.sql",
+            "0003_v1_2_to_v1_3.sql",
+        ] {
+            std::fs::copy(repo_migrations().join(name), migrations.join(name)).expect("copy");
+        }
+        std::fs::write(
+            migrations.join("0004_v1_3_to_v1_4.sql"),
+            "-- injected failure\nCREATE TABLE broken (id INTEGER PRIMARY KEY;\n",
+        )
+        .expect("write 0004");
+
+        let err = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.4.0"))
+            .expect_err("the injected failure must abort the upgrade");
+        assert_eq!(err.code(), DbErrorCode::MigrationFailed);
+        assert!(
+            err.message().contains("restored snapshot"),
+            "a populated database must be restored from its pre-migration snapshot, got: {}",
+            err.message()
+        );
+        assert!(
+            err.message().contains("cleared the marker"),
+            "a verified restore must clear the unstartable marker, got: {}",
+            err.message()
+        );
+
+        // The output contract for the populated path: version and table set are
+        // exactly what they were before the failed upgrade.
+        assert_eq!(db.schema_version().expect("version"), version_before);
+        assert_eq!(db.table_names().expect("tables"), tables_before);
+        assert!(!db.is_marked_unstartable());
+        // The restored database is healthy enough for a normal start.
+        Db::open(&DbConfig::new(db.path())).expect("restored database opens");
+    }
+
+    #[test]
+    fn a_failing_self_transacting_migration_is_rolled_back() {
+        // `apply_one` is called directly so the rollback branch is observable:
+        // going through `migrate` would run recovery, which replaces the database
+        // and would hide whether the script-opened transaction was closed.
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let file = MigrationFile {
+            version: 4,
+            name: "v1_3_to_v1_4".to_string(),
+            file_name: "0004_v1_3_to_v1_4.sql".to_string(),
+            checksum: "sha256:test".to_string(),
+            applies_from: Some("1.3.0".to_string()),
+            target_version: "1.4.0".to_string(),
+            sql: "PRAGMA foreign_keys = ON;\n\
+                  BEGIN IMMEDIATE;\n\
+                  CREATE TABLE partial (id INTEGER PRIMARY KEY);\n\
+                  CREATE TABLE broken (id INTEGER PRIMARY KEY;\n"
+                .to_string(),
+        };
+
+        let err = runner(&db, &store)
+            .apply_one(&file)
+            .expect_err("the syntax error must fail");
+        assert_eq!(err.code(), DbErrorCode::MigrationFailed);
+        // The script's own transaction must be closed again, and its partial
+        // DDL must be gone rather than committed or left pending.
+        assert!(
+            db.with(|connection| Ok(connection.is_autocommit()))
+                .expect("autocommit"),
+            "a failed self-transacting migration must not leave an open transaction"
+        );
+        assert!(
+            !db.table_names()
+                .expect("tables")
+                .iter()
+                .any(|name| name == "partial"),
+            "rollback must drop the table the script created before failing"
+        );
+    }
+
+    #[test]
+    fn migration_bodies_cannot_override_foreign_key_off() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let migrations = dir.path().join("migrations");
+        std::fs::create_dir_all(&migrations).expect("dir");
+        std::fs::write(
+            migrations.join("0001_initial.sql"),
+            "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+             INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '1.2.0');\
+             CREATE TABLE parent (id INTEGER PRIMARY KEY);\
+             CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parent(id));\
+             INSERT INTO parent (id) VALUES (1);\
+             INSERT INTO child (id, parent_id) VALUES (1, 1);",
+        )
+        .expect("write 0001");
+        // A body that re-enables enforcement before its own BEGIN, exactly like
+        // 0002/0003/0004. If that were honoured, the DELETE would fail with a
+        // FOREIGN KEY constraint error inside the migration; the runner must keep
+        // enforcement OFF and catch the orphan with the post-commit check.
+        std::fs::write(
+            migrations.join("0003_v1_2_to_v1_3.sql"),
+            "PRAGMA foreign_keys = ON;\n\
+             BEGIN IMMEDIATE;\n\
+             DELETE FROM parent WHERE id = 1;\n\
+             COMMIT;\n",
+        )
+        .expect("write 0003");
+
+        let err = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.3.0"))
+            .expect_err("the orphan must fail the post-commit check");
+        assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
+        assert!(
+            err.message()
+                .contains("foreign_key_check reported 1 violation"),
+            "the DELETE must have run with enforcement off and the check must run \
+             before enforcement is restored; got: {}",
+            err.message()
+        );
+        assert!(db.is_marked_unstartable());
     }
 
     #[test]

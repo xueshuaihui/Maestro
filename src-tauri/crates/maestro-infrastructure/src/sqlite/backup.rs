@@ -10,7 +10,10 @@
 //! Both directions use the online backup API: snapshots are written *out* to a
 //! sidecar-free file, and restores are copied *in* over the live connection. That
 //! avoids swapping files underneath an open connection while `-wal`/`-shm` exist,
-//! which is the other way to corrupt a database.
+//! which is the other way to corrupt a database. A read-only open of a snapshot
+//! can still leave empty `-wal`/`-shm` files next to it; `create_with_id` and
+//! `restore` remove them, because the backup store must not accumulate files
+//! that are not part of a snapshot.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -273,6 +276,10 @@ impl BackupStore {
                 })?;
             Ok(())
         })?;
+        // The destination connection was dropped with the closure; remove any
+        // `-wal`/`-shm` it could have left behind so a snapshot is always a
+        // single self-contained file.
+        remove_snapshot_sidecars(&snapshot_path);
 
         let snapshot_bytes = std::fs::metadata(&snapshot_path)
             .map_err(|error| {
@@ -363,8 +370,14 @@ impl BackupStore {
     ///
     /// Order matters: the snapshot and its version are verified first, then a
     /// safety snapshot of the current state is taken, and only then is anything
-    /// written. A restore that cannot prove its target version never touches the
-    /// database.
+    /// written. The post-check then proves the live database really is the
+    /// snapshot's version; if it is not, the safety snapshot is copied back so a
+    /// failed restore cannot leave the database silently at an unexpected
+    /// version. If even that rollback cannot be proven, the database is marked
+    /// unstartable instead.
+    ///
+    /// A verified restore clears the `.unstartable` marker: that is the
+    /// documented way out of the fail-closed state.
     pub fn restore(
         &self,
         db: &Db,
@@ -385,47 +398,114 @@ impl BackupStore {
         }
 
         let pre_restore = self.create(db)?;
-
-        db.with_mut(|destination| {
-            let source = Connection::open_with_flags(
-                &record.snapshot_path,
-                OpenFlags::SQLITE_OPEN_READ_ONLY,
-            )
-            .map_err(|error| {
-                DbError::sqlite(
-                    DbErrorCode::RestoreFailed,
-                    &format!("open snapshot {}", record.snapshot_path.display()),
-                    error,
-                )
-            })?;
-            let backup = Backup::new(&source, destination).map_err(|error| {
-                DbError::sqlite(DbErrorCode::RestoreFailed, "start restore", error)
-            })?;
-            backup
-                .run_to_completion(PAGES_PER_STEP, Duration::ZERO, None)
-                .map_err(|error| {
-                    DbError::sqlite(DbErrorCode::RestoreFailed, "run restore", error)
-                })?;
-            Ok(())
-        })?;
+        // A snapshot is sidecar-free by construction, so a `-wal`/`-shm` next to
+        // it is residue from an earlier read-only open; SQLite must not be given
+        // a chance to read it as snapshot data.
+        remove_snapshot_sidecars(&record.snapshot_path);
+        let copied = copy_snapshot_into(db, &record.snapshot_path);
+        // The read-only source connection is closed again by now, and the open
+        // can itself create empty sidecars; remove them rather than leave them in
+        // the backup store.
+        remove_snapshot_sidecars(&record.snapshot_path);
+        copied?;
 
         let observed = db.schema_version()?;
         if observed != record.metadata.schema_version {
+            let mismatch = format!(
+                "after restoring {id} the schema version is {observed:?}, \
+                 expected {:?}",
+                record.metadata.schema_version
+            );
+            // The copy already overwrote the live database. A post-check failure
+            // must restore the safety snapshot, not merely report the problem.
+            remove_snapshot_sidecars(&pre_restore.snapshot_path);
+            match copy_snapshot_into(db, &pre_restore.snapshot_path) {
+                Ok(()) => {
+                    remove_snapshot_sidecars(&pre_restore.snapshot_path);
+                    if db.schema_version()? == pre_restore.metadata.schema_version {
+                        return Err(DbError::new(
+                            DbErrorCode::RestoreFailed,
+                            format!(
+                                "{mismatch}; the live database was rolled back to the safety \
+                                 snapshot {} and is unchanged",
+                                pre_restore.id
+                            ),
+                        ));
+                    }
+                }
+                Err(rollback_error) => {
+                    let detail = format!(
+                        "{mismatch}; rolling back to the safety snapshot {} failed: \
+                         {rollback_error}",
+                        pre_restore.id
+                    );
+                    let state = mark_unstartable_or_report(db, &detail);
+                    return Err(DbError::new(
+                        DbErrorCode::RestoreFailed,
+                        format!("{detail}; {state}"),
+                    ));
+                }
+            }
+            let detail = format!(
+                "{mismatch}; the live database could not be proven to be back at the \
+                 safety snapshot {}",
+                pre_restore.id
+            );
+            let state = mark_unstartable_or_report(db, &detail);
             return Err(DbError::new(
                 DbErrorCode::RestoreFailed,
-                format!(
-                    "after restoring {id} the schema version is {observed:?}, \
-                     expected {:?}; a safety snapshot was kept as {}",
-                    record.metadata.schema_version, pre_restore.id
-                ),
+                format!("{detail}; {state}"),
             ));
         }
         db.set_foreign_keys(true)?;
+        db.clear_unstartable()?;
 
         Ok(RestoreOutcome {
             restored: record,
             pre_restore,
         })
+    }
+}
+
+/// Mark the live database unstartable, reporting rather than hiding a failure.
+fn mark_unstartable_or_report(db: &Db, detail: &str) -> String {
+    match db.mark_unstartable(DbErrorCode::RestoreFailed, detail) {
+        Ok(()) => "the live database was marked unstartable".to_string(),
+        Err(error) => format!("the unstartable marker could not be written either: {error}"),
+    }
+}
+
+/// Copy a snapshot file into the live database through the online backup API.
+fn copy_snapshot_into(db: &Db, snapshot_path: &Path) -> Result<(), DbError> {
+    db.with_mut(|destination| {
+        let source = Connection::open_with_flags(snapshot_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|error| {
+            DbError::sqlite(
+                DbErrorCode::RestoreFailed,
+                &format!("open snapshot {}", snapshot_path.display()),
+                error,
+            )
+        })?;
+        let backup = Backup::new(&source, destination)
+            .map_err(|error| DbError::sqlite(DbErrorCode::RestoreFailed, "start restore", error))?;
+        backup
+            .run_to_completion(PAGES_PER_STEP, Duration::ZERO, None)
+            .map_err(|error| DbError::sqlite(DbErrorCode::RestoreFailed, "run restore", error))?;
+        Ok(())
+    })
+}
+
+/// Remove the `-wal`/`-shm` files a read-only open may leave next to a snapshot.
+///
+/// Best effort by design: "not found" is the normal case, and failing to remove
+/// an empty sidecar must not fail a correct restore. The sidecars never carry
+/// snapshot data — the backup API writes every page into the main file — so
+/// removing them cannot lose a committed row.
+fn remove_snapshot_sidecars(snapshot_path: &Path) {
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = snapshot_path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        let _ = std::fs::remove_file(PathBuf::from(sidecar));
     }
 }
 
@@ -661,6 +741,97 @@ mod tests {
         assert_eq!(outcome.restored.id, record.id);
         // A restore must always leave a way back.
         assert!(outcome.pre_restore.snapshot_path.exists());
+        assert_eq!(count_rows(db.path(), "t"), 1);
+        // A read-only open of a WAL-mode snapshot can leave `-wal`/`-shm`
+        // sidecars; the restore path must clean them up instead of writing
+        // unexplained files into the backup store.
+        for suffix in ["-wal", "-shm"] {
+            let mut sidecar = record.snapshot_path.as_os_str().to_os_string();
+            sidecar.push(suffix);
+            assert!(
+                !PathBuf::from(sidecar).exists(),
+                "restore left a snapshot sidecar behind"
+            );
+        }
+    }
+
+    #[test]
+    fn a_stale_snapshot_sidecar_is_ignored_and_removed() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT);\
+                     INSERT INTO t (name) VALUES ('kept');",
+                )
+                .expect("ddl");
+            Ok(())
+        })
+        .expect("work");
+        let record = store.create(&db).expect("snapshot");
+
+        // Simulates the residue the old read-only open left behind. It is not
+        // part of the snapshot, so a restore must ignore it, not fail on it or
+        // keep it.
+        let mut stale = record.snapshot_path.as_os_str().to_os_string();
+        stale.push("-wal");
+        let stale = PathBuf::from(stale);
+        std::fs::write(&stale, b"not a write-ahead log").expect("write residue");
+
+        store
+            .restore(&db, &record.id, record.metadata.schema_version.as_deref())
+            .expect("restore ignores the stale sidecar");
+        assert_eq!(count_rows(db.path(), "t"), 1);
+        assert!(
+            !stale.exists(),
+            "restore must remove stale snapshot sidecars"
+        );
+    }
+
+    #[test]
+    fn a_restore_that_fails_its_post_check_rolls_back_to_the_safety_snapshot() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT);\
+                     INSERT INTO t (name) VALUES ('kept');",
+                )
+                .expect("ddl");
+            Ok(())
+        })
+        .expect("work");
+        let record = store.create(&db).expect("snapshot");
+
+        // Forge only the metadata version. The snapshot bytes and their recorded
+        // checksum stay consistent, so `load` accepts the record and the lie is
+        // only detectable *after* the copy has overwritten the live database —
+        // exactly the window this test covers.
+        let text = std::fs::read_to_string(&record.metadata_path).expect("metadata");
+        assert!(text.contains("schema_version=\n"));
+        std::fs::write(
+            &record.metadata_path,
+            text.replace("schema_version=\n", "schema_version=9.9.9\n"),
+        )
+        .expect("forge metadata");
+
+        let err = store
+            .restore(&db, &record.id, Some("9.9.9"))
+            .expect_err("the post-check must reject the forged version");
+        assert_eq!(err.code(), DbErrorCode::RestoreFailed);
+        assert!(
+            err.message().contains("rolled back"),
+            "the failure must say the safety snapshot was re-applied: {}",
+            err.message()
+        );
+
+        // The live database is back at its pre-restore state: same schema
+        // version, same table set, same rows, and startable (no marker).
+        assert_eq!(db.schema_version().expect("version"), None);
+        assert!(db.table_names().expect("tables").contains(&"t".to_string()));
+        assert!(!db.is_marked_unstartable());
         assert_eq!(count_rows(db.path(), "t"), 1);
     }
 

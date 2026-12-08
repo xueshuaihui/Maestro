@@ -19,7 +19,7 @@ publish = false
 
 # D-K7: the baseline floor used to sit at ZERO third-party Rust dependencies so
 # the CI floor also worked offline. That floor was lifted deliberately by
-# TASK-I1.1-005 (PCR-I1.1-005-001), which delivers the real SQLite execution
+# TASK-I1.1-005 (PCR-I1.1-005-002), which delivers the real SQLite execution
 # layer: migrations cannot be executed, snapshotted or restored without a driver.
 # The dependency set is therefore kept as small and as explicit as possible, and
 # every entry below records why it is here. Anything new must come with a card
