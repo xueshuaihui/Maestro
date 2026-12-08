@@ -1,10 +1,15 @@
+import { useState } from "react";
 import type { JSX } from "react";
-import { Button, Typography } from "@maestro/ui";
+import { Button, Checkbox, Modal, Radio, Table, Typography } from "@maestro/ui";
+import type { TableColumnsType } from "@maestro/ui";
 
 import type { PageSnapshot } from "./state-machine.js";
 import { daemonIsRunning } from "./state-machine.js";
 import type {
+  AppError,
   BuildIdentityView,
+  DbBackupInfoView,
+  DbStatusView,
   OperationResultView,
   SystemStatusView,
   VersionInfoView,
@@ -17,6 +22,21 @@ export interface DiagnosticsPageProps {
   readonly versionInfo: VersionInfoView | null;
   readonly rawResponse: string;
   readonly shutdownResult: OperationResultView | null;
+  readonly dbStatus: DbStatusView | null;
+  readonly dbError: AppError | null;
+  readonly dbResult: string;
+  readonly dbOutcome: string;
+  readonly dbBusy: boolean;
+  readonly dbReplay: boolean;
+  readonly lastDbKey: string;
+  readonly injectionArmed: boolean;
+  readonly onDbReplayChange: (checked: boolean) => void;
+  readonly onRefreshDb: () => void;
+  readonly onMigrate: () => void;
+  readonly onBackup: () => void;
+  readonly onRestoreBackup: (backup: DbBackupInfoView) => void;
+  readonly onArmInjection: () => void;
+  readonly onRunInjectedMigrate: () => void;
   readonly onShowLoading: () => void;
   readonly onShowEmpty: () => void;
   readonly onShowError: () => void;
@@ -47,6 +67,10 @@ function text(value: string | number | undefined): string {
   return value === undefined ? "—" : String(value);
 }
 
+function nullableText(value: string | null | undefined): string {
+  return value === null || value === undefined ? "—" : value;
+}
+
 /**
  * Daemon health is stated three ways — word, icon and colour — so it never
  * depends on colour alone. The word is the accessible name of the icon.
@@ -69,12 +93,281 @@ function HealthState({ status }: { readonly status: SystemStatusView | null }): 
   );
 }
 
+/**
+ * DB diagnostics block (TASK-I1.1-016, AC-01/AC-02/AC-03).
+ *
+ * Every field is copied from a real `db.getStatus` / `db.*` response held by
+ * `App.tsx`; this component never invokes IPC and never computes DB state.
+ */
+function DatabaseSection({
+  dbStatus,
+  dbError,
+  dbResult,
+  dbOutcome,
+  dbBusy,
+  dbReplay,
+  lastDbKey,
+  onDbReplayChange,
+  onRefreshDb,
+  onMigrate,
+  onBackup,
+  onRestoreBackup,
+}: Pick<
+  DiagnosticsPageProps,
+  | "dbStatus"
+  | "dbError"
+  | "dbResult"
+  | "dbOutcome"
+  | "dbBusy"
+  | "dbReplay"
+  | "lastDbKey"
+  | "onDbReplayChange"
+  | "onRefreshDb"
+  | "onMigrate"
+  | "onBackup"
+  | "onRestoreBackup"
+>): JSX.Element {
+  const [selectedBackupId, setSelectedBackupId] = useState<string | null>(null);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoreConfirmed, setRestoreConfirmed] = useState(false);
+
+  const backups = dbStatus?.backups ?? [];
+  const selectedBackup = backups.find((backup) => backup.backup_id === selectedBackupId) ?? null;
+  const canRestore = selectedBackup !== null && selectedBackup.schema_version !== null;
+
+  const columns: TableColumnsType<DbBackupInfoView> = [
+    { title: "Backup ID", dataIndex: "backup_id", key: "backup_id" },
+    {
+      title: "Schema Version",
+      dataIndex: "schema_version",
+      key: "schema_version",
+      render: (value: string | null) => nullableText(value),
+    },
+    { title: "Created At", dataIndex: "created_at", key: "created_at" },
+    { title: "Bytes", dataIndex: "bytes", key: "bytes" },
+    { title: "SHA-256", dataIndex: "sha256", key: "sha256" },
+    {
+      title: "Restore…",
+      key: "restore_select",
+      render: (_value: unknown, record: DbBackupInfoView) => (
+        <Radio
+          checked={selectedBackupId === record.backup_id}
+          onChange={() => setSelectedBackupId(record.backup_id)}
+          aria-label={`Select backup ${record.backup_id} for restore`}
+        />
+      ),
+    },
+  ];
+
+  const openRestore = (): void => {
+    if (!canRestore) return;
+    setRestoreConfirmed(false);
+    setRestoreOpen(true);
+  };
+
+  const confirmRestore = (): void => {
+    if (!canRestore || !restoreConfirmed || selectedBackup === null) return;
+    setRestoreOpen(false);
+    setRestoreConfirmed(false);
+    onRestoreBackup(selectedBackup);
+  };
+
+  return (
+    <section aria-label="Database (diagnostics)" style={{ marginTop: 32 }}>
+      <Typography.Title level={5}>Database (diagnostics)</Typography.Title>
+      <dl className="maestro-kv">
+        <BuildField label="DB State" value={text(dbStatus?.db_state)} />
+        <BuildField label="Schema Version" value={nullableText(dbStatus?.schema_version)} />
+        <BuildField label="Latest Schema Version" value={text(dbStatus?.latest_schema_version)} />
+        <BuildField label="Database File" value={text(dbStatus?.database_file)} />
+        <BuildField label="Unstartable" value={dbStatus === null ? "—" : dbStatus.unstartable ? "yes" : "no"} />
+        <BuildField label="Backup Dir" value={text(dbStatus?.backup_dir)} />
+        <BuildField label="Backup Count" value={text(dbStatus?.backup_count)} />
+        <BuildField
+          label="Applied Migrations"
+          value={dbStatus === null ? "—" : String(dbStatus.applied_migrations.length)}
+        />
+        <BuildField
+          label="Waived Migrations"
+          value={dbStatus === null ? "—" : String(dbStatus.waived_migrations.length)}
+        />
+        <BuildField label="Correlation ID" value={text(dbStatus?.correlation_id)} />
+      </dl>
+
+      <p className="maestro-health" role="status" aria-live="polite">
+        <span aria-hidden="true">
+          {dbStatus === null ? "○" : dbStatus.db_state === "READY" ? "●" : "▲"}
+        </span>{" "}
+        <strong>Last DB Result</strong> <span>{dbOutcome.length === 0 ? "—" : dbOutcome}</span>
+      </p>
+
+      {dbError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last DB error: <strong>{dbError.code}</strong> —{" "}
+          {dbError.message} (retryable: {String(dbError.retryable)}) correlation_id:{" "}
+          {dbError.correlation_id}
+        </p>
+      )}
+
+      <p>
+        Idempotency Key: <code>{lastDbKey.length === 0 ? "—" : lastDbKey}</code>
+      </p>
+      <Checkbox checked={dbReplay} onChange={(event) => onDbReplayChange(event.target.checked)}>
+        Reuse last key (replay)
+      </Checkbox>
+
+      <div className="maestro-actions">
+        <Button onClick={onRefreshDb} disabled={dbBusy}>
+          Refresh DB Status
+        </Button>
+        <Button type="primary" onClick={onMigrate} disabled={dbBusy}>
+          Create / Migrate
+        </Button>
+        <Button onClick={onBackup} disabled={dbBusy}>
+          Backup Now
+        </Button>
+        <Button onClick={openRestore} disabled={dbBusy || !canRestore}>
+          Restore…
+        </Button>
+      </div>
+
+      <Table<DbBackupInfoView>
+        rowKey="backup_id"
+        size="small"
+        pagination={false}
+        dataSource={backups}
+        columns={columns}
+        locale={{ emptyText: "No backups yet" }}
+      />
+
+      <pre className="maestro-raw" aria-label="Last DB IPC response">
+        {dbResult}
+      </pre>
+
+      <Modal
+        open={restoreOpen}
+        title="Restore database snapshot"
+        onCancel={() => {
+          setRestoreOpen(false);
+          setRestoreConfirmed(false);
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setRestoreOpen(false);
+              setRestoreConfirmed(false);
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="confirm"
+            type="primary"
+            danger
+            disabled={!restoreConfirmed}
+            onClick={confirmRestore}
+          >
+            Confirm Restore
+          </Button>,
+        ]}
+      >
+        <dl className="maestro-kv">
+          <BuildField label="Backup ID" value={nullableText(selectedBackup?.backup_id)} />
+          <BuildField
+            label="Snapshot Schema Version"
+            value={nullableText(selectedBackup?.schema_version)}
+          />
+          <BuildField
+            label="Expected Version (bound)"
+            value={nullableText(selectedBackup?.schema_version)}
+          />
+        </dl>
+        <p>A safety backup of the current database is taken before restore.</p>
+        <Checkbox
+          checked={restoreConfirmed}
+          onChange={(event) => setRestoreConfirmed(event.target.checked)}
+        >
+          I understand this replaces the current database
+        </Checkbox>
+      </Modal>
+    </section>
+  );
+}
+
+/**
+ * Fixed-scratch failure injection (AC-02). The target is always the daemon's
+ * `diagnostics/failure-injection.db`; the main database can never be selected.
+ */
+function FailureInjectionSection({
+  dbStatus,
+  dbBusy,
+  injectionArmed,
+  onArmInjection,
+  onRunInjectedMigrate,
+  onRefreshDb,
+}: Pick<
+  DiagnosticsPageProps,
+  "dbStatus" | "dbBusy" | "injectionArmed" | "onArmInjection" | "onRunInjectedMigrate" | "onRefreshDb"
+>): JSX.Element {
+  return (
+    <section aria-label="Failure Injection (diagnostics only)" style={{ marginTop: 32 }}>
+      <Typography.Title level={5}>Failure Injection (diagnostics only)</Typography.Title>
+      <dl className="maestro-kv">
+        <BuildField label="Target Database" value={text(dbStatus?.injection.target_database)} />
+        <BuildField label="Injection DB State" value={text(dbStatus?.injection.db_state)} />
+        <BuildField
+          label="Last Injection Code"
+          value={nullableText(dbStatus?.injection.last_error_code)}
+        />
+        <BuildField
+          label="Unstartable Marker"
+          value={nullableText(dbStatus?.injection.unstartable_marker)}
+        />
+        <BuildField label="Injection Migration" value={text(dbStatus?.injection.migration_file)} />
+        <BuildField label="Failure Kind" value={text(dbStatus?.injection.failure_kind)} />
+        <BuildField label="Injection Armed" value={injectionArmed ? "Injection Armed" : "Not armed"} />
+      </dl>
+      <div className="maestro-actions">
+        <Button onClick={onArmInjection} disabled={dbBusy || injectionArmed}>
+          Inject Failing Migration
+        </Button>
+        <Button onClick={onRunInjectedMigrate} disabled={dbBusy || !injectionArmed}>
+          Run Injected Migrate
+        </Button>
+        <Button onClick={onRefreshDb} disabled={dbBusy}>
+          Refresh Injection Status
+        </Button>
+      </div>
+      <p>
+        The scratch database is recreated for each injected run; the main database
+        file is never the injection target.
+      </p>
+    </section>
+  );
+}
+
 export function DiagnosticsPage({
   snapshot,
   lastStatus,
   versionInfo,
   rawResponse,
   shutdownResult,
+  dbStatus,
+  dbError,
+  dbResult,
+  dbOutcome,
+  dbBusy,
+  dbReplay,
+  lastDbKey,
+  injectionArmed,
+  onDbReplayChange,
+  onRefreshDb,
+  onMigrate,
+  onBackup,
+  onRestoreBackup,
+  onArmInjection,
+  onRunInjectedMigrate,
   onShowLoading,
   onShowEmpty,
   onShowError,
@@ -115,6 +408,7 @@ export function DiagnosticsPage({
           <BuildField label="PID" value={text(lastStatus?.pid)} />
           <BuildField label="Parent PID" value={text(lastStatus?.parent_pid)} />
           <BuildField label="State" value={text(lastStatus?.daemon_state)} />
+          <BuildField label="DB State" value={text(lastStatus?.db_state)} />
           <BuildField label="Reason" value={text(lastStatus?.reason)} />
           <BuildField label="Heartbeat Seq" value={text(lastStatus?.heartbeat_seq)} />
           <BuildField label="Heartbeat At" value={text(lastStatus?.heartbeat_at)} />
@@ -136,6 +430,30 @@ export function DiagnosticsPage({
           </Button>
         </div>
       </section>
+
+      <DatabaseSection
+        dbStatus={dbStatus}
+        dbError={dbError}
+        dbResult={dbResult}
+        dbOutcome={dbOutcome}
+        dbBusy={dbBusy}
+        dbReplay={dbReplay}
+        lastDbKey={lastDbKey}
+        onDbReplayChange={onDbReplayChange}
+        onRefreshDb={onRefreshDb}
+        onMigrate={onMigrate}
+        onBackup={onBackup}
+        onRestoreBackup={onRestoreBackup}
+      />
+
+      <FailureInjectionSection
+        dbStatus={dbStatus}
+        dbBusy={dbBusy}
+        injectionArmed={injectionArmed}
+        onArmInjection={onArmInjection}
+        onRunInjectedMigrate={onRunInjectedMigrate}
+        onRefreshDb={onRefreshDb}
+      />
 
       <section aria-label="Build & Runtime" style={{ marginTop: 32 }}>
         <Typography.Title level={5}>Build &amp; Runtime</Typography.Title>

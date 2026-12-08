@@ -20,8 +20,11 @@ import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js"
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import {
   newCorrelationId,
+  newIdempotencyKey,
   toAppError,
   type AppError,
+  type DbBackupInfoView,
+  type DbStatusView,
   type IpcClient,
   type OperationResultView,
   type VersionInfoView,
@@ -39,6 +42,70 @@ type StatusMode = "success" | "empty" | "offline" | "none";
  */
 export const HEALTH_POLL_INTERVAL_MS = 1500;
 
+/** Human-readable one-line projection of the last DB response (never invented). */
+function migrateOutcome(result: {
+  readonly state: string;
+  readonly target: string;
+  readonly schema_version: string | null;
+  readonly applied_count: number;
+  readonly waived_count: number;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `target=${result.target}`,
+    `schema_version=${result.schema_version ?? "—"}`,
+    `applied_count=${result.applied_count}`,
+    `waived_count=${result.waived_count}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function backupOutcome(result: {
+  readonly state: string;
+  readonly backup_id: string;
+  readonly snapshot_bytes: number;
+  readonly snapshot_sha256: string;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `backup_id=${result.backup_id}`,
+    `snapshot_bytes=${result.snapshot_bytes}`,
+    `snapshot_sha256=${result.snapshot_sha256}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function restoreOutcome(result: {
+  readonly state: string;
+  readonly restored_backup_id: string;
+  readonly pre_restore_backup_id: string;
+  readonly schema_version: string | null;
+  readonly restored_snapshot_sha256: string;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `restored_backup=${result.restored_backup_id}`,
+    `pre_restore_backup=${result.pre_restore_backup_id}`,
+    `schema_version=${result.schema_version ?? "—"}`,
+    `restored_snapshot_sha256=${result.restored_snapshot_sha256}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function failureOutcome(error: AppError, target?: string): string {
+  return [
+    "state=FAILED",
+    ...(target === undefined ? [] : [`target=${target}`]),
+    `error_code=${error.code}`,
+    `message=${error.message}`,
+    `retryable=${String(error.retryable)}`,
+    `correlation_id=${error.correlation_id}`,
+  ].join(" ");
+}
+
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
@@ -52,8 +119,36 @@ export function App({ client }: AppProps): JSX.Element {
   const restartKey = useRef<string | null>(null);
   const polling = useRef(false);
 
+  // ---- DB diagnostics state (TASK-I1.1-016). Every value below is written
+  // only from a real IPC response; the component never computes DB state.
+  const [dbStatus, setDbStatus] = useState<DbStatusView | null>(null);
+  const [dbError, setDbError] = useState<AppError | null>(null);
+  const [dbResult, setDbResult] = useState("");
+  const [dbOutcome, setDbOutcome] = useState("");
+  const [dbBusy, setDbBusy] = useState(false);
+  const [dbReplay, setDbReplay] = useState(false);
+  const [lastDbKey, setLastDbKey] = useState("");
+  const [injectionArmed, setInjectionArmed] = useState(false);
+  const dbKey = useRef<string | null>(null);
+
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
+
+  /**
+   * One key per logical DB operation. When `Reuse last key (replay)` is
+   * checked the previous key is reused deliberately (that is what makes the
+   * second call a server-side replay); otherwise the click is a new operation.
+   */
+  const nextDbKey = useCallback((): string => {
+    if (dbReplay && dbKey.current !== null) {
+      setLastDbKey(dbKey.current);
+      return dbKey.current;
+    }
+    const key = newIdempotencyKey();
+    dbKey.current = key;
+    setLastDbKey(key);
+    return key;
+  }, [dbReplay]);
 
   const refreshStatus = useCallback(
     async (mode: StatusMode) => {
@@ -97,17 +192,144 @@ export function App({ client }: AppProps): JSX.Element {
     }
   }, [client]);
 
+  const refreshDbStatus = useCallback(async () => {
+    try {
+      const status = await client.getDbStatus();
+      setDbStatus(status);
+      setDbResult(JSON.stringify(status, null, 2));
+      setDbError(null);
+    } catch (reason: unknown) {
+      setDbError(toAppError(reason, newCorrelationId()));
+    }
+  }, [client]);
+
+  /**
+   * Record one DB mutation. The success/error projection is built from the
+   * response only; the status block is refreshed with a second real call.
+   */
+  const runDbMutation = useCallback(
+    async (
+      operation: () => Promise<void>,
+    ): Promise<void> => {
+      setDbBusy(true);
+      try {
+        await operation();
+      } finally {
+        setDbBusy(false);
+        await refreshDbStatus();
+      }
+    },
+    [refreshDbStatus],
+  );
+
+  const handleMigrate = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.migrateDb("none", key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbOutcome(migrateOutcome(result));
+        setDbError(null);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error, "MAIN"));
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleBackup = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.backupDb(key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbOutcome(backupOutcome(result));
+        setDbError(null);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error));
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleRunInjectedMigrate = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.migrateDb("broken_initial", key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbOutcome(migrateOutcome(result));
+        setDbError(null);
+        setInjectionArmed(false);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error, "INJECTION_SCRATCH"));
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleRestoreBackup = useCallback(
+    async (backup: DbBackupInfoView) => {
+      if (backup.schema_version === null) {
+        const error: AppError = {
+          code: "IPC_INVALID_ARGUMENT",
+          message: "the selected backup has no schema version to bind",
+          retryable: false,
+          correlation_id: newCorrelationId(),
+        };
+        setDbError(error);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error));
+        return;
+      }
+      const key = nextDbKey();
+      await runDbMutation(async () => {
+        try {
+          const result = await client.restoreDb({
+            backupId: backup.backup_id,
+            expectedVersion: backup.schema_version ?? "",
+            idempotencyKey: key,
+            confirm: true,
+          });
+          setDbResult(JSON.stringify(result, null, 2));
+          setDbOutcome(restoreOutcome(result));
+          setDbError(null);
+        } catch (reason: unknown) {
+          const error = toAppError(reason, newCorrelationId());
+          setDbError(error);
+          setDbResult(JSON.stringify(error, null, 2));
+          setDbOutcome(failureOutcome(error));
+        }
+      });
+    },
+    [client, nextDbKey, runDbMutation],
+  );
+
+  const handleArmInjection = useCallback(() => {
+    // Arming is a deliberate local operator action: it sends no IPC at all, so
+    // the audit log must show no db.migrate until "Run Injected Migrate".
+    setInjectionArmed(true);
+  }, []);
+
   useEffect(() => {
     void refreshStatus("success");
   }, [refreshStatus]);
 
   useEffect(() => {
     if (!isDiagnostics) return;
+    // Fetch the real DB status as soon as the Diagnostics screen is visible.
+    void refreshDbStatus();
     const timer = setInterval(() => {
       void silentStatus();
     }, HEALTH_POLL_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isDiagnostics, silentStatus]);
+  }, [isDiagnostics, refreshDbStatus, silentStatus]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -221,6 +443,21 @@ export function App({ client }: AppProps): JSX.Element {
                 versionInfo={versionInfo}
                 rawResponse={rawResponse}
                 shutdownResult={shutdownResult}
+                dbStatus={dbStatus}
+                dbError={dbError}
+                dbResult={dbResult}
+                dbOutcome={dbOutcome}
+                dbBusy={dbBusy}
+                dbReplay={dbReplay}
+                lastDbKey={lastDbKey}
+                injectionArmed={injectionArmed}
+                onDbReplayChange={setDbReplay}
+                onRefreshDb={() => void refreshDbStatus()}
+                onMigrate={() => void handleMigrate()}
+                onBackup={() => void handleBackup()}
+                onRestoreBackup={(backup) => void handleRestoreBackup(backup)}
+                onArmInjection={handleArmInjection}
+                onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
                 onShowLoading={() => void refreshStatus("none")}
                 onShowEmpty={() => void refreshStatus("empty")}
                 onShowError={() => void handleErrorProbe()}
