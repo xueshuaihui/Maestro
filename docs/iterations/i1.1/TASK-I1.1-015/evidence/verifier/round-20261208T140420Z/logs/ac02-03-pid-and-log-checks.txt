@@ -1,0 +1,14 @@
+=== tasklist PID 25636 (old daemon, expect none) ===
+信息: 没有运行的任务匹配指定标准。
+
+=== tasklist PID 8108 (new daemon) ===
+
+映像名称                       PID 会话名              会话#       内存使用 
+========================= ======== ================ =========== ============
+maestro-desktop.exe           8108 Console                    1     12,360 K
+
+=== probe_protocol_error count in client-stdout.log ===
+0
+=== connect_refused lines (tail) ===
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4ce3a23dd864-55 daemon_state=DISCONNECTED active_runs=0 reason=connect_refused
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4ce3fbc0bc80-56 daemon_state=DISCONNECTED active_runs=0 reason=connect_refused

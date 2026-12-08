@@ -1,0 +1,14 @@
+CMD: grep -n -E "TcpListener|\\.bind\\(|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::\\]|UNSPECIFIED" src-tauri/desktop/src/daemon.rs
+15:use std::net::{TcpListener, TcpStream};
+116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+708:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+719:        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+747:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+758:        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+CMD: grep -rn -E "TcpListener|\\.bind\\(" src-tauri/desktop/src/
+src-tauri/desktop/src/daemon.rs:15:use std::net::{TcpListener, TcpStream};
+src-tauri/desktop/src/daemon.rs:116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+src-tauri/desktop/src/daemon.rs:708:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+src-tauri/desktop/src/daemon.rs:747:        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+CMD: git diff 3ef11ee..ec829f2 | grep -n -E "0\\.0\\.0\\.0|\\[::\\]|UNSPECIFIED"
+NO_MATCH

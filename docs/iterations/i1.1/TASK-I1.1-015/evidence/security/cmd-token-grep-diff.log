@@ -1,0 +1,44 @@
+$ git diff 3ef11ee..8177862 | grep -n -i -E 'token|secret|auth'
+18:+| ADR-0020 | Desktop↔Daemon 临时通道 | I1.1 期间桌面与自 spawn 的最小真实 Daemon 走 `127.0.0.1` 临时端口 + JSON-RPC 2.0 契约信封（传输外壳承载一次性 token）；存活取"心跳新鲜 + 800ms 真探活"双判据；父亡用 stdin EOF；004 落地时由 `maestro-ipc` 收编，不得并列第二套协议 | Accepted |
+50:+- **通道**：`TcpListener::bind(("127.0.0.1", 0))`（绝不绑定可路由网卡）；每帧一行 UTF-8 JSON，上限 64 KiB；传输外壳 `{"auth":…,"request":CommandEnvelope}` / `{"auth":…,"response":SuccessResponse|ErrorResponse}`，信封本体保持契约原样。
+51:+- **鉴权**：Daemon 在 `daemon.json` 发布一次性 token，客户端只放进传输外壳的 `auth`；token 错误一律 `IPC_UNAUTHORIZED`，不回显正确值，比较为定长时间。
+58:+  - TCP loopback 对同用户进程可达，token 只把风险**降级而非消除**；同一用户会话内仍可读到 `daemon.json`，正式鉴权模型需在 003 另立条目。
+408:+    /// Returns a stable reason token when the daemon could not be brought up.
+597:+            "auth": runtime.token,
+827:+            token: "t0ken".to_string(),
+1007:+    token: String,
+1031:+fn random_token() -> String {
+1092:+        token: random_token(),
+1118:+                    token: node.token.clone(),
+1139:+    token: String,
+1158:+        token: node.token.clone(),
+1176:+    let token = node.token.clone();
+1194:+            token: token.clone(),
+1213:+    let token = node.token.clone();
+1241:+                token,
+1391:+    // The token lives only in the transport shell: the contract envelopes are
+1393:+    let authorised = shell
+1394:+        .get("auth")
+1396:+        .map(|value| constant_time_eq(value, &node.token))
+1398:+    if !authorised {
+1401:+            "IPC_UNAUTHORIZED",
+1402:+            "transport token rejected",
+1552:+                token: node.token.clone(),
+1587:+/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+1607:+            token: "t0ken-value".to_string(),
+1618:+    fn frame(auth: &str, method: &str, id: &str, params: Value) -> String {
+1620:+            "auth": auth,
+1651:+    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+1662:+        let unauthorised = dispatch(
+1667:+        assert_eq!(unauthorised["error"]["code"], "IPC_UNAUTHORIZED");
+1668:+        // The rejection must never echo the real token.
+1669:+        assert!(!unauthorised.to_string().contains("t0ken-value"));
+1756:+            "auth": "t0ken-value",
+1762:+                "token": "leak",
+1786:+    fn tc109_transport_token_comparison_is_exact() {
+2180:+        assert!(!line.to_ascii_lowercase().contains("token"));
+2194:+            token: "t0ken".to_string(),
+2272:+//! channel (port + one-shot token) and the heartbeat source. Liveness is never
+2308:+    pub token: String,
+2326:+    /// Stable reason token reported to the UI and to the log.
+2445:+            token: "t0ken".to_string(),

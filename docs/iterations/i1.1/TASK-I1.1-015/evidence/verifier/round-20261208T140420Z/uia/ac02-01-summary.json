@@ -1,0 +1,21 @@
+{
+ "sample_count": 12,
+ "first_flip_ms": 1212,
+ "first_flip_reason": "connect_refused",
+ "reasons_observed": [
+  "connect_refused",
+  "heartbeat_stale"
+ ],
+ "states_after_flip": [
+  "DISCONNECTED"
+ ],
+ "any_running_after_flip": false,
+ "seq_values_after_flip": [
+  "576"
+ ],
+ "heartbeat_at_after_flip": [
+  "2026-12-08T14:15:16Z"
+ ],
+ "ready_text_after_flip": false,
+ "computed_at_utc": "2026-12-08T14:17:59Z"
+}

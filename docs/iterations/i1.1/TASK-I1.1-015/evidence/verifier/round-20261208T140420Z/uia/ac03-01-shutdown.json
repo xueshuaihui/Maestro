@@ -1,0 +1,49 @@
+[
+ {
+  "tag": "pre_shutdown",
+  "at": "2026-12-08T14:17:10Z",
+  "elapsed_ms": 204,
+  "state": "RUNNING",
+  "reason": "ok",
+  "instance_id": "inst-1fac-c7a5849b94a66651",
+  "pid": "8108",
+  "heartbeat_seq": "28",
+  "cid": "cid-18ef4cfe05e34164-99",
+  "shutdown_result": "—",
+  "shutdown_message": "—",
+  "shutdown_cid": "—"
+ },
+ {
+  "tag": "click",
+  "cmd": "{\"ok\": true, \"clicked\": \"Shutdown Daemon\", \"type\": \"ButtonControl\", \"point\": [861, 696], \"rect\": [786, 680, 937, 713]}",
+  "elapsed_ms": 1431
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:17:12Z",
+  "elapsed_ms": 1643,
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "instance_id": "inst-1fac-c7a5849b94a66651",
+  "pid": "8108",
+  "heartbeat_seq": "29",
+  "cid": "cid-18ef4cfe5f979fe8-9c",
+  "shutdown_result": "STOPPED",
+  "shutdown_message": "daemon stopped by system.shutdown",
+  "shutdown_cid": "cid-18ef4cfe4fca4174-9a"
+ },
+ {
+  "tag": "settle",
+  "at": "2026-12-08T14:17:13Z",
+  "elapsed_ms": 2937,
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "instance_id": "inst-1fac-c7a5849b94a66651",
+  "pid": "8108",
+  "heartbeat_seq": "29",
+  "cid": "cid-18ef4cfeb8f3ff14-9d",
+  "shutdown_result": "STOPPED",
+  "shutdown_message": "daemon stopped by system.shutdown",
+  "shutdown_cid": "cid-18ef4cfe4fca4174-9a"
+ }
+]

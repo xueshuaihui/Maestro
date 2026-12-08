@@ -1,0 +1,48 @@
+$ sed -n "200,220p" src/src/shared/api/ipc.ts
+  return {
+    product_version: productVersion,
+    contract_version: contractVersion,
+    db_schema_version: dbSchema,
+  };
+}
+
+/**
+ * Fresh correlation id for the current UI operation. WebView2 and Node 22 both
+ * expose `crypto.randomUUID`; there is deliberately no fallback constant.
+ */
+export function newCorrelationId(): string {
+  const source = globalThis.crypto;
+  if (source === undefined || typeof source.randomUUID !== "function") {
+    throw new IpcContractError("secure random source is unavailable for correlation_id");
+  }
+  return `cid-${source.randomUUID()}`;
+}
+
+export function toAppError(reason: unknown, correlationId: string): AppError {
+  let code = "IPC_ERROR";
+
+$ sed -n "115,135p" src/src/features/diagnostics/DiagnosticsPage.tsx
+          <BuildField label="PID" value={text(lastStatus?.pid)} />
+          <BuildField label="Parent PID" value={text(lastStatus?.parent_pid)} />
+          <BuildField label="State" value={text(lastStatus?.daemon_state)} />
+          <BuildField label="Reason" value={text(lastStatus?.reason)} />
+          <BuildField label="Heartbeat Seq" value={text(lastStatus?.heartbeat_seq)} />
+          <BuildField label="Heartbeat At" value={text(lastStatus?.heartbeat_at)} />
+          <BuildField label="Started At" value={text(lastStatus?.started_at)} />
+          <BuildField label="Uptime (ms)" value={text(lastStatus?.uptime_ms)} />
+          <BuildField label="Correlation ID" value={text(lastStatus?.correlation_id)} />
+          <BuildField label="Shutdown Result" value={text(shutdownResult?.state)} />
+          <BuildField label="Shutdown Message" value={text(shutdownResult?.message)} />
+          <BuildField
+            label="Shutdown Correlation ID"
+            value={text(shutdownResult?.correlation_id)}
+          />
+        </dl>
+        <div className="maestro-actions">
+          <Button onClick={onRefreshHealth}>Refresh Health</Button>
+          <Button onClick={onRestartDaemon}>Start / Reconnect Daemon</Button>
+          <Button danger onClick={onShutdownDaemon}>
+            Shutdown Daemon
+
+$ grep -rn -E "prompt|private|secret|userInput|query|content" src-tauri/desktop/src/ | grep -i -E "log|format|emit"
+MATCH_COUNT=0

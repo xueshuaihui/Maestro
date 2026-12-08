@@ -1,0 +1,9 @@
+$ git diff 3ef11ee..8177862 | grep -n -E 'TcpListener|\.bind\(|0\.0\.0\.0|\[::\]|Ipv4Addr::UNSPECIFIED|Ipv6Addr::UNSPECIFIED'
+50:+- **通道**：`TcpListener::bind(("127.0.0.1", 0))`（绝不绑定可路由网卡）；每帧一行 UTF-8 JSON，上限 64 KiB；传输外壳 `{"auth":…,"request":CommandEnvelope}` / `{"auth":…,"response":SuccessResponse|ErrorResponse}`，信封本体保持契约原样。
+972:+use std::net::{TcpListener, TcpStream};
+1073:+    let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+EXIT_CODE=0
+
+$ grep -rn -E 'TcpListener|\.bind\(' src-tauri/desktop/src/
+src-tauri/desktop/src/daemon.rs:15:use std::net::{TcpListener, TcpStream};
+src-tauri/desktop/src/daemon.rs:116:    let listener = match TcpListener::bind(("127.0.0.1", 0)) {

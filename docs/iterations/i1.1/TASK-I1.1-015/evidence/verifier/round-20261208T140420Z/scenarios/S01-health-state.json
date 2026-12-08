@@ -1,0 +1,314 @@
+{
+ "scenario_id": "CLIENT-TASK-I1.1-015-01",
+ "acceptance_ref": "AC-01",
+ "started_at_utc": "2026-12-08T14:16:04Z",
+ "started_at_ms": 1796739364963,
+ "client_log": ".\\logs\\client-stdout.log",
+ "client_log_offset_start": 27788,
+ "window": {
+  "hwnd": 68418,
+  "title": "Maestro Desktop Client",
+  "rect": [
+   182,
+   182,
+   1478,
+   1021
+  ]
+ },
+ "steps": [
+  {
+   "step": "baseline",
+   "at_utc": "2026-12-08T14:16:05Z",
+   "at_ms": 1796739365040,
+   "health": {
+    "ok": true,
+    "captured_at_utc": "2026-12-08T14:16:05Z",
+    "captured_at_epoch_ms": 1796739365040,
+    "hwnd": 68418,
+    "window_rect": [
+     182,
+     182,
+     1478,
+     1021
+    ],
+    "block_rect": [
+     454,
+     619,
+     1431,
+     1120
+    ],
+    "uia_node_count_in_block": 69,
+    "banner": "DISCONNECTED ( disconnected ) — reason: heartbeat_stale",
+    "banner_parts": [
+     "DISCONNECTED",
+     "(",
+     "disconnected",
+     ")",
+     "— reason:",
+     "heartbeat_stale"
+    ],
+    "state": "DISCONNECTED",
+    "reason": "heartbeat_stale",
+    "fields": {
+     "Instance ID": "inst-6424-5973fb92e4248eb8",
+     "PID": "25636",
+     "Parent PID": "12124",
+     "State": "DISCONNECTED",
+     "Reason": "heartbeat_stale",
+     "Heartbeat Seq": "576",
+     "Heartbeat At": "2026-12-08T14:15:16Z",
+     "Started At": "2026-12-08T14:05:33Z",
+     "Uptime (ms)": "—",
+     "Correlation ID": "cid-18ef4ceea88d1df0-6b",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "buttons": {
+     "Refresh Health": [
+      454,
+      1087,
+      576,
+      1120
+     ],
+     "Start / Reconnect Daemon": [
+      584,
+      1087,
+      779,
+      1120
+     ],
+     "Shutdown Daemon": [
+      786,
+      1087,
+      937,
+      1120
+     ]
+    }
+   },
+   "screenshot": {
+    "path": "S01-01-baseline.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "refresh-1",
+   "action": {
+    "button": "Refresh Health",
+    "point": [
+     515,
+     1103
+    ],
+    "rect": [
+     454,
+     1087,
+     576,
+     1120
+    ],
+    "clicked_at_utc": "2026-12-08T14:16:06Z",
+    "clicked_at_ms": 1796739366524
+   },
+   "at_utc": "2026-12-08T14:16:06Z",
+   "at_ms": 1796739366619,
+   "health": {
+    "ok": true,
+    "captured_at_utc": "2026-12-08T14:16:06Z",
+    "captured_at_epoch_ms": 1796739366618,
+    "hwnd": 68418,
+    "window_rect": [
+     182,
+     182,
+     1478,
+     1021
+    ],
+    "block_rect": [
+     454,
+     619,
+     1431,
+     1120
+    ],
+    "uia_node_count_in_block": 69,
+    "banner": "DISCONNECTED ( disconnected ) — reason: heartbeat_stale",
+    "banner_parts": [
+     "DISCONNECTED",
+     "(",
+     "disconnected",
+     ")",
+     "— reason:",
+     "heartbeat_stale"
+    ],
+    "state": "DISCONNECTED",
+    "reason": "heartbeat_stale",
+    "fields": {
+     "Instance ID": "inst-6424-5973fb92e4248eb8",
+     "PID": "25636",
+     "Parent PID": "12124",
+     "State": "DISCONNECTED",
+     "Reason": "heartbeat_stale",
+     "Heartbeat Seq": "576",
+     "Heartbeat At": "2026-12-08T14:15:16Z",
+     "Started At": "2026-12-08T14:05:33Z",
+     "Uptime (ms)": "—",
+     "Correlation ID": "cid-18ef4cef016cdd98-6c",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "buttons": {
+     "Refresh Health": [
+      454,
+      1087,
+      576,
+      1120
+     ],
+     "Start / Reconnect Daemon": [
+      584,
+      1087,
+      779,
+      1120
+     ],
+     "Shutdown Daemon": [
+      786,
+      1087,
+      937,
+      1120
+     ]
+    }
+   },
+   "screenshot": {
+    "path": "S01-02-refresh-1.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "refresh-2",
+   "action": {
+    "button": "Refresh Health",
+    "point": [
+     515,
+     1103
+    ],
+    "rect": [
+     454,
+     1087,
+     576,
+     1120
+    ],
+    "clicked_at_utc": "2026-12-08T14:16:10Z",
+    "clicked_at_ms": 1796739370706
+   },
+   "at_utc": "2026-12-08T14:16:10Z",
+   "at_ms": 1796739370780,
+   "health": {
+    "ok": true,
+    "captured_at_utc": "2026-12-08T14:16:10Z",
+    "captured_at_epoch_ms": 1796739370780,
+    "hwnd": 68418,
+    "window_rect": [
+     182,
+     182,
+     1478,
+     1021
+    ],
+    "block_rect": [
+     454,
+     619,
+     1431,
+     1120
+    ],
+    "uia_node_count_in_block": 69,
+    "banner": "DISCONNECTED ( disconnected ) — reason: heartbeat_stale",
+    "banner_parts": [
+     "DISCONNECTED",
+     "(",
+     "disconnected",
+     ")",
+     "— reason:",
+     "heartbeat_stale"
+    ],
+    "state": "DISCONNECTED",
+    "reason": "heartbeat_stale",
+    "fields": {
+     "Instance ID": "inst-6424-5973fb92e4248eb8",
+     "PID": "25636",
+     "Parent PID": "12124",
+     "State": "DISCONNECTED",
+     "Reason": "heartbeat_stale",
+     "Heartbeat Seq": "576",
+     "Heartbeat At": "2026-12-08T14:15:16Z",
+     "Started At": "2026-12-08T14:05:33Z",
+     "Uptime (ms)": "—",
+     "Correlation ID": "cid-18ef4cf00dcd63cc-6f",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "buttons": {
+     "Refresh Health": [
+      454,
+      1087,
+      576,
+      1120
+     ],
+     "Start / Reconnect Daemon": [
+      584,
+      1087,
+      779,
+      1120
+     ],
+     "Shutdown Daemon": [
+      786,
+      1087,
+      937,
+      1120
+     ]
+    }
+   },
+   "screenshot": {
+    "path": "S01-03-refresh-2.png",
+    "width": 1296,
+    "height": 839
+   }
+  }
+ ],
+ "client_log_offset_end": 28658,
+ "client_log_lines_after_start": [
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cef016cdd98-6c daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cef5b4a5b10-6d daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cefb45f4ea4-6e daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cf00dcd63cc-6f daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cf0677d0698-70 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cf0c0ac4954-71 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale"
+ ],
+ "daemon_process": {
+  "exists": false,
+  "stderr": ""
+ },
+ "client_log_lines_for_last_cid": [
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18ef4cf00dcd63cc-6f daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale"
+ ],
+ "assertions": {
+  "state_running_all_steps": false,
+  "reason_ok_all_steps": false,
+  "instance_id_stable": true,
+  "heartbeat_seq": [
+   576,
+   576,
+   576
+  ],
+  "heartbeat_seq_strictly_increasing": false,
+  "correlation_ids": [
+   "cid-18ef4ceea88d1df0-6b",
+   "cid-18ef4cef016cdd98-6c",
+   "cid-18ef4cf00dcd63cc-6f"
+  ],
+  "last_correlation_id": "cid-18ef4cf00dcd63cc-6f",
+  "last_cid_has_desktop_log_line": true,
+  "last_cid_has_daemon_log_line": false,
+  "daemon_process_exists": false,
+  "daemon_command_line_has_daemon_flag": false,
+  "daemon_parent_pid_matches_ui": false,
+  "ui_pid_matches_process": false
+ }
+}

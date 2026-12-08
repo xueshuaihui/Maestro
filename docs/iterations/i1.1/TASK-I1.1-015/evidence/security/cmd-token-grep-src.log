@@ -1,0 +1,42 @@
+$ grep -rn -i -E 'token|secret|auth' src-tauri/desktop/src/ | head -160
+src-tauri/desktop/src/client.rs:109:    /// Returns a stable reason token when the daemon could not be brought up.
+src-tauri/desktop/src/client.rs:298:            "auth": runtime.token,
+src-tauri/desktop/src/client.rs:528:            token: "t0ken".to_string(),
+src-tauri/desktop/src/daemon.rs:50:    token: String,
+src-tauri/desktop/src/daemon.rs:74:fn random_token() -> String {
+src-tauri/desktop/src/daemon.rs:135:        token: random_token(),
+src-tauri/desktop/src/daemon.rs:161:                    token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:182:    token: String,
+src-tauri/desktop/src/daemon.rs:201:        token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:219:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:237:            token: token.clone(),
+src-tauri/desktop/src/daemon.rs:256:    let token = node.token.clone();
+src-tauri/desktop/src/daemon.rs:284:                token,
+src-tauri/desktop/src/daemon.rs:434:    // The token lives only in the transport shell: the contract envelopes are
+src-tauri/desktop/src/daemon.rs:436:    let authorised = shell
+src-tauri/desktop/src/daemon.rs:437:        .get("auth")
+src-tauri/desktop/src/daemon.rs:439:        .map(|value| constant_time_eq(value, &node.token))
+src-tauri/desktop/src/daemon.rs:441:    if !authorised {
+src-tauri/desktop/src/daemon.rs:444:            "IPC_UNAUTHORIZED",
+src-tauri/desktop/src/daemon.rs:445:            "transport token rejected",
+src-tauri/desktop/src/daemon.rs:595:                token: node.token.clone(),
+src-tauri/desktop/src/daemon.rs:630:/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
+src-tauri/desktop/src/daemon.rs:650:            token: "t0ken-value".to_string(),
+src-tauri/desktop/src/daemon.rs:661:    fn frame(auth: &str, method: &str, id: &str, params: Value) -> String {
+src-tauri/desktop/src/daemon.rs:663:            "auth": auth,
+src-tauri/desktop/src/daemon.rs:694:    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+src-tauri/desktop/src/daemon.rs:705:        let unauthorised = dispatch(
+src-tauri/desktop/src/daemon.rs:710:        assert_eq!(unauthorised["error"]["code"], "IPC_UNAUTHORIZED");
+src-tauri/desktop/src/daemon.rs:711:        // The rejection must never echo the real token.
+src-tauri/desktop/src/daemon.rs:712:        assert!(!unauthorised.to_string().contains("t0ken-value"));
+src-tauri/desktop/src/daemon.rs:799:            "auth": "t0ken-value",
+src-tauri/desktop/src/daemon.rs:805:                "token": "leak",
+src-tauri/desktop/src/daemon.rs:829:    fn tc109_transport_token_comparison_is_exact() {
+src-tauri/desktop/src/lib.rs:421:        assert!(!line.to_ascii_lowercase().contains("secret"));
+src-tauri/desktop/src/lib.rs:422:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:461:        assert!(!line.to_ascii_lowercase().contains("token"));
+src-tauri/desktop/src/lib.rs:475:            token: "t0ken".to_string(),
+src-tauri/desktop/src/runtime.rs:4://! channel (port + one-shot token) and the heartbeat source. Liveness is never
+src-tauri/desktop/src/runtime.rs:40:    pub token: String,
+src-tauri/desktop/src/runtime.rs:58:    /// Stable reason token reported to the UI and to the log.
+src-tauri/desktop/src/runtime.rs:177:            token: "t0ken".to_string(),

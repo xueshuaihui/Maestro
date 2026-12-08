@@ -1,0 +1,8 @@
+$ python -c '<parse both Cargo.lock revisions, compare package/version sets and dependency edges>'
+old packages: 385 new packages: 385
+added packages: []
+removed packages: []
+version changes: []
+added dependency edges: [('maestro-desktop', 'serde_json')]
+removed dependency edges: []
+serde_json version old/new: {'version': '1.0.154'} {'version': '1.0.154'}

@@ -1,0 +1,109 @@
+=== CMD A: serve() shell composition (unconditional for ALL responses) ===
+       1	    loop {
+       2	        let mut line = Vec::new();
+       3	        match reader.read_until(b'\n', &mut line) {
+       4	            Ok(0) => return,
+       5	            Ok(_) => {}
+       6	            Err(_) => return,
+       7	        }
+       8	        let too_large = line.len() > MAX_FRAME_BYTES;
+       9	        let text = String::from_utf8_lossy(&line);
+      10	        let text = text.trim_end_matches(['\r', '\n']);
+      11	        let response = if too_large {
+      12	            error_envelope(
+      13	                Value::from(0),
+      14	                "IPC_FRAME_TOO_LARGE",
+      15	                "frame exceeds 64 KiB",
+      16	                false,
+      17	                None,
+      18	            )
+      19	        } else {
+      20	            dispatch(text, node, shared)
+      21	        };
+      22	        // PCR-002 §3.1: the contract envelope travels inside the private
+      23	        // transport shell. A bare JSON-RPC response is rejected by the client's
+      24	        // strict shell parser, which would make a healthy daemon look dead.
+      25	        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
+      26	        payload.push('\n');
+      27	        if writer.write_all(payload.as_bytes()).is_err() {
+      28	            return;
+      29	        }
+      30	        let _ = writer.flush();
+      31	        if too_large {
+      32	            // PCR-002 §3.1: an oversized frame is answered once, then the
+      33	            // connection is dropped. Never leave it open for another frame.
+      34	            return;
+      35	        }
+(absolute lines 307-341 above; shell is line 331)
+=== CMD B: unauthorized branch in dispatch() ===
+    // The token lives only in the transport shell: the contract envelopes are
+    // `additionalProperties: false`, so it can never be smuggled inside them.
+    let authorised = shell
+        .get("auth")
+        .and_then(Value::as_str)
+        .map(|value| constant_time_eq(value, &node.token))
+        .unwrap_or(false);
+    if !authorised {
+        return error_envelope(
+            id,
+            "IPC_UNAUTHORIZED",
+            "transport token rejected",
+            false,
+            None,
+        );
+    }
+=== CMD C: token single source (Node.token) and daemon.json publication ===
+    let node = Node {
+        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+        token: random_token(),
+        pid,
+                let node = Arc::new(NodeRef {
+                    instance_id: node.instance_id.clone(),
+                    token: node.token.clone(),
+                    pid: node.pid,
+fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
+    let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+    let mut record = DaemonRuntime {
+        schema: RUNTIME_SCHEMA.to_string(),
+        instance_id: node.instance_id.clone(),
+        pid: node.pid,
+        parent_pid: node.config.parent_pid,
+        session_id: node.config.session_id.clone(),
+        port: if port == 0 { node.port } else { port },
+        token: node.token.clone(),
+        started_at: node.started_at.clone(),
+        heartbeat_seq: seq.heartbeat_seq,
+        heartbeat_at: rfc3339_from_ms(now_ms()),
+        updated_at_ms: now_ms(),
+        last_idempotency_key: seq.last_idempotency_key.clone(),
+        stopped: stopped || seq.stopped,
+    };
+    if record.stopped {
+        record.last_idempotency_key = seq.last_idempotency_key.clone();
+    }
+    write_runtime_atomic(&node.config.runtime_dir, &record)
+}
+=== CMD D: existing no-echo test scope (dispatch only, bypasses serve shell) ===
+        let unauthorised = dispatch(
+            &frame("wrong", "system.getStatus", "cid-00000003", json!({})),
+            &node(dir.clone()),
+            &shared,
+        );
+        assert_eq!(unauthorised["error"]["code"], "IPC_UNAUTHORIZED");
+        // The rejection must never echo the real token.
+        assert!(!unauthorised.to_string().contains("t0ken-value"));
+        let _ = std::fs::remove_dir_all(&dir);
+=== CMD E: PCR-002 no-echo requirement ===
+53:- token 错误 → `IPC_UNAUTHORIZED`（retryable=false），且**不**回显正确 token。
+77:- **残余风险 R-2**：TCP loopback 端口对所有本机进程可达。缓解：Daemon 在 `.runtime` 文件里发布
+79:  绑定地址固定 `127.0.0.1`，不监听外部网卡；token 错误一律 `IPC_UNAUTHORIZED` 且不回显正确值。
+=== CMD F: prior head had no auth in reply ===
+        } else {
+            dispatch(text, node, shared)
+        };
+        let mut payload = response.to_string();
+        payload.push('\n');
+        if writer.write_all(payload.as_bytes()).is_err() {
+            return;
+        }
+        let _ = writer.flush();

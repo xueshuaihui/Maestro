@@ -1,0 +1,92 @@
+{
+ "before_pids": [],
+ "health_before_close": {
+  "ok": true,
+  "captured_at_utc": "2026-12-08T14:18:02Z",
+  "captured_at_epoch_ms": 1796739482892,
+  "hwnd": 68418,
+  "window_rect": [
+   182,
+   182,
+   1478,
+   1021
+  ],
+  "block_rect": [
+   454,
+   319,
+   1431,
+   820
+  ],
+  "uia_node_count_in_block": 69,
+  "banner": "STOPPED ( stopped ) — reason: shutdown_completed",
+  "banner_parts": [
+   "STOPPED",
+   "(",
+   "stopped",
+   ")",
+   "— reason:",
+   "shutdown_completed"
+  ],
+  "state": "STOPPED",
+  "reason": "shutdown_completed",
+  "fields": {
+   "Instance ID": "inst-1fac-c7a5849b94a66651",
+   "PID": "8108",
+   "Parent PID": "12124",
+   "State": "STOPPED",
+   "Reason": "shutdown_completed",
+   "Heartbeat Seq": "29",
+   "Heartbeat At": "2026-12-08T14:17:11Z",
+   "Started At": "2026-12-08T14:16:41Z",
+   "Uptime (ms)": "—",
+   "Correlation ID": "cid-18ef4d0a3f9530b4-c0",
+   "Shutdown Result": "ALREADY_STOPPED",
+   "Shutdown Message": "daemon is not running (shutdown_completed)",
+   "Shutdown Correlation ID": "cid-18ef4d049017a0e0-ae"
+  },
+  "buttons": {
+   "Refresh Health": [
+    454,
+    787,
+    576,
+    820
+   ],
+   "Start / Reconnect Daemon": [
+    584,
+    787,
+    779,
+    820
+   ],
+   "Shutdown Daemon": [
+    786,
+    787,
+    937,
+    820
+   ]
+  }
+ },
+ "close_button": {
+  "name": "关闭",
+  "rect": [
+   1424,
+   183,
+   1471,
+   213
+  ],
+  "point": [
+   1447,
+   198
+  ]
+ },
+ "clicked_at_utc": "2026-12-08T14:18:03Z",
+ "clicked_at_ms": 1796739483737,
+ "all_processes_gone_at_utc": "2026-12-08T14:18:04Z",
+ "timeline": [
+  {
+   "at_utc": "2026-12-08T14:18:04Z",
+   "at_ms": 1796739484050,
+   "pids": []
+  }
+ ],
+ "orphan_daemon": false
+}

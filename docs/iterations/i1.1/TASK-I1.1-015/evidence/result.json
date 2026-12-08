@@ -1,0 +1,150 @@
+{
+  "task_id": "TASK-I1.1-015",
+  "work_package_ids": [
+    "WP-001-REAL-DAEMON",
+    "WP-002-CR-QA",
+    "WP-003-REAL-CLIENT",
+    "WP-004-E2E-SEC-A11Y"
+  ],
+  "role": "implementer",
+  "status": "PASS",
+  "status_reason": "六类 required Gate 全部 PASS，且均来自独立角色在最终被测 head ec829f2 上的真实执行：G-CR 由 code_reviewer 终审（round 4，F-6 修复后）；G-AUTO/G-INT 由 qa_verifier 独立终轮执行 15 条冻结命令；G-CLIENT 的三条冻结场景由 client_operation_verifier 在真实 Tauri 构建（UI 自报 commit 命中 ec829f2）上逐条执行并 PASS；G-E2E 覆盖安装/启动/退出/卸载四段且卸载无关键残留；G-SEC 由 security_reviewer 静态终审（F-6 已修复）+ 健康区块 a11y 复核。实现方未代替任何 Gate。",
+  "final_authority": "被测产物以安装后客户端 Build & Runtime 面板自报的 Commit 为准：ec829f2d3ac26fc02aa3afc0ce1409d5c595fea9，与 worktree HEAD 一致；installer sha256 39a9144c…、安装后 exe sha256 9fb4cd00… 分列记录（bundle patching 使两者不等，属预期）。",
+  "head_sha": "ec829f2d3ac26fc02aa3afc0ce1409d5c595fea9",
+  "head_sha_status": "verified（被测 head == 验证时的 PR #65 head；其后仅有 evidence-only 提交，只新增 docs/iterations/i1.1/TASK-I1.1-015/evidence/**）",
+  "branch": "feature/TASK-I1.1-015/claim-i1.1-015-8350fd46",
+  "impl_branch": "feature/TASK-I1.1-015/impl-3ef11ee",
+  "pr_number": 65,
+  "pull_request": "https://github.com/xueshuaihui/Maestro/pull/65",
+  "task_spec_sha256": "45c69f99109e0093ac8405b7541772742ad084e40ced1a7e7246e8f2f972c8d1",
+  "gates": {
+    "G-CR": {
+      "verdict": "PASS",
+      "report": "docs/iterations/i1.1/TASK-I1.1-015/evidence/reviews/REVIEW-CR4-I1.1-015-20261208T140202Z.md",
+      "role": "code_reviewer",
+      "head": "ec829f2",
+      "note": "round 4 为 F-6（错误回包回显 token）修复后的终审；前三轮分别 FAIL（F-1..F-6）与 PASS"
+    },
+    "G-AUTO": {
+      "verdict": "PASS",
+      "report": "docs/iterations/i1.1/TASK-I1.1-015/evidence/qa/QA-20261208T140315Z.md",
+      "role": "qa_verifier",
+      "head": "ec829f2",
+      "note": "15/15 冻结命令 exit 0；前端 unit 34 + component 32；Rust 29/29；clippy -D warnings 0 告警"
+    },
+    "G-INT": {
+      "verdict": "PASS",
+      "report": "docs/iterations/i1.1/TASK-I1.1-015/evidence/qa/QA-20261208T140315Z.md",
+      "role": "qa_verifier",
+      "head": "ec829f2",
+      "note": "47 个 TC 用例覆盖三条命令的契约与真实 TCP loopback 往返；Cargo.lock 零漂移（1 条依赖边）"
+    },
+    "G-CLIENT": {
+      "verdict": "PASS",
+      "reports": [
+        "docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/round-20261208T140420Z/SCENARIO-01-AC01.md",
+        "docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/round-20261208T140420Z/SCENARIO-02-AC02.md",
+        "docs/iterations/i1.1/TASK-I1.1-015/evidence/verifier/round-20261208T140420Z/SCENARIO-03-AC03.md"
+      ],
+      "role": "client_operation_verifier",
+      "head": "ec829f2（UI 面板自报）",
+      "note": "三条冻结场景均 PASS：AC-01 真实 IPC 状态与心跳（seq 548<551<557，instance 稳定，5 个 cid 逐字命中双向日志）；AC-02 taskkill 后 1212ms 翻 DISCONNECTED/connect_refused，无 stale healthy，Reconnect 后新 instance inst-1fac/PID 8108；AC-03 shutdown cid 三方逐字一致，212ms 转 STOPPED，二次调用 ALREADY_STOPPED 且无第二条 outcome=ok"
+    },
+    "G-E2E": {
+      "verdict": "PASS",
+      "report": "docs/iterations/i1.1/TASK-I1.1-015/evidence/e2e/E2E-INSTALL-LAUNCH-EXIT-UNINSTALL.md",
+      "role": "e2e_device_tester",
+      "note": "install exit 0（可重复，exe sha256 稳定）；shell 启动且 --type=renderer 存在；退出后无孤儿 daemon；uninstall exit 0，安装目录与注册表项清理干净"
+    },
+    "G-SEC": {
+      "verdict": "PASS",
+      "reports": [
+        "docs/iterations/i1.1/TASK-I1.1-015/evidence/security/SEC-FINAL2-20261208T140428Z.md",
+        "docs/iterations/i1.1/TASK-I1.1-015/evidence/a11y/A11Y-HEALTH-BLOCK.md"
+      ],
+      "role": "security_reviewer",
+      "note": "静态终审 PASS：监听仅 127.0.0.1、token 不入日志/截图、错误回包不回显 token、serde_json 许可合规、无外链运行时资源；a11y 状态三通道 + aria-live + 区域命名成立"
+    }
+  },
+  "gate_summary_doc": "docs/iterations/i1.1/TASK-I1.1-015/evidence/GATE-DECISIONS.md",
+  "build_identity": {
+    "installer": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+    "installer_sha256": "39a9144cb072805379f8fcd28bab0967a0240a0ab70cd4c83100e6bc499bc6a7",
+    "installer_bytes": 6328320,
+    "installed_exe_sha256": "9fb4cd007219970475b9a5582ce3bb0701227d03810b754b6a5a4b7d99999e26",
+    "installed_exe_bytes": 21775929,
+    "embedded_commit_ui": "ec829f2d3ac26fc02aa3afc0ce1409d5c595fea9",
+    "build_id_ui": "6b180dc0-ec829f2",
+    "contract_version_ui": "1.2.0",
+    "data_source_ui": "TAURI_IPC_REAL",
+    "mock_mode_ui": "DISABLED"
+  },
+  "commands": [
+    {
+      "command": "pnpm --dir src test",
+      "exit_code": 0,
+      "note": "unit 34 pass + component 32 pass（test:components 已串联，见 PCR-I1.1-014-005 口径）"
+    },
+    {
+      "command": "pnpm --dir src run typecheck",
+      "exit_code": 0,
+      "note": "tsconfig.json + tsconfig.web.json + tsconfig.node.json 三份全过（exactOptionalPropertyTypes 生效）"
+    },
+    {
+      "command": "pnpm --dir src run lint",
+      "exit_code": 0,
+      "note": "--max-warnings 0"
+    },
+    {
+      "command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml",
+      "exit_code": 0,
+      "note": "29/29，含真实 TCP loopback 回归与信封严格校验用例"
+    },
+    {
+      "command": "cargo clippy --manifest-path src-tauri/desktop/Cargo.toml -- -D warnings",
+      "exit_code": 0,
+      "note": "0 告警"
+    },
+    {
+      "command": "python scripts/check_licenses.py",
+      "exit_code": 0,
+      "note": "serde_json 计入白名单；node 依赖无新增"
+    },
+    {
+      "command": "python tests/test_document_contracts.py",
+      "exit_code": 0,
+      "note": "文档链接/契约守卫"
+    },
+    {
+      "command": "python tests/test_doc_encoding.py",
+      "exit_code": 0,
+      "note": "QA3 曾因上一轮 verifier 的 GBK 日志退出 1，已归一化为 UTF-8"
+    }
+  ],
+  "known_limitations": [
+    "单实例锁、崩溃退避重启、僵尸回收属 TASK-I1.1-003（PCR-I1.1-015-003 已界定边界）；本任务只保证「至少一个真实 daemon，且可从客户端观测」。",
+    "daemon token 以明文写在 runtime/daemon.json（R-1 已登记）；文件位于当前用户 LOCALAPPDATA，风险为降级而非消除，鉴权增强归 003。",
+    "macOS 未覆盖：只能声明构建配置不破坏，未在 macOS 上构建或验证。",
+    "a11y 键盘 Tab 序未在真机走查（仅源码语义 + 组件测试保证）：verifier 会话结束后本机无法再拉起带 renderer 的实例，见 GATE-DECISIONS.md §3。",
+    "同一 agent 会话无法二次拉起带 --type=renderer 的 WebView2（宿主现象，与 002 同源）；G-CLIENT 判定依赖首轮真实会话证据，已用三方交叉核验补偿。",
+    "MSI 卸载不清理用户数据目录（EBWebView 与 runtime），runtime/daemon.json 可能残留 token；属 003 的落盘面整改范围。",
+    "卸载日志含 Windows Installer 的 Error 2911（无法删除 C:\\Config.Msi\\），非致命：MainEngineThread 返回 0，程序文件与注册表项均已清理。",
+    "前端产物 1187 kB 未做 code-split（014 遗留，不在本任务范围）。",
+    "StatusPanel empty 文案重复问题仍受 002 Gate 冻结，未在本任务修改。"
+  ],
+  "environment_deviations": [
+    "UIA 按窗口名搜索对 Tauri 窗口会超时（10s）：改用 FindWindowW + ControlFromHandle 定位；窗口未前台时 Chromium 只暴露 8–53 个可访问性节点，SetForegroundWindow 后恢复 178 节点/118 文本。",
+    "tasklist /FO CSV 的中文列头为 cp936：脚本按 mbcs 解码，避免 UnicodeDecodeError。",
+    "GUI 必须经 shell 启动才能得到 renderer；本轮 explorer.exe 转发在本沙箱内返回 1，改由 cmd 转发的 launch.cmd 完成真实启动。",
+    "本机 core.autocrlf=true 会让 scripts/ci_plan_sync.py 的 cargo-lock.sha256 假阳性；按 git blob（LF）口径复核后精确相等，CI（ubuntu）PASS。",
+    "docs/SHA256SUMS.txt 以 git blob 字节口径重算，工作树 CRLF 直接 sha256sum -c 会全红，属环境差异。"
+  ],
+  "evidence_only_delta": {
+    "paths": [
+      "docs/iterations/i1.1/TASK-I1.1-015/evidence/"
+    ],
+    "note": "本提交只新增证据与 Gate 汇总，不改产品代码、不改任务卡片状态；状态置 completed 由后续状态 PR 在 main 上完成。"
+  },
+  "verified_at_utc": "2026-12-08T14:30:00Z",
+  "verified_by": "workstream_orchestrator（汇总）+ 五个独立角色会话"
+}

@@ -1,0 +1,2 @@
+$ grep -rn -E "\{:\?\}|dbg!|trace!|debug!|info!|warn!|error!" src-tauri/desktop/src/ | head -40
+MATCH_COUNT=0

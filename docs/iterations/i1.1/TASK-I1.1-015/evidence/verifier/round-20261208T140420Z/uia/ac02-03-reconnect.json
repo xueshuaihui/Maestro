@@ -1,0 +1,222 @@
+[
+ {
+  "tag": "pre_reconnect",
+  "at": "2026-12-08T14:16:05Z",
+  "elapsed_ms": null,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4ceea88d1df0-6b"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:06Z",
+  "elapsed_ms": 1659,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cef016cdd98-6c"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:07Z",
+  "elapsed_ms": 2135,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cef5b4a5b10-6d"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:07Z",
+  "elapsed_ms": 2585,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cef5b4a5b10-6d"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:08Z",
+  "elapsed_ms": 3027,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cef5b4a5b10-6d"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:08Z",
+  "elapsed_ms": 3580,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cefb45f4ea4-6e"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:09Z",
+  "elapsed_ms": 4004,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cefb45f4ea4-6e"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:09Z",
+  "elapsed_ms": 4469,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cefb45f4ea4-6e"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:10Z",
+  "elapsed_ms": 4951,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cefb45f4ea4-6e"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:10Z",
+  "elapsed_ms": 5441,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf00dcd63cc-6f"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:11Z",
+  "elapsed_ms": 5881,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf00dcd63cc-6f"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:11Z",
+  "elapsed_ms": 6280,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf00dcd63cc-6f"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:12Z",
+  "elapsed_ms": 6786,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0677d0698-70"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:12Z",
+  "elapsed_ms": 7221,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0677d0698-70"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:12Z",
+  "elapsed_ms": 7643,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0677d0698-70"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:13Z",
+  "elapsed_ms": 8126,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0c0ac4954-71"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:13Z",
+  "elapsed_ms": 8658,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0c0ac4954-71"
+ },
+ {
+  "tag": "sample",
+  "at": "2026-12-08T14:16:14Z",
+  "elapsed_ms": 9268,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf0c0ac4954-71"
+ },
+ {
+  "tag": "settle",
+  "at": "2026-12-08T14:16:15Z",
+  "elapsed_ms": 9795,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf11a804f5c-72"
+ },
+ {
+  "tag": "settle2",
+  "at": "2026-12-08T14:16:16Z",
+  "elapsed_ms": 11114,
+  "state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-6424-5973fb92e4248eb8",
+  "pid": "25636",
+  "heartbeat_seq": "576",
+  "cid": "cid-18ef4cf173fe37b0-73"
+ }
+]

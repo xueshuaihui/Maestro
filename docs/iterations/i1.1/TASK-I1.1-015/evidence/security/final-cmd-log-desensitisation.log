@@ -1,0 +1,70 @@
+=== CMD A: prompt/private/user content interpolated into logs (Rust) ===
+NO_MATCH
+=== CMD B: console logging in frontend src ===
+NO_MATCH
+=== CMD C: token assertion in lib.rs tests ===
+416-
+417-        let line = probe_error_log_line(&error.correlation_id);
+418-        assert!(line.contains(&id), "stdout log must carry the UI correlation id");
+419-        assert!(line.contains("command=system.getStatus"));
+420-        assert!(line.contains("outcome=error"));
+421-        assert!(!line.to_ascii_lowercase().contains("secret"));
+422:        assert!(!line.to_ascii_lowercase().contains("token"));
+423-    }
+424-
+425-    #[test]
+426-    fn normal_status_keeps_the_verified_success_log_format() {
+427-        let supervisor = Supervisor::new(empty_runtime_dir("status"));
+428-        let status =
+--
+455-        assert!(cid.starts_with("cid-"));
+456-        let wire = serde_json::to_value(&result).expect("serialise OperationResult");
+457-        assert_eq!(wire["correlation_id"], serde_json::Value::from(cid.clone()));
+458-        let line = shutdown_log_line("already_stopped", &cid, &result.state);
+459-        assert!(line.contains(&cid), "stdout log and result must share the id");
+460-        assert!(line.contains("command=system.shutdown"));
+461:        assert!(!line.to_ascii_lowercase().contains("token"));
+462-    }
+463-
+464-    #[test]
+465-    fn tc043_a_daemon_this_app_saw_die_is_not_silently_restarted() {
+466-        let dir = empty_runtime_dir("respawn");
+467-        // A publication older than the stale threshold: the process is gone.
+=== CMD D: final diff log-line additions ===
+147:+        let session_id = format!("sess-{}-{:x}", std::process::id(), now_ms());
+420:+        "message": format!("daemon is not running ({reason})"),
+426:+    let _ = std::fs::remove_file(dir.join(format!("{RUNTIME_FILE}.tmp")));
+519:+        let dir = std::env::temp_dir().join(format!("maestro-015-client-{tag}-{}", now_ms()));
+739:+    format!("{:016x}{:016x}", random_u64(), random_u64())
+742:+fn log(line: &str) {
+769:+        log("[maestro-daemon] outcome=error reason=daemon_arguments correlation_id=-");
+783:+            log(&format!(
+798:+        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+809:+        log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+812:+    log(&format!(
+958:+        log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
+1203:+            log(&format!(
+1241:+                log(&format!(
+1271:+            log(&format!(
+1286:+            &format!("method is not declared in contracts/commands.yaml: {other}"),
+1337:+        std::env::temp_dir().join(format!("maestro-015-daemon-{tag}-{}", now_ms()))
+1382:+            .write_all(format!("{request}\n").as_bytes())
+1586:+fn success_log_line(status: &SystemStatus) -> String {
+1598:+fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
+1599:+    format!(
+1686:+    /// contract, so the UI can reconcile three logs without a new command.
+1720:+    let line = success_log_line(&status);
+1721:+    emit_log(&line);
+1747:+            emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
+1755:+            emit_log(&format!(
+1866:+        let dir = std::env::temp_dir().join(format!(
+1901:+        let line = success_log_line(&status);
+1915:+    fn tc106_shutdown_result_carries_the_id_used_in_both_logs() {
+1918:+        // reconcilable from the UI against the desktop log line.
+1929:+        let line = shutdown_log_line("already_stopped", &cid, &result.state);
+1930:+        assert!(line.contains(&cid), "stdout log and result must share the id");
+2011:+                vec![format!("allow-{command}"), format!("deny-{command}")],
+2078:+    /// Stable reason token reported to the UI and to the log.
+2115:+    let tmp_path = dir.join(format!("{RUNTIME_FILE}.tmp"));
+2153:+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+2180:+        let dir = std::env::temp_dir().join(format!(

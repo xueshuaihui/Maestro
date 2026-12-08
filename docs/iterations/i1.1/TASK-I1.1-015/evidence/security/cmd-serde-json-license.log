@@ -1,0 +1,5 @@
+$ for d in ~/.cargo/registry/src/*/serde_json-1.0.154; do grep -n -E '^license|^license-file' $d/Cargo.toml; done
+== /c/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/Cargo.toml
+36:license = "MIT OR Apache-2.0"
+== /c/Users/xuesh/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/serde_json-1.0.154/Cargo.toml
+36:license = "MIT OR Apache-2.0"

@@ -1,0 +1,29 @@
+$ grep -rn -i -E 'log\([^)]*token|format!\([^)]*token|writeln!\([^)]*token|emit_log\([^)]*token|console\.[a-z]+\([^)]*token' src-tauri/desktop/src/ src/src/
+MATCH_COUNT=0
+
+$ grep -n -B3 -A8 'IPC_UNAUTHORIZED' src-tauri/desktop/src/daemon.rs
+441-    if !authorised {
+442-        return error_envelope(
+443-            id,
+444:            "IPC_UNAUTHORIZED",
+445-            "transport token rejected",
+446-            false,
+447-            None,
+448-        );
+449-    }
+450-
+451-    let envelope_allowed = ["jsonrpc", "id", "method", "params", "contract_version"];
+452-    if request
+--
+707-            &node(dir.clone()),
+708-            &shared,
+709-        );
+710:        assert_eq!(unauthorised["error"]["code"], "IPC_UNAUTHORIZED");
+711-        // The rejection must never echo the real token.
+712-        assert!(!unauthorised.to_string().contains("t0ken-value"));
+713-        let _ = std::fs::remove_dir_all(&dir);
+714-    }
+715-
+716-    #[test]
+717-    fn tc106_shutdown_is_idempotent_per_key_and_requires_the_key() {
+718-        let dir = temp_dir("shutdown");

@@ -1,0 +1,62 @@
+=== CMD A: regression test presence ===
+695-
+696-    #[test]
+697:    fn tc105_response_envelope_travels_inside_the_transport_shell() {
+698-        // Regression guard for the real-loopback gap: a bare JSON-RPC response
+699-        // is invisible to the strict client shell parser, so a healthy daemon
+700-        // was being reported as DISCONNECTED/probe_protocol_error.
+701-        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+702-        let port = listener.local_addr().expect("local addr").port();
+703-        let dir = temp_dir("shell");
+704-        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+705-        let node = node(dir.clone());
+706-        let server = thread::spawn(move || {
+707-            if let Ok((stream, _)) = listener.accept() {
+708-                serve(stream, &node, &shared);
+709-            }
+710-        });
+711-
+712-        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+713-        stream
+714-            .set_read_timeout(Some(Duration::from_secs(2)))
+715-            .expect("set read timeout");
+716-        let request = frame("t0ken-value", "system.getStatus", "cid-shell-0001", json!({}));
+717-        stream
+718-            .write_all(format!("{request}\n").as_bytes())
+719-            .expect("write frame");
+720-        let mut line = String::new();
+721-        BufReader::new(stream)
+722-            .read_line(&mut line)
+723-            .expect("read response shell");
+724-
+725-        let shell: Value = serde_json::from_str(line.trim()).expect("response is JSON");
+726-        assert_eq!(shell["auth"], "t0ken-value");
+727-        assert_eq!(shell["response"]["jsonrpc"], "2.0");
+728-        assert_eq!(shell["response"]["id"], "cid-shell-0001");
+729-        assert_eq!(shell["response"]["result"]["daemon_state"], "RUNNING");
+730-        assert!(
+731-            shell.get("result").is_none(),
+732-            "the contract envelope must stay inside the transport shell"
+733-        );
+734-        server.join().expect("daemon serve thread");
+735-        let _ = std::fs::remove_dir_all(&dir);
+736-    }
+737-
+738-    #[test]
+739-    fn tc105_unknown_method_and_wrong_token_fail_closed() {
+740-        let dir = temp_dir("fail");
+741-        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+742-        let unknown = dispatch(
+=== CMD B: assertions in test ===
+31:        assert_eq!(shell["auth"], "t0ken-value");
+32:        assert_eq!(shell["response"]["jsonrpc"], "2.0");
+33:        assert_eq!(shell["response"]["id"], "cid-shell-0001");
+34:        assert_eq!(shell["response"]["result"]["daemon_state"], "RUNNING");
+35:        assert!(
+=== CMD C: diff proves test added in final head 192b9c9 ===
+13:+        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
+22:+    fn tc105_response_envelope_travels_inside_the_transport_shell() {
+51:+        assert_eq!(shell["auth"], "t0ken-value");
+52:+        assert_eq!(shell["response"]["jsonrpc"], "2.0");
+53:+        assert_eq!(shell["response"]["id"], "cid-shell-0001");
+54:+        assert_eq!(shell["response"]["result"]["daemon_state"], "RUNNING");

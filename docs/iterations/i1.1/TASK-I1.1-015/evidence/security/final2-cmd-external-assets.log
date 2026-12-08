@@ -1,0 +1,33 @@
+CMD: grep -rn -E "https?://|//[^ ]+\\.(js|css)|srcset|@import|url\\(" src/src src/index.html src-tauri/desktop/tauri.conf.json || echo NO_MATCH
+src-tauri/desktop/tauri.conf.json:2:  "$schema": "https://schema.tauri.app/config/2",
+CMD: sed -n "1,28p" src-tauri/desktop/tauri.conf.json
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Maestro Desktop Client",
+  "version": "0.1.0",
+  "identifier": "local.maestro.desktop",
+  "build": {
+    "frontendDist": "../../src/dist/web",
+    "beforeDevCommand": "pnpm run dev",
+    "beforeBuildCommand": "pnpm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Maestro Desktop Client",
+        "width": 1280,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": ["system-ipc"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "msi",
+CMD: grep -n -E "src=|href=" src/index.html
+10:    <script type="module" src="/src/main.tsx"></script>

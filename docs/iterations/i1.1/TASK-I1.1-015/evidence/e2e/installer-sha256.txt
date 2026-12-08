@@ -1,0 +1,1 @@
+39a9144cb072805379f8fcd28bab0967a0240a0ab70cd4c83100e6bc499bc6a7 */c/Users/xuesh/.maestro/worktrees/maestro-i1.1-014/src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi

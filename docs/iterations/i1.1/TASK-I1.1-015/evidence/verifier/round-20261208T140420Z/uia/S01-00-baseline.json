@@ -1,0 +1,65 @@
+{
+ "ok": true,
+ "captured_at_utc": "2026-12-08T14:15:14Z",
+ "captured_at_epoch_ms": 1796739314309,
+ "hwnd": 68418,
+ "window_rect": [
+  182,
+  182,
+  1478,
+  1021
+ ],
+ "block_rect": [
+  454,
+  512,
+  1431,
+  1013
+ ],
+ "uia_node_count_in_block": 69,
+ "banner": "RUNNING ( running ) — reason: ok",
+ "banner_parts": [
+  "RUNNING",
+  "(",
+  "running",
+  ")",
+  "— reason:",
+  "ok"
+ ],
+ "state": "RUNNING",
+ "reason": "ok",
+ "fields": {
+  "Instance ID": "inst-6424-5973fb92e4248eb8",
+  "PID": "25636",
+  "Parent PID": "12124",
+  "State": "RUNNING",
+  "Reason": "ok",
+  "Heartbeat Seq": "573",
+  "Heartbeat At": "2026-12-08T14:15:13Z",
+  "Started At": "2026-12-08T14:05:33Z",
+  "Uptime (ms)": "580357",
+  "Correlation ID": "cid-18ef4ce2efad4f04-53",
+  "Shutdown Result": "—",
+  "Shutdown Message": "—",
+  "Shutdown Correlation ID": "—"
+ },
+ "buttons": {
+  "Refresh Health": [
+   454,
+   980,
+   576,
+   1013
+  ],
+  "Start / Reconnect Daemon": [
+   584,
+   980,
+   779,
+   1013
+  ],
+  "Shutdown Daemon": [
+   786,
+   980,
+   937,
+   1013
+  ]
+ }
+}
