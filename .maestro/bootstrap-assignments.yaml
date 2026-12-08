@@ -9,11 +9,12 @@ assignments:
   assigned_at_utc: "2026-12-06T10:20:00Z"
 - machine_alias: dev-machine-b
   task_id: TASK-I1.1-002
-  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-005, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
+  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-005, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I1.1-017, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: workstream_orchestrator
   max_parallel_subagents: 3
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
+# 2026-12-08（DB-I1.1-003-002，维护者批准 D2）：新增 TASK-I1.1-017（Desktop↔maestro-daemon supervisor 接线与契约正式化）加入 dev-machine-b 池。理由：003 的两个 crate 无消费者、desktop 独立 workspace 不依赖它们，003 supervisor 不可达真实客户端；017 以本地 path 依赖接线并把 daemon health 字段正式化、契约 bump 1.6.0，003 依赖追加 017。017 与 016 同为 Desktop 写范围，必须串行。
 # 2026-12-08（PCR-I1.1-005-001，维护者批准 A′，D3）：TASK-I1.1-005 由 dev-machine-a 迁入 dev-machine-b 池，依赖由 [001, 016] 改为 [001]，016 改为依赖 [015, 005]。理由：016 的 AC-01/02/03 要求真实 SQLite 执行，而仓库无任何 SQLite 层（无 rusqlite/sqlx 依赖、无连接代码），DB 语义只能由 005 提供；005 的客户端门又依赖 016 的 GUI，二者互为前置。A′ 反转顺序：005 先交付 DB 核心与 cargo 级真实测试（其 G-CLIENT 暂缓），016 随后在 005 之上交付契约+通道+GUI，两条任务的客户端门在 016 的 Head SHA 上一次性跑通并分别回填。005 同时扩容四条构建清单写范围（infra Cargo.toml / infra lib.rs / src-tauri/Cargo.toml / src-tauri/Cargo.lock），否则无法引入 rusqlite 依赖。机 A 当前无活动会话，故由机 B 承接。容量记账 A=34SP / B=44SP。
 # 2026-12-07（DB-I1.1-005-001，维护者批准 D3）：新增 TASK-I1.1-016（Desktop/DB Diagnostics 接线与命令契约）加入 dev-machine-b 池。理由：005 的强制真实客户端门不可达（无 DB 命令契约、诊断页无 DB 控件、005 write_scopes 不含客户端），015 不新增命令故不能解决；016 以 additive-only 新增 4 个 DB 命令并 bump 1.5.0（db.restore 受控开放），005 依赖追加 016。
 # 2026-12-07（DB-I1.1-003-001，维护者批准 D2）：新增 TASK-I1.1-015（Desktop↔Daemon 接线与 Diagnostics 可观测）加入 dev-machine-b 池。理由：002 完成但诊断页为骨架，003 与其后继任务均无客户端写权限，003 的强制真实客户端门不可达；015 自带最小真实 Daemon 接线，003 依赖追加 015。
