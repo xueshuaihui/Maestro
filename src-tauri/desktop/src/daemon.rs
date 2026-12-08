@@ -328,7 +328,14 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
         // PCR-002 §3.1: the contract envelope travels inside the private
         // transport shell. A bare JSON-RPC response is rejected by the client's
         // strict shell parser, which would make a healthy daemon look dead.
-        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
+        // The response `auth` is only echoed for a successful call: a rejected
+        // peer must never learn the real token from the rejection itself.
+        let mut shell = Map::new();
+        if response.get("error").is_none() {
+            shell.insert("auth".to_string(), Value::from(node.token.clone()));
+        }
+        shell.insert("response".to_string(), response);
+        let mut payload = Value::Object(shell).to_string();
         payload.push('\n');
         if writer.write_all(payload.as_bytes()).is_err() {
             return;
@@ -731,6 +738,43 @@ mod tests {
             shell.get("result").is_none(),
             "the contract envelope must stay inside the transport shell"
         );
+        server.join().expect("daemon serve thread");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+        let port = listener.local_addr().expect("local addr").port();
+        let dir = temp_dir("shell-secret");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let server = thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                serve(stream, &node, &shared);
+            }
+        });
+
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("set read timeout");
+        let request = frame("wrong-token", "system.getStatus", "cid-shell-0002", json!({}));
+        stream
+            .write_all(format!("{request}\n").as_bytes())
+            .expect("write frame");
+        let mut line = String::new();
+        BufReader::new(stream)
+            .read_line(&mut line)
+            .expect("read rejection shell");
+
+        assert!(
+            !line.contains("t0ken-value"),
+            "a rejected peer must not learn the real token"
+        );
+        let shell: Value = serde_json::from_str(line.trim()).expect("rejection is JSON");
+        assert!(shell.get("auth").is_none(), "error shells carry no auth echo");
+        assert_eq!(shell["response"]["error"]["code"], "IPC_UNAUTHORIZED");
         server.join().expect("daemon serve thread");
         let _ = std::fs::remove_dir_all(&dir);
     }
