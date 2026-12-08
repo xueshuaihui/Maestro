@@ -60,6 +60,33 @@ for item in commands:
         required = defs.get(name, {}).get("required", [])
         if "idempotency_key" not in required:
             fail(f"{item['method']}: missing required idempotency_key")
+
+# TASK-I1.1-016: all four contract-version carriers must agree exactly. The
+# frozen 015 baseline drifted (ipc title 1.2.0 vs commands/events 1.4.0) and the UI
+# silently reported the stale version, so this is now an explicit guard.
+command_version = str(commands_doc.get("contract_version", ""))
+event_version = str(events_doc.get("contract_version", ""))
+title = schema.get("title", "")
+title_version = title.rsplit(" ", 1)[-1] if isinstance(title, str) else ""
+if not (command_version == event_version == title_version):
+    fail(
+        "contract version carriers disagree: "
+        f"commands={command_version!r} events={event_version!r} ipc_title={title_version!r}"
+    )
+# Every mutating command must require an idempotency key. `idempotency_required`
+# is the declaration; this assertion checks the referenced request schema really
+# enforces it, so the two cannot drift apart.
+for item in commands:
+    if not item.get("mutating"):
+        continue
+    if item.get("idempotency_required") is not True:
+        fail(f"{item['method']}: mutating command must set idempotency_required: true")
+    ref = item.get("params_schema", "")
+    name = ref.rsplit("/", 1)[-1]
+    required = defs.get(name, {}).get("required", [])
+    if "idempotency_key" not in required:
+        fail(f"{item['method']}: mutating command request schema must require idempotency_key")
+
 for item in events:
     resolve_schema_ref(item.get("payload_schema"), item.get("event_type", "event"))
 

@@ -362,7 +362,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.2.0");
+        assert_eq!(identity.contract_version, "1.5.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }

@@ -1,4 +1,4 @@
-contract_version: 1.4.0
+contract_version: 1.5.0
 transport: transport-neutral-json-rpc
 envelope_schema: ipc.schema.json#/$defs/CommandEnvelope
 success_schema: ipc.schema.json#/$defs/SuccessResponse
@@ -701,3 +701,26 @@ commands:
   idempotency_required: false
   params_schema: ipc.schema.json#/$defs/ContextPackListRequest
   result_schema: ipc.schema.json#/$defs/ContextPackList
+# TASK-I1.1-016 (contract 1.5.0): additive-only DB diagnostics commands. No
+# existing entry above was added to, reordered or semantically changed. db.getStatus
+# is read-only; the other three are mutating and therefore carry idempotency_key.
+- method: db.getStatus
+  mutating: false
+  idempotency_required: false
+  params_schema: ipc.schema.json#/$defs/DbGetStatusRequest
+  result_schema: ipc.schema.json#/$defs/DbGetStatusResult
+- method: db.migrate
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/DbMigrateRequest
+  result_schema: ipc.schema.json#/$defs/DbMigrateResult
+- method: db.backup
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/DbBackupRequest
+  result_schema: ipc.schema.json#/$defs/DbBackupResult
+- method: db.restore
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/DbRestoreRequest
+  result_schema: ipc.schema.json#/$defs/DbRestoreResult
