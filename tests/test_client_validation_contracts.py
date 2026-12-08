@@ -12,7 +12,7 @@ result_schema=json.loads((ROOT/".maestro/schemas/subagent-result.schema.json").r
 Draft202012Validator.check_schema(result_schema)
 
 tasks=reg["tasks"]
-assert len(tasks)==131  # D-14 (2026-12-05): + TASK-I0.1-009 (cross-platform harness); was 128. DB-I1.1-003-001 (2026-12-07): + TASK-I1.1-015 (Desktop↔Daemon wiring); was 129. DB-I1.1-005-001 (2026-12-07): + TASK-I1.1-016 (Desktop/DB Diagnostics wiring, D3); was 130
+assert len(tasks)==132  # D-14 (2026-12-05): + TASK-I0.1-009 (cross-platform harness); was 128. DB-I1.1-003-001 (2026-12-07): + TASK-I1.1-015 (Desktop↔Daemon wiring); was 129. DB-I1.1-005-001 (2026-12-07): + TASK-I1.1-016 (Desktop/DB Diagnostics wiring, D3); was 130. DB-I1.1-003-002 (2026-12-08): + TASK-I1.1-017 (Desktop↔supervisor wiring, D2); was 131
 ids=set()
 for task in tasks:
     tid=task["task_id"]; cv=task.get("client_validation")
