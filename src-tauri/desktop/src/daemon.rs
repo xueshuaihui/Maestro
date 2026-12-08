@@ -325,7 +325,10 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
         } else {
             dispatch(text, node, shared)
         };
-        let mut payload = response.to_string();
+        // PCR-002 §3.1: the contract envelope travels inside the private
+        // transport shell. A bare JSON-RPC response is rejected by the client's
+        // strict shell parser, which would make a healthy daemon look dead.
+        let mut payload = json!({ "auth": node.token, "response": response }).to_string();
         payload.push('\n');
         if writer.write_all(payload.as_bytes()).is_err() {
             return;
@@ -687,6 +690,48 @@ mod tests {
         assert_eq!(response["result"]["instance_id"], "inst-1");
         assert_eq!(response["result"]["reason"], "ok");
         assert!(response["result"]["uptime_ms"].is_u64());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc105_response_envelope_travels_inside_the_transport_shell() {
+        // Regression guard for the real-loopback gap: a bare JSON-RPC response
+        // is invisible to the strict client shell parser, so a healthy daemon
+        // was being reported as DISCONNECTED/probe_protocol_error.
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind loopback");
+        let port = listener.local_addr().expect("local addr").port();
+        let dir = temp_dir("shell");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let server = thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                serve(stream, &node, &shared);
+            }
+        });
+
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect daemon");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("set read timeout");
+        let request = frame("t0ken-value", "system.getStatus", "cid-shell-0001", json!({}));
+        stream
+            .write_all(format!("{request}\n").as_bytes())
+            .expect("write frame");
+        let mut line = String::new();
+        BufReader::new(stream)
+            .read_line(&mut line)
+            .expect("read response shell");
+
+        let shell: Value = serde_json::from_str(line.trim()).expect("response is JSON");
+        assert_eq!(shell["auth"], "t0ken-value");
+        assert_eq!(shell["response"]["jsonrpc"], "2.0");
+        assert_eq!(shell["response"]["id"], "cid-shell-0001");
+        assert_eq!(shell["response"]["result"]["daemon_state"], "RUNNING");
+        assert!(
+            shell.get("result").is_none(),
+            "the contract envelope must stay inside the transport shell"
+        );
+        server.join().expect("daemon serve thread");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
