@@ -954,7 +954,12 @@ mod acl_tests {
         // The fifth registration point is `invoke_handler`: parse the real
         // `generate_handler![...]` list out of `src/lib.rs` and require exactly
         // the same seven commands (each handler must carry its `#[command]`).
+        // Normalise CRLF to LF before any fixture mutation: a Windows checkout
+        // with `core.autocrlf=true` stores this file with CRLF endings, so the
+        // `\n`-based patterns below must not depend on the checkout's line
+        // endings (CI is LF, the default Windows worktree is CRLF).
         let lib_rs = fs::read_to_string(root.join("src/lib.rs")).expect("src/lib.rs is missing");
+        let lib_rs = lib_rs.replace("\r\n", "\n");
         assert_eq!(
             registered_command_names(&lib_rs)
                 .expect("generate_handler! must register exactly the seven contract commands"),
