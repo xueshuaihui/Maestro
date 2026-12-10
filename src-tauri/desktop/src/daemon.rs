@@ -20,6 +20,7 @@ use std::time::Duration;
 
 use serde_json::{json, Map, Value};
 
+use crate::db::{DbCommandError, DbRuntime};
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
@@ -40,6 +41,9 @@ struct DaemonConfig {
     runtime_dir: PathBuf,
     parent_pid: u32,
     session_id: String,
+    /// Overrides the database root (tests only). Production derives it from the
+    /// parent of `--runtime-dir`, which is 015's per-user app data directory.
+    db_dir: Option<PathBuf>,
 }
 
 /// Identity of this daemon instance. Every value is produced by the process
@@ -91,11 +95,13 @@ pub fn maybe_run_from_args() -> Option<i32> {
     let mut runtime_dir: Option<PathBuf> = None;
     let mut parent_pid: Option<u32> = None;
     let mut session_id: Option<String> = None;
+    let mut db_dir: Option<PathBuf> = None;
     while let Some(flag) = rest.next() {
         match flag.as_str() {
             "--runtime-dir" => runtime_dir = rest.next().map(PathBuf::from),
             "--parent-pid" => parent_pid = rest.next().and_then(|value| value.parse().ok()),
             "--session-id" => session_id = rest.next(),
+            "--db-dir" => db_dir = rest.next().map(PathBuf::from),
             _ => {}
         }
     }
@@ -109,6 +115,7 @@ pub fn maybe_run_from_args() -> Option<i32> {
         runtime_dir,
         parent_pid,
         session_id,
+        db_dir,
     }))
 }
 
@@ -141,6 +148,20 @@ fn run(config: DaemonConfig) -> i32 {
     };
     let shared: Shared = Arc::new(Mutex::new(Seq::default()));
 
+    // The database root is 015's per-user app data directory (the parent of
+    // `runtime/`), so maestro.db, backups/, migrations/ and diagnostics/ live
+    // next to the publication file. No new process/port/service is created.
+    let db_root = node
+        .config
+        .db_dir
+        .clone()
+        .or_else(|| node.config.runtime_dir.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| node.config.runtime_dir.clone());
+    let db = Arc::new(DbRuntime::new(db_root));
+    // A crash can leave a `processing` idempotency row behind; the contract says
+    // it becomes `unknown` at process start so a retry is allowed.
+    db.recover_stale_processing();
+
     if publish(&node, &shared, 0, false).is_err() {
         log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
         return 4;
@@ -166,6 +187,7 @@ fn run(config: DaemonConfig) -> i32 {
                     started_at: node.started_at.clone(),
                     started_at_ms: node.started_at_ms,
                     runtime_dir: node.config.runtime_dir.clone(),
+                    db: Arc::clone(&db),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -187,6 +209,7 @@ struct NodeRef {
     started_at: String,
     started_at_ms: u64,
     runtime_dir: PathBuf,
+    db: Arc<DbRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -346,17 +369,37 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
             // connection is dropped. Never leave it open for another frame.
             return;
         }
-        if shared
-            .lock()
-            .map(|seq| seq.stopped)
-            .unwrap_or(false)
-        {
+        if shared.lock().map(|seq| seq.stopped).unwrap_or(false) {
             // Graceful stop already published `stopped=true`; give the client a
             // moment to read the response, then terminate for real.
             thread::sleep(RESPONSE_FLUSH_DELAY);
             std::process::exit(0);
         }
     }
+}
+
+/// Reject a malformed `db.*` request with a stable code and one audit line.
+fn invalid_argument(id: Value, method: &str, correlation_id: &str, message: &str) -> Value {
+    log(&format!(
+        "[maestro-daemon] command={method} outcome=error code=IPC_INVALID_ARGUMENT correlation_id={correlation_id}"
+    ));
+    error_envelope(
+        id,
+        "IPC_INVALID_ARGUMENT",
+        message,
+        false,
+        Some(correlation_id),
+    )
+}
+
+fn db_error_envelope(id: Value, error: &DbCommandError) -> Value {
+    error_envelope(
+        id,
+        &error.code,
+        &error.message,
+        error.retryable,
+        Some(&error.correlation_id),
+    )
 }
 
 fn error_envelope(
@@ -530,7 +573,7 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
             let result = json!({
                 "daemon_state": "RUNNING",
-                "db_state": "NOT_CONFIGURED",
+                "db_state": node.db.probe_state(),
                 "active_runs": 0,
                 "scan_state": "NOT_RUN",
                 "reason": "ok",
@@ -623,6 +666,189 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }),
             )
         }
+        "db.getStatus" => {
+            let params = params.as_object().expect("checked");
+            if !params.is_empty() {
+                return invalid_argument(
+                    id,
+                    "db.getStatus",
+                    &correlation_id,
+                    "db.getStatus takes no parameters",
+                );
+            }
+            match serde_json::to_value(node.db.get_status(&correlation_id)) {
+                Ok(result) => success_envelope(id, result),
+                Err(error) => error_envelope(
+                    id,
+                    "IPC_ERROR",
+                    &format!("cannot serialise db.getStatus: {error}"),
+                    true,
+                    Some(&correlation_id),
+                ),
+            }
+        }
+        "db.migrate" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["idempotency_key", "failure_injection"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    &format!("DbMigrateRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "db.migrate requires a non-empty idempotency_key",
+                );
+            };
+            let Some(injection) = params.get("failure_injection").and_then(Value::as_str) else {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "db.migrate requires failure_injection",
+                );
+            };
+            if !matches!(injection, "none" | "broken_initial") {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "failure_injection must be \"none\" or \"broken_initial\"",
+                );
+            }
+            match node.db.migrate(&correlation_id, key, injection) {
+                Ok(result) => match serde_json::to_value(result) {
+                    Ok(result) => success_envelope(id, result),
+                    Err(error) => error_envelope(
+                        id,
+                        "IPC_ERROR",
+                        &format!("cannot serialise db.migrate: {error}"),
+                        true,
+                        Some(&correlation_id),
+                    ),
+                },
+                Err(error) => db_error_envelope(id, &error),
+            }
+        }
+        "db.backup" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["idempotency_key"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "db.backup",
+                    &correlation_id,
+                    &format!("DbBackupRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "db.backup",
+                    &correlation_id,
+                    "db.backup requires a non-empty idempotency_key",
+                );
+            };
+            match node.db.backup(&correlation_id, key) {
+                Ok(result) => match serde_json::to_value(result) {
+                    Ok(result) => success_envelope(id, result),
+                    Err(error) => error_envelope(
+                        id,
+                        "IPC_ERROR",
+                        &format!("cannot serialise db.backup: {error}"),
+                        true,
+                        Some(&correlation_id),
+                    ),
+                },
+                Err(error) => db_error_envelope(id, &error),
+            }
+        }
+        "db.restore" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params.keys().find(|key| {
+                ![
+                    "idempotency_key",
+                    "backup_id",
+                    "expected_version",
+                    "confirm",
+                ]
+                .contains(&key.as_str())
+            }) {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    &format!("DbRestoreRequest has an undeclared field: {extra}"),
+                );
+            }
+            let key = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            let backup_id = params
+                .get("backup_id")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            let expected_version = params
+                .get("expected_version")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            // The destructive confirmation is enforced here, on the server side;
+            // the UI's disabled button is only the first line of defence.
+            let confirmed = params.get("confirm").and_then(Value::as_bool) == Some(true);
+            let (Some(key), Some(backup_id), Some(expected_version)) =
+                (key, backup_id, expected_version)
+            else {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    "db.restore requires idempotency_key, backup_id and expected_version",
+                );
+            };
+            if !confirmed {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    "db.restore requires confirm: true",
+                );
+            }
+            match node
+                .db
+                .restore(&correlation_id, key, backup_id, expected_version, true)
+            {
+                Ok(result) => match serde_json::to_value(result) {
+                    Ok(result) => success_envelope(id, result),
+                    Err(error) => error_envelope(
+                        id,
+                        "IPC_ERROR",
+                        &format!("cannot serialise db.restore: {error}"),
+                        true,
+                        Some(&correlation_id),
+                    ),
+                },
+                Err(error) => db_error_envelope(id, &error),
+            }
+        }
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -664,6 +890,7 @@ mod tests {
             port: 51_234,
             started_at: "2026-12-08T00:00:00Z".to_string(),
             started_at_ms: now_ms(),
+            db: Arc::new(DbRuntime::new(dir.join("db-root"))),
             runtime_dir: dir,
         }
     }
@@ -720,7 +947,12 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");
-        let request = frame("t0ken-value", "system.getStatus", "cid-shell-0001", json!({}));
+        let request = frame(
+            "t0ken-value",
+            "system.getStatus",
+            "cid-shell-0001",
+            json!({}),
+        );
         stream
             .write_all(format!("{request}\n").as_bytes())
             .expect("write frame");
@@ -759,7 +991,12 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");
-        let request = frame("wrong-token", "system.getStatus", "cid-shell-0002", json!({}));
+        let request = frame(
+            "wrong-token",
+            "system.getStatus",
+            "cid-shell-0002",
+            json!({}),
+        );
         stream
             .write_all(format!("{request}\n").as_bytes())
             .expect("write frame");
@@ -773,7 +1010,10 @@ mod tests {
             "a rejected peer must not learn the real token"
         );
         let shell: Value = serde_json::from_str(line.trim()).expect("rejection is JSON");
-        assert!(shell.get("auth").is_none(), "error shells carry no auth echo");
+        assert!(
+            shell.get("auth").is_none(),
+            "error shells carry no auth echo"
+        );
         assert_eq!(shell["response"]["error"]["code"], "IPC_UNAUTHORIZED");
         server.join().expect("daemon serve thread");
         let _ = std::fs::remove_dir_all(&dir);
@@ -920,5 +1160,132 @@ mod tests {
         assert!(!constant_time_eq("abc", "abd"));
         assert!(!constant_time_eq("abc", "ab"));
         assert!(!constant_time_eq("", "abc"));
+    }
+
+    #[test]
+    fn tc043_db_dispatch_rejects_undeclared_fields_and_missing_confirm() {
+        let dir = temp_dir("db-params");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+
+        // A field outside the contract must be rejected, not ignored: that is
+        // how a client is stopped from smuggling a path or SQL into the daemon.
+        let extra = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.migrate",
+                "cid-00000010",
+                json!({
+                    "idempotency_key": "k-1",
+                    "failure_injection": "none",
+                    "database_path": "C:\\tampered.db",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(extra["error"]["code"], "IPC_INVALID_ARGUMENT");
+        assert_eq!(extra["error"]["retryable"], false);
+
+        let missing_injection = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.migrate",
+                "cid-00000011",
+                json!({"idempotency_key": "k-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(missing_injection["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        // Restore without an explicit second confirmation is refused server side.
+        for (tag, params) in [
+            (
+                "missing",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                }),
+            ),
+            (
+                "false",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                    "confirm": false,
+                }),
+            ),
+        ] {
+            let response = dispatch(
+                &frame(
+                    "t0ken-value",
+                    "db.restore",
+                    &format!("cid-db-restore-{tag}"),
+                    params,
+                ),
+                &node,
+                &shared,
+            );
+            assert_eq!(
+                response["error"]["code"], "IPC_INVALID_ARGUMENT",
+                "restore {tag} confirmation must be refused"
+            );
+            assert_eq!(response["error"]["retryable"], false);
+        }
+
+        let extra_restore = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.restore",
+                "cid-00000012",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                    "confirm": true,
+                    "source_path": "C:\\evil.db",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(extra_restore["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        let get_status_with_params = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.getStatus",
+                "cid-00000013",
+                json!({"correlation_id": "cid-00000013"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(
+            get_status_with_params["error"]["code"],
+            "IPC_INVALID_ARGUMENT"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_db_get_status_is_probe_derived_not_a_constant() {
+        let dir = temp_dir("db-status");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let response = dispatch(
+            &frame("t0ken-value", "db.getStatus", "cid-db-status-01", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(response["result"]["db_state"], "NOT_INITIALIZED");
+        assert_eq!(response["result"]["latest_schema_version"], "1.4.0");
+        assert_eq!(response["result"]["backup_count"], 0);
+        assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
+        assert_eq!(response["result"]["idempotency_scope"], "session_only");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -50,5 +50,18 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*` 命令组及对应事件。机器字段只以 commands.yaml/events.yaml/ipc.schema.json 为准。
 
 
-## V1.4.0 契约规模
-当前契约包含 139 个 IPC Commands、60 个 Event Types、232 个 JSON Schema `$defs`。新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。
+## V1.5.0 IPC 扩展：DB 诊断命令（TASK-I1.1-016）
+
+契约版本 additive-only 升至 **1.5.0**，新增四个命令，既有 method/字段/事件零删除、零改名、零重排：
+
+- `db.getStatus`（只读，无参数）：返回真实探测的 `db_state`（`NOT_INITIALIZED` / `READY` / `MIGRATION_REQUIRED` / `UNSTARTABLE` / `ERROR`）、`schema_version`、`latest_schema_version`、`database_file`、`unstartable`、`backup_dir`、`backup_count`、`applied_migrations`、`waived_migrations`、`backups`、`idempotency_scope`，以及失败注入 scratch 库的 `injection` 状态。任何字段都来自真实文件/真实数据库查询，不允许硬编码或由 UI 推导。
+- `db.migrate`（mutating）：对主库执行 `TASK-I1.1-005` 的真实 `MigrationRunner`；`failure_injection` 只允许 `none` 或 `broken_initial`，后者固定作用于 app data 下 `diagnostics/failure-injection.db`，主库绝不作注入目标。
+- `db.backup`（mutating）：调用真实 `BackupStore::create`，返回 `backup_id`、`snapshot_path`、`snapshot_bytes` 与 `snapshot_sha256`。
+- `db.restore`（mutating，唯一破坏性命令）：`confirm` 为 JSON Schema `const: true` 的服务端硬约束；必须绑定 `backup_id` 与 `expected_version`（须等于该备份 metadata 的 `schema_version`）；`TASK-I1.1-005` 会在恢复前自动生成 pre-restore 快照；每次执行都写 `correlation_id` 审计行。
+
+幂等：三个 mutating 命令强制 `idempotency_key`，复用 `contracts/schema.sql` 的 `command_idempotency` 表，键命名空间为 `{method}|{target_scope}|{client_key}`；同键同请求体重放原结果并标 `replayed: true`（日志 `outcome=idempotent_replay` 使用新 `correlation_id`），同键异请求体返回 `IDEMPOTENCY_CONFLICT`。首次迁移前该表尚不存在，此时 `db.migrate` 的幂等仅在 daemon 进程内生效并以 `idempotency_scope=session_only` 明确标注（禁止在建库前预建该表，否则破坏 005 的 fresh-database 判定）；首次成功迁移后自动切换为持久表。
+
+错误码：DB 层沿用 `TASK-I1.1-005` 的 13 个稳定码（`DB_OPEN_FAILED`、`DB_PRAGMA_FAILED`、`DB_MIGRATION_MANIFEST_INVALID`、`DB_MIGRATION_CHECKSUM_MISMATCH`、`DB_MIGRATION_FAILED`、`DB_MIGRATION_POSTCHECK_FAILED`、`DB_LOCK_POISONED`、`DB_BACKUP_FAILED`、`DB_BACKUP_NOT_FOUND`、`DB_BACKUP_ALREADY_EXISTS`、`DB_RESTORE_VERSION_MISMATCH`、`DB_RESTORE_FAILED`、`DB_UNSTARTABLE`）；命令层显式使用既有稳定码 `IDEMPOTENCY_CONFLICT` / `DAEMON_UNAVAILABLE` / `IPC_INVALID_ARGUMENT`，并可能透出既有的 `IPC_ERROR`（如 005 结果无法序列化/解析）与 `RESOURCE_BUSY`（并发 mutating DB 操作），均为既有码，不新增 Error 字段。事件零新增：AC-03 的审计由 `correlation_id` + stdout 日志承担。
+
+## V1.4.0 / V1.5.0 契约规模
+当前契约包含 143 个 IPC Commands、60 个 Event Types、240 个 JSON Schema `$defs`。其中 V1.4.0 新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`；V1.5.0 新增 `db.getStatus` / `db.migrate` / `db.backup` / `db.restore` 四个命令及 8 个 request/result `$defs`（232 → 240）。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。

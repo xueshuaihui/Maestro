@@ -1,0 +1,279 @@
+{
+ "steps": [
+  {
+   "step": "baseline",
+   "obs": {
+    "tag": "s02-baseline",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s02-baseline.json",
+    "outcome": "state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "2",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec287194dc78-100",
+     "Result Kind": "restore",
+     "Result State": "RESTORED",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "backup-v1_4_0-1796914434744631200",
+     "Result Correlation ID": "cid-18efec286d1f2270-ff"
+    },
+    "db_ps": [
+     "● Last DB Result state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+     "Idempotency Key: op-55bd7aae-3381-4cc6-a04d-8cbb536e07a2"
+    ],
+    "inj_rows": {
+     "Target Database": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "Injection DB State": "NOT_INITIALIZED",
+     "Last Injection Code": "—",
+     "Unstartable Marker": "—",
+     "Injection Migration": "0001_initial.sql",
+     "Failure Kind": "syntax_error",
+     "Injection Armed": "Not armed"
+    },
+    "inj_ps": [
+     "The scratch database is recreated for each injected run; the main database file is never the injection target."
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S02-01-baseline.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\S02-baseline-fs.json",
+     "returncode": 0
+    }
+   }
+  },
+  {
+   "step": "arm-injection",
+   "offset": 82246,
+   "click": {
+    "control": "Inject Failing Migration",
+    "type": "ButtonControl",
+    "rect": [
+     324,
+     811,
+     498,
+     844
+    ],
+    "point": [
+     411,
+     827
+    ],
+    "scrolls": [
+     {
+      "dir": "down",
+      "steps": 8
+     }
+    ],
+    "at_utc": "2026-12-10T14:55:07Z",
+    "at_ms": 1796914507870
+   },
+   "obs": {
+    "tag": "s02-armed",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s02-armed.json",
+    "outcome": "state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "2",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec287194dc78-100",
+     "Result Kind": "restore",
+     "Result State": "RESTORED",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "backup-v1_4_0-1796914434744631200",
+     "Result Correlation ID": "cid-18efec286d1f2270-ff"
+    },
+    "db_ps": [
+     "● Last DB Result state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+     "Idempotency Key: op-55bd7aae-3381-4cc6-a04d-8cbb536e07a2"
+    ],
+    "inj_rows": {
+     "Target Database": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "Injection DB State": "NOT_INITIALIZED",
+     "Last Injection Code": "—",
+     "Unstartable Marker": "—",
+     "Injection Migration": "0001_initial.sql",
+     "Failure Kind": "syntax_error",
+     "Injection Armed": "Injection Armed"
+    },
+    "inj_ps": [
+     "The scratch database is recreated for each injected run; the main database file is never the injection target."
+    ]
+   },
+   "migrate_lines_since_offset": []
+  },
+  {
+   "step": "run-injected-migrate",
+   "offset": 83706,
+   "click": {
+    "control": "Run Injected Migrate",
+    "type": "ButtonControl",
+    "rect": [
+     505,
+     811,
+     667,
+     844
+    ],
+    "point": [
+     586,
+     827
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:55:11Z",
+    "at_ms": 1796914511186
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "s02-injection-run",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s02-injection-run.json",
+    "outcome": "state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18efec3a3f4dff58-134",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "2",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec3a42579a88-135",
+     "Result Kind": "—",
+     "Result State": "—",
+     "Result Backup ID": "—",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "—",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "—"
+    },
+    "db_ps": [
+     "● Last DB Result state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18efec3a3f4dff58-134",
+     "▲ Last DB error: DB_MIGRATION_FAILED — apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written (retryable: false) correlation_id: cid-18efec3a3f4dff58-134",
+     "Idempotency Key: op-5366f0d8-d6fd-4aeb-85cd-4a84c68535ea"
+    ],
+    "inj_rows": {
+     "Target Database": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "Injection DB State": "UNSTARTABLE",
+     "Last Injection Code": "DB_MIGRATION_FAILED",
+     "Unstartable Marker": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+     "Injection Migration": "0001_initial.sql",
+     "Failure Kind": "syntax_error",
+     "Injection Armed": "Not armed"
+    },
+    "inj_ps": [
+     "The scratch database is recreated for each injected run; the main database file is never the injection target."
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S02-02-injection-failed.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\S02-after-injection-fs.json",
+     "returncode": 0
+    }
+   },
+   "migrate_log_lines": [
+    "[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18efec3a3f4dff58-134",
+    "[maestro-desktop] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18efec3a3f4dff58-134"
+   ]
+  },
+  {
+   "step": "refresh-after-failure",
+   "click": {
+    "control": "Refresh DB Status",
+    "type": "ButtonControl",
+    "rect": [
+     324,
+     172,
+     465,
+     205
+    ],
+    "point": [
+     394,
+     188
+    ],
+    "scrolls": [
+     {
+      "dir": "up",
+      "steps": 2
+     }
+    ],
+    "at_utc": "2026-12-10T14:55:48Z",
+    "at_ms": 1796914548590
+   },
+   "obs": {
+    "tag": "s02-after-refresh",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s02-after-refresh.json",
+    "outcome": "state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18efec3a3f4dff58-134",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "2",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec42f43e7368-14f",
+     "Result Kind": "—",
+     "Result State": "—",
+     "Result Backup ID": "—",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "—",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "—"
+    },
+    "db_ps": [
+     "● Last DB Result state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18efec3a3f4dff58-134",
+     "▲ Last DB error: DB_MIGRATION_FAILED — apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n at offset 149; recovery: fresh database restored to its empty pre-migration state at C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written (retryable: false) correlation_id: cid-18efec3a3f4dff58-134",
+     "Idempotency Key: op-5366f0d8-d6fd-4aeb-85cd-4a84c68535ea"
+    ],
+    "inj_rows": {
+     "Target Database": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "Injection DB State": "UNSTARTABLE",
+     "Last Injection Code": "DB_MIGRATION_FAILED",
+     "Unstartable Marker": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+     "Injection Migration": "0001_initial.sql",
+     "Failure Kind": "syntax_error",
+     "Injection Armed": "Not armed"
+    },
+    "inj_ps": [
+     "The scratch database is recreated for each injected run; the main database file is never the injection target."
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S02-02b-after-refresh.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\S02-after-refresh-fs.json",
+     "returncode": 0
+    }
+   }
+  }
+ ],
+ "end_offset": 92631
+}

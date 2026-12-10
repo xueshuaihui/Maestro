@@ -1,0 +1,15 @@
+{
+  "raw_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.log",
+  "sanitized_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.sanitized.log",
+  "checks": [
+    {"cid": "cid-18ef59cc78c3dc2c-26", "method": "db.getStatus", "outcome": null},
+    {"cid": "cid-18ef59cfb9242f80-31", "method": "db.migrate", "outcome": "ok"},
+    {"cid": "cid-18ef59d399a0ff90-3e", "method": "db.getStatus", "outcome": null},
+    {"cid": "cid-18ef59d649e76e00-47", "method": "db.migrate", "outcome": "ok"},
+    {"cid": "cid-18ef59d89221dadc-4f", "method": "db.migrate", "outcome": "idempotent_replay", "desktop_outcome": "ok"},
+    {"cid": "cid-18ef59dba8c99754-5a", "method": "db.backup", "outcome": "ok"},
+    {"cid": "cid-18ef59dddfce35dc-62", "method": "db.backup", "outcome": "idempotent_replay", "desktop_outcome": "ok"},
+    {"cid": "cid-18ef59ee767c5328-94", "method": "db.restore", "outcome": "ok"},
+    {"cid": "cid-18ef59ee7a3a8fc0-95", "method": "db.getStatus", "outcome": null}
+  ]
+}

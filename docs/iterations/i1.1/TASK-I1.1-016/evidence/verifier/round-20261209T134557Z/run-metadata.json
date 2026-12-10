@@ -1,0 +1,287 @@
+{
+  "schema_version": "maestro.verifier.round/1",
+  "task": "TASK-I1.1-016",
+  "gate": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "round_id": "round-20261209T134557Z",
+  "round_dir": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z",
+  "started_at_utc": "2026-12-09T13:45:57Z",
+  "finished_at_utc": "2026-12-10T15:04:30Z",
+  "tested_commit_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+  "tested_commit_sha_equal_pr_head_sha": true,
+  "pr_head_ref": "origin/feature/TASK-I1.1-016/claim-i1.1-016-27e486fb-b587-4b51-a073-8723d4b3c434",
+  "contract_version_ui": "1.5.0",
+  "installer_sha256": "973ad6b69d529149bae5d62de1e98c02716aece27d974589706228fe36a8a87e",
+  "verdicts": {
+    "CLIENT-TASK-I1.1-016-01": "PASS",
+    "CLIENT-TASK-I1.1-016-02": "PASS",
+    "CLIENT-TASK-I1.1-016-03": "PASS",
+    "CLIENT-TASK-I1.1-005-01": "PASS",
+    "CLIENT-TASK-I1.1-005-02": "PASS"
+  },
+  "backfill": {
+    "backfill_for": "TASK-I1.1-005",
+    "backfill_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+    "gate_status": "EXECUTED_ON_TASK_I1.1-016_HEAD",
+    "scenarios": {
+      "CLIENT-TASK-I1.1-005-01": "PASS",
+      "CLIENT-TASK-I1.1-005-02": "PASS"
+    },
+    "profile_reset": {
+      "reason": "CLIENT-TASK-I1.1-005-01 requires a fresh profile: no maestro.db / backups / migrations / diagnostics",
+      "archived_to": "archive/after-016-20261210T1459Z",
+      "archive_manifest": "archive/after-016-20261210T1459Z/ARCHIVE-MANIFEST.json",
+      "archived_files": 14,
+      "remaining_db_artifacts": []
+    }
+  },
+  "build": {
+    "rebuilt_by_verifier": false,
+    "msi": {
+      "path": "D:/maestro-build/client3/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+      "sha256": "973ad6b69d529149bae5d62de1e98c02716aece27d974589706228fe36a8a87e"
+    },
+    "installed_exe": {
+      "path": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+      "sha256": "06a786196923ec2ebfde2c8ea46879bab59139a730f6dc9e8e899309c2f1f5dc"
+    },
+    "install": {
+      "status": "already installed before this verification continuation; MSI and exe hashes recorded above",
+      "evidence": "logs/msi-install-verbose.log"
+    }
+  },
+  "client": {
+    "exe": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+    "exe_sha256": "06a786196923ec2ebfde2c8ea46879bab59139a730f6dc9e8e899309c2f1f5dc",
+    "window_class": "Tauri Window",
+    "window_title": "Maestro Desktop Client",
+    "commit_ui": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+    "build_id_ui": "6b1ab5d1-36e7ea8",
+    "contract_version_ui": "1.5.0",
+    "app_version_ui": "0.1.0",
+    "build_channel_ui": "stable",
+    "data_source_ui": "TAURI_IPC_REAL",
+    "mock_mode_ui": "DISABLED",
+    "uia_text_items_after_navigation": 229,
+    "uia_nodes_after_navigation": 351,
+    "renderer_processes": [
+      {"pid": 3888, "session": "initial launch / 016-01 + 016-02 first leg"},
+      {"pid": 8536, "session": "016-02 restart + 016-03"},
+      {"pid": 4764, "session": "005-01 + 005-02 first leg"},
+      {"pid": 21380, "session": "005-02 restart"}
+    ],
+    "daemon_command_line": "\"...maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid <client-pid> --session-id sess-<client-pid>-..."
+  },
+  "environment": {
+    "os": "Microsoft Windows 11 家庭版 中文版",
+    "version": "10.0.26200",
+    "architecture": "x86_64",
+    "webview2_version": "158.0.4370.61",
+    "screen": "1920x1200",
+    "timezone": "China Standard Time",
+    "tester_session_id": "client-016c @ worktree w-client-016c, round-20261209T134557Z"
+  },
+  "sessions": [
+    {
+      "label": "016-01 + 016-02 first leg",
+      "client_pid": 12092,
+      "daemon_pid": 16284,
+      "daemon_instance_id": "inst-3f9c-ce742e1ac77d0d20",
+      "started_at_utc": "2026-12-10T14:47:25Z",
+      "daemon_started_at_utc": "2026-12-10T14:48:43Z",
+      "closed_at_utc": "2026-12-10T14:56:08Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "016-02 restart + 016-03",
+      "client_pid": 4340,
+      "daemon_pid": 19436,
+      "daemon_instance_id": "inst-4bec-a724600243b40629",
+      "started_at_utc": "2026-12-10T14:56:14Z",
+      "daemon_started_at_utc": "2026-12-10T14:56:35Z",
+      "closed_at_utc": "2026-12-10T14:59:12Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "005-01 + 005-02 first leg",
+      "client_pid": 28300,
+      "daemon_pid": 10188,
+      "daemon_instance_id": "inst-27cc-ec5fd9f8a8677fd",
+      "started_at_utc": "2026-12-10T14:59:27Z",
+      "daemon_started_at_utc": "2026-12-10T14:59:41Z",
+      "closed_at_utc": "2026-12-10T15:03:14Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "005-02 restart",
+      "client_pid": 5672,
+      "daemon_pid": 14624,
+      "daemon_instance_id": "inst-3920-7ee059898cd01ca8",
+      "started_at_utc": "2026-12-10T15:03:20Z",
+      "daemon_started_at_utc": "2026-12-10T15:03:34Z",
+      "closed_at_utc": "2026-12-10T15:03:57Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    }
+  ],
+  "scenario_evidence": {
+    "CLIENT-TASK-I1.1-016-01": {
+      "verdict": "PASS",
+      "report": "SCENARIO-01-AC01.md",
+      "screenshots": [
+        "screenshots/S01-01-initial-db.png",
+        "screenshots/S01-02-after-migrate.png",
+        "screenshots/S01-02b-backup.png",
+        "screenshots/S01-03-restore-dialog.png",
+        "screenshots/S01-03b-restore-checked.png",
+        "screenshots/S01-04-restored.png"
+      ],
+      "uia": ["uia/s01-initial.json", "uia/launch-health-navigated.json"],
+      "cdp": [
+        "uia/cdp-s01-initial.json", "uia/cdp-s01-refresh.json", "uia/cdp-s01-migrate.json",
+        "uia/cdp-s01-noop.json", "uia/cdp-s01-migrate-replay.json", "uia/cdp-s01-backup.json",
+        "uia/cdp-s01-backup-replay.json", "uia/cdp-s01-restored.json"
+      ],
+      "fs": [
+        "scenarios/S01-before-migrate-fs.json", "scenarios/S01-after-migrate-fs.json",
+        "scenarios/S01-after-backup1-fs.json", "scenarios/S01-after-backup-replay-fs.json",
+        "scenarios/S01-after-restore-fs.json"
+      ],
+      "trace": "scenarios/S01-part-b-trace.json",
+      "audit": "logs/log-audit-s01.json",
+      "correlation_ids": [
+        "cid-18efebf5c3e35c80-63", "cid-18efebfe98909e2c-7f", "cid-18efec0720c514dc-9a",
+        "cid-18efec0f9ef36270-b4", "cid-18efec1b48003504-d8", "cid-18efec286d1f2270-ff"
+      ]
+    },
+    "CLIENT-TASK-I1.1-016-02": {
+      "verdict": "PASS",
+      "report": "SCENARIO-02-AC02.md",
+      "screenshots": [
+        "screenshots/S02-01-baseline.png", "screenshots/S02-02-injection-failed.png",
+        "screenshots/S02-02b-after-refresh.png", "screenshots/S02-03-after-restart.png"
+      ],
+      "cdp": [
+        "uia/cdp-s02-baseline.json", "uia/cdp-s02-armed.json", "uia/cdp-s02-injection-run.json",
+        "uia/cdp-s02-after-refresh.json", "uia/cdp-s02-after-restart.json"
+      ],
+      "fs": [
+        "scenarios/S02-baseline-fs.json", "scenarios/S02-after-injection-fs.json",
+        "scenarios/S02-after-refresh-fs.json", "scenarios/S02-after-restart-fs.json"
+      ],
+      "trace": "scenarios/S02-part-a-trace.json",
+      "audit": "logs/log-audit-s02.json",
+      "correlation_ids": ["cid-18efec3a3f4dff58-134"]
+    },
+    "CLIENT-TASK-I1.1-016-03": {
+      "verdict": "PASS",
+      "report": "SCENARIO-03-AC03.md",
+      "screenshots": [
+        "screenshots/S03-00-baseline.png", "screenshots/S03-01-restore-dialog.png",
+        "screenshots/S03-02-restore-checked.png", "screenshots/S03-03-restored.png",
+        "screenshots/S03-03b-replay.png"
+      ],
+      "cdp": [
+        "uia/cdp-s03-baseline.json", "uia/cdp-s03-dialog-01.json",
+        "uia/cdp-s03-restored.json", "uia/cdp-s03-replay.json"
+      ],
+      "fs": ["scenarios/S03-after-restore-fs.json", "scenarios/S03-after-replay-fs.json"],
+      "trace": "scenarios/S03-trace.json",
+      "audit": "logs/log-audit-s03.json",
+      "correlation_ids": ["cid-18efec5c23b78d28-36", "cid-18efec664400f63c-55"]
+    },
+    "CLIENT-TASK-I1.1-005-01": {
+      "verdict": "PASS",
+      "report": "SCENARIO-005-01-AC01.md",
+      "screenshots": [
+        "screenshots/B01-00-fresh.png", "screenshots/B01-01-migrated.png",
+        "screenshots/B01-02-backup.png", "screenshots/B01-03-noop.png"
+      ],
+      "cdp": [
+        "uia/cdp-B01-initial.json", "uia/cdp-B01-migrate.json",
+        "uia/cdp-B01-backup.json", "uia/cdp-B01-backup-probe.json", "uia/cdp-B01-noop.json"
+      ],
+      "fs": [
+        "scenarios/B01-before-migrate-fs.json", "scenarios/B01-after-migrate-fs.json",
+        "scenarios/B01-after-backup-fs.json", "scenarios/B01-backup-probe.json"
+      ],
+      "trace": "scenarios/B01-trace.json",
+      "audit": "logs/log-audit-backfill_005.json",
+      "correlation_ids": [
+        "cid-18efec7f221afd4c-1f", "cid-18efec8768f72008-39", "cid-18efec8fab66cd00-52"
+      ]
+    },
+    "CLIENT-TASK-I1.1-005-02": {
+      "verdict": "PASS",
+      "report": "SCENARIO-005-02-AC02.md",
+      "screenshots": ["screenshots/B02-02-after-restart.png"],
+      "cdp": [
+        "uia/cdp-B02-baseline.json", "uia/cdp-B02-armed.json",
+        "uia/cdp-B02-injection-result.json", "uia/cdp-B02-after-refresh.json",
+        "uia/cdp-B02-final.json"
+      ],
+      "fs": [
+        "scenarios/B02-baseline-fs.json", "scenarios/B02-after-injection-fs.json",
+        "scenarios/B02-after-refresh-fs.json", "scenarios/B02-final2-fs.json"
+      ],
+      "trace": "scenarios/B02-trace.json",
+      "audit": "logs/log-audit-backfill_005.json",
+      "correlation_ids": ["cid-18efec9f0503d1a0-80"]
+    }
+  },
+  "correlation_id_reconciliation": {
+    "method": "Every UI-visible DB-command correlation id was searched verbatim in the sanitized stdout; each must have exactly one [maestro-daemon] audit line with the expected outcome and one [maestro-desktop] echo. Refresh DB Status UI poll cids are client-local and are excluded.",
+    "s01": {"checks": 6, "all_pass": true, "audit": "logs/log-audit-s01.json"},
+    "s02": {"checks": 1, "all_pass": true, "audit": "logs/log-audit-s02.json"},
+    "s03": {"checks": 2, "all_pass": true, "audit": "logs/log-audit-s03.json"},
+    "backfill_005": {"checks": 4, "all_pass": true, "audit": "logs/log-audit-backfill_005.json"},
+    "total_checks": 13,
+    "all_pass": true,
+    "note": "Daemon replay lines use outcome=idempotent_replay; desktop echo lines use outcome=ok for successful transport."
+  },
+  "log": {
+    "raw": "logs/client-stdout.log",
+    "capture_source": "logs/client-diagnostic.log",
+    "sanitized": "logs/client-stdout.sanitized.log",
+    "sanitized_lines": 1257,
+    "redactions": 0,
+    "secret_scan": "no token/secret/api-key/password/authorization/bearer string in the sanitized capture",
+    "audits": [
+      "logs/log-audit-s01.json", "logs/log-audit-s02.json", "logs/log-audit-s03.json",
+      "logs/log-audit-backfill_005.json", "logs/final-audit-summary.json"
+    ]
+  },
+  "final_state": {
+    "client_processes_left": 0,
+    "daemon_processes_left": 0,
+    "webview2_children_of_app_left": 0,
+    "package_uninstalled": false,
+    "committed": false,
+    "source_diff_remaining": "generated permission TOML files were already modified by the pre-round build and were left untouched",
+    "final_db": "C:/Users/xuesh/AppData/Local/local.maestro.desktop/maestro.db",
+    "final_db_schema_version": "1.4.0",
+    "final_db_table_count": 60,
+    "final_injection_db": "C:/Users/xuesh/AppData/Local/local.maestro.desktop/diagnostics/failure-injection.db",
+    "file_manifest": "logs/final-file-manifest.json",
+    "daemon_json_redacted": "logs/daemon-final-redacted.json",
+    "archives": [
+      "archive/after-016-20261210T1459Z",
+      "archive/after-005-backfill-20261210T1504Z"
+    ]
+  },
+  "verifier_deviations": [
+    "Verbatim launch.cmd/forward.cmd attempts at 14:43:27Z and 14:45:10Z produced no app process/renderer/window; a marked .cmd pair using the same cmd-start → explorer.exe → .cmd channel worked and was used for all evidence. Recorded in logs/host-launch-history.md as host-launch failures, not product failures.",
+    "The machine had a stale stopped daemon.json at first launch; the verifier used the real Start / Reconnect Daemon control before the first DB status. After every graceful close the daemon remained stopped and the relaunched client required the same in-app control plus Refresh DB Status.",
+    "UI Refresh DB Status poll cids are client-local and have no daemon audit line; only DB-command cids were reconciled.",
+    "The extra disposable-backup negative restore manipulations from the earlier round were not part of this task card's frozen 016-03 steps and were not repeated.",
+    "macOS was not tested (no host/runner available)."
+  ],
+  "known_observations": [
+    "The Diagnostics page scrolls as a whole; controls remain reachable with real wheel scrolling (vlib.ensure_visible).",
+    "When no daemon is reachable the DB block stays at — until Refresh DB Status after reconnect; this does not alter DB state.",
+    "close_client.py emitted harmless UnicodeDecodeError messages from tasklist's cp936 output while still recording a successful real close; process snapshots confirm no orphan daemon."
+  ]
+}

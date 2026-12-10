@@ -4,19 +4,26 @@ import assert from "node:assert/strict";
 import {
   ALLOWED_COMMANDS,
   CONTRACT_PROBE_ARGUMENT,
+  DB_FAILURE_INJECTIONS,
+  DB_STATES,
   IpcContractError,
   SHUTDOWN_MODES,
+  asDbBackupResult,
+  asDbMigrateResult,
+  asDbRestoreResult,
+  asDbStatus,
   asOperationResult,
   asSystemStatus,
   asVersionInfo,
   createIpcClient,
   newCorrelationId,
+  newIdempotencyKey,
   type InvokeFn,
 } from "./shared/api/ipc.js";
 
 const REAL_SHAPE = {
   daemon_state: "DISCONNECTED",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   correlation_id: "cid-20261207-0101",
   build: {
@@ -31,10 +38,18 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains only the three declared system commands", () => {
+test("IPC allowlist contains exactly the seven declared commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
-    ["system.getStatus", "system.getVersion", "system.shutdown"],
+    [
+      "system.getStatus",
+      "system.getVersion",
+      "system.shutdown",
+      "db.getStatus",
+      "db.migrate",
+      "db.backup",
+      "db.restore",
+    ],
   );
 });
 
@@ -97,7 +112,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
 
 test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({
     daemon_state: "DISCONNECTED",
-    db_state: "NOT_CONFIGURED",
+    db_state: "ERROR",
     active_runs: 0,
     correlation_id: "cid-20261207-0303",
   });
@@ -130,7 +145,7 @@ test("TC-043 boundary: the Rust-reported correlation id wins over the locally ge
 
 const HEALTHY_STATUS = {
   daemon_state: "RUNNING",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   scan_state: "NOT_RUN",
   reason: "ok",
@@ -214,6 +229,280 @@ test("TC-109 shutdown: the OperationResult correlation id survives to the UI con
   );
   assert.throws(
     () => asOperationResult({ state: "STOPPED", correlation_id: "short" }),
+    IpcContractError,
+  );
+});
+
+const DB_STATUS = {
+  db_state: "READY",
+  schema_version: "1.4.0",
+  latest_schema_version: "1.4.0",
+  database_file: "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+  unstartable: false,
+  backup_dir: "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups",
+  backup_count: 1,
+  applied_migrations: [
+    { version: 1, file_name: "0001_initial.sql", checksum: "a".repeat(64) },
+    { version: 3, file_name: "0003_v1_2_to_v1_3.sql", checksum: "b".repeat(64) },
+    { version: 4, file_name: "0004_v1_3_to_v1_4.sql", checksum: "c".repeat(64) },
+  ],
+  waived_migrations: [
+    { version: 2, file_name: "0002_v1_1_to_v1_2.sql", reason: "upgrades from 1.1.0 but the database is at 1.2.0" },
+  ],
+  backups: [
+    {
+      backup_id: "backup-v1_4_0-1700000000000000000",
+      schema_version: "1.4.0",
+      created_at: "2026-12-09T00:00:00Z",
+      bytes: 4096,
+      sha256: "d".repeat(64),
+    },
+  ],
+  idempotency_scope: "persistent",
+  injection: {
+    target_database:
+      "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+    migration_file: "0001_initial.sql",
+    failure_kind: "syntax_error",
+    db_state: "NOT_INITIALIZED",
+    last_error_code: null,
+    unstartable: false,
+    unstartable_marker: null,
+  },
+  correlation_id: "cid-20261209-0001",
+};
+
+const DB_MIGRATE_RESULT = {
+  state: "IDEMPOTENT_REPLAY",
+  target: "MAIN",
+  schema_version: "1.4.0",
+  applied_count: 0,
+  waived_count: 1,
+  applied_migrations: [],
+  waived_migrations: DB_STATUS.waived_migrations,
+  pre_migration_backup_id: null,
+  replayed: true,
+  correlation_id: "cid-20261209-0002",
+};
+
+const DB_BACKUP_RESULT = {
+  state: "BACKED_UP",
+  backup_id: "backup-v1_4_0-1700000000000000001",
+  snapshot_path:
+    "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1700000000000000001.db",
+  metadata_path:
+    "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1700000000000000001.meta",
+  snapshot_bytes: 4096,
+  snapshot_sha256: "e".repeat(64),
+  schema_version: "1.4.0",
+  created_at: "2026-12-09T00:00:01Z",
+  replayed: false,
+  correlation_id: "cid-20261209-0003",
+};
+
+const DB_RESTORE_RESULT = {
+  state: "RESTORED",
+  restored_backup_id: "backup-v1_4_0-1700000000000000001",
+  pre_restore_backup_id: "backup-v1_4_0-1700000000000000002",
+  schema_version: "1.4.0",
+  restored_snapshot_sha256: "e".repeat(64),
+  restored_snapshot_bytes: 4096,
+  replayed: false,
+  correlation_id: "cid-20261209-0004",
+};
+
+test("TC-043 db.getStatus: the real status shape passes strict validation", () => {
+  const view = asDbStatus(DB_STATUS);
+  assert.equal(view.db_state, "READY");
+  assert.equal(view.schema_version, "1.4.0");
+  assert.equal(view.backup_count, 1);
+  assert.equal(view.backups.length, 1);
+  assert.equal(view.applied_migrations.length, 3);
+  assert.equal(view.waived_migrations.length, 1);
+  assert.equal(view.injection.target_database.endsWith("failure-injection.db"), true);
+  assert.deepEqual([...DB_STATES], [
+    "NOT_INITIALIZED",
+    "READY",
+    "MIGRATION_REQUIRED",
+    "UNSTARTABLE",
+    "ERROR",
+  ]);
+});
+
+test("TC-043 db.getStatus: wrong types and inconsistent counts fail closed", () => {
+  assert.throws(() => asDbStatus({ ...DB_STATUS, db_state: "NOT_CONFIGURED" }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, schema_version: 7 }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, backup_count: 2 }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, injection: {} }), IpcContractError);
+  assert.throws(
+    () => asDbStatus({ ...DB_STATUS, applied_migrations: [{ version: 0 }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbStatus({ ...DB_STATUS, correlation_id: "short" }),
+    IpcContractError,
+  );
+});
+
+test("TC-105 db facade: getDbStatus sends db.getStatus with empty params", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_STATUS;
+  };
+  const client = createIpcClient(transport);
+  const status = await client.getDbStatus();
+  assert.equal(status.db_state, "READY");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.command, "db.getStatus");
+  assert.deepEqual(seen[0]?.args, {});
+});
+
+test("TC-106 db.migrate: the wire payload is snake_case and replay parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_MIGRATE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.migrateDb("none", "op-key-0001");
+  assert.equal(result.state, "IDEMPOTENT_REPLAY");
+  assert.equal(result.applied_count, 0);
+  assert.equal(result.replayed, true);
+  assert.deepEqual(seen[0]?.args, {
+    idempotency_key: "op-key-0001",
+    failure_injection: "none",
+  });
+  assert.deepEqual([...DB_FAILURE_INJECTIONS], ["none", "broken_initial"]);
+
+  await assert.rejects(
+    client.migrateDb("broken_twice" as never, "op-key-0002"),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 1, "an out-of-contract injection never reaches the transport");
+});
+
+test("TC-106 db.migrate/backup: an empty idempotency key never reaches the transport", async () => {
+  let calls = 0;
+  const transport: InvokeFn = async () => {
+    calls += 1;
+    return DB_MIGRATE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  await assert.rejects(client.migrateDb("none", "   "), IpcContractError);
+  await assert.rejects(client.backupDb(""), IpcContractError);
+  assert.equal(calls, 0);
+});
+
+test("TC-106 db.backup: the wire payload is exactly the idempotency key", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_BACKUP_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.backupDb("op-key-0003");
+  assert.equal(result.backup_id, DB_BACKUP_RESULT.backup_id);
+  assert.equal(result.snapshot_sha256, DB_BACKUP_RESULT.snapshot_sha256);
+  assert.equal(seen[0]?.command, "db.backup");
+  assert.deepEqual(seen[0]?.args, { idempotency_key: "op-key-0003" });
+});
+
+test("TC-043 db.restore: confirmation and bindings are required before transport", async () => {
+  let calls = 0;
+  const transport: InvokeFn = async () => {
+    calls += 1;
+    return DB_RESTORE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "op-key-0004",
+      confirm: false as unknown as true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "   ",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "op-key-0005",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "",
+      idempotencyKey: "op-key-0006",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "  ",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected restore may reach the transport");
+});
+
+test("TC-043 db.restore: the confirmed payload binds every field and parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_RESTORE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.restoreDb({
+    backupId: DB_RESTORE_RESULT.restored_backup_id,
+    expectedVersion: "1.4.0",
+    idempotencyKey: "op-key-0007",
+    confirm: true,
+  });
+  assert.equal(result.pre_restore_backup_id, DB_RESTORE_RESULT.pre_restore_backup_id);
+  assert.equal(result.restored_snapshot_sha256, DB_RESTORE_RESULT.restored_snapshot_sha256);
+  assert.deepEqual(seen[0]?.args, {
+    idempotency_key: "op-key-0007",
+    backup_id: DB_RESTORE_RESULT.restored_backup_id,
+    expected_version: "1.4.0",
+    confirm: true,
+  });
+});
+
+test("TC-109 db: idempotency keys are op-prefixed uuid values", () => {
+  const first = newIdempotencyKey();
+  const second = newIdempotencyKey();
+  assert.match(first, /^op-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(first, second);
+});
+
+test("TC-109 db: every result parser rejects a contract-breaking payload", () => {
+  assert.throws(
+    () => asDbMigrateResult({ ...DB_MIGRATE_RESULT, state: "DONE" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbMigrateResult({ ...DB_MIGRATE_RESULT, applied_count: -1 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbBackupResult({ ...DB_BACKUP_RESULT, snapshot_bytes: 0 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbRestoreResult({ ...DB_RESTORE_RESULT, restored_snapshot_bytes: 0 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbRestoreResult({ ...DB_RESTORE_RESULT, correlation_id: 42 }),
     IpcContractError,
   );
 });

@@ -27,11 +27,31 @@ use crate::runtime::{
 /// runtime file before calling it `spawn_no_response`.
 pub const SPAWN_WAIT_MS: u64 = 5_000;
 
+/// Budget for a `db.*` mutation. Migrations, snapshots and restores run against
+/// bundled SQLite and may legitimately exceed the 800 ms health-probe budget;
+/// using the probe budget here would report a healthy DB operation as a timeout.
+pub const MUTATION_TIMEOUT_MS: u64 = 30_000;
+
 const POLL_STEP: Duration = Duration::from_millis(40);
 
-/// What one observation concluded. Every field except `daemon_state`/`reason`
-/// is a value the daemon itself reported (over IPC when alive, from its last
-/// publication when not) — the desktop never invents one.
+/// Why a forward of a command failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallFailure {
+    /// The daemon answered with a well-formed `ErrorResponse`.
+    Rpc(RpcError),
+    /// No live daemon publication, or the channel did not answer.
+    Unavailable(String),
+}
+
+/// What one observation concluded. Every identity field is a value the daemon
+/// itself reported (over IPC when alive, from its last publication when not) —
+/// the desktop never invents one.
+///
+/// `db_state` is the daemon's real probe when a live round trip succeeded. When
+/// no probe can be made (no publication, stale/stopped publication, protocol
+/// error, or a result that omits the field) it is the contract's `ERROR`: a DB
+/// state that could not be observed is reported as an error, never disguised as
+/// a state that sounds valid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
     pub daemon_state: &'static str,
@@ -131,7 +151,10 @@ impl Supervisor {
 
     /// Start the real daemon and wait (bounded) for its publication.
     pub fn spawn(&self) -> Result<(), &'static str> {
-        let mut guard = self.child.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut guard = self
+            .child
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         if let Some(handle) = guard.as_mut() {
             if matches!(handle.child.try_wait(), Ok(None)) {
                 return Ok(()); // an earlier child is still alive
@@ -183,11 +206,7 @@ impl Supervisor {
 
     /// Same, but a failed start attempt is reported instead of being hidden
     /// behind `no_runtime_file`.
-    pub fn status_with(
-        &self,
-        correlation_id: &str,
-        spawn_failure: Option<&'static str>,
-    ) -> Health {
+    pub fn status_with(&self, correlation_id: &str, spawn_failure: Option<&'static str>) -> Health {
         let runtime = match read_runtime(&self.runtime_dir) {
             Ok(runtime) => runtime,
             Err(error) => {
@@ -278,8 +297,54 @@ impl Supervisor {
         method: &str,
         params: Value,
     ) -> Result<Value, ProbeFailure> {
+        self.call_with_budget(
+            runtime,
+            correlation_id,
+            method,
+            params,
+            Duration::from_millis(PROBE_TIMEOUT_MS),
+        )
+    }
+
+    /// Forward a command only to a daemon that is fresh right now.
+    ///
+    /// Unlike the observation path this never spawns: a DB mutation is a user
+    /// action that must fail with `DAEMON_UNAVAILABLE` when there is no daemon,
+    /// rather than starting one behind the operator's back.
+    pub fn call_if_running(
+        &self,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, CallFailure> {
+        let runtime = match read_runtime(&self.runtime_dir) {
+            Ok(runtime) if runtime.stopped => {
+                return Err(CallFailure::Unavailable("shutdown_completed".to_string()))
+            }
+            Ok(runtime) if is_fresh(&runtime, now_ms()) => runtime,
+            Ok(_) => return Err(CallFailure::Unavailable("heartbeat_stale".to_string())),
+            Err(error) => return Err(CallFailure::Unavailable(error.reason().to_string())),
+        };
+        match self.call_with_budget(&runtime, correlation_id, method, params, budget) {
+            Ok(result) => Ok(result),
+            Err(ProbeFailure::Rpc(error)) => Err(CallFailure::Rpc(error)),
+            Err(failure) => Err(CallFailure::Unavailable(failure.reason().to_string())),
+        }
+    }
+
+    /// Same round trip but with an explicit budget. The 800 ms probe budget is
+    /// kept for health observation only; `db.migrate`/`db.backup`/`db.restore`
+    /// use [`MUTATION_TIMEOUT_MS`] instead.
+    pub fn call_with_budget(
+        &self,
+        runtime: &DaemonRuntime,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, ProbeFailure> {
         let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
-        let budget = Duration::from_millis(PROBE_TIMEOUT_MS);
         // One absolute deadline for the whole round trip, not three independent
         // 800 ms socket timeouts: connect + write + read may never add up to
         // 2.4 s while the contract still promises an 800 ms probe.
@@ -340,28 +405,43 @@ impl Supervisor {
         let shell: Value = serde_json::from_str(line.trim())
             .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
         if !shell.is_object() {
-            return Err(ProbeFailure::Protocol("transport shell must be an object".into()));
+            return Err(ProbeFailure::Protocol(
+                "transport shell must be an object".into(),
+            ));
         }
         let response = shell
             .get("response")
             .and_then(Value::as_object)
-            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response object".into()))?;
+            .ok_or_else(|| {
+                ProbeFailure::Protocol("transport shell carries no response object".into())
+            })?;
         // Validate the contract envelope on the way in as strictly as the
         // daemon validates it on the way out. A future maestro-ipc transport
         // must not be able to downgrade this channel silently.
         let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
-        if response.keys().any(|key| !response_fields.contains(&key.as_str())) {
-            return Err(ProbeFailure::Protocol("response has an undeclared field".into()));
+        if response
+            .keys()
+            .any(|key| !response_fields.contains(&key.as_str()))
+        {
+            return Err(ProbeFailure::Protocol(
+                "response has an undeclared field".into(),
+            ));
         }
         if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-            return Err(ProbeFailure::Protocol("response jsonrpc must be \"2.0\"".into()));
+            return Err(ProbeFailure::Protocol(
+                "response jsonrpc must be \"2.0\"".into(),
+            ));
         }
         if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
-            return Err(ProbeFailure::Protocol("response id does not match the request".into()));
+            return Err(ProbeFailure::Protocol(
+                "response id does not match the request".into(),
+            ));
         }
         if let Some(version) = response.get("contract_version") {
             if !version.is_string() {
-                return Err(ProbeFailure::Protocol("contract_version must be a string".into()));
+                return Err(ProbeFailure::Protocol(
+                    "contract_version must be a string".into(),
+                ));
             }
         }
         let has_error = response.contains_key("error");
@@ -377,8 +457,13 @@ impl Supervisor {
                 .and_then(Value::as_object)
                 .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
             let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
-            if error.keys().any(|key| !error_fields.contains(&key.as_str())) {
-                return Err(ProbeFailure::Protocol("error has an undeclared field".into()));
+            if error
+                .keys()
+                .any(|key| !error_fields.contains(&key.as_str()))
+            {
+                return Err(ProbeFailure::Protocol(
+                    "error has an undeclared field".into(),
+                ));
             }
             return Err(ProbeFailure::Rpc(RpcError {
                 code: error
@@ -421,13 +506,13 @@ fn clear_publication(dir: &Path) {
 }
 
 /// No publication at all: only the state and the reason are real information,
-/// so no identity field is filled in.
+/// so no identity field is filled in and the DB state is the error sentinel.
 fn absent(reason: &'static str) -> Health {
     Health {
         daemon_state: "DISCONNECTED",
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: None,
         pid: None,
@@ -440,7 +525,9 @@ fn absent(reason: &'static str) -> Health {
 }
 
 /// Project the daemon's own last publication (it is not answering right now, so
-/// the identity and the frozen heartbeat are all we may claim).
+/// the identity and the frozen heartbeat are all we may claim). The last
+/// published `db_state` is not trusted as current: without a live probe the
+/// honest value is `ERROR`.
 fn from_publication(
     runtime: &DaemonRuntime,
     daemon_state: &'static str,
@@ -450,7 +537,7 @@ fn from_publication(
         daemon_state,
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: Some(runtime.instance_id.clone()),
         pid: Some(runtime.pid),
@@ -473,7 +560,9 @@ fn from_ipc(result: &Value) -> Health {
         db_state: result
             .get("db_state")
             .and_then(Value::as_str)
-            .unwrap_or("NOT_CONFIGURED")
+            // A result that does not carry the probe state is malformed; report
+            // ERROR instead of inventing a plausible-looking state.
+            .unwrap_or("ERROR")
             .to_string(),
         scan_state: result
             .get("scan_state")
@@ -550,6 +639,9 @@ mod tests {
         assert_eq!(health.reason, "no_runtime_file");
         assert_eq!(health.instance_id, None);
         assert_eq!(health.pid, None);
+        // No live probe was possible, so the DB state is the frozen `ERROR`
+        // sentinel, never a fabricated `NOT_CONFIGURED`.
+        assert_eq!(health.db_state, "ERROR");
         // Observation alone never spawns; the file is still absent afterwards.
         assert!(!runtime_path(&dir).exists());
         // A start that cannot produce a publication is reported as such, not
@@ -570,6 +662,7 @@ mod tests {
         assert!(health.reason == "connect_refused" || health.reason == "probe_timeout");
         // The dead pid stays visible so the operator can see what died.
         assert_eq!(health.pid, Some(99_999));
+        assert_eq!(health.db_state, "ERROR");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -581,6 +674,7 @@ mod tests {
         let health = supervisor.status("cid-00000003");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "heartbeat_stale");
+        assert_eq!(health.db_state, "ERROR");
         // Crash suppression: a stale publication must not be respawned by a poll.
         assert_eq!(supervisor.ensure_running(), None);
         let _ = std::fs::remove_dir_all(&dir);
@@ -594,6 +688,7 @@ mod tests {
         let health = supervisor.status("cid-00000004");
         assert_eq!(health.daemon_state, "STOPPED");
         assert_eq!(health.reason, "shutdown_completed");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
         assert!(runtime_path(&dir).exists(), "STOPPED evidence must survive");
         let _ = std::fs::remove_dir_all(&dir);
@@ -640,7 +735,91 @@ mod tests {
         let health = supervisor.status("cid-00000008");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "runtime_file_corrupt");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_a_status_result_without_a_probe_state_is_reported_as_error() {
+        // A malformed result must not be defaulted to a plausible-looking state.
+        let health = from_ipc(&json!({ "active_runs": 0 }));
+        assert_eq!(health.db_state, "ERROR");
+        assert_eq!(health.daemon_state, "RUNNING");
+        // A real daemon-reported state is passed through untouched.
+        let health = from_ipc(&json!({ "active_runs": 0, "db_state": "READY" }));
+        assert_eq!(health.db_state, "READY");
+    }
+
+    #[test]
+    fn tc043_call_if_running_reports_daemon_unavailable_without_spawning() {
+        let dir = temp_dir("unavailable");
+        let supervisor = Supervisor::new(dir.clone());
+        // No publication at all: a DB command must report DAEMON_UNAVAILABLE and
+        // must NOT start a daemon behind the operator's back.
+        let missing = supervisor
+            .call_if_running(
+                "cid-00000009",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("no daemon must be unavailable");
+        assert_eq!(
+            missing,
+            CallFailure::Unavailable("no_runtime_file".to_string())
+        );
+        assert!(
+            !runtime_path(&dir).exists(),
+            "call_if_running must never spawn"
+        );
+
+        // A stopped publication is unavailable with the frozen reason.
+        publication(&dir, true, true);
+        let stopped = supervisor
+            .call_if_running(
+                "cid-00000010",
+                "db.restore",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stopped daemon must be unavailable");
+        assert_eq!(
+            stopped,
+            CallFailure::Unavailable("shutdown_completed".to_string())
+        );
+
+        // A stale heartbeat is unavailable before any socket work.
+        publication(&dir, false, false);
+        let stale = supervisor
+            .call_if_running(
+                "cid-00000011",
+                "db.backup",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stale daemon must be unavailable");
+        assert_eq!(
+            stale,
+            CallFailure::Unavailable("heartbeat_stale".to_string())
+        );
+
+        // A fresh publication with no listener is a connect failure, not a hang.
+        publication(&dir, true, false);
+        let dead = supervisor
+            .call_if_running(
+                "cid-00000012",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(1_000),
+            )
+            .expect_err("dead socket must be unavailable");
+        match dead {
+            CallFailure::Unavailable(reason) => {
+                assert_eq!(reason, "connect_refused");
+            }
+            other => panic!("expected Unavailable, got {other:?}"),
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

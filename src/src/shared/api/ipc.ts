@@ -1,5 +1,7 @@
 /**
- * Typed IPC facade for the three commands declared in contracts/commands.yaml.
+ * Typed IPC facade for the seven commands declared in contracts/commands.yaml:
+ * the three TASK-I1.1-015 system commands plus the four additive DB diagnostics
+ * commands from contract 1.5.0 (TASK-I1.1-016).
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -9,6 +11,10 @@ export const ALLOWED_COMMANDS = [
   "system.getStatus",
   "system.getVersion",
   "system.shutdown",
+  "db.getStatus",
+  "db.migrate",
+  "db.backup",
+  "db.restore",
 ] as const;
 
 /**
@@ -72,6 +78,130 @@ export interface OperationResultView {
   readonly message?: string;
   /** The id the Desktop wrote to stdout and sent to the Daemon as JSON-RPC `id`. */
   readonly correlation_id?: string;
+}
+
+/** The `db_state` values from `contracts/ipc.schema.json#/$defs/DbGetStatusResult`. */
+export const DB_STATES = [
+  "NOT_INITIALIZED",
+  "READY",
+  "MIGRATION_REQUIRED",
+  "UNSTARTABLE",
+  "ERROR",
+] as const;
+
+export type DbState = (typeof DB_STATES)[number];
+
+/** The only two `failure_injection` values of `DbMigrateRequest`. */
+export const DB_FAILURE_INJECTIONS = ["none", "broken_initial"] as const;
+export type DbFailureInjection = (typeof DB_FAILURE_INJECTIONS)[number];
+
+export interface DbMigrationInfoView {
+  readonly version: number;
+  readonly file_name: string;
+  readonly checksum: string;
+}
+
+export interface DbWaivedInfoView {
+  readonly version: number;
+  readonly file_name: string;
+  readonly reason: string;
+}
+
+export interface DbBackupInfoView {
+  readonly backup_id: string;
+  readonly schema_version: string | null;
+  readonly created_at: string;
+  readonly bytes: number;
+  readonly sha256: string;
+}
+
+export interface DbInjectionStatusView {
+  readonly target_database: string;
+  readonly migration_file: string;
+  readonly failure_kind: "syntax_error";
+  readonly db_state: DbState;
+  readonly last_error_code: string | null;
+  readonly unstartable: boolean;
+  readonly unstartable_marker: string | null;
+}
+
+export interface DbStatusView {
+  readonly db_state: DbState;
+  readonly schema_version: string | null;
+  readonly latest_schema_version: string;
+  readonly database_file: string;
+  readonly unstartable: boolean;
+  readonly backup_dir: string;
+  readonly backup_count: number;
+  readonly applied_migrations: readonly DbMigrationInfoView[];
+  readonly waived_migrations: readonly DbWaivedInfoView[];
+  readonly backups: readonly DbBackupInfoView[];
+  readonly idempotency_scope: "persistent" | "session_only";
+  readonly injection: DbInjectionStatusView;
+  readonly correlation_id: string;
+}
+
+export interface DbMigrateResultView {
+  readonly state: "MIGRATED" | "NOOP" | "IDEMPOTENT_REPLAY";
+  readonly target: "MAIN" | "INJECTION_SCRATCH";
+  readonly schema_version: string | null;
+  readonly applied_count: number;
+  readonly waived_count: number;
+  readonly applied_migrations: readonly DbMigrationInfoView[];
+  readonly waived_migrations: readonly DbWaivedInfoView[];
+  readonly pre_migration_backup_id: string | null;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface DbBackupResultView {
+  readonly state: "BACKED_UP" | "IDEMPOTENT_REPLAY";
+  readonly backup_id: string;
+  readonly snapshot_path: string;
+  readonly metadata_path: string;
+  readonly snapshot_bytes: number;
+  readonly snapshot_sha256: string;
+  readonly schema_version: string | null;
+  readonly created_at: string;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface DbRestoreResultView {
+  readonly state: "RESTORED" | "IDEMPOTENT_REPLAY";
+  readonly restored_backup_id: string;
+  readonly pre_restore_backup_id: string;
+  readonly schema_version: string | null;
+  readonly restored_snapshot_sha256: string;
+  readonly restored_snapshot_bytes: number;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface RestoreDbParams {
+  readonly backupId: string;
+  readonly expectedVersion: string;
+  readonly idempotencyKey: string;
+  /** Must be the literal `true`; the daemon rejects anything else. */
+  readonly confirm: true;
+}
+
+/**
+ * Display-only projection of the last `db.*` mutation result.
+ *
+ * Every field is copied from the real IPC response by `App.tsx`; the page uses
+ * this only to render. It is deliberately kept away from the status snapshot so
+ * the automatic `db.getStatus` refresh cannot overwrite the mutation result.
+ */
+export interface DbMutationView {
+  readonly kind: "migrate" | "backup" | "restore";
+  readonly state: string;
+  readonly backup_id: string | null;
+  readonly snapshot_path: string | null;
+  readonly metadata_path: string | null;
+  readonly schema_version: string | null;
+  readonly pre_restore_backup_id: string | null;
+  readonly correlation_id: string;
 }
 
 export interface AppError {
@@ -216,6 +346,200 @@ export function newCorrelationId(): string {
   return `cid-${source.randomUUID()}`;
 }
 
+/**
+ * Fresh `idempotency_key` for one logical DB operation. Prefixing `op-` keeps it
+ * recognisable in `command_idempotency` and in the stdout audit line.
+ */
+export function newIdempotencyKey(): string {
+  const source = globalThis.crypto;
+  if (source === undefined || typeof source.randomUUID !== "function") {
+    throw new IpcContractError("secure random source is unavailable for idempotency_key");
+  }
+  return `op-${source.randomUUID()}`;
+}
+
+function readBoolean(value: Record<string, unknown>, key: string): boolean {
+  const field = value[key];
+  if (typeof field !== "boolean") throw new IpcContractError(`${key} must be a boolean`);
+  return field;
+}
+
+function readCount(value: Record<string, unknown>, key: string): number {
+  const field = value[key];
+  if (typeof field !== "number" || !Number.isInteger(field) || field < 0) {
+    throw new IpcContractError(`${key} must be a non-negative integer`);
+  }
+  return field;
+}
+
+function readPositiveInteger(value: Record<string, unknown>, key: string): number {
+  const field = value[key];
+  if (typeof field !== "number" || !Number.isInteger(field) || field < 1) {
+    throw new IpcContractError(`${key} must be a positive integer`);
+  }
+  return field;
+}
+
+function readNullableString(value: Record<string, unknown>, key: string): string | null {
+  const field = value[key];
+  if (field === null) return null;
+  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string or null`);
+  return field;
+}
+
+function readEnum<T extends string>(
+  value: Record<string, unknown>,
+  key: string,
+  allowed: readonly T[],
+): T {
+  const field = value[key];
+  if (typeof field !== "string" || !(allowed as readonly string[]).includes(field)) {
+    throw new IpcContractError(`${key} is not one of ${allowed.join(" | ")}`);
+  }
+  return field as T;
+}
+
+function readCorrelationId(value: Record<string, unknown>): string {
+  const correlationId = readString(value, "correlation_id");
+  if (correlationId.length < 8 || correlationId.length > 128) {
+    throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+  }
+  return correlationId;
+}
+
+function readArray<T>(
+  value: Record<string, unknown>,
+  key: string,
+  item: (entry: unknown) => T,
+): readonly T[] {
+  const field = value[key];
+  if (!Array.isArray(field)) throw new IpcContractError(`${key} must be an array`);
+  return field.map(item);
+}
+
+function asDbMigrationInfo(value: unknown): DbMigrationInfoView {
+  if (!isRecord(value)) throw new IpcContractError("applied migration must be an object");
+  return {
+    version: readPositiveInteger(value, "version"),
+    file_name: readString(value, "file_name"),
+    checksum: readString(value, "checksum"),
+  };
+}
+
+function asDbWaivedInfo(value: unknown): DbWaivedInfoView {
+  if (!isRecord(value)) throw new IpcContractError("waived migration must be an object");
+  return {
+    version: readPositiveInteger(value, "version"),
+    file_name: readString(value, "file_name"),
+    reason: readString(value, "reason"),
+  };
+}
+
+function asDbBackupInfo(value: unknown): DbBackupInfoView {
+  if (!isRecord(value)) throw new IpcContractError("backup must be an object");
+  return {
+    backup_id: readString(value, "backup_id"),
+    schema_version: readNullableString(value, "schema_version"),
+    created_at: readString(value, "created_at"),
+    // `$defs/DbGetStatusResult.backups[].bytes` has `minimum: 0`; only the
+    // mutation results require a positive byte count.
+    bytes: readCount(value, "bytes"),
+    sha256: readString(value, "sha256"),
+  };
+}
+
+function asDbInjectionStatus(value: unknown): DbInjectionStatusView {
+  if (!isRecord(value)) throw new IpcContractError("injection must be an object");
+  return {
+    target_database: readString(value, "target_database"),
+    migration_file: readString(value, "migration_file"),
+    failure_kind: readEnum(value, "failure_kind", ["syntax_error"] as const),
+    db_state: readEnum(value, "db_state", DB_STATES),
+    last_error_code: readNullableString(value, "last_error_code"),
+    unstartable: readBoolean(value, "unstartable"),
+    unstartable_marker: readNullableString(value, "unstartable_marker"),
+  };
+}
+
+/** Strict parser for `$defs/DbGetStatusResult`; no field is defaulted. */
+export function asDbStatus(value: unknown): DbStatusView {
+  if (!isRecord(value)) throw new IpcContractError("DbGetStatusResult must be an object");
+  const applied = readArray(value, "applied_migrations", asDbMigrationInfo);
+  const waived = readArray(value, "waived_migrations", asDbWaivedInfo);
+  const backups = readArray(value, "backups", asDbBackupInfo);
+  const backupCount = readCount(value, "backup_count");
+  if (backupCount !== backups.length) {
+    throw new IpcContractError("backup_count must equal backups.length");
+  }
+  return {
+    db_state: readEnum(value, "db_state", DB_STATES),
+    schema_version: readNullableString(value, "schema_version"),
+    latest_schema_version: readString(value, "latest_schema_version"),
+    database_file: readString(value, "database_file"),
+    unstartable: readBoolean(value, "unstartable"),
+    backup_dir: readString(value, "backup_dir"),
+    backup_count: backupCount,
+    applied_migrations: applied,
+    waived_migrations: waived,
+    backups,
+    idempotency_scope: readEnum(value, "idempotency_scope", [
+      "persistent",
+      "session_only",
+    ] as const),
+    injection: asDbInjectionStatus(value["injection"]),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbMigrateResult`. */
+export function asDbMigrateResult(value: unknown): DbMigrateResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbMigrateResult must be an object");
+  return {
+    state: readEnum(value, "state", ["MIGRATED", "NOOP", "IDEMPOTENT_REPLAY"] as const),
+    target: readEnum(value, "target", ["MAIN", "INJECTION_SCRATCH"] as const),
+    schema_version: readNullableString(value, "schema_version"),
+    applied_count: readCount(value, "applied_count"),
+    waived_count: readCount(value, "waived_count"),
+    applied_migrations: readArray(value, "applied_migrations", asDbMigrationInfo),
+    waived_migrations: readArray(value, "waived_migrations", asDbWaivedInfo),
+    pre_migration_backup_id: readNullableString(value, "pre_migration_backup_id"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbBackupResult`. */
+export function asDbBackupResult(value: unknown): DbBackupResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbBackupResult must be an object");
+  return {
+    state: readEnum(value, "state", ["BACKED_UP", "IDEMPOTENT_REPLAY"] as const),
+    backup_id: readString(value, "backup_id"),
+    snapshot_path: readString(value, "snapshot_path"),
+    metadata_path: readString(value, "metadata_path"),
+    snapshot_bytes: readPositiveInteger(value, "snapshot_bytes"),
+    snapshot_sha256: readString(value, "snapshot_sha256"),
+    schema_version: readNullableString(value, "schema_version"),
+    created_at: readString(value, "created_at"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbRestoreResult`. */
+export function asDbRestoreResult(value: unknown): DbRestoreResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbRestoreResult must be an object");
+  return {
+    state: readEnum(value, "state", ["RESTORED", "IDEMPOTENT_REPLAY"] as const),
+    restored_backup_id: readString(value, "restored_backup_id"),
+    pre_restore_backup_id: readString(value, "pre_restore_backup_id"),
+    schema_version: readNullableString(value, "schema_version"),
+    restored_snapshot_sha256: readString(value, "restored_snapshot_sha256"),
+    restored_snapshot_bytes: readPositiveInteger(value, "restored_snapshot_bytes"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -241,6 +565,20 @@ export interface IpcClient {
   readonly getVersion: () => Promise<VersionInfoView>;
   readonly checkContractBoundary: () => Promise<AppError>;
   readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
+  readonly getDbStatus: () => Promise<DbStatusView>;
+  readonly migrateDb: (
+    failureInjection: DbFailureInjection,
+    idempotencyKey: string,
+  ) => Promise<DbMigrateResultView>;
+  readonly backupDb: (idempotencyKey: string) => Promise<DbBackupResultView>;
+  readonly restoreDb: (params: RestoreDbParams) => Promise<DbRestoreResultView>;
+}
+
+function requireIdempotencyKey(idempotencyKey: string): string {
+  if (idempotencyKey.trim().length === 0) {
+    throw new IpcContractError("idempotency_key must not be empty");
+  }
+  return idempotencyKey;
 }
 
 export function createIpcClient(invoke: InvokeFn): IpcClient {
@@ -258,12 +596,12 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       if (!(SHUTDOWN_MODES as readonly string[]).includes(mode)) {
         throw new IpcContractError(`mode is not declared in ShutdownRequest: ${mode}`);
       }
-      if (idempotencyKey.trim().length === 0) {
-        throw new IpcContractError("idempotency_key must not be empty");
-      }
       // Snake_case wire keys, matching the Rust command's rename_all="snake_case".
       return asOperationResult(
-        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
+        await call("system.shutdown", {
+          mode,
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+        }),
       );
     },
     checkContractBoundary: async () => {
@@ -280,6 +618,45 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       throw Object.assign(
         new IpcContractError(`contract boundary probe unexpectedly succeeded: ${correlationId}`),
         { correlation_id: correlationId },
+      );
+    },
+    getDbStatus: async () => asDbStatus(await call("db.getStatus", {})),
+    migrateDb: async (failureInjection, idempotencyKey) => {
+      if (!(DB_FAILURE_INJECTIONS as readonly string[]).includes(failureInjection)) {
+        throw new IpcContractError(
+          `failure_injection is not declared in DbMigrateRequest: ${failureInjection}`,
+        );
+      }
+      return asDbMigrateResult(
+        await call("db.migrate", {
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+          failure_injection: failureInjection,
+        }),
+      );
+    },
+    backupDb: async (idempotencyKey) =>
+      asDbBackupResult(
+        await call("db.backup", {
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+        }),
+      ),
+    restoreDb: async (params) => {
+      if (params.confirm !== true) {
+        throw new IpcContractError("db.restore requires confirm: true");
+      }
+      if (params.backupId.trim().length === 0) {
+        throw new IpcContractError("db.restore requires backup_id");
+      }
+      if (params.expectedVersion.trim().length === 0) {
+        throw new IpcContractError("db.restore requires expected_version");
+      }
+      return asDbRestoreResult(
+        await call("db.restore", {
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          backup_id: params.backupId,
+          expected_version: params.expectedVersion,
+          confirm: true,
+        }),
       );
     },
   };

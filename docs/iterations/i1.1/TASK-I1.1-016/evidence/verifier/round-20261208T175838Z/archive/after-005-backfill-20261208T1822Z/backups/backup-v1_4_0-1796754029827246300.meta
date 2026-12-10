@@ -1,0 +1,7 @@
+backup_id=backup-v1_4_0-1796754029827246300
+schema_version=1.4.0
+created_at_utc=2026-12-08T18:20:29Z
+source_digest=9f4cb85d53d61e7e23bce7cabfb03e583066f83470df723f1f969bf539719b47
+source_bytes=950272
+snapshot_bytes=950272
+snapshot_sha256=13580ec3fd707f8eb3f298dab535d663386d5d438a0102b980f15ef4620c802d

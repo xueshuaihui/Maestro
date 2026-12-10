@@ -1,11 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "system-ipc",
-  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are system.getStatus, system.getVersion and system.shutdown.",
+  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015 and the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0).",
   "windows": ["main"],
   "permissions": [
     "allow-system-get-status",
     "allow-system-get-version",
-    "allow-system-shutdown"
+    "allow-system-shutdown",
+    "allow-db-get-status",
+    "allow-db-migrate",
+    "allow-db-backup",
+    "allow-db-restore"
   ]
 }

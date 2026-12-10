@@ -1,0 +1,2 @@
+code=DB_MIGRATION_FAILED
+detail=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;  at offset 149

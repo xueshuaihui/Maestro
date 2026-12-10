@@ -1,0 +1,2299 @@
+{
+ "captured_at_utc": "2026-12-10T14:56:50Z",
+ "total_processes": 310,
+ "relevant_processes": [
+  {
+   "ProcessId": 25100,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911902243)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175280046855 --metrics-shmem-handle=3780,i,16131388394255738566,13500656327416373991,1048576 --field-trial-handle=2160,i,17669032580094379104,10211354342475228475,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2180,i,3643585363342736387,5397881468239953788,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3808 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e /prefetch:1"
+  },
+  {
+   "ProcessId": 2180,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911905365)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175283134695 --metrics-shmem-handle=3796,i,17958622453569642195,3909031874828408913,1048576 --field-trial-handle=2032,i,11634290012664425365,888199249064532506,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,646088103439480322,12775044345317162591,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3812 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e /prefetch:1"
+  },
+  {
+   "ProcessId": 27888,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921452)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175299260410 --metrics-shmem-handle=3912,i,17421455149150572460,16776028565835623058,1048576 --field-trial-handle=2004,i,12070750613756050682,1966308273289650505,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=2008,i,6817911347699610770,17335680642033594581,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3364 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df /prefetch:1"
+  },
+  {
+   "ProcessId": 9712,
+   "ParentProcessId": 27388,
+   "Name": "QQ.exe",
+   "CreationDate": "/Date(1796911928111)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\QQ.exe\" --type=renderer --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\QQ\" --standard-schemes=app,cacheimg --secure-schemes=app,appimg,cacheimg --bypasscsp-schemes=appimg,cacheimg --cors-schemes=cacheimg --fetch-schemes=app,appimg,cacheimg --service-worker-schemes=appimg --streaming-schemes=cacheimg --code-cache-schemes=app --app-user-model-id=QQ --app-path=\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\" --enable-sandbox --allow-command-line-plugins --force-color-profile=srgb --register-pepper-plugins=\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\ppapi_player.plugin;application/x-ppapi-player,C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\avsdk\\AVSDKPlugin.dll;application/x-ppapi-avSDK,C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\qremoting_sdk.dll;application/x-ppapi-remoteSDK\" --js-flags=--expose-gc --video-capture-use-gpu-memory-buffer --lang=zh-CN --touch-selection-strategy=direction --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1796736622190808 --launch-time-ticks=175305919659 --field-trial-handle=1820,i,18367260594278559945,7838645661870340736,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker,SchedulerYield --disable-features=LocalNetworkAccessChecks,NetworkServiceSandbox,ScreenAIOCREnabled,SpareRendererForSitePerProcess,TraceSiteInstanceGetProcessCreation --variations-seed-version --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=6344 /prefetch:1"
+  },
+  {
+   "ProcessId": 29816,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911943179)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe\" --type=renderer --user-data-dir=\"C:\\Users\\xuesh\\.workbuddy\\app\" --standard-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --secure-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --cors-schemes=vscode-file,wb-extension,buddy-app --fetch-schemes=wb-cover,local-file,vscode-file,wb-extension,buddy-app,wb-chat-media,wb-artifact-download --streaming-schemes=local-file,wb-chat-media,wb-artifact-download --app-user-model-id=WorkBuddy.WorkBuddy --app-path=\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar\" --enable-sandbox --no-sandbox --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1796736622190799 --launch-time-ticks=175320983118 --field-trial-handle=1808,i,7218205657427132832,6056354579619580523,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker --disable-features=ScreenAIOCREnabled,SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=3136 /prefetch:1"
+  },
+  {
+   "ProcessId": 28756,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912037663)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=6 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175415469393 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708990997080739 --log-level=2 --mojo-platform-channel-handle=4156 /prefetch:1"
+  },
+  {
+   "ProcessId": 25020,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912037675)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175415453299 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708991934122588 --log-level=2 --mojo-platform-channel-handle=3748 /prefetch:1"
+  },
+  {
+   "ProcessId": 22224,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912039101)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175416909072 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708992871164437 --log-level=2 --mojo-platform-channel-handle=4764 /prefetch:1"
+  },
+  {
+   "ProcessId": 16788,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912040647)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=4 --wmpf-appid=preload-8 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175418455134 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708993808206286 --log-level=2 --mojo-platform-channel-handle=4612 /prefetch:1"
+  },
+  {
+   "ProcessId": 24972,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912069317)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=9 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175447124195 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708994745248135 --log-level=2 --mojo-platform-channel-handle=5384 /prefetch:1"
+  },
+  {
+   "ProcessId": 4340,
+   "ParentProcessId": 28100,
+   "Name": "maestro-desktop.exe",
+   "CreationDate": "/Date(1796914574606)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"  "
+  },
+  {
+   "ProcessId": 6012,
+   "ParentProcessId": 4340,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574675)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9222 --lang=zh-CN --mojo-named-platform-channel-pipe=4340.3208.12016740605168621813 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 19712,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574781)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1612,i,5661408014300302723,9642186899463711605,262144 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1980 /prefetch:2 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 12104,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574785)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,15935654182172971314,17603146804888237732,524288 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=1812 /prefetch:11 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 208,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574805)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2576,i,12640464996348440279,15243230386120586424,524288 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2596 /prefetch:13 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 8536,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574848)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=177952787543 --metrics-shmem-handle=3784,i,10462901117768164873,10604846911694573475,1048576 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3112 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd /prefetch:1"
+  },
+  {
+   "ProcessId": 19436,
+   "ParentProcessId": 4340,
+   "Name": "maestro-desktop.exe",
+   "CreationDate": "/Date(1796914595900)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid 4340 --session-id sess-4340-1a26074c83b"
+  }
+ ],
+ "all_processes": [
+  {
+   "ProcessId": 0,
+   "ParentProcessId": 0,
+   "Name": "System Idle Process",
+   "CreationDate": "/Date(1796736628722)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4,
+   "ParentProcessId": 0,
+   "Name": "System",
+   "CreationDate": "/Date(1796736628722)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 188,
+   "ParentProcessId": 4,
+   "Name": "Secure System",
+   "CreationDate": "/Date(1796736625570)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 232,
+   "ParentProcessId": 4,
+   "Name": "Registry",
+   "CreationDate": "/Date(1796736625588)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 876,
+   "ParentProcessId": 4,
+   "Name": "smss.exe",
+   "CreationDate": "/Date(1796736628724)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1092,
+   "ParentProcessId": 1020,
+   "Name": "csrss.exe",
+   "CreationDate": "/Date(1796736636007)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1176,
+   "ParentProcessId": 1020,
+   "Name": "wininit.exe",
+   "CreationDate": "/Date(1796736636307)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1300,
+   "ParentProcessId": 1176,
+   "Name": "services.exe",
+   "CreationDate": "/Date(1796736636340)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1344,
+   "ParentProcessId": 1176,
+   "Name": "LsaIso.exe",
+   "CreationDate": "/Date(1796736636359)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1352,
+   "ParentProcessId": 1176,
+   "Name": "lsass.exe",
+   "CreationDate": "/Date(1796736636361)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1492,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636542)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1520,
+   "ParentProcessId": 1176,
+   "Name": "fontdrvhost.exe",
+   "CreationDate": "/Date(1796736636549)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1560,
+   "ParentProcessId": 1300,
+   "Name": "WUDFHost.exe",
+   "CreationDate": "/Date(1796736636552)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1664,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636578)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1708,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636595)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1812,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636654)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1828,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636654)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1836,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636655)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1864,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636656)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1884,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636657)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1928,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636659)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1952,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636660)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1328,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636674)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 984,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636676)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 972,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636677)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2200,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636691)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2240,
+   "ParentProcessId": 1300,
+   "Name": "IntelCpHDCPSvc.exe",
+   "CreationDate": "/Date(1796736636698)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2300,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636706)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2316,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636707)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2328,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636709)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2408,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636719)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2428,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636720)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2480,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636724)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2532,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636730)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2624,
+   "ParentProcessId": 1300,
+   "Name": "WUDFHost.exe",
+   "CreationDate": "/Date(1796736636742)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2716,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636747)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2880,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636764)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3040,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636792)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2792,
+   "ParentProcessId": 2316,
+   "Name": "helperservice.exe",
+   "CreationDate": "/Date(1796736636805)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3236,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636841)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3312,
+   "ParentProcessId": 2792,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796736636857)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3392,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636874)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3400,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636875)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3416,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636880)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3488,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636891)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3496,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636892)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3504,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636893)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3600,
+   "ParentProcessId": 1300,
+   "Name": "WUDFHost.exe",
+   "CreationDate": "/Date(1796736636905)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3648,
+   "ParentProcessId": 4,
+   "Name": "Memory Compression",
+   "CreationDate": "/Date(1796736636912)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3724,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636917)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3760,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636933)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3772,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636934)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3872,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636971)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3924,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736636992)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 3276,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637109)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4124,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637151)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4156,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637168)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4236,
+   "ParentProcessId": 1300,
+   "Name": "spoolsv.exe",
+   "CreationDate": "/Date(1796736637238)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4252,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637244)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4376,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637266)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4456,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637309)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4468,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637313)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4520,
+   "ParentProcessId": 4456,
+   "Name": "NgcIso.exe",
+   "CreationDate": "/Date(1796736637333)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4576,
+   "ParentProcessId": 1300,
+   "Name": "WUDFHost.exe",
+   "CreationDate": "/Date(1796736637371)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4656,
+   "ParentProcessId": 1300,
+   "Name": "AIService.exe",
+   "CreationDate": "/Date(1796736637383)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4664,
+   "ParentProcessId": 1300,
+   "Name": "DistributedService.exe",
+   "CreationDate": "/Date(1796736637383)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4672,
+   "ParentProcessId": 1300,
+   "Name": "DAX3API.exe",
+   "CreationDate": "/Date(1796736637384)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4692,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637385)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4704,
+   "ParentProcessId": 1300,
+   "Name": "OfficeClickToRun.exe",
+   "CreationDate": "/Date(1796736637386)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4712,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637386)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4724,
+   "ParentProcessId": 1300,
+   "Name": "ipfsvc.exe",
+   "CreationDate": "/Date(1796736637388)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4784,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637392)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4864,
+   "ParentProcessId": 1300,
+   "Name": "handoff_svc.exe",
+   "CreationDate": "/Date(1796736637398)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4872,
+   "ParentProcessId": 1300,
+   "Name": "OneApp.IGCC.WinService.exe",
+   "CreationDate": "/Date(1796736637398)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4952,
+   "ParentProcessId": 1300,
+   "Name": "IntelAudioService.exe",
+   "CreationDate": "/Date(1796736637406)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4996,
+   "ParentProcessId": 1300,
+   "Name": "ipf_uf.exe",
+   "CreationDate": "/Date(1796736637410)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5056,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637416)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5092,
+   "ParentProcessId": 1300,
+   "Name": "jhi_service.exe",
+   "CreationDate": "/Date(1796736637422)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4428,
+   "ParentProcessId": 1300,
+   "Name": "MAFSvr.exe",
+   "CreationDate": "/Date(1796736637434)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5184,
+   "ParentProcessId": 1300,
+   "Name": "MiPlayCastService.exe",
+   "CreationDate": "/Date(1796736637445)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5192,
+   "ParentProcessId": 1300,
+   "Name": "MiDeviceService.exe",
+   "CreationDate": "/Date(1796736637447)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5216,
+   "ParentProcessId": 1300,
+   "Name": "MiService.exe",
+   "CreationDate": "/Date(1796736637454)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5248,
+   "ParentProcessId": 1300,
+   "Name": "RtkAudUService64.exe",
+   "CreationDate": "/Date(1796736637463)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5280,
+   "ParentProcessId": 1300,
+   "Name": "SessionService.exe",
+   "CreationDate": "/Date(1796736637466)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5312,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637472)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5388,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637486)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5404,
+   "ParentProcessId": 1300,
+   "Name": "micont_service.exe",
+   "CreationDate": "/Date(1796736637489)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5464,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637497)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5484,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637500)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5504,
+   "ParentProcessId": 1300,
+   "Name": "MpDefenderCoreService.exe",
+   "CreationDate": "/Date(1796736637506)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5516,
+   "ParentProcessId": 1300,
+   "Name": "wslservice.exe",
+   "CreationDate": "/Date(1796736637508)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5524,
+   "ParentProcessId": 1300,
+   "Name": "WMIRegistrationService.exe",
+   "CreationDate": "/Date(1796736637513)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5572,
+   "ParentProcessId": 1300,
+   "Name": "MsMpEng.exe",
+   "CreationDate": "/Date(1796736637519)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5608,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637524)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5988,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637576)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4848,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736637800)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 7788,
+   "ParentProcessId": 1492,
+   "Name": "unsecapp.exe",
+   "CreationDate": "/Date(1796736638036)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 7956,
+   "ParentProcessId": 1492,
+   "Name": "WmiPrvSE.exe",
+   "CreationDate": "/Date(1796736638071)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8084,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638117)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8112,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638120)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5068,
+   "ParentProcessId": 4712,
+   "Name": "AggregatorHost.exe",
+   "CreationDate": "/Date(1796736638169)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 7780,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638212)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8672,
+   "ParentProcessId": 1300,
+   "Name": "WUDFHost.exe",
+   "CreationDate": "/Date(1796736638331)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8724,
+   "ParentProcessId": 4124,
+   "Name": "wlanext.exe",
+   "CreationDate": "/Date(1796736638348)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9000,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638436)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9008,
+   "ParentProcessId": 3236,
+   "Name": "dasHost.exe",
+   "CreationDate": "/Date(1796736638436)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9012,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638436)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 5200,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638540)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8800,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736638588)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9540,
+   "ParentProcessId": 5504,
+   "Name": "DefenderAiPlatformHost.exe",
+   "CreationDate": "/Date(1796736638852)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9736,
+   "ParentProcessId": 3236,
+   "Name": "dasHost.exe",
+   "CreationDate": "/Date(1796736638974)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 1084,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736639307)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 10372,
+   "ParentProcessId": 1492,
+   "Name": "RtkAudUService64.exe",
+   "CreationDate": "/Date(1796736639539)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 10704,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736639799)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 12568,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736641300)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 14096,
+   "ParentProcessId": 1300,
+   "Name": "SearchIndexer.exe",
+   "CreationDate": "/Date(1796736642586)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 14664,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736643389)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 17852,
+   "ParentProcessId": 1300,
+   "Name": "NisSrv.exe",
+   "CreationDate": "/Date(1796736651822)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2524,
+   "ParentProcessId": 1300,
+   "Name": "SecurityHealthService.exe",
+   "CreationDate": "/Date(1796736671940)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 6428,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736673224)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 15984,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736707519)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 23408,
+   "ParentProcessId": 1300,
+   "Name": "FileSyncHelper.exe",
+   "CreationDate": "/Date(1796736717705)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 23136,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736758583)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 20800,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736759066)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 23000,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736759350)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2740,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736759617)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 16664,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736759770)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2676,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736759913)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 15852,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796736760748)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 16780,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796737879568)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 12404,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796737880591)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 2724,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796737880839)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 15032,
+   "ParentProcessId": 1300,
+   "Name": "dist_service.exe",
+   "CreationDate": "/Date(1796739748841)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 16812,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796752848759)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 9960,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796769553282)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 21808,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796823002249)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 24384,
+   "ParentProcessId": 14096,
+   "Name": "SearchProtocolHost.exe",
+   "CreationDate": "/Date(1796826036929)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 16032,
+   "ParentProcessId": 1300,
+   "Name": "OneDriveUpdaterService.exe",
+   "CreationDate": "/Date(1796826786210)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 30232,
+   "ParentProcessId": 14096,
+   "Name": "SearchFilterHost.exe",
+   "CreationDate": "/Date(1796832703939)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 15248,
+   "ParentProcessId": 21280,
+   "Name": "csrss.exe",
+   "CreationDate": "/Date(1796834985278)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 8404,
+   "ParentProcessId": 21280,
+   "Name": "winlogon.exe",
+   "CreationDate": "/Date(1796834985300)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 24964,
+   "ParentProcessId": 8404,
+   "Name": "fontdrvhost.exe",
+   "CreationDate": "/Date(1796834985345)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 22248,
+   "ParentProcessId": 8404,
+   "Name": "dwm.exe",
+   "CreationDate": "/Date(1796834985364)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 24028,
+   "ParentProcessId": 4996,
+   "Name": "ipf_helper.exe",
+   "CreationDate": "/Date(1796911899622)/",
+   "CommandLine": "\"C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_1d0f5f1cb16186f0\\ipf_helper.exe\""
+  },
+  {
+   "ProcessId": 1860,
+   "ParentProcessId": 4656,
+   "Name": "AIBroker.exe",
+   "CreationDate": "/Date(1796911899645)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 29172,
+   "ParentProcessId": 2880,
+   "Name": "sihost.exe",
+   "CreationDate": "/Date(1796911899735)/",
+   "CommandLine": "sihost.exe"
+  },
+  {
+   "ProcessId": 31372,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911899770)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k BthAppGroup -p -s BluetoothUserService"
+  },
+  {
+   "ProcessId": 20928,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911899772)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k UnistackSvcGroup -s CDPUserSvc"
+  },
+  {
+   "ProcessId": 20120,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911899791)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k LocalSystemNetworkRestricted -p -s webthreatdefusersvc"
+  },
+  {
+   "ProcessId": 8036,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911899810)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k UnistackSvcGroup -s WpnUserService"
+  },
+  {
+   "ProcessId": 31308,
+   "ParentProcessId": 2316,
+   "Name": "taskhostw.exe",
+   "CreationDate": "/Date(1796911899857)/",
+   "CommandLine": "taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}"
+  },
+  {
+   "ProcessId": 20256,
+   "ParentProcessId": 2316,
+   "Name": "taskhostw.exe",
+   "CreationDate": "/Date(1796911899930)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 32320,
+   "ParentProcessId": 2316,
+   "Name": "clash-verge.exe",
+   "CreationDate": "/Date(1796911899953)/",
+   "CommandLine": "\"C:\\Program Files\\Clash Verge\\clash-verge.exe\""
+  },
+  {
+   "ProcessId": 16100,
+   "ParentProcessId": 2316,
+   "Name": "XiaomiPcHost.exe",
+   "CreationDate": "/Date(1796911899985)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 18044,
+   "ParentProcessId": 5192,
+   "Name": "MiScenarioRecognition.exe",
+   "CreationDate": "/Date(1796911900065)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 14508,
+   "ParentProcessId": 17276,
+   "Name": "explorer.exe",
+   "CreationDate": "/Date(1796911900075)/",
+   "CommandLine": "C:\\Windows\\Explorer.EXE"
+  },
+  {
+   "ProcessId": 10412,
+   "ParentProcessId": 26004,
+   "Name": "OSDUtility.exe",
+   "CreationDate": "/Date(1796911900105)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 11688,
+   "ParentProcessId": 29172,
+   "Name": "ShellHost.exe",
+   "CreationDate": "/Date(1796911900115)/",
+   "CommandLine": "\"C:\\Windows\\System32\\ShellHost.exe\""
+  },
+  {
+   "ProcessId": 23740,
+   "ParentProcessId": 5572,
+   "Name": "DefenderSessionHelper.exe",
+   "CreationDate": "/Date(1796911900170)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 28392,
+   "ParentProcessId": 5248,
+   "Name": "RtkAudUService64.exe",
+   "CreationDate": "/Date(1796911900259)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 22512,
+   "ParentProcessId": 29172,
+   "Name": "CrossDeviceResume.exe",
+   "CreationDate": "/Date(1796911900343)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\CrossDeviceResume.exe\" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp"
+  },
+  {
+   "ProcessId": 20792,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911900561)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k ClipboardSvcGroup -p -s cbdhsvc"
+  },
+  {
+   "ProcessId": 4172,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911900570)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 16072,
+   "ParentProcessId": 1492,
+   "Name": "SearchHost.exe",
+   "CreationDate": "/Date(1796911900949)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca"
+  },
+  {
+   "ProcessId": 29036,
+   "ParentProcessId": 1492,
+   "Name": "StartMenuExperienceHost.exe",
+   "CreationDate": "/Date(1796911900954)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca"
+  },
+  {
+   "ProcessId": 28040,
+   "ParentProcessId": 1492,
+   "Name": "WidgetBoard.exe",
+   "CreationDate": "/Date(1796911901045)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy\\WidgetBoard.exe\" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer"
+  },
+  {
+   "ProcessId": 14724,
+   "ParentProcessId": 1492,
+   "Name": "RuntimeBroker.exe",
+   "CreationDate": "/Date(1796911901145)/",
+   "CommandLine": "C:\\Windows\\System32\\RuntimeBroker.exe -Embedding"
+  },
+  {
+   "ProcessId": 18944,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911901147)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k UdkSvcGroup -s UdkUserSvc"
+  },
+  {
+   "ProcessId": 18760,
+   "ParentProcessId": 1492,
+   "Name": "WidgetService.exe",
+   "CreationDate": "/Date(1796911901455)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\\WidgetService\\WidgetService.exe\" -RegisterProcessAsComServer -Embedding"
+  },
+  {
+   "ProcessId": 29452,
+   "ParentProcessId": 16072,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911901776)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --noerrdialogs --disable-features=msSmartScreenProtection --edge-webview-enable-mojo-ipcz --enable-features=msEdgeFluentOverlayScrollbar,msDelayLoadAuthenticationManager --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --lang=zh-Hans-CN --mojo-named-platform-channel-pipe=16072.29516.10160978163580738562 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e"
+  },
+  {
+   "ProcessId": 10044,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911901828)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView /prefetch:4 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=280,65568 --database=C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=158.0.4370.61 --initial-client-data=0x180,0x184,0x188,0x17c,0x190,0x7ffc46f64670,0x7ffc46f64680,0x7ffc46f64690"
+  },
+  {
+   "ProcessId": 32580,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911901875)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 17548,
+   "ParentProcessId": 3924,
+   "Name": "ctfmon.exe",
+   "CreationDate": "/Date(1796911901937)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 32308,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911902100)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --startup-read-main-dll --metrics-shmem-handle=2256,i,15058999784043536568,4372083874446664908,524288 --field-trial-handle=2160,i,17669032580094379104,10211354342475228475,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2180,i,3643585363342736387,5397881468239953788,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2372 /prefetch:11 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e"
+  },
+  {
+   "ProcessId": 29248,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911902100)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1880,i,24270071707795608,17004867481946387314,262144 --field-trial-handle=2160,i,17669032580094379104,10211354342475228475,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2180,i,3643585363342736387,5397881468239953788,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2156 /prefetch:2 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e"
+  },
+  {
+   "ProcessId": 31196,
+   "ParentProcessId": 1492,
+   "Name": "LockApp.exe",
+   "CreationDate": "/Date(1796911902129)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\Microsoft.LockApp_cw5n1h2txyewy\\LockApp.exe\" -ServerName:WindowsDefaultLockScreen.AppX7y4nbzq37zn4ks9k7amqjywdat7d3j2z.mca"
+  },
+  {
+   "ProcessId": 21500,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911902207)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --startup-read-main-dll --metrics-shmem-handle=2636,i,13703414947140057970,17566524297874382288,524288 --field-trial-handle=2160,i,17669032580094379104,10211354342475228475,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2180,i,3643585363342736387,5397881468239953788,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2668 /prefetch:13 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e"
+  },
+  {
+   "ProcessId": 25100,
+   "ParentProcessId": 29452,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911902243)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175280046855 --metrics-shmem-handle=3780,i,16131388394255738566,13500656327416373991,1048576 --field-trial-handle=2160,i,17669032580094379104,10211354342475228475,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2180,i,3643585363342736387,5397881468239953788,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3808 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e /prefetch:1"
+  },
+  {
+   "ProcessId": 25868,
+   "ParentProcessId": 1492,
+   "Name": "RuntimeBroker.exe",
+   "CreationDate": "/Date(1796911902437)/",
+   "CommandLine": "C:\\Windows\\System32\\RuntimeBroker.exe -Embedding"
+  },
+  {
+   "ProcessId": 11744,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796911902643)/",
+   "CommandLine": "C:\\Windows\\system32\\svchost.exe -k LocalService -p -s NPSMSvc"
+  },
+  {
+   "ProcessId": 29628,
+   "ParentProcessId": 1492,
+   "Name": "MicrosoftStartFeedProvider.exe",
+   "CreationDate": "/Date(1796911902815)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.StartExperiencesApp_1.398.9.0_x64__8wekyb3d8bbwe\\MicrosoftStartFeedProvider\\MicrosoftStartFeedProvider.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 15808,
+   "ParentProcessId": 1492,
+   "Name": "ChsIME.exe",
+   "CreationDate": "/Date(1796911903022)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 12196,
+   "ParentProcessId": 1492,
+   "Name": "TextInputHost.exe",
+   "CreationDate": "/Date(1796911903345)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\" -ServerName:InputApp.AppXk0k6mrh4r2q0ct33a9wgbez0x7v9cz5y.mca"
+  },
+  {
+   "ProcessId": 27988,
+   "ParentProcessId": 7080,
+   "Name": "MoNotificationUx.exe",
+   "CreationDate": "/Date(1796911904148)/",
+   "CommandLine": "C:\\Windows\\uus\\AMD64\\MoNotificationUx.exe /NotificationType Scan_Seeker_Available /FormFactor Passive /Branding Os /CV KcZKeOSw2EmjkcSv.1.0.0"
+  },
+  {
+   "ProcessId": 28364,
+   "ParentProcessId": 32320,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911904963)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --lang=zh-CN --mojo-named-platform-channel-pipe=32320.29192.2562085170307594439 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e"
+  },
+  {
+   "ProcessId": 20716,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911904983)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView /prefetch:4 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=158.0.4370.61 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7ffc46f64670,0x7ffc46f64680,0x7ffc46f64690"
+  },
+  {
+   "ProcessId": 23580,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911905221)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1812,i,16518262492328640206,11798994583805276307,262144 --field-trial-handle=2032,i,11634290012664425365,888199249064532506,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,646088103439480322,12775044345317162591,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2028 /prefetch:2 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e"
+  },
+  {
+   "ProcessId": 30120,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911905224)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2220,i,11956910702254228455,6081371629807682860,524288 --field-trial-handle=2032,i,11634290012664425365,888199249064532506,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,646088103439480322,12775044345317162591,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2224 /prefetch:11 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e"
+  },
+  {
+   "ProcessId": 10428,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911905268)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2612,i,13803408284007345351,163844614011240856,524288 --field-trial-handle=2032,i,11634290012664425365,888199249064532506,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,646088103439480322,12775044345317162591,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2056 /prefetch:13 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e"
+  },
+  {
+   "ProcessId": 2180,
+   "ParentProcessId": 28364,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911905365)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175283134695 --metrics-shmem-handle=3796,i,17958622453569642195,3909031874828408913,1048576 --field-trial-handle=2032,i,11634290012664425365,888199249064532506,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,646088103439480322,12775044345317162591,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3812 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e /prefetch:1"
+  },
+  {
+   "ProcessId": 7704,
+   "ParentProcessId": 32320,
+   "Name": "verge-mihomo.exe",
+   "CreationDate": "/Date(1796911908160)/",
+   "CommandLine": "\"\\\\?\\C:\\Program Files\\Clash Verge\\verge-mihomo.exe\" -d C:\\Users\\xuesh\\AppData\\Roaming\\io.github.clash-verge-rev.clash-verge-rev -f C:\\Users\\xuesh\\AppData\\Roaming\\io.github.clash-verge-rev.clash-verge-rev\\clash-verge.yaml -ext-ctl-pipe \\\\.\\pipe\\verge-mihomo-sidecar-release-2a948735ade7ac29dde5e748d6e0a2d9dafb3af2dba0f291ecf16d3e48e8ad7e"
+  },
+  {
+   "ProcessId": 8172,
+   "ParentProcessId": 7704,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796911908165)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 14644,
+   "ParentProcessId": 14508,
+   "Name": "SecurityHealthSystray.exe",
+   "CreationDate": "/Date(1796911910266)/",
+   "CommandLine": "\"C:\\Windows\\System32\\SecurityHealthSystray.exe\" "
+  },
+  {
+   "ProcessId": 25320,
+   "ParentProcessId": 14508,
+   "Name": "RtkAudUService64.exe",
+   "CreationDate": "/Date(1796911912793)/",
+   "CommandLine": "\"C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64_4dab0fd1fdeb2aa1\\RtkAudUService64.exe\" -background"
+  },
+  {
+   "ProcessId": 16876,
+   "ParentProcessId": 13580,
+   "Name": "XiaomiPcManager.exe",
+   "CreationDate": "/Date(1796911915086)/",
+   "CommandLine": "\"C:\\Program Files\\MI\\XiaomiPCManager\\Launch.exe\" --AutoRun=1"
+  },
+  {
+   "ProcessId": 16828,
+   "ParentProcessId": 14508,
+   "Name": "OneDrive.exe",
+   "CreationDate": "/Date(1796911918050)/",
+   "CommandLine": "\"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background"
+  },
+  {
+   "ProcessId": 18756,
+   "ParentProcessId": 16876,
+   "Name": "MiPCAudio.exe",
+   "CreationDate": "/Date(1796911919567)/",
+   "CommandLine": "\"C:\\Program Files\\MI\\XiaomiPCManager\\5.8.1.140\\MiPCAudio.exe\" C:\\ProgramData\\MI\\Miplay\\AudioShare\\ 0"
+  },
+  {
+   "ProcessId": 14996,
+   "ParentProcessId": 1492,
+   "Name": "ShellExperienceHost.exe",
+   "CreationDate": "/Date(1796911920224)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe\" -ServerName:App.AppXtk181tbxbce2qsex02s8tw7hfxa9xb3t.mca"
+  },
+  {
+   "ProcessId": 8224,
+   "ParentProcessId": 1492,
+   "Name": "RuntimeBroker.exe",
+   "CreationDate": "/Date(1796911920418)/",
+   "CommandLine": "C:\\Windows\\System32\\RuntimeBroker.exe -Embedding"
+  },
+  {
+   "ProcessId": 2696,
+   "ParentProcessId": 16876,
+   "Name": "distfile.exe",
+   "CreationDate": "/Date(1796911921145)/",
+   "CommandLine": "\"C:\\Program Files\\MI\\XiaomiPCManager\\5.8.1.140\\distfile.exe\""
+  },
+  {
+   "ProcessId": 24160,
+   "ParentProcessId": 16876,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921289)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --noerrdialogs --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --lang=zh-Hans-CN --mojo-named-platform-channel-pipe=16876.21292.10566465203045389408 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df"
+  },
+  {
+   "ProcessId": 11472,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921305)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView /prefetch:4 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=158.0.4370.61 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7ffc46f64670,0x7ffc46f64680,0x7ffc46f64690"
+  },
+  {
+   "ProcessId": 29276,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921382)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1816,i,16106604452992724237,12245914312604603505,262144 --field-trial-handle=2004,i,12070750613756050682,1966308273289650505,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=2008,i,6817911347699610770,17335680642033594581,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1988 /prefetch:2 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df"
+  },
+  {
+   "ProcessId": 8624,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921384)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --startup-read-main-dll --metrics-shmem-handle=1996,i,5546337304883279153,12992198949787910837,524288 --field-trial-handle=2004,i,12070750613756050682,1966308273289650505,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=2008,i,6817911347699610770,17335680642033594581,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2064 /prefetch:11 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df"
+  },
+  {
+   "ProcessId": 6412,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921407)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --startup-read-main-dll --metrics-shmem-handle=2584,i,1820643524224788357,6753107983429004215,524288 --field-trial-handle=2004,i,12070750613756050682,1966308273289650505,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=2008,i,6817911347699610770,17335680642033594581,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2596 /prefetch:13 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df"
+  },
+  {
+   "ProcessId": 14640,
+   "ParentProcessId": 16876,
+   "Name": "PcClipboard.exe",
+   "CreationDate": "/Date(1796911921439)/",
+   "CommandLine": "\"C:\\Program Files\\MI\\XiaomiPCManager\\5.8.1.140\\PcClipboard\\PcClipboard.exe\" False True"
+  },
+  {
+   "ProcessId": 27888,
+   "ParentProcessId": 24160,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796911921452)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=175299260410 --metrics-shmem-handle=3912,i,17421455149150572460,16776028565835623058,1048576 --field-trial-handle=2004,i,12070750613756050682,1966308273289650505,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=2008,i,6817911347699610770,17335680642033594581,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3364 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df /prefetch:1"
+  },
+  {
+   "ProcessId": 24416,
+   "ParentProcessId": 5192,
+   "Name": "MiHygieneBroker.exe",
+   "CreationDate": "/Date(1796911921615)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 27388,
+   "ParentProcessId": 14508,
+   "Name": "QQ.exe",
+   "CreationDate": "/Date(1796911926329)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\QQ.exe\" /background"
+  },
+  {
+   "ProcessId": 7548,
+   "ParentProcessId": 27388,
+   "Name": "crashpad_handler.exe",
+   "CreationDate": "/Date(1796911926699)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\win64\\crashpad_handler.exe\" --no-rate-limit --database=C:\\Users\\xuesh\\AppData\\Roaming\\QQ\\Crashpad --annotation=_productName=QQ --annotation=_version=9.9.38-55173 --annotation=app_id=453560765e --annotation=app_key=f544f87a-8ab3-4f8a-b209-4d2d02b651ab --annotation=app_version=9.9.38-55173 --annotation=build_id= --annotation=bundle_id=com.tencent.qqnt --annotation=database=453560765e --annotation=format=minidump --annotation=is_need_attach_info=true --annotation=is_need_upload=true --annotation=is_pop_dialog=true --annotation=plat=Win64 --annotation=process_display_name=QQ --annotation=process_name=QQNT --annotation=prod=Electron --annotation=product=453560765e --annotation=ver=40.0.0 --annotation=version=9.9.38-55173 --initial-client-data=0x530,0x534,0x538,0x4c4,0x540,0x7ffbeda5e0c4,0x7ffbeda5e0d0,0x7ffbeda5e0e0"
+  },
+  {
+   "ProcessId": 10320,
+   "ParentProcessId": 27388,
+   "Name": "QQ.exe",
+   "CreationDate": "/Date(1796911926782)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\QQ.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\QQ\" --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --field-trial-handle=1820,i,18367260594278559945,7838645661870340736,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker,SchedulerYield --disable-features=LocalNetworkAccessChecks,NetworkServiceSandbox,ScreenAIOCREnabled,SpareRendererForSitePerProcess,TraceSiteInstanceGetProcessCreation --variations-seed-version --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1816 /prefetch:2"
+  },
+  {
+   "ProcessId": 24372,
+   "ParentProcessId": 27388,
+   "Name": "QQ.exe",
+   "CreationDate": "/Date(1796911926806)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\QQ.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\QQ\" --standard-schemes=app,cacheimg --secure-schemes=app,appimg,cacheimg --bypasscsp-schemes=appimg,cacheimg --cors-schemes=cacheimg --fetch-schemes=app,appimg,cacheimg --service-worker-schemes=appimg --streaming-schemes=cacheimg --code-cache-schemes=app --field-trial-handle=1820,i,18367260594278559945,7838645661870340736,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker,SchedulerYield --disable-features=LocalNetworkAccessChecks,NetworkServiceSandbox,ScreenAIOCREnabled,SpareRendererForSitePerProcess,TraceSiteInstanceGetProcessCreation --variations-seed-version --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2212 /prefetch:11"
+  },
+  {
+   "ProcessId": 9712,
+   "ParentProcessId": 27388,
+   "Name": "QQ.exe",
+   "CreationDate": "/Date(1796911928111)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\QQ.exe\" --type=renderer --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\QQ\" --standard-schemes=app,cacheimg --secure-schemes=app,appimg,cacheimg --bypasscsp-schemes=appimg,cacheimg --cors-schemes=cacheimg --fetch-schemes=app,appimg,cacheimg --service-worker-schemes=appimg --streaming-schemes=cacheimg --code-cache-schemes=app --app-user-model-id=QQ --app-path=\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\" --enable-sandbox --allow-command-line-plugins --force-color-profile=srgb --register-pepper-plugins=\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\ppapi_player.plugin;application/x-ppapi-player,C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\avsdk\\AVSDKPlugin.dll;application/x-ppapi-avSDK,C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\qremoting_sdk.dll;application/x-ppapi-remoteSDK\" --js-flags=--expose-gc --video-capture-use-gpu-memory-buffer --lang=zh-CN --touch-selection-strategy=direction --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1796736622190808 --launch-time-ticks=175305919659 --field-trial-handle=1820,i,18367260594278559945,7838645661870340736,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker,SchedulerYield --disable-features=LocalNetworkAccessChecks,NetworkServiceSandbox,ScreenAIOCREnabled,SpareRendererForSitePerProcess,TraceSiteInstanceGetProcessCreation --variations-seed-version --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=6344 /prefetch:1"
+  },
+  {
+   "ProcessId": 19636,
+   "ParentProcessId": 27388,
+   "Name": "QQKit.exe",
+   "CreationDate": "/Date(1796911928837)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\qqkit\\QQKit-portable\\QQKit.exe\" --stdio"
+  },
+  {
+   "ProcessId": 14476,
+   "ParentProcessId": 19636,
+   "Name": "crashpad_handler.exe",
+   "CreationDate": "/Date(1796911928902)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\QQNT\\versions\\9.9.38-55173\\resources\\app\\qqkit\\QQKit-portable\\crashpad_handler.exe\" --no-rate-limit --database=C:\\Users\\xuesh\\AppData\\Local\\Tencent\\QQKit\\CrashSight --metrics-dir=C:\\Users\\xuesh\\AppData\\Local\\Tencent\\QQKit\\CrashSight --annotation=app_id=ead6e44f18 --annotation=app_key=cfa37e20-8d5e-43ed-bb06-4ee90f9f4432 --annotation=app_version=9.9.38-55173 --annotation=build_id= --annotation=bundle_id=com.tencent.qqkitwin --annotation=database=ead6e44f18 --annotation=format=minidump --annotation=is_need_attach_info=true --annotation=is_need_upload=true --annotation=is_pop_dialog=false --annotation=is_server_process=false \"--annotation=process_display_name=QQKit Windows\" --annotation=process_name=QQKit --annotation=product=ead6e44f18 --annotation=version=9.9.38-55173 --initial-client-data=0x2f4,0x2f8,0x2fc,0x2d0,0x254,0x7ffbcec16ee0,0x7ffbcec16ea0,0x7ffbcec16eb0"
+  },
+  {
+   "ProcessId": 14052,
+   "ParentProcessId": 11060,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911942322)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe\""
+  },
+  {
+   "ProcessId": 26964,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911942880)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe\" --type=gpu-process --no-sandbox --user-data-dir=\"C:\\Users\\xuesh\\.workbuddy\\app\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1808,i,7218205657427132832,6056354579619580523,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker --disable-features=ScreenAIOCREnabled,SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=1788 /prefetch:2"
+  },
+  {
+   "ProcessId": 11276,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911942890)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --no-sandbox --user-data-dir=\"C:\\Users\\xuesh\\.workbuddy\\app\" --standard-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --secure-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --cors-schemes=vscode-file,wb-extension,buddy-app --fetch-schemes=wb-cover,local-file,vscode-file,wb-extension,buddy-app,wb-chat-media,wb-artifact-download --streaming-schemes=local-file,wb-chat-media,wb-artifact-download --field-trial-handle=1808,i,7218205657427132832,6056354579619580523,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker --disable-features=ScreenAIOCREnabled,SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=1972 /prefetch:11"
+  },
+  {
+   "ProcessId": 29816,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911943179)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe\" --type=renderer --user-data-dir=\"C:\\Users\\xuesh\\.workbuddy\\app\" --standard-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --secure-schemes=wb-cover,local-file,vscode-file,wb-extension,wb-seed,buddy-app,wb-chat-media,wb-artifact-download --cors-schemes=vscode-file,wb-extension,buddy-app --fetch-schemes=wb-cover,local-file,vscode-file,wb-extension,buddy-app,wb-chat-media,wb-artifact-download --streaming-schemes=local-file,wb-chat-media,wb-artifact-download --app-user-model-id=WorkBuddy.WorkBuddy --app-path=\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar\" --enable-sandbox --no-sandbox --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1796736622190799 --launch-time-ticks=175320983118 --field-trial-handle=1808,i,7218205657427132832,6056354579619580523,262144 --enable-features=EnableTransparentHwndEnlargement,PdfUseShowSaveFilePicker --disable-features=ScreenAIOCREnabled,SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=3136 /prefetch:1"
+  },
+  {
+   "ProcessId": 5700,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911943254)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe --disable-warning=ExperimentalWarning --experimental-async-context-frame --max-semi-space-size=2 C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar\\main\\daemon-app-server-entry.js --stdio"
+  },
+  {
+   "ProcessId": 15876,
+   "ParentProcessId": 14096,
+   "Name": "SearchFilterHost.exe",
+   "CreationDate": "/Date(1796911944955)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 27224,
+   "ParentProcessId": 14096,
+   "Name": "SearchFilterHost.exe",
+   "CreationDate": "/Date(1796911946418)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 23932,
+   "ParentProcessId": 5700,
+   "Name": "node.exe",
+   "CreationDate": "/Date(1796911956120)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\binaries\\node\\versions\\22.23.4-6\\node.exe --disable-warning=ExperimentalWarning --experimental-async-context-frame --max-semi-space-size=2 --disable-warning=ExperimentalWarning C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\main\\preload\\fork-preload.cjs C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\resources\\extensions\\edge-sync\\server\\index.cjs"
+  },
+  {
+   "ProcessId": 30972,
+   "ParentProcessId": 23932,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796911956128)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 24484,
+   "ParentProcessId": 14052,
+   "Name": "sandbox-center.exe",
+   "CreationDate": "/Date(1796911956367)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox\\5.12.11\\sandbox-center.exe --config \"{\\\"appHome\\\":\\\"C:\\\\Users\\\\xuesh\\\\.workbuddy\\\",\\\"ipcAddress\\\":\\\"\\\\\\\\.\\\\pipe\\\\WorkBuddy_SandboxCenter_eababe956232b1a2_14052\\\",\\\"cipher\\\":{\\\"detectionEnabled\\\":true,\\\"detectMaxFileSizeBytes\\\":1048576},\\\"approval\\\":{\\\"callbackAddress\\\":\\\"\\\\\\\\.\\\\pipe\\\\WorkBuddy_SensitiveApproval_bb15afdcb6fdc3a6_14052_14052-1\\\"}}\" --app_home C:\\Users\\xuesh\\.workbuddy"
+  },
+  {
+   "ProcessId": 15368,
+   "ParentProcessId": 24484,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796911956372)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 25364,
+   "ParentProcessId": 14052,
+   "Name": "WorkBuddy-app.exe",
+   "CreationDate": "/Date(1796911956410)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\WorkBuddy-app.exe --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\.workbuddy\\app /prefetch:4 --no-rate-limit --no-upload-gzip --monitor-self-annotation=ptype=crashpad-handler --database=C:\\Users\\xuesh\\.workbuddy\\app\\Crashpad \"--url=https://galileotelemetry.tencent.com/crashReport?aegis={\\\"topic\\\":\\\"SDK-768de26ec97715a3bbab\\\",\\\"bean\\\":{\\\"uid\\\":\\\"undefined\\\",\\\"version\\\":\\\"5.12.3\\\",\\\"aid\\\":\\\"224b232a-7dcf-4f25-9ecd-bbcc1f502aec\\\",\\\"env\\\":\\\"production\\\",\\\"platform\\\":\\\"windows_x64\\\"},\\\"ext\\\":{\\\"node\\\":\\\"22.21.1\\\",\\\"electron\\\":\\\"37.10.3\\\",\\\"chrome\\\":\\\"138.0.7204.251\\\",\\\"browser\\\":\\\"Chrome\\\",\\\"process\\\":\\\"browser\\\",\\\"os\\\":\\\"windows 10.0.26200\\\",\\\"appName\\\":\\\"WorkBuddy\\\",\\\"appVersion\\\":\\\"5.12.3\\\",\\\"appStartAt\\\":1796911942322,\\\"device\\\":\\\"Desktop\\\",\\\"bootTime\\\":1796736624362,\\\"cpu\\\":\\\"13th Gen Intel(R) Core(TM) i5-13420H\\\",\\\"arch\\\":\\\"x64\\\",\\\"cpuCore\\\":12,\\\"cpuFreq\\\":2611,\\\"memorySize\\\":\\\"16 GB\\\",\\\"online\\\":true,\\\"uuidDuration\\\":353,\\\"type\\\":\\\"crash\\\",\\\"level\\\":\\\"error\\\",\\\"plugin\\\":\\\"crash\\\",\\\"crashReporterStartAt\\\":1796911956393},\\\"scheme\\\":\\\"v2\\\",\\\"d2\\\":[],\\\"v\\\":\\\"2.6.13\\\"}&waitUploadFilesMap={}\" --annotation=_productName=WorkBuddy --annotation=_version=5.12.3 --annotation=plat=Win64 --annotation=prod=Electron --annotation=ver=37.10.3 --initial-client-data=0x1260,0x11f8,0x1290,0xed0,0x1340,0x7ff74dac8104,0x7ff74dac8110,0x7ff74dac8120"
+  },
+  {
+   "ProcessId": 17044,
+   "ParentProcessId": 14052,
+   "Name": "workbuddy-cu.exe",
+   "CreationDate": "/Date(1796911957937)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-computer-use\\computer-use\\1.2.381.cc2019c1\\bin\\workbuddy-cu.exe --service --pipe \\\\.\\pipe\\wb-computer-use-5e7ec7c367ca3b9dc012"
+  },
+  {
+   "ProcessId": 3584,
+   "ParentProcessId": 17044,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796911957943)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 29648,
+   "ParentProcessId": 24484,
+   "Name": "betterleaks.exe",
+   "CreationDate": "/Date(1796911958038)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox\\5.12.11\\betterleaks.exe\" serve --config C:\\Users\\xuesh\\.workbuddy\\security\\76b924d0-3311-483a-bbd5-d99f8bde7dc9\\cipher\\detect-rules.toml --parent-pid 24484"
+  },
+  {
+   "ProcessId": 16720,
+   "ParentProcessId": 29648,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796911958043)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 17432,
+   "ParentProcessId": 5700,
+   "Name": "sandbox-cli.exe",
+   "CreationDate": "/Date(1796912014547)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox\\5.12.11\\sandbox-cli.exe --config \"{\\\"ipcAddress\\\":\\\"EditorSdk_1d0809078193\\\",\\\"extraPath\\\":[],\\\"enableGlobalProjection\\\":false}\" --rule_decision center --uid 76b924d0-3311-483a-bbd5-d99f8bde7dc9 --app_home C:\\Users\\xuesh\\.workbuddy"
+  },
+  {
+   "ProcessId": 2476,
+   "ParentProcessId": 17432,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912014556)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 3804,
+   "ParentProcessId": 17432,
+   "Name": "editor_sdk.exe",
+   "CreationDate": "/Date(1796912014697)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\node_modules\\@tencent\\tencent-docs-ai-engine\\bin\\win32-x64\\editor_sdk.exe --port 39099 --log_dir C:\\Users\\xuesh\\.workbuddy\\logs\\editor_sdk --resource_url_base=http://127.0.0.1:39140 --tmp_dir=C:\\Users\\xuesh\\AppData\\Local\\Temp\\workbuddy-editor-sdk-sandbox\\tmp"
+  },
+  {
+   "ProcessId": 9644,
+   "ParentProcessId": 3804,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912014718)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 4608,
+   "ParentProcessId": 5700,
+   "Name": "cmd.exe",
+   "CreationDate": "/Date(1796912020116)/",
+   "CommandLine": "cmd.exe /d /s /c \"C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-builtin\\weixinpay\\1.11.107\\bin\\run-node.cmd ^\"C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-builtin\\weixinpay\\1.11.107/dist/mcp-server.mjs^\"\""
+  },
+  {
+   "ProcessId": 16260,
+   "ParentProcessId": 4608,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912020130)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 6060,
+   "ParentProcessId": 4608,
+   "Name": "node.exe",
+   "CreationDate": "/Date(1796912020183)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\.workbuddy\\binaries\\node\\versions\\22.23.4-6\\node.exe\"  \"C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-builtin\\weixinpay\\1.11.107/dist/mcp-server.mjs\""
+  },
+  {
+   "ProcessId": 28876,
+   "ParentProcessId": 5700,
+   "Name": "workbuddy-cua.exe",
+   "CreationDate": "/Date(1796912020315)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-computer-use\\computer-use\\1.2.381.cc2019c1\\bin\\workbuddy-cua.exe"
+  },
+  {
+   "ProcessId": 27320,
+   "ParentProcessId": 28876,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912020321)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 15020,
+   "ParentProcessId": 5700,
+   "Name": "browser-mcp.exe",
+   "CreationDate": "/Date(1796912020323)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-browser-use\\browser-use\\1.3.0\\bin\\browser-mcp.exe"
+  },
+  {
+   "ProcessId": 24068,
+   "ParentProcessId": 15020,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912020329)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 29084,
+   "ParentProcessId": 14508,
+   "Name": "Weixin.exe",
+   "CreationDate": "/Date(1796912021415)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe\" -autorun"
+  },
+  {
+   "ProcessId": 30240,
+   "ParentProcessId": 29084,
+   "Name": "crashpad_handler.exe",
+   "CreationDate": "/Date(1796912021529)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\4.2.1.11\\crashpad_handler.exe\" --no-rate-limit --database=C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\crashinfo \"--annotation=ext_info={\\\"app_call_name\\\":\\\"Weixin\\\",\\\"app_name\\\":\\\"Weixin\\\",\\\"app_path\\\":\\\"C:\\\\Program Files\\\\Tencent\\\\Weixin\\\\Weixin.exe\\\",\\\"build_ver\\\":\\\"1\\\",\\\"crash_notify\\\":\\\"1\\\",\\\"input_action\\\":2,\\\"main_thread_id\\\":\\\"25936\\\",\\\"major_ver\\\":\\\"4\\\",\\\"minor_ver\\\":\\\"2\\\",\\\"module_name\\\":\\\"xwechat_win\\\",\\\"modules_dir\\\":\\\"C:\\\\Program Files\\\\Tencent\\\\Weixin\\\\4.2.1.11\\\",\\\"patch_ver\\\":\\\"11\\\",\\\"product\\\":\\\"Weixin\\\",\\\"report_type\\\":\\\"9999\\\",\\\"restart_app_cmd\\\":\\\"\\\\\\\"C:\\\\Program Files\\\\Tencent\\\\Weixin\\\\Weixin.exe\\\\\\\" -autorun\\\",\\\"version\\\":\\\"4065599755\\\"}\" --annotation=product=Weixin --initial-client-data=0x31c,0x320,0x324,0x2cc,0x328,0x7ff624f66460,0x7ff624f66470,0x7ff624f66480"
+  },
+  {
+   "ProcessId": 9196,
+   "ParentProcessId": 29084,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912022918)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --log-level=2 --helper-handle-value=756175021 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --lang=zh-CN --wechat-files-path=\"D:\\weixin\\xwechat_files\" --product-id=1002 --wechat-sub-user-agent=\"MicroMessenger/7.0.20.1781(0x6700143B) WindowsWechat(0x63090a13) UnifiedPCWindowsWechat(0xf254210b)\" --web-translate --client_version=4065599755 --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --wmpf-drm-plugin-path=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\WMPFDrm\\1004\\extracted\\WidevineCdm\" --instance-index=0 --wmpf-yyb-plugin-path --mojo-platform-channel-handle=4080"
+  },
+  {
+   "ProcessId": 20064,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912023544)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --product-id=1002 --disable-mojo-broker --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708987248913343 --log-level=2 --mojo-platform-channel-handle=2324 /prefetch:11"
+  },
+  {
+   "ProcessId": 7784,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912023553)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=gpu-process --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --product-id=1002 --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --disable-mojo-broker --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708989122997041 --log-level=2 --mojo-platform-channel-handle=2552 /prefetch:2"
+  },
+  {
+   "ProcessId": 20964,
+   "ParentProcessId": 29084,
+   "Name": "Weixin.exe",
+   "CreationDate": "/Date(1796912036916)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe\" --user-lib-dir=\"C:\\Program Files\\Tencent\\Weixin\\4.2.1.11\" --no-sandbox --type=wxocr --app-path=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\WeChatOcr\\8096\\extracted\" --mojo-platform-channel-handle=5500"
+  },
+  {
+   "ProcessId": 16476,
+   "ParentProcessId": 29084,
+   "Name": "Weixin.exe",
+   "CreationDate": "/Date(1796912037124)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe\" --user-lib-dir=\"C:\\Program Files\\Tencent\\Weixin\\4.2.1.11\" --no-sandbox --type=wxutility --app-path=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\WeChatUtility\\6031\\extracted\" --mojo-platform-channel-handle=5968"
+  },
+  {
+   "ProcessId": 29204,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912037128)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=utility --utility-sub-type=flue.mojom.ILinkServiceHost --lang=zh-CN --service-sandbox-type=none --video-capture-use-gpu-memory-buffer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --product-id=1002 --disable-mojo-broker --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708990060038890 --log-level=2 --mojo-platform-channel-handle=3780 /prefetch:14"
+  },
+  {
+   "ProcessId": 21544,
+   "ParentProcessId": 29084,
+   "Name": "Weixin.exe",
+   "CreationDate": "/Date(1796912037156)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe\" --user-lib-dir=\"C:\\Program Files\\Tencent\\Weixin\\4.2.1.11\" --no-sandbox --type=wxpublic --app-path=\"C:\\Program Files\\Tencent\\Weixin\\4.2.1.11\" --mojo-platform-channel-handle=5524"
+  },
+  {
+   "ProcessId": 26376,
+   "ParentProcessId": 29084,
+   "Name": "Weixin.exe",
+   "CreationDate": "/Date(1796912037343)/",
+   "CommandLine": "\"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe\" --type=xplayer --app-path=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\XPlayer\\15076\\extracted\" --log-dir=\"Tencent\\xwechat\\log\\xplayer\" --x_player_type=server --decoder_type=0 --d3d11_supports_zero_copy=1 --use-adapter-luid=0,65734 --mojo-platform-channel-handle=5272"
+  },
+  {
+   "ProcessId": 28756,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912037663)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=6 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175415469393 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708990997080739 --log-level=2 --mojo-platform-channel-handle=4156 /prefetch:1"
+  },
+  {
+   "ProcessId": 25020,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912037675)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175415453299 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708991934122588 --log-level=2 --mojo-platform-channel-handle=3748 /prefetch:1"
+  },
+  {
+   "ProcessId": 22224,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912039101)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175416909072 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708992871164437 --log-level=2 --mojo-platform-channel-handle=4764 /prefetch:1"
+  },
+  {
+   "ProcessId": 16788,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912040647)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=4 --wmpf-appid=preload-8 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175418455134 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708993808206286 --log-level=2 --mojo-platform-channel-handle=4612 /prefetch:1"
+  },
+  {
+   "ProcessId": 26428,
+   "ParentProcessId": 1492,
+   "Name": "FileCoAuth.exe",
+   "CreationDate": "/Date(1796912049998)/",
+   "CommandLine": "\"C:\\Program Files\\Microsoft OneDrive\\26.213.1101.0009\\FileCoAuth.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 32104,
+   "ParentProcessId": 31144,
+   "Name": "msedge.exe",
+   "CreationDate": "/Date(1796912050625)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window --win-session-start"
+  },
+  {
+   "ProcessId": 16308,
+   "ParentProcessId": 32104,
+   "Name": "msedge.exe",
+   "CreationDate": "/Date(1796912050718)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --type=crashpad-handler \"--user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\Microsoft\\Edge\\User Data\" /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=620,65568 \"--database=C:\\Users\\xuesh\\AppData\\Local\\Microsoft\\Edge\\User Data\\Crashpad\" --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --annotation=plat=Win64 --annotation=prod=Edge --annotation=ver=158.0.4370.61 --initial-client-data=0x290,0x294,0x298,0x28c,0x1ac,0x7ffc46f64670,0x7ffc46f64680,0x7ffc46f64690"
+  },
+  {
+   "ProcessId": 3548,
+   "ParentProcessId": 32104,
+   "Name": "msedge.exe",
+   "CreationDate": "/Date(1796912050782)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --type=gpu-process --gpu-recent-crash-count=0 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=2004,i,8601780154567930335,6747175569803614622,262144 --field-trial-handle=2104,i,8957242387742136275,9988839599966011728,262144 --variations-seed-version --pseudonymization-salt-handle=1880,i,14843444417579367845,14999040600557531038,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2088 /prefetch:2"
+  },
+  {
+   "ProcessId": 23752,
+   "ParentProcessId": 32104,
+   "Name": "msedge.exe",
+   "CreationDate": "/Date(1796912050788)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --startup-read-main-dll --metrics-shmem-handle=2448,i,10180278686285615143,17277121444639824807,524288 --field-trial-handle=2104,i,8957242387742136275,9988839599966011728,262144 --variations-seed-version --pseudonymization-salt-handle=1880,i,14843444417579367845,14999040600557531038,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=1984 /prefetch:11"
+  },
+  {
+   "ProcessId": 12588,
+   "ParentProcessId": 32104,
+   "Name": "msedge.exe",
+   "CreationDate": "/Date(1796912050853)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --startup-read-main-dll --metrics-shmem-handle=2968,i,1972329393202875877,6596570933416592431,524288 --field-trial-handle=2104,i,8957242387742136275,9988839599966011728,262144 --variations-seed-version --pseudonymization-salt-handle=1880,i,14843444417579367845,14999040600557531038,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2980 /prefetch:13"
+  },
+  {
+   "ProcessId": 4136,
+   "ParentProcessId": 5700,
+   "Name": "sandbox-cli.exe",
+   "CreationDate": "/Date(1796912051338)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox\\5.12.11\\sandbox-cli.exe --config \"{\\\"extraPath\\\":[\\\"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\Programs\\\\WorkBuddy\\\\versions\\\\5.12.3\\\\resources\\\\app.asar\\\\node_modules\\\\@genie\\\\agent-harness\\\\cli\\\\bin\\\\runtime\\\\git\\\\bin\\\",\\\"C:\\\\Users\\\\xuesh\\\\.workbuddy\\\\binaries\\\\PortableGit\\\\versions\\\\1.3.0\\\\bin\\\"],\\\"enableGlobalProjection\\\":false,\\\"ipcAddress\\\":\\\"WorkBuddy_ee696dcefcdcd85f\\\"}\" --rule_decision center --uid 76b924d0-3311-483a-bbd5-d99f8bde7dc9 --app_home C:\\Users\\xuesh\\.workbuddy"
+  },
+  {
+   "ProcessId": 18196,
+   "ParentProcessId": 4136,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912051345)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 27720,
+   "ParentProcessId": 4136,
+   "Name": "node.exe",
+   "CreationDate": "/Date(1796912051425)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\binaries\\node\\versions\\22.23.4-6\\node.exe C:\\Users\\xuesh\\.workbuddy\\plugins\\cache\\workbuddy-builtin\\workbuddy-sheetagent\\5.12.3-wb.45538627.gecf7b820.hab444e380f8a/mcp/start.mjs"
+  },
+  {
+   "ProcessId": 30544,
+   "ParentProcessId": 27720,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796912051438)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 24972,
+   "ParentProcessId": 9196,
+   "Name": "WeChatAppEx.exe",
+   "CreationDate": "/Date(1796912069317)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\WeChatAppEx.exe\" --type=renderer --client_version=4065599755 --enable-crash-reporter --wmpf_root_dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\radium\" --instance-index=0 --flue-runtime-dir=\"C:\\Users\\xuesh\\AppData\\Roaming\\Tencent\\xwechat\\xplugin\\plugins\\RadiumWMPF\\26318\\extracted\\runtime\" --wmpf-render-type=7 --product-id=1002 --disable-notifications --touch-events=auto --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=9 --time-ticks-at-unix-epoch=-1796736622190797 --disable-mojo-broker --launch-time-ticks=175447124195 --field-trial-handle=2332,i,2839549594945340843,4237160571509746433,262144 --enable-features=FluentOverlayScrollbar,WinSystemLocationPermission,XWorker --disable-features=AudioServiceOutOfProcess,AutoupgradeMixedContent,BackForwardCache,DigitalGoodsApi,PeriodicBackgroundSync,TFLiteLanguageDetectionEnabled,Vulkan,WebOTP --variations-seed-version --trace-process-track-uuid=3190708994745248135 --log-level=2 --mojo-platform-channel-handle=5384 /prefetch:1"
+  },
+  {
+   "ProcessId": 3884,
+   "ParentProcessId": 14508,
+   "Name": "crashpad_handler.exe",
+   "CreationDate": "/Date(1796912200644)/",
+   "CommandLine": "\"C:\\Program Files\\MI\\Xiaomi Cloud\\driveSync\\crashpad_handler.exe\" --no-rate-limit --database=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\.sentry-native --metrics-dir=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\.sentry-native --url=https://sentry.d.xiaomi.net:443/api/616/minidump/?sentry_client=sentry.native/0.4.12&sentry_key=f7e3ca603eef457a87600b4084280f52 --attachment=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\logs\\ShellExtCloudSyncPanel-Except.dmp --attachment=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\.sentry-native\\d8e54399-20e8-4b8a-ae00-1a164008e7de.run\\__sentry-event --attachment=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\.sentry-native\\d8e54399-20e8-4b8a-ae00-1a164008e7de.run\\__sentry-breadcrumb1 --attachment=C:\\Users\\xuesh\\AppData\\Roaming\\XiaomiCloud\\.sentry-native\\d8e54399-20e8-4b8a-ae00-1a164008e7de.run\\__sentry-breadcrumb2 --initial-client-data=0x38e4,0x4594,0x1484,0x4fa4,0x1488,0x7ffc5545a7a8,0x7ffc5545a7c8,0x7ffc5545a7e0"
+  },
+  {
+   "ProcessId": 23416,
+   "ParentProcessId": 17412,
+   "Name": "OneDrive.Sync.Service.exe",
+   "CreationDate": "/Date(1796912293725)/",
+   "CommandLine": "/silentConfig"
+  },
+  {
+   "ProcessId": 27448,
+   "ParentProcessId": 1492,
+   "Name": "AppActions.exe",
+   "CreationDate": "/Date(1796912518555)/",
+   "CommandLine": "\"C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\AppActions.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 1916,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796912724087)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 6292,
+   "ParentProcessId": 3872,
+   "Name": "audiodg.exe",
+   "CreationDate": "/Date(1796913544860)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 12392,
+   "ParentProcessId": 24508,
+   "Name": "cmd.exe",
+   "CreationDate": "/Date(1796913987971)/",
+   "CommandLine": "C:\\Windows\\system32\\cmd.exe  /K C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_probe-forward.cmd"
+  },
+  {
+   "ProcessId": 24812,
+   "ParentProcessId": 12392,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796913987980)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 30160,
+   "ParentProcessId": 1492,
+   "Name": "OpenConsole.exe",
+   "CreationDate": "/Date(1796913988009)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\OpenConsole.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 7924,
+   "ParentProcessId": 1492,
+   "Name": "WindowsTerminal.exe",
+   "CreationDate": "/Date(1796913988074)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\WindowsTerminal.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 24684,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796914017265)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 25384,
+   "ParentProcessId": 1996,
+   "Name": "cmd.exe",
+   "CreationDate": "/Date(1796914045864)/",
+   "CommandLine": "C:\\Windows\\system32\\cmd.exe  /K C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_probe-forward2.cmd"
+  },
+  {
+   "ProcessId": 23972,
+   "ParentProcessId": 25384,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914045874)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 15160,
+   "ParentProcessId": 1492,
+   "Name": "OpenConsole.exe",
+   "CreationDate": "/Date(1796914045910)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\OpenConsole.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 22572,
+   "ParentProcessId": 4136,
+   "Name": "bash.exe",
+   "CreationDate": "/Date(1796914441218)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe -c \"__codebuddy_script=$(<'/c/Users/xuesh/AppData/Local/Temp/codebuddy-shell-payload-5700-U9tOdl/script.sh') || exit 125; eval \\\"$__codebuddy_script\\\"\" C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe"
+  },
+  {
+   "ProcessId": 26308,
+   "ParentProcessId": 22572,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914441229)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 31532,
+   "ParentProcessId": 22572,
+   "Name": "bash.exe",
+   "CreationDate": "/Date(1796914441253)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\vendor\\PortableGit\\bin\\..\\usr\\bin\\bash.exe\" -c \"__codebuddy_script=$(<'/c/Users/xuesh/AppData/Local/Temp/codebuddy-shell-payload-5700-U9tOdl/script.sh') || exit 125; eval \\\"$__codebuddy_script\\\"\" C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe"
+  },
+  {
+   "ProcessId": 6344,
+   "ParentProcessId": 19968,
+   "Name": "sleep.exe",
+   "CreationDate": "/Date(1796914441332)/",
+   "CommandLine": "C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\vendor\\PortableGit\\usr\\bin\\sleep.exe 240"
+  },
+  {
+   "ProcessId": 23024,
+   "ParentProcessId": 1492,
+   "Name": "WmiPrvSE.exe",
+   "CreationDate": "/Date(1796914566056)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 4296,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796914568256)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 26456,
+   "ParentProcessId": 11848,
+   "Name": "cmd.exe",
+   "CreationDate": "/Date(1796914574096)/",
+   "CommandLine": "C:\\Windows\\system32\\cmd.exe  /K C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_probe-forward2.cmd"
+  },
+  {
+   "ProcessId": 29684,
+   "ParentProcessId": 26456,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914574113)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 27200,
+   "ParentProcessId": 1492,
+   "Name": "OpenConsole.exe",
+   "CreationDate": "/Date(1796914574146)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\OpenConsole.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 9580,
+   "ParentProcessId": 1492,
+   "Name": "explorer.exe",
+   "CreationDate": "/Date(1796914574321)/",
+   "CommandLine": "C:\\Windows\\explorer.exe /factory,{75dff2b7-6936-4c06-a8bb-676a7b00b24b} -Embedding"
+  },
+  {
+   "ProcessId": 28100,
+   "ParentProcessId": 9580,
+   "Name": "cmd.exe",
+   "CreationDate": "/Date(1796914574485)/",
+   "CommandLine": "C:\\Windows\\system32\\cmd.exe /c \"\"C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scripts\\_probe-launch.cmd\" \""
+  },
+  {
+   "ProcessId": 16436,
+   "ParentProcessId": 1492,
+   "Name": "smartscreen.exe",
+   "CreationDate": "/Date(1796914574485)/",
+   "CommandLine": "C:\\Windows\\System32\\smartscreen.exe -Embedding"
+  },
+  {
+   "ProcessId": 24328,
+   "ParentProcessId": 28100,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914574498)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 31640,
+   "ParentProcessId": 1492,
+   "Name": "OpenConsole.exe",
+   "CreationDate": "/Date(1796914574521)/",
+   "CommandLine": "\"C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\OpenConsole.exe\" -Embedding"
+  },
+  {
+   "ProcessId": 4340,
+   "ParentProcessId": 28100,
+   "Name": "maestro-desktop.exe",
+   "CreationDate": "/Date(1796914574606)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"  "
+  },
+  {
+   "ProcessId": 6012,
+   "ParentProcessId": 4340,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574675)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9222 --lang=zh-CN --mojo-named-platform-channel-pipe=4340.3208.12016740605168621813 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 7280,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574696)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView /prefetch:4 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=158.0.8127.108 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=158.0.4370.61 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7ffc46f64670,0x7ffc46f64680,0x7ffc46f64690"
+  },
+  {
+   "ProcessId": 19712,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574781)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1612,i,5661408014300302723,9642186899463711605,262144 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1980 /prefetch:2 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 12104,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574785)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,15935654182172971314,17603146804888237732,524288 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=1812 /prefetch:11 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 208,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574805)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2576,i,12640464996348440279,15243230386120586424,524288 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2596 /prefetch:13 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+  },
+  {
+   "ProcessId": 8536,
+   "ParentProcessId": 6012,
+   "Name": "msedgewebview2.exe",
+   "CreationDate": "/Date(1796914574848)/",
+   "CommandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=177952787543 --metrics-shmem-handle=3784,i,10462901117768164873,10604846911694573475,1048576 --field-trial-handle=1988,i,14696567539800648047,11871830174893165138,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2024,i,9204862355791992609,9505499292985998900,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3112 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd /prefetch:1"
+  },
+  {
+   "ProcessId": 2324,
+   "ParentProcessId": 4136,
+   "Name": "bash.exe",
+   "CreationDate": "/Date(1796914591486)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe -c \"__codebuddy_script=$(<'/c/Users/xuesh/AppData/Local/Temp/codebuddy-shell-payload-5700-jJvT62/script.sh') || exit 125; eval \\\"$__codebuddy_script\\\"\" C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe"
+  },
+  {
+   "ProcessId": 30344,
+   "ParentProcessId": 2324,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914591501)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 26800,
+   "ParentProcessId": 2324,
+   "Name": "bash.exe",
+   "CreationDate": "/Date(1796914591536)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\vendor\\PortableGit\\bin\\..\\usr\\bin\\bash.exe\" -c \"__codebuddy_script=$(<'/c/Users/xuesh/AppData/Local/Temp/codebuddy-shell-payload-5700-jJvT62/script.sh') || exit 125; eval \\\"$__codebuddy_script\\\"\" C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe"
+  },
+  {
+   "ProcessId": 19436,
+   "ParentProcessId": 4340,
+   "Name": "maestro-desktop.exe",
+   "CreationDate": "/Date(1796914595900)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid 4340 --session-id sess-4340-1a26074c83b"
+  },
+  {
+   "ProcessId": 28872,
+   "ParentProcessId": 19436,
+   "Name": "conhost.exe",
+   "CreationDate": "/Date(1796914595908)/",
+   "CommandLine": "\\??\\C:\\Windows\\system32\\conhost.exe 0x4"
+  },
+  {
+   "ProcessId": 2712,
+   "ParentProcessId": 1300,
+   "Name": "svchost.exe",
+   "CreationDate": "/Date(1796914603805)/",
+   "CommandLine": null
+  },
+  {
+   "ProcessId": 18680,
+   "ParentProcessId": 26800,
+   "Name": "bash.exe",
+   "CreationDate": "/Date(1796914609633)/",
+   "CommandLine": "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\WorkBuddy\\versions\\5.12.3\\resources\\vendor\\PortableGit\\bin\\..\\usr\\bin\\bash.exe\" -c \"__codebuddy_script=$(<'/c/Users/xuesh/AppData/Local/Temp/codebuddy-shell-payload-5700-jJvT62/script.sh') || exit 125; eval \\\"$__codebuddy_script\\\"\" C:\\Users\\xuesh\\.workbuddy\\binaries\\PortableGit\\versions\\1.3.0\\bin\\bash.exe"
+  },
+  {
+   "ProcessId": 20292,
+   "ParentProcessId": 18680,
+   "Name": "python.exe",
+   "CreationDate": "/Date(1796914609655)/",
+   "CommandLine": "C:\\Users\\xuesh\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python.exe C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/proc_snapshot.py C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/process/S02-restart-process.json"
+  },
+  {
+   "ProcessId": 18960,
+   "ParentProcessId": 20292,
+   "Name": "powershell.exe",
+   "CreationDate": "/Date(1796914609785)/",
+   "CommandLine": "powershell -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CreationDate,CommandLine | ConvertTo-Json -Compress -Depth 3\""
+  }
+ ],
+ "tasklist_pid": null,
+ "tasklist": null
+}

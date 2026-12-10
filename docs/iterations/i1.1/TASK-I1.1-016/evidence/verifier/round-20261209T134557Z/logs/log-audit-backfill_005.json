@@ -1,0 +1,103 @@
+{
+ "audited_at_utc": "2026-12-10T15:05:11Z",
+ "raw_log": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\logs\\client-stdout.log",
+ "sanitized_log": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\logs\\client-stdout.sanitized.log",
+ "line_count": 1257,
+ "redaction_count": 0,
+ "redactions": [],
+ "checks": [
+  {
+   "cid": "cid-18efec7f221afd4c-1f",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 949,
+     "text": "[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18efec7f221afd4c-1f target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 950,
+     "text": "[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18efec7f221afd4c-1f"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18efec8768f72008-39",
+   "method": "db.backup",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 1001,
+     "text": "[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18efec8768f72008-39 backup_id=backup-v1_4_0-1796914842698046500 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 1002,
+     "text": "[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18efec8768f72008-39"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18efec8fab66cd00-52",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 1051,
+     "text": "[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18efec8fab66cd00-52 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent idempotency_scope_start=persistent"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 1052,
+     "text": "[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18efec8fab66cd00-52"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18efec9f0503d1a0-80",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "error",
+   "expected_desktop_outcome": "error",
+   "daemon_lines": [
+    {
+     "line": 1143,
+     "text": "[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18efec9f0503d1a0-80"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 1144,
+     "text": "[maestro-desktop] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18efec9f0503d1a0-80"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  }
+ ],
+ "all_pass": true
+}
