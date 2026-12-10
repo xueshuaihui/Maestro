@@ -1,0 +1,825 @@
+{
+ "steps": [
+  {
+   "step": "check-replay-backup",
+   "click": {
+    "control": "Reuse last key (replay)",
+    "type": "CheckBoxControl",
+    "rect": [
+     324,
+     595,
+     340,
+     612
+    ],
+    "point": [
+     332,
+     603
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:52:55Z",
+    "at_ms": 1796914375367
+   },
+   "obs": {
+    "tag": "s01-backup-replay-checked",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-backup-replay-checked.json",
+    "outcome": "state=BACKED_UP backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec0f9ef36270-b4",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec0fa1f56edc-b5",
+     "Result Kind": "backup",
+     "Result State": "BACKED_UP",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec0f9ef36270-b4"
+    },
+    "db_ps": [
+     "● Last DB Result state=BACKED_UP backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec0f9ef36270-b4",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   }
+  },
+  {
+   "step": "backup-replay",
+   "offset": 57023,
+   "click": {
+    "control": "Backup Now",
+    "type": "ButtonControl",
+    "rect": [
+     614,
+     626,
+     724,
+     659
+    ],
+    "point": [
+     669,
+     642
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:52:58Z",
+    "at_ms": 1796914378197
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "s01-backup-replay",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-backup-replay.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955",
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\S01-after-backup-replay-fs.json",
+     "returncode": 0
+    }
+   }
+  },
+  {
+   "step": "uncheck-replay",
+   "click": {
+    "control": "Reuse last key (replay)",
+    "type": "CheckBoxControl",
+    "rect": [
+     324,
+     595,
+     340,
+     612
+    ],
+    "point": [
+     332,
+     603
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:32Z",
+    "at_ms": 1796914412142
+   },
+   "obs": {
+    "tag": "s01-before-restore",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-before-restore.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   }
+  },
+  {
+   "step": "select-B1",
+   "click": {
+    "control": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+    "type": "RadioButtonControl",
+    "rect": [
+     1234,
+     754,
+     1249,
+     769
+    ],
+    "point": [
+     1241,
+     761
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:34Z",
+    "at_ms": 1796914414938
+   },
+   "obs": {
+    "tag": "s01-selected-b1",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-selected-b1.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   }
+  },
+  {
+   "step": "open-restore-dialog",
+   "click": {
+    "control": "Restore…",
+    "type": "ButtonControl",
+    "rect": [
+     731,
+     626,
+     821,
+     659
+    ],
+    "point": [
+     776,
+     642
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:37Z",
+    "at_ms": 1796914417758
+   },
+   "obs": {
+    "tag": "s01-restore-dialog",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-restore-dialog.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": {
+     "title": "Restore database snapshot",
+     "rows": [
+      [
+       "Backup ID",
+       "backup-v1_4_0-1796914328192772700"
+      ],
+      [
+       "Snapshot Schema Version",
+       "1.4.0"
+      ],
+      [
+       "Expected Version (bound)",
+       "1.4.0"
+      ]
+     ],
+     "paragraphs": [
+      "A safety backup of the current database is taken before restore."
+     ],
+     "checkboxes": [
+      {
+       "checked": false,
+       "disabled": false,
+       "text": "I understand this replaces the current database",
+       "aria": ""
+      }
+     ],
+     "buttons": [
+      {
+       "text": "",
+       "disabled": false
+      },
+      {
+       "text": "Cancel",
+       "disabled": false
+      },
+      {
+       "text": "Confirm Restore",
+       "disabled": true
+      }
+     ]
+    },
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955",
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S01-03-restore-dialog.png",
+     "width": 1296,
+     "height": 839
+    }
+   }
+  },
+  {
+   "step": "click-disabled-confirm",
+   "offset": 65920,
+   "click": {
+    "control": "Confirm Restore",
+    "type": "ButtonControl",
+    "rect": [
+     804,
+     457,
+     936,
+     489
+    ],
+    "point": [
+     870,
+     473
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:41Z",
+    "at_ms": 1796914421653
+   },
+   "obs": {
+    "tag": "s01-disabled-confirm",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-disabled-confirm.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": {
+     "title": "Restore database snapshot",
+     "rows": [
+      [
+       "Backup ID",
+       "backup-v1_4_0-1796914328192772700"
+      ],
+      [
+       "Snapshot Schema Version",
+       "1.4.0"
+      ],
+      [
+       "Expected Version (bound)",
+       "1.4.0"
+      ]
+     ],
+     "paragraphs": [
+      "A safety backup of the current database is taken before restore."
+     ],
+     "checkboxes": [
+      {
+       "checked": false,
+       "disabled": false,
+       "text": "I understand this replaces the current database",
+       "aria": ""
+      }
+     ],
+     "buttons": [
+      {
+       "text": "",
+       "disabled": false
+      },
+      {
+       "text": "Cancel",
+       "disabled": false
+      },
+      {
+       "text": "Confirm Restore",
+       "disabled": true
+      }
+     ]
+    },
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   },
+   "new_restore_log_lines": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18efec25634c5554-f6 instance_id=inst-3f9c-ce742e1ac77d0d20 heartbeat_seq=294 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18efec25634c5554-f6 daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18efec25bc92e54c-f7 instance_id=inst-3f9c-ce742e1ac77d0d20 heartbeat_seq=295 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18efec25bc92e54c-f7 daemon_state=RUNNING active_runs=0 reason=ok"
+   ]
+  },
+  {
+   "step": "cancel-dialog",
+   "click": {
+    "control": "Cancel",
+    "type": "ButtonControl",
+    "rect": [
+     723,
+     457,
+     797,
+     489
+    ],
+    "point": [
+     760,
+     473
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:44Z",
+    "at_ms": 1796914424941
+   },
+   "obs": {
+    "tag": "s01-after-cancel",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-after-cancel.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   }
+  },
+  {
+   "step": "reopen-restore-dialog",
+   "click": {
+    "control": "Restore…",
+    "type": "ButtonControl",
+    "rect": [
+     731,
+     626,
+     821,
+     659
+    ],
+    "point": [
+     776,
+     642
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:47Z",
+    "at_ms": 1796914427977
+   },
+   "obs": {
+    "tag": "s01-restore-dialog2",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-restore-dialog2.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": {
+     "title": "Restore database snapshot",
+     "rows": [
+      [
+       "Backup ID",
+       "backup-v1_4_0-1796914328192772700"
+      ],
+      [
+       "Snapshot Schema Version",
+       "1.4.0"
+      ],
+      [
+       "Expected Version (bound)",
+       "1.4.0"
+      ]
+     ],
+     "paragraphs": [
+      "A safety backup of the current database is taken before restore."
+     ],
+     "checkboxes": [
+      {
+       "checked": false,
+       "disabled": false,
+       "text": "I understand this replaces the current database",
+       "aria": ""
+      }
+     ],
+     "buttons": [
+      {
+       "text": "",
+       "disabled": false
+      },
+      {
+       "text": "Cancel",
+       "disabled": false
+      },
+      {
+       "text": "Confirm Restore",
+       "disabled": true
+      }
+     ]
+    },
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   }
+  },
+  {
+   "step": "tick-confirmation",
+   "click": {
+    "control": "I understand this replaces the current database",
+    "type": "CheckBoxControl",
+    "rect": [
+     464,
+     426,
+     480,
+     442
+    ],
+    "point": [
+     472,
+     434
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:51Z",
+    "at_ms": 1796914431241
+   },
+   "obs": {
+    "tag": "s01-restore-checked",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-restore-checked.json",
+    "outcome": "state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec1b48daacc0-d9",
+     "Result Kind": "backup",
+     "Result State": "IDEMPOTENT_REPLAY",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec1b48003504-d8"
+    },
+    "db_ps": [
+     "● Last DB Result state=IDEMPOTENT_REPLAY backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec1b48003504-d8",
+     "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ]
+    ],
+    "modal": {
+     "title": "Restore database snapshot",
+     "rows": [
+      [
+       "Backup ID",
+       "backup-v1_4_0-1796914328192772700"
+      ],
+      [
+       "Snapshot Schema Version",
+       "1.4.0"
+      ],
+      [
+       "Expected Version (bound)",
+       "1.4.0"
+      ]
+     ],
+     "paragraphs": [
+      "A safety backup of the current database is taken before restore."
+     ],
+     "checkboxes": [
+      {
+       "checked": true,
+       "disabled": false,
+       "text": "I understand this replaces the current database",
+       "aria": ""
+      }
+     ],
+     "buttons": [
+      {
+       "text": "",
+       "disabled": false
+      },
+      {
+       "text": "Cancel",
+       "disabled": false
+      },
+      {
+       "text": "Confirm Restore",
+       "disabled": false
+      }
+     ]
+    },
+    "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955",
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S01-03b-restore-checked.png",
+     "width": 1296,
+     "height": 839
+    }
+   }
+  },
+  {
+   "step": "confirm-restore",
+   "offset": 68240,
+   "click": {
+    "control": "Confirm Restore",
+    "type": "ButtonControl",
+    "rect": [
+     804,
+     457,
+     936,
+     489
+    ],
+    "point": [
+     870,
+     473
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T14:53:54Z",
+    "at_ms": 1796914434654
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "s01-restored",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-s01-restored.json",
+    "outcome": "state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "2",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec287194dc78-100",
+     "Result Kind": "restore",
+     "Result State": "RESTORED",
+     "Result Backup ID": "backup-v1_4_0-1796914328192772700",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "backup-v1_4_0-1796914434744631200",
+     "Result Correlation ID": "cid-18efec286d1f2270-ff"
+    },
+    "db_ps": [
+     "● Last DB Result state=RESTORED restored_backup=backup-v1_4_0-1796914328192772700 pre_restore_backup=backup-v1_4_0-1796914434744631200 schema_version=1.4.0 restored_snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec286d1f2270-ff",
+     "Idempotency Key: op-55bd7aae-3381-4cc6-a04d-8cbb536e07a2"
+    ],
+    "backup_table": [
+     [
+      "backup-v1_4_0-1796914328192772700",
+      "1.4.0",
+      "2026-12-10T14:52:08Z",
+      "950272",
+      "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+      ""
+     ],
+     [
+      "backup-v1_4_0-1796914434744631200",
+      "1.4.0",
+      "2026-12-10T14:53:54Z",
+      "950272",
+      "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+      ""
+     ]
+    ],
+    "modal": null,
+    "idempotency_line": "Idempotency Key: op-55bd7aae-3381-4cc6-a04d-8cbb536e07a2",
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\S01-04-restored.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\S01-after-restore-fs.json",
+     "returncode": 0
+    }
+   },
+   "new_restore_log_lines": [
+    "[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-18efec286d1f2270-ff backup_id=backup-v1_4_0-1796914328192772700 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796914434744631200 schema_version=1.4.0",
+    "[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18efec286d1f2270-ff"
+   ]
+  }
+ ],
+ "end_offset": 75530
+}

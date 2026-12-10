@@ -1,0 +1,159 @@
+{
+ "captured_at_utc": "2026-12-10T15:00:40Z",
+ "root": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop",
+ "db": {
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+  "exists": true,
+  "bytes": 950272,
+  "mtime_utc": "2026-12-10T15:00:07Z",
+  "sha256": "77aba186820395636cb216a1ff36cc5ce5635372bcbedba06e4dba44d2a4d3cc",
+  "header_hex": "53514c69746520666f726d6174203300"
+ },
+ "db_sqlite": {
+  "exists": true,
+  "uri": "file:C:/Users/xuesh/AppData/Local/local.maestro.desktop/maestro.db?mode=ro",
+  "tables": [
+   "agent_client_apps",
+   "approvals",
+   "artifacts",
+   "attempts",
+   "cli_installations",
+   "cli_scan_candidates",
+   "cli_scan_runs",
+   "command_idempotency",
+   "context_pack_items",
+   "context_packs",
+   "defects",
+   "development_iteration_revision_dependencies",
+   "development_iteration_revisions",
+   "development_iterations",
+   "development_task_claims",
+   "development_task_revision_dependencies",
+   "development_task_revisions",
+   "development_tasks",
+   "employee_leases",
+   "employee_profiles",
+   "employee_role_qualifications",
+   "employee_sessions",
+   "events",
+   "execution_log_records",
+   "execution_streams",
+   "handoffs",
+   "host_session_bindings",
+   "knowledge_entries",
+   "knowledge_versions",
+   "node_executor_mappings",
+   "node_tasks",
+   "notification_preferences",
+   "notifications",
+   "outbox",
+   "project_artifact_governance",
+   "project_artifact_links",
+   "project_decisions",
+   "project_issues",
+   "project_repositories",
+   "projects",
+   "rework_cycles",
+   "role_definitions",
+   "role_versions",
+   "schema_meta",
+   "sqlite_sequence",
+   "task_artifacts",
+   "task_assignments",
+   "task_workspaces",
+   "team_definitions",
+   "team_member_role_qualifications",
+   "team_version_members",
+   "team_versions",
+   "work_item_revisions",
+   "work_items",
+   "workflow_definitions",
+   "workflow_edges",
+   "workflow_nodes",
+   "workflow_runs",
+   "workflow_versions",
+   "workspace_operations"
+  ],
+  "schema_meta": {
+   "migration.0001.sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1",
+   "migration.0001.applied_at": "2026-12-10T15:00:07Z",
+   "migration.0003.sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a",
+   "migration.0003.applied_at": "2026-12-10T15:00:07Z",
+   "schema_version": "1.4.0",
+   "migration.0004.sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785",
+   "migration.0004.applied_at": "2026-12-10T15:00:07Z"
+  },
+  "applied_ledger": [
+   [
+    "migration.0001.applied_at",
+    "2026-12-10T15:00:07Z"
+   ],
+   [
+    "migration.0001.sha256",
+    "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1"
+   ],
+   [
+    "migration.0003.applied_at",
+    "2026-12-10T15:00:07Z"
+   ],
+   [
+    "migration.0003.sha256",
+    "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a"
+   ],
+   [
+    "migration.0004.applied_at",
+    "2026-12-10T15:00:07Z"
+   ],
+   [
+    "migration.0004.sha256",
+    "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785"
+   ]
+  ]
+ },
+ "migrations_dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations",
+ "migrations_dir_exists": true,
+ "migrations": [
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0001_initial.sql",
+   "exists": true,
+   "bytes": 70317,
+   "mtime_utc": "2026-12-10T15:00:07Z",
+   "sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1",
+   "header_hex": "505241474d4120666f726569676e5f6b"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0002_v1_1_to_v1_2.sql",
+   "exists": true,
+   "bytes": 50824,
+   "mtime_utc": "2026-12-10T15:00:07Z",
+   "sha256": "9367dbc083edd9d669d4a2e3130b8e2207e8167ef09dd9d54523dc9302ed3aac",
+   "header_hex": "2d2d2055706772616465206578697374"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0003_v1_2_to_v1_3.sql",
+   "exists": true,
+   "bytes": 1576,
+   "mtime_utc": "2026-12-10T15:00:07Z",
+   "sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a",
+   "header_hex": "2d2d2056312e322e30202d3e2056312e"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0004_v1_3_to_v1_4.sql",
+   "exists": true,
+   "bytes": 22064,
+   "mtime_utc": "2026-12-10T15:00:07Z",
+   "sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785",
+   "header_hex": "2d2d2056312e342e303a204143502065"
+  }
+ ],
+ "backups": {
+  "dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+  "exists": true,
+  "files": []
+ },
+ "injection": {
+  "dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics",
+  "exists": false,
+  "entries": []
+ }
+}

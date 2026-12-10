@@ -1,0 +1,8575 @@
+{
+ "ok": true,
+ "captured_at_utc": "2026-12-10T14:57:01Z",
+ "hwnd": 460480,
+ "window_title": "Maestro Desktop Client",
+ "window_rect": [
+  182,
+  182,
+  1478,
+  1021
+ ],
+ "client_rect_screen": [
+  190,
+  213,
+  1470,
+  1013
+ ],
+ "uia_node_count": 379,
+ "controls": [
+  {
+   "type": "ButtonControl",
+   "name": "Dev / Diagnostics",
+   "rect": [
+    190,
+    -266,
+    430,
+    -233
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Loading",
+   "rect": [
+    454,
+    -690,
+    574,
+    -657
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Empty",
+   "rect": [
+    581,
+    -690,
+    690,
+    -657
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Error",
+   "rect": [
+    697,
+    -690,
+    798,
+    -657
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Offline",
+   "rect": [
+    805,
+    -690,
+    916,
+    -657
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Design System",
+   "rect": [
+    923,
+    -690,
+    1085,
+    -657
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh Health",
+   "rect": [
+    454,
+    -90,
+    576,
+    -57
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Start / Reconnect Daemon",
+   "rect": [
+    584,
+    -90,
+    779,
+    -57
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Shutdown Daemon",
+   "rect": [
+    786,
+    -90,
+    937,
+    -57
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "CheckBoxControl",
+   "name": "Reuse last key (replay)",
+   "rect": [
+    454,
+    695,
+    470,
+    712
+   ],
+   "toggle": 0,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh DB Status",
+   "rect": [
+    454,
+    726,
+    595,
+    759
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Create / Migrate",
+   "rect": [
+    602,
+    726,
+    737,
+    759
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Backup Now",
+   "rect": [
+    744,
+    726,
+    854,
+    759
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Restore…",
+   "rect": [
+    861,
+    726,
+    951,
+    759
+   ],
+   "toggle": null,
+   "enabled": false
+  },
+  {
+   "type": "RadioButtonControl",
+   "name": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+   "rect": [
+    1364,
+    854,
+    1379,
+    869
+   ],
+   "toggle": 0,
+   "enabled": true
+  },
+  {
+   "type": "RadioButtonControl",
+   "name": "Select backup backup-v1_4_0-1796914434744631200 for restore",
+   "rect": [
+    1364,
+    915,
+    1379,
+    930
+   ],
+   "toggle": 0,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Inject Failing Migration",
+   "rect": [
+    454,
+    1545,
+    628,
+    1578
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Run Injected Migrate",
+   "rect": [
+    635,
+    1545,
+    797,
+    1578
+   ],
+   "toggle": null,
+   "enabled": false
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh Injection Status",
+   "rect": [
+    804,
+    1545,
+    981,
+    1578
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Invoke system.getVersion",
+   "rect": [
+    454,
+    1985,
+    643,
+    2018
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Invoke system.getStatus",
+   "rect": [
+    650,
+    1985,
+    831,
+    2018
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "最小化",
+   "rect": [
+    1331,
+    183,
+    1378,
+    213
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "最大化",
+   "rect": [
+    1378,
+    183,
+    1424,
+    213
+   ],
+   "toggle": null,
+   "enabled": true
+  },
+  {
+   "type": "ButtonControl",
+   "name": "关闭",
+   "rect": [
+    1424,
+    183,
+    1471,
+    213
+   ],
+   "toggle": null,
+   "enabled": true
+  }
+ ],
+ "sections": {
+  "State Matrix": {
+   "found": true,
+   "rect": [
+    454,
+    -726,
+    1431,
+    -619
+   ],
+   "nodes": [
+    {
+     "type": "GroupControl",
+     "name": "State Matrix",
+     "rect": [
+      454,
+      -726,
+      1431,
+      -619
+     ],
+     "depth": 0
+    },
+    {
+     "type": "TextControl",
+     "name": "State Matrix",
+     "rect": [
+      454,
+      -726,
+      1431,
+      -701
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "State Matrix",
+     "rect": [
+      454,
+      -725,
+      543,
+      -703
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Loading",
+     "rect": [
+      454,
+      -690,
+      574,
+      -657
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Empty",
+     "rect": [
+      581,
+      -690,
+      690,
+      -657
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Error",
+     "rect": [
+      697,
+      -690,
+      798,
+      -657
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Offline",
+     "rect": [
+      805,
+      -690,
+      916,
+      -657
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Open Design System",
+     "rect": [
+      923,
+      -690,
+      1085,
+      -657
+     ],
+     "depth": 1
+    },
+    {
+     "type": "StatusBarControl",
+     "name": "",
+     "rect": [
+      454,
+      -642,
+      1174,
+      -619
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "Ready: operation succeeded",
+     "rect": [
+      454,
+      -642,
+      522,
+      -619
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Ready",
+     "rect": [
+      481,
+      -639,
+      514,
+      -622
+     ],
+     "depth": 3
+    },
+    {
+     "type": "TextControl",
+     "name": "active_runs=",
+     "rect": [
+      521,
+      -641,
+      599,
+      -621
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "0",
+     "rect": [
+      598,
+      -641,
+      607,
+      -621
+     ],
+     "depth": 2
+    }
+   ],
+   "texts": [
+    "State Matrix",
+    "State Matrix",
+    "Ready",
+    "active_runs=",
+    "0"
+   ],
+   "buttons": [
+    {
+     "type": "ButtonControl",
+     "name": "Show Loading",
+     "rect": [
+      454,
+      -690,
+      574,
+      -657
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Empty",
+     "rect": [
+      581,
+      -690,
+      690,
+      -657
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Error",
+     "rect": [
+      697,
+      -690,
+      798,
+      -657
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Show Offline",
+     "rect": [
+      805,
+      -690,
+      916,
+      -657
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Open Design System",
+     "rect": [
+      923,
+      -690,
+      1085,
+      -657
+     ],
+     "toggle": null,
+     "enabled": true
+    }
+   ]
+  },
+  "Daemon Health": {
+   "found": true,
+   "rect": [
+    454,
+    -588,
+    1431,
+    -57
+   ],
+   "nodes": [
+    {
+     "type": "GroupControl",
+     "name": "Daemon Health",
+     "rect": [
+      454,
+      -588,
+      1431,
+      -57
+     ],
+     "depth": 0
+    },
+    {
+     "type": "TextControl",
+     "name": "Daemon Health",
+     "rect": [
+      454,
+      -588,
+      1431,
+      -563
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Daemon Health",
+     "rect": [
+      454,
+      -587,
+      568,
+      -565
+     ],
+     "depth": 2
+    },
+    {
+     "type": "StatusBarControl",
+     "name": "",
+     "rect": [
+      454,
+      -550,
+      1431,
+      -527
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      462,
+      -549,
+      467,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      466,
+      -549,
+      534,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "RUNNING",
+     "rect": [
+      466,
+      -549,
+      534,
+      -529
+     ],
+     "depth": 3
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      533,
+      -549,
+      537,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "(",
+     "rect": [
+      537,
+      -549,
+      542,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "running",
+     "rect": [
+      541,
+      -549,
+      590,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": ")",
+     "rect": [
+      589,
+      -549,
+      594,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "— reason:",
+     "rect": [
+      593,
+      -549,
+      664,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "ok",
+     "rect": [
+      663,
+      -549,
+      679,
+      -529
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ListControl",
+     "name": "",
+     "rect": [
+      454,
+      -514,
+      1431,
+      -101
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Instance ID",
+     "rect": [
+      454,
+      -514,
+      614,
+      -491
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Instance ID",
+     "rect": [
+      454,
+      -513,
+      523,
+      -493
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -514,
+      1431,
+      -491
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "inst-4bec-a724600243b40629",
+     "rect": [
+      630,
+      -512,
+      831,
+      -494
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "PID",
+     "rect": [
+      454,
+      -484,
+      614,
+      -461
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "PID",
+     "rect": [
+      454,
+      -483,
+      476,
+      -463
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -484,
+      1431,
+      -461
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "19436",
+     "rect": [
+      630,
+      -482,
+      669,
+      -464
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Parent PID",
+     "rect": [
+      454,
+      -454,
+      614,
+      -431
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Parent PID",
+     "rect": [
+      454,
+      -453,
+      519,
+      -433
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -454,
+      1431,
+      -431
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "4340",
+     "rect": [
+      630,
+      -452,
+      661,
+      -434
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "State",
+     "rect": [
+      454,
+      -424,
+      614,
+      -401
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "State",
+     "rect": [
+      454,
+      -423,
+      485,
+      -403
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -424,
+      1431,
+      -401
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "RUNNING",
+     "rect": [
+      630,
+      -422,
+      684,
+      -404
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "DB State",
+     "rect": [
+      454,
+      -394,
+      614,
+      -371
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "DB State",
+     "rect": [
+      454,
+      -393,
+      507,
+      -373
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -394,
+      1431,
+      -371
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "READY",
+     "rect": [
+      630,
+      -392,
+      669,
+      -374
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Reason",
+     "rect": [
+      454,
+      -364,
+      614,
+      -341
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Reason",
+     "rect": [
+      454,
+      -363,
+      499,
+      -343
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -364,
+      1431,
+      -341
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "ok",
+     "rect": [
+      630,
+      -362,
+      646,
+      -344
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Heartbeat Seq",
+     "rect": [
+      454,
+      -334,
+      614,
+      -311
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Heartbeat Seq",
+     "rect": [
+      454,
+      -333,
+      543,
+      -313
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -334,
+      1431,
+      -311
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "24",
+     "rect": [
+      630,
+      -332,
+      646,
+      -314
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Heartbeat At",
+     "rect": [
+      454,
+      -304,
+      614,
+      -281
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Heartbeat At",
+     "rect": [
+      454,
+      -303,
+      534,
+      -283
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -304,
+      1431,
+      -281
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "2026-12-10T14:57:00Z",
+     "rect": [
+      630,
+      -302,
+      784,
+      -284
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Started At",
+     "rect": [
+      454,
+      -274,
+      614,
+      -251
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Started At",
+     "rect": [
+      454,
+      -273,
+      516,
+      -253
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -274,
+      1431,
+      -251
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "2026-12-10T14:56:35Z",
+     "rect": [
+      630,
+      -272,
+      784,
+      -254
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Uptime (ms)",
+     "rect": [
+      454,
+      -244,
+      614,
+      -221
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Uptime (ms)",
+     "rect": [
+      454,
+      -243,
+      530,
+      -223
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -244,
+      1431,
+      -221
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "24510",
+     "rect": [
+      630,
+      -242,
+      669,
+      -224
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Correlation ID",
+     "rect": [
+      454,
+      -214,
+      614,
+      -191
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Correlation ID",
+     "rect": [
+      454,
+      -213,
+      541,
+      -193
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -214,
+      1431,
+      -191
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "cid-18efec53abc3dd74-1d",
+     "rect": [
+      630,
+      -212,
+      808,
+      -194
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Shutdown Result",
+     "rect": [
+      454,
+      -184,
+      614,
+      -161
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Shutdown Result",
+     "rect": [
+      454,
+      -183,
+      558,
+      -163
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -184,
+      1431,
+      -161
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      -182,
+      638,
+      -164
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Shutdown Message",
+     "rect": [
+      454,
+      -154,
+      614,
+      -131
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Shutdown Message",
+     "rect": [
+      454,
+      -153,
+      575,
+      -133
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -154,
+      1431,
+      -131
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      -152,
+      638,
+      -134
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Shutdown Correlation ID",
+     "rect": [
+      454,
+      -124,
+      614,
+      -101
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Shutdown Correlation ID",
+     "rect": [
+      454,
+      -123,
+      607,
+      -103
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      -124,
+      1431,
+      -101
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      -122,
+      638,
+      -104
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Refresh Health",
+     "rect": [
+      454,
+      -90,
+      576,
+      -57
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Start / Reconnect Daemon",
+     "rect": [
+      584,
+      -90,
+      779,
+      -57
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Shutdown Daemon",
+     "rect": [
+      786,
+      -90,
+      937,
+      -57
+     ],
+     "depth": 1
+    }
+   ],
+   "texts": [
+    "Daemon Health",
+    "Daemon Health",
+    "RUNNING",
+    "(",
+    "running",
+    ")",
+    "— reason:",
+    "ok",
+    "Instance ID",
+    "inst-4bec-a724600243b40629",
+    "PID",
+    "19436",
+    "Parent PID",
+    "4340",
+    "State",
+    "RUNNING",
+    "DB State",
+    "READY",
+    "Reason",
+    "ok",
+    "Heartbeat Seq",
+    "24",
+    "Heartbeat At",
+    "2026-12-10T14:57:00Z",
+    "Started At",
+    "2026-12-10T14:56:35Z",
+    "Uptime (ms)",
+    "24510",
+    "Correlation ID",
+    "cid-18efec53abc3dd74-1d",
+    "Shutdown Result",
+    "—",
+    "Shutdown Message",
+    "—",
+    "Shutdown Correlation ID",
+    "—"
+   ],
+   "buttons": [
+    {
+     "type": "ButtonControl",
+     "name": "Refresh Health",
+     "rect": [
+      454,
+      -90,
+      576,
+      -57
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Start / Reconnect Daemon",
+     "rect": [
+      584,
+      -90,
+      779,
+      -57
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Shutdown Daemon",
+     "rect": [
+      786,
+      -90,
+      937,
+      -57
+     ],
+     "toggle": null,
+     "enabled": true
+    }
+   ]
+  },
+  "Database (diagnostics)": {
+   "found": true,
+   "rect": [
+    454,
+    -26,
+    1431,
+    1264
+   ],
+   "nodes": [
+    {
+     "type": "GroupControl",
+     "name": "Database (diagnostics)",
+     "rect": [
+      454,
+      -26,
+      1431,
+      1264
+     ],
+     "depth": 0
+    },
+    {
+     "type": "TextControl",
+     "name": "Database (diagnostics)",
+     "rect": [
+      454,
+      -26,
+      1431,
+      -1
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Database (diagnostics)",
+     "rect": [
+      454,
+      -25,
+      619,
+      -3
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ListControl",
+     "name": "",
+     "rect": [
+      454,
+      10,
+      1431,
+      303
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ListItemControl",
+     "name": "DB State",
+     "rect": [
+      454,
+      10,
+      614,
+      33
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "DB State",
+     "rect": [
+      454,
+      11,
+      507,
+      31
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      10,
+      1431,
+      33
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "READY",
+     "rect": [
+      630,
+      12,
+      669,
+      30
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Schema Version",
+     "rect": [
+      454,
+      40,
+      614,
+      63
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Schema Version",
+     "rect": [
+      454,
+      41,
+      552,
+      61
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      40,
+      1431,
+      63
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "1.4.0",
+     "rect": [
+      630,
+      42,
+      669,
+      60
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Latest Schema Version",
+     "rect": [
+      454,
+      70,
+      614,
+      93
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Latest Schema Version",
+     "rect": [
+      454,
+      71,
+      592,
+      91
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      70,
+      1431,
+      93
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "1.4.0",
+     "rect": [
+      630,
+      72,
+      669,
+      90
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Database File",
+     "rect": [
+      454,
+      100,
+      614,
+      123
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Database File",
+     "rect": [
+      454,
+      101,
+      537,
+      121
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      100,
+      1431,
+      123
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "rect": [
+      630,
+      102,
+      1100,
+      120
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Unstartable",
+     "rect": [
+      454,
+      130,
+      614,
+      153
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Unstartable",
+     "rect": [
+      454,
+      131,
+      526,
+      151
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      130,
+      1431,
+      153
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "no",
+     "rect": [
+      630,
+      132,
+      646,
+      150
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Backup Dir",
+     "rect": [
+      454,
+      160,
+      614,
+      183
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Backup Dir",
+     "rect": [
+      454,
+      161,
+      521,
+      181
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      160,
+      1431,
+      183
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "rect": [
+      630,
+      162,
+      1077,
+      180
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Backup Count",
+     "rect": [
+      454,
+      190,
+      614,
+      213
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Backup Count",
+     "rect": [
+      454,
+      191,
+      541,
+      211
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      190,
+      1431,
+      213
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "2",
+     "rect": [
+      630,
+      192,
+      638,
+      210
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Applied Migrations",
+     "rect": [
+      454,
+      220,
+      614,
+      243
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Applied Migrations",
+     "rect": [
+      454,
+      221,
+      573,
+      241
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      220,
+      1431,
+      243
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "3",
+     "rect": [
+      630,
+      222,
+      638,
+      240
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Waived Migrations",
+     "rect": [
+      454,
+      250,
+      614,
+      273
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Waived Migrations",
+     "rect": [
+      454,
+      251,
+      570,
+      271
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      250,
+      1431,
+      273
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "1",
+     "rect": [
+      630,
+      252,
+      638,
+      270
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Correlation ID",
+     "rect": [
+      454,
+      280,
+      614,
+      303
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Correlation ID",
+     "rect": [
+      454,
+      281,
+      541,
+      301
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      280,
+      1431,
+      303
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "cid-18efec50672e00e8-13",
+     "rect": [
+      630,
+      282,
+      808,
+      300
+     ],
+     "depth": 3
+    },
+    {
+     "type": "StatusBarControl",
+     "name": "",
+     "rect": [
+      454,
+      316,
+      1431,
+      339
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      462,
+      317,
+      467,
+      337
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      466,
+      317,
+      561,
+      337
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Last DB Result",
+     "rect": [
+      466,
+      317,
+      561,
+      337
+     ],
+     "depth": 3
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      560,
+      317,
+      564,
+      337
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      563,
+      317,
+      578,
+      337
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ListControl",
+     "name": "Last DB response fields",
+     "rect": [
+      454,
+      352,
+      1431,
+      607
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Kind",
+     "rect": [
+      454,
+      352,
+      614,
+      375
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Kind",
+     "rect": [
+      454,
+      353,
+      523,
+      373
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      352,
+      1431,
+      375
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      354,
+      638,
+      372
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result State",
+     "rect": [
+      454,
+      382,
+      614,
+      405
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result State",
+     "rect": [
+      454,
+      383,
+      527,
+      403
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      382,
+      1431,
+      405
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      384,
+      638,
+      402
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Backup ID",
+     "rect": [
+      454,
+      412,
+      614,
+      435
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Backup ID",
+     "rect": [
+      454,
+      413,
+      558,
+      433
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      412,
+      1431,
+      435
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      414,
+      638,
+      432
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Snapshot Path",
+     "rect": [
+      454,
+      442,
+      614,
+      465
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Snapshot Path",
+     "rect": [
+      454,
+      443,
+      584,
+      463
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      442,
+      1431,
+      465
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      444,
+      638,
+      462
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Metadata Path",
+     "rect": [
+      454,
+      472,
+      614,
+      495
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Metadata Path",
+     "rect": [
+      454,
+      473,
+      586,
+      493
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      472,
+      1431,
+      495
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      474,
+      638,
+      492
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Schema Version",
+     "rect": [
+      454,
+      502,
+      614,
+      525
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Schema Version",
+     "rect": [
+      454,
+      503,
+      593,
+      523
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      502,
+      1431,
+      525
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      504,
+      638,
+      522
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Pre-restore Backup ID",
+     "rect": [
+      454,
+      532,
+      614,
+      577
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Pre-restore Backup ID",
+     "rect": [
+      454,
+      533,
+      613,
+      575
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      532,
+      1431,
+      577
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      534,
+      638,
+      552
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Result Correlation ID",
+     "rect": [
+      454,
+      584,
+      614,
+      607
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Result Correlation ID",
+     "rect": [
+      454,
+      585,
+      582,
+      605
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      584,
+      1431,
+      607
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      630,
+      586,
+      638,
+      604
+     ],
+     "depth": 3
+    },
+    {
+     "type": "StatusBarControl",
+     "name": "",
+     "rect": [
+      454,
+      620,
+      1431,
+      643
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Last DB error:",
+     "rect": [
+      466,
+      621,
+      557,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      556,
+      621,
+      720,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "DAEMON_UNAVAILABLE",
+     "rect": [
+      556,
+      621,
+      720,
+      641
+     ],
+     "depth": 3
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      719,
+      621,
+      737,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      737,
+      621,
+      741,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "daemon is not reachable (shutdown_completed)",
+     "rect": [
+      740,
+      621,
+      1039,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "(retryable:",
+     "rect": [
+      1038,
+      621,
+      1108,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "true",
+     "rect": [
+      1107,
+      621,
+      1133,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": ") correlation_id:",
+     "rect": [
+      1132,
+      621,
+      1228,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      1227,
+      621,
+      1232,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "cid-18efec4b49d19618-2",
+     "rect": [
+      1231,
+      621,
+      1386,
+      641
+     ],
+     "depth": 2
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      656,
+      1431,
+      679
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Idempotency Key:",
+     "rect": [
+      454,
+      657,
+      568,
+      677
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      567,
+      660,
+      582,
+      675
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "—",
+     "rect": [
+      567,
+      660,
+      582,
+      675
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      692,
+      623,
+      715
+     ],
+     "depth": 1
+    },
+    {
+     "type": "CheckBoxControl",
+     "name": "Reuse last key (replay)",
+     "rect": [
+      454,
+      695,
+      470,
+      712
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Reuse last key (replay)",
+     "rect": [
+      478,
+      693,
+      615,
+      713
+     ],
+     "depth": 2
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      622,
+      693,
+      627,
+      713
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      622,
+      693,
+      627,
+      713
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Refresh DB Status",
+     "rect": [
+      454,
+      726,
+      595,
+      759
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Create / Migrate",
+     "rect": [
+      602,
+      726,
+      737,
+      759
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Backup Now",
+     "rect": [
+      744,
+      726,
+      854,
+      759
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Restore…",
+     "rect": [
+      861,
+      726,
+      951,
+      759
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      770,
+      1431,
+      954
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      770,
+      1431,
+      954
+     ],
+     "depth": 2
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      770,
+      1431,
+      954
+     ],
+     "depth": 3
+    },
+    {
+     "type": "TableControl",
+     "name": "",
+     "rect": [
+      454,
+      770,
+      1431,
+      954
+     ],
+     "depth": 4
+    },
+    {
+     "type": "DataItemControl",
+     "name": "",
+     "rect": [
+      454,
+      770,
+      1431,
+      832
+     ],
+     "depth": 5
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Backup ID",
+     "rect": [
+      454,
+      770,
+      623,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "Backup ID",
+     "rect": [
+      462,
+      790,
+      527,
+      810
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Schema Version",
+     "rect": [
+      622,
+      770,
+      694,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "Schema Version",
+     "rect": [
+      630,
+      779,
+      681,
+      821
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Created At",
+     "rect": [
+      693,
+      770,
+      797,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "Created At",
+     "rect": [
+      701,
+      790,
+      769,
+      810
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Bytes",
+     "rect": [
+      796,
+      770,
+      858,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "Bytes",
+     "rect": [
+      804,
+      790,
+      839,
+      810
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "SHA-256",
+     "rect": [
+      857,
+      770,
+      1356,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "SHA-256",
+     "rect": [
+      865,
+      790,
+      923,
+      810
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Restore…",
+     "rect": [
+      1355,
+      770,
+      1431,
+      832
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "Restore…",
+     "rect": [
+      1363,
+      790,
+      1423,
+      810
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "",
+     "rect": [
+      454,
+      831,
+      1431,
+      893
+     ],
+     "depth": 5
+    },
+    {
+     "type": "DataItemControl",
+     "name": "backup-v1_4_0-1796914328192772700",
+     "rect": [
+      454,
+      831,
+      623,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "backup-v1_4_0-1796914328192772700",
+     "rect": [
+      462,
+      840,
+      606,
+      882
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "1.4.0",
+     "rect": [
+      622,
+      831,
+      694,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "1.4.0",
+     "rect": [
+      630,
+      851,
+      660,
+      871
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "2026-12-10T14:52:08Z",
+     "rect": [
+      693,
+      831,
+      797,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "2026-12-10T14:52:08Z",
+     "rect": [
+      701,
+      840,
+      784,
+      882
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "950272",
+     "rect": [
+      796,
+      831,
+      858,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "950272",
+     "rect": [
+      804,
+      851,
+      850,
+      871
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+     "rect": [
+      857,
+      831,
+      1356,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+     "rect": [
+      865,
+      851,
+      1348,
+      871
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+     "rect": [
+      1355,
+      831,
+      1431,
+      893
+     ],
+     "depth": 6
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      1363,
+      850,
+      1380,
+      873
+     ],
+     "depth": 7
+    },
+    {
+     "type": "RadioButtonControl",
+     "name": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+     "rect": [
+      1364,
+      854,
+      1379,
+      869
+     ],
+     "depth": 8
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      1379,
+      851,
+      1384,
+      871
+     ],
+     "depth": 8
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      1379,
+      851,
+      1384,
+      871
+     ],
+     "depth": 9
+    },
+    {
+     "type": "DataItemControl",
+     "name": "",
+     "rect": [
+      454,
+      892,
+      1431,
+      954
+     ],
+     "depth": 5
+    },
+    {
+     "type": "DataItemControl",
+     "name": "backup-v1_4_0-1796914434744631200",
+     "rect": [
+      454,
+      892,
+      623,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "backup-v1_4_0-1796914434744631200",
+     "rect": [
+      462,
+      901,
+      606,
+      943
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "1.4.0",
+     "rect": [
+      622,
+      892,
+      694,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "1.4.0",
+     "rect": [
+      630,
+      912,
+      660,
+      932
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "2026-12-10T14:53:54Z",
+     "rect": [
+      693,
+      892,
+      797,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "2026-12-10T14:53:54Z",
+     "rect": [
+      701,
+      901,
+      784,
+      943
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "950272",
+     "rect": [
+      796,
+      892,
+      858,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "950272",
+     "rect": [
+      804,
+      912,
+      850,
+      932
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+     "rect": [
+      857,
+      892,
+      1356,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "TextControl",
+     "name": "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+     "rect": [
+      865,
+      912,
+      1328,
+      932
+     ],
+     "depth": 7
+    },
+    {
+     "type": "DataItemControl",
+     "name": "Select backup backup-v1_4_0-1796914434744631200 for restore",
+     "rect": [
+      1355,
+      892,
+      1431,
+      954
+     ],
+     "depth": 6
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      1363,
+      911,
+      1380,
+      934
+     ],
+     "depth": 7
+    },
+    {
+     "type": "RadioButtonControl",
+     "name": "Select backup backup-v1_4_0-1796914434744631200 for restore",
+     "rect": [
+      1364,
+      915,
+      1379,
+      930
+     ],
+     "depth": 8
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      1379,
+      912,
+      1384,
+      932
+     ],
+     "depth": 8
+    },
+    {
+     "type": "TextControl",
+     "name": "",
+     "rect": [
+      1379,
+      912,
+      1384,
+      932
+     ],
+     "depth": 9
+    },
+    {
+     "type": "GroupControl",
+     "name": "Last DB IPC response",
+     "rect": [
+      454,
+      965,
+      1431,
+      992
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "Last DB status snapshot",
+     "rect": [
+      454,
+      1003,
+      1431,
+      1264
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "{\n  \"db_state\": \"READY\",\n  \"schema_version\": \"1.4.0\",\n  \"latest_schema_version\": \"1.4.0\",\n  \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n  \"unstartable\": false,\n  \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n  \"backup_count\": 2,\n  \"applied_migrations\": [\n    {\n      \"version\": 1,\n      \"file_name\": \"0001_initial.sql\",\n      \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n    },\n    {\n      \"version\": 3,\n      \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n      \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n    },\n    {\n      \"version\": 4,\n      \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n      \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n    }\n  ],\n  \"waived_migrations\": [\n    {\n      \"version\": 2,\n      \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n      \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n    }\n  ],\n  \"backups\": [\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914328192772700\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:52:08Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76\"\n    },\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914434744631200\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:53:54Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269\"\n    }\n  ],\n  \"idempotency_scope\": \"persistent\",\n  \"injection\": {\n    \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n    \"migration_file\": \"0001_initial.sql\",\n    \"failure_kind\": \"syntax_error\",\n    \"db_state\": \"UNSTARTABLE\",\n    \"last_error_code\": \"DB_MIGRATION_FAILED\",\n    \"unstartable\": true,\n    \"unstartable_marker\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db.unstartable\"\n  },\n  \"correlation_id\": \"cid-18efec50672e00e8-13\"\n}",
+     "rect": [
+      467,
+      1019,
+      1247,
+      2144
+     ],
+     "depth": 2
+    }
+   ],
+   "texts": [
+    "Database (diagnostics)",
+    "Database (diagnostics)",
+    "DB State",
+    "READY",
+    "Schema Version",
+    "1.4.0",
+    "Latest Schema Version",
+    "1.4.0",
+    "Database File",
+    "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+    "Unstartable",
+    "no",
+    "Backup Dir",
+    "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+    "Backup Count",
+    "2",
+    "Applied Migrations",
+    "3",
+    "Waived Migrations",
+    "1",
+    "Correlation ID",
+    "cid-18efec50672e00e8-13",
+    "Last DB Result",
+    "—",
+    "Result Kind",
+    "—",
+    "Result State",
+    "—",
+    "Result Backup ID",
+    "—",
+    "Result Snapshot Path",
+    "—",
+    "Result Metadata Path",
+    "—",
+    "Result Schema Version",
+    "—",
+    "Result Pre-restore Backup ID",
+    "—",
+    "Result Correlation ID",
+    "—",
+    "Last DB error:",
+    "DAEMON_UNAVAILABLE",
+    "—",
+    "daemon is not reachable (shutdown_completed)",
+    "(retryable:",
+    "true",
+    ") correlation_id:",
+    "cid-18efec4b49d19618-2",
+    "Idempotency Key:",
+    "—",
+    "Reuse last key (replay)",
+    "Backup ID",
+    "Schema Version",
+    "Created At",
+    "Bytes",
+    "SHA-256",
+    "Restore…",
+    "backup-v1_4_0-1796914328192772700",
+    "1.4.0",
+    "2026-12-10T14:52:08Z",
+    "950272",
+    "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+    "backup-v1_4_0-1796914434744631200",
+    "1.4.0",
+    "2026-12-10T14:53:54Z",
+    "950272",
+    "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+    "{\n  \"db_state\": \"READY\",\n  \"schema_version\": \"1.4.0\",\n  \"latest_schema_version\": \"1.4.0\",\n  \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n  \"unstartable\": false,\n  \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n  \"backup_count\": 2,\n  \"applied_migrations\": [\n    {\n      \"version\": 1,\n      \"file_name\": \"0001_initial.sql\",\n      \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n    },\n    {\n      \"version\": 3,\n      \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n      \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n    },\n    {\n      \"version\": 4,\n      \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n      \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n    }\n  ],\n  \"waived_migrations\": [\n    {\n      \"version\": 2,\n      \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n      \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n    }\n  ],\n  \"backups\": [\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914328192772700\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:52:08Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76\"\n    },\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914434744631200\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:53:54Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269\"\n    }\n  ],\n  \"idempotency_scope\": \"persistent\",\n  \"injection\": {\n    \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n    \"migration_file\": \"0001_initial.sql\",\n    \"failure_kind\": \"syntax_error\",\n    \"db_state\": \"UNSTARTABLE\",\n    \"last_error_code\": \"DB_MIGRATION_FAILED\",\n    \"unstartable\": true,\n    \"unstartable_marker\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db.unstartable\"\n  },\n  \"correlation_id\": \"cid-18efec50672e00e8-13\"\n}"
+   ],
+   "buttons": [
+    {
+     "type": "ButtonControl",
+     "name": "Refresh DB Status",
+     "rect": [
+      454,
+      726,
+      595,
+      759
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Create / Migrate",
+     "rect": [
+      602,
+      726,
+      737,
+      759
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Backup Now",
+     "rect": [
+      744,
+      726,
+      854,
+      759
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Restore…",
+     "rect": [
+      861,
+      726,
+      951,
+      759
+     ],
+     "toggle": null,
+     "enabled": false
+    },
+    {
+     "type": "ButtonControl",
+     "name": "最小化",
+     "rect": [
+      1331,
+      183,
+      1378,
+      213
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "最大化",
+     "rect": [
+      1378,
+      183,
+      1424,
+      213
+     ],
+     "toggle": null,
+     "enabled": true
+    }
+   ]
+  },
+  "Failure Injection (diagnostics only)": {
+   "found": true,
+   "rect": [
+    454,
+    1295,
+    1431,
+    1614
+   ],
+   "nodes": [
+    {
+     "type": "GroupControl",
+     "name": "Failure Injection (diagnostics only)",
+     "rect": [
+      454,
+      1295,
+      1431,
+      1614
+     ],
+     "depth": 0
+    },
+    {
+     "type": "TextControl",
+     "name": "Failure Injection (diagnostics only)",
+     "rect": [
+      454,
+      1295,
+      1431,
+      1320
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Failure Injection (diagnostics only)",
+     "rect": [
+      454,
+      1296,
+      702,
+      1318
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ListControl",
+     "name": "",
+     "rect": [
+      454,
+      1331,
+      1431,
+      1534
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Target Database",
+     "rect": [
+      454,
+      1331,
+      614,
+      1354
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Target Database",
+     "rect": [
+      454,
+      1332,
+      554,
+      1352
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1331,
+      1431,
+      1354
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "rect": [
+      630,
+      1333,
+      1269,
+      1351
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Injection DB State",
+     "rect": [
+      454,
+      1361,
+      614,
+      1384
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Injection DB State",
+     "rect": [
+      454,
+      1362,
+      564,
+      1382
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1361,
+      1431,
+      1384
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "UNSTARTABLE",
+     "rect": [
+      630,
+      1363,
+      715,
+      1381
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Last Injection Code",
+     "rect": [
+      454,
+      1391,
+      614,
+      1414
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Last Injection Code",
+     "rect": [
+      454,
+      1392,
+      572,
+      1412
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1391,
+      1431,
+      1414
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "DB_MIGRATION_FAILED",
+     "rect": [
+      630,
+      1393,
+      777,
+      1411
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Unstartable Marker",
+     "rect": [
+      454,
+      1421,
+      614,
+      1444
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Unstartable Marker",
+     "rect": [
+      454,
+      1422,
+      573,
+      1442
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1421,
+      1431,
+      1444
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+     "rect": [
+      630,
+      1423,
+      1362,
+      1441
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Injection Migration",
+     "rect": [
+      454,
+      1451,
+      614,
+      1474
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Injection Migration",
+     "rect": [
+      454,
+      1452,
+      572,
+      1472
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1451,
+      1431,
+      1474
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "0001_initial.sql",
+     "rect": [
+      630,
+      1453,
+      754,
+      1471
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Failure Kind",
+     "rect": [
+      454,
+      1481,
+      614,
+      1504
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Failure Kind",
+     "rect": [
+      454,
+      1482,
+      526,
+      1502
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1481,
+      1431,
+      1504
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "syntax_error",
+     "rect": [
+      630,
+      1483,
+      723,
+      1501
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Injection Armed",
+     "rect": [
+      454,
+      1511,
+      614,
+      1534
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Injection Armed",
+     "rect": [
+      454,
+      1512,
+      553,
+      1532
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1511,
+      1431,
+      1534
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Not armed",
+     "rect": [
+      630,
+      1513,
+      700,
+      1531
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Inject Failing Migration",
+     "rect": [
+      454,
+      1545,
+      628,
+      1578
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Run Injected Migrate",
+     "rect": [
+      635,
+      1545,
+      797,
+      1578
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Refresh Injection Status",
+     "rect": [
+      804,
+      1545,
+      981,
+      1578
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      454,
+      1591,
+      1431,
+      1614
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "The scratch database is recreated for each injected run; the main database file is never the injection target.",
+     "rect": [
+      454,
+      1592,
+      1109,
+      1612
+     ],
+     "depth": 2
+    }
+   ],
+   "texts": [
+    "Failure Injection (diagnostics only)",
+    "Failure Injection (diagnostics only)",
+    "Target Database",
+    "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+    "Injection DB State",
+    "UNSTARTABLE",
+    "Last Injection Code",
+    "DB_MIGRATION_FAILED",
+    "Unstartable Marker",
+    "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+    "Injection Migration",
+    "0001_initial.sql",
+    "Failure Kind",
+    "syntax_error",
+    "Injection Armed",
+    "Not armed",
+    "The scratch database is recreated for each injected run; the main database file is never the injection target."
+   ],
+   "buttons": [
+    {
+     "type": "ButtonControl",
+     "name": "Inject Failing Migration",
+     "rect": [
+      454,
+      1545,
+      628,
+      1578
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Run Injected Migrate",
+     "rect": [
+      635,
+      1545,
+      797,
+      1578
+     ],
+     "toggle": null,
+     "enabled": false
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Refresh Injection Status",
+     "rect": [
+      804,
+      1545,
+      981,
+      1578
+     ],
+     "toggle": null,
+     "enabled": true
+    }
+   ]
+  },
+  "Build & Runtime": {
+   "found": true,
+   "rect": [
+    454,
+    1645,
+    1431,
+    2290
+   ],
+   "nodes": [
+    {
+     "type": "GroupControl",
+     "name": "Build & Runtime",
+     "rect": [
+      454,
+      1645,
+      1431,
+      2290
+     ],
+     "depth": 0
+    },
+    {
+     "type": "TextControl",
+     "name": "Build & Runtime",
+     "rect": [
+      454,
+      1645,
+      1431,
+      1670
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "Build & Runtime",
+     "rect": [
+      454,
+      1646,
+      573,
+      1668
+     ],
+     "depth": 2
+    },
+    {
+     "type": "ListControl",
+     "name": "",
+     "rect": [
+      454,
+      1681,
+      1431,
+      1974
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ListItemControl",
+     "name": "App",
+     "rect": [
+      454,
+      1681,
+      614,
+      1704
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "App",
+     "rect": [
+      454,
+      1682,
+      480,
+      1702
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1681,
+      1431,
+      1704
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "maestro-desktop",
+     "rect": [
+      630,
+      1683,
+      746,
+      1701
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Version",
+     "rect": [
+      454,
+      1711,
+      614,
+      1734
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Version",
+     "rect": [
+      454,
+      1712,
+      500,
+      1732
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1711,
+      1431,
+      1734
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "0.1.0",
+     "rect": [
+      630,
+      1713,
+      669,
+      1731
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Build Channel",
+     "rect": [
+      454,
+      1741,
+      614,
+      1764
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Build Channel",
+     "rect": [
+      454,
+      1742,
+      540,
+      1762
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1741,
+      1431,
+      1764
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "stable",
+     "rect": [
+      630,
+      1743,
+      677,
+      1761
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Commit",
+     "rect": [
+      454,
+      1771,
+      614,
+      1794
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Commit",
+     "rect": [
+      454,
+      1772,
+      504,
+      1792
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1771,
+      1431,
+      1794
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+     "rect": [
+      630,
+      1773,
+      938,
+      1791
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Build ID",
+     "rect": [
+      454,
+      1801,
+      614,
+      1824
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Build ID",
+     "rect": [
+      454,
+      1802,
+      503,
+      1822
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1801,
+      1431,
+      1824
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "6b1ab5d1-36e7ea8",
+     "rect": [
+      630,
+      1803,
+      754,
+      1821
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Contract Version",
+     "rect": [
+      454,
+      1831,
+      614,
+      1854
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Contract Version",
+     "rect": [
+      454,
+      1832,
+      557,
+      1852
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1831,
+      1431,
+      1854
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "1.5.0",
+     "rect": [
+      630,
+      1833,
+      669,
+      1851
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Data Source",
+     "rect": [
+      454,
+      1861,
+      614,
+      1884
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Data Source",
+     "rect": [
+      454,
+      1862,
+      529,
+      1882
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1861,
+      1431,
+      1884
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "TAURI_IPC_REAL",
+     "rect": [
+      630,
+      1863,
+      738,
+      1881
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Mock Mode",
+     "rect": [
+      454,
+      1891,
+      614,
+      1914
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Mock Mode",
+     "rect": [
+      454,
+      1892,
+      529,
+      1912
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1891,
+      1431,
+      1914
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "DISABLED",
+     "rect": [
+      630,
+      1893,
+      692,
+      1911
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Product Version",
+     "rect": [
+      454,
+      1921,
+      614,
+      1944
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Product Version",
+     "rect": [
+      454,
+      1922,
+      552,
+      1942
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1921,
+      1431,
+      1944
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "pending",
+     "rect": [
+      630,
+      1923,
+      684,
+      1941
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ListItemControl",
+     "name": "Version Contract",
+     "rect": [
+      454,
+      1951,
+      614,
+      1974
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "Version Contract",
+     "rect": [
+      454,
+      1952,
+      557,
+      1972
+     ],
+     "depth": 3
+    },
+    {
+     "type": "GroupControl",
+     "name": "",
+     "rect": [
+      630,
+      1951,
+      1431,
+      1974
+     ],
+     "depth": 2
+    },
+    {
+     "type": "TextControl",
+     "name": "pending",
+     "rect": [
+      630,
+      1953,
+      684,
+      1971
+     ],
+     "depth": 3
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Invoke system.getVersion",
+     "rect": [
+      454,
+      1985,
+      643,
+      2018
+     ],
+     "depth": 1
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Invoke system.getStatus",
+     "rect": [
+      650,
+      1985,
+      831,
+      2018
+     ],
+     "depth": 1
+    },
+    {
+     "type": "GroupControl",
+     "name": "Last IPC response",
+     "rect": [
+      454,
+      2029,
+      1431,
+      2290
+     ],
+     "depth": 1
+    },
+    {
+     "type": "TextControl",
+     "name": "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"READY\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18efec53abc3dd74-1d\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-4bec-a724600243b40629\",\n  \"pid\": 19436,\n  \"parent_pid\": 4340,\n  \"heartbeat_seq\": 24,\n  \"heartbeat_at\": \"2026-12-10T14:57:00Z\",\n  \"started_at\": \"2026-12-10T14:56:35Z\",\n  \"uptime_ms\": 24510,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"36e7ea8709b672f01394f798d203f07ef3d4497c\",\n    \"build_id\": \"6b1ab5d1-36e7ea8\",\n    \"contract_version\": \"1.5.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+     "rect": [
+      467,
+      2045,
+      809,
+      2510
+     ],
+     "depth": 2
+    }
+   ],
+   "texts": [
+    "Build & Runtime",
+    "Build & Runtime",
+    "App",
+    "maestro-desktop",
+    "Version",
+    "0.1.0",
+    "Build Channel",
+    "stable",
+    "Commit",
+    "36e7ea8709b672f01394f798d203f07ef3d4497c",
+    "Build ID",
+    "6b1ab5d1-36e7ea8",
+    "Contract Version",
+    "1.5.0",
+    "Data Source",
+    "TAURI_IPC_REAL",
+    "Mock Mode",
+    "DISABLED",
+    "Product Version",
+    "pending",
+    "Version Contract",
+    "pending",
+    "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"READY\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18efec53abc3dd74-1d\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-4bec-a724600243b40629\",\n  \"pid\": 19436,\n  \"parent_pid\": 4340,\n  \"heartbeat_seq\": 24,\n  \"heartbeat_at\": \"2026-12-10T14:57:00Z\",\n  \"started_at\": \"2026-12-10T14:56:35Z\",\n  \"uptime_ms\": 24510,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"36e7ea8709b672f01394f798d203f07ef3d4497c\",\n    \"build_id\": \"6b1ab5d1-36e7ea8\",\n    \"contract_version\": \"1.5.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}"
+   ],
+   "buttons": [
+    {
+     "type": "ButtonControl",
+     "name": "Invoke system.getVersion",
+     "rect": [
+      454,
+      1985,
+      643,
+      2018
+     ],
+     "toggle": null,
+     "enabled": true
+    },
+    {
+     "type": "ButtonControl",
+     "name": "Invoke system.getStatus",
+     "rect": [
+      650,
+      1985,
+      831,
+      2018
+     ],
+     "toggle": null,
+     "enabled": true
+    }
+   ]
+  }
+ },
+ "nodes": [
+  {
+   "type": "WindowControl",
+   "name": "Maestro Desktop Client",
+   "rect": [
+    182,
+    182,
+    1478,
+    1021
+   ],
+   "depth": 0
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 1
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 2
+  },
+  {
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 3
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 4
+  },
+  {
+   "type": "PaneControl",
+   "name": "Maestro Desktop Client - Web 内容",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 4
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 5
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "depth": 6
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 6
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 7
+  },
+  {
+   "type": "PaneControl",
+   "name": "Chrome Legacy Window",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 8
+  },
+  {
+   "type": "DocumentControl",
+   "name": "Maestro Desktop Client",
+   "rect": [
+    190,
+    213,
+    1470,
+    1013
+   ],
+   "depth": 9
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    190,
+    -887,
+    1455,
+    2326
+   ],
+   "depth": 10
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    190,
+    -887,
+    1455,
+    2326
+   ],
+   "depth": 11
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    190,
+    -887,
+    430,
+    2326
+   ],
+   "depth": 12
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    190,
+    -887,
+    430,
+    -829
+   ],
+   "depth": 13
+  },
+  {
+   "type": "TextControl",
+   "name": "Maestro",
+   "rect": [
+    206,
+    -869,
+    266,
+    -848
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuControl",
+   "name": "",
+   "rect": [
+    190,
+    -830,
+    430,
+    -265
+   ],
+   "depth": 13
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "启动与资源",
+   "rect": [
+    194,
+    -826,
+    425,
+    -789
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "需求工作台",
+   "rect": [
+    194,
+    -786,
+    425,
+    -749
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "执行中心",
+   "rect": [
+    194,
+    -746,
+    425,
+    -709
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "团队库",
+   "rect": [
+    194,
+    -706,
+    425,
+    -669
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "工作流库",
+   "rect": [
+    194,
+    -666,
+    425,
+    -629
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "员工档案",
+   "rect": [
+    194,
+    -626,
+    425,
+    -589
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "角色库",
+   "rect": [
+    194,
+    -586,
+    425,
+    -549
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "产物与事件",
+   "rect": [
+    194,
+    -546,
+    425,
+    -509
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "项目与仓库",
+   "rect": [
+    194,
+    -506,
+    425,
+    -469
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "研发计划",
+   "rect": [
+    194,
+    -466,
+    425,
+    -429
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "工作区与集成",
+   "rect": [
+    194,
+    -426,
+    425,
+    -389
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "缺陷与返工",
+   "rect": [
+    194,
+    -386,
+    425,
+    -349
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "运行队列",
+   "rect": [
+    194,
+    -346,
+    425,
+    -309
+   ],
+   "depth": 14
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "系统设置",
+   "rect": [
+    194,
+    -306,
+    425,
+    -269
+   ],
+   "depth": 14
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Dev / Diagnostics",
+   "rect": [
+    190,
+    -266,
+    430,
+    -233
+   ],
+   "depth": 13
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    430,
+    -887,
+    1455,
+    -831
+   ],
+   "depth": 12
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    480,
+    -869,
+    630,
+    -850
+   ],
+   "depth": 13
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    480,
+    -869,
+    630,
+    -850
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Maestro Desktop Client",
+   "rect": [
+    480,
+    -869,
+    630,
+    -850
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    430,
+    -831,
+    1455,
+    2326
+   ],
+   "depth": 12
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    -781,
+    1431,
+    2290
+   ],
+   "depth": 13
+  },
+  {
+   "type": "TextControl",
+   "name": "Dev / Diagnostics",
+   "rect": [
+    454,
+    -781,
+    1431,
+    -752
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Dev / Diagnostics",
+   "rect": [
+    454,
+    -781,
+    614,
+    -753
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "State Matrix",
+   "rect": [
+    454,
+    -726,
+    1431,
+    -619
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "State Matrix",
+   "rect": [
+    454,
+    -726,
+    1431,
+    -701
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "State Matrix",
+   "rect": [
+    454,
+    -725,
+    543,
+    -703
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Loading",
+   "rect": [
+    454,
+    -690,
+    574,
+    -657
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Empty",
+   "rect": [
+    581,
+    -690,
+    690,
+    -657
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Error",
+   "rect": [
+    697,
+    -690,
+    798,
+    -657
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Show Offline",
+   "rect": [
+    805,
+    -690,
+    916,
+    -657
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Open Design System",
+   "rect": [
+    923,
+    -690,
+    1085,
+    -657
+   ],
+   "depth": 15
+  },
+  {
+   "type": "StatusBarControl",
+   "name": "",
+   "rect": [
+    454,
+    -642,
+    1174,
+    -619
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "Ready: operation succeeded",
+   "rect": [
+    454,
+    -642,
+    522,
+    -619
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Ready",
+   "rect": [
+    481,
+    -639,
+    514,
+    -622
+   ],
+   "depth": 17
+  },
+  {
+   "type": "TextControl",
+   "name": "active_runs=",
+   "rect": [
+    521,
+    -641,
+    599,
+    -621
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "0",
+   "rect": [
+    598,
+    -641,
+    607,
+    -621
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "Daemon Health",
+   "rect": [
+    454,
+    -588,
+    1431,
+    -57
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Daemon Health",
+   "rect": [
+    454,
+    -588,
+    1431,
+    -563
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Daemon Health",
+   "rect": [
+    454,
+    -587,
+    568,
+    -565
+   ],
+   "depth": 16
+  },
+  {
+   "type": "StatusBarControl",
+   "name": "",
+   "rect": [
+    454,
+    -550,
+    1431,
+    -527
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    462,
+    -549,
+    467,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    466,
+    -549,
+    534,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "RUNNING",
+   "rect": [
+    466,
+    -549,
+    534,
+    -529
+   ],
+   "depth": 17
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    533,
+    -549,
+    537,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "(",
+   "rect": [
+    537,
+    -549,
+    542,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "running",
+   "rect": [
+    541,
+    -549,
+    590,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": ")",
+   "rect": [
+    589,
+    -549,
+    594,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "— reason:",
+   "rect": [
+    593,
+    -549,
+    664,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "ok",
+   "rect": [
+    663,
+    -549,
+    679,
+    -529
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ListControl",
+   "name": "",
+   "rect": [
+    454,
+    -514,
+    1431,
+    -101
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Instance ID",
+   "rect": [
+    454,
+    -514,
+    614,
+    -491
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Instance ID",
+   "rect": [
+    454,
+    -513,
+    523,
+    -493
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -514,
+    1431,
+    -491
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "inst-4bec-a724600243b40629",
+   "rect": [
+    630,
+    -512,
+    831,
+    -494
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "PID",
+   "rect": [
+    454,
+    -484,
+    614,
+    -461
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "PID",
+   "rect": [
+    454,
+    -483,
+    476,
+    -463
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -484,
+    1431,
+    -461
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "19436",
+   "rect": [
+    630,
+    -482,
+    669,
+    -464
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Parent PID",
+   "rect": [
+    454,
+    -454,
+    614,
+    -431
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Parent PID",
+   "rect": [
+    454,
+    -453,
+    519,
+    -433
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -454,
+    1431,
+    -431
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "4340",
+   "rect": [
+    630,
+    -452,
+    661,
+    -434
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "State",
+   "rect": [
+    454,
+    -424,
+    614,
+    -401
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "State",
+   "rect": [
+    454,
+    -423,
+    485,
+    -403
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -424,
+    1431,
+    -401
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "RUNNING",
+   "rect": [
+    630,
+    -422,
+    684,
+    -404
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "DB State",
+   "rect": [
+    454,
+    -394,
+    614,
+    -371
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "DB State",
+   "rect": [
+    454,
+    -393,
+    507,
+    -373
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -394,
+    1431,
+    -371
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "READY",
+   "rect": [
+    630,
+    -392,
+    669,
+    -374
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Reason",
+   "rect": [
+    454,
+    -364,
+    614,
+    -341
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Reason",
+   "rect": [
+    454,
+    -363,
+    499,
+    -343
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -364,
+    1431,
+    -341
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "ok",
+   "rect": [
+    630,
+    -362,
+    646,
+    -344
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Heartbeat Seq",
+   "rect": [
+    454,
+    -334,
+    614,
+    -311
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Heartbeat Seq",
+   "rect": [
+    454,
+    -333,
+    543,
+    -313
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -334,
+    1431,
+    -311
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "24",
+   "rect": [
+    630,
+    -332,
+    646,
+    -314
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Heartbeat At",
+   "rect": [
+    454,
+    -304,
+    614,
+    -281
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Heartbeat At",
+   "rect": [
+    454,
+    -303,
+    534,
+    -283
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -304,
+    1431,
+    -281
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "2026-12-10T14:57:00Z",
+   "rect": [
+    630,
+    -302,
+    784,
+    -284
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Started At",
+   "rect": [
+    454,
+    -274,
+    614,
+    -251
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Started At",
+   "rect": [
+    454,
+    -273,
+    516,
+    -253
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -274,
+    1431,
+    -251
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "2026-12-10T14:56:35Z",
+   "rect": [
+    630,
+    -272,
+    784,
+    -254
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Uptime (ms)",
+   "rect": [
+    454,
+    -244,
+    614,
+    -221
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Uptime (ms)",
+   "rect": [
+    454,
+    -243,
+    530,
+    -223
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -244,
+    1431,
+    -221
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "24510",
+   "rect": [
+    630,
+    -242,
+    669,
+    -224
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Correlation ID",
+   "rect": [
+    454,
+    -214,
+    614,
+    -191
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Correlation ID",
+   "rect": [
+    454,
+    -213,
+    541,
+    -193
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -214,
+    1431,
+    -191
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "cid-18efec53abc3dd74-1d",
+   "rect": [
+    630,
+    -212,
+    808,
+    -194
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Shutdown Result",
+   "rect": [
+    454,
+    -184,
+    614,
+    -161
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Shutdown Result",
+   "rect": [
+    454,
+    -183,
+    558,
+    -163
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -184,
+    1431,
+    -161
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    -182,
+    638,
+    -164
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Shutdown Message",
+   "rect": [
+    454,
+    -154,
+    614,
+    -131
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Shutdown Message",
+   "rect": [
+    454,
+    -153,
+    575,
+    -133
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -154,
+    1431,
+    -131
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    -152,
+    638,
+    -134
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Shutdown Correlation ID",
+   "rect": [
+    454,
+    -124,
+    614,
+    -101
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Shutdown Correlation ID",
+   "rect": [
+    454,
+    -123,
+    607,
+    -103
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    -124,
+    1431,
+    -101
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    -122,
+    638,
+    -104
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh Health",
+   "rect": [
+    454,
+    -90,
+    576,
+    -57
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Start / Reconnect Daemon",
+   "rect": [
+    584,
+    -90,
+    779,
+    -57
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Shutdown Daemon",
+   "rect": [
+    786,
+    -90,
+    937,
+    -57
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "Database (diagnostics)",
+   "rect": [
+    454,
+    -26,
+    1431,
+    1264
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Database (diagnostics)",
+   "rect": [
+    454,
+    -26,
+    1431,
+    -1
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Database (diagnostics)",
+   "rect": [
+    454,
+    -25,
+    619,
+    -3
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ListControl",
+   "name": "",
+   "rect": [
+    454,
+    10,
+    1431,
+    303
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ListItemControl",
+   "name": "DB State",
+   "rect": [
+    454,
+    10,
+    614,
+    33
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "DB State",
+   "rect": [
+    454,
+    11,
+    507,
+    31
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    10,
+    1431,
+    33
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "READY",
+   "rect": [
+    630,
+    12,
+    669,
+    30
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Schema Version",
+   "rect": [
+    454,
+    40,
+    614,
+    63
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Schema Version",
+   "rect": [
+    454,
+    41,
+    552,
+    61
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    40,
+    1431,
+    63
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "1.4.0",
+   "rect": [
+    630,
+    42,
+    669,
+    60
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Latest Schema Version",
+   "rect": [
+    454,
+    70,
+    614,
+    93
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Latest Schema Version",
+   "rect": [
+    454,
+    71,
+    592,
+    91
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    70,
+    1431,
+    93
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "1.4.0",
+   "rect": [
+    630,
+    72,
+    669,
+    90
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Database File",
+   "rect": [
+    454,
+    100,
+    614,
+    123
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Database File",
+   "rect": [
+    454,
+    101,
+    537,
+    121
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    100,
+    1431,
+    123
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+   "rect": [
+    630,
+    102,
+    1100,
+    120
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Unstartable",
+   "rect": [
+    454,
+    130,
+    614,
+    153
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Unstartable",
+   "rect": [
+    454,
+    131,
+    526,
+    151
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    130,
+    1431,
+    153
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "no",
+   "rect": [
+    630,
+    132,
+    646,
+    150
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Backup Dir",
+   "rect": [
+    454,
+    160,
+    614,
+    183
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Backup Dir",
+   "rect": [
+    454,
+    161,
+    521,
+    181
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    160,
+    1431,
+    183
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+   "rect": [
+    630,
+    162,
+    1077,
+    180
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Backup Count",
+   "rect": [
+    454,
+    190,
+    614,
+    213
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Backup Count",
+   "rect": [
+    454,
+    191,
+    541,
+    211
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    190,
+    1431,
+    213
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "2",
+   "rect": [
+    630,
+    192,
+    638,
+    210
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Applied Migrations",
+   "rect": [
+    454,
+    220,
+    614,
+    243
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Applied Migrations",
+   "rect": [
+    454,
+    221,
+    573,
+    241
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    220,
+    1431,
+    243
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "3",
+   "rect": [
+    630,
+    222,
+    638,
+    240
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Waived Migrations",
+   "rect": [
+    454,
+    250,
+    614,
+    273
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Waived Migrations",
+   "rect": [
+    454,
+    251,
+    570,
+    271
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    250,
+    1431,
+    273
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "1",
+   "rect": [
+    630,
+    252,
+    638,
+    270
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Correlation ID",
+   "rect": [
+    454,
+    280,
+    614,
+    303
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Correlation ID",
+   "rect": [
+    454,
+    281,
+    541,
+    301
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    280,
+    1431,
+    303
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "cid-18efec50672e00e8-13",
+   "rect": [
+    630,
+    282,
+    808,
+    300
+   ],
+   "depth": 17
+  },
+  {
+   "type": "StatusBarControl",
+   "name": "",
+   "rect": [
+    454,
+    316,
+    1431,
+    339
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    462,
+    317,
+    467,
+    337
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    466,
+    317,
+    561,
+    337
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Last DB Result",
+   "rect": [
+    466,
+    317,
+    561,
+    337
+   ],
+   "depth": 17
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    560,
+    317,
+    564,
+    337
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    563,
+    317,
+    578,
+    337
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ListControl",
+   "name": "Last DB response fields",
+   "rect": [
+    454,
+    352,
+    1431,
+    607
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Kind",
+   "rect": [
+    454,
+    352,
+    614,
+    375
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Kind",
+   "rect": [
+    454,
+    353,
+    523,
+    373
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    352,
+    1431,
+    375
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    354,
+    638,
+    372
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result State",
+   "rect": [
+    454,
+    382,
+    614,
+    405
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result State",
+   "rect": [
+    454,
+    383,
+    527,
+    403
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    382,
+    1431,
+    405
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    384,
+    638,
+    402
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Backup ID",
+   "rect": [
+    454,
+    412,
+    614,
+    435
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Backup ID",
+   "rect": [
+    454,
+    413,
+    558,
+    433
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    412,
+    1431,
+    435
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    414,
+    638,
+    432
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Snapshot Path",
+   "rect": [
+    454,
+    442,
+    614,
+    465
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Snapshot Path",
+   "rect": [
+    454,
+    443,
+    584,
+    463
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    442,
+    1431,
+    465
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    444,
+    638,
+    462
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Metadata Path",
+   "rect": [
+    454,
+    472,
+    614,
+    495
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Metadata Path",
+   "rect": [
+    454,
+    473,
+    586,
+    493
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    472,
+    1431,
+    495
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    474,
+    638,
+    492
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Schema Version",
+   "rect": [
+    454,
+    502,
+    614,
+    525
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Schema Version",
+   "rect": [
+    454,
+    503,
+    593,
+    523
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    502,
+    1431,
+    525
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    504,
+    638,
+    522
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Pre-restore Backup ID",
+   "rect": [
+    454,
+    532,
+    614,
+    577
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Pre-restore Backup ID",
+   "rect": [
+    454,
+    533,
+    613,
+    575
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    532,
+    1431,
+    577
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    534,
+    638,
+    552
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Result Correlation ID",
+   "rect": [
+    454,
+    584,
+    614,
+    607
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Result Correlation ID",
+   "rect": [
+    454,
+    585,
+    582,
+    605
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    584,
+    1431,
+    607
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    630,
+    586,
+    638,
+    604
+   ],
+   "depth": 17
+  },
+  {
+   "type": "StatusBarControl",
+   "name": "",
+   "rect": [
+    454,
+    620,
+    1431,
+    643
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Last DB error:",
+   "rect": [
+    466,
+    621,
+    557,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    556,
+    621,
+    720,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "DAEMON_UNAVAILABLE",
+   "rect": [
+    556,
+    621,
+    720,
+    641
+   ],
+   "depth": 17
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    719,
+    621,
+    737,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    737,
+    621,
+    741,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "daemon is not reachable (shutdown_completed)",
+   "rect": [
+    740,
+    621,
+    1039,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "(retryable:",
+   "rect": [
+    1038,
+    621,
+    1108,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "true",
+   "rect": [
+    1107,
+    621,
+    1133,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": ") correlation_id:",
+   "rect": [
+    1132,
+    621,
+    1228,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    1227,
+    621,
+    1232,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "cid-18efec4b49d19618-2",
+   "rect": [
+    1231,
+    621,
+    1386,
+    641
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    656,
+    1431,
+    679
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Idempotency Key:",
+   "rect": [
+    454,
+    657,
+    568,
+    677
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    567,
+    660,
+    582,
+    675
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "—",
+   "rect": [
+    567,
+    660,
+    582,
+    675
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    692,
+    623,
+    715
+   ],
+   "depth": 15
+  },
+  {
+   "type": "CheckBoxControl",
+   "name": "Reuse last key (replay)",
+   "rect": [
+    454,
+    695,
+    470,
+    712
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Reuse last key (replay)",
+   "rect": [
+    478,
+    693,
+    615,
+    713
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    622,
+    693,
+    627,
+    713
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    622,
+    693,
+    627,
+    713
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh DB Status",
+   "rect": [
+    454,
+    726,
+    595,
+    759
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Create / Migrate",
+   "rect": [
+    602,
+    726,
+    737,
+    759
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Backup Now",
+   "rect": [
+    744,
+    726,
+    854,
+    759
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Restore…",
+   "rect": [
+    861,
+    726,
+    951,
+    759
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    770,
+    1431,
+    954
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    770,
+    1431,
+    954
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    770,
+    1431,
+    954
+   ],
+   "depth": 17
+  },
+  {
+   "type": "TableControl",
+   "name": "",
+   "rect": [
+    454,
+    770,
+    1431,
+    954
+   ],
+   "depth": 18
+  },
+  {
+   "type": "DataItemControl",
+   "name": "",
+   "rect": [
+    454,
+    770,
+    1431,
+    832
+   ],
+   "depth": 19
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Backup ID",
+   "rect": [
+    454,
+    770,
+    623,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "Backup ID",
+   "rect": [
+    462,
+    790,
+    527,
+    810
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Schema Version",
+   "rect": [
+    622,
+    770,
+    694,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "Schema Version",
+   "rect": [
+    630,
+    779,
+    681,
+    821
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Created At",
+   "rect": [
+    693,
+    770,
+    797,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "Created At",
+   "rect": [
+    701,
+    790,
+    769,
+    810
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Bytes",
+   "rect": [
+    796,
+    770,
+    858,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "Bytes",
+   "rect": [
+    804,
+    790,
+    839,
+    810
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "SHA-256",
+   "rect": [
+    857,
+    770,
+    1356,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "SHA-256",
+   "rect": [
+    865,
+    790,
+    923,
+    810
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Restore…",
+   "rect": [
+    1355,
+    770,
+    1431,
+    832
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "Restore…",
+   "rect": [
+    1363,
+    790,
+    1423,
+    810
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "",
+   "rect": [
+    454,
+    831,
+    1431,
+    893
+   ],
+   "depth": 19
+  },
+  {
+   "type": "DataItemControl",
+   "name": "backup-v1_4_0-1796914328192772700",
+   "rect": [
+    454,
+    831,
+    623,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "backup-v1_4_0-1796914328192772700",
+   "rect": [
+    462,
+    840,
+    606,
+    882
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "1.4.0",
+   "rect": [
+    622,
+    831,
+    694,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "1.4.0",
+   "rect": [
+    630,
+    851,
+    660,
+    871
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "2026-12-10T14:52:08Z",
+   "rect": [
+    693,
+    831,
+    797,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "2026-12-10T14:52:08Z",
+   "rect": [
+    701,
+    840,
+    784,
+    882
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "950272",
+   "rect": [
+    796,
+    831,
+    858,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "950272",
+   "rect": [
+    804,
+    851,
+    850,
+    871
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+   "rect": [
+    857,
+    831,
+    1356,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+   "rect": [
+    865,
+    851,
+    1348,
+    871
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+   "rect": [
+    1355,
+    831,
+    1431,
+    893
+   ],
+   "depth": 20
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    1363,
+    850,
+    1380,
+    873
+   ],
+   "depth": 21
+  },
+  {
+   "type": "RadioButtonControl",
+   "name": "Select backup backup-v1_4_0-1796914328192772700 for restore",
+   "rect": [
+    1364,
+    854,
+    1379,
+    869
+   ],
+   "depth": 22
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    1379,
+    851,
+    1384,
+    871
+   ],
+   "depth": 22
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    1379,
+    851,
+    1384,
+    871
+   ],
+   "depth": 23
+  },
+  {
+   "type": "DataItemControl",
+   "name": "",
+   "rect": [
+    454,
+    892,
+    1431,
+    954
+   ],
+   "depth": 19
+  },
+  {
+   "type": "DataItemControl",
+   "name": "backup-v1_4_0-1796914434744631200",
+   "rect": [
+    454,
+    892,
+    623,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "backup-v1_4_0-1796914434744631200",
+   "rect": [
+    462,
+    901,
+    606,
+    943
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "1.4.0",
+   "rect": [
+    622,
+    892,
+    694,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "1.4.0",
+   "rect": [
+    630,
+    912,
+    660,
+    932
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "2026-12-10T14:53:54Z",
+   "rect": [
+    693,
+    892,
+    797,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "2026-12-10T14:53:54Z",
+   "rect": [
+    701,
+    901,
+    784,
+    943
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "950272",
+   "rect": [
+    796,
+    892,
+    858,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "950272",
+   "rect": [
+    804,
+    912,
+    850,
+    932
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+   "rect": [
+    857,
+    892,
+    1356,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "TextControl",
+   "name": "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269",
+   "rect": [
+    865,
+    912,
+    1328,
+    932
+   ],
+   "depth": 21
+  },
+  {
+   "type": "DataItemControl",
+   "name": "Select backup backup-v1_4_0-1796914434744631200 for restore",
+   "rect": [
+    1355,
+    892,
+    1431,
+    954
+   ],
+   "depth": 20
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    1363,
+    911,
+    1380,
+    934
+   ],
+   "depth": 21
+  },
+  {
+   "type": "RadioButtonControl",
+   "name": "Select backup backup-v1_4_0-1796914434744631200 for restore",
+   "rect": [
+    1364,
+    915,
+    1379,
+    930
+   ],
+   "depth": 22
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    1379,
+    912,
+    1384,
+    932
+   ],
+   "depth": 22
+  },
+  {
+   "type": "TextControl",
+   "name": "",
+   "rect": [
+    1379,
+    912,
+    1384,
+    932
+   ],
+   "depth": 23
+  },
+  {
+   "type": "GroupControl",
+   "name": "Last DB IPC response",
+   "rect": [
+    454,
+    965,
+    1431,
+    992
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "Last DB status snapshot",
+   "rect": [
+    454,
+    1003,
+    1431,
+    1264
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "{\n  \"db_state\": \"READY\",\n  \"schema_version\": \"1.4.0\",\n  \"latest_schema_version\": \"1.4.0\",\n  \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n  \"unstartable\": false,\n  \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n  \"backup_count\": 2,\n  \"applied_migrations\": [\n    {\n      \"version\": 1,\n      \"file_name\": \"0001_initial.sql\",\n      \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n    },\n    {\n      \"version\": 3,\n      \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n      \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n    },\n    {\n      \"version\": 4,\n      \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n      \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n    }\n  ],\n  \"waived_migrations\": [\n    {\n      \"version\": 2,\n      \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n      \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n    }\n  ],\n  \"backups\": [\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914328192772700\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:52:08Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76\"\n    },\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914434744631200\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:53:54Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269\"\n    }\n  ],\n  \"idempotency_scope\": \"persistent\",\n  \"injection\": {\n    \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n    \"migration_file\": \"0001_initial.sql\",\n    \"failure_kind\": \"syntax_error\",\n    \"db_state\": \"UNSTARTABLE\",\n    \"last_error_code\": \"DB_MIGRATION_FAILED\",\n    \"unstartable\": true,\n    \"unstartable_marker\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db.unstartable\"\n  },\n  \"correlation_id\": \"cid-18efec50672e00e8-13\"\n}",
+   "rect": [
+    467,
+    1019,
+    1247,
+    2144
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "Failure Injection (diagnostics only)",
+   "rect": [
+    454,
+    1295,
+    1431,
+    1614
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Failure Injection (diagnostics only)",
+   "rect": [
+    454,
+    1295,
+    1431,
+    1320
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Failure Injection (diagnostics only)",
+   "rect": [
+    454,
+    1296,
+    702,
+    1318
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ListControl",
+   "name": "",
+   "rect": [
+    454,
+    1331,
+    1431,
+    1534
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Target Database",
+   "rect": [
+    454,
+    1331,
+    614,
+    1354
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Target Database",
+   "rect": [
+    454,
+    1332,
+    554,
+    1352
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1331,
+    1431,
+    1354
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+   "rect": [
+    630,
+    1333,
+    1269,
+    1351
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Injection DB State",
+   "rect": [
+    454,
+    1361,
+    614,
+    1384
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Injection DB State",
+   "rect": [
+    454,
+    1362,
+    564,
+    1382
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1361,
+    1431,
+    1384
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "UNSTARTABLE",
+   "rect": [
+    630,
+    1363,
+    715,
+    1381
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Last Injection Code",
+   "rect": [
+    454,
+    1391,
+    614,
+    1414
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Last Injection Code",
+   "rect": [
+    454,
+    1392,
+    572,
+    1412
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1391,
+    1431,
+    1414
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "DB_MIGRATION_FAILED",
+   "rect": [
+    630,
+    1393,
+    777,
+    1411
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Unstartable Marker",
+   "rect": [
+    454,
+    1421,
+    614,
+    1444
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Unstartable Marker",
+   "rect": [
+    454,
+    1422,
+    573,
+    1442
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1421,
+    1431,
+    1444
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+   "rect": [
+    630,
+    1423,
+    1362,
+    1441
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Injection Migration",
+   "rect": [
+    454,
+    1451,
+    614,
+    1474
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Injection Migration",
+   "rect": [
+    454,
+    1452,
+    572,
+    1472
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1451,
+    1431,
+    1474
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "0001_initial.sql",
+   "rect": [
+    630,
+    1453,
+    754,
+    1471
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Failure Kind",
+   "rect": [
+    454,
+    1481,
+    614,
+    1504
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Failure Kind",
+   "rect": [
+    454,
+    1482,
+    526,
+    1502
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1481,
+    1431,
+    1504
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "syntax_error",
+   "rect": [
+    630,
+    1483,
+    723,
+    1501
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Injection Armed",
+   "rect": [
+    454,
+    1511,
+    614,
+    1534
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Injection Armed",
+   "rect": [
+    454,
+    1512,
+    553,
+    1532
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1511,
+    1431,
+    1534
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Not armed",
+   "rect": [
+    630,
+    1513,
+    700,
+    1531
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Inject Failing Migration",
+   "rect": [
+    454,
+    1545,
+    628,
+    1578
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Run Injected Migrate",
+   "rect": [
+    635,
+    1545,
+    797,
+    1578
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Refresh Injection Status",
+   "rect": [
+    804,
+    1545,
+    981,
+    1578
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    454,
+    1591,
+    1431,
+    1614
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "The scratch database is recreated for each injected run; the main database file is never the injection target.",
+   "rect": [
+    454,
+    1592,
+    1109,
+    1612
+   ],
+   "depth": 16
+  },
+  {
+   "type": "GroupControl",
+   "name": "Build & Runtime",
+   "rect": [
+    454,
+    1645,
+    1431,
+    2290
+   ],
+   "depth": 14
+  },
+  {
+   "type": "TextControl",
+   "name": "Build & Runtime",
+   "rect": [
+    454,
+    1645,
+    1431,
+    1670
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "Build & Runtime",
+   "rect": [
+    454,
+    1646,
+    573,
+    1668
+   ],
+   "depth": 16
+  },
+  {
+   "type": "ListControl",
+   "name": "",
+   "rect": [
+    454,
+    1681,
+    1431,
+    1974
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ListItemControl",
+   "name": "App",
+   "rect": [
+    454,
+    1681,
+    614,
+    1704
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "App",
+   "rect": [
+    454,
+    1682,
+    480,
+    1702
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1681,
+    1431,
+    1704
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "maestro-desktop",
+   "rect": [
+    630,
+    1683,
+    746,
+    1701
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Version",
+   "rect": [
+    454,
+    1711,
+    614,
+    1734
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Version",
+   "rect": [
+    454,
+    1712,
+    500,
+    1732
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1711,
+    1431,
+    1734
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "0.1.0",
+   "rect": [
+    630,
+    1713,
+    669,
+    1731
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Build Channel",
+   "rect": [
+    454,
+    1741,
+    614,
+    1764
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Build Channel",
+   "rect": [
+    454,
+    1742,
+    540,
+    1762
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1741,
+    1431,
+    1764
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "stable",
+   "rect": [
+    630,
+    1743,
+    677,
+    1761
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Commit",
+   "rect": [
+    454,
+    1771,
+    614,
+    1794
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Commit",
+   "rect": [
+    454,
+    1772,
+    504,
+    1792
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1771,
+    1431,
+    1794
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+   "rect": [
+    630,
+    1773,
+    938,
+    1791
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Build ID",
+   "rect": [
+    454,
+    1801,
+    614,
+    1824
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Build ID",
+   "rect": [
+    454,
+    1802,
+    503,
+    1822
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1801,
+    1431,
+    1824
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "6b1ab5d1-36e7ea8",
+   "rect": [
+    630,
+    1803,
+    754,
+    1821
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Contract Version",
+   "rect": [
+    454,
+    1831,
+    614,
+    1854
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Contract Version",
+   "rect": [
+    454,
+    1832,
+    557,
+    1852
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1831,
+    1431,
+    1854
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "1.5.0",
+   "rect": [
+    630,
+    1833,
+    669,
+    1851
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Data Source",
+   "rect": [
+    454,
+    1861,
+    614,
+    1884
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Data Source",
+   "rect": [
+    454,
+    1862,
+    529,
+    1882
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1861,
+    1431,
+    1884
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "TAURI_IPC_REAL",
+   "rect": [
+    630,
+    1863,
+    738,
+    1881
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Mock Mode",
+   "rect": [
+    454,
+    1891,
+    614,
+    1914
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Mock Mode",
+   "rect": [
+    454,
+    1892,
+    529,
+    1912
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1891,
+    1431,
+    1914
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "DISABLED",
+   "rect": [
+    630,
+    1893,
+    692,
+    1911
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Product Version",
+   "rect": [
+    454,
+    1921,
+    614,
+    1944
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Product Version",
+   "rect": [
+    454,
+    1922,
+    552,
+    1942
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1921,
+    1431,
+    1944
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "pending",
+   "rect": [
+    630,
+    1923,
+    684,
+    1941
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ListItemControl",
+   "name": "Version Contract",
+   "rect": [
+    454,
+    1951,
+    614,
+    1974
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "Version Contract",
+   "rect": [
+    454,
+    1952,
+    557,
+    1972
+   ],
+   "depth": 17
+  },
+  {
+   "type": "GroupControl",
+   "name": "",
+   "rect": [
+    630,
+    1951,
+    1431,
+    1974
+   ],
+   "depth": 16
+  },
+  {
+   "type": "TextControl",
+   "name": "pending",
+   "rect": [
+    630,
+    1953,
+    684,
+    1971
+   ],
+   "depth": 17
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Invoke system.getVersion",
+   "rect": [
+    454,
+    1985,
+    643,
+    2018
+   ],
+   "depth": 15
+  },
+  {
+   "type": "ButtonControl",
+   "name": "Invoke system.getStatus",
+   "rect": [
+    650,
+    1985,
+    831,
+    2018
+   ],
+   "depth": 15
+  },
+  {
+   "type": "GroupControl",
+   "name": "Last IPC response",
+   "rect": [
+    454,
+    2029,
+    1431,
+    2290
+   ],
+   "depth": 15
+  },
+  {
+   "type": "TextControl",
+   "name": "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"READY\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18efec53abc3dd74-1d\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-4bec-a724600243b40629\",\n  \"pid\": 19436,\n  \"parent_pid\": 4340,\n  \"heartbeat_seq\": 24,\n  \"heartbeat_at\": \"2026-12-10T14:57:00Z\",\n  \"started_at\": \"2026-12-10T14:56:35Z\",\n  \"uptime_ms\": 24510,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"36e7ea8709b672f01394f798d203f07ef3d4497c\",\n    \"build_id\": \"6b1ab5d1-36e7ea8\",\n    \"contract_version\": \"1.5.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+   "rect": [
+    467,
+    2045,
+    809,
+    2510
+   ],
+   "depth": 16
+  },
+  {
+   "type": "PaneControl",
+   "name": "",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "depth": 8
+  },
+  {
+   "type": "TitleBarControl",
+   "name": "",
+   "rect": [
+    206,
+    185,
+    1470,
+    213
+   ],
+   "depth": 1
+  },
+  {
+   "type": "MenuBarControl",
+   "name": "系统",
+   "rect": [
+    190,
+    190,
+    212,
+    212
+   ],
+   "depth": 2
+  },
+  {
+   "type": "MenuItemControl",
+   "name": "系统",
+   "rect": [
+    190,
+    190,
+    212,
+    212
+   ],
+   "depth": 3
+  },
+  {
+   "type": "ButtonControl",
+   "name": "最小化",
+   "rect": [
+    1331,
+    183,
+    1378,
+    213
+   ],
+   "depth": 2
+  },
+  {
+   "type": "ButtonControl",
+   "name": "最大化",
+   "rect": [
+    1378,
+    183,
+    1424,
+    213
+   ],
+   "depth": 2
+  },
+  {
+   "type": "ButtonControl",
+   "name": "关闭",
+   "rect": [
+    1424,
+    183,
+    1471,
+    213
+   ],
+   "depth": 2
+  }
+ ]
+}

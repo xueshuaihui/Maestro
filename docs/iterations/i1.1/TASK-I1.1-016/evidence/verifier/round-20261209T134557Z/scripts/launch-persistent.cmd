@@ -1,0 +1,7 @@
+@echo off
+setlocal
+set "EXE=C:\Users\xuesh\AppData\Local\Programs\Maestro Desktop Client\maestro-desktop.exe"
+set "LOG=C:\Users\xuesh\.maestro\worktrees\w-client-016c\docs\iterations\i1.1\TASK-I1.1-016\evidence\verifier\round-20261209T134557Z\logs\client-stdout.log"
+set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222"
+"%EXE%" >> "%LOG%" 2>&1
+endlocal

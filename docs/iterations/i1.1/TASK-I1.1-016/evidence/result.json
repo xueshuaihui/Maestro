@@ -1,0 +1,154 @@
+{
+  "task_id": "TASK-I1.1-016",
+  "iteration": "I1.1",
+  "status": "claimed_pending_completion",
+  "pull_request_url": "https://github.com/xueshuaihui/Maestro/pull/74",
+  "head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+  "base_commit": "1bb58d2648b8027211aa09ad58378acea6a411df",
+  "verification_round": 3,
+  "generated_at": "2026-12-10T15:11:52Z",
+  "gate_results": [
+    {
+      "gate_id": "G-CR",
+      "method": "code_review",
+      "applicability": "required",
+      "required_role": "code_reviewer",
+      "verdict": "APPROVE",
+      "evidence_ref": "evidence/reviews/REVIEW-CR3-I1.1-016-20261209T133851Z.md",
+      "review_id": "CR3-I1.1-016-20261209T133851Z",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "note": "0 BLOCKER / 0 MAJOR; one MINOR (CR3-01, one-line out-of-scope test fixture) accepted by GATE-DECISIONS D-5. Round-1 B-1 and M-1..M-5 CLOSED; M-6 registered upstream; QA2-01 CLOSED on a real CRLF checkout."
+    },
+    {
+      "gate_id": "G-AUTO",
+      "method": "automated_unit_lint_typecheck",
+      "applicability": "required",
+      "required_role": "implementer_and_qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA3-I1.1-016-20261209T133800Z.md",
+      "review_id": "QA3-I1.1-016-20261209T133800Z",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "note": "QA2-01 BLOCKER CLOSED: desktop crate 55 passed / 0 failed on the default CRLF checkout and on an LF control; root workspace 81/81; front end 76/76 (44+32); fmt, clippy -D warnings, typecheck, lint and all mutation probes pass."
+    },
+    {
+      "gate_id": "G-INT",
+      "method": "integration_contract_regression",
+      "applicability": "required",
+      "required_role": "qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA3-I1.1-016-20261209T133800Z.md",
+      "review_id": "QA3-I1.1-016-20261209T133800Z",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "note": "All contract/document guards PASS; ci_plan_sync PASS and sha256sum -c 505/505 OK in an LF worktree; cold offline --locked desktop build OK; contract 1.5.0 additive-only (232 to 240 defs, four commands appended, no event change)."
+    },
+    {
+      "gate_id": "G-CLIENT",
+      "method": "real_client_operation",
+      "applicability": "required",
+      "required_role": "client_operation_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/verifier/round-20261209T134557Z/SUMMARY.md",
+      "review_id": "CLIENT-VERIFY-I1.1-016-20261209T134557Z",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "tested_commit_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "backfill_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "installer_sha256": "973ad6b69d529149bae5d62de1e98c02716aece27d974589706228fe36a8a87e",
+      "scenario_verdicts": {
+        "CLIENT-TASK-I1.1-016-01": "PASS",
+        "CLIENT-TASK-I1.1-016-02": "PASS",
+        "CLIENT-TASK-I1.1-016-03": "PASS",
+        "CLIENT-TASK-I1.1-005-01": "PASS",
+        "CLIENT-TASK-I1.1-005-02": "PASS"
+      },
+      "note": "Real installed Tauri client on Windows 11 x64 with WebView2 158.0.4370.61; UI self-reports Commit 36e7ea8, Build ID 6b1ab5d1-36e7ea8, Contract Version 1.5.0, TAURI_IPC_REAL, Mock Mode DISABLED. 13/13 correlation-id reconciliations, 1257-line sanitized log with 0 redactions. Two host-launch failures (agent process tree, blank WebView2) were diagnosed and fixed with the shell-forwarding launch; they are product-neutral and recorded in logs/host-launch-history.md."
+    },
+    {
+      "gate_id": "G-E2E",
+      "method": "e2e_os_host",
+      "applicability": "not_applicable",
+      "required_role": "e2e_device_tester",
+      "verdict": "NOT_APPLICABLE",
+      "evidence_ref": "docs/iterations/i1.1/TASK-I1.1-016/TASK-EXECUTION-PLAN.yaml",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "non_applicability_reason": "Frozen in the execution plan's verification_matrix: the four db.* commands are app-data file I/O, migrations are compiled in via include_str!, and no installer/OS/process/port/service/startup input changes. G-CLIENT already builds, installs and starts the real MSI, covering startup/exit; no separate E2E/OS-host surface exists for this task.",
+      "note": "macOS is NOT_TESTED (no host available), not PASS."
+    },
+    {
+      "gate_id": "G-SEC",
+      "method": "security_performance_accessibility",
+      "applicability": "required",
+      "required_role": "security_reviewer_or_specialist",
+      "verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL",
+      "evidence_ref": "evidence/security/SEC3-I1.1-016-20261209T134038Z.md",
+      "review_id": "SEC3-I1.1-016-20261209T134038Z",
+      "reviewed_head_sha": "36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "note": "0 new findings; 58/58 real-daemon abuse cases PASS, a11y 7/7, five registration points exactly seven, no token/secret/PII. SEC-01/02/04/05 accepted by D-3, SEC-06/07 by D-4; SEC-03 partly fixed."
+    }
+  ],
+  "discharged_obligations": [
+    {
+      "obligation": "execute CLIENT-TASK-I1.1-005-01 and -02 on the real maestro_desktop_client (PCR-I1.1-005-001 A')",
+      "owner": "TASK-I1.1-016",
+      "result": "PASS on backfill_head_sha 36e7ea8709b672f01394f798d203f07ef3d4497c",
+      "evidence_ref": "evidence/verifier/round-20261209T134557Z/SCENARIO-005-01-AC01.md and evidence/verifier/round-20261209T134557Z/SCENARIO-005-02-AC02.md",
+      "effect": "TASK-I1.1-005's deferred G-CLIENT obligation is discharged; no rollback of its completed state is required."
+    }
+  ],
+  "residual_findings": [
+    {
+      "source": "CR3",
+      "id": "CR3-01",
+      "severity": "MINOR",
+      "status": "ACCEPTED",
+      "title": "one-line test fixture outside the frozen write scopes",
+      "follow_up_owner": "backlog",
+      "note": "src/src/state-machine.test.ts fixture corrected from NOT_CONFIGURED to ERROR as necessary collateral of the approved B-1 remediation; accepted by GATE-DECISIONS D-5."
+    },
+    {
+      "source": "CR1",
+      "id": "M-6 / DEF-I1.1-005-001",
+      "severity": "MAJOR",
+      "status": "REGISTERED_UPSTREAM",
+      "title": "005 restore can return before its rollback branch on a mid-copy or schema-version error",
+      "follow_up_owner": "TASK-I1.1-005 defect workflow (open PR #75)",
+      "note": "Outside 016's write scope; 016 does not claim the mid-copy window is closed. Registered in evidence/DEFECTS.md and accepted by GATE-DECISIONS D-3."
+    },
+    {
+      "source": "SEC1/SEC3",
+      "id": "SEC-01, SEC-02, SEC-04, SEC-05",
+      "severity": "LOW_OR_INFO",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "idempotency ledger rewind, per-user app-data migration trust, licence-guard lock scope, unbounded backup listing",
+      "follow_up_owner": "backlog",
+      "note": "Accepted by GATE-DECISIONS D-3; re-measured unchanged at the final head."
+    },
+    {
+      "source": "SEC1/SEC3",
+      "id": "SEC-06, SEC-07",
+      "severity": "INFO",
+      "status": "OPEN_ACCEPTED_RESIDUAL",
+      "title": "unknown backup id leaves a NOT_INITIALIZED empty DB; error text includes contract-visible app-data paths",
+      "follow_up_owner": "backlog",
+      "note": "Accepted by GATE-DECISIONS D-4."
+    },
+    {
+      "source": "PLATFORM",
+      "id": "macOS_NOT_TESTED",
+      "severity": "INFO",
+      "status": "NOT_TESTED",
+      "title": "no macOS host or CI runner available",
+      "follow_up_owner": "future macOS-capable host",
+      "note": "Windows 10/11 x64 + WebView2 is the tested platform scope; accepted by PCR-I1.1-016-001."
+    }
+  ],
+  "evidence_inventory": {
+    "reviews": ["evidence/reviews/REVIEW-CR3-I1.1-016-20261209T133851Z.md"],
+    "qa": ["evidence/qa/QA3-I1.1-016-20261209T133800Z.md"],
+    "security": ["evidence/security/SEC3-I1.1-016-20261209T134038Z.md"],
+    "verifier": ["evidence/verifier/round-20261209T134557Z/SUMMARY.md", "evidence/verifier/round-20261209T134557Z/run-metadata.json"],
+    "fix_log": "evidence/FIX-LOG.md",
+    "gate_decisions": "evidence/GATE-DECISIONS.md",
+    "defects": "evidence/DEFECTS.md",
+    "result": "evidence/result.json"
+  }
+}

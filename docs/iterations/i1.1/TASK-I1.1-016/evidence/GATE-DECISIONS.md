@@ -65,3 +65,36 @@ with a reason.
 | `SEC-06` — a valid-format unknown `backup_id` returns `DB_BACKUP_NOT_FOUND` after `Db::open_for_restore` has created an empty database/`backups/` | **Left (INFO)** | The side effect is confined to the per-user app-data directory, leaves the state `NOT_INITIALIZED`, and changes no existing data. Reordering `load()` before `open` is a plausible follow-up but not required by the frozen scenarios; recorded rather than silently changed. |
 | `SEC-07` — 005 error text can expose app-data paths and SQLite driver text | **Left (accepted diagnostics behaviour)** | The DB/backup paths are contract fields already displayed in dedicated rows, and frozen scenario 02 requires the injected syntax-error text to be visible. No secret/token/PII was found. |
 
+## Decision D-5 — CR3-01 one-line test-fixture scope deviation ACCEPTED
+
+`CR3-I1.1-016-20261209T133851Z` found one MINOR: commit `e47477f` changed a single
+line in `src/src/state-machine.test.ts` — the `health()` helper's `db_state` fixture
+from the banned `NOT_CONFIGURED` sentinel to `ERROR`. That file is in none of the
+card's ten frozen `write_scopes` (the front-end scopes name `features/diagnostics/`,
+`shared/api/ipc.ts`, `app/` and `ipc.test.ts`).
+
+**Ruling:** ACCEPTED as non-blocking. The line is test-only, changes no production
+behaviour and no contract, and is the necessary collateral of the approved B-1
+remediation that deleted `NOT_CONFIGURED` from the production path; leaving the
+fixture unchanged would keep asserting a value outside the frozen five-state enum.
+Reverting it would produce a new code Head SHA and void four independent gate
+reports plus the real-client round, which is not justified by a one-line fixture
+correction. Follow-up: extend the 016 card's write scopes with `src/src/*.test.ts`
+in a separate documentation-change request if the scope list is ever re-frozen.
+
+## Decision D-6 — expired claim lease, takeover check and upstream defect PR
+
+The 016 claim's `lease_expires_at_utc` was `2026-12-08T19:25:59Z`, i.e. expired while
+the controller was interrupted. DOC-045 §"Lease" says expiry only triggers a manual
+takeover check and never releases the task automatically. The same controller
+identity (`dev-machine-b` / `workstream_orchestrator`, claim epoch 1) resumed the
+claim on the maintainer's explicit 2026-12-10 continuation instruction; no second
+machine claimed it (remote main still shows the same `claim_id` and epoch). The
+lease is refreshed at completion. This is recorded, not silently ignored.
+
+`PR #75` (`fix/DEF-I1.1-005-001`) is a post-completion fix for the upstream 005
+restore mid-copy defect registered as M-6 / `DEFECTS.md`. It is deliberately left
+OPEN and unmerged while 016 completes: merging it would change the SQLite crate
+under 016's verified Head SHA and force another full gate matrix. Its own defect
+workflow follows 016; 016 does not claim the mid-copy window is closed.
+

@@ -1,0 +1,38 @@
+﻿[
+    {
+        "TimeCreated":  "\/Date(1796912699022)\/",
+        "Id":  1042,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "正在结束 Windows Installer 事务 D:\\maestro-build\\client3\\release\\bundle\\msi\\Maestro Desktop Client_0.1.0_x64_en-US.msi。客户端进程 ID: 13168。"
+    },
+    {
+        "TimeCreated":  "\/Date(1796912699003)\/",
+        "Id":  1033,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "Windows Installer 已安装产品。产品名称: Maestro Desktop Client。产品版本: 0.1.0。产品语言: 1033。制造商: maestro。安装成功或错误状态: 0。"
+    },
+    {
+        "TimeCreated":  "\/Date(1796912699002)\/",
+        "Id":  11707,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "Product: Maestro Desktop Client -- Installation completed successfully."
+    },
+    {
+        "TimeCreated":  "\/Date(1796912694497)\/",
+        "Id":  1040,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "正在开始 Windows Installer 事务 D:\\maestro-build\\client3\\release\\bundle\\msi\\Maestro Desktop Client_0.1.0_x64_en-US.msi。客户端进程 ID: 13168。"
+    },
+    {
+        "TimeCreated":  "\/Date(1796912674189)\/",
+        "Id":  1033,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "Windows Installer 已安装产品。产品名称: Maestro Desktop Client。产品版本: 0.1.0。产品语言: 1033。制造商: maestro。安装成功或错误状态: 0。"
+    },
+    {
+        "TimeCreated":  "\/Date(1796912674189)\/",
+        "Id":  11707,
+        "ProviderName":  "MsiInstaller",
+        "Message":  "Product: Maestro Desktop Client -- Installation completed successfully."
+    }
+]

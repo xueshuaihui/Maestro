@@ -1,0 +1,19 @@
+{
+  "captured_at_utc": "2026-12-09T13:46:30Z",
+  "root": "C:/Users/xuesh/AppData/Local/local.maestro.desktop",
+  "note": "Pre-round profile inspection for the fresh-profile precondition (016-01 and 005-01).",
+  "present_entries": ["EBWebView", "runtime"],
+  "db_artifacts": {
+    "maestro.db": "ABSENT",
+    "migrations": "ABSENT",
+    "backups": "ABSENT",
+    "diagnostics": "ABSENT"
+  },
+  "previously_installed_exe": {
+    "path": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+    "mtime_utc": "2026-12-09T02:45:00Z",
+    "sha256": "22b88ed01f5dc87bde54de6bb66c9215c3b21f823b6fa9c74b4c52215fd2a78e",
+    "note": "Build from a prior session (not the 36e7ea8 build under test); replaced by the MSI install in this round."
+  },
+  "archive_action": "No DB artifacts existed to archive; recorded absence instead of moving files. Only EBWebView/ and runtime/ remain from prior sessions (WebView2 cache + daemon runtime dir), left untouched."
+}
