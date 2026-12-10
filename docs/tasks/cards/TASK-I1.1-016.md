@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-015、TASK-I1.1-005（A′ 反转，见 `docs/iterations/i1.1/TASK-I1.1-005/PCR-001-a-prime-dependency-reversal.md`） |
 | 测试 | TC-035、TC-043、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@
 四个 DB 命令契约与 request/result schema；三处放行一致的命令注册；Diagnostics 的 DB 状态/操作/失败注入控件；契约版本 1.5.0 对齐；幂等与 `db.restore` 受控保护；macOS 可构建目标（不破坏 002 Windows MSI 与 015 macOS 能力）。
 
 ## 验收标准
-- [ ] AC-01：从真实客户端 Diagnostics 触发空库创建/migration 升级/备份/恢复并可见真实 IPC 回包与 correlation_id
-- [ ] AC-02：注入失败 migration 时 Diagnostics 显示失败且不进入半可用状态
-- [ ] AC-03：db.restore 仅在显式二次确认、绑定 backup_id/expected_version/idempotency_key、恢复前自动备份后执行并留下 correlation_id 审计
+- [x] AC-01：从真实客户端 Diagnostics 触发空库创建/migration 升级/备份/恢复并可见真实 IPC 回包与 correlation_id
+- [x] AC-02：注入失败 migration 时 Diagnostics 显示失败且不进入半可用状态
+- [x] AC-03：db.restore 仅在显式二次确认、绑定 backup_id/expected_version/idempotency_key、恢复前自动备份后执行并留下 correlation_id 审计
 
 ## 测试要求
 实现对应测试：TC-035、TC-043、TC-105、TC-106、TC-109。测试必须覆盖成功路径和至少一个关键失败/冲突路径（含失败 migration、幂等重放、restore 未确认拒绝）；结果写入该迭代 session 记录。
