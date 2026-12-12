@@ -105,6 +105,7 @@ pub fn bundle_root_is_bounded(root: &str, bundle: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
     use crate::discovery::providers::tests::fixture_root;
 
     #[cfg(target_os = "macos")]
