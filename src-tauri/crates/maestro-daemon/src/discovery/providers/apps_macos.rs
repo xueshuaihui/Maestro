@@ -107,6 +107,7 @@ mod tests {
     use super::*;
     use crate::discovery::providers::tests::fixture_root;
 
+    #[cfg(target_os = "macos")]
     fn write_bundle(root: &Path, name: &str, plist: &str) {
         let bundle = root.join(name);
         let contents = bundle.join("Contents");
@@ -115,6 +116,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "macos")]
     fn tc049_macos_provider_reads_bundle_identity_and_keeps_unknown_apps() {
         let root = fixture_root("apps-macos");
         std::fs::create_dir_all(&root).expect("root");
