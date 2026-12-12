@@ -205,8 +205,7 @@ mod tests {
     }
     /// Saturated-scan tests: fixture dirs with synthetic content.
     fn saturation_fixture_base(name: &str) -> PathBuf {
-        let base =
-            std::env::temp_dir().join(format!("maestro-scanner-saturation-{}", name));
+        let base = std::env::temp_dir().join(format!("maestro-scanner-saturation-{}", name));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).expect("create saturation fixture dir");
         base
