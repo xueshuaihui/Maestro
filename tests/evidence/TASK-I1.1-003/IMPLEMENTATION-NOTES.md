@@ -130,3 +130,68 @@ tests/evidence/TASK-I1.1-003/IMPLEMENTATION-NOTES.md
 - `SupervisorApi` 三签名未变；契约仍 1.6.0，无新 command/event/schema。
 - NIT-3：`supervisor.rs` 模块头/注释已改为 003 所有权，未改任何 AC 文本。
 - 六闸（尤其 G-CR/G-CLIENT/G-E2E/G-SEC）须在本轮新 Head SHA 上全量重跑；本记录不冒充独立 gate 证据。
+
+## 5. SEC2 复核（round 2）修复记录（追加，不改写上文）
+
+基线 head：`bea36c891332f2d82ed8714343da7941ebdec11d`（PR #83）。SEC2 报告
+`tests/evidence/TASK-I1.1-003/security/SEC2-I1.1-003-20261212.md` 的三项阻断/需修复发现均在本节处理；
+独立 reviewer 的 gate 报告保持原样、未提交、未合并。
+
+### 5.1 原子机制：OS 拥有的 advisory lock（替代 tombstone 协议）
+
+`maestro-daemon::supervisor::InstanceLock` 不再用 `create_new` + `fs::rename` + `fs::remove_file`
+的 check-then-act 文件协议，改为在 **稳定的 `daemon.lock` inode 的文件描述符** 上持有 OS advisory lock
+直到进程结束：
+
+- Unix（macOS/Linux）：直接 FFI 声明 `flock(fd, LOCK_EX | LOCK_NB)`（`LOCK_EX=2`、`LOCK_NB=4`）。
+  非阻塞独占获取是一个内核原子操作：任一时刻最多一个描述符持有；无锁时 `EWOULDBLOCK/EAGAIN`
+  （Linux 11 / macOS 35）统一映射为 `INSTANCE_ALREADY_RUNNING / instance_lock_held`。
+- Windows（编译可移植性）：直接 FFI 声明 `LockFileEx(LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY)`，
+  锁 0 偏移的 1 字节；`ERROR_LOCK_VIOLATION/ERROR_IO_PENDING` 映射为同样的 held 结果。
+- **unsafe FFI 正当性**：传入的 fd/handle 来自本结构体持有、调用期间有效的 `File`；
+  `flock` 只接收标量参数、不触碰进程内存；`LockFileEx` 接收零初始化的固定大小 `OVERLAPPED`。
+  锁随 `File` drop 或进程退出（包括 `kill -9`）由内核自动释放，不存在用户态 rename/unlink 竞态。
+- 无新依赖、无新 registry crate、无 `Cargo.toml`/`Cargo.lock` 改动；`SupervisorApi` 三签名与契约不变。
+
+锁文件仍保存 `{schema, instance_id, pid, heartbeat_at, heartbeat_ms}`（无 token/secret）作为证据；
+**所有权由内核锁决定，文件内容不再是“谁拥有”的判据**。`refresh`/`release` 只通过持有的描述符读写，
+绝不按路径重开（避免观察到替换后的另一 inode）。`release` 在持有 OS 锁时按身份校验后清理文件，
+再 drop 描述符完成原子释放；幂等且绝不删除他人锁。
+
+### 5.2 三项发现逐项处置
+
+- **SEC2-01 HIGH（stale 恢复抢占）**：不再有 tombstone rename。两个/四个恢复者同时打开同一稳定 inode，
+  `flock`/`LockFileEx` 只有一个成功；被 `kill -9` 的 owner 由内核释放锁，successor 接管同一 inode，
+  旧 owner 的锁文件不会被改名或抢占。证据：`supervisor::tests::tc042_*`、
+  `supervisor_live.rs::tc_sec2_concurrent_four_contenders_exactly_one_winner`、
+  `tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor`。
+- **SEC2-02 HIGH（release check→remove_file 非原子）**：身份检查和释放都发生在持有 OS 锁的描述符上；
+  释放是 drop 内核锁（单一原子操作），不依赖路径上的 check-then-unlink。刷新/释放不再按路径重开文件。
+- **SEC2-03 MEDIUM（force restart 双进程窗口）**：`daemon.rs` 的 graceful shutdown 与 parent-exit 不再
+  提前 `InstanceLock::release()`；先写 `stopped=true` publication，随后真实 `process::exit(0)`
+  （响应 flush 后 80ms）由内核释放锁。窗口内 contender 只能得到 `HELD`；`acquire` 同时在持锁后交叉检查
+  publication：与死亡 owner 的 lock 记录身份不一致时 fail closed，一致时才允许接管。
+
+### 5.3 新增/调整的测试
+
+- `supervisor.rs::tc034_*`：改为验证“记录被foreign 覆盖时 release 拒绝且文件保留”、OS owner drop 后可重获。
+- `supervisor.rs::tc042_*`：模拟内核释放（drop owner），验证身份不一致 fail closed、死亡 owner 记录可接管、
+  无 tombstone、第二名 contender 仅得 `HELD`。
+- `supervisor_live.rs` 新增 2 个真实进程测试：4 同时争锁仅 1 赢（3 名失败者退出码 5 且含稳定日志）；
+  `kill -9` owner 后 2 名 successor 同时争锁，恰好 1 名接管并保持可 `status`/`shutdown`。
+- 既有两个 live 测试保持通过；`tc001` 不再断言“锁文件消失”，因 OS 锁释放后稳定 inode 可留存，
+  真正约束“无 orphan / 可恢复”由上述 force-kill successor 测试证明。
+
+### 5.4 验证命令与实际退出码（本轮 head，macOS Darwin，rustc/cargo 1.98.1）
+
+| 命令（cwd） | exit code |
+|---|---:|
+| `cargo fmt --all --check`（`src-tauri/`） | 0 |
+| `cargo test --workspace`（`src-tauri/`） | 0（workspace 全绿；maestro-daemon 25 passed） |
+| `cargo clippy --workspace -- -D warnings`（`src-tauri/`） | 0 |
+| `cargo test --manifest-path src-tauri/desktop/Cargo.toml`（repo root） | 0（58 unit + 4 integration passed） |
+| `git diff --check`（repo root） | 0 |
+| `git diff bea36c891332f2d82ed8714343da7941ebdec11d -- src-tauri/desktop/src/client.rs` | 0（输出 0 字节，零 diff） |
+
+本轮仅修改：`supervisor.rs`、`daemon.rs`、`supervisor_live.rs`、本 notes 文件。
+未提交/未改任何 gate 报告；未 merge；未改 `client.rs`、contracts、CI、`tasks.yaml`、`Cargo.toml`/`Cargo.lock`。

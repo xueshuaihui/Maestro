@@ -46,6 +46,23 @@ fn wait_for_publication(dir: &Path) -> serde_json::Value {
     }
 }
 
+fn wait_for_publication_after(dir: &Path, excluded_pid: u32) -> serde_json::Value {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(value) = publication(dir) {
+            let pid = value["pid"].as_u64().unwrap_or(0) as u32;
+            if pid != excluded_pid && pid > 0 {
+                return value;
+            }
+        }
+        assert!(
+            Instant::now() < deadline,
+            "no successor published a new runtime record"
+        );
+        thread::sleep(Duration::from_millis(30));
+    }
+}
+
 fn wait_for_exit(child: &mut Child) {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
@@ -161,6 +178,23 @@ fn wait_for_lock(dir: &Path) -> serde_json::Value {
             return value;
         }
         assert!(Instant::now() < deadline, "real daemon did not create a lock");
+        thread::sleep(Duration::from_millis(30));
+    }
+}
+
+fn wait_for_lock_after(dir: &Path, excluded_pid: u32) -> serde_json::Value {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(value) = lock_record(dir) {
+            let pid = value["pid"].as_u64().unwrap_or(0) as u32;
+            if pid != excluded_pid && pid > 0 {
+                return value;
+            }
+        }
+        assert!(
+            Instant::now() < deadline,
+            "successor did not rewrite the stable lock record"
+        );
         thread::sleep(Duration::from_millis(30));
     }
 }
@@ -285,9 +319,191 @@ fn tc001_cross_process_instance_lock_single_owner_and_publication() {
 
     let stopped = publication(&dir).expect("stopped publication remains");
     assert_eq!(stopped["stopped"], serde_json::json!(true));
+    // SEC2: the OS advisory lock is released atomically at process exit. The
+    // stable inode may remain on disk; acquirability after owner death is
+    // proved by the force-kill successor test below.
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Spawn a real `--daemon` with a piped stdin, exactly as the desktop shell
+/// does. The caller owns the returned `Child` for the test's lifetime.
+fn spawn_daemon(dir: &Path, session: &str) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_maestro-desktop"))
+        .arg("--daemon")
+        .arg("--runtime-dir")
+        .arg(dir)
+        .arg("--parent-pid")
+        .arg(std::process::id().to_string())
+        .arg("--session-id")
+        .arg(session)
+        .arg("--db-dir")
+        .arg(dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn real --daemon process")
+}
+
+/// SEC2-01 regression: four real `--daemon` processes racing the same stable
+/// lock inode must produce exactly one winner. The kernel-owned `flock`
+/// arbitrates the race, so no tombstone rename can steal the winner's lock.
+#[test]
+fn tc_sec2_concurrent_four_contenders_exactly_one_winner() {
+    let dir = temp_dir("sec2-four");
+    let mut children: Vec<Option<Child>> = (0..4)
+        .map(|index| Some(spawn_daemon(&dir, &format!("sess-sec2-four-{index}"))))
+        .collect();
+    let child_pids: Vec<u32> = children.iter().map(|c| c.as_ref().unwrap().id()).collect();
+
+    let published = wait_for_publication(&dir);
+    let winner_pid = published["pid"].as_u64().expect("publication pid") as u32;
     assert!(
-        lock_record(&dir).is_none(),
-        "owner must release its own lock after stopped publication"
+        child_pids.contains(&winner_pid),
+        "the winner must be one of the four real children"
     );
+    let lock = wait_for_lock(&dir);
+    assert_eq!(
+        lock["pid"].as_u64().expect("lock pid") as u32,
+        winner_pid,
+        "lock and publication must name one real OS process"
+    );
+    assert_eq!(
+        lock["instance_id"],
+        published["instance_id"],
+        "lock and publication must name one real owner"
+    );
+
+    // Exactly three losers exit with the stable contention code; the winner
+    // stays alive. Collect each child's status once and keep the survivor.
+    let mut statuses: Vec<Option<std::process::ExitStatus>> = vec![None; 4];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        for (index, child) in children.iter_mut().enumerate() {
+            if statuses[index].is_some() {
+                continue;
+            }
+            if let Some(status) = child
+                .as_mut()
+                .expect("child present")
+                .try_wait()
+                .expect("try_wait")
+            {
+                statuses[index] = Some(status);
+            }
+        }
+        if statuses.iter().filter(|s| s.is_some()).count() >= 3 {
+            break;
+        }
+        assert!(Instant::now() < deadline, "three losers did not exit");
+        thread::sleep(Duration::from_millis(20));
+    }
+    let loser_count = statuses.iter().filter(|s| s.is_some()).count();
+    assert_eq!(loser_count, 3, "exactly one of four contenders wins");
+    let winner_index = statuses.iter().position(Option::is_none).expect("one survivor");
+    assert_eq!(child_pids[winner_index], winner_pid);
+    for (index, status) in statuses.iter().enumerate() {
+        if let Some(status) = status {
+            assert_eq!(status.code(), Some(5), "stable lock-contention code");
+            let loser = children[index].take().expect("loser child present");
+            let output = loser.wait_with_output().expect("loser stdout");
+            assert!(
+                String::from_utf8_lossy(&output.stdout)
+                    .contains("reason=instance_lock_acquire_failed"),
+                "loser must report the lock failure"
+            );
+        }
+    }
+
+    let still = publication(&dir).expect("winner publication survives");
+    assert_eq!(still["pid"], serde_json::json!(winner_pid));
+    let bridge = DaemonBridge::from_runtime_dir(dir.clone());
+    assert_eq!(
+        bridge.status(None, None).expect("winner alive").daemon_state,
+        "RUNNING"
+    );
+    let shutdown = bridge
+        .shutdown("graceful", "cid-sec2-four-shutdown01")
+        .expect("winner shutdown");
+    assert_eq!(shutdown.state, "STOPPED");
+    wait_for_exit(children[winner_index].as_mut().expect("winner present"));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// SEC2-01/03 regression: after `kill -9` the kernel releases the advisory
+/// lock on the dead owner's descriptor. Two simultaneous successors race the
+/// stable inode; exactly one acquires and publishes.
+#[test]
+fn tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor() {
+    let dir = temp_dir("sec2-kill");
+    let mut owner = spawn_daemon(&dir, "sess-sec2-kill-owner");
+    let published = wait_for_publication(&dir);
+    let owner_pid = published["pid"].as_u64().expect("publication pid") as u32;
+    assert_eq!(owner_pid, owner.id(), "real OS child owns the lock");
+    let owner_instance = published["instance_id"].as_str().unwrap().to_string();
+    let lock = wait_for_lock(&dir);
+    assert_eq!(lock["pid"], serde_json::json!(owner_pid));
+    assert_eq!(lock["instance_id"], serde_json::json!(owner_instance));
+
+    // SIGKILL on Unix / TerminateProcess on Windows: no graceful release, no
+    // stopped publication. The OS must still free the lock.
+    owner.kill().expect("kill -9 owner");
+    let killed = owner.wait().expect("wait for killed owner");
+    assert!(!killed.success(), "force-killed owner exits abnormally");
+
+    let mut successors: Vec<Option<Child>> = (0..2)
+        .map(|index| Some(spawn_daemon(&dir, &format!("sess-sec2-kill-next-{index}"))))
+        .collect();
+    // The killed owner's publication stays on disk, so wait for a *new* owner.
+    let published = wait_for_publication_after(&dir, owner_pid);
+    let successor_pid = published["pid"].as_u64().expect("publication pid") as u32;
+    assert!(
+        successors.iter().any(|child| child.as_ref().unwrap().id() == successor_pid),
+        "the new owner must be one of the real successor children"
+    );
+    assert_ne!(
+        successor_pid, owner_pid,
+        "the force-killed process cannot still own the publication"
+    );
+    let lock = wait_for_lock_after(&dir, owner_pid);
+    assert_eq!(lock["pid"], serde_json::json!(successor_pid));
+    assert_eq!(lock["instance_id"], published["instance_id"]);
+
+    // Exactly one successor loses; the other stays alive as the new owner.
+    let mut statuses: Vec<Option<std::process::ExitStatus>> = vec![None; 2];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let loser_index;
+    loop {
+        for (index, child) in successors.iter_mut().enumerate() {
+            if statuses[index].is_none() {
+                statuses[index] = child.as_mut().expect("child present").try_wait().expect("try_wait");
+            }
+        }
+        if let Some(index) = statuses.iter().position(Option::is_some) {
+            loser_index = index;
+            break;
+        }
+        assert!(Instant::now() < deadline, "no successor lost the race");
+        thread::sleep(Duration::from_millis(20));
+    }
+    let loser_status = statuses[loser_index].unwrap();
+    assert_eq!(loser_status.code(), Some(5), "stable lock-contention code");
+    let winner_index = 1 - loser_index;
+    assert_eq!(
+        successors[winner_index].as_ref().unwrap().id(),
+        successor_pid,
+        "the surviving child is the published owner"
+    );
+    let bridge = DaemonBridge::from_runtime_dir(dir.clone());
+    assert_eq!(
+        bridge.status(None, None).expect("successor alive").daemon_state,
+        "RUNNING"
+    );
+    let shutdown = bridge
+        .shutdown("graceful", "cid-sec2-kill-shutdown01")
+        .expect("successor shutdown");
+    assert_eq!(shutdown.state, "STOPPED");
+    let mut winner = successors[winner_index].take().expect("winner child present");
+    wait_for_exit(&mut winner);
     let _ = fs::remove_dir_all(&dir);
 }

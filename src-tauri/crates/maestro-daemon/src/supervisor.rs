@@ -7,6 +7,14 @@
 //! JSON-RPC reply used by `<desktop exe> --daemon`. No pid, socket, token or
 //! health state is invented, and the three frozen signatures are unchanged.
 //!
+//! SEC2 round 2 replaced the previous create-new/tombstone file protocol with
+//! an OS-owned advisory lock: the kernel, not a check-then-act file operation,
+//! arbitrates ownership. Unix uses `flock` on the stable lock-file descriptor;
+//! Windows uses `LockFileEx`. The OS releases the lock automatically when the
+//! owning process dies (including `kill -9`), and a live owner refuses every
+//! contender with a single atomic syscall, so stale recovery cannot rename or
+//! delete a newer owner's lock.
+//!
 //! Crash backoff/restart and zombie reaping remain out of scope for 003.
 //!
 //! This crate stays dependency-free (D-K7), so the small JSON reader below is
@@ -16,11 +24,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -49,7 +56,116 @@ pub mod lock_reason {
 
 const PROBE_TIMEOUT: Duration = Duration::from_millis(800);
 const MAX_JSON_DEPTH: usize = 32;
-static LOCK_RECOVERY_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Platform-native advisory locking via direct FFI declarations. No third-party
+/// crate is added (D-K7): every symbol below is a stable OS ABI.
+///
+/// SAFETY justification shared by both platforms:
+/// * the file descriptor/handle is owned by the `File` we pass in and is valid
+///   for the whole call; the lock is released when that `File` is dropped or
+///   when the process exits, including abnormal termination;
+/// * `flock` takes only plain integer arguments and touches no process memory;
+/// * `LockFileEx` receives a zero-initialised OVERLAPPED structure and a
+///   `DWORD` range, so it neither reads nor writes caller memory beyond those
+///   documented fixed-size fields.
+mod os_lock {
+    use std::fs::File;
+    #[cfg(unix)]
+    use std::os::fd::AsRawFd;
+    #[cfg(windows)]
+    use std::os::windows::io::AsRawHandle;
+
+    /// Result of one non-blocking exclusive lock attempt.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum TryLock {
+        Acquired,
+        Contended,
+        Failed,
+    }
+
+    #[cfg(unix)]
+    pub fn try_lock(file: &File) -> TryLock {
+        // Linux/macOS agree on LOCK_EX=2, LOCK_NB=4 for flock(2). `flock` is
+        // advisory, kernel-owned, and tied to the open file description, so a
+        // second descriptor in the same or another process contends.
+        type RawFdInt = i32;
+        const LOCK_EX_NB: RawFdInt = 2 | 4;
+        extern "C" {
+            fn flock(fd: RawFdInt, operation: RawFdInt) -> RawFdInt;
+        }
+        // SAFETY: `fd` is alive for this call; `flock` only uses scalar args.
+        let rc = unsafe { flock(file.as_raw_fd(), LOCK_EX_NB) };
+        if rc == 0 {
+            TryLock::Acquired
+        } else {
+            // EWOULDBLOCK/EAGAIN (contention) are 11 on Linux and 35 on macOS;
+            // both mean "another owner holds the lock", nothing else.
+            let err = std::io::Error::last_os_error();
+            match err.raw_os_error() {
+                Some(11) | Some(35) => TryLock::Contended,
+                _ => TryLock::Failed,
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn try_lock(file: &File) -> TryLock {
+        // Win32 LockFileEx: LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY
+        // gives the same atomic non-blocking exclusive acquisition. Lock one
+        // byte at offset 0; ownership is released by UnlockFileEx/CloseHandle
+        // and automatically by the kernel on process exit.
+        #[repr(C)]
+        struct Overlapped {
+            internal: usize,
+            internal_high: usize,
+            offset: u32,
+            offset_high: u32,
+            h_event: usize,
+        }
+        extern "system" {
+            fn LockFileEx(
+                h_file: *mut std::ffi::c_void,
+                dw_flags: u32,
+                dw_reserved: u32,
+                n_number_of_bytes_to_lock: u32,
+                n_number_of_bytes_to_lock_high: u32,
+                lp_overlapped: *mut Overlapped,
+            ) -> i32;
+        }
+        const LOCKFILE_EXCLUSIVE_LOCK: u32 = 0x0000_0002;
+        const LOCKFILE_FAIL_IMMEDIATELY: u32 = 0x0000_0001;
+        let mut overlapped = Overlapped {
+            internal: 0,
+            internal_high: 0,
+            offset: 0,
+            offset_high: 0,
+            h_event: 0,
+        };
+        // SAFETY: the raw handle is alive for this call; OVERLAPPED is
+        // zero-initialised and lives until LockFileEx returns.
+        let ok = unsafe {
+            LockFileEx(
+                file.as_raw_handle() as *mut std::ffi::c_void,
+                LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                0,
+                1,
+                0,
+                &mut overlapped,
+            )
+        };
+        if ok != 0 {
+            TryLock::Acquired
+        } else {
+            let err = std::io::Error::last_os_error();
+            // ERROR_LOCK_VIOLATION=33 / ERROR_IO_PENDING=997 both mean a
+            // contender already holds the region.
+            match err.raw_os_error() {
+                Some(33) | Some(997) => TryLock::Contended,
+                _ => TryLock::Failed,
+            }
+        }
+    }
+}
 
 /// One real observation, assembled only from the publication and the daemon's
 /// own `system.getStatus` result. The field set is frozen for TASK-I1.1-003.
@@ -239,19 +355,35 @@ pub struct InstanceLockRecord {
 
 /// Cross-process mutex held by one real `--daemon` process.
 ///
-/// The lock is a fixed path (`runtime_dir/daemon.lock`) created with
-/// `OpenOptions::new().write(true).create_new(true)`, so exactly one contender
-/// can own it. `refresh` and `release` act only when the owner identity
-/// (`instance_id` **and** `pid`) still matches. A stale lock is recoverable
-/// only when no live publication exists; recovery renames the old file to a
-/// unique tombstone before the same atomic `create_new`, so only one recoverer
-/// can win. Corrupt or cross-source-inconsistent state is always an error.
-#[derive(Debug)]
+/// Ownership is the OS advisory lock on the stable `runtime_dir/daemon.lock`
+/// inode, held on this struct's own file descriptor for its whole lifetime.
+/// The kernel arbitrates acquisition atomically (`flock`/`LockFileEx`), so no
+/// check-then-rename/remove race exists. A dead owner releases the lock
+/// automatically, including after `kill -9`; a successor acquires the same
+/// inode without ever renaming or deleting another owner's file. `refresh`
+/// rewrites the heartbeat only while this descriptor still holds the lock,
+/// and `release` drops ownership atomically by closing it. The JSON record
+/// (`instance_id`, `pid`, heartbeat) is informational evidence only; a live
+/// owner refuses contenders with one syscall, never by trusting file contents.
 pub struct InstanceLock {
     dir: PathBuf,
     path: PathBuf,
     instance_id: String,
     pid: u32,
+    /// The locked descriptor. Ownership ends when the inner `File` is dropped;
+    /// `Mutex<Option<_>>` lets `release(&self)` consume it exactly once.
+    file: Mutex<Option<File>>,
+}
+
+impl fmt::Debug for InstanceLock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("InstanceLock")
+            .field("dir", &self.dir)
+            .field("path", &self.path)
+            .field("instance_id", &self.instance_id)
+            .field("pid", &self.pid)
+            .finish_non_exhaustive()
+    }
 }
 
 fn lock_path(dir: &Path) -> PathBuf {
@@ -390,162 +522,23 @@ impl InstanceLock {
         }
     }
 
-    fn tombstone(dir: &Path) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let sequence = LOCK_RECOVERY_SEQ.fetch_add(1, Ordering::Relaxed);
-        dir.join(format!(
-            "{INSTANCE_LOCK_FILE}.stale-{nanos}-{}-{sequence}",
-            std::process::id()
-        ))
-    }
-
     fn identity_matches(&self, record: &InstanceLockRecord) -> bool {
         record.instance_id == self.instance_id && record.pid == self.pid
     }
 
-    /// Atomically acquire the lock for this process. A fresh lock always fails;
-    /// a stale lock is recovered only with no live publication and a single
-    /// atomic tombstone-then-`create_new` winner.
-    pub fn acquire(dir: &Path, instance_id: &str, cid: &str) -> Result<Self, SupervisorError> {
-        validate_cid(cid)?;
-        let path = lock_path(dir);
-        fs::create_dir_all(dir).map_err(|_| {
-            error(
-                "INSTANCE_LOCK_UNAVAILABLE",
-                lock_reason::UNAVAILABLE,
-                false,
-                cid,
-            )
-        })?;
-        let record = Self::record(instance_id, std::process::id());
-        let bytes = encode_lock(&record);
-        let owner = match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(file) => file,
-            Err(cause) if cause.kind() == std::io::ErrorKind::AlreadyExists => {
-                let previous = read_lock(dir, cid)?.ok_or_else(|| {
-                    error("INSTANCE_LOCK_CORRUPT", lock_reason::CORRUPT, false, cid)
-                })?;
-                if !lock_is_stale(&previous) {
-                    return Err(error(
-                        "INSTANCE_ALREADY_RUNNING",
-                        lock_reason::HELD,
-                        false,
-                        cid,
-                    ));
-                }
-                // A stale lock is not enough: a live publication still owns
-                // this runtime directory, so recovery must fail closed.
-                match read_publication(dir, cid) {
-                    Ok(publication) => {
-                        if publication.instance_id != previous.instance_id
-                            || publication.pid != previous.pid
-                        {
-                            return Err(error(
-                                "INSTANCE_LOCK_CORRUPT",
-                                lock_reason::IDENTITY_MISMATCH,
-                                false,
-                                cid,
-                            ));
-                        }
-                        if !publication.stopped && !is_stale(&publication) {
-                            return Err(error(
-                                "INSTANCE_ALREADY_RUNNING",
-                                lock_reason::LIVE_PUBLICATION,
-                                false,
-                                cid,
-                            ));
-                        }
-                    }
-                    Err(failure) if failure.code == "NO_PUBLICATION" => {}
-                    Err(failure) => return Err(failure),
-                }
-                // Atomic rename: only one recoverer can remove the old path.
-                if let Err(cause) = fs::rename(&path, Self::tombstone(dir)) {
-                    let code = if cause.kind() == std::io::ErrorKind::NotFound {
-                        "INSTANCE_ALREADY_RUNNING"
-                    } else {
-                        "INSTANCE_LOCK_UNAVAILABLE"
-                    };
-                    let reason = if code == "INSTANCE_ALREADY_RUNNING" {
-                        lock_reason::RECOVERY_LOST
-                    } else {
-                        lock_reason::UNAVAILABLE
-                    };
-                    return Err(error(code, reason, false, cid));
-                }
-                match OpenOptions::new().write(true).create_new(true).open(&path) {
-                    Ok(file) => file,
-                    Err(_) => {
-                        return Err(error(
-                            "INSTANCE_ALREADY_RUNNING",
-                            lock_reason::RECOVERY_LOST,
-                            false,
-                            cid,
-                        ))
-                    }
-                }
-            }
-            Err(_) => {
-                return Err(error(
-                    "INSTANCE_LOCK_UNAVAILABLE",
-                    lock_reason::UNAVAILABLE,
-                    false,
-                    cid,
-                ))
-            }
-        };
-        {
-            let mut file = owner;
-            file.write_all(bytes.as_bytes()).map_err(|_| {
-                error(
-                    "INSTANCE_LOCK_UNAVAILABLE",
-                    lock_reason::UNAVAILABLE,
-                    false,
-                    cid,
-                )
-            })?;
-            file.sync_all().map_err(|_| {
-                error(
-                    "INSTANCE_LOCK_UNAVAILABLE",
-                    lock_reason::UNAVAILABLE,
-                    false,
-                    cid,
-                )
-            })?;
-        }
-        Ok(Self {
-            dir: dir.to_path_buf(),
-            path,
-            instance_id: instance_id.to_string(),
-            pid: std::process::id(),
-        })
-    }
-
-    /// Refresh the owner heartbeat. If the path no longer names this owner,
-    /// fail closed so the caller can stop publishing instead of pretending to
-    /// be healthy.
-    pub fn refresh(&self, cid: &str) -> Result<(), SupervisorError> {
-        validate_cid(cid)?;
-        let mut file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(&self.path)
-            .map_err(|_| error("INSTANCE_LOCK_LOST", lock_reason::UNAVAILABLE, false, cid))?;
+    /// Read the record from the descriptor we hold, never by reopening the
+    /// path: a path-based read could observe a different inode after an
+    /// unlink/recreate and would reintroduce the very race we removed.
+    fn read_held(file: &mut File, cid: &str) -> Result<InstanceLockRecord, SupervisorError> {
         let mut raw = String::new();
+        file.seek(SeekFrom::Start(0))
+            .map_err(|_| error("INSTANCE_LOCK_CORRUPT", lock_reason::CORRUPT, false, cid))?;
         file.read_to_string(&mut raw)
             .map_err(|_| error("INSTANCE_LOCK_CORRUPT", lock_reason::CORRUPT, false, cid))?;
-        if !self.identity_matches(&parse_lock(&raw, cid)?) {
-            return Err(error(
-                "INSTANCE_LOCK_LOST",
-                lock_reason::IDENTITY_MISMATCH,
-                false,
-                cid,
-            ));
-        }
-        let bytes = encode_lock(&Self::record(&self.instance_id, self.pid));
+        parse_lock(&raw, cid)
+    }
+
+    fn write_held(file: &mut File, bytes: &str, cid: &str) -> Result<(), SupervisorError> {
         file.set_len(0).map_err(|_| {
             error(
                 "INSTANCE_LOCK_UNAVAILABLE",
@@ -577,9 +570,167 @@ impl InstanceLock {
                 false,
                 cid,
             )
+        })
+    }
+
+    /// Atomically acquire OS-owned exclusivity on the stable lock inode.
+    ///
+    /// The kernel arbitrates the `flock`/`LockFileEx` attempt in one syscall:
+    /// either this descriptor owns the lock or exactly one current owner does.
+    /// There is no check-then-rename/remove and no tombstone. A killed owner
+    /// releases automatically, so recovery needs no stale record heuristics —
+    /// only a live-publication cross-check to close the force-restart window.
+    pub fn acquire(dir: &Path, instance_id: &str, cid: &str) -> Result<Self, SupervisorError> {
+        validate_cid(cid)?;
+        let path = lock_path(dir);
+        fs::create_dir_all(dir).map_err(|_| {
+            error(
+                "INSTANCE_LOCK_UNAVAILABLE",
+                lock_reason::UNAVAILABLE,
+                false,
+                cid,
+            )
         })?;
-        match read_lock(&self.dir, cid)? {
-            Some(current) if self.identity_matches(&current) => Ok(()),
+        // One stable inode per runtime dir. `create(true)` (not `create_new`)
+        // means every contender opens the *same* file so the advisory lock is
+        // the single atomic decision point.
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)
+            .map_err(|_| {
+                error(
+                    "INSTANCE_LOCK_UNAVAILABLE",
+                    lock_reason::UNAVAILABLE,
+                    false,
+                    cid,
+                )
+            })?;
+        match os_lock::try_lock(&file) {
+            os_lock::TryLock::Acquired => {}
+            os_lock::TryLock::Contended => {
+                return Err(error(
+                    "INSTANCE_ALREADY_RUNNING",
+                    lock_reason::HELD,
+                    false,
+                    cid,
+                ))
+            }
+            os_lock::TryLock::Failed => {
+                return Err(error(
+                    "INSTANCE_LOCK_UNAVAILABLE",
+                    lock_reason::UNAVAILABLE,
+                    false,
+                    cid,
+                ))
+            }
+        }
+
+        // We now hold the lock. Inspect the previous record (if any) and the
+        // publication for cross-source consistency. This is evidence only;
+        // ownership itself is already decided by the syscall above.
+        let previous = match Self::read_held(&mut file, cid) {
+            Ok(record) => Some(record),
+            Err(failure)
+                if failure.code == "INSTANCE_LOCK_CORRUPT" && Self::file_is_empty(&file) =>
+            {
+                None
+            }
+            Err(failure) => {
+                drop(file);
+                return Err(failure);
+            }
+        };
+        // We hold the OS lock, so the kernel has proved the previous owner is
+        // dead — even if its last heartbeat looks fresh (kill -9 leaves no
+        // stopped publication). The record is only cross-source evidence:
+        // a publication naming a *different* owner fails closed, while one
+        // matching the dead owner's lock may be adopted by the successor.
+        // SEC2-03's live-restart window is closed in daemon.rs: a live owner
+        // keeps the OS lock until real process exit, so a free lock is never
+        // observable while another process is still running.
+        match read_publication(dir, cid) {
+            Ok(publication) => {
+                if let Some(ref record) = previous {
+                    if publication.instance_id != record.instance_id
+                        || publication.pid != record.pid
+                    {
+                        drop(file);
+                        return Err(error(
+                            "INSTANCE_LOCK_CORRUPT",
+                            lock_reason::IDENTITY_MISMATCH,
+                            false,
+                            cid,
+                        ));
+                    }
+                } else if !publication.stopped && !is_stale(&publication) {
+                    // No lock record but a live publication: never guess.
+                    drop(file);
+                    return Err(error(
+                        "INSTANCE_ALREADY_RUNNING",
+                        lock_reason::LIVE_PUBLICATION,
+                        false,
+                        cid,
+                    ));
+                }
+            }
+            Err(failure) if failure.code == "NO_PUBLICATION" => {}
+            Err(failure) => {
+                drop(file);
+                return Err(failure);
+            }
+        }
+
+        let record = Self::record(instance_id, std::process::id());
+        let bytes = encode_lock(&record);
+        if let Err(failure) = Self::write_held(&mut file, &bytes, cid) {
+            drop(file);
+            return Err(failure);
+        }
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            path,
+            instance_id: instance_id.to_string(),
+            pid: std::process::id(),
+            file: Mutex::new(Some(file)),
+        })
+    }
+
+    fn file_is_empty(file: &File) -> bool {
+        file.metadata().map(|m| m.len() == 0).unwrap_or(false)
+    }
+
+    /// Refresh the owner heartbeat through the held descriptor. The kernel
+    /// still owns the lock, so no other process can replace this record while
+    /// we write; a corrupted/foreign record fails closed.
+    pub fn refresh(&self, cid: &str) -> Result<(), SupervisorError> {
+        validate_cid(cid)?;
+        let mut guard = self
+            .file
+            .lock()
+            .map_err(|_| error("INSTANCE_LOCK_LOST", lock_reason::UNAVAILABLE, false, cid))?;
+        let file = guard.as_mut().ok_or_else(|| {
+            error(
+                "INSTANCE_LOCK_LOST",
+                lock_reason::IDENTITY_MISMATCH,
+                false,
+                cid,
+            )
+        })?;
+        if !self.identity_matches(&Self::read_held(file, cid)?) {
+            return Err(error(
+                "INSTANCE_LOCK_LOST",
+                lock_reason::IDENTITY_MISMATCH,
+                false,
+                cid,
+            ));
+        }
+        let bytes = encode_lock(&Self::record(&self.instance_id, self.pid));
+        Self::write_held(file, &bytes, cid)?;
+        match Self::read_held(file, cid) {
+            Ok(current) if self.identity_matches(&current) => Ok(()),
             _ => Err(error(
                 "INSTANCE_LOCK_LOST",
                 lock_reason::IDENTITY_MISMATCH,
@@ -589,32 +740,49 @@ impl InstanceLock {
         }
     }
 
-    /// Release only when this process still owns the lock. A foreign owner is
-    /// left untouched, and a missing lock is an idempotent no-op.
+    /// Release OS-owned exclusivity atomically by dropping the held descriptor
+    /// while it still holds the lock. Only this owner can do it: a foreign
+    /// handle cannot reach this descriptor, and path-based unlink/rename of a
+    /// newer owner's file is never performed. The lock file is removed under
+    /// the held lock to preserve the observable "no lock after shutdown"
+    /// contract; a successor then creates a fresh stable inode.
     pub fn release(&self, cid: &str) -> Result<(), SupervisorError> {
         validate_cid(cid)?;
-        let owner = match read_lock(&self.dir, cid)? {
-            Some(owner) => owner,
-            None => return Ok(()),
+        let mut guard = self
+            .file
+            .lock()
+            .map_err(|_| error("INSTANCE_LOCK_LOST", lock_reason::UNAVAILABLE, false, cid))?;
+        let Some(mut file) = guard.take() else {
+            return Ok(()); // idempotent: ownership already dropped
         };
-        if !self.identity_matches(&owner) {
-            return Err(error(
-                "INSTANCE_LOCK_LOST",
-                lock_reason::IDENTITY_MISMATCH,
-                false,
-                cid,
-            ));
-        }
-        match fs::remove_file(&self.path) {
-            Ok(()) => Ok(()),
-            Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(_) => Err(error(
-                "INSTANCE_LOCK_UNAVAILABLE",
-                lock_reason::UNAVAILABLE,
-                false,
-                cid,
-            )),
-        }
+        let result = (|| {
+            match Self::read_held(&mut file, cid) {
+                Ok(owner) if self.identity_matches(&owner) => {}
+                Ok(_) => {
+                    return Err(error(
+                        "INSTANCE_LOCK_LOST",
+                        lock_reason::IDENTITY_MISMATCH,
+                        false,
+                        cid,
+                    ))
+                }
+                Err(failure) => return Err(failure),
+            }
+            match fs::remove_file(&self.path) {
+                Ok(()) => Ok(()),
+                Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(_) => Err(error(
+                    "INSTANCE_LOCK_UNAVAILABLE",
+                    lock_reason::UNAVAILABLE,
+                    false,
+                    cid,
+                )),
+            }
+        })();
+        // Dropping the locked File is the atomic ownership release; it happens
+        // on every path, including a foreign-record error.
+        drop(file);
+        result
     }
 
     pub fn instance_id(&self) -> &str {
@@ -2691,15 +2859,14 @@ mod tests {
         assert_eq!(contender.code, "INSTANCE_ALREADY_RUNNING");
         assert_eq!(contender.reason, lock_reason::HELD);
 
-        // A handle with a foreign identity must never release the real owner.
-        let foreign = InstanceLock {
-            dir: dir.clone(),
-            path: lock_path(&dir),
-            instance_id: "inst-034-other".to_string(),
-            pid: owner.pid(),
-        };
+        // A record rewritten to a foreign identity must not be released by
+        // this owner: ownership check runs on the held descriptor, and the
+        // file is left in place instead of deleting another owner's lock.
+        let mut foreign = parse_lock(&raw, "cid-034-foreign-01").expect("parse lock");
+        foreign.instance_id = "inst-034-other".to_string();
+        fs::write(owner.path(), encode_lock(&foreign)).expect("write foreign record");
         assert_eq!(
-            foreign
+            owner
                 .release("cid-034-foreign-rele")
                 .expect_err("foreign release denied")
                 .code,
@@ -2707,22 +2874,14 @@ mod tests {
         );
         assert!(owner.path().exists());
 
-        owner.release("cid-034-owner-rele").expect("owner release");
-        assert!(!owner.path().exists());
-        owner
-            .release("cid-034-owner-rele2")
+        // A fresh owner after OS-lock release can reacquire and clean up.
+        drop(owner);
+        let next = InstanceLock::acquire(&dir, "inst-034-owner", "cid-034-owner-rele")
+            .expect("reacquire after OS owner dropped");
+        next.release("cid-034-owner-rele2").expect("owner release");
+        assert!(!next.path().exists());
+        next.release("cid-034-owner-rele3")
             .expect("release is idempotent");
-        let next = InstanceLock::acquire(&dir, "inst-034-other", "cid-034-other-02")
-            .expect("reacquire after release");
-        assert_eq!(
-            owner
-                .release("cid-034-owner-rele3")
-                .expect_err("previous owner must not delete a new lock")
-                .code,
-            "INSTANCE_LOCK_LOST"
-        );
-        assert!(next.path().exists());
-        next.release("cid-034-other-rele").expect("release next");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -2740,27 +2899,21 @@ mod tests {
                 instance_id: "inst-042-owner",
             },
         );
-        let mut stale = parse_lock(
-            &fs::read_to_string(owner.path()).expect("lock"),
-            "cid-042-stale-01",
-        )
-        .expect("parse lock");
-        stale.heartbeat_ms = now_ms().saturating_sub(HEARTBEAT_STALE_MS + 1_000);
-        fs::write(owner.path(), encode_lock(&stale)).expect("write stale lock");
-
-        // A still-live publication forbids stale recovery, even with a stale
-        // lock: the daemon that owns this runtime directory has not gone away.
+        // A still-live publication forbids takeover while the OS lock is held.
         let blocked = InstanceLock::acquire(&dir, "inst-042-other", "cid-042-blocked-01")
             .expect_err("live publication blocks recovery");
         assert_eq!(blocked.code, "INSTANCE_ALREADY_RUNNING");
-        assert_eq!(blocked.reason, lock_reason::LIVE_PUBLICATION);
+        assert_eq!(blocked.reason, lock_reason::HELD);
 
-        // Cross-source mismatch (lock owner != publication owner) fails closed.
+        // Simulate a killed owner: the kernel drops the advisory lock without
+        // any tombstone or record edit. Cross-source mismatch still fails
+        // closed even though the OS lock is now free.
+        drop(owner);
         publish(
             &dir,
             PublicationSpec {
                 port: 1,
-                fresh: false,
+                fresh: true,
                 stopped: false,
                 instance_id: "inst-042-foreign",
             },
@@ -2770,21 +2923,35 @@ mod tests {
         assert_eq!(mismatch.code, "INSTANCE_LOCK_CORRUPT");
         assert_eq!(mismatch.reason, lock_reason::IDENTITY_MISMATCH);
 
-        // With no live publication, exactly one recoverer wins the tombstone.
-        let _ = fs::remove_file(dir.join(RUNTIME_FILE));
+        // A publication matching the dead owner's lock is adoptable: the free
+        // OS lock is proof the old process is gone, even with a fresh-looking
+        // heartbeat. No tombstone is involved.
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-042-owner",
+            },
+        );
         let recovered = InstanceLock::acquire(&dir, "inst-042-recovered", "cid-042-recover01")
-            .expect("recover stale lock");
+            .expect("recover after owner death");
         assert_eq!(recovered.instance_id(), "inst-042-recovered");
-        assert!(fs::read_dir(&dir).expect("read_dir").any(|entry| {
-            entry
-                .expect("entry")
-                .file_name()
-                .to_string_lossy()
-                .contains(".stale-")
-        }));
+        assert!(
+            !fs::read_dir(&dir).expect("read_dir").any(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .contains(".stale-")
+            }),
+            "no tombstone is needed with an OS-owned lock"
+        );
         let loser = InstanceLock::acquire(&dir, "inst-042-loser", "cid-042-loser-001")
-            .expect_err("only one recoverer wins");
+            .expect_err("only one OS lock owner");
         assert_eq!(loser.code, "INSTANCE_ALREADY_RUNNING");
+        assert_eq!(loser.reason, lock_reason::HELD);
 
         // A lock overwritten by a foreign identity stops refresh and cannot be
         // removed by the previous owner.

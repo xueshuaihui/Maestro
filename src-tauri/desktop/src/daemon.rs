@@ -218,7 +218,7 @@ fn run(config: DaemonConfig) -> i32 {
     ));
 
     start_heartbeat(&node, &shared, Arc::clone(&lock));
-    start_parent_watch(&node, &shared, Arc::clone(&lock));
+    start_parent_watch(&node, &shared);
 
     for stream in listener.incoming() {
         match stream {
@@ -234,7 +234,6 @@ fn run(config: DaemonConfig) -> i32 {
                     started_at_ms: node.started_at_ms,
                     runtime_dir: node.config.runtime_dir.clone(),
                     db: Arc::clone(&db),
-                    lock: Some(Arc::clone(&lock)),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -257,9 +256,6 @@ struct NodeRef {
     started_at_ms: u64,
     runtime_dir: PathBuf,
     db: Arc<DbRuntime>,
-    /// Present for real `--daemon` processes; absent only in pure unit tests
-    /// that dispatch a frame without owning a runtime directory.
-    lock: Option<Arc<InstanceLock>>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -330,11 +326,10 @@ fn start_heartbeat(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
 /// Parent-death detection without `kill(pid, 0)` (which has no std equivalent on
 /// Windows): the desktop holds the write end of our stdin, so EOF means it is
 /// gone. The OS guarantees the pipe closes when the parent dies.
-fn start_parent_watch(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
+fn start_parent_watch(node: &Node, shared: &Shared) {
     let dir = node.config.runtime_dir.clone();
     let shared = Arc::clone(shared);
     let instance_id = node.instance_id.clone();
-    let lock_cid = lock_correlation_id(&instance_id);
     let token = node.token.clone();
     let session_id = node.config.session_id.clone();
     let started_at = node.started_at.clone();
@@ -373,10 +368,9 @@ fn start_parent_watch(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
             };
             let _ = write_runtime_atomic(&dir, &record);
         }
-        // Stopped publication first, then release only if we are still the
-        // owner. `release` refuses a foreign lock, so another daemon's lock is
-        // never removed here.
-        let _ = lock.release(&lock_cid);
+        // Stopped publication first. The OS advisory lock remains held until
+        // the kernel tears this process down at exit, so no successor can
+        // acquire/publish during the shutdown window (SEC2-03).
         log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
         std::process::exit(0);
     });
@@ -717,12 +711,12 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 stopped: true,
             };
             publish_record(&node.runtime_dir, record);
-            // First acceptance only: the duplicate branch above returns early,
-            // so there is no second exit and no second release. `release`
-            // checks instance_id and pid before touching the lock file.
-            if let Some(lock) = &node.lock {
-                let _ = lock.release(&lock_correlation_id(&node.instance_id));
-            }
+            // SEC2-03: the OS advisory lock stays held on this process's
+            // descriptor until the real `process::exit(0)` below (80 ms after
+            // the response flush). Do NOT call `release` here: doing so would
+            // let a force-restart acquire and publish while this process is
+            // still alive, creating a two-daemon window. The kernel releases
+            // the lock atomically at exit, so no contender can win early.
             log(&format!(
                 "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED",
                 correlation_id, node.instance_id
@@ -961,7 +955,6 @@ mod tests {
             started_at_ms: now_ms(),
             db: Arc::new(DbRuntime::new(dir.join("db-root"))),
             runtime_dir: dir,
-            lock: None,
         }
     }
 
