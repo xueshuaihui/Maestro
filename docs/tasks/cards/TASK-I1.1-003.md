@@ -85,6 +85,8 @@ Daemon supervisor 与 health API。
 ### Write Scopes
 - `src-tauri/crates/maestro-daemon/`
 - `src-tauri/crates/maestro-application/`
+- `src-tauri/desktop/src/daemon.rs`
+- `src-tauri/desktop/tests/supervisor_live.rs`
 - `tests/evidence/TASK-I1.1-003/`
 
 ### Test Commands

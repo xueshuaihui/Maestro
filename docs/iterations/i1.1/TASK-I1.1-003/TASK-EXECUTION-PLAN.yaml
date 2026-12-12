@@ -1,6 +1,6 @@
 schema_version: 2
 parent_task_id: TASK-I1.1-003
-task_spec_sha256: ad618dbb4acbf0d7079e5194ddf18358d2081be405298f36446cae580a4fb69a
+task_spec_sha256: 88665a5961db90b800bda4728f7a392f5cd0f3bebea02926dad9018343275b17
 base_commit: 79c4f28b2bff137cfdd446465cefa5a8651fc0f5
 work_packages:
   - work_package_id: WP-001
@@ -11,12 +11,14 @@ work_packages:
       - "src-tauri/crates/maestro-daemon/src/supervisor.rs: 所有锁状态必须从真实 publication/JSON-RPC 派生；重复判定必须幂等，锁泄漏/损坏只能 fail closed，不得伪造 instance_id 或 pid。"
       - "src-tauri/crates/maestro-daemon/src/lib.rs: 保持 pub mod supervisor 和现有 SupervisorApi 三个签名不变；只允许 additive 新增类型/方法，不破坏 desktop bridge 已编译调用点。"
     non_goals:
-      - "不修改 src-tauri/desktop/、src/、contracts/、tests/ 或 docs/；不新增 command/event/schema/migration。"
+      - "PCR-002：仅 daemon.rs 与 supervisor_live.rs 可按裁定追加；client.rs、runtime.rs、contracts/、src/、CI/guard 零 diff；不新增 command/event/schema/migration。"
       - "不重复实现 client.rs 的 spawn_gate/stale-publication 不 respawn 语义；只在其之上提供 supervisor 侧单实例判定。"
       - "不把 mock/内存锁/常量 pid 当成真实单实例证据。"
     write_scopes:
       - src-tauri/crates/maestro-daemon/
       - src-tauri/crates/maestro-application/
+      - src-tauri/desktop/src/daemon.rs
+      - src-tauri/desktop/tests/supervisor_live.rs
     depends_on: []
     input_refs:
       - docs/tasks/cards/TASK-I1.1-003.md
@@ -55,6 +57,8 @@ work_packages:
     write_scopes:
       - src-tauri/crates/maestro-daemon/
       - src-tauri/crates/maestro-application/
+      - src-tauri/desktop/src/daemon.rs
+      - src-tauri/desktop/tests/supervisor_live.rs
     depends_on:
       - WP-001
     input_refs:
@@ -159,7 +163,7 @@ work_packages:
     decision_level: D0
     human_approval_required: false
 risks:
-  - "范围风险：003 冻结 write_scopes 只有 src-tauri/crates/maestro-daemon/ 与 maestro-application/；实现必须落在 SupervisorApi 之后，desktop/client.rs 的 015 spawn_gate 与 force 清理不可改写。CR 必须核对 diff 严格落在这两个目录。"
+  - "范围风险（PCR-002 更新）：冻结 write_scopes 为两个 crate + 证据目录 + daemon.rs + supervisor_live.rs；client.rs 的 015 spawn_gate 与 force 清理零 diff。CR 必须核对 diff 严格落在授权集合。"
   - "可达性风险已消除但需保持：017 已完成并 completed（docs/tasks/tasks.yaml:11424、11527-11539），desktop 只依赖 maestro-daemon 且 bridge 真委托（src-tauri/desktop/src/bridge.rs:85-126）；003 不得以 API-only 测试替代 G-CLIENT。"
   - "单实例锁语义风险：锁必须由真实 publication/process 证据驱动并 fail closed；不得把常量 PID、内存锁或 015 的 spawn_gate 改名后充当 003 实现。"
   - " crashed/stale 与 shutdown_completed 必须可区分；不得自动 respawn 以掩盖异常退出，否则 AC-02 与 DOC-044 §3.3 均失败。"
@@ -167,6 +171,7 @@ risks:
   - "证据失效风险：每个修复 Head SHA 都使旧证据失效；必须重跑 CR、自动化、集成、真实客户端、E2E、安全/可访问性六闸（docs/44:18、50、116）。"
   - "契约风险：contract_version 已为 1.6.0（contracts/commands.yaml:1、contracts/ipc.schema.json:4）；003 不得删改 SystemStatus/ShutdownRequest 现有字段，任何变更须 additive-only 并经 Architect 裁定。"
 decision_briefs:
+  - "D2-PCR-I1.1-003-002（2026-12-12 自主裁定）：CR BLOCKER-1 证明 015 进程内 spawn_gate 无法阻止两个真实 daemon 并行 bind/publish；追加 daemon.rs 的 create_new 单实例锁 acquire/release 与 supervisor_live.rs 两进程争锁测试，client.rs 零 diff、契约零 diff、AC/场景逐字不变；见 PCR-002-runtime-instance-lock.md。"
   - "D2（已批准，仅继承）：DB-I1.1-003-002 新增 017、冻结 003 写范围、desktop path 依赖与 1.6.0 additive-only health 字段；本计划不重开该决策（docs/tasks/cards/TASK-I1.1-017.md:141-144）。"
   - "D1（Planner 冻结、可逆）：003 只在 maestro-daemon/src/supervisor.rs 与 maestro-application 纯策略中实现锁/崩溃/健康/关闭核心，保持 017 三入口签名与 015 spawn_gate 不变；若 CR 发现必须改 desktop，则停止并按 PCR 上抛，不自行扩权。"
   - "D1（Planner 冻结、可逆）：崩溃识别采用保守证据集（stale heartbeat、不可达 loopback、身份不一致、stopped），不做自动 respawn；恢复只能由用户从 Diagnostics 发起 Start / Reconnect。"
