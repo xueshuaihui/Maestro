@@ -1,5 +1,5 @@
 # Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 were opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). All nine I0.1 tasks are now status: completed on main — the I0.1 Exit Gate (`python3 tests/test_i0_1_evidence.py`) is exit 0 at merge commit 2ba1b2f (TASK-I0.1-008 closed by PR #46 via independent verifier run VERIF008-20261206T085748Z-d690). I1.1 opened on 2026-12-06 by the maintainer's Kickoff approval: TASK-I1.1-001..014 were set to status: ready (iteration charter ITER-I1.1, entry conditions met — every dependency resolves to a completed task on main); TASK-I1.1-001 is now claimed by dev-machine-a (claim-i1.1-001-a-1, epoch 1) under the D-045 serialized state PR. The remaining 106 baseline tasks remain ready_for_refinement until their own iteration Kickoff/DoR is approved.
-# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 10 ready (TASK-I1.1-003/004/006/007/008/009/010/011/012/013) + 0 claimed + 16 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/005/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 9 ready (TASK-I1.1-004/006/007/008/009/010/011/012/013) + 0 claimed + 17 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/003/005/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
@@ -1357,7 +1357,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   readiness: ready
   write_scopes:
   - src-tauri/crates/maestro-daemon/
@@ -1449,7 +1449,20 @@ tasks:
     heartbeat_at_utc: "2026-12-12T07:19:05Z"
     lease_expires_at_utc: "2026-12-12T09:19:06Z"
     base_sha: 79c4f28b2bff137cfdd446465cefa5a8651fc0f5
-    task_spec_sha256: 88665a5961db90b800bda4728f7a392f5cd0f3bebea02926dad9018343275b17
+    task_spec_sha256: 6addaac980f067186c10055c5045c2ec6f677cf8f1e351867ab4c0dcdc75a7b0
+  completion:
+    pull_request_url: https://github.com/xueshuaihui/Maestro/pull/83
+    merge_commit_sha: 5aff9d45d7e0719762a1187c20fea2a84e488d73
+    verified_head_sha: f029a979e5297e122f38015f02db63d71536e3be
+    completed_at_utc: "2026-12-12T09:40:26Z"
+    evidence_refs:
+    - tests/evidence/TASK-I1.1-003/result.json
+    - tests/evidence/TASK-I1.1-003/GATE-DECISIONS.md
+    - tests/evidence/TASK-I1.1-003/reviews/REVIEW-CR3-I1.1-003-20261212.md
+    - tests/evidence/TASK-I1.1-003/qa/QA3-I1.1-003-20261212.md
+    - tests/evidence/TASK-I1.1-003/security/SEC3-I1.1-003-20261212.md
+    - tests/evidence/TASK-I1.1-003/e2e/E2E3-I1.1-003-20261212.md
+    - tests/evidence/TASK-I1.1-003/verifier/round-20261212-final/SUMMARY.md
 - task_id: TASK-I1.1-004
   iteration: I1.1
   title: 本地 IPC Gateway 与调用方鉴权

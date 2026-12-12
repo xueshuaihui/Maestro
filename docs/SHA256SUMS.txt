@@ -49,7 +49,7 @@ a53d85eb8e0d168d143305c5a0e605a2e211a98b8374b26c73aa1e7ca6d6a383  44_每迭代�
 8773949a9abe074ebc3e6f4625f6544258157765242b93584791bc5687c87d23  iterations/I0.1-orchestration-session.md
 7165596f173368ef9f8d9cf457f9b4ca25ad80f1dabab9137072b920ca680b75  iterations/I0.1-session.md
 8d4cfee117e2ba2aa328e5a74eb32cabf2c9f08fd1a6fe8e52a8c4c904436fc3  iterations/I0.1.md
-8ed64ebd7e6d21cfd9e99fc1da385afffb00253b05171f181f4e3fbdbc3e1dcd  iterations/I1.1-session.md
+d2019e1ec15f1c3788de48ac230e91f5c47e7d69ba85b1ba0be39de09b5ebbf5  iterations/I1.1-session.md
 fd6f890db5fdb204caf07c7621eead603412d4bf2dd06726b62a940a16683566  iterations/I1.1.md
 e5f89118041b6bfaddd8323686e0b804199d0fa1bb579024c5deeb4b214528a6  iterations/I1.2-session.md
 8b0fe6539ca75d975df9ab9f229e9bfeef63770d45b7bab9894f8c7b38e217fc  iterations/I1.2.md
@@ -83,7 +83,7 @@ f30cc9d2bb312797a14df614cce04ae4510ddd62305bea6a3e29518c337bacbc  iterations/i1.
 250b04ce4d895c0916269e708005f4a737be0f5f7f84a24a51cc179a6a2b5756  iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 da95aa825978225291976a551ba2b0a349059ed1e0fe33c983dd0c247d576599  iterations/i1.1/TASK-I1.1-003/PCR-001-evidence-write-scope.md
 02f0888d72c2cf8c10e0b7d77a9709647980b0bce1303483ceabc41f4dcb491d  iterations/i1.1/TASK-I1.1-003/PCR-002-runtime-instance-lock.md
-eacd47a73b5f08426180dc787dee3073b4bf3fb0cf93beee1d580c0a416e548b  iterations/i1.1/TASK-I1.1-003/TASK-EXECUTION-PLAN.yaml
+59ba96ba0f7c27c0d69992d0d2fcb1b316c8401f35adb93080895e764b2a9e71  iterations/i1.1/TASK-I1.1-003/TASK-EXECUTION-PLAN.yaml
 bb7977e0ebec8c46c051e56215dfa276a7d6ac0e343cb29254465968e4cc8d6f  iterations/i1.1/TASK-I1.1-005/PCR-002-dependency-policy-d-k7-pinned.md
 1c2e92fe95aedebadd55236c114e9f809a492268631957955a40f525729056be  iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
 4641451cf4357426eb8df58eeed89e6ac40e7bf14381dca5a2921daba424d2db  iterations/i1.1/TASK-I1.1-005/evidence/FIX-LOG.md
@@ -673,7 +673,7 @@ dd464b4fbd6ef914116c92e5a428b34e238951c4f3c5d1c839b4fde19834f454  tasks/cards/TA
 f02415d543960df7c156f890daf02fbb884a2bed8f0a68575fb731b82bf6f9f5  tasks/cards/TASK-I0.1-009.md
 ad6e5c644580dc87893a28e562dc63007e46589defc62fef9580a33f9eb6e57f  tasks/cards/TASK-I1.1-001.md
 e5ab4217eb5a6fd3be987a5a27cc81161a873701ce186c9b4086ec4c8f4f84ae  tasks/cards/TASK-I1.1-002.md
-88665a5961db90b800bda4728f7a392f5cd0f3bebea02926dad9018343275b17  tasks/cards/TASK-I1.1-003.md
+6addaac980f067186c10055c5045c2ec6f677cf8f1e351867ab4c0dcdc75a7b0  tasks/cards/TASK-I1.1-003.md
 bc2279a7d1fe068340c6286dc0d7a224fd5a386a6633e1b6a7a13ebb2e5e83db  tasks/cards/TASK-I1.1-004.md
 190671fd2a460a09a203537cfb8f1aacae1578684900a880662c57563492783c  tasks/cards/TASK-I1.1-005.md
 de87b394636cbe26abcacd975898f9672b3bfe58482b2f0b41d75fa8929489d3  tasks/cards/TASK-I1.1-006.md
@@ -794,7 +794,7 @@ d7a5bb293615aea7fa51c97a254e0de74d9b2b3fc6bab14b65235110ece22c75  tasks/cards/TA
 dba470c9b2ac4023e11454f7bde6d5841fa9d0bd2acc581d70cab615c91870bc  tasks/cards/TASK-I2.0-007.md
 7b100258f48a9826c3b34344e9d7983fb5d7db273569c09444559b54e565da75  tasks/cards/TASK-I2.0-008.md
 f1a250dc4cbfd7aa1c477d6c4cfc6cacc380492919ee8ccc57dc7ed3da582734  tasks/cards/TASK-I2.0-009.md
-a80cda3629c56a89566da65b5c57959ae78b6baa394991fc86ba4bb99bd0598d  tasks/tasks.yaml
+11f28bc74d433db9136a77bead5aa2f987c3e01fdb42aa9edcb93210adbdbf48  tasks/tasks.yaml
 b1a88d9ed65292343c43715059d9bbf1b00680c3cffc83205488fc28fffe5359  tasks/任务拆分与领取说明.md
 f41dc8e583947d8c3be27a7fc87bd9ae5701359e1b0536346a92096b1eb9672d  templates/adr.md
 f469a239f584056bb3d4e2f19d0b6fa490adb0a228b5be09c73d81ababc86b98  templates/bug-report.md

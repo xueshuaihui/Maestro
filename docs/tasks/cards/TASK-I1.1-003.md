@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Tech Lead |
 | 建议估点 | 5 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-001、TASK-I1.1-015、TASK-I1.1-017 |
 | 测试 | TC-025、TC-034、TC-042、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@ Daemon 单实例生命周期与进程监督 的目标是为 Maestro V1.0 提供�
 Daemon supervisor 与 health API。
 
 ## 验收标准
-- [ ] AC-01：重复启动不会启动多个 Daemon
-- [ ] AC-02：异常退出可识别
-- [ ] AC-03：正常关闭按策略处理
+- [x] AC-01：重复启动不会启动多个 Daemon
+- [x] AC-02：异常退出可识别
+- [x] AC-03：正常关闭按策略处理
 
 ## 测试要求
 实现对应测试：TC-025, TC-034, TC-042。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
