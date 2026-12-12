@@ -27,6 +27,7 @@ use tauri::{command, Manager};
 use bridge::DaemonBridge;
 use client::{CallFailure, Health, Supervisor, MUTATION_TIMEOUT_MS};
 use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
+use maestro_daemon::supervisor::{causation_stage, diagnostic_fields, log_schema, sanitize_log_line};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -40,28 +41,42 @@ pub(crate) fn correlation_id() -> String {
 }
 
 /// One-directional stdout log writer: a closed pipe must never panic the app.
+/// TASK-I1.1-010 adds a final redaction pass; the existing one-line format is
+/// otherwise unchanged.
 pub(crate) fn emit_log(line: &str) {
+    let line = sanitize_log_line(line);
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
     let _ = stdout.flush();
 }
 
+/// Additive diagnostic text sanitiser, shared by log and UI-copy paths.
+pub fn redact_diagnostic_text(value: &str) -> String {
+    sanitize_log_line(value)
+}
+
 pub(crate) fn success_log_line(status: &SystemStatus) -> String {
     format!(
-        "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={}",
-        status.correlation_id, status.daemon_state, status.active_runs, status.reason
+        "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={} {}",
+        status.correlation_id,
+        status.daemon_state,
+        status.active_runs,
+        status.reason,
+        diagnostic_fields(&status.correlation_id, causation_stage::COMMAND)
     )
 }
 
 pub(crate) fn probe_error_log_line(correlation_id: &str) -> String {
     format!(
-        "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id}"
+        "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
     )
 }
 
 pub(crate) fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
     format!(
-        "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state}"
+        "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
     )
 }
 
@@ -136,6 +151,9 @@ pub struct SystemStatus {
     pub scan_state: String,
     pub reason: &'static str,
     pub correlation_id: String,
+    /// Additive 1.6.0 diagnostic metadata; the original cid is still present.
+    pub causation_id: String,
+    pub log_schema: &'static str,
     pub build: BuildIdentity,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
@@ -161,6 +179,11 @@ impl SystemStatus {
             active_runs: health.active_runs,
             scan_state: health.scan_state.unwrap_or_else(|| "NOT_RUN".to_string()),
             reason: health.reason,
+            causation_id: maestro_daemon::supervisor::causation_id_or_placeholder(
+                &correlation_id,
+                causation_stage::COMMAND,
+            ),
+            log_schema: log_schema::VERSION,
             correlation_id,
             build: build_identity(),
             instance_id: health.instance_id,
@@ -665,6 +688,61 @@ mod tests {
         assert_eq!(status.instance_id.as_deref(), Some("inst-dead"));
         assert_eq!(status.heartbeat_seq, Some(3));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // TASK-I1.1-010 / TC-038: one UI operation reconciles across Desktop
+    // response, desktop stdout and the daemon log (the latter is covered by
+    // supervisor_live.rs). The additive metadata never replaces the cid.
+    #[test]
+    fn tc038_status_result_and_desktop_log_share_cid_and_causation() {
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("tc038-ok"))));
+        let status = bridge.status(None, None).expect("status");
+        let line = success_log_line(&status);
+        assert_eq!(status.log_schema, log_schema::VERSION);
+        assert!(status.causation_id.starts_with("cause-command-"));
+        assert!(line.contains(&format!("correlation_id={}", status.correlation_id)));
+        assert!(line.contains(&format!("causation_id={}", status.causation_id)));
+        assert!(line.contains(&format!("log_schema={}", log_schema::VERSION)));
+        assert_eq!(
+            line.matches("correlation_id=").count(),
+            1,
+            "one log line must carry exactly one correlation_id field"
+        );
+        let wire = serde_json::to_value(&status).expect("serialise SystemStatus");
+        assert_eq!(wire["correlation_id"], serde_json::Value::from(status.correlation_id.clone()));
+        assert_eq!(wire["causation_id"], serde_json::Value::from(status.causation_id.clone()));
+        assert_eq!(wire["log_schema"], serde_json::Value::from(log_schema::VERSION));
+    }
+
+    #[test]
+    fn tc038_probe_failure_and_recovery_keep_distinct_fresh_ids() {
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("tc038-fail"))));
+        let failed = bridge
+            .status(Some("cid-010-probe-00000001".to_string()), None)
+            .expect_err("probe must fail");
+        let failed_line = probe_error_log_line(&failed.correlation_id);
+        assert!(failed_line.contains("correlation_id=cid-010-probe-00000001"));
+        assert!(failed_line.contains("cause-command-"));
+        let recovered = bridge.status(None, None).expect("recovery status");
+        assert_ne!(recovered.correlation_id, failed.correlation_id);
+        assert_ne!(recovered.causation_id, failed.correlation_id);
+        let recovered_line = success_log_line(&recovered);
+        assert!(recovered_line.contains(&recovered.causation_id));
+        assert!(!recovered_line.to_ascii_lowercase().contains("token"));
+    }
+
+    #[test]
+    fn tc038_boundary_invalid_cid_becomes_a_placeholder_not_a_leaked_value() {
+        let line = probe_error_log_line("short");
+        assert!(line.contains("causation_id=cause-command-unavailable"));
+        assert!(line.contains("log_schema=maestro.log/1.6.0"));
+        assert!(line.contains("correlation_id=short"));
+        assert_eq!(
+            redact_diagnostic_text("token=SENSITIVE-010 secret=\"SENSITIVE-010\"").matches("[REDACTED]").count(),
+            2,
+            "both credential markers must be redacted"
+        );
+        assert!(!redact_diagnostic_text("token=SENSITIVE-010").contains("SENSITIVE-010"));
     }
 }
 

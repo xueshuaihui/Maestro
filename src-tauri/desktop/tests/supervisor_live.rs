@@ -153,12 +153,41 @@ fn tc025_tc106_live_daemon_bridge_delegation_and_shutdown() {
         "daemon log must reconcile with the UI correlation id: {logs}"
     );
 
+    // TASK-I1.1-010 / TC-038: the same real UI operation is visible in the
+    // status response and in the real daemon stdout, with additive causation
+    // and log-schema fields. No publication token may appear in those lines.
+    assert!(logs.contains(&format!("correlation_id={}", first.correlation_id)));
+    assert!(logs.contains(&format!("causation_id={}", first.causation_id)));
+    assert!(logs.contains("cause-command-"));
+    assert!(logs.contains("log_schema=maestro.log/1.6.0"));
+    let shutdown_cause = maestro_daemon::supervisor::causation_id(
+        &cid,
+        maestro_daemon::supervisor::causation_stage::COMMAND,
+    )
+    .expect("shutdown cid is contract-valid");
+    assert!(logs.contains(&format!("causation_id={shutdown_cause}")));
+    let published_token = published["token"]
+        .as_str()
+        .expect("real publication token")
+        .to_string();
+    assert!(
+        !logs.contains(&published_token),
+        "AC-02: daemon stdout must never contain the runtime token"
+    );
+
     // Repeated shutdown is idempotent: a fresh cid, no second exit signal.
     let repeated = bridge
         .shutdown("graceful", "cid-017-live-shutdown-002")
         .expect("repeated shutdown is idempotent");
     assert_eq!(repeated.state, "ALREADY_STOPPED");
     assert_ne!(repeated.correlation_id, shutdown.correlation_id);
+    // Boundary/recovery: a fresh cid is issued after the real daemon exited;
+    // the old causation token is not reused for this idempotent observation.
+    let repeated_cid = repeated
+        .correlation_id
+        .clone()
+        .expect("repeat carries its own cid");
+    assert_ne!(repeated_cid, cid);
 
     let stopped = publication(&dir).expect("stopped publication remains");
     assert_eq!(stopped["stopped"], serde_json::json!(true));
