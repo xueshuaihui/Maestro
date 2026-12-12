@@ -21,8 +21,11 @@
   and src-tauri/desktop/src/daemon.rs (db_root = parent of runtime/, holding
   maestro.db / backups / migrations / diagnostics).
 
-  Per-user install (ALLUSERS=2 + MSIINSTALLPERUSER=1) is used so no elevation is required,
-  consistent with the per-user data-dir policy (AC-02).
+  Per-user install (MSIINSTALLPERUSER=1, and NO forced machine-wide context) is used so no elevation is
+  required, matching the MSI's perUser InstallScope produced by the custom WiX template
+  (deploy/windows/wix/main.per-user.wxs via bundle.windows.wix.template) and the per-user
+  data-dir policy (AC-02). A strictly perUser package must not be pinned to a machine-wide scope
+  (that would demand a per-machine install and trigger elevation).
 
 .PARAMETER MsiPath
   Absolute path to the .msi. If omitted, the newest MSI under deploy/windows/dist is used.
@@ -38,6 +41,8 @@
   Max seconds to wait for first-run migration to create maestro.db when -LaunchExe is set.
 
 .EXAMPLE
+  # -ExecutionPolicy Bypass is a LOCAL-DEV convenience for an unsigned script; the production
+  # policy is the repo's machine/default PowerShell execution policy (do NOT blanket-Bypass in CI).
   powershell -ExecutionPolicy Bypass -File deploy/windows/smoke-install.ps1 -LaunchExe
 #>
 [CmdletBinding()]
@@ -94,8 +99,11 @@ if (Test-Path -LiteralPath $DataDir) {
 }
 
 # --- Silent per-user install (no elevation) --------------------------------------------
-Write-Step "Silent per-user install (msiexec /qn ALLUSERS=2 MSIINSTALLPERUSER=1)"
-$msiArgs = @('/i', "`"$MsiPath`"", '/qn', 'ALLUSERS=2', 'MSIINSTALLPERUSER=1', '/L*V', "`"$InstallLog`"")
+# The built MSI is a perUser package (InstallScope="perUser"), so MSIINSTALLPERUSER=1 with NO
+# A strictly perUser package: MSIINSTALLPERUSER=1 (no machine-wide ALLUSERS pin) installs it in user
+# context without a UAC prompt. Log path is quoted (space-safe).
+Write-Step "Silent per-user install (msiexec /qn MSIINSTALLPERUSER=1, no machine-wide context)"
+$msiArgs = @('/i', "`"$MsiPath`"", '/qn', 'MSIINSTALLPERUSER=1', '/L*V', "`"$InstallLog`"")
 $p = Start-Process -FilePath 'msiexec.exe' -ArgumentList $msiArgs -Wait -PassThru
 $exit = $p.ExitCode
 if ($exit -ne 0 -and $exit -ne 3010) {   # 0 = success, 3010 = restart-required-but-ok
@@ -148,7 +156,10 @@ if ($LaunchExe) {
     Start-Sleep -Milliseconds 1000
   }
   Write-Host "    maestro.db appeared = $appeared"
-  # Ask the client to close; a graceful exit is part of AC-01.
+  # Teardown for the headless driver: there is no in-process graceful-quit signal a headless smoke
+  # run can send to the GUI client, so this does a BEST-EFFORT hard stop (Stop-Process). A normal
+  # user-initiated graceful exit that recycles the daemon child (AC-01) is validated by the
+  # independent G-CLIENT verifier, NOT by this forced teardown.
   if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -PassThru | Out-Null; $proc.WaitForExit(15000) | Out-Null }
   "launch_pid=$($proc.Id); db_appeared=$appeared; exit_code=$($proc.ExitCode)" | Set-Content -Path $Report -Encoding ascii
 } else {

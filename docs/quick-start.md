@@ -17,6 +17,7 @@
 在仓库根构建当前 HEAD 的 msi：
 
 ```powershell
+# -ExecutionPolicy Bypass 仅为本地开发便利（脚本未签名）；生产应使用机器/仓库默认执行策略。
 powershell -ExecutionPolicy Bypass -File deploy/windows/build-installer.ps1
 ```
 
@@ -35,11 +36,21 @@ powershell -ExecutionPolicy Bypass -File deploy/windows/build-installer.ps1
 静默安装（无需提权，写入当前用户）：
 
 ```powershell
-msiexec /i "…\Maestro Desktop Client_0.1.0_x64_en-US.msi" /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /L*V install.log
+msiexec /i "…\maestro-desktop-client_0.1.0_<sha>_x64_en-US.msi" /qn MSIINSTALLPERUSER=1 /L*V install.log
 ```
 
-`ALLUSERS=2 MSIINSTALLPERUSER=1` 表示 **per-user** 安装、**不需要管理员权限**，与下面的
-per-user 数据目录约定一致。
+该 msi 由 `deploy/windows/build-installer.ps1` 通过 **自定义 WiX 模板**
+（`deploy/windows/wix/main.per-user.wxs`，经 `bundle.windows.wix.template` 注入）产出，
+其 `<Package InstallScope="perUser">`：安装**默认落在当前用户目录**
+`%LOCALAPPDATA%\Programs\Maestro Desktop Client`，注册信息写 `HKCU`，**不需要管理员权限 / 无 UAC 弹窗**。
+
+> 为什么用自定义模板而非配置项：本仓库固定的 `@tauri-apps/cli@2.13.0` 的 WiX 打包器
+> **没有** `bundle.windows.wix.installMode` 之类的 per-user 开关（`installMode` 枚举仅 NSIS 有；
+> `WixConfig` 拒绝未知字段），且其内置模板把 `InstallScope` 硬编码为 `perMachine`。唯一受支持、
+> 且不改 `src-tauri/` 的做法就是提供一份 `perUser` 的自定义 `.wxs` 模板（写在本任务范围内）。
+>
+> 若某台机器缺少 WebView2 运行时且触发了 msi 内的 WebView2 引导安装，则可能提示提权——
+> Windows 11 自带 WebView2，正常开发机不会触发；数据目录仍始终在 per-user 的 `%LOCALAPPDATA%`。
 
 ## 3. 首次启动
 
@@ -66,6 +77,10 @@ per-user 数据目录约定一致。
 `runtime_dir = app_local_data_dir/runtime` 见 `src-tauri/desktop/src/lib.rs`，
 `db_root` 含 `maestro.db/backups/migrations/diagnostics` 见 `src-tauri/desktop/src/db.rs`）。
 可用文件资源管理器进入 `%LOCALAPPDATA%\local.maestro.desktop\` 核对。
+
+> **数据目录与安装范围相互独立**：`local.maestro.desktop` 是运行时的 `app_local_data_dir`
+> （Tauri/Known-Folder 约定），无论安装包是 per-user 还是 per-machine 都落在同一 per-user 位置。
+> AC-02 关于"数据符合 OS 约定、不需管理员"针对的是该**运行时数据目录**，与安装 scope 无耦合。
 
 > 干净首启验证：新建一个 Windows 本地用户 profile，在该 profile 首次安装/启动后再看上述目录，
 > 才是 AC-02 的权威证据（安装脚本在旧 profile 复用旧数据，不代表"首启"）。
@@ -111,7 +126,7 @@ powershell -ExecutionPolicy Bypass -File deploy/windows/smoke-uninstall.ps1 -Msi
 | 现象 | 处理 |
 |---|---|
 | 安装报 WebView2 缺失 | 安装 Evergreen WebView2 Runtime 后重试；确认 bootstrapper 未被杀软拦截。 |
-| 需要管理员 / UAC 弹窗 | 应使用 `ALLUSERS=2 MSIINSTALLPERUSER=1` 走 per-user；若仍提权，检查是否指定了 per-machine 目标。 |
+| 需要管理员 / UAC 弹窗 | 本 msi 为 `perUser` 包：静默安装用 `MSIINSTALLPERUSER=1`，**不要**加 `ALLUSERS=1`（会强制 per-machine 并触发提权）。若仍提权，确认用的是本任务重打包的 per-user msi，而非旧的 perMachine 产物。 |
 | 首启无 `maestro.db` | 说明迁移未完成；按 TC-035 lane 记录 migration 错误与脱敏日志，回交 Implementer，勿手建半态库。 |
 | Diagnostics 显示 STOPPED / stale publication | 按 015 语义**不得**自动重发 spawn；截图 + 记录后判 FAIL。 |
 | 数据出现在 Roaming/ProgramData | 违反 AC-02，属 Finding（G-SEC 联动），阻断合并。 |
