@@ -1,0 +1,80 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/deps/maestro_daemon-4f2c00f40841b3ba)
+
+running 55 tests
+test discovery::providers::apps_macos::tests::tc050_the_platform_gate_is_explicit_not_a_silent_empty_scan ... ok
+test discovery::providers::ide_extensions::tests::tc049_the_extension_identity_drops_the_version_not_the_publisher ... ok
+test discovery::providers::apps_windows::tests::tc050_the_windows_gate_is_a_not_applicable_outcome_off_windows ... ok
+test discovery::providers::apps_windows::tests::tc049_reg_query_parsing_is_pure_and_bounded ... ok
+test discovery::providers::tests::tc049_plist_and_desktop_parsers_are_pure ... ok
+test discovery::providers::tests::tc050_admission_admits_unknown_agent_names_but_not_every_binary ... ok
+test discovery::providers::tests::tc049_root_expansion_covers_every_declared_form ... ok
+test discovery::runner::tests::tc049_a_panicking_provider_is_contained_and_reported ... ok
+test discovery::runner::tests::tc050_every_provider_exposes_a_bounded_root_set ... ok
+test discovery::runner::tests::tc_i1_1_007_every_known_cli_signature_has_version_args ... ok
+test discovery::runner::tests::tc_i1_1_007_only_cli_installations_are_probed ... ok
+test discovery::providers::apps_linux::tests::tc049_linux_desktop_entries_are_parsed_without_a_shell ... ok
+test discovery::providers::package_manager::tests::tc049_package_metadata_uses_directory_names_only ... ok
+test discovery::runner::tests::tc_i1_1_007_unknown_and_unsigned_candidates_are_never_probed ... ok
+test discovery::providers::ide_extensions::tests::tc050_only_agent_extension_directories_are_admitted ... ok
+test supervisor::tests::tc003_crash_reason_tokens_are_wire_stable ... ok
+test supervisor::tests::tc003_corrupt_lock_never_starts_or_stales_a_second_daemon ... ok
+test discovery::providers::path::tests::tc049_path_provider_finds_a_known_executable_and_keeps_an_unknown_agent ... ok
+test discovery::providers::apps_macos::tests::tc049_macos_provider_reads_bundle_identity_and_keeps_unknown_apps ... ok
+test discovery::providers::user_paths::tests::tc050_a_denied_root_is_refused_before_any_read_and_yields_no_candidate ... ok
+test discovery::runner::tests::tc_i1_1_007_probe_stage_is_additive_and_reconciles_with_013 ... ok
+test supervisor::tests::tc003_instance_decision_starts_new_only_with_no_publication ... ok
+test discovery::providers::user_paths::tests::tc049_every_entry_of_an_accepted_root_is_kept_including_unknown_ones ... ok
+test supervisor::tests::tc003_errors_never_leak_the_publication_token ... ok
+test supervisor::tests::tc003_invalid_correlation_id_is_rejected_by_every_entry ... ok
+test supervisor::tests::tc003_instance_decision_unavailable_when_loopback_is_unreachable ... ok
+test supervisor::tests::tc003_read_crash_evidence_distinguishes_all_five_reasons ... ok
+test supervisor::tests::tc025_probe_reads_real_publication_and_real_jsonrpc_fields ... ok
+test supervisor::tests::tc003_healthy_evidence_requires_a_real_loopback_reply ... ok
+test supervisor::tests::tc038_causation_boundary_accepts_exact_contract_lengths ... ok
+test supervisor::tests::tc038_causation_failure_rejects_bad_cid_and_unknown_stage ... ok
+test supervisor::tests::tc038_causation_helpers_keep_cid_and_stage_reconciling ... ok
+test supervisor::tests::tc038_causation_recovery_after_rejection_reuses_the_same_validation ... ok
+test supervisor::tests::tc038_sanitize_redacts_every_bearer_value ... ok
+test supervisor::tests::tc038_secret_scan_and_redaction_never_emit_credential_values ... ok
+test discovery::runner::tests::tc049_a_timed_out_provider_does_not_stop_the_others ... ok
+test supervisor::tests::tc043_shutdown_mode_codes_do_not_drift ... ok
+test supervisor::tests::tc003_duplicate_shutdown_is_idempotent_without_a_second_exit ... ok
+test supervisor::tests::tc034_instance_lock_release_requires_matching_owner ... ok
+test discovery::runner::tests::tc049_the_registry_keeps_all_seven_providers_on_every_host ... ok
+test supervisor::tests::tc003_instance_decision_already_running_is_real_and_conflict_fails_closed ... ok
+test supervisor::tests::tc043_missing_and_corrupt_publications_fail_closed ... ok
+test supervisor::tests::tc003_identity_mismatch_is_crash_evidence_and_never_a_snapshot ... ok
+test supervisor::tests::trait_object_accepts_an_alternative_implementation ... ok
+test tests::ceiling_matches_the_architecture_document ... ok
+test supervisor::tests::tc043_unreachable_daemon_is_not_constant_health ... ok
+test tests::rejects_above_ceiling ... ok
+test tests::rejects_zero ... ok
+test supervisor::tests::tc042_stale_lock_recovery_has_single_winner_and_fails_closed ... ok
+test supervisor::tests::tc003_real_daemon_process_publication_and_loopback ... ok
+test discovery::runner::tests::tc_i1_1_007_scan_and_scan_with_probe_agree_on_every_013_counter ... ok
+test discovery::runner::tests::tc_i1_1_007_a_failed_candidate_does_not_stop_the_other_probes ... ok
+test supervisor::tests::tc003_instance_decision_stale_and_stopped_are_never_healthy ... ok
+test supervisor::tests::tc043_stale_publication_is_never_reported_healthy ... ok
+test supervisor::tests::tc106_repeated_shutdown_is_idempotent_and_stable ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.10s
+
+     Running tests/discovery_providers.rs (target/debug/deps/discovery_providers-933b65087f33ee73)
+
+running 6 tests
+test tc050_an_unknown_client_is_kept_as_unclassified_evidence_not_dropped ... ok
+test tc049_browser_credential_and_document_shapes_are_refused_before_any_read ... ok
+test tc050_the_doubao_desktop_cli_and_dbx_fixture_classifies_into_three_rows ... ok
+test tc050_recursion_is_depth_limited_and_a_symlink_cannot_escape_the_root ... ok
+test tc049_three_platform_providers_each_report_their_own_outcome ... ok
+test tc049_a_cli_on_path_is_discovered_with_its_evidence ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests maestro_daemon
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

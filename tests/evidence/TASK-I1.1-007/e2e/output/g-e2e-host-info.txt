@@ -1,0 +1,5 @@
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+x86_64
+rustc 1.98.1 (48a229cea 2026-09-01)

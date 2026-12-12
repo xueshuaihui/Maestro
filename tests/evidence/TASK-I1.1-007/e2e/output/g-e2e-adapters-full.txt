@@ -1,0 +1,62 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/deps/maestro_adapters-c884d9c6b551f0a4)
+
+running 36 tests
+test scanner::known_dirs::tests::macos_declares_usr_local_and_homebrew ... ok
+test scanner::known_dirs::tests::linux_declares_usr_bin_and_usr_local_bin ... ok
+test scanner::known_dirs::tests::the_host_has_at_least_one_known_directory ... ok
+test scanner::path::tests::an_unreadable_directory_yields_nothing ... ok
+test scanner::path::tests::path_dirs_split_without_empty_entries ... ok
+test scanner::path::tests::a_path_with_spaces_is_collected_verbatim ... ok
+test scanner::probe::tests::a_missing_executable_fails_alone ... ok
+test scanner::path::tests::collects_executables_shallow_and_skips_non_executables ... ok
+test scanner::path::tests::the_per_directory_cap_is_enforced ... ok
+test scanner::probe::tests::a_nonzero_exit_is_reported_as_an_exit_not_a_failure ... ok
+test scanner::probe::tests::a_successful_exit_is_reported_with_its_code ... ok
+test scanner::probe::tests::the_timeout_converges_and_kills_the_child ... ok
+test scanner::saved::tests::a_saved_path_with_spaces_and_quotes_is_taken_verbatim ... ok
+test scanner::saved::tests::existing_executables_become_saved_candidates ... ok
+test scanner::saved::tests::missing_relative_and_non_executable_paths_are_skipped ... ok
+test scanner::tests::a_saved_path_that_matches_a_scanned_candidate_is_deduplicated ... ok
+test scanner::probe::tests::arguments_are_passed_verbatim_never_through_a_shell ... ok
+test scanner::probe::tests::output_is_captured_but_truncated ... ok
+test scanner::tests::single_probe_defaults_to_the_fixed_budget ... ok
+test tests::accepts_a_backslash_relative_path ... ok
+test tests::accepts_a_path_with_spaces_that_stays_inside ... ok
+test tests::accepts_a_relative_path_inside_the_task_directory ... ok
+test tests::accepts_a_subdirectory_path ... ok
+test tests::rejects_absolute_path ... ok
+test tests::rejects_duplicate_operation_names ... ok
+test tests::rejects_empty_and_whitespace_only_paths ... ok
+test tests::rejects_empty_name ... ok
+test tests::rejects_percent_encoded_paths_without_decoding ... ok
+test tests::rejects_traversal ... ok
+test tests::rejects_traversal_hidden_behind_leading_space ... ok
+test tests::rejects_unc_path ... ok
+test tests::rejects_windows_drive_absolute_path ... ok
+test tests::rejects_windows_traversal ... ok
+test scanner::tests::saved_paths_join_when_the_scanned_total_is_saturated ... ok
+test scanner::probe::tests::silent_probes_report_no_summary ... ok
+test scanner::tests::probe_all_returns_immediately_and_delivers_complete_progress ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.91s
+
+     Running tests/scanner_integration.rs (target/debug/deps/scanner_integration-b7587ea250e7b464)
+
+running 7 tests
+test tc_i1_1_007_output_summary_is_bounded ... ok
+test tc_i1_1_007_path_scan_collects_fixture_directory_candidates ... ok
+test tc_i1_1_007_saved_paths_are_included_and_invalid_ones_skipped ... ok
+test tc_i1_1_007_timeout_budget_is_enforced_with_default_and_cap ... ok
+test tc_i1_1_007_ac02_no_shell_semantics_even_with_spaces_and_quotes ... ok
+test tc_i1_1_007_ac03_probe_all_returns_immediately_and_progress_arrives_incrementally ... ok
+test tc_i1_1_007_ac01_a_hanging_candidate_does_not_block_the_others ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+
+   Doc-tests maestro_adapters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
