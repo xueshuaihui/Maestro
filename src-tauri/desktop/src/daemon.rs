@@ -5,9 +5,10 @@
 //! frames taken from `contracts/ipc.schema.json`, and exits when its stdin pipe
 //! closes (its parent died). Nothing here is simulated.
 //!
-//! Scope boundary (PCR-I1.1-015-003, D1): single-instance locking, crash
-//! backoff/restart and zombie reaping belong to TASK-I1.1-003. This process
-//! only guarantees "at least one real daemon, observable from the client".
+//! Scope boundary (PCR-I1.1-015-003, D1; PCR-I1.1-003-002, D2): this process
+//! now owns the TASK-I1.1-003 cross-process `InstanceLock`, taken before any
+//! bind/publication and released only by its real owner. Crash backoff/restart
+//! and zombie reaping remain out of scope.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
@@ -18,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use maestro_daemon::supervisor::InstanceLock;
 use serde_json::{json, Map, Value};
 
 use crate::db::{DbCommandError, DbRuntime};
@@ -86,6 +88,12 @@ fn log(line: &str) {
     let _ = stdout.flush();
 }
 
+/// Correlation id used for the daemon's own lock operations. It is derived
+/// only from the instance id this process generated; no token is involved.
+fn lock_correlation_id(instance_id: &str) -> String {
+    format!("cid-{instance_id}")
+}
+
 /// Returns `Some(exit_code)` when this process was started as a daemon.
 pub fn maybe_run_from_args() -> Option<i32> {
     let mut rest = std::env::args().skip(1);
@@ -120,6 +128,25 @@ pub fn maybe_run_from_args() -> Option<i32> {
 }
 
 fn run(config: DaemonConfig) -> i32 {
+    let pid = std::process::id();
+    let started_at_ms = now_ms();
+    let instance_id = format!("inst-{pid:x}-{:x}", random_u64());
+    let lock_cid = lock_correlation_id(&instance_id);
+
+    // PCR-002: acquire the cross-process lock BEFORE binding or publishing.
+    // A loser never opens a socket and never touches daemon.json, so the
+    // publication and the running TCP port have exactly one real owner.
+    let lock = match InstanceLock::acquire(&config.runtime_dir, &instance_id, &lock_cid) {
+        Ok(lock) => Arc::new(lock),
+        Err(failure) => {
+            log(&format!(
+                "[maestro-daemon] outcome=error reason=instance_lock_acquire_failed code={} instance_id={} correlation_id={}",
+                failure.code, instance_id, lock_cid
+            ));
+            return 5;
+        }
+    };
+
     let listener = match TcpListener::bind(("127.0.0.1", 0)) {
         Ok(listener) => listener,
         Err(error) => {
@@ -127,18 +154,20 @@ fn run(config: DaemonConfig) -> i32 {
                 "[maestro-daemon] outcome=error reason=bind_failed detail={} correlation_id=-",
                 error.kind()
             ));
+            let _ = lock.release(&lock_cid);
             return 3;
         }
     };
     // Loopback only: never bind a routable interface (PCR-002 §3.1).
     let port = match listener.local_addr() {
         Ok(address) => address.port(),
-        Err(_) => return 3,
+        Err(_) => {
+            let _ = lock.release(&lock_cid);
+            return 3;
+        }
     };
-    let pid = std::process::id();
-    let started_at_ms = now_ms();
     let node = Node {
-        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+        instance_id,
         token: random_token(),
         pid,
         port,
@@ -164,6 +193,23 @@ fn run(config: DaemonConfig) -> i32 {
 
     if publish(&node, &shared, 0, false).is_err() {
         log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+        let _ = lock.release(&lock_cid);
+        return 4;
+    }
+    // Refresh only after a successful publication, so lock heartbeat and
+    // publication owner never disagree. A failed refresh stops this process
+    // instead of leaving a lock it can no longer prove it owns.
+    if let Err(failure) = lock.refresh(&lock_cid) {
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} correlation_id={}",
+            failure.code, lock_cid
+        ));
+        {
+            let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            seq.stopped = true;
+        }
+        let _ = publish(&node, &shared, 0, true);
+        let _ = lock.release(&lock_cid);
         return 4;
     }
     log(&format!(
@@ -171,8 +217,8 @@ fn run(config: DaemonConfig) -> i32 {
         node.instance_id, node.pid, node.config.parent_pid, node.port
     ));
 
-    start_heartbeat(&node, &shared);
-    start_parent_watch(&node, &shared);
+    start_heartbeat(&node, &shared, Arc::clone(&lock));
+    start_parent_watch(&node, &shared, Arc::clone(&lock));
 
     for stream in listener.incoming() {
         match stream {
@@ -188,6 +234,7 @@ fn run(config: DaemonConfig) -> i32 {
                     started_at_ms: node.started_at_ms,
                     runtime_dir: node.config.runtime_dir.clone(),
                     db: Arc::clone(&db),
+                    lock: Some(Arc::clone(&lock)),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -210,6 +257,9 @@ struct NodeRef {
     started_at_ms: u64,
     runtime_dir: PathBuf,
     db: Arc<DbRuntime>,
+    /// Present for real `--daemon` processes; absent only in pure unit tests
+    /// that dispatch a frame without owning a runtime directory.
+    lock: Option<Arc<InstanceLock>>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -235,10 +285,11 @@ fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::R
     write_runtime_atomic(&node.config.runtime_dir, &record)
 }
 
-fn start_heartbeat(node: &Node, shared: &Shared) {
+fn start_heartbeat(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
     let dir = node.config.runtime_dir.clone();
     let shared = Arc::clone(shared);
     let instance_id = node.instance_id.clone();
+    let lock_cid = lock_correlation_id(&instance_id);
     let token = node.token.clone();
     let session_id = node.config.session_id.clone();
     let started_at = node.started_at.clone();
@@ -265,17 +316,25 @@ fn start_heartbeat(node: &Node, shared: &Shared) {
             last_idempotency_key: seq.last_idempotency_key.clone(),
             stopped: false,
         };
-        let _ = write_runtime_atomic(&dir, &record);
+        let published = write_runtime_atomic(&dir, &record).is_ok();
+        // Refresh only after a successful publication. If the lock is gone or
+        // owned by someone else, stop beating: the publication then goes stale
+        // naturally instead of reporting a health we cannot prove.
+        if !published || lock.refresh(&lock_cid).is_err() {
+            log("[maestro-daemon] event=heartbeat_stopped reason=instance_lock_lost correlation_id=-");
+            return;
+        }
     });
 }
 
 /// Parent-death detection without `kill(pid, 0)` (which has no std equivalent on
 /// Windows): the desktop holds the write end of our stdin, so EOF means it is
 /// gone. The OS guarantees the pipe closes when the parent dies.
-fn start_parent_watch(node: &Node, shared: &Shared) {
+fn start_parent_watch(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
     let dir = node.config.runtime_dir.clone();
     let shared = Arc::clone(shared);
     let instance_id = node.instance_id.clone();
+    let lock_cid = lock_correlation_id(&instance_id);
     let token = node.token.clone();
     let session_id = node.config.session_id.clone();
     let started_at = node.started_at.clone();
@@ -314,6 +373,10 @@ fn start_parent_watch(node: &Node, shared: &Shared) {
             };
             let _ = write_runtime_atomic(&dir, &record);
         }
+        // Stopped publication first, then release only if we are still the
+        // owner. `release` refuses a foreign lock, so another daemon's lock is
+        // never removed here.
+        let _ = lock.release(&lock_cid);
         log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
         std::process::exit(0);
     });
@@ -654,6 +717,12 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 stopped: true,
             };
             publish_record(&node.runtime_dir, record);
+            // First acceptance only: the duplicate branch above returns early,
+            // so there is no second exit and no second release. `release`
+            // checks instance_id and pid before touching the lock file.
+            if let Some(lock) = &node.lock {
+                let _ = lock.release(&lock_correlation_id(&node.instance_id));
+            }
             log(&format!(
                 "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED",
                 correlation_id, node.instance_id
@@ -892,6 +961,7 @@ mod tests {
             started_at_ms: now_ms(),
             db: Arc::new(DbRuntime::new(dir.join("db-root"))),
             runtime_dir: dir,
+            lock: None,
         }
     }
 

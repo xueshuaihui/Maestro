@@ -182,6 +182,40 @@ pub mod lifecycle {
         !key.trim().is_empty()
     }
 
+    /// TC-034 evidence boundary: a cancel may release a lease only when the
+    /// cancellation was accepted for the same owner. Every other path keeps
+    /// the lease, so a cancelled run cannot clobber another owner's claim.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum LeaseRelease {
+        Keep,
+        Release,
+    }
+
+    pub fn lease_release_on_cancel(cancel_accepted: bool, owner_matches: bool) -> LeaseRelease {
+        if cancel_accepted && owner_matches {
+            LeaseRelease::Release
+        } else {
+            LeaseRelease::Keep
+        }
+    }
+
+    /// TC-042 evidence boundary: an adopted/restarted daemon may claim a slot
+    /// only when no live owner exists or the identity is unchanged. A different
+    /// live owner is never preempted by a restart.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum RestartClaim {
+        Defer,
+        Adopt,
+    }
+
+    pub fn restart_claim(current_owner: Option<&str>, candidate_instance_id: &str) -> RestartClaim {
+        match current_owner {
+            None => RestartClaim::Adopt,
+            Some(owner) if owner == candidate_instance_id => RestartClaim::Adopt,
+            Some(_) => RestartClaim::Defer,
+        }
+    }
+
     #[cfg(test)]
     mod tests {
         use super::*;
@@ -256,6 +290,50 @@ pub mod lifecycle {
             assert!(!valid_idempotency_key(""));
             assert!(!valid_idempotency_key("   \t"));
             assert!(valid_idempotency_key("cid-003-key-00000001"));
+        }
+
+        #[test]
+        fn tc034_cancel_releases_a_lease_only_for_the_matching_owner() {
+            assert_eq!(
+                lease_release_on_cancel(true, true),
+                LeaseRelease::Release,
+                "accepted cancel by the owner releases its own lease"
+            );
+            assert_eq!(lease_release_on_cancel(false, true), LeaseRelease::Keep);
+            assert_eq!(lease_release_on_cancel(true, false), LeaseRelease::Keep);
+            assert_eq!(lease_release_on_cancel(false, false), LeaseRelease::Keep);
+            // A released lease must not turn stale crash evidence into health.
+            for kind in [
+                CrashKind::HeartbeatStale,
+                CrashKind::IdentityMismatch,
+                CrashKind::DaemonUnreachable,
+                CrashKind::NoRuntimeFile,
+            ] {
+                assert_ne!(health_verdict(kind), HealthVerdict::Running);
+            }
+            assert_eq!(
+                health_verdict(CrashKind::ShutdownCompleted),
+                HealthVerdict::Stopped
+            );
+        }
+
+        #[test]
+        fn tc042_daemon_restart_never_preempts_a_live_foreign_owner() {
+            assert_eq!(restart_claim(None, "inst-042-new"), RestartClaim::Adopt);
+            assert_eq!(
+                restart_claim(Some("inst-042-same"), "inst-042-same"),
+                RestartClaim::Adopt
+            );
+            assert_eq!(
+                restart_claim(Some("inst-042-live"), "inst-042-new"),
+                RestartClaim::Defer
+            );
+            // A deferred restart cannot be reported healthy from stale evidence.
+            assert_eq!(
+                health_verdict(CrashKind::HeartbeatStale),
+                HealthVerdict::Disconnected
+            );
+            assert!(CrashKind::HeartbeatStale.is_crash_evidence());
         }
     }
 }
