@@ -1,0 +1,46 @@
+{
+  "task": "TASK-I1.1-013",
+  "gate": "G-CLIENT",
+  "verifier_role": "client_operation_verifier",
+  "round": "20261213-after-fix",
+  "tested_commit_sha": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+  "client_build_id": "6b1d906b-4ffb8bd",
+  "os": "macOS 26.6.2 (25G83) x86_64",
+  "runtime": "native Tauri v2 / WKWebView, real IPC (TAURI_IPC_REAL), Mock Mode DISABLED",
+  "tester_session_id": "GC-CLIENT-I11013-R2-20261213T182312Z-4ffb8bd0",
+  "session_start_utc": "2026-12-12T18:23:12Z",
+  "session_end_utc": "2026-12-12T18:51:01Z",
+  "verdict": "PASS",
+  "conclusion": "All 5 frozen scenarios executed on the real client built from PR head 4ffb8bd003f44572904de1879c8fffb7d55a9427: 30/30 steps PASS. The two blockers of the previous round (missing Tauri ACL grants for cli.scan/cli.list/agentClient.list; missing Client Discovery block) are confirmed fixed by 4ffb8bd0 and re-verified through the real GUI. Repository source untouched; git rev-parse HEAD identical before and after the session.",
+  "scenarios": {
+    "CLIENT-TASK-I1.1-013-01": {"pass": 6, "total": 6, "result": "PASS", "ac": "AC-01"},
+    "CLIENT-TASK-I1.1-013-02": {"pass": 6, "total": 6, "result": "PASS", "ac": "AC-02"},
+    "CLIENT-TASK-I1.1-013-03": {"pass": 6, "total": 6, "result": "PASS", "ac": "AC-03"},
+    "CLIENT-TASK-I1.1-013-04": {"pass": 6, "total": 6, "result": "PASS", "ac": "AC-04"},
+    "CLIENT-TASK-I1.1-013-05": {"pass": 6, "total": 6, "result": "PASS", "ac": "AC-05"}
+  },
+  "platform_scope_note": "macOS native GUI host only; Windows 10/11 x64 and Linux desktop-client legs remain NOT_TESTED per DOC-044 3.4 (no such hosts available) and must not be recorded as PASS.",
+  "observations": [
+    "unclassified_candidate_count is a subset of agent_client_discovered_count (unclassified rows live in agent_client_apps); S01-05 reconciles as discovered_count == cli + agent_client (85 = 0 + 85); wording of the frozen step assumes disjoint counts and could be clarified.",
+    "Provider outcomes table renders only non-applicable/failed providers per the ipc.schema.json provider_failures contract; the usable provider.apps.macos outcome (scanned) is observable via per-provider cli.scan.progress payloads.",
+    "Agent clients / CLI installations tables are fed by the explicit Refresh clients / Refresh CLI list buttons (agentClient.list / cli.list); Scan clients alone does not auto-refresh them.",
+    "Daemon heartbeat events inflate the event-log cursor (~2000+ events per session); Replay pages were walked to reach scan events."
+  ],
+  "evidence": {
+    "report": "SUMMARY.md",
+    "steps_ndjson": "logs/scenario-steps.ndjson",
+    "scenario_summary": "logs/scenario-summary.json",
+    "build_logs": ["logs/frontend-build.log", "logs/build-exact-head.log", "logs/build-identity.txt"],
+    "snapshots": "logs/snapshot-*.json",
+    "screenshots": "screenshots/",
+    "sanitized_logs": ["logs/client-stdout.sanitized.log", "logs/client-stderr.sanitized.log", "logs/daemon-stdout.sanitized.log"],
+    "secret_scan": "logs/secret-scan.json (files=111, hits=0, absolute_paths_left=0, verdict=PASS)",
+    "scripts": "scripts/"
+  },
+  "cleanup": {
+    "daemon": "Shutdown Daemon via GUI -> STOPPED, no --daemon process after 6s (logs/snapshot-cleanup-shutdown.json)",
+    "fixtures_removed": ["/tmp/maestro-013-fixture", "/tmp/maestro-013-denied", "/tmp/maestro-013-depth", "/tmp/maestro-013-unknown"],
+    "test_profile_db_removed": "~/Library/Application Support/local.maestro.desktop/maestro.db (+wal/shm)",
+    "source_changes": "none"
+  }
+}

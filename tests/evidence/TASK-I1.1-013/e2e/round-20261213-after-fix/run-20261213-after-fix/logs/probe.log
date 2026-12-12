@@ -1,0 +1,65 @@
+2026-12-12T18:25:38Z identity head=4ffb8bd003f44572904de1879c8fffb7d55a9427 sha256=2fb79ff24ca4460a99cc7180a6cdc3e209e09668622c57e058a26c979189f7bf bytes=14644448 commit_hits=1 build_id=['6b1d906b']
+2026-12-12T18:25:38Z V0/head-is-expected PASS actual="4ffb8bd003f44572904de1879c8fffb7d55a9427"
+2026-12-12T18:25:38Z V0/worktree-clean-of-source-changes PASS actual="?? tests/evidence/TASK-I1.1-013/"
+2026-12-12T18:25:38Z V0/binary-embeds-head-commit PASS actual=1
+2026-12-12T18:25:38Z V0/binary-embeds-build-id PASS actual=["6b1d906b"]
+2026-12-12T18:25:38Z daemon[main] started pid=22360 port=50317
+2026-12-12T18:25:38Z V1/db-migrate PASS actual="MIGRATED"
+2026-12-12T18:25:38Z V1/schema-version-1.4.0 PASS actual="1.4.0"
+2026-12-12T18:25:38Z V1/four-discovery-tables-exist PASS actual="4"
+2026-12-12T18:25:38Z V2/started-exactly-1 PASS actual=1
+2026-12-12T18:25:38Z V2/progress-exactly-7 PASS actual=7
+2026-12-12T18:25:38Z V2/progress-covers-PROVIDER_IDS PASS actual=["provider.apps.linux", "provider.apps.macos", "provider.apps.windows", "provider.ide_extensions", "provider.package_manager", "provider.path", "provider.user_paths"]
+2026-12-12T18:25:38Z V2/progress-states-unique PASS actual=7
+2026-12-12T18:25:38Z V2/completed-exactly-1 PASS actual=1
+2026-12-12T18:25:38Z V2/event-order PASS actual=["cli.scan.started", "cli.scan.progress", "cli.scan.progress", "cli.scan.progress", "cli.scan.progress", "cli.scan.progress", "cli.scan.progress", "cli.scan.progress", "cli.scan.completed"]
+2026-12-12T18:25:38Z V2/discovered-count-equals-db-rows PASS actual={"event": 85, "db_delta": 85, "cli": 0, "agent": 85, "run_row": [["partial", "85", "2", "0"]]}
+2026-12-12T18:25:38Z V2/failed-count-equals-provider-failures PASS actual={"event": 2, "provider_failures": 2, "run_row": [["partial", "85", "2", "0"]]}
+2026-12-12T18:25:38Z V2/platform-providers-observable-on-macos PASS actual=["provider.apps.windows", "provider.apps.linux"]
+2026-12-12T18:25:38Z V2/scan-state-matches-usability PASS actual={"state": "partial", "usable": 5}
+2026-12-12T18:25:38Z V2/response-counters-match-run-row PASS actual={"cli": 0, "agent": 85, "unclassified": 83, "run_row": [["partial", "85", "2", "0"]]}
+2026-12-12T18:25:39Z V3/fixture-scan-ok PASS actual=true
+2026-12-12T18:25:39Z V3/doubao-desktop-row PASS actual={"row": [["doubao_desktop", "desktop_app", "discovered", "unsupported", "/private/tmp/e2e-013-fixture/Doubao.app", "fp-5b4213f6f97a3559", "", ""]], "bundle_id": "", "version": ""}
+2026-12-12T18:25:39Z V3/doubao-cli-row PASS actual=[["doubao_cli", "Doubao CLI", "/private/tmp/e2e-013-fixture/bin/doubao", "fp-cbe2dd0383a0f923"]]
+2026-12-12T18:25:39Z V3/dbx-row PASS actual=[["dbx", "developer_tool", "discovered", "unsupported", "/private/tmp/e2e-013-fixture/bin/dbx", "fp-2f235d6ea0ad72d7", "", ""]]
+2026-12-12T18:25:39Z V3/three-disjoint-fingerprints PASS actual=3
+2026-12-12T18:25:39Z V3/desktop-not-in-cli-table PASS actual=[]
+2026-12-12T18:25:39Z V3/apps-macos-reads-bundle-identity PASS actual="17"
+2026-12-12T18:25:39Z V3/candidates-persisted PASS actual=3
+2026-12-12T18:25:39Z V3/agentClient.list-reflects-fixture PASS actual=["dbx", "doubao_desktop"]
+2026-12-12T18:25:39Z V3/cli.list-reflects-fixture PASS actual=["doubao_cli"]
+2026-12-12T18:25:39Z V3/fixture-scan-db-delta PASS actual={"before": {"cli_installations": 0, "agent_client_apps": 85, "cli_scan_runs": 1, "cli_scan_candidates": 85}, "after": {"cli_installations": 1, "agent_client_apps": 87, "cli_scan_runs": 2, "cli_scan_candidates": 173}}
+2026-12-12T18:25:39Z V4/unknown-executable-retained PASS actual=[["unclassified", "developer_tool", "unclassified", "unsupported", "/private/tmp/e2e-013-fixture/bin/some-unknown-agent", "fp-675cf575764cecf0"]]
+2026-12-12T18:25:39Z V4/unknown-bundle-retained PASS actual=[["unclassified", "desktop_app", "unclassified", "unsupported", "/private/tmp/e2e-013-fixture/SomeUnknownClient.app", "fp-a7786703c3384ca6"]]
+2026-12-12T18:25:39Z V4/unknown-fingerprints-distinct PASS actual=["fp-a7786703c3384ca6", "fp-675cf575764cecf0"]
+2026-12-12T18:25:39Z V4/unclassified-count-reconciles PASS actual={"ipc": 85, "db": "85"}
+2026-12-12T18:25:39Z V4/rescan-keeps-unclassified PASS actual={"fixture_rows": "2", "fixture_fingerprints": "2", "ipc": 85, "db_rows_last_scan": "85"}
+2026-12-12T18:25:39Z V5/refused-chrome-profile PASS actual={"failures": [{"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos", "provider_id": "provider.apps.windows"}, {"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=/usr/share/applications /usr/local
+2026-12-12T18:25:39Z V5/no-read-chrome-profile PASS actual=[0, 0]
+2026-12-12T18:25:39Z V5/refused-ssh PASS actual={"failures": [{"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos", "provider_id": "provider.apps.windows"}, {"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=/usr/share/applications /usr/local
+2026-12-12T18:25:39Z V5/no-read-ssh PASS actual=[0, 0]
+2026-12-12T18:25:39Z V5/refused-documents PASS actual={"failures": [{"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos", "provider_id": "provider.apps.windows"}, {"error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST", "message": "status=not_applicable roots=/usr/share/applications /usr/local
+2026-12-12T18:25:39Z V5/no-read-documents PASS actual=[0, 0]
+2026-12-12T18:25:39Z V5/no-denied-path-in-events PASS actual="0"
+2026-12-12T18:25:39Z V5/no-denied-path-in-candidates PASS actual="0"
+2026-12-12T18:25:40Z V6/shallow-control-found PASS actual="1"
+2026-12-12T18:25:40Z V6/level4-invisible PASS actual="0"
+2026-12-12T18:25:40Z V6/scan-state-completed PASS actual="partial"
+2026-12-12T18:25:40Z V6/discovered-count-depth-stable PASS actual={"scan1": 86, "scan2": 86}
+2026-12-12T18:25:40Z V6/level4-and-level5-invisible PASS actual="0"
+2026-12-12T18:25:40Z V6/no-whole-disk-progress-path PASS actual="0"
+2026-12-12T18:25:40Z V7/idempotent-replay PASS actual={"replayed_scan_id": "scan-6183301ff5dbc271", "run_rows": "1"}
+2026-12-12T18:25:40Z V7/idempotency-conflict PASS actual={"code": "IDEMPOTENCY_CONFLICT", "correlation_id": "cid-013af-replay-conflict", "message": "same idempotency_key was used with a different cli.scan request", "retryable": false}
+2026-12-12T18:25:40Z V9/generate_handler-registers-cli.scan PASS actual=["cli_scan"]
+2026-12-12T18:25:40Z V9/generate_handler-registers-cli.list PASS actual=["cli_list"]
+2026-12-12T18:25:40Z V9/generate_handler-registers-agentClient.list PASS actual=["agent_client_list"]
+2026-12-12T18:25:40Z V9/capability-grants-allow-cli-scan PASS actual=["allow-system-get-status", "allow-system-get-version", "allow-system-shutdown", "allow-db-get-status", "allow-db-migrate", "allow-db-backup", "allow-db-restore", "allow-event-replay", "allow-cli-scan", "allow-cli-list", "allow-agent-client-list"]
+2026-12-12T18:25:40Z V9/capability-grants-allow-cli-list PASS actual=["allow-system-get-status", "allow-system-get-version", "allow-system-shutdown", "allow-db-get-status", "allow-db-migrate", "allow-db-backup", "allow-db-restore", "allow-event-replay", "allow-cli-scan", "allow-cli-list", "allow-agent-client-list"]
+2026-12-12T18:25:40Z V9/capability-grants-allow-agent-client-list PASS actual=["allow-system-get-status", "allow-system-get-version", "allow-system-shutdown", "allow-db-get-status", "allow-db-migrate", "allow-db-backup", "allow-db-restore", "allow-event-replay", "allow-cli-scan", "allow-cli-list", "allow-agent-client-list"]
+2026-12-12T18:25:40Z V9/capability-window-scope PASS actual=["main"]
+2026-12-12T18:25:40Z V9/autogenerated-permission-files PASS actual=["agentClient.list.toml", "cli.list.toml", "cli.scan.toml", "db.backup.toml", "db.getStatus.toml", "db.migrate.toml", "db.restore.toml", "event.replay.toml", "system.getStatus.toml", "system.getVersion.toml", "system.shutdown.toml"]
+2026-12-12T18:25:48Z V9/cargo-test-tauri-commands-and-acl PASS actual={"rc": 0, "passed": 82, "failed": 0, "results": ["test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s", "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s", "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s", "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured
+2026-12-12T18:25:48Z V9 note: runtime deny/allow enforcement of the Tauri ACL gates WebView-originated invoke() calls only; a headless daemon process cannot open a window, so runtime deny/allow is NOT_FEASIBLE here and is covered by the real cargo test assertions plus the static capability files.
+2026-12-12T18:25:48Z V8/totals-reconcile PASS actual={"scans": 9, "started": 9, "completed": 9, "progress": 63}
+2026-12-12T18:25:48Z V8/daemon-shutdown PASS actual=0
+2026-12-12T18:25:48Z summary {"V0": {"pass": 4, "fail": 0}, "V1": {"pass": 3, "fail": 0}, "V2": {"pass": 11, "fail": 0}, "V3": {"pass": 11, "fail": 0}, "V4": {"pass": 5, "fail": 0}, "V5": {"pass": 8, "fail": 0}, "V6": {"pass": 6, "fail": 0}, "V7": {"pass": 2, "fail": 0}, "V9": {"pass": 9, "fail": 0}, "V8": {"pass": 2, "fail": 0}}

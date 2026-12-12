@@ -1,5 +1,5 @@
 # Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 were opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). All nine I0.1 tasks are now status: completed on main — the I0.1 Exit Gate (`python3 tests/test_i0_1_evidence.py`) is exit 0 at merge commit 2ba1b2f (TASK-I0.1-008 closed by PR #46 via independent verifier run VERIF008-20261206T085748Z-d690). I1.1 opened on 2026-12-06 by the maintainer's Kickoff approval: TASK-I1.1-001..014 were set to status: ready (iteration charter ITER-I1.1, entry conditions met — every dependency resolves to a completed task on main); TASK-I1.1-001 is now claimed by dev-machine-a (claim-i1.1-001-a-1, epoch 1) under the D-045 serialized state PR. The remaining 106 baseline tasks remain ready_for_refinement until their own iteration Kickoff/DoR is approved.
-# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 6 ready (TASK-I1.1-004/007/008/009/011/012) + 1 claimed (TASK-I1.1-013) + 19 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/003/005/006/010/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 6 ready (TASK-I1.1-004/007/008/009/011/012) + 0 claimed + 20 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/003/005/006/010/013/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
@@ -11006,7 +11006,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: claimed
+  status: completed
   readiness: ready
   write_scopes:
   - src-tauri/crates/maestro-daemon/
@@ -11112,7 +11112,21 @@ tasks:
     heartbeat_at_utc: "2026-12-12T16:14:30Z"
     lease_expires_at_utc: "2026-12-12T19:14:30Z"
     base_sha: 391fc6f520a5a0d103324ee57e5a5149d103db9c
-    task_spec_sha256: 5812d17a1aad4eeeb65785fee78710955b5900172f0fb7e87f9627edab32f093
+    # task_spec_sha256 = sha256 of the current task card bytes (D-9), recomputed
+    # after the state mirror claimed -> completed (state row + AC ticks only, the
+    # exact value test_task_readiness expects). Previous values:
+    # 5812d17a1aad4eeeb65785fee78710955b5900172f0fb7e87f9627edab32f093 (claim)
+    task_spec_sha256: d65d0e31d0df23b7cb5543d94b5c352dfdce152c23f038c237fd5cf1179ecee8
+  completion:
+    pull_request_url: https://github.com/xueshuaihui/Maestro/pull/96
+    merge_commit_sha: b01db69ece3fc3b240c12ea2719c497bae2cd40a
+    verified_head_sha: 4ffb8bd003f44572904de1879c8fffb7d55a9427
+    completed_at_utc: "2026-12-13T02:05:00Z"
+    evidence_refs:
+    - "tests/evidence/TASK-I1.1-013/result.json"
+    - "tests/evidence/TASK-I1.1-013/GATE-DECISIONS.md"
+    - "tests/evidence/TASK-I1.1-013/e2e/round-20261213-after-fix/E2E-I1.1-013-after-fix-20261213.md"
+    - "tests/evidence/TASK-I1.1-013/verifier/round-20261213-after-fix/SUMMARY.md"
 - task_id: TASK-I1.1-014
   iteration: I1.1
   title: Ant Design v6 集成与 Maestro Design System

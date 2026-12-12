@@ -1,0 +1,19 @@
+{
+  "agent_client_discovered_count": 86,
+  "cli_discovered_count": 0,
+  "provider_failures": [
+    {
+      "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos",
+      "provider_id": "provider.apps.windows"
+    },
+    {
+      "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications /Users/xuesh/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos",
+      "provider_id": "provider.apps.linux"
+    }
+  ],
+  "scan_id": "scan-1c8fced8eab624d0",
+  "state": "partial",
+  "unclassified_candidate_count": 84
+}

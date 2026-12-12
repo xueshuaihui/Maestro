@@ -1,0 +1,7 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/round-20261213-after-fix/run-20261213-after-fix/main/data/maestro.db
+SELECT 'cli_installations',count(*) FROM cli_installations UNION ALL SELECT 'agent_client_apps',count(*) FROM agent_client_apps UNION ALL SELECT 'cli_scan_runs',count(*) FROM cli_scan_runs UNION ALL SELECT 'cli_scan_candidates',count(*) FROM cli_scan_candidates;
+--- rc=0
+cli_installations|1
+agent_client_apps|89
+cli_scan_runs|5
+cli_scan_candidates|438

@@ -1,0 +1,32 @@
+{
+  "agent": [
+    [
+      "doubao_desktop",
+      "desktop_app",
+      "discovered",
+      "unsupported",
+      "/private/tmp/e2e-013-fixture/Doubao.app",
+      "fp-5b4213f6f97a3559",
+      "",
+      ""
+    ],
+    [
+      "dbx",
+      "developer_tool",
+      "discovered",
+      "unsupported",
+      "/private/tmp/e2e-013-fixture/bin/dbx",
+      "fp-2f235d6ea0ad72d7",
+      "",
+      ""
+    ]
+  ],
+  "cli": [
+    [
+      "doubao_cli",
+      "Doubao CLI",
+      "/private/tmp/e2e-013-fixture/bin/doubao",
+      "fp-cbe2dd0383a0f923"
+    ]
+  ]
+}
