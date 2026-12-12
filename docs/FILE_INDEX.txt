@@ -6,7 +6,7 @@
 #        repository root since the repo-root migration and are covered by the
 #        CI jobs and guards that own them, not by this index.
 
-File count: 827
+File count: 828
 
 00_文档治理与变更流程.md
 01_产品概述与范围.md
@@ -92,6 +92,7 @@ iterations/i1.1/TASK-I1.1-001/evidence/reviews/CR-I1.1-001-20261206T113124Z/repo
 iterations/i1.1/TASK-I1.1-001/evidence/summary.md
 iterations/i1.1/TASK-I1.1-001/toolchain-versions.json
 iterations/i1.1/TASK-I1.1-003/PCR-001-evidence-write-scope.md
+iterations/i1.1/TASK-I1.1-003/PCR-002-runtime-instance-lock.md
 iterations/i1.1/TASK-I1.1-003/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-005/PCR-002-dependency-policy-d-k7-pinned.md
 iterations/i1.1/TASK-I1.1-005/TASK-EXECUTION-PLAN.yaml
