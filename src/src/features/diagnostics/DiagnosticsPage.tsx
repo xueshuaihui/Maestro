@@ -15,6 +15,7 @@ import type {
   SystemStatusView,
   VersionInfoView,
 } from "../../shared/api/ipc.js";
+import { redactDiagnosticText } from "../../shared/api/ipc.js";
 import { StatusPanel } from "../workbench/StatusPanel.js";
 
 export interface DiagnosticsPageProps {
@@ -91,7 +92,9 @@ function HealthState({ status }: { readonly status: SystemStatusView | null }): 
       <span aria-hidden="true">{icon}</span>{" "}
       <strong>{status.daemon_state}</strong>{" "}
       <span>({word})</span>
-      {status.reason === undefined ? null : <span> — reason: {status.reason}</span>}
+      {status.reason === undefined ? null : (
+        <span> — reason: {redactDiagnosticText(status.reason)}</span>
+      )}
     </p>
   );
 }
@@ -228,7 +231,7 @@ function DatabaseSection({
       {dbError === null ? null : (
         <p className="maestro-health" role="status" aria-live="polite">
           <span aria-hidden="true">▲</span> Last DB error: <strong>{dbError.code}</strong> —{" "}
-          {dbError.message} (retryable: {String(dbError.retryable)}) correlation_id:{" "}
+          {redactDiagnosticText(dbError.message)} (retryable: {String(dbError.retryable)}) correlation_id:{" "}
           {dbError.correlation_id}
         </p>
       )}
@@ -265,10 +268,10 @@ function DatabaseSection({
       />
 
       <pre className="maestro-raw" aria-label="Last DB IPC response">
-        {dbResult}
+        {redactDiagnosticText(dbResult)}
       </pre>
       <pre className="maestro-raw" aria-label="Last DB status snapshot">
-        {dbStatusJson}
+        {redactDiagnosticText(dbStatusJson)}
       </pre>
 
       <Modal
@@ -444,8 +447,23 @@ export function DiagnosticsPage({
           <BuildField label="Started At" value={text(lastStatus?.started_at)} />
           <BuildField label="Uptime (ms)" value={text(lastStatus?.uptime_ms)} />
           <BuildField label="Correlation ID" value={text(lastStatus?.correlation_id)} />
+          {/* TASK-I1.1-010 additive diagnostics: same cid, distinct causation
+              token and frozen log schema, all from the real IPC response. */}
+          <BuildField label="Causation ID" value={text(lastStatus?.causation_id)} />
+          <BuildField label="Log Schema" value={text(lastStatus?.log_schema)} />
+          <BuildField
+            label="Cross-process Trace"
+            value={
+              lastStatus?.causation_id === undefined
+                ? "—"
+                : `correlation_id=${lastStatus.correlation_id} causation_id=${lastStatus.causation_id}`
+            }
+          />
           <BuildField label="Shutdown Result" value={text(shutdownResult?.state)} />
-          <BuildField label="Shutdown Message" value={text(shutdownResult?.message)} />
+          <BuildField
+            label="Shutdown Message"
+            value={redactDiagnosticText(text(shutdownResult?.message))}
+          />
           <BuildField
             label="Shutdown Correlation ID"
             value={text(shutdownResult?.correlation_id)}
@@ -509,7 +527,7 @@ export function DiagnosticsPage({
           <Button onClick={onInvokeStatus}>Invoke system.getStatus</Button>
         </div>
         <pre className="maestro-raw" aria-label="Last IPC response">
-          {rawResponse}
+          {redactDiagnosticText(rawResponse)}
         </pre>
       </section>
     </section>

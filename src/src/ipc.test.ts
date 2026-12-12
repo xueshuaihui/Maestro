@@ -6,6 +6,7 @@ import {
   CONTRACT_PROBE_ARGUMENT,
   DB_FAILURE_INJECTIONS,
   DB_STATES,
+  DIAGNOSTIC_LOG_SCHEMA,
   IpcContractError,
   SHUTDOWN_MODES,
   asDbBackupResult,
@@ -16,8 +17,11 @@ import {
   asSystemStatus,
   asVersionInfo,
   createIpcClient,
+  isCausationId,
+  isCorrelationId,
   newCorrelationId,
   newIdempotencyKey,
+  redactDiagnosticText,
   type InvokeFn,
 } from "./shared/api/ipc.js";
 
@@ -505,4 +509,90 @@ test("TC-109 db: every result parser rejects a contract-breaking payload", () =>
     () => asDbRestoreResult({ ...DB_RESTORE_RESULT, correlation_id: 42 }),
     IpcContractError,
   );
+});
+
+// TASK-I1.1-010 / TC-038: additive diagnostics survive the real client parser
+// and are renderable from the same status object the Diagnostics page receives.
+test("TC-038 success: correlated status exposes cid, causation and log schema", async () => {
+  const payload = {
+    ...HEALTHY_STATUS,
+    causation_id: "cause-command-0123456789abcdef",
+    log_schema: DIAGNOSTIC_LOG_SCHEMA,
+  };
+  const client = createIpcClient(async (command) => {
+    assert.equal(command, "system.getStatus");
+    return payload;
+  });
+  const status = await client.getStatus();
+  assert.equal(status.causation_id, payload.causation_id);
+  assert.equal(status.log_schema, DIAGNOSTIC_LOG_SCHEMA);
+  const raw = JSON.stringify(status);
+  assert.match(raw, /"correlation_id":"cid-/);
+  assert.match(raw, /"causation_id":"cause-command-/);
+  assert.match(raw, /"log_schema":"maestro\.log\/1\.6\.0"/);
+});
+
+test("TC-038 failure: malformed diagnostic metadata fails closed", () => {
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, causation_id: "freeform-id" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, log_schema: "maestro.log/2.0.0" }),
+    IpcContractError,
+  );
+  assert.equal(isCausationId("cause-private_reasoning-0123456789abcdef"), false);
+});
+
+test("TC-038 boundary: #Id bounds are shared by cid and causation validation", () => {
+  const min = "cid-0000";
+  const max = `cid-${"0".repeat(124)}`;
+  assert.equal(min.length, 8);
+  assert.equal(max.length, 128);
+  assert.equal(isCorrelationId(min), true);
+  assert.equal(isCorrelationId(max), true);
+  assert.equal(isCorrelationId("cid-1"), false);
+  assert.equal(isCorrelationId(`cid-${"0".repeat(126)}`), false);
+  assert.equal(isCausationId("cause-host-unavailable"), true);
+});
+
+test("TC-038 recovery: a rejected payload does not poison the next real status", async () => {
+  const seen: string[] = [];
+  const client = createIpcClient(async () => {
+    seen.push("called");
+    return { ...HEALTHY_STATUS, causation_id: "cause-command-0123456789abcdef" };
+  });
+  assert.throws(() => asSystemStatus({ ...HEALTHY_STATUS, causation_id: "bad" }));
+  const recovered = await client.getStatus();
+  assert.equal(seen.length, 1);
+  assert.equal(recovered.causation_id, "cause-command-0123456789abcdef");
+  assert.equal(isCausationId(recovered.causation_id), true);
+});
+
+test("TC-038 AC-02: redaction has zero credential hits and keeps stable tokens", () => {
+  const secret = "UI-TOKEN-VALUE-010";
+  const text = [
+    `token=${secret}`,
+    `secret="${secret}"`,
+    `password: ${secret}`,
+    `api_key=${secret}`,
+    `private_reasoning=${secret}`,
+    `authorization: bearer ${secret}`,
+    "reason=token_rejected",
+  ].join(" ");
+  const redacted = redactDiagnosticText(text);
+  assert.equal(redacted.includes(secret), false, "secret scan must find zero hits");
+  assert.equal(redacted.includes("private reasoning"), false);
+  assert.match(redacted, /reason=token_rejected/);
+  assert.ok(redacted.includes("[REDACTED]"));
+});
+
+test("TC-105/106/109 mapping: frozen result parsers still carry real cids", () => {
+  assert.equal(asSystemStatus(HEALTHY_STATUS).correlation_id, HEALTHY_STATUS.correlation_id);
+  assert.deepEqual(asOperationResult({ state: "STOPPED", correlation_id: "cid-shutdown-map-01" }), {
+    state: "STOPPED",
+    correlation_id: "cid-shutdown-map-01",
+  });
+  assert.equal(asDbStatus(DB_STATUS).correlation_id, DB_STATUS.correlation_id);
+  assert.equal(newIdempotencyKey().startsWith("op-"), true);
 });
