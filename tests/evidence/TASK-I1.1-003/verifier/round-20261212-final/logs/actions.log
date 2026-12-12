@@ -1,0 +1,36 @@
+2026-12-12T09:25:59Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:26:00Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:26:02Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:26:03Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:26:04Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:26:06Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:26:21Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T09:26:23Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:26:53Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:26:55Z NOTE S02 baseline pid=96159 iid=inst-1779f-8b9448d532544d2a
+2026-12-12T09:29:14Z NOTE AM_GUI_FORCE_QUIT_BLOCKED target_pid=96159; exact errors in logs/S03-02-activity-monitor-attempt.txt; using kill -9 as documented deviation
+2026-12-12T09:29:14Z NOTE kill -9 96159 abnormal-exit stimulus
+2026-12-12T09:29:20Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:29:21Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T09:29:23Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:29:25Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:29:45Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:29:47Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:30:01Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:30:03Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:30:05Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:30:07Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:30:56Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:30:58Z NOTE S02 baseline pid=97466 iid=inst-17cba-a824c3468a129645
+2026-12-12T09:30:58Z NOTE AM_GUI_FORCE_QUIT_BLOCKED target_pid=97466; exact errors in logs/S03-02-activity-monitor-attempt.txt; using kill -9 as documented deviation
+2026-12-12T09:30:58Z NOTE kill -9 97466 abnormal-exit stimulus
+2026-12-12T09:31:05Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:31:06Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T09:31:08Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:31:10Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:31:23Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:31:25Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:31:40Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T09:31:42Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T09:31:44Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T09:31:46Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=

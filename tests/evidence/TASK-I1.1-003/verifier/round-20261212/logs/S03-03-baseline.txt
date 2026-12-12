@@ -1,0 +1,3 @@
+=== S03-03 baseline ===
+client_pid=81774 daemon_pid=85284
+stdout_lines_before=1024

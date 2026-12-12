@@ -1,0 +1,14 @@
+=== local.maestro.desktop app data ===
+/Users/xuesh/Library/Application Support/local.maestro.desktop/runtime/daemon.lock
+/Users/xuesh/Library/Application Support/local.maestro.desktop/runtime/daemon.json
+=== contents of key files ===
+--- /Users/xuesh/Library/Application ---
+
+--- Support/local.maestro.desktop/runtime/daemon.lock ---
+
+--- /Users/xuesh/Library/Application ---
+
+--- Support/local.maestro.desktop/runtime/daemon.json ---
+
+=== screenshot after open other ===
+see screenshots dir

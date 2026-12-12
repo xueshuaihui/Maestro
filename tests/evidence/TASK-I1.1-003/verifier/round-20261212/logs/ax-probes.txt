@@ -1,0 +1,9 @@
+=== PROBE 5: Maestro AppleScript dictionary query ===
+34:38: execution error: “Maestro”遇到一个错误：发生权限违例。 (-10004)
+EXIT=1
+=== PROBE 6: AXUIElement focused app (Swift) ===
+AX_SELF_ROLE_RESULT=-25208 VALUE=nil
+MAESTRO_PID=71935
+AX_WINDOWS_RESULT=0 COUNT=1
+AX_ROLE_RESULT=0 VALUE=Optional(AXApplication)
+EXIT=

@@ -1,0 +1,19 @@
+=== PROBE 7: Common devtools/inspector ports ===
+PORT 9222:
+PORT 9223:
+PORT 9229:
+PORT 9230:
+=== PROBE 8: All listening localhost ports owned by Maestro ===
+MAESTRO_PID=71935
+=== PROBE 9: WebKitDeveloperExtras defaults ===
+2026-12-12 16:49:16.388 defaults[78742:647380] 
+The domain/default pair of (com.maestro.desktop, WebKitDeveloperExtras) does not exist
+EXIT=1
+2026-12-12 16:49:16.400 defaults[78743:647383] 
+The domain/default pair of (local.maestro.desktop, WebKitDeveloperExtras) does not exist
+EXIT=1
+=== PROBE 10: All Maestro unix sockets / named pipes ===
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+maestro 71935 xuesh    6u  unix 0xeb5ce642685b5c4e      0t0      /tmp/com_maestro_desktop_si.sock
+maestro 71935 xuesh    7u  unix 0x678038d3ff6de2fa      0t0      ->0x3a189feb3d323704
+=== PROBE 11: Env of Maestro process (debugging flags) ===

@@ -1,0 +1,8 @@
+=== Search for Daemon Health / Refresh Health / Build & Runtime in AX ===
+NOT_FOUND: Daemon Health
+NOT_FOUND: Refresh Health
+NOT_FOUND: Build
+NOT_FOUND: State Matrix
+NOT_FOUND: Ready
+=== Now click Dev/Diagnostics button to re-render ===
+SCROLL_TO_VISIBLE_RESULT=0

@@ -1,0 +1,11 @@
+=== PROBE 1: AppleScript System Events keystroke ===
+36:49: execution error: “System Events”遇到一个错误：发生权限违例。 (-10004)
+EXIT=1
+=== PROBE 2: AppleScript System Events process list ===
+40:44: execution error: “System Events”遇到一个错误：发生权限违例。 (-10004)
+EXIT=
+=== PROBE 3: AppleScript tell application Maestro activate ===
+EXIT=0
+=== PROBE 4: AppleScript tell application SystemUIServer ===
+SystemUIServer
+EXIT=0

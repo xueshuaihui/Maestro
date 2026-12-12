@@ -1,0 +1,28 @@
+=== target binaries timestamps ===
+Dec 12 16:45:00 2026 | 36353640 | /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/debug/maestro-desktop
+Dec 12 16:46:56 2026 | 13939520 | /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+=== commit strings in target release ===
+Z%.2'sha256-tr1rEUaEY4ixBFvo0hZkH3i1mu9feXNVASALH4HiF9A='error while running Maestro Desktop Clientmaestro-desktopstablebea36c891332f2d82ed8714343da7941ebdec11dTAURI_IPC_REAL
+=== commit strings in target debug ===
+This indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety.runtime0.1.01.6.0v1.3.to.v1.4maestro-desktopstablebea36c891332f2d82ed8714343da7941ebdec11dTAURI_IPC_REALIPC_INVALID_ARGUMENTunexpected argument diagnostic_probe for system.getStatusDAEMON_UNAVAILABLE/assets/index-BlLc7F2G.css
+=== version info strings in target release ===
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/map.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/method.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/path.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/scheme.rs
+/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/version.rs
+2[maestro-desktop] command=system.shutdown outcome=
+:[maestro-desktop] command=system.getStatus correlation_id=
+;[maestro-desktop] command=system.getVersion correlation_id=
+<string>0.1.0</string>
+?[maestro-desktop] command=system.shutdown outcome=error reason=
+DISABLED
+Maestro Desktop Client shell (Tauri v2).maestro-desktop/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop[maestro-daemon] event=heartbeat_stopped reason=instance_lock_lost correlation_id=-[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-called `Result::unwrap()` on an `Err` valuePatternErrorposmsg
+NSScreenNumber/Users/xuesh/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tao-0.38.0/src/platform_impl/macos/window_delegate.rsruntime0.1.01.6.0v1.3.to.v1.4
+Z%.2'sha256-tr1rEUaEY4ixBFvo0hZkH3i1mu9feXNVASALH4HiF9A='error while running Maestro Desktop Clientmaestro-desktopstablebea36c891332f2d82ed8714343da7941ebdec11dTAURI_IPC_REAL
+[maestro-desktop] command=
+\[maestro-desktop] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=
+g[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id=
+=== fingerprint env ===

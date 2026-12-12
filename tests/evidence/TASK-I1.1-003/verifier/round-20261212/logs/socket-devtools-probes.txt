@@ -1,0 +1,11 @@
+=== PROBE 12: Unix socket details ===
+srwxr-xr-x 1 xuesh wheel 0 2026-12-12 16:40 /tmp/com_maestro_desktop_si.sock
+/tmp/com_maestro_desktop_si.sock: socket
+=== PROBE 13: Try connecting to socket ===
+CONNECT_ERR= TimeoutError('timed out')
+=== PROBE 14: Enable WebKitDeveloperExtras (local preference only) ===
+WRITE_EXIT=0
+1
+=== PROBE 15: CGEventPost detailed test ===
+POSTED_MOVE to (300.0, 300.0)
+CURSOR_NOW=(996.42041015625, 484.42431640625)

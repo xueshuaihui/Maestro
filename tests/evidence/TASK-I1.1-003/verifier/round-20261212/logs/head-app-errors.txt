@@ -1,0 +1,4 @@
+=== system log for head app errors ===
+=== stderr full ===
+=== stdout full ===
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f075bb44bac1a0-1 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale

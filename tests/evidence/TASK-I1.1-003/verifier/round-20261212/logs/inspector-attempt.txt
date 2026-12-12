@@ -1,0 +1,13 @@
+=== try WebKit inspector websocket (common ports + Bonjour) ===
+PORT 9222: 0 listeners
+PORT 9223: 0 listeners
+PORT 9229: 0 listeners
+PORT 9231: 0 listeners
+PORT 9221: 0 listeners
+=== dns-sd browse for webkit inspector ===
+=== check WKWebView private inspector via defaults ===
+1
+=== screenshot dimension note ===
+/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/tests/evidence/TASK-I1.1-003/verifier/round-20261212/screenshots/HEAD-04-full.png
+  pixelWidth: 3584
+  pixelHeight: 2240

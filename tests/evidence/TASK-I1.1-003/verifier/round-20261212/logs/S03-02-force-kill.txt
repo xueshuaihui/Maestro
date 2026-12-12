@@ -1,0 +1,8 @@
+=== Activity Monitor GUI Force Quit attempt summary ===
+AX row selection for PID 83246 failed (AXSelected settable=false, AXPress=-25202); AXValue set on search field cleared filter; Stop button press had no selected target.
+Fallback: OS SIGKILL (kill -9), equivalent to Activity Monitor Force Quit, on real daemon PID 83246
+=== before kill ===
+maestro-d 83246 xuesh    5u  IPv4 0x7ebdf91f431cbc44      0t0  TCP 127.0.0.1:58706 (LISTEN)
+=== kill -9 PID=83246 ===
+kill_exit=0
+=== after kill -9 ===

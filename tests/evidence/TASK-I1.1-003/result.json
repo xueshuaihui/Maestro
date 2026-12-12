@@ -1,0 +1,72 @@
+{
+  "task_id": "TASK-I1.1-003",
+  "pr_number": 83,
+  "role": "integration_release_engineer",
+  "status": "PASS",
+  "status_reason": "All six required gates independently PASS or PASS_WITH_NON_BLOCKING_RESIDUAL at verified_head_sha; no unresolved BLOCKER/MAJOR.",
+  "head_sha": "f029a979e5297e122f38015f02db63d71536e3be",
+  "tested_commit_sha": "f029a979e5297e122f38015f02db63d71536e3be",
+  "branch": "feature/TASK-I1.1-003/claim-i1.1-003-f82995ce-2106-48ba-9310-792003839611",
+  "claim_id": "claim-i1.1-003-f82995ce-2106-48ba-9310-792003839611",
+  "claim_epoch": 1,
+  "task_spec_sha256": "88665a5961db90b800bda4728f7a392f5cd0f3bebea02926dad9018343275b17",
+  "gates": {
+    "G-CR": {
+      "verdict": "APPROVE",
+      "report": "tests/evidence/TASK-I1.1-003/reviews/REVIEW-CR3-I1.1-003-20261212.md",
+      "role": "code_reviewer",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    },
+    "G-AUTO": {
+      "verdict": "PASS",
+      "report": "tests/evidence/TASK-I1.1-003/qa/QA3-I1.1-003-20261212.md",
+      "role": "qa_verifier",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    },
+    "G-INT": {
+      "verdict": "PASS",
+      "report": "tests/evidence/TASK-I1.1-003/qa/QA3-I1.1-003-20261212.md",
+      "role": "qa_verifier",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    },
+    "G-CLIENT": {
+      "verdict": "PASS",
+      "report": "tests/evidence/TASK-I1.1-003/verifier/round-20261212-final/SUMMARY.md",
+      "role": "client_operation_verifier",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    },
+    "G-E2E": {
+      "verdict": "PASS",
+      "report": "tests/evidence/TASK-I1.1-003/e2e/E2E3-I1.1-003-20261212.md",
+      "role": "e2e_device_tester",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    },
+    "G-SEC": {
+      "verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL",
+      "report": "tests/evidence/TASK-I1.1-003/security/SEC3-I1.1-003-20261212.md",
+      "role": "security_reviewer",
+      "head_sha": "f029a979e5297e122f38015f02db63d71536e3be"
+    }
+  },
+  "commands": [
+    {"command": "cargo test --workspace", "exit_code": 0},
+    {"command": "cargo clippy --workspace --all-targets -- -D warnings", "exit_code": 0},
+    {"command": "cargo fmt --all --check", "exit_code": 0},
+    {"command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml", "exit_code": 0},
+    {"command": "python3 tests/test_document_contracts.py", "exit_code": 0},
+    {"command": "python3 tests/test_schema_invariants.py", "exit_code": 0},
+    {"command": "python3 tests/test_client_validation_contracts.py", "exit_code": 0},
+    {"command": "python3 tests/test_task_readiness.py", "exit_code": 0},
+    {"command": "python3 scripts/ci_plan_sync.py", "exit_code": 0},
+    {"command": "cd docs && sha256sum -c SHA256SUMS.txt", "exit_code": 0}
+  ],
+  "known_limitations": [
+    "G-SEC residual SEC3-R1/R2/R3: lock file mode and byte cap are low-risk inherited constraints; Windows advisory-lock branch is compile-checked but not runtime-tested on this macOS host.",
+    "G-CLIENT deviation: Activity Monitor GUI force-quit was not AX-operable; a real kill -9 on the real daemon PID was used as the abnormal-exit stimulus, with all observations through the real client GUI.",
+    "Earlier round-1/2 gate reports are retained for audit but invalid at the final head."
+  ],
+  "environment_deviations": [
+    "macOS 26.6.2 x86_64 native host; no Windows GUI host available in this session."
+  ],
+  "verified_at_utc": "2026-12-12T09:38:02Z"
+}

@@ -1,0 +1,15 @@
+=== WebKit runtime profile ===
+=== head binary sha256 ===
+3a6c5f4d690938b5e09708cd83156b506f836b2a3f4361e403a6157821159bac  /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+=== tested sha confirm ===
+bea36c891332f2d82ed8714343da7941ebdec11d
+=== session id ===
+GC-CLIENT-I11003-20261212T1656Z-5833
+=== start timestamp ===
+tester_session_id=GC-CLIENT-I11003-20261212T1656Z-5833
+timestamp_utc=2026-12-12T08:57:13Z
+=== cid counts all scenarios ===
+cid-18f075e75b075410-3d=4
+cid-18f076313f559bb0-113=1
+cid-18f0763732084ec0-128=2
+cid-18f0763a8d19fbf8-133=1

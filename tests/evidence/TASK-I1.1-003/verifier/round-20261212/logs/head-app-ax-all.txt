@@ -1,0 +1,41 @@
+AXWindow T=Maestro Desktop Client V= H=
+  AXGroup T= V= H=
+    AXGroup T= V= H=
+      AXScrollArea T= V= H=
+        AXWebArea T= V= H=
+          AXGroup T= V= H=
+            AXGroup T= V= H=
+              AXStaticText T= V=Maestro H=
+            AXMenu T= V= H=
+              AXMenuItem T=启动与资源 V= H=
+              AXMenuItem T=需求工作台 V= H=
+              AXMenuItem T=执行中心 V= H=
+              AXMenuItem T=团队库 V= H=
+              AXMenuItem T=工作流库 V= H=
+              AXMenuItem T=员工档案 V= H=
+              AXMenuItem T=角色库 V= H=
+              AXMenuItem T=产物与事件 V= H=
+              AXMenuItem T=项目与仓库 V= H=
+              AXMenuItem T=研发计划 V= H=
+              AXMenuItem T=工作区与集成 V= H=
+              AXMenuItem T=缺陷与返工 V= H=
+              AXMenuItem T=运行队列 V= H=
+              AXMenuItem T=系统设置 V= H=
+            AXButton T=Dev / Diagnostics V= H=
+          AXGroup T= V= H=
+            AXStaticText T= V=Maestro Desktop Client H=
+          AXGroup T= V= H=
+            AXGroup T=Dev / Diagnostics V= H=
+              AXHeading T=Dev / Diagnostics V=4 H=
+                AXStaticText T= V=Dev / Diagnostics H=
+              AXGroup T= V= H=
+                AXGroup T=Ready: operation succeeded V= H=
+                  AXStaticText T= V=Ready H=
+                AXStaticText T= V=active_runs= H=
+                AXStaticText T= V=0 H=
+  AXButton T= V= H=
+  AXButton T= V= H=this button also has an action
+    AXGroup T= V= H=
+      AXGroup T= V= H=
+  AXButton T= V= H=
+  AXStaticText T= V=Maestro Desktop Client H=
