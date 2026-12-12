@@ -1,0 +1,38 @@
+{
+  "verdict": "PASS",
+  "tested_commit_sha": "7b77d065072bee130e697e4e49b378cf4a2db9e2",
+  "pr_head_sha": "7b77d065072bee130e697e4e49b378cf4a2db9e2",
+  "tester_session_id": "GC-CLIENT-I11010-FINAL-20261212T185500Z-33554",
+  "session_start_utc": "2026-12-12T10:54:47Z",
+  "session_end_utc": "2026-12-12T10:57:29Z",
+  "scenario_ids": [
+    "CLIENT-TASK-I1.1-010-01",
+    "CLIENT-TASK-I1.1-010-02"
+  ],
+  "step_count": 14,
+  "step_results": [
+    "PASS"
+  ],
+  "fails": [],
+  "cid_count": 18,
+  "frozen_operation_cids": [
+    "cid-18f07c5d0a80e0e8-18",
+    "cid-18f07c5d64b1edc8-1a",
+    "cid-18f07c5e17f276a0-1d",
+    "cid-18f07c5efcaf5920-21",
+    "cid-18f07c619b0da2f0-2c",
+    "cid-18f07c624ba6dd70-30",
+    "cid-18f07c62fef41078-32",
+    "cid-18f07c63588d6580-35",
+    "cid-18f07c640bddd890-38",
+    "cid-18f07c64657aeaa0-39",
+    "cid-18f07c651deab8b8-3d"
+  ],
+  "secret_scan": {
+    "scan_id": "SCAN-TASK-I1.1-010-20261212T105709Z",
+    "total_hits": 0,
+    "verdict": "PASS",
+    "token_field_exists": true
+  },
+  "final_os_daemons": []
+}

@@ -19,7 +19,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use maestro_daemon::supervisor::InstanceLock;
+use maestro_daemon::supervisor::{
+    causation_stage, correlation_fields, diagnostic_fields, sanitize_log_line, InstanceLock,
+};
 use serde_json::{json, Map, Value};
 
 use crate::db::{DbCommandError, DbRuntime};
@@ -82,10 +84,21 @@ fn random_token() -> String {
 }
 
 fn log(line: &str) {
-    // A closed stdout must never panic the daemon.
+    // TASK-I1.1-010: one final desensitising pass; a closed stdout must never
+    // panic the daemon, and a future error string must never leak a credential.
+    let line = sanitize_log_line(line);
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
     let _ = stdout.flush();
+}
+
+/// Additive Attempt line for a real DB command. Only stable method/outcome/code
+/// tokens and the frozen metadata fields are written; no request value is.
+fn attempt_log_line(method: &str, outcome: &str, code: &str, correlation_id: &str) -> String {
+    format!(
+        "[maestro-daemon] attempt={method} outcome={outcome} code={code} correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::ATTEMPT)
+    )
 }
 
 /// Correlation id used for the daemon's own lock operations. It is derived
@@ -116,7 +129,10 @@ pub fn maybe_run_from_args() -> Option<i32> {
     let (Some(runtime_dir), Some(parent_pid), Some(session_id)) =
         (runtime_dir, parent_pid, session_id)
     else {
-        log("[maestro-daemon] outcome=error reason=daemon_arguments correlation_id=-");
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=daemon_arguments {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
         return Some(2);
     };
     Some(run(DaemonConfig {
@@ -140,8 +156,10 @@ fn run(config: DaemonConfig) -> i32 {
         Ok(lock) => Arc::new(lock),
         Err(failure) => {
             log(&format!(
-                "[maestro-daemon] outcome=error reason=instance_lock_acquire_failed code={} instance_id={} correlation_id={}",
-                failure.code, instance_id, lock_cid
+                "[maestro-daemon] outcome=error reason=instance_lock_acquire_failed code={} instance_id={} {}",
+                failure.code,
+                instance_id,
+                correlation_fields(&lock_cid, causation_stage::HOST)
             ));
             return 5;
         }
@@ -151,8 +169,9 @@ fn run(config: DaemonConfig) -> i32 {
         Ok(listener) => listener,
         Err(error) => {
             log(&format!(
-                "[maestro-daemon] outcome=error reason=bind_failed detail={} correlation_id=-",
-                error.kind()
+                "[maestro-daemon] outcome=error reason=bind_failed detail={} {}",
+                error.kind(),
+                correlation_fields("-", causation_stage::HOST)
             ));
             let _ = lock.release(&lock_cid);
             return 3;
@@ -192,7 +211,10 @@ fn run(config: DaemonConfig) -> i32 {
     db.recover_stale_processing();
 
     if publish(&node, &shared, 0, false).is_err() {
-        log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=runtime_publish_failed {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
         let _ = lock.release(&lock_cid);
         return 4;
     }
@@ -200,10 +222,11 @@ fn run(config: DaemonConfig) -> i32 {
     // publication owner never disagree. A failed refresh stops this process
     // instead of leaving a lock it can no longer prove it owns.
     if let Err(failure) = lock.refresh(&lock_cid) {
-        log(&format!(
-            "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} correlation_id={}",
-            failure.code, lock_cid
-        ));
+            log(&format!(
+                "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} {}",
+                failure.code,
+                correlation_fields(&lock_cid, causation_stage::HOST)
+            ));
         {
             let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
             seq.stopped = true;
@@ -213,8 +236,12 @@ fn run(config: DaemonConfig) -> i32 {
         return 4;
     }
     log(&format!(
-        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} correlation_id=-",
-        node.instance_id, node.pid, node.config.parent_pid, node.port
+        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} {}",
+        node.instance_id,
+        node.pid,
+        node.config.parent_pid,
+        node.port,
+        correlation_fields(&lock_cid, causation_stage::HOST)
     ));
 
     start_heartbeat(&node, &shared, Arc::clone(&lock));
@@ -317,7 +344,10 @@ fn start_heartbeat(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
         // owned by someone else, stop beating: the publication then goes stale
         // naturally instead of reporting a health we cannot prove.
         if !published || lock.refresh(&lock_cid).is_err() {
-            log("[maestro-daemon] event=heartbeat_stopped reason=instance_lock_lost correlation_id=-");
+            log(&format!(
+                "[maestro-daemon] event=heartbeat_stopped reason=instance_lock_lost {}",
+                correlation_fields("-", causation_stage::HOST)
+            ));
             return;
         }
     });
@@ -371,7 +401,10 @@ fn start_parent_watch(node: &Node, shared: &Shared) {
         // Stopped publication first. The OS advisory lock remains held until
         // the kernel tears this process down at exit, so no successor can
         // acquire/publish during the shutdown window (SEC2-03).
-        log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
+        log(&format!(
+            "[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
         std::process::exit(0);
     });
 }
@@ -438,7 +471,8 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
 /// Reject a malformed `db.*` request with a stable code and one audit line.
 fn invalid_argument(id: Value, method: &str, correlation_id: &str, message: &str) -> Value {
     log(&format!(
-        "[maestro-daemon] command={method} outcome=error code=IPC_INVALID_ARGUMENT correlation_id={correlation_id}"
+        "[maestro-daemon] command={method} outcome=error code=IPC_INVALID_ARGUMENT correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
     ));
     error_envelope(
         id,
@@ -644,8 +678,11 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 "heartbeat_at": rfc3339_from_ms(now_ms()),
             });
             log(&format!(
-                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING",
-                correlation_id, node.instance_id, seq.heartbeat_seq
+                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING {}",
+                correlation_id,
+                node.instance_id,
+                seq.heartbeat_seq,
+                diagnostic_fields(&correlation_id, causation_stage::COMMAND)
             ));
             success_envelope(id, result)
         }
@@ -682,8 +719,9 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             if seq.last_idempotency_key.as_deref() == Some(key) {
                 // Same key: same outcome, and deliberately no second exit path.
                 log(&format!(
-                    "[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id={} state=SHUTDOWN_ACCEPTED",
-                    correlation_id
+                    "[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id={} state=SHUTDOWN_ACCEPTED {}",
+                    correlation_id,
+                    diagnostic_fields(&correlation_id, causation_stage::COMMAND)
                 ));
                 return success_envelope(
                     id,
@@ -718,8 +756,10 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             // still alive, creating a two-daemon window. The kernel releases
             // the lock atomically at exit, so no contender can win early.
             log(&format!(
-                "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED",
-                correlation_id, node.instance_id
+                "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED {}",
+                correlation_id,
+                node.instance_id,
+                diagnostic_fields(&correlation_id, causation_stage::COMMAND)
             ));
             success_envelope(
                 id,
@@ -740,14 +780,30 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 );
             }
             match serde_json::to_value(node.db.get_status(&correlation_id)) {
-                Ok(result) => success_envelope(id, result),
-                Err(error) => error_envelope(
-                    id,
-                    "IPC_ERROR",
-                    &format!("cannot serialise db.getStatus: {error}"),
-                    true,
-                    Some(&correlation_id),
-                ),
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.getStatus",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.getStatus",
+                        "error",
+                        "IPC_ERROR",
+                        &correlation_id,
+                    ));
+                    error_envelope(
+                        id,
+                        "IPC_ERROR",
+                        &format!("cannot serialise db.getStatus: {error}"),
+                        true,
+                        Some(&correlation_id),
+                    )
+                }
             }
         }
         "db.migrate" => {
@@ -792,17 +848,33 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 );
             }
             match node.db.migrate(&correlation_id, key, injection) {
-                Ok(result) => match serde_json::to_value(result) {
-                    Ok(result) => success_envelope(id, result),
-                    Err(error) => error_envelope(
-                        id,
-                        "IPC_ERROR",
-                        &format!("cannot serialise db.migrate: {error}"),
-                        true,
-                        Some(&correlation_id),
-                    ),
-                },
-                Err(error) => db_error_envelope(id, &error),
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.migrate",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.migrate: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.migrate",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
             }
         }
         "db.backup" => {
@@ -831,17 +903,33 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 );
             };
             match node.db.backup(&correlation_id, key) {
-                Ok(result) => match serde_json::to_value(result) {
-                    Ok(result) => success_envelope(id, result),
-                    Err(error) => error_envelope(
-                        id,
-                        "IPC_ERROR",
-                        &format!("cannot serialise db.backup: {error}"),
-                        true,
-                        Some(&correlation_id),
-                    ),
-                },
-                Err(error) => db_error_envelope(id, &error),
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.backup",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.backup: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.backup",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
             }
         }
         "db.restore" => {
@@ -899,17 +987,33 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 .db
                 .restore(&correlation_id, key, backup_id, expected_version, true)
             {
-                Ok(result) => match serde_json::to_value(result) {
-                    Ok(result) => success_envelope(id, result),
-                    Err(error) => error_envelope(
-                        id,
-                        "IPC_ERROR",
-                        &format!("cannot serialise db.restore: {error}"),
-                        true,
-                        Some(&correlation_id),
-                    ),
-                },
-                Err(error) => db_error_envelope(id, &error),
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.restore",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.restore: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.restore",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
             }
         }
         other => error_envelope(
@@ -1350,5 +1454,52 @@ mod tests {
         assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
         assert_eq!(response["result"]["idempotency_scope"], "session_only");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // TASK-I1.1-010 / TC-038: Attempt lines carry the UI cid plus a distinct
+    // causation token; stable codes only, never request values or credentials.
+    #[test]
+    fn tc038_attempt_line_reconciles_with_the_request_cid() {
+        let cid = "cid-010-attempt-00000001";
+        let line = attempt_log_line("db.migrate", "error", "DB_MIGRATION_FAILED", cid);
+        assert!(line.contains("attempt=db.migrate"));
+        assert!(line.contains("outcome=error"));
+        assert!(line.contains("code=DB_MIGRATION_FAILED"));
+        assert!(line.contains(&format!("correlation_id={cid}")));
+        assert!(line.contains("causation_id=cause-attempt-"));
+        assert!(line.contains("log_schema=maestro.log/1.6.0"));
+        assert!(!line.contains("broken_initial"), "injection value must not be logged");
+    }
+
+    #[test]
+    fn tc038_secret_scan_of_log_and_attempt_lines_has_zero_hits() {
+        let token = "DAEMON-TOKEN-VALUE-010";
+        let line = format!(
+            "{} token={token} secret=\"{token}\" password: bearer {token}",
+            attempt_log_line("db.restore", "ok", "RESTORED", "cid-010-secret-0000001")
+        );
+        let sanitized = sanitize_log_line(&line);
+        assert!(!sanitized.contains(token), "secret scan must find zero credential hits");
+        assert!(sanitized.contains("[REDACTED]"));
+        assert!(sanitized.contains("correlation_id=cid-010-secret-0000001"));
+        assert!(!sanitized.contains('\n'));
+    }
+
+    #[test]
+    fn tc038_failure_boundary_and_recovery_attempt_lines_keep_fresh_causation() {
+        let bad = attempt_log_line("db.backup", "error", "DAEMON_UNAVAILABLE", "short");
+        assert!(bad.contains("causation_id=cause-attempt-unavailable"));
+        let exact = "cid-0000";
+        assert_eq!(exact.len(), 8);
+        assert!(attempt_log_line("db.backup", "ok", "BACKED_UP", exact)
+            .contains("causation_id=cause-attempt-"));
+        let recovered = attempt_log_line(
+            "db.backup",
+            "ok",
+            "BACKED_UP",
+            "cid-010-recovery-0000001",
+        );
+        assert_ne!(bad, recovered);
+        assert!(recovered.contains("correlation_id=cid-010-recovery-0000001"));
     }
 }

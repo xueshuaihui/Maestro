@@ -31,6 +31,17 @@ export type ShutdownMode = (typeof SHUTDOWN_MODES)[number];
 /** Out-of-contract argument used only by the diagnostics boundary probe. */
 export const CONTRACT_PROBE_ARGUMENT = "diagnostic_probe";
 
+/** Additive, frozen log identity (contract version stays 1.6.0). */
+export const DIAGNOSTIC_LOG_SCHEMA = "maestro.log/1.6.0";
+
+/** The only stages allowed to produce a causation token. */
+export const CAUSATION_STAGES = ["command", "event", "attempt", "host"] as const;
+export type CausationStage = (typeof CAUSATION_STAGES)[number];
+
+/** Absolute end-of-string: JS `$` would still accept a trailing line terminator. */
+const CAUSATION_ID_PATTERN =
+  /^cause-(?:command|event|attempt|host)-(?:[0-9a-f]{16}|unavailable)(?![\s\S])/;
+
 export type AllowedCommand = (typeof ALLOWED_COMMANDS)[number];
 
 export interface BuildIdentityView {
@@ -61,6 +72,9 @@ export interface SystemStatusView {
   readonly db_state: string;
   readonly active_runs: number;
   readonly correlation_id: string;
+  /** Additive 1.6.0 diagnostics: derived from the same cid, never a substitute. */
+  readonly causation_id?: string;
+  readonly log_schema?: string;
   readonly scan_state?: string;
   readonly reason?: string;
   readonly instance_id?: string;
@@ -225,6 +239,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/**
+ * The contract's `#Id` bounds, reused by both generation-adjacent validation
+ * and the additive diagnostics metadata parser. No second length rule exists.
+ */
+export function isCorrelationId(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 8 && value.length <= 128;
+}
+
+/** Additive causation token shape: `cause-<stage>-<hash|unavailable>`. */
+export function isCausationId(value: unknown): value is string {
+  return isCorrelationId(value) && CAUSATION_ID_PATTERN.test(value);
+}
+
+/**
+ * Last-line defence for any diagnostic text rendered by the Diagnostics page.
+ * Credential-looking `key=value` / `"key": "value"` pairs and bearer tokens
+ * become `[REDACTED]`; stable tokens such as `reason=token_rejected` stay.
+ */
+export function redactDiagnosticText(value: string): string {
+  const keys = [
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "credential",
+    "private_reasoning",
+    "authorization",
+  ];
+  let redacted = value.replace(/[\r\n]/g, " ").replace(/bearer\s+\S+/gi, "bearer [REDACTED]");
+  for (const key of keys) {
+    redacted = redacted.replace(
+      new RegExp(`("?${key}"?\\s*[:=]\\s*)("[^"]*"|[^\\s,}\\]]*)`, "gi"),
+      (_match: string, prefix: string) => `${prefix}[REDACTED]`,
+    );
+  }
+  return redacted;
+}
+
 function readString(value: Record<string, unknown>, key: string): string {
   const field = value[key];
   if (typeof field !== "string") throw new IpcContractError(`${key} must be a string`);
@@ -289,6 +341,20 @@ export function asSystemStatus(value: unknown): SystemStatusView {
   if (parentPid !== undefined) view.parent_pid = parentPid;
   const heartbeatSeq = readOptionalCount(value, "heartbeat_seq");
   if (heartbeatSeq !== undefined) view.heartbeat_seq = heartbeatSeq;
+  const causationId = readOptionalString(value, "causation_id");
+  if (causationId !== undefined) {
+    if (!isCausationId(causationId)) {
+      throw new IpcContractError("causation_id violates the additive diagnostic token format");
+    }
+    view.causation_id = causationId;
+  }
+  const logSchema = readOptionalString(value, "log_schema");
+  if (logSchema !== undefined) {
+    if (logSchema !== DIAGNOSTIC_LOG_SCHEMA) {
+      throw new IpcContractError("log_schema violates the frozen 1.6.0 diagnostic schema");
+    }
+    view.log_schema = logSchema;
+  }
   const heartbeatAt = readOptionalString(value, "heartbeat_at");
   if (heartbeatAt !== undefined) view.heartbeat_at = heartbeatAt;
   const startedAt = readOptionalString(value, "started_at");
@@ -402,7 +468,7 @@ function readEnum<T extends string>(
 
 function readCorrelationId(value: Record<string, unknown>): string {
   const correlationId = readString(value, "correlation_id");
-  if (correlationId.length < 8 || correlationId.length > 128) {
+  if (!isCorrelationId(correlationId)) {
     throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
   }
   return correlationId;
