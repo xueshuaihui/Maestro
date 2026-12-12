@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | claimed |
 | 依赖 | TASK-I1.1-005、TASK-I1.1-017、TASK-I1.1-006 |
 | 测试 | TC-049、TC-050、TC-105、TC-106、TC-109 |
 
