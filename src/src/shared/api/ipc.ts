@@ -38,6 +38,10 @@ export const DIAGNOSTIC_LOG_SCHEMA = "maestro.log/1.6.0";
 export const CAUSATION_STAGES = ["command", "event", "attempt", "host"] as const;
 export type CausationStage = (typeof CAUSATION_STAGES)[number];
 
+/** Absolute end-of-string: JS `$` would still accept a trailing line terminator. */
+const CAUSATION_ID_PATTERN =
+  /^cause-(?:command|event|attempt|host)-(?:[0-9a-f]{16}|unavailable)(?![\s\S])/;
+
 export type AllowedCommand = (typeof ALLOWED_COMMANDS)[number];
 
 export interface BuildIdentityView {
@@ -245,11 +249,7 @@ export function isCorrelationId(value: unknown): value is string {
 
 /** Additive causation token shape: `cause-<stage>-<hash|unavailable>`. */
 export function isCausationId(value: unknown): value is string {
-  return (
-    isCorrelationId(value) &&
-    value.startsWith("cause-") &&
-    CAUSATION_STAGES.some((stage) => value.startsWith(`cause-${stage}-`))
-  );
+  return isCorrelationId(value) && CAUSATION_ID_PATTERN.test(value);
 }
 
 /**

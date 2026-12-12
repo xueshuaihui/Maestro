@@ -980,13 +980,17 @@ pub fn sanitize_log_line(line: &str) -> String {
     // Bearer values are stripped first so a surrounding `authorization=` key
     // cannot consume the marker and leave the credential behind.
     let mut redacted = flat;
-    if let Some(index) = contains_case_insensitive(&redacted, "bearer ") {
-        let end = index + "bearer ".len();
-        let after = &redacted[end..];
+    let mut bearer_search_from = 0usize;
+    while let Some(offset) = contains_case_insensitive(&redacted[bearer_search_from..], "bearer ") {
+        let index = bearer_search_from + offset;
+        let value_start = index + "bearer ".len();
+        let after = &redacted[value_start..];
         let skip = after
             .find(|character: char| character.is_whitespace() || character == ',')
             .unwrap_or(after.len());
-        redacted.replace_range(end..end + skip, "[REDACTED]");
+        redacted.replace_range(value_start..value_start + skip, "[REDACTED]");
+        // Continue after the replacement; the marker text must not match again.
+        bearer_search_from = value_start + "[REDACTED]".len();
     }
     for key in [
         "token",
@@ -3255,5 +3259,17 @@ mod tests {
         );
         // The frozen redaction test of 003 still holds on the helper path.
         assert!(!sanitize_log_line("reason=token_rejected").contains("[REDACTED]"));
+    }
+
+    #[test]
+    fn tc038_sanitize_redacts_every_bearer_value() {
+        let line =
+            "note=bearer FIRST-010 tail=BEARER SECOND-010 last=bearer THIRD-010 reason=token_rejected";
+        let sanitized = sanitize_log_line(line);
+        assert!(!sanitized.contains("FIRST-010"));
+        assert!(!sanitized.contains("SECOND-010"));
+        assert!(!sanitized.contains("THIRD-010"));
+        assert_eq!(sanitized.matches("[REDACTED]").count(), 3);
+        assert!(sanitized.contains("reason=token_rejected"));
     }
 }

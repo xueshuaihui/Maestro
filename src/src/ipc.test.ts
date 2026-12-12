@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   ALLOWED_COMMANDS,
+  CAUSATION_STAGES,
   CONTRACT_PROBE_ARGUMENT,
   DB_FAILURE_INJECTIONS,
   DB_STATES,
@@ -542,6 +543,29 @@ test("TC-038 failure: malformed diagnostic metadata fails closed", () => {
     IpcContractError,
   );
   assert.equal(isCausationId("cause-private_reasoning-0123456789abcdef"), false);
+});
+
+test("TC-038 failure: causation suffix must be the frozen bounded token", () => {
+  const rejected = [
+    "cause-command-any-free-text",
+    "cause-command-0123456789abcdef-extra",
+    "cause-command-0123456789ABCDEF",
+    "cause-command-0123456789abcde",
+    "cause-event-unavailable\n",
+    "cause-private_reasoning-0123456789abcdef",
+  ];
+  for (const value of rejected) {
+    assert.equal(isCausationId(value), false, value);
+    assert.throws(
+      () => asSystemStatus({ ...HEALTHY_STATUS, causation_id: value }),
+      IpcContractError,
+      value,
+    );
+  }
+  for (const stage of CAUSATION_STAGES) {
+    assert.equal(isCausationId(`cause-${stage}-0123456789abcdef`), true);
+    assert.equal(isCausationId(`cause-${stage}-unavailable`), true);
+  }
 });
 
 test("TC-038 boundary: #Id bounds are shared by cid and causation validation", () => {

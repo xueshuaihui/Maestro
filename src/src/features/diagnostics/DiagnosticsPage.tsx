@@ -58,7 +58,7 @@ function BuildField({ label, value }: { readonly label: string; readonly value: 
   return (
     <>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>{redactDiagnosticText(value)}</dd>
     </>
   );
 }
