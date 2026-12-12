@@ -1842,6 +1842,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "maestro-adapters"
+version = "0.1.0"
+dependencies = [
+ "maestro-ports",
+]
+
+[[package]]
 name = "maestro-application"
 version = "0.1.0"
 
@@ -1849,7 +1856,9 @@ version = "0.1.0"
 name = "maestro-daemon"
 version = "0.1.0"
 dependencies = [
+ "maestro-adapters",
  "maestro-application",
+ "maestro-ports",
 ]
 
 [[package]]
@@ -1878,6 +1887,10 @@ dependencies = [
 
 [[package]]
 name = "maestro-ipc"
+version = "0.1.0"
+
+[[package]]
+name = "maestro-ports"
 version = "0.1.0"
 
 [[package]]

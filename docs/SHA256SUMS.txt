@@ -72,7 +72,7 @@ d48f7d9df6c2c336f9f53261b836be439b07aba54939ad91a04e249070c30537  iterations/I2.
 cc28ce6aafb28f3291efb62f5c8b16e49fcf67c38f68250f3d04d6522cb75853  iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md
 af73ce1d2265404fccaf05f25b4cd3adffc0d43c5ac75874540244d0f1b1f1c0  iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
 d47128746835a58b1cee3989239b1fa2900dc76c3e430803ec30d5a790936f7a  iterations/i1.1/TASK-I1.1-001/adapter.json
-8fddaccd9136ae5f69746cec296676dbc5d099dc43961d156f06d991aa8cbed9  iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256
+894550ecbdf383419ee073cc36ebded04765bdd6fe96b2cad0f27dd8b66cf5b7  iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256
 32a8a5200935163f47603fcc845dfac46639968f171f6de0b7d18b1f24a1bcf1  iterations/i1.1/TASK-I1.1-001/ci-plan.json
 83ebb83462f06cd84fd2dd955c3fd05152fb86124edb6100d09e258ed9871280  iterations/i1.1/TASK-I1.1-001/client-scenario.yaml
 5a5294802fdaa1e0a74b6e09386f0cd9e958f938ebafae2cbc0c5bb46d27ad77  iterations/i1.1/TASK-I1.1-001/evidence/FIX-LOG.md
