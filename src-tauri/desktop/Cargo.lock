@@ -1859,6 +1859,7 @@ dependencies = [
  "maestro-application",
  "maestro-daemon",
  "maestro-infrastructure",
+ "maestro-ipc",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1874,6 +1875,10 @@ dependencies = [
  "rusqlite",
  "sha2 0.10.9",
 ]
+
+[[package]]
+name = "maestro-ipc"
+version = "0.1.0"
 
 [[package]]
 name = "markup5ever"

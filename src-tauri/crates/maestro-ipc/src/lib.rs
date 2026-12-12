@@ -1,8 +1,37 @@
-//! IPC boundary. No transport yet: this task pins the method allow-list so an
-//! unknown method can never be dispatched (fail-closed).
+//! IPC boundary: the local gateway library (TASK-I1.1-004 / ADR-0008 + ADR-0020).
 //!
-//! Dependency-free (D-K7); serialisation lands with the real IPC contract in
-//! TASK-I1.1-004.
+//! This crate owns **all** transport-shelf semantics so that no second
+//! protocol can exist:
+//!
+//! * [`json`] — a minimal, strict, dependency-free JSON subset (D-K7: no
+//!   `serde`/`serde_json` here). It covers exactly the shapes the shell and
+//!   the contract envelopes need and rejects duplicate keys, undeclared
+//!   top-level whitespace and lone surrogates.
+//! * [`shell`] — frame reading (one UTF-8 JSON line, 64 KiB cap), the
+//!   `{"auth":…,"request":…}` / `{"auth":…,"response":…}` shells and the
+//!   granular incoming projection the desktop daemon consumes.
+//! * [`envelope`] — exact field-set validation of `CommandEnvelope` /
+//!   `SuccessResponse|ErrorResponse`, symmetric on both sides.
+//! * [`auth`] — constant-time, byte-wise token comparison (`IPC_UNAUTHORIZED`
+//!   never echoes the real token).
+//! * [`server`] — the loopback gateway: bind, accept, serve one frame under
+//!   one absolute deadline; the fail-closed method allow-list is the host
+//!   wiring point.
+//! * [`client`] — connect + handshake + one bounded round trip with the
+//!   frozen `Connect`/`Timeout`/`Protocol`/`Rpc` classification.
+//!
+//! The method allow-list (`IpcMethod`) comes from `contracts/commands.yaml`,
+//! not from local invention; anything not explicitly allowed is rejected.
+
+pub mod auth;
+pub mod client;
+pub mod envelope;
+pub mod json;
+pub mod server;
+pub mod shell;
+
+pub use auth::constant_time_eq;
+pub use json::Json;
 
 use std::fmt;
 
@@ -10,7 +39,10 @@ use std::fmt;
 ///
 /// Names come from `contracts/commands.yaml` (the machine contract), not from
 /// local invention: `cli.healthCheck` and `system.getVersion` are the only two
-/// methods in the allow-list for this scaffold.
+/// methods in the allow-list for this scaffold. The gateway server gates every
+/// request through [`IpcMethod::parse`] (fail-closed); the desktop daemon's
+/// wider dispatch keeps consuming this crate's shell/auth/envelope types so
+/// shell and allow-list share one source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IpcMethod {
     CliHealthCheck,
