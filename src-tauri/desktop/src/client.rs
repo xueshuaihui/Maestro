@@ -17,7 +17,9 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use maestro_application::events::OutboxState;
 use maestro_daemon::supervisor::{ShutdownMode, ShutdownOutcome, SupervisorApi, SupervisorError};
+use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::runtime::{
@@ -53,6 +55,82 @@ pub enum CallFailure {
 /// error, or a result that omits the field) it is the contract's `ERROR`: a DB
 /// state that could not be observed is reported as an error, never disguised as
 /// a state that sounds valid.
+/// Upper bound of the `system.getStatus.outbox` projection (frozen by
+/// PCR-I1.1-006-001 constraint 1).
+pub const OUTBOX_PROJECTION_LIMIT: usize = 10;
+
+/// The additive `system.getStatus.last_append` projection.
+///
+/// `outcome` is one of the three tokens `maestro-application` defines
+/// (`inserted` / `duplicate` / `skipped`), so a value that is not one of them is
+/// withheld instead of being rendered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LastAppend {
+    pub event_id: String,
+    pub outcome: String,
+    pub cursor: u64,
+}
+
+impl LastAppend {
+    fn parse(value: Option<&Value>) -> Option<Self> {
+        let value = value?.as_object()?;
+        let event_id = value.get("event_id")?.as_str()?;
+        if event_id.is_empty() {
+            return None;
+        }
+        let outcome = value.get("outcome")?.as_str()?;
+        if !matches!(outcome, "inserted" | "duplicate" | "skipped") {
+            return None;
+        }
+        Some(Self {
+            event_id: event_id.to_string(),
+            outcome: outcome.to_string(),
+            cursor: value.get("cursor")?.as_u64()?,
+        })
+    }
+}
+
+/// One row of the additive `system.getStatus.outbox` projection: bounded fields
+/// only, no payload and no error text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OutboxEntry {
+    pub outbox_id: String,
+    pub action: String,
+    pub state: String,
+    pub attempts: u32,
+    pub lease_owner_present: bool,
+    pub delivered_at: Option<String>,
+}
+
+/// Parse the bounded outbox projection. A row with a state the frozen schema does
+/// not allow, a negative attempt count or more than ten entries makes the whole
+/// projection unavailable rather than partially trusted.
+fn parse_outbox(value: Option<&Value>) -> Option<Vec<OutboxEntry>> {
+    let rows = value?.as_array()?;
+    if rows.len() > OUTBOX_PROJECTION_LIMIT {
+        return None;
+    }
+    let mut entries = Vec::with_capacity(rows.len());
+    for row in rows {
+        let row = row.as_object()?;
+        let state = row.get("state")?.as_str()?;
+        OutboxState::parse(state)?;
+        entries.push(OutboxEntry {
+            outbox_id: row.get("outbox_id")?.as_str()?.to_string(),
+            action: row.get("action")?.as_str()?.to_string(),
+            state: state.to_string(),
+            attempts: u32::try_from(row.get("attempts")?.as_u64()?).ok()?,
+            lease_owner_present: row.get("lease_owner_present")?.as_bool()?,
+            delivered_at: match row.get("delivered_at")? {
+                Value::Null => None,
+                Value::String(value) => Some(value.clone()),
+                _ => return None,
+            },
+        });
+    }
+    Some(entries)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
     pub daemon_state: &'static str,
@@ -67,6 +145,11 @@ pub struct Health {
     pub heartbeat_at: Option<String>,
     pub started_at: Option<String>,
     pub uptime_ms: Option<u64>,
+    /// TASK-I1.1-006 additive diagnostics, straight from the daemon's own
+    /// `system.getStatus` reply. `None` means "the daemon did not report it".
+    pub event_cursor: Option<u64>,
+    pub last_append: Option<LastAppend>,
+    pub outbox: Option<Vec<OutboxEntry>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -569,6 +652,9 @@ fn absent(reason: &'static str) -> Health {
         heartbeat_at: None,
         started_at: None,
         uptime_ms: None,
+        event_cursor: None,
+        last_append: None,
+        outbox: None,
     }
 }
 
@@ -594,6 +680,9 @@ fn from_publication(
         heartbeat_at: Some(runtime.heartbeat_at.clone()),
         started_at: Some(runtime.started_at.clone()),
         uptime_ms: None,
+        event_cursor: None,
+        last_append: None,
+        outbox: None,
     }
 }
 
@@ -638,6 +727,9 @@ fn from_ipc(result: &Value) -> Health {
             .and_then(Value::as_str)
             .map(str::to_owned),
         uptime_ms: result.get("uptime_ms").and_then(Value::as_u64),
+        event_cursor: result.get("event_cursor").and_then(Value::as_u64),
+        last_append: LastAppend::parse(result.get("last_append")),
+        outbox: parse_outbox(result.get("outbox")),
     }
 }
 

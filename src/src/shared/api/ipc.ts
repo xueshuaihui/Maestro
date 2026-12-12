@@ -1,7 +1,9 @@
 /**
- * Typed IPC facade for the seven commands declared in contracts/commands.yaml:
- * the three TASK-I1.1-015 system commands plus the four additive DB diagnostics
- * commands from contract 1.5.0 (TASK-I1.1-016), carried forward in 1.6.0.
+ * Typed IPC facade for the eight commands declared in contracts/commands.yaml:
+ * the three TASK-I1.1-015 system commands, the four additive DB diagnostics
+ * commands from contract 1.5.0 (TASK-I1.1-016) and the read-only `event.replay`
+ * implemented by TASK-I1.1-006. `event.subscribe` is declared but unimplemented,
+ * so it is deliberately absent.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -15,7 +17,36 @@ export const ALLOWED_COMMANDS = [
   "db.migrate",
   "db.backup",
   "db.restore",
+  "event.replay",
 ] as const;
+
+/** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
+export const EVENT_REPLAY_MIN_CURSOR = 0;
+export const EVENT_REPLAY_MIN_LIMIT = 1;
+export const EVENT_REPLAY_MAX_LIMIT = 1_000;
+/**
+ * The implementation clamps every page to 50 rows (contract max is 1000). The
+ * UI never asks for more: a huge `limit` would only make the bound invisible.
+ */
+export const EVENT_PAGE_SERVER_LIMIT = 50;
+/** The `outbox` projection on `SystemStatus` is bounded to ten rows. */
+export const OUTBOX_PROJECTION_LIMIT = 10;
+
+/** `AppendOutcome` values an `event_cursor` append can report. */
+export const APPEND_OUTCOMES = ["inserted", "duplicate", "skipped"] as const;
+export type AppendOutcome = (typeof APPEND_OUTCOMES)[number];
+
+/** The seven states of the outbox state machine in `contracts/schema.sql`. */
+export const OUTBOX_STATES = [
+  "pending",
+  "processing",
+  "delivered",
+  "dispatch_unknown",
+  "retry_wait",
+  "dead_letter",
+  "cancelled",
+] as const;
+export type OutboxState = (typeof OUTBOX_STATES)[number];
 
 /**
  * The two `mode` values of `contracts/ipc.schema.json#/$defs/ShutdownRequest`.
@@ -85,6 +116,63 @@ export interface SystemStatusView {
   readonly started_at?: string;
   readonly uptime_ms?: number;
   readonly build?: BuildIdentityView;
+  /**
+   * TASK-I1.1-006 read-only diagnostics. These three are still undeclared
+   * `additionalProperties` extras of `SystemStatus` (their formalisation is
+   * 1.7.0 debt), so every one of them is optional and fails closed on a
+   * wrong type rather than being defaulted.
+   */
+  readonly event_cursor?: number;
+  readonly last_append?: LastAppendView;
+  readonly outbox?: readonly OutboxEntryView[];
+}
+
+/** The outcome of the append that `system.getStatus` itself performed. */
+export interface LastAppendView {
+  readonly event_id: string;
+  readonly outcome: AppendOutcome;
+  readonly cursor: number;
+}
+
+/**
+ * One bounded row of the outbox projection. `lease_owner_present` never carries
+ * the owner string itself: the UI only needs to know that a lease is held.
+ */
+export interface OutboxEntryView {
+  readonly outbox_id: string;
+  readonly action: string;
+  readonly state: OutboxState;
+  readonly attempts: number;
+  readonly lease_owner_present: boolean;
+  readonly delivered_at: string | null;
+}
+
+/** `$defs/EventEnvelope` (all declared fields, `additionalProperties: false`). */
+export interface EventEnvelopeView {
+  readonly event_id: string;
+  readonly cursor: number;
+  readonly event_type: string;
+  readonly aggregate_type: string;
+  readonly aggregate_id: string;
+  readonly correlation_id?: string | null;
+  readonly causation_id?: string | null;
+  readonly source: string;
+  readonly occurred_at: string;
+  readonly payload: Record<string, unknown>;
+  readonly contract_version?: string;
+  readonly schema_version?: number;
+}
+
+/** `$defs/EventPage`: exactly `events` and `next_cursor`. */
+export interface EventPageView {
+  readonly events: readonly EventEnvelopeView[];
+  readonly next_cursor: number;
+}
+
+/** Wire arguments of `event.replay` (`$defs/EventReplay`). */
+export interface ReplayEventsParams {
+  readonly afterCursor: number;
+  readonly limit: number;
 }
 
 /** `$defs/OperationResult`: `state` is required, the rest are contract-allowed extras. */
@@ -313,6 +401,146 @@ function readOptionalCount(value: Record<string, unknown>, key: string): number 
   return field;
 }
 
+function asLastAppend(value: unknown): LastAppendView {
+  if (!isRecord(value)) throw new IpcContractError("last_append must be an object");
+  const eventId = readString(value, "event_id");
+  if (!isCorrelationId(eventId)) {
+    throw new IpcContractError("last_append.event_id violates contracts/ipc.schema.json#Id");
+  }
+  const outcome = readEnum(value, "outcome", APPEND_OUTCOMES);
+  const cursor = readCount(value, "cursor");
+  return { event_id: eventId, outcome, cursor };
+}
+
+function asOutboxEntry(value: unknown): OutboxEntryView {
+  if (!isRecord(value)) throw new IpcContractError("outbox entry must be an object");
+  return {
+    outbox_id: readString(value, "outbox_id"),
+    action: readString(value, "action"),
+    state: readEnum(value, "state", OUTBOX_STATES),
+    attempts: readCount(value, "attempts"),
+    lease_owner_present: readBoolean(value, "lease_owner_present"),
+    delivered_at: readNullableString(value, "delivered_at"),
+  };
+}
+
+function asOutboxProjection(value: unknown): readonly OutboxEntryView[] {
+  if (!Array.isArray(value)) throw new IpcContractError("outbox must be an array");
+  if (value.length > OUTBOX_PROJECTION_LIMIT) {
+    throw new IpcContractError(`outbox must hold at most ${OUTBOX_PROJECTION_LIMIT} rows`);
+  }
+  return value.map(asOutboxEntry);
+}
+
+/**
+ * Strict parser for `$defs/EventEnvelope`. `additionalProperties: false` means
+ * an undeclared field is a contract violation, not a forward-compatible extra.
+ */
+function asEventEnvelope(value: unknown): EventEnvelopeView {
+  if (!isRecord(value)) throw new IpcContractError("event envelope must be an object");
+  const declared = new Set([
+    "event_id",
+    "cursor",
+    "event_type",
+    "aggregate_type",
+    "aggregate_id",
+    "correlation_id",
+    "causation_id",
+    "source",
+    "occurred_at",
+    "payload",
+    "contract_version",
+    "schema_version",
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!declared.has(key)) {
+      throw new IpcContractError(`event envelope carries an undeclared field: ${key}`);
+    }
+  }
+  const eventId = readString(value, "event_id");
+  if (!isCorrelationId(eventId)) {
+    throw new IpcContractError("event_id violates contracts/ipc.schema.json#Id");
+  }
+  const cursor = value["cursor"];
+  if (typeof cursor !== "number" || !Number.isInteger(cursor) || cursor < 1) {
+    throw new IpcContractError("cursor must be an integer >= 1");
+  }
+  const aggregateId = readString(value, "aggregate_id");
+  if (!isCorrelationId(aggregateId)) {
+    throw new IpcContractError("aggregate_id violates contracts/ipc.schema.json#Id");
+  }
+  const payload = value["payload"];
+  // `typeof [] === "object"`, so an array would otherwise slip through as a
+  // payload; `EventEnvelope.payload` is `type: object` in the JSON Schema sense.
+  if (!isRecord(payload) || Array.isArray(payload)) {
+    throw new IpcContractError("payload must be an object");
+  }
+  const schemaVersion = value["schema_version"];
+  if (schemaVersion !== undefined) {
+    if (typeof schemaVersion !== "number" || !Number.isInteger(schemaVersion) || schemaVersion < 1) {
+      throw new IpcContractError("schema_version must be an integer >= 1");
+    }
+  }
+  const view: { -readonly [K in keyof EventEnvelopeView]: EventEnvelopeView[K] } = {
+    event_id: eventId,
+    cursor,
+    event_type: readString(value, "event_type"),
+    aggregate_type: readString(value, "aggregate_type"),
+    aggregate_id: aggregateId,
+    source: readString(value, "source"),
+    occurred_at: readString(value, "occurred_at"),
+    payload,
+  };
+  const correlationId = value["correlation_id"];
+  if (correlationId !== undefined) {
+    if (correlationId !== null && typeof correlationId !== "string") {
+      throw new IpcContractError("correlation_id must be a string or null");
+    }
+    view.correlation_id = correlationId as string | null;
+  }
+  const causationId = value["causation_id"];
+  if (causationId !== undefined) {
+    if (causationId !== null && typeof causationId !== "string") {
+      throw new IpcContractError("causation_id must be a string or null");
+    }
+    view.causation_id = causationId as string | null;
+  }
+  const contractVersion = readOptionalString(value, "contract_version");
+  if (contractVersion !== undefined) view.contract_version = contractVersion;
+  if (schemaVersion !== undefined) view.schema_version = schemaVersion as number;
+  return view;
+}
+
+/**
+ * Strict parser for `$defs/EventPage`: exactly `events` and `next_cursor`,
+ * strictly increasing positive cursors, and a backend that never exceeded the
+ * contract page bound.
+ */
+export function asEventPage(value: unknown): EventPageView {
+  if (!isRecord(value)) throw new IpcContractError("EventPage must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "events" && key !== "next_cursor") {
+      throw new IpcContractError(`EventPage carries an undeclared field: ${key}`);
+    }
+  }
+  const events = readArray(value, "events", asEventEnvelope);
+  if (events.length > EVENT_REPLAY_MAX_LIMIT) {
+    throw new IpcContractError(`EventPage must hold at most ${EVENT_REPLAY_MAX_LIMIT} events`);
+  }
+  let previous = 0;
+  for (const event of events) {
+    if (event.cursor <= previous) {
+      throw new IpcContractError("EventPage cursors must be strictly increasing");
+    }
+    previous = event.cursor;
+  }
+  const nextCursor = readCount(value, "next_cursor");
+  if (events.length > 0 && nextCursor < previous) {
+    throw new IpcContractError("EventPage.next_cursor must not fall behind the last cursor");
+  }
+  return { events, next_cursor: nextCursor };
+}
+
 export function asSystemStatus(value: unknown): SystemStatusView {
   if (!isRecord(value)) throw new IpcContractError("SystemStatus must be an object");
   const daemonState = readString(value, "daemon_state");
@@ -364,6 +592,13 @@ export function asSystemStatus(value: unknown): SystemStatusView {
 
   const build = value["build"];
   if (build !== undefined) view.build = asBuildIdentity(build);
+
+  const eventCursor = readOptionalCount(value, "event_cursor");
+  if (eventCursor !== undefined) view.event_cursor = eventCursor;
+  const lastAppend = value["last_append"];
+  if (lastAppend !== undefined) view.last_append = asLastAppend(lastAppend);
+  const outbox = value["outbox"];
+  if (outbox !== undefined) view.outbox = asOutboxProjection(outbox);
   return view;
 }
 
@@ -639,6 +874,7 @@ export interface IpcClient {
   ) => Promise<DbMigrateResultView>;
   readonly backupDb: (idempotencyKey: string) => Promise<DbBackupResultView>;
   readonly restoreDb: (params: RestoreDbParams) => Promise<DbRestoreResultView>;
+  readonly replayEvents: (params: ReplayEventsParams) => Promise<EventPageView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -723,6 +959,33 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           backup_id: params.backupId,
           expected_version: params.expectedVersion,
           confirm: true,
+        }),
+      );
+    },
+    replayEvents: async (params) => {
+      if (
+        typeof params.afterCursor !== "number" ||
+        !Number.isInteger(params.afterCursor) ||
+        params.afterCursor < EVENT_REPLAY_MIN_CURSOR
+      ) {
+        throw new IpcContractError(
+          `after_cursor must be an integer >= ${EVENT_REPLAY_MIN_CURSOR}`,
+        );
+      }
+      if (
+        typeof params.limit !== "number" ||
+        !Number.isInteger(params.limit) ||
+        params.limit < EVENT_REPLAY_MIN_LIMIT ||
+        params.limit > EVENT_REPLAY_MAX_LIMIT
+      ) {
+        throw new IpcContractError(
+          `limit must be an integer in ${EVENT_REPLAY_MIN_LIMIT}..=${EVENT_REPLAY_MAX_LIMIT}`,
+        );
+      }
+      return asEventPage(
+        await call("event.replay", {
+          after_cursor: params.afterCursor,
+          limit: params.limit,
         }),
       );
     },

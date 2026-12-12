@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { JSX } from "react";
-import { Button, Checkbox, Modal, Radio, Table, Typography } from "@maestro/ui";
+import { Button, Checkbox, Input, Modal, Radio, Table, Typography } from "@maestro/ui";
 import type { TableColumnsType } from "@maestro/ui";
 
 import type { PageSnapshot } from "./state-machine.js";
@@ -11,7 +11,10 @@ import type {
   DbBackupInfoView,
   DbMutationView,
   DbStatusView,
+  EventEnvelopeView,
+  EventPageView,
   OperationResultView,
+  OutboxEntryView,
   SystemStatusView,
   VersionInfoView,
 } from "../../shared/api/ipc.js";
@@ -34,6 +37,17 @@ export interface DiagnosticsPageProps {
   readonly dbReplay: boolean;
   readonly lastDbKey: string;
   readonly injectionArmed: boolean;
+  // TASK-I1.1-006 event store / outbox diagnostics.
+  readonly eventAfterCursor: string;
+  readonly eventLimit: string;
+  readonly eventPage: EventPageView | null;
+  readonly eventError: AppError | null;
+  readonly eventResult: string;
+  readonly eventOutcome: string;
+  readonly eventBusy: boolean;
+  readonly onEventAfterCursorChange: (value: string) => void;
+  readonly onEventLimitChange: (value: string) => void;
+  readonly onReplayEvents: () => void;
   readonly onDbReplayChange: (checked: boolean) => void;
   readonly onRefreshDb: () => void;
   readonly onMigrate: () => void;
@@ -326,6 +340,145 @@ function DatabaseSection({
 }
 
 /**
+ * Event store / outbox diagnostics (TASK-I1.1-006, AC-01/AC-02/AC-03).
+ *
+ * Three things are on screen and nothing is computed here:
+ * 1. the `event.replay` page the daemon returned (cursor / event id / type /
+ *    correlation id / occurred_at), so monotonic cursors and the same
+ *    `event_id` for one logical event are directly observable;
+ * 2. the `event_cursor` + `last_append` extras of the last real
+ *    `system.getStatus`, so a repeat observation shows `duplicate`;
+ * 3. the bounded `outbox` projection, so a reclaimed lease and a single
+ *    `dispatch_unknown` terminal row are observable after a restart.
+ *
+ * Every rendered string goes through `redactDiagnosticText`.
+ */
+function EventSection({
+  lastStatus,
+  eventAfterCursor,
+  eventLimit,
+  eventPage,
+  eventError,
+  eventResult,
+  eventOutcome,
+  eventBusy,
+  onEventAfterCursorChange,
+  onEventLimitChange,
+  onReplayEvents,
+}: Pick<
+  DiagnosticsPageProps,
+  | "lastStatus"
+  | "eventAfterCursor"
+  | "eventLimit"
+  | "eventPage"
+  | "eventError"
+  | "eventResult"
+  | "eventOutcome"
+  | "eventBusy"
+  | "onEventAfterCursorChange"
+  | "onEventLimitChange"
+  | "onReplayEvents"
+>): JSX.Element {
+  const columns: TableColumnsType<EventEnvelopeView> = [
+    { title: "Cursor", dataIndex: "cursor", key: "cursor" },
+    { title: "Event ID", dataIndex: "event_id", key: "event_id" },
+    { title: "Event Type", dataIndex: "event_type", key: "event_type" },
+    {
+      title: "Correlation ID",
+      dataIndex: "correlation_id",
+      key: "correlation_id",
+      render: (value: string | null | undefined) => nullableText(value),
+    },
+    { title: "Occurred At", dataIndex: "occurred_at", key: "occurred_at" },
+  ];
+
+  const outboxColumns: TableColumnsType<OutboxEntryView> = [
+    { title: "Outbox ID", dataIndex: "outbox_id", key: "outbox_id" },
+    { title: "Action", dataIndex: "action", key: "action" },
+    { title: "State", dataIndex: "state", key: "state" },
+    { title: "Attempts", dataIndex: "attempts", key: "attempts" },
+    {
+      title: "Lease Owner Present",
+      dataIndex: "lease_owner_present",
+      key: "lease_owner_present",
+      render: (value: boolean) => (value ? "yes" : "no"),
+    },
+    {
+      title: "Delivered At",
+      dataIndex: "delivered_at",
+      key: "delivered_at",
+      render: (value: string | null) => nullableText(value),
+    },
+  ];
+
+  const outbox = lastStatus?.outbox ?? [];
+  const lastAppend = lastStatus?.last_append;
+
+  return (
+    <section aria-label="Event / Outbox (diagnostics)" style={{ marginTop: 32 }}>
+      <Typography.Title level={5}>Event / Outbox (diagnostics)</Typography.Title>
+      <dl className="maestro-kv">
+        <BuildField label="Event Cursor" value={text(lastStatus?.event_cursor)} />
+        <BuildField label="Last Append Event ID" value={nullableText(lastAppend?.event_id)} />
+        <BuildField label="Last Append Outcome" value={nullableText(lastAppend?.outcome)} />
+        <BuildField label="Last Append Cursor" value={text(lastAppend?.cursor)} />
+        <BuildField label="Outbox Rows" value={String(outbox.length)} />
+        <BuildField label="Next Cursor" value={text(eventPage?.next_cursor)} />
+        <BuildField label="Last Replay Result" value={eventOutcome.length === 0 ? "—" : eventOutcome} />
+      </dl>
+
+      <div className="maestro-actions">
+        <Input
+          aria-label="After cursor"
+          value={eventAfterCursor}
+          onChange={(event) => onEventAfterCursorChange(event.target.value)}
+          style={{ width: 160 }}
+        />
+        <Input
+          aria-label="Replay limit"
+          value={eventLimit}
+          onChange={(event) => onEventLimitChange(event.target.value)}
+          style={{ width: 120 }}
+        />
+        <Button type="primary" onClick={onReplayEvents} disabled={eventBusy}>
+          Replay events
+        </Button>
+      </div>
+
+      {eventError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last event error: <strong>{eventError.code}</strong> —{" "}
+          {redactDiagnosticText(eventError.message)} (retryable: {String(eventError.retryable)})
+          correlation_id: {eventError.correlation_id}
+        </p>
+      )}
+
+      <Table<EventEnvelopeView>
+        rowKey="event_id"
+        size="small"
+        pagination={false}
+        dataSource={[...(eventPage?.events ?? [])]}
+        columns={columns}
+        locale={{ emptyText: "No events replayed yet" }}
+      />
+
+      <Table<OutboxEntryView>
+        rowKey="outbox_id"
+        size="small"
+        pagination={false}
+        dataSource={[...outbox]}
+        columns={outboxColumns}
+        locale={{ emptyText: "Outbox projection is empty" }}
+      />
+
+      <pre className="maestro-raw" aria-label="Last event.replay response">
+        {redactDiagnosticText(eventResult)}
+      </pre>
+    </section>
+  );
+}
+
+/**
  * Fixed-scratch failure injection (AC-02). The target is always the daemon's
  * `diagnostics/failure-injection.db`; the main database can never be selected.
  */
@@ -393,6 +546,16 @@ export function DiagnosticsPage({
   dbReplay,
   lastDbKey,
   injectionArmed,
+  eventAfterCursor,
+  eventLimit,
+  eventPage,
+  eventError,
+  eventResult,
+  eventOutcome,
+  eventBusy,
+  onEventAfterCursorChange,
+  onEventLimitChange,
+  onReplayEvents,
   onDbReplayChange,
   onRefreshDb,
   onMigrate,
@@ -493,6 +656,20 @@ export function DiagnosticsPage({
         onMigrate={onMigrate}
         onBackup={onBackup}
         onRestoreBackup={onRestoreBackup}
+      />
+
+      <EventSection
+        lastStatus={lastStatus}
+        eventAfterCursor={eventAfterCursor}
+        eventLimit={eventLimit}
+        eventPage={eventPage}
+        eventError={eventError}
+        eventResult={eventResult}
+        eventOutcome={eventOutcome}
+        eventBusy={eventBusy}
+        onEventAfterCursorChange={onEventAfterCursorChange}
+        onEventLimitChange={onEventLimitChange}
+        onReplayEvents={onReplayEvents}
       />
 
       <FailureInjectionSection
