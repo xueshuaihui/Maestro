@@ -1,0 +1,604 @@
+{
+ "run_id": "20261212T140222Z",
+ "root": "/tmp/maestro-e2e-006/20261212T140222Z",
+ "db": "/tmp/maestro-e2e-006/20261212T140222Z/maestro.db",
+ "exe": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/debug/maestro-desktop",
+ "results": [
+  {
+   "step": "run.start",
+   "verdict": "INFO",
+   "run_id": "20261212T140222Z",
+   "root": "/tmp/maestro-e2e-006/20261212T140222Z",
+   "db": "/tmp/maestro-e2e-006/20261212T140222Z/maestro.db",
+   "exe": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/debug/maestro-desktop"
+  },
+  {
+   "step": "B.1 daemon started (real OS process)",
+   "verdict": "PASS",
+   "pid": 98227,
+   "instance_id": "inst-17fb3-881211c8bb352c48",
+   "port": 53951,
+   "runtime_file": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-17fb3-881211c8bb352c48",
+    "pid": 98227,
+    "parent_pid": 98226,
+    "session_id": "sess-d1-1797084142",
+    "port": 53951,
+    "token": "<redacted:16-hex-one-shot>",
+    "started_at": "2026-12-12T14:02:22Z",
+    "heartbeat_seq": 0,
+    "heartbeat_at": "2026-12-12T14:02:22Z",
+    "updated_at_ms": 1797084142781,
+    "last_idempotency_key": null,
+    "stopped": false
+   }
+  },
+  {
+   "step": "B.1b db file exists before migrate",
+   "verdict": "INFO",
+   "exists": false
+  },
+  {
+   "step": "B.2 db.migrate over real IPC",
+   "verdict": "PASS",
+   "response": {
+    "contract_version": "1.6.0",
+    "id": "cid-e2e006-migrate-0001",
+    "jsonrpc": "2.0",
+    "result": {
+     "applied_count": 3,
+     "applied_migrations": [
+      {
+       "checksum": "8504b5b3b653d1669023495e672bbd2e710786e9ef458ae9d43b1c3374ac0343",
+       "file_name": "0001_initial.sql",
+       "version": 1
+      },
+      {
+       "checksum": "740006e56d3e814238e376643aa01831fb95db6722c2b093b268aee711dcb564",
+       "file_name": "0003_v1_2_to_v1_3.sql",
+       "version": 3
+      },
+      {
+       "checksum": "f929ffa64ea6e34091eaaa295ce2701eff0e05b8bdaafd74a73c014aa29d702e",
+       "file_name": "0004_v1_3_to_v1_4.sql",
+       "version": 4
+      }
+     ],
+     "correlation_id": "cid-e2e006-migrate-0001",
+     "pre_migration_backup_id": null,
+     "replayed": false,
+     "schema_version": "1.4.0",
+     "state": "MIGRATED",
+     "target": "MAIN",
+     "waived_count": 1,
+     "waived_migrations": [
+      {
+       "file_name": "0002_v1_1_to_v1_2.sql",
+       "reason": "upgrades from 1.1.0 but the database is at 1.2.0",
+       "version": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "step": "B.2b db file after migrate",
+   "verdict": "INFO",
+   "exists": true,
+   "size": 950272
+  },
+  {
+   "step": "B.3 first observation (inserted)",
+   "verdict": "PASS",
+   "outcome": "inserted",
+   "event_id": "evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+   "cursor": 1,
+   "event_cursor": 1,
+   "outbox": [
+    {
+     "action": "daemon.health.changed",
+     "attempts": 0,
+     "delivered_at": null,
+     "lease_owner_present": true,
+     "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+     "state": "processing"
+    }
+   ],
+   "instance_id": "inst-17fb3-881211c8bb352c48",
+   "heartbeat_seq": 0
+  },
+  {
+   "step": "B.4 enqueued row carries the current instance lease",
+   "verdict": "PASS",
+   "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+   "lease_owner": "inst-17fb3-881211c8bb352c48",
+   "current_instance_id": "inst-17fb3-881211c8bb352c48",
+   "lease_expires_at": "2026-12-12T14:12:22Z",
+   "state": "processing",
+   "attempts": 0,
+   "idempotency_key": "idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9"
+  },
+  {
+   "step": "B.4b event and outbox row are one pair (same committed fact)",
+   "verdict": "PASS",
+   "events": 1,
+   "outbox_rows": 1
+  },
+  {
+   "step": "B.5 repeated identical observation -> duplicate, no second row",
+   "verdict": "PASS",
+   "outcome": "duplicate",
+   "event_id": "evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+   "cursor": 1,
+   "db": {
+    "events": 1,
+    "max_cursor": 1,
+    "unknown_events": 0,
+    "health_events": 1,
+    "outbox_rows": 1,
+    "outbox_states": [
+     [
+      "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+      "processing",
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "step": "B.6 four seconds with zero requests: DB does not move, process stays alive",
+   "verdict": "PASS",
+   "before": {
+    "events": 1,
+    "max_cursor": 1,
+    "unknown_events": 0,
+    "health_events": 1,
+    "outbox_rows": 1,
+    "outbox_states": [
+     [
+      "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+      "processing",
+      0
+     ]
+    ]
+   },
+   "after": {
+    "events": 1,
+    "max_cursor": 1,
+    "unknown_events": 0,
+    "health_events": 1,
+    "outbox_rows": 1,
+    "outbox_states": [
+     [
+      "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+      "processing",
+      0
+     ]
+    ]
+   },
+   "heartbeat_seq_before": 0,
+   "heartbeat_seq_after": 4
+  },
+  {
+   "step": "C.1 SIGKILL leaves an orphaned processing row owned by the dead instance",
+   "verdict": "PASS",
+   "pid": 98227,
+   "process_gone": true,
+   "signal_rc": -9,
+   "ps_output": "",
+   "db": {
+    "events": 1,
+    "max_cursor": 1,
+    "unknown_events": 0,
+    "health_events": 1,
+    "outbox_rows": 1,
+    "outbox_states": [
+     [
+      "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+      "processing",
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "step": "C.2 kernel released the instance lock on abnormal exit",
+   "verdict": "PASS",
+   "lock_path": "/tmp/maestro-e2e-006/20261212T140222Z/runtime/daemon.lock",
+   "lock_acquirable": true
+  },
+  {
+   "step": "C.3 successor daemon started",
+   "verdict": "INFO",
+   "pid": 98286,
+   "instance_id": "inst-17fee-f7813fd13d63409",
+   "port": 53957
+  },
+  {
+   "step": "C.4 startup recovery pass log (exactly one reclaimed row)",
+   "verdict": "PASS",
+   "log_line": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=1 instance_id=inst-17fee-f7813fd13d63409 correlation_id=cid-inst-17fee-f7813fd13d63409 log_schema=maestro.log/1.6.0 causation_id=cause-host-056234bf6a613413"
+  },
+  {
+   "step": "C.5 with no request the reclaimed row is only pending (no timer dispatch)",
+   "verdict": "PASS",
+   "outbox_row": {
+    "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "event_type": "daemon.health.changed",
+    "state": "pending",
+    "attempts": 0,
+    "lease_owner": null,
+    "lease_expires_at": null,
+    "idempotency_key": "idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "last_error": null,
+    "created_at": "2026-12-12T14:02:22Z"
+   },
+   "db": {
+    "events": 1,
+    "max_cursor": 1,
+    "unknown_events": 0,
+    "health_events": 1,
+    "outbox_rows": 1,
+    "outbox_states": [
+     [
+      "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+      "pending",
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "step": "C.6 one request tick settles exactly one row to dispatch_unknown, attempts=1",
+   "verdict": "PASS",
+   "outbox_row": {
+    "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "event_type": "daemon.health.changed",
+    "state": "dispatch_unknown",
+    "attempts": 1,
+    "lease_owner": null,
+    "lease_expires_at": null,
+    "idempotency_key": "idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "last_error": "action_not_registered",
+    "created_at": "2026-12-12T14:02:22Z"
+   },
+   "unknown_event": {
+    "cursor": 4,
+    "event_id": "evt-8432aa2fad16ebec3cceb6cf1a3a876f611e5443385bb91478a925a96a53b55f",
+    "event_type": "outbox.dispatch.unknown",
+    "aggregate_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "correlation_id": "cid-e2e006-recover-0001",
+    "payload_json": "{\"idempotency_key\":\"idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\"outbox_id\":\"obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\"reason\":\"action_not_registered\"}"
+   },
+   "status_last_append": {
+    "cursor": 3,
+    "event_id": "evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984",
+    "outcome": "inserted"
+   }
+  },
+  {
+   "step": "C.7 later ticks neither re-send nor re-terminate the terminal row",
+   "verdict": "PASS",
+   "after_tick2": {
+    "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "event_type": "daemon.health.changed",
+    "state": "dispatch_unknown",
+    "attempts": 1,
+    "lease_owner": null,
+    "lease_expires_at": null,
+    "idempotency_key": "idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "last_error": "action_not_registered",
+    "created_at": "2026-12-12T14:02:22Z"
+   },
+   "after_tick3": {
+    "outbox_id": "obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "event_type": "daemon.health.changed",
+    "state": "dispatch_unknown",
+    "attempts": 1,
+    "lease_owner": null,
+    "lease_expires_at": null,
+    "idempotency_key": "idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9",
+    "last_error": "action_not_registered",
+    "created_at": "2026-12-12T14:02:22Z"
+   },
+   "unknown_events_tick2": 1,
+   "unknown_events_tick3": 1
+  },
+  {
+   "step": "D.1 organic event population via real restarts",
+   "verdict": "INFO",
+   "cycles": 20,
+   "total_events": 66
+  },
+  {
+   "step": "D.2 limit=1000 is clamped to 50 rows",
+   "verdict": "PASS",
+   "requested_limit": 1000,
+   "returned": 50,
+   "total_events": 66,
+   "first_cursor": 1,
+   "last_cursor": 53,
+   "next_cursor": 53
+  },
+  {
+   "step": "D.2b next_cursor is the last returned cursor and cursors strictly increase",
+   "verdict": "PASS",
+   "next_cursor": 53,
+   "last_cursor": 53,
+   "strictly_increasing": true
+  },
+  {
+   "step": "D.3 empty page echoes after_cursor as next_cursor",
+   "verdict": "PASS",
+   "after_cursor": 69,
+   "next_cursor": 69
+  },
+  {
+   "step": "D.3b paging covers the store without gaps or repeats",
+   "verdict": "PASS",
+   "pages": 3,
+   "collected": 66,
+   "total_events": 66,
+   "max_cursor": 69,
+   "first": 1,
+   "last": 69
+  },
+  {
+   "step": "D.4 reject limit=0 with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": 0,
+    "limit": 0
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "limit must be 1..=1000",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject limit=-1 with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": 0,
+    "limit": -1
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "limit must be 1..=1000",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject limit=1001 with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": 0,
+    "limit": 1001
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "limit must be 1..=1000",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject after_cursor=-1 with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": -1,
+    "limit": 10
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "after_cursor must be >= 0",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject extra field with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": 0,
+    "limit": 10,
+    "foo": 1
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "EventReplay has an undeclared field: foo",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject missing limit with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "after_cursor": 0
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "event.replay requires an integer limit",
+   "retryable": false
+  },
+  {
+   "step": "D.4 reject missing after_cursor with a stable code",
+   "verdict": "PASS",
+   "params": {
+    "limit": 10
+   },
+   "code": "IPC_INVALID_ARGUMENT",
+   "message": "event.replay requires an integer after_cursor",
+   "retryable": false
+  },
+  {
+   "step": "D.5 externally observed: every health event has its outbox row in the same commit",
+   "verdict": "PASS",
+   "external_reads": 432,
+   "mismatches": [],
+   "read_errors": 0,
+   "final_pair": {
+    "health_events": 44,
+    "health_outbox": 44
+   }
+  },
+  {
+   "step": "D.6 events.event_id UNIQUE really rejects a second row with the same id",
+   "verdict": "PASS",
+   "event_id": "evt-01d761bb6e59220a97b759b84692f83f9c2a0662a278b544dd606d37f18224aa",
+   "copy_db": "/tmp/maestro-e2e-006/20261212T140222Z/unique-check.db",
+   "sqlite_exit": 19,
+   "sqlite_error": "Error: stepping, UNIQUE constraint failed: events.event_id (19)",
+   "index_list": [
+    {
+     "name": "idx_events_correlation",
+     "unique": 0
+    },
+    {
+     "name": "idx_events_aggregate",
+     "unique": 0
+    },
+    {
+     "name": "sqlite_autoindex_events_1",
+     "unique": 1
+    }
+   ],
+   "has_unique_in_ddl": true
+  },
+  {
+   "step": "E.0 per-instance log accounting (one append line per transition attempt)",
+   "verdict": "PASS",
+   "accounting": {
+    "daemon-d1.log": {
+     "health_inserted": 1,
+     "health_duplicate": 1,
+     "recovery_lines": 1,
+     "dispatch_unknown": 0
+    },
+    "daemon-d2.log": {
+     "health_inserted": 2,
+     "health_duplicate": 2,
+     "recovery_lines": 1,
+     "dispatch_unknown": 1
+    }
+   }
+  },
+  {
+   "step": "E.1 graceful shutdown via the shipped supervisor seam",
+   "verdict": "PASS",
+   "first": "FIRST state=STOPPED message=daemon stopped by system.shutdown correlation_id=cid-e2e-shutdown-live-0001",
+   "exit_code": 0,
+   "publication_before": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-18051-91cb3b0a574d5f4f",
+    "pid": 98385,
+    "parent_pid": 98226,
+    "session_id": "sess-live-1797084157",
+    "port": 54024,
+    "token": "<redacted:16-hex-one-shot>",
+    "started_at": "2026-12-12T14:02:37Z",
+    "heartbeat_seq": 0,
+    "heartbeat_at": "2026-12-12T14:02:37Z",
+    "updated_at_ms": 1797084157813,
+    "last_idempotency_key": null,
+    "stopped": false
+   }
+  },
+  {
+   "step": "E.2 second shutdown returns ALREADY_STOPPED",
+   "verdict": "PASS",
+   "second": "SECOND state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-live-0002"
+  },
+  {
+   "step": "E.3 daemon process really exited and publication says stopped",
+   "verdict": "PASS",
+   "pid": 98385,
+   "exit_code": 0,
+   "process_gone": true,
+   "publication_after": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-18051-91cb3b0a574d5f4f",
+    "pid": 98385,
+    "parent_pid": 98226,
+    "session_id": "sess-live-1797084157",
+    "port": 54024,
+    "token": "<redacted:16-hex-one-shot>",
+    "started_at": "2026-12-12T14:02:37Z",
+    "heartbeat_seq": 0,
+    "heartbeat_at": "2026-12-12T14:02:38Z",
+    "updated_at_ms": 1797084158257,
+    "last_idempotency_key": "cid-e2e-shutdown-live-0001",
+    "stopped": true
+   }
+  },
+  {
+   "step": "E.4 published port no longer accepts connections",
+   "verdict": "PASS",
+   "port": 54024,
+   "connect_error": "ConnectionRefusedError"
+  },
+  {
+   "step": "E.5 no instance-lock leak after graceful shutdown",
+   "verdict": "PASS",
+   "lock_acquirable": true
+  },
+  {
+   "step": "E.6 shutdown after exit is still ALREADY_STOPPED (never a second exit)",
+   "verdict": "PASS",
+   "stdout": "FIRST state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-after-0001\nSECOND state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-after-0002"
+  },
+  {
+   "step": "E.7 no orphan daemon process left on the host",
+   "verdict": "PASS",
+   "ps_output": ""
+  },
+  {
+   "step": "E.8 runtime directory contents",
+   "verdict": "INFO",
+   "files": [
+    "daemon.json",
+    "daemon.lock"
+   ]
+  }
+ ],
+ "raw": [
+  {
+   "tag": "B.3 events table (sqlite3, outside the app)",
+   "text": "[\n {\n  \"cursor\": 1,\n  \"event_id\": \"evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"event_type\": \"daemon.health.changed\",\n  \"aggregate_id\": \"inst-17fb3-881211c8bb352c48\",\n  \"correlation_id\": \"cid-e2e006-status-0001\",\n  \"payload_json\": \"{\\\"previous_state\\\":\\\"RUNNING\\\",\\\"state\\\":\\\"RUNNING\\\"}\"\n }\n]"
+  },
+  {
+   "tag": "B.3 outbox table (sqlite3, outside the app)",
+   "text": "[\n {\n  \"outbox_id\": \"obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"event_type\": \"daemon.health.changed\",\n  \"state\": \"processing\",\n  \"attempts\": 0,\n  \"lease_owner\": \"inst-17fb3-881211c8bb352c48\",\n  \"lease_expires_at\": \"2026-12-12T14:12:22Z\",\n  \"idempotency_key\": \"idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"last_error\": null,\n  \"created_at\": \"2026-12-12T14:02:22Z\"\n }\n]"
+  },
+  {
+   "tag": "C.6 events after the first request tick",
+   "text": "[\n {\n  \"cursor\": 1,\n  \"event_id\": \"evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"event_type\": \"daemon.health.changed\",\n  \"aggregate_id\": \"inst-17fb3-881211c8bb352c48\",\n  \"correlation_id\": \"cid-e2e006-status-0001\",\n  \"payload_json\": \"{\\\"previous_state\\\":\\\"RUNNING\\\",\\\"state\\\":\\\"RUNNING\\\"}\"\n },\n {\n  \"cursor\": 3,\n  \"event_id\": \"evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984\",\n  \"event_type\": \"daemon.health.changed\",\n  \"aggregate_id\": \"inst-17fee-f7813fd13d63409\",\n  \"correlation_id\": \"cid-e2e006-recover-0001\",\n  \"payload_json\": \"{\\\"previous_state\\\":\\\"RUNNING\\\",\\\"state\\\":\\\"RUNNING\\\"}\"\n },\n {\n  \"cursor\": 4,\n  \"event_id\": \"evt-8432aa2fad16ebec3cceb6cf1a3a876f611e5443385bb91478a925a96a53b55f\",\n  \"event_type\": \"outbox.dispatch.unknown\",\n  \"aggregate_id\": \"obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"correlation_id\": \"cid-e2e006-recover-0001\",\n  \"payload_json\": \"{\\\"idempotency_key\\\":\\\"idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\\\",\\\"outbox_id\\\":\\\"obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\\\",\\\"reason\\\":\\\"action_not_registered\\\"}\"\n }\n]"
+  },
+  {
+   "tag": "C.6 outbox after the first request tick",
+   "text": "[\n {\n  \"outbox_id\": \"obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"event_type\": \"daemon.health.changed\",\n  \"state\": \"dispatch_unknown\",\n  \"attempts\": 1,\n  \"lease_owner\": null,\n  \"lease_expires_at\": null,\n  \"idempotency_key\": \"idem-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9\",\n  \"last_error\": \"action_not_registered\",\n  \"created_at\": \"2026-12-12T14:02:22Z\"\n },\n {\n  \"outbox_id\": \"obx-evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984\",\n  \"event_type\": \"daemon.health.changed\",\n  \"state\": \"processing\",\n  \"attempts\": 0,\n  \"lease_owner\": \"inst-17fee-f7813fd13d63409\",\n  \"lease_expires_at\": \"2026-12-12T14:12:31Z\",\n  \"idempotency_key\": \"idem-evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984\",\n  \"last_error\": null,\n  \"created_at\": \"2026-12-12T14:02:31Z\"\n }\n]"
+  },
+  {
+   "tag": "E.1 supervisor shutdown probe (production seam, two calls)",
+   "text": "FIRST state=STOPPED message=daemon stopped by system.shutdown correlation_id=cid-e2e-shutdown-live-0001\nSECOND state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-live-0002"
+  },
+  {
+   "tag": "E.6 supervisor shutdown after the process is gone",
+   "text": "FIRST state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-after-0001\nSECOND state=ALREADY_STOPPED message=daemon is not running (shutdown_completed) correlation_id=cid-e2e-shutdown-after-0002"
+  }
+ ],
+ "logs": {
+  "daemon-c01.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18010-9ab34a635527e8ef correlation_id=cid-inst-18010-9ab34a635527e8ef log_schema=maestro.log/1.6.0 causation_id=cause-host-0b16b95c890b2c90\n[maestro-daemon] event=started instance_id=inst-18010-9ab34a635527e8ef pid=98320 parent_pid=98226 port=53963 correlation_id=cid-inst-18010-9ab34a635527e8ef log_schema=maestro.log/1.6.0 causation_id=cause-host-0b16b95c890b2c90\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-8ac3456acbea81b85192888b109c7db0ec88c6dbc328442bfbf3990ebbff0bb2 cursor=8 aggregate_id=inst-18010-9ab34a635527e8ef correlation_id=cid-e2e006-cycle01-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-95020e52cd021855\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-1acc45a5eaf09611bc7b34d14ea1c371d473ebdfd56fdab6f3e6bc4c04874716 attempts=1 event_id=evt-377a8471e572965209e444a837449356a4cee55076fbed982ab4254977706246 cursor=9 correlation_id=cid-e2e006-cycle01-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-95020e52cd021855\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle01-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-95020e52cd021855\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle01-st01 instance_id=inst-18010-9ab34a635527e8ef heartbeat_seq=0 state=RUNNING event_cursor=8 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-64e5895614ece564\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-372e976cfa7e618025c2fb28b655aa51ac945e1ef5b1bc41dead45365b0743be cursor=10 aggregate_id=inst-18010-9ab34a635527e8ef correlation_id=cid-e2e006-cycle01-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-ae49f77f3814f1c5\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle01-sd01 instance_id=inst-18010-9ab34a635527e8ef state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-c580741066f66554\n",
+  "daemon-c02.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18012-93aa5181ae995e99 correlation_id=cid-inst-18012-93aa5181ae995e99 log_schema=maestro.log/1.6.0 causation_id=cause-host-e0246c0bb8ea0be1\n[maestro-daemon] event=started instance_id=inst-18012-93aa5181ae995e99 pid=98322 parent_pid=98226 port=53966 correlation_id=cid-inst-18012-93aa5181ae995e99 log_schema=maestro.log/1.6.0 causation_id=cause-host-e0246c0bb8ea0be1\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-168d644ab1c8788e1aecf38130296bf5b1c164d6e8f8752f66ad3ce8f2f9e4aa cursor=11 aggregate_id=inst-18012-93aa5181ae995e99 correlation_id=cid-e2e006-cycle02-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-fb45367ee1825bae\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-372e976cfa7e618025c2fb28b655aa51ac945e1ef5b1bc41dead45365b0743be attempts=1 event_id=evt-d2efcf50fd776921fa469c82cd282dbd696d5c34b4f7680cf683bd6f640f7e13 cursor=12 correlation_id=cid-e2e006-cycle02-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-fb45367ee1825bae\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle02-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-fb45367ee1825bae\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle02-st01 instance_id=inst-18012-93aa5181ae995e99 heartbeat_seq=0 state=RUNNING event_cursor=11 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-59e8dfe47ec2ad13\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-c10041e0216d459bde55601e52bc30f60edf6a8dadd70a276890ced0d51c338c cursor=13 aggregate_id=inst-18012-93aa5181ae995e99 correlation_id=cid-e2e006-cycle02-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3998b52cc1ba6c5e\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle02-sd01 instance_id=inst-18012-93aa5181ae995e99 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e342b39c421f4683\n",
+  "daemon-c03.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18015-ce031f181ab35814 correlation_id=cid-inst-18015-ce031f181ab35814 log_schema=maestro.log/1.6.0 causation_id=cause-host-882302088cf70a4f\n[maestro-daemon] event=started instance_id=inst-18015-ce031f181ab35814 pid=98325 parent_pid=98226 port=53969 correlation_id=cid-inst-18015-ce031f181ab35814 log_schema=maestro.log/1.6.0 causation_id=cause-host-882302088cf70a4f\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-b8f7507c7e4f6079eba90eab8641c32fc8083d0d680de8cfd079cf17a5541d7b cursor=14 aggregate_id=inst-18015-ce031f181ab35814 correlation_id=cid-e2e006-cycle03-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-a0c6f148cb8c4d17\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-168d644ab1c8788e1aecf38130296bf5b1c164d6e8f8752f66ad3ce8f2f9e4aa attempts=1 event_id=evt-2010182f16616a09acdd936b4d3b96bf993da9b9af7313b2e63003103f1becc5 cursor=15 correlation_id=cid-e2e006-cycle03-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-a0c6f148cb8c4d17\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle03-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-a0c6f148cb8c4d17\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle03-st01 instance_id=inst-18015-ce031f181ab35814 heartbeat_seq=0 state=RUNNING event_cursor=14 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-bb54b3f14fa2c2fa\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-4dbdbd4b8cc90b3309bdff1459b3eac2bb13f1dd1334f86c6d5dd3359e8996fe cursor=16 aggregate_id=inst-18015-ce031f181ab35814 correlation_id=cid-e2e006-cycle03-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-ba4963ccce9e0de7\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle03-sd01 instance_id=inst-18015-ce031f181ab35814 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-d4c33910d334db8a\n",
+  "daemon-c04.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18017-5edce524da7b08b7 correlation_id=cid-inst-18017-5edce524da7b08b7 log_schema=maestro.log/1.6.0 causation_id=cause-host-7690d36649488b15\n[maestro-daemon] event=started instance_id=inst-18017-5edce524da7b08b7 pid=98327 parent_pid=98226 port=53972 correlation_id=cid-inst-18017-5edce524da7b08b7 log_schema=maestro.log/1.6.0 causation_id=cause-host-7690d36649488b15\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-e4cb36b032f3ffbe3e0c33c0dfc284ecd9744a3a5d7dca1b63ce4a3b593e583a cursor=17 aggregate_id=inst-18017-5edce524da7b08b7 correlation_id=cid-e2e006-cycle04-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-91e9afccd33aa718\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-8ac3456acbea81b85192888b109c7db0ec88c6dbc328442bfbf3990ebbff0bb2 attempts=1 event_id=evt-84c36dd7eca24ad508fc7517fb429384bee7d8188a1ffbf46455ef9f9178769d cursor=18 correlation_id=cid-e2e006-cycle04-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-91e9afccd33aa718\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle04-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-91e9afccd33aa718\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle04-st01 instance_id=inst-18017-5edce524da7b08b7 heartbeat_seq=0 state=RUNNING event_cursor=17 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-4b7c416940fdb0f9\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-246697c62766bb0e23002a4f5127ee4e8ad5eb48903873a345b035e61eb1f1f8 cursor=19 aggregate_id=inst-18017-5edce524da7b08b7 correlation_id=cid-e2e006-cycle04-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-567ce4d13cc60dc8\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle04-sd01 instance_id=inst-18017-5edce524da7b08b7 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e5d522db7678dca9\n",
+  "daemon-c05.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18019-941f022fb16b851c correlation_id=cid-inst-18019-941f022fb16b851c log_schema=maestro.log/1.6.0 causation_id=cause-host-4e9cb661d770dabf\n[maestro-daemon] event=started instance_id=inst-18019-941f022fb16b851c pid=98329 parent_pid=98226 port=53975 correlation_id=cid-inst-18019-941f022fb16b851c log_schema=maestro.log/1.6.0 causation_id=cause-host-4e9cb661d770dabf\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-33e27615444115531e5935c0218d396230225628cbc859d8fc3538705563adfa cursor=20 aggregate_id=inst-18019-941f022fb16b851c correlation_id=cid-e2e006-cycle05-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-452391d99304a769\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984 attempts=1 event_id=evt-5e0e26ff8a3b1ba9b77371738fed8b8d07cef90eea26ed77b53c4ca81fdbb66f cursor=21 correlation_id=cid-e2e006-cycle05-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-452391d99304a769\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle05-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-452391d99304a769\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle05-st01 instance_id=inst-18019-941f022fb16b851c heartbeat_seq=0 state=RUNNING event_cursor=20 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-0bee5957f11e6d18\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-50c481f08bdab55f6f4f382aacdd4c5a42e8053e6f3207b124d29a9a94db47f0 cursor=22 aggregate_id=inst-18019-941f022fb16b851c correlation_id=cid-e2e006-cycle05-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-a7c4966365351039\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle05-sd01 instance_id=inst-18019-941f022fb16b851c state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-2370089705af81e8\n",
+  "daemon-c06.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1801c-71a24d2064161854 correlation_id=cid-inst-1801c-71a24d2064161854 log_schema=maestro.log/1.6.0 causation_id=cause-host-f144c421e6e0039b\n[maestro-daemon] event=started instance_id=inst-1801c-71a24d2064161854 pid=98332 parent_pid=98226 port=53978 correlation_id=cid-inst-1801c-71a24d2064161854 log_schema=maestro.log/1.6.0 causation_id=cause-host-f144c421e6e0039b\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-c5be5b3e62bbff4ce00f6378173582d42cdfebbc831105f01905c98c736d65ee cursor=23 aggregate_id=inst-1801c-71a24d2064161854 correlation_id=cid-e2e006-cycle06-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3de2881246c59cf2\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-246697c62766bb0e23002a4f5127ee4e8ad5eb48903873a345b035e61eb1f1f8 attempts=1 event_id=evt-fc0a900ed71d81fbbafd58c83ad0b00dbe6af9da151a72b9820b5ca7078f71cf cursor=24 correlation_id=cid-e2e006-cycle06-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3de2881246c59cf2\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle06-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3de2881246c59cf2\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle06-st01 instance_id=inst-1801c-71a24d2064161854 heartbeat_seq=0 state=RUNNING event_cursor=23 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-a5414ce69eb18ac7\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-d9e830eed74e338e214ac671ed87d2a809575f7f8de2305179c8693d274a3ef1 cursor=25 aggregate_id=inst-1801c-71a24d2064161854 correlation_id=cid-e2e006-cycle06-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2d68c95e4601a482\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle06-sd01 instance_id=inst-1801c-71a24d2064161854 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e18365dd5f870c17\n",
+  "daemon-c07.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1801f-c41f42ead0e3b15f correlation_id=cid-inst-1801f-c41f42ead0e3b15f log_schema=maestro.log/1.6.0 causation_id=cause-host-1fda67607b6cba42\n[maestro-daemon] event=started instance_id=inst-1801f-c41f42ead0e3b15f pid=98335 parent_pid=98226 port=53981 correlation_id=cid-inst-1801f-c41f42ead0e3b15f log_schema=maestro.log/1.6.0 causation_id=cause-host-1fda67607b6cba42\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-6482f7fda4a398873daf84634e37081b7cd82f0cc5aa689b4af76f275114f8f7 cursor=26 aggregate_id=inst-1801f-c41f42ead0e3b15f correlation_id=cid-e2e006-cycle07-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-b09b1e764b8a9b7b\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-33e27615444115531e5935c0218d396230225628cbc859d8fc3538705563adfa attempts=1 event_id=evt-01d761bb6e59220a97b759b84692f83f9c2a0662a278b544dd606d37f18224aa cursor=27 correlation_id=cid-e2e006-cycle07-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-b09b1e764b8a9b7b\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle07-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-b09b1e764b8a9b7b\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle07-st01 instance_id=inst-1801f-c41f42ead0e3b15f heartbeat_seq=0 state=RUNNING event_cursor=26 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-78ddacbb4f31e56e\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-5d94a017748287bbe2c7fe47d5b47adba756e6b5b52c3aa01a329f7acbb57179 cursor=28 aggregate_id=inst-1801f-c41f42ead0e3b15f correlation_id=cid-e2e006-cycle07-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-716e9fc86a9a9a0b\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle07-sd01 instance_id=inst-1801f-c41f42ead0e3b15f state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e6d81b1fb242bc3e\n",
+  "daemon-c08.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18021-f6e9c1b8f86b3cea correlation_id=cid-inst-18021-f6e9c1b8f86b3cea log_schema=maestro.log/1.6.0 causation_id=cause-host-d58a0ddf24b2552c\n[maestro-daemon] event=started instance_id=inst-18021-f6e9c1b8f86b3cea pid=98337 parent_pid=98226 port=53985 correlation_id=cid-inst-18021-f6e9c1b8f86b3cea log_schema=maestro.log/1.6.0 causation_id=cause-host-d58a0ddf24b2552c\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-e2b6d395cd54a07bd032b0c8850f7474e9671c98409a69812ddef9f2224db585 cursor=29 aggregate_id=inst-18021-f6e9c1b8f86b3cea correlation_id=cid-e2e006-cycle08-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-50310338f040d62c\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-4dbdbd4b8cc90b3309bdff1459b3eac2bb13f1dd1334f86c6d5dd3359e8996fe attempts=1 event_id=evt-64f939ed58952c72acd0caaa0a279c337676490da5ebd1a3dd0cb69c4fa4c41a cursor=30 correlation_id=cid-e2e006-cycle08-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-50310338f040d62c\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle08-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-50310338f040d62c\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle08-st01 instance_id=inst-18021-f6e9c1b8f86b3cea heartbeat_seq=0 state=RUNNING event_cursor=29 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-8e6a4517e75aa89d\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-e0e876775b9eb9661b6c7bd40b8ef5f059ed80799646b9be093d2e152b345f34 cursor=31 aggregate_id=inst-18021-f6e9c1b8f86b3cea correlation_id=cid-e2e006-cycle08-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-0df2fcbf1f1e691c\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle08-sd01 instance_id=inst-18021-f6e9c1b8f86b3cea state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e438ca20c682ea0d\n",
+  "daemon-c09.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18024-5f4869a19bcf0d7f correlation_id=cid-inst-18024-5f4869a19bcf0d7f log_schema=maestro.log/1.6.0 causation_id=cause-host-82f672d69d593790\n[maestro-daemon] event=started instance_id=inst-18024-5f4869a19bcf0d7f pid=98340 parent_pid=98226 port=53988 correlation_id=cid-inst-18024-5f4869a19bcf0d7f log_schema=maestro.log/1.6.0 causation_id=cause-host-82f672d69d593790\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-2befb4a6b444030928add540ef02df5f3337a88aab3aaa792bea71b2666a580f cursor=32 aggregate_id=inst-18024-5f4869a19bcf0d7f correlation_id=cid-e2e006-cycle09-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-4f91531599b9a97d\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-50c481f08bdab55f6f4f382aacdd4c5a42e8053e6f3207b124d29a9a94db47f0 attempts=1 event_id=evt-92742d97939fa13224ca733122645255321fb551a97c265c4447762a34fae88e cursor=33 correlation_id=cid-e2e006-cycle09-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-4f91531599b9a97d\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle09-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-4f91531599b9a97d\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle09-st01 instance_id=inst-18024-5f4869a19bcf0d7f heartbeat_seq=0 state=RUNNING event_cursor=32 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-308e40a0135b58fc\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-d483aa8522b99cc7118830359d9bc9d6ec6fb251dc1a2d7540fc157e00569ed8 cursor=34 aggregate_id=inst-18024-5f4869a19bcf0d7f correlation_id=cid-e2e006-cycle09-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-8ef80df10d40704d\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle09-sd01 instance_id=inst-18024-5f4869a19bcf0d7f state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-c3c4db4380104b4c\n",
+  "daemon-c10.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18026-33e4980865422a1e correlation_id=cid-inst-18026-33e4980865422a1e log_schema=maestro.log/1.6.0 causation_id=cause-host-0d2eeb2bb659fc91\n[maestro-daemon] event=started instance_id=inst-18026-33e4980865422a1e pid=98342 parent_pid=98226 port=53991 correlation_id=cid-inst-18026-33e4980865422a1e log_schema=maestro.log/1.6.0 causation_id=cause-host-0d2eeb2bb659fc91\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-e9249f1afe8b64c98d0a7c1021e74e16d5d31ce102514b95cc0712cc164a284f cursor=35 aggregate_id=inst-18026-33e4980865422a1e correlation_id=cid-e2e006-cycle10-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-16f7f949b7dffe07\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-b8f7507c7e4f6079eba90eab8641c32fc8083d0d680de8cfd079cf17a5541d7b attempts=1 event_id=evt-bbbcc6706113c5539eef57962573eb06ffbb7d533f3c4ebfc1b7d00338cc5401 cursor=36 correlation_id=cid-e2e006-cycle10-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-16f7f949b7dffe07\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle10-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-16f7f949b7dffe07\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle10-st01 instance_id=inst-18026-33e4980865422a1e heartbeat_seq=0 state=RUNNING event_cursor=35 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-bb73bf6b863779aa\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-ebb5b1c50d38a7ef3e03c08994a7e8b11243ec7fc1f3cef758cfe328f1d84642 cursor=37 aggregate_id=inst-18026-33e4980865422a1e correlation_id=cid-e2e006-cycle10-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-801302403d2adfb7\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle10-sd01 instance_id=inst-18026-33e4980865422a1e state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-fc6aeb5de2a00c9a\n",
+  "daemon-c11.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18028-f734c6af712f9853 correlation_id=cid-inst-18028-f734c6af712f9853 log_schema=maestro.log/1.6.0 causation_id=cause-host-886a5d9c2ef86eb0\n[maestro-daemon] event=started instance_id=inst-18028-f734c6af712f9853 pid=98344 parent_pid=98226 port=53994 correlation_id=cid-inst-18028-f734c6af712f9853 log_schema=maestro.log/1.6.0 causation_id=cause-host-886a5d9c2ef86eb0\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-05c5791f3a40245d6e55bb54c37e4a4c6f6b05c0d7334186d13232d9f2dd41c3 cursor=38 aggregate_id=inst-18028-f734c6af712f9853 correlation_id=cid-e2e006-cycle11-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5e55b2001a971a1e\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-c10041e0216d459bde55601e52bc30f60edf6a8dadd70a276890ced0d51c338c attempts=1 event_id=evt-a9027c6306c8fd83f56bd919d6358b36e61669ddd760568adb4f55960260f312 cursor=39 correlation_id=cid-e2e006-cycle11-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5e55b2001a971a1e\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle11-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5e55b2001a971a1e\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle11-st01 instance_id=inst-18028-f734c6af712f9853 heartbeat_seq=0 state=RUNNING event_cursor=38 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-b526180c96b2dc43\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-f86a3286a08a1efdbe62b410bc06733f6e965ec038fb8df42702ae388987af9e cursor=40 aggregate_id=inst-18028-f734c6af712f9853 correlation_id=cid-e2e006-cycle11-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-7321334d4f7d356e\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle11-sd01 instance_id=inst-18028-f734c6af712f9853 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-c7856eec8f619dd3\n",
+  "daemon-c12.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1802a-f60986e4805d0e6f correlation_id=cid-inst-1802a-f60986e4805d0e6f log_schema=maestro.log/1.6.0 causation_id=cause-host-c73a9167765fce8c\n[maestro-daemon] event=started instance_id=inst-1802a-f60986e4805d0e6f pid=98346 parent_pid=98226 port=53997 correlation_id=cid-inst-1802a-f60986e4805d0e6f log_schema=maestro.log/1.6.0 causation_id=cause-host-c73a9167765fce8c\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-d927c9d463fcbb88a7c45db0ca77aafe5ad9c1b42f4b02b7a88694280c796d7b cursor=41 aggregate_id=inst-1802a-f60986e4805d0e6f correlation_id=cid-e2e006-cycle12-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2611c17f08e78285\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-e4cb36b032f3ffbe3e0c33c0dfc284ecd9744a3a5d7dca1b63ce4a3b593e583a attempts=1 event_id=evt-a8211f4b0aca439baa682b41e2558ce34f4d0ed2e0999167754bcb30b2d45806 cursor=42 correlation_id=cid-e2e006-cycle12-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2611c17f08e78285\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle12-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2611c17f08e78285\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle12-st01 instance_id=inst-1802a-f60986e4805d0e6f heartbeat_seq=0 state=RUNNING event_cursor=41 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-84dc4e4469749114\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-7a1c977c37257371b7ce6cb16eb0a09cbcf4475299a5da4aab6efed26f2b5abd cursor=43 aggregate_id=inst-1802a-f60986e4805d0e6f correlation_id=cid-e2e006-cycle12-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-123102cb053eae15\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle12-sd01 instance_id=inst-1802a-f60986e4805d0e6f state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-cf1c185e22a8ad24\n",
+  "daemon-c13.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1802d-ff2a14a67e6c8c1 correlation_id=cid-inst-1802d-ff2a14a67e6c8c1 log_schema=maestro.log/1.6.0 causation_id=cause-host-2521cedb1096198f\n[maestro-daemon] event=started instance_id=inst-1802d-ff2a14a67e6c8c1 pid=98349 parent_pid=98226 port=54000 correlation_id=cid-inst-1802d-ff2a14a67e6c8c1 log_schema=maestro.log/1.6.0 causation_id=cause-host-2521cedb1096198f\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-4518f8e05da86309178cde6f2bde7272741f77f9f2bdd3baf0662dfb5caa2812 cursor=44 aggregate_id=inst-1802d-ff2a14a67e6c8c1 correlation_id=cid-e2e006-cycle13-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-51bd554791bfce74\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-5d94a017748287bbe2c7fe47d5b47adba756e6b5b52c3aa01a329f7acbb57179 attempts=1 event_id=evt-b0cbaf76bcf192e0ff29ee8ae9c27ac18358cc6aeaa5f7bae4cb472e29b5e723 cursor=45 correlation_id=cid-e2e006-cycle13-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-51bd554791bfce74\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle13-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-51bd554791bfce74\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle13-st01 instance_id=inst-1802d-ff2a14a67e6c8c1 heartbeat_seq=0 state=RUNNING event_cursor=44 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-b36307121c503975\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-c2a0dddef92826da468e49e0b3d7228a6b6366cdaba92d86ccf9a6ee0a420e3b cursor=46 aggregate_id=inst-1802d-ff2a14a67e6c8c1 correlation_id=cid-e2e006-cycle13-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-6511d021c9d47c84\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle13-sd01 instance_id=inst-1802d-ff2a14a67e6c8c1 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-9c6afd6dca2609c5\n",
+  "daemon-c14.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1802f-4ed0cea6acfd5a5d correlation_id=cid-inst-1802f-4ed0cea6acfd5a5d log_schema=maestro.log/1.6.0 causation_id=cause-host-e9bca0d977418470\n[maestro-daemon] event=started instance_id=inst-1802f-4ed0cea6acfd5a5d pid=98351 parent_pid=98226 port=54003 correlation_id=cid-inst-1802f-4ed0cea6acfd5a5d log_schema=maestro.log/1.6.0 causation_id=cause-host-e9bca0d977418470\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-b550bd7da1a1465abdfef710367ecf4b4740300f22156aeb644034f48c586f15 cursor=47 aggregate_id=inst-1802f-4ed0cea6acfd5a5d correlation_id=cid-e2e006-cycle14-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-bf2bcffa10f4b12b\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-6482f7fda4a398873daf84634e37081b7cd82f0cc5aa689b4af76f275114f8f7 attempts=1 event_id=evt-66555e4496d6a87e4209cc6ad06398fd76bfcf6cd45cc1fc5e263e0c48eee78e cursor=48 correlation_id=cid-e2e006-cycle14-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-bf2bcffa10f4b12b\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle14-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-bf2bcffa10f4b12b\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle14-st01 instance_id=inst-1802f-4ed0cea6acfd5a5d heartbeat_seq=0 state=RUNNING event_cursor=47 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-a9672649699bc25e\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-71ed3d34cd217063f1df8e052b13f1ff241f781467c11e06e49b609073e1d8c7 cursor=49 aggregate_id=inst-1802f-4ed0cea6acfd5a5d correlation_id=cid-e2e006-cycle14-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-a7d44eacd9e5109b\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle14-sd01 instance_id=inst-1802f-4ed0cea6acfd5a5d state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-32b2c03b3964538e\n",
+  "daemon-c15.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18031-49623362da9415d8 correlation_id=cid-inst-18031-49623362da9415d8 log_schema=maestro.log/1.6.0 causation_id=cause-host-d96a5120554167f4\n[maestro-daemon] event=started instance_id=inst-18031-49623362da9415d8 pid=98353 parent_pid=98226 port=54006 correlation_id=cid-inst-18031-49623362da9415d8 log_schema=maestro.log/1.6.0 causation_id=cause-host-d96a5120554167f4\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-c5687d117f0b4e29ffad91eee3417b24547523c775df4568ec135dc2cf400679 cursor=50 aggregate_id=inst-18031-49623362da9415d8 correlation_id=cid-e2e006-cycle15-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-d08004dc5a336b62\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-c5be5b3e62bbff4ce00f6378173582d42cdfebbc831105f01905c98c736d65ee attempts=1 event_id=evt-dd2f498d0d7a6719153b7f859a2c84dc76426f9b0147d955330aff921fc82b3c cursor=51 correlation_id=cid-e2e006-cycle15-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-d08004dc5a336b62\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle15-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-d08004dc5a336b62\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle15-st01 instance_id=inst-18031-49623362da9415d8 heartbeat_seq=0 state=RUNNING event_cursor=50 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-9c91b6c28e64ebf7\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-033d524e14b9d4b6dc626747a7a387e7a71f4235831eec65f7cd000c5177aa09 cursor=52 aggregate_id=inst-18031-49623362da9415d8 correlation_id=cid-e2e006-cycle15-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-4039bb35402103d2\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle15-sd01 instance_id=inst-18031-49623362da9415d8 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-ff6dc8638c7c3ba7\n",
+  "daemon-c16.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18034-fd57adf927fa880 correlation_id=cid-inst-18034-fd57adf927fa880 log_schema=maestro.log/1.6.0 causation_id=cause-host-bb3c658e3de20ec0\n[maestro-daemon] event=started instance_id=inst-18034-fd57adf927fa880 pid=98356 parent_pid=98226 port=54009 correlation_id=cid-inst-18034-fd57adf927fa880 log_schema=maestro.log/1.6.0 causation_id=cause-host-bb3c658e3de20ec0\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-c97a0dec9973648f8464be750806640f81b651c57cdbfa5f5bb189af2afb541e cursor=53 aggregate_id=inst-18034-fd57adf927fa880 correlation_id=cid-e2e006-cycle16-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3db2ce59c0fbddd9\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-d9e830eed74e338e214ac671ed87d2a809575f7f8de2305179c8693d274a3ef1 attempts=1 event_id=evt-fcc0896a0e944494e3e95dcfd75f00157a7ae7bfb40403c65fde5a824f804cee cursor=54 correlation_id=cid-e2e006-cycle16-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3db2ce59c0fbddd9\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle16-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-3db2ce59c0fbddd9\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle16-st01 instance_id=inst-18034-fd57adf927fa880 heartbeat_seq=0 state=RUNNING event_cursor=53 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-c687f727163b2588\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-7f759326cee9b816074cec8764589e297afd72505f2cd6f72f72ba74e3c42334 cursor=55 aggregate_id=inst-18034-fd57adf927fa880 correlation_id=cid-e2e006-cycle16-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-f8f91bd483335b09\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle16-sd01 instance_id=inst-18034-fd57adf927fa880 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-b16e80ca2cf482b8\n",
+  "daemon-c17.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18036-41cc78bb7d78c126 correlation_id=cid-inst-18036-41cc78bb7d78c126 log_schema=maestro.log/1.6.0 causation_id=cause-host-cac6ded40fca8e9c\n[maestro-daemon] event=started instance_id=inst-18036-41cc78bb7d78c126 pid=98358 parent_pid=98226 port=54012 correlation_id=cid-inst-18036-41cc78bb7d78c126 log_schema=maestro.log/1.6.0 causation_id=cause-host-cac6ded40fca8e9c\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-3472ebd45573048646ae94612667ce14008b6479851ba171900558630775e438 cursor=56 aggregate_id=inst-18036-41cc78bb7d78c126 correlation_id=cid-e2e006-cycle17-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2b09ddb03fe1ed08\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-e0e876775b9eb9661b6c7bd40b8ef5f059ed80799646b9be093d2e152b345f34 attempts=1 event_id=evt-cfa5bd0ef20a563211c63e1abd2c89052775662507257ec3be5aac1108162196 cursor=57 correlation_id=cid-e2e006-cycle17-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2b09ddb03fe1ed08\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle17-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-2b09ddb03fe1ed08\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle17-st01 instance_id=inst-18036-41cc78bb7d78c126 heartbeat_seq=0 state=RUNNING event_cursor=56 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-99e9f75b071cebe9\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-2ab4dcf31d2f0a7b182c8f47636ed46a7a02bae0de3d064bd95b88a7f1e9424b cursor=58 aggregate_id=inst-18036-41cc78bb7d78c126 correlation_id=cid-e2e006-cycle17-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-64747e3371cdf758\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle17-sd01 instance_id=inst-18036-41cc78bb7d78c126 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-1f6b5052d92f4439\n",
+  "daemon-c18.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18038-9598806c91b5d9ef correlation_id=cid-inst-18038-9598806c91b5d9ef log_schema=maestro.log/1.6.0 causation_id=cause-host-65220b4f9c898509\n[maestro-daemon] event=started instance_id=inst-18038-9598806c91b5d9ef pid=98360 parent_pid=98226 port=54015 correlation_id=cid-inst-18038-9598806c91b5d9ef log_schema=maestro.log/1.6.0 causation_id=cause-host-65220b4f9c898509\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-0a9d4e7984ac26bc4976cbabb36730e6a9babd8beb80f0cf5adeb841e1e4d6cf cursor=59 aggregate_id=inst-18038-9598806c91b5d9ef correlation_id=cid-e2e006-cycle18-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-aa4e87999bb1ab6f\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-e2b6d395cd54a07bd032b0c8850f7474e9671c98409a69812ddef9f2224db585 attempts=1 event_id=evt-6233a7413beb7b82963e2be18f3aaaba0506d2ff7b1e09acd816146cc57ef86f cursor=60 correlation_id=cid-e2e006-cycle18-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-aa4e87999bb1ab6f\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle18-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-aa4e87999bb1ab6f\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle18-st01 instance_id=inst-18038-9598806c91b5d9ef heartbeat_seq=0 state=RUNNING event_cursor=59 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-592f5441e8f904a2\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-60ab1fa8e68ccc95d83fe8b4e01c162cc36392d3010e7b596c48a27279c4c050 cursor=61 aggregate_id=inst-18038-9598806c91b5d9ef correlation_id=cid-e2e006-cycle18-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-e8a206477be9bc1f\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle18-sd01 instance_id=inst-18038-9598806c91b5d9ef state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-cab6ee950f040d92\n",
+  "daemon-c19.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1803b-8936f90628a2ae13 correlation_id=cid-inst-1803b-8936f90628a2ae13 log_schema=maestro.log/1.6.0 causation_id=cause-host-d6a7642504c81b0c\n[maestro-daemon] event=started instance_id=inst-1803b-8936f90628a2ae13 pid=98363 parent_pid=98226 port=54018 correlation_id=cid-inst-1803b-8936f90628a2ae13 log_schema=maestro.log/1.6.0 causation_id=cause-host-d6a7642504c81b0c\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-0c110f2f76f0f918809cf22ec93400ecd06ba8e720b73b07037dba13ae8721c6 cursor=62 aggregate_id=inst-1803b-8936f90628a2ae13 correlation_id=cid-e2e006-cycle19-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-9c1709b866aae546\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-05c5791f3a40245d6e55bb54c37e4a4c6f6b05c0d7334186d13232d9f2dd41c3 attempts=1 event_id=evt-73142bc953965270466d0e114eef2cecb82ed73870d635fac57a76b97597a766 cursor=63 correlation_id=cid-e2e006-cycle19-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-9c1709b866aae546\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle19-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-9c1709b866aae546\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle19-st01 instance_id=inst-1803b-8936f90628a2ae13 heartbeat_seq=0 state=RUNNING event_cursor=62 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-43272bc5d96315fb\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-98786b39d41eedfc63073f85f2dbd002d3063d8f43cf492ec176a390ecaf28fa cursor=64 aggregate_id=inst-1803b-8936f90628a2ae13 correlation_id=cid-e2e006-cycle19-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-59ea57332b0d9ab6\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle19-sd01 instance_id=inst-1803b-8936f90628a2ae13 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-808cf572016df8ab\n",
+  "daemon-c20.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-1803d-c1486519488f962b correlation_id=cid-inst-1803d-c1486519488f962b log_schema=maestro.log/1.6.0 causation_id=cause-host-9a596275b107aece\n[maestro-daemon] event=started instance_id=inst-1803d-c1486519488f962b pid=98365 parent_pid=98226 port=54021 correlation_id=cid-inst-1803d-c1486519488f962b log_schema=maestro.log/1.6.0 causation_id=cause-host-9a596275b107aece\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-6e6213cda6ec2a4078baf268919acc5f937fd8b7717c15afdfe908c8988ba335 cursor=65 aggregate_id=inst-1803d-c1486519488f962b correlation_id=cid-e2e006-cycle20-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5bb7aa8402e34af6\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-2befb4a6b444030928add540ef02df5f3337a88aab3aaa792bea71b2666a580f attempts=1 event_id=evt-d5fb62c17228785bb4aa9268f497f23291284c0d324a024797e6c77e2ce99a5e cursor=66 correlation_id=cid-e2e006-cycle20-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5bb7aa8402e34af6\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-cycle20-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-5bb7aa8402e34af6\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-cycle20-st01 instance_id=inst-1803d-c1486519488f962b heartbeat_seq=0 state=RUNNING event_cursor=65 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-9ea71238cbeb0feb\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-b7fbe90438338e0aba12efab72253ab5c3112cf5c2550afa78ab75f6235c5aee cursor=67 aggregate_id=inst-1803d-c1486519488f962b correlation_id=cid-e2e006-cycle20-sd01 log_schema=maestro.log/1.6.0 causation_id=cause-event-9891655f743ed986\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-cycle20-sd01 instance_id=inst-1803d-c1486519488f962b state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-b5c41e0f5758f33b\n",
+  "daemon-d1.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=0 instance_id=inst-17fb3-881211c8bb352c48 correlation_id=cid-inst-17fb3-881211c8bb352c48 log_schema=maestro.log/1.6.0 causation_id=cause-host-7248648e5771f586\n[maestro-daemon] event=started instance_id=inst-17fb3-881211c8bb352c48 pid=98227 parent_pid=98226 port=53951 correlation_id=cid-inst-17fb3-881211c8bb352c48 log_schema=maestro.log/1.6.0 causation_id=cause-host-7248648e5771f586\n[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-e2e006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only\n[maestro-daemon] attempt=db.migrate outcome=ok code=MIGRATED correlation_id=cid-e2e006-migrate-0001 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-2c0e4bec1828b523\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9 cursor=1 aggregate_id=inst-17fb3-881211c8bb352c48 correlation_id=cid-e2e006-status-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-d9185e33a829074d\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-status-0001 instance_id=inst-17fb3-881211c8bb352c48 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-5bcbfb1bbb357a4c\n[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9 cursor=1 aggregate_id=inst-17fb3-881211c8bb352c48 correlation_id=cid-e2e006-status-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-1ec24535b901d28c\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-status-0002 instance_id=inst-17fb3-881211c8bb352c48 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-7940c0ecacaaabfd\n",
+  "daemon-d2.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=1 instance_id=inst-17fee-f7813fd13d63409 correlation_id=cid-inst-17fee-f7813fd13d63409 log_schema=maestro.log/1.6.0 causation_id=cause-host-056234bf6a613413\n[maestro-daemon] event=started instance_id=inst-17fee-f7813fd13d63409 pid=98286 parent_pid=98226 port=53957 correlation_id=cid-inst-17fee-f7813fd13d63409 log_schema=maestro.log/1.6.0 causation_id=cause-host-056234bf6a613413\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984 cursor=3 aggregate_id=inst-17fee-f7813fd13d63409 correlation_id=cid-e2e006-recover-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-2c7645754d8f7f11\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-ad3ebd163effdcd3dc182b42a990081b3077785eedba02eafcb7cb488d8007e9 attempts=1 event_id=evt-8432aa2fad16ebec3cceb6cf1a3a876f611e5443385bb91478a925a96a53b55f cursor=4 correlation_id=cid-e2e006-recover-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-2c7645754d8f7f11\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-recover-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-2c7645754d8f7f11\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-recover-0001 instance_id=inst-17fee-f7813fd13d63409 heartbeat_seq=3 state=RUNNING event_cursor=3 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-780d33111b2a4d30\n[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984 cursor=3 aggregate_id=inst-17fee-f7813fd13d63409 correlation_id=cid-e2e006-recover-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-83ccd4aa8b0e7770\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-recover-0002 instance_id=inst-17fee-f7813fd13d63409 heartbeat_seq=3 state=RUNNING event_cursor=4 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-e7d313366d3b0f61\n[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-ee7069fca8a2e9b9a3e2d5505746494846f78959fff3f443bc260a09d185c984 cursor=3 aggregate_id=inst-17fee-f7813fd13d63409 correlation_id=cid-e2e006-recover-0003 log_schema=maestro.log/1.6.0 causation_id=cause-event-f997055f546969cb\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-recover-0003 instance_id=inst-17fee-f7813fd13d63409 heartbeat_seq=3 state=RUNNING event_cursor=4 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-13ba6b018675d4fe\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-1acc45a5eaf09611bc7b34d14ea1c371d473ebdfd56fdab6f3e6bc4c04874716 cursor=7 aggregate_id=inst-17fee-f7813fd13d63409 correlation_id=cid-e2e006-d2-stop-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-55bd05ace67720de\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e006-d2-stop-0001 instance_id=inst-17fee-f7813fd13d63409 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-86e0822ee165af03\n",
+  "daemon-live.log": "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=2 instance_id=inst-18051-91cb3b0a574d5f4f correlation_id=cid-inst-18051-91cb3b0a574d5f4f log_schema=maestro.log/1.6.0 causation_id=cause-host-af2267faad36a685\n[maestro-daemon] event=started instance_id=inst-18051-91cb3b0a574d5f4f pid=98385 parent_pid=98226 port=54024 correlation_id=cid-inst-18051-91cb3b0a574d5f4f log_schema=maestro.log/1.6.0 causation_id=cause-host-af2267faad36a685\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-d3a46bce69aaf43d2b35c4759b254d887e00f7ab2d1875aef3897b3d26257e91 cursor=68 aggregate_id=inst-18051-91cb3b0a574d5f4f correlation_id=cid-e2e006-live-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-8ea426aa6aac861a\n[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-d483aa8522b99cc7118830359d9bc9d6ec6fb251dc1a2d7540fc157e00569ed8 attempts=1 event_id=evt-2c9076a714871d7f5cba20b5e0bd4a07c957392b4eb1471f6d9e1e49e843e6af cursor=69 correlation_id=cid-e2e006-live-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-8ea426aa6aac861a\n[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-e2e006-live-st01 log_schema=maestro.log/1.6.0 causation_id=cause-event-8ea426aa6aac861a\n[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-e2e006-live-st01 instance_id=inst-18051-91cb3b0a574d5f4f heartbeat_seq=0 state=RUNNING event_cursor=68 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-59704f692834e89f\n[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-e2e006-replay-0001 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-f67d0bdf0f978c07\n[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-e2e006-page-0001 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-94817bce7e05d963\n[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-e2e006-page-0002 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-215c8c82cacabe16\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0000 log_schema=maestro.log/1.6.0 causation_id=cause-command-34a0ca56c7348c51\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0001 log_schema=maestro.log/1.6.0 causation_id=cause-command-268e4c00c6e0ed2e\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0002 log_schema=maestro.log/1.6.0 causation_id=cause-command-18a558aada7eab3b\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0003 log_schema=maestro.log/1.6.0 causation_id=cause-command-308abaf0e4ea9a20\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0004 log_schema=maestro.log/1.6.0 causation_id=cause-command-61c3b29bc7a5dfb5\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0005 log_schema=maestro.log/1.6.0 causation_id=cause-command-7c01935faf103092\n[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-e2e006-neg-0006 log_schema=maestro.log/1.6.0 causation_id=cause-command-c49da004daaf439f\n[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-7ddae47ecb10445ae13ad5e9c9088321fcd9e066b145a6df5450f96bb6c8b112 cursor=70 aggregate_id=inst-18051-91cb3b0a574d5f4f correlation_id=cid-e2e-shutdown-live-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-045d9e62caa43086\n[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-e2e-shutdown-live-0001 instance_id=inst-18051-91cb3b0a574d5f4f state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-e7b7e1feb7b8e23b\n"
+ }
+}

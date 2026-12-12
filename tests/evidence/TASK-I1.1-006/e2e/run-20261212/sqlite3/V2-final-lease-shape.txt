@@ -1,0 +1,5 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT state,attempts,lease_owner,lease_expires_at IS NOT NULL,round((julianday(lease_expires_at)-julianday(created_at))*86400) FROM outbox WHERE lease_owner='inst-76d4-61884f370bb5e50e';
+--- rc=0
+processing|0|inst-76d4-61884f370bb5e50e|1|600.0
+processing|0|inst-76d4-61884f370bb5e50e|1|600.0

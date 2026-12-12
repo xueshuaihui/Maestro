@@ -1,0 +1,3 @@
+b9b62075a00bc42251fdbc6055e77cfedd24fd364c34df7ab910de47ad37f75e  src-tauri/desktop/target/release/maestro-desktop
+16928d44fa1ecdaa31294efe1fc49bae2feac74c
+index-mg7YGwmy.js

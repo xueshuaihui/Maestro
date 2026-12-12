@@ -1,0 +1,158 @@
+{"cid": "cid-006-g-e2e-migrate-01", "code": null, "daemon": "db1-c00", "message": null, "method": "db.migrate", "ok": true, "params": {"failure_injection": "none", "idempotency_key": "e2e-g-006-migrate-db1"}, "ts": "2026-12-12T15:20:29Z"}
+{"cid": "cid-006-g-e2e-c00-aa", "code": null, "daemon": "db1-c00", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:29Z"}
+{"cid": "cid-006-g-e2e-c00-bb", "code": null, "daemon": "db1-c00", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:29Z"}
+{"cid": "cid-006-g-e2e-c00-cc", "code": null, "daemon": "db1-c00", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:29Z"}
+{"cid": "cid-006-g-e2e-c00-cc", "code": null, "daemon": "db1-c00", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:29Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-00", "code": null, "daemon": "db1-c00", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-00", "mode": "graceful"}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c01-aa", "code": null, "daemon": "db1-c01", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c01-bb", "code": null, "daemon": "db1-c01", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c01-cc", "code": null, "daemon": "db1-c01", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-01", "code": null, "daemon": "db1-c01", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-01", "mode": "graceful"}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c02-aa", "code": null, "daemon": "db1-c02", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c02-bb", "code": null, "daemon": "db1-c02", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c02-cc", "code": null, "daemon": "db1-c02", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-02", "code": null, "daemon": "db1-c02", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-02", "mode": "graceful"}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c03-aa", "code": null, "daemon": "db1-c03", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c03-bb", "code": null, "daemon": "db1-c03", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-c03-cc", "code": null, "daemon": "db1-c03", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:30Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-03", "code": null, "daemon": "db1-c03", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-03", "mode": "graceful"}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c04-aa", "code": null, "daemon": "db1-c04", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c04-bb", "code": null, "daemon": "db1-c04", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c04-cc", "code": null, "daemon": "db1-c04", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-04", "code": null, "daemon": "db1-c04", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-04", "mode": "graceful"}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c05-aa", "code": null, "daemon": "db1-c05", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c05-bb", "code": null, "daemon": "db1-c05", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c05-cc", "code": null, "daemon": "db1-c05", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-05", "code": null, "daemon": "db1-c05", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-05", "mode": "graceful"}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c06-aa", "code": null, "daemon": "db1-c06", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c06-bb", "code": null, "daemon": "db1-c06", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:31Z"}
+{"cid": "cid-006-g-e2e-c06-cc", "code": null, "daemon": "db1-c06", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-06", "code": null, "daemon": "db1-c06", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-06", "mode": "graceful"}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c07-aa", "code": null, "daemon": "db1-c07", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c07-bb", "code": null, "daemon": "db1-c07", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c07-cc", "code": null, "daemon": "db1-c07", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-07", "code": null, "daemon": "db1-c07", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-07", "mode": "graceful"}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c08-aa", "code": null, "daemon": "db1-c08", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c08-bb", "code": null, "daemon": "db1-c08", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c08-cc", "code": null, "daemon": "db1-c08", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-08", "code": null, "daemon": "db1-c08", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-08", "mode": "graceful"}, "ts": "2026-12-12T15:20:32Z"}
+{"cid": "cid-006-g-e2e-c09-aa", "code": null, "daemon": "db1-c09", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c09-bb", "code": null, "daemon": "db1-c09", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c09-cc", "code": null, "daemon": "db1-c09", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-09", "code": null, "daemon": "db1-c09", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-09", "mode": "graceful"}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c10-aa", "code": null, "daemon": "db1-c10", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c10-bb", "code": null, "daemon": "db1-c10", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c10-cc", "code": null, "daemon": "db1-c10", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-10", "code": null, "daemon": "db1-c10", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-10", "mode": "graceful"}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c11-aa", "code": null, "daemon": "db1-c11", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c11-bb", "code": null, "daemon": "db1-c11", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c11-cc", "code": null, "daemon": "db1-c11", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-11", "code": null, "daemon": "db1-c11", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-11", "mode": "graceful"}, "ts": "2026-12-12T15:20:33Z"}
+{"cid": "cid-006-g-e2e-c12-aa", "code": null, "daemon": "db1-c12", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c12-bb", "code": null, "daemon": "db1-c12", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c12-cc", "code": null, "daemon": "db1-c12", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-12", "code": null, "daemon": "db1-c12", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-12", "mode": "graceful"}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c13-aa", "code": null, "daemon": "db1-c13", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c13-bb", "code": null, "daemon": "db1-c13", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c13-cc", "code": null, "daemon": "db1-c13", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-13", "code": null, "daemon": "db1-c13", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-13", "mode": "graceful"}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c14-aa", "code": null, "daemon": "db1-c14", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c14-bb", "code": null, "daemon": "db1-c14", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c14-cc", "code": null, "daemon": "db1-c14", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-14", "code": null, "daemon": "db1-c14", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-14", "mode": "graceful"}, "ts": "2026-12-12T15:20:34Z"}
+{"cid": "cid-006-g-e2e-c15-aa", "code": null, "daemon": "db1-c15", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c15-bb", "code": null, "daemon": "db1-c15", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c15-cc", "code": null, "daemon": "db1-c15", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-15", "code": null, "daemon": "db1-c15", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-15", "mode": "graceful"}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c16-aa", "code": null, "daemon": "db1-c16", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c16-bb", "code": null, "daemon": "db1-c16", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c16-cc", "code": null, "daemon": "db1-c16", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-16", "code": null, "daemon": "db1-c16", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-16", "mode": "graceful"}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c17-aa", "code": null, "daemon": "db1-c17", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c17-bb", "code": null, "daemon": "db1-c17", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-c17-cc", "code": null, "daemon": "db1-c17", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:35Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-17", "code": null, "daemon": "db1-c17", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-17", "mode": "graceful"}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c18-aa", "code": null, "daemon": "db1-c18", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c18-bb", "code": null, "daemon": "db1-c18", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c18-cc", "code": null, "daemon": "db1-c18", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-18", "code": null, "daemon": "db1-c18", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-18", "mode": "graceful"}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c19-aa", "code": null, "daemon": "db1-c19", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c19-bb", "code": null, "daemon": "db1-c19", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c19-cc", "code": null, "daemon": "db1-c19", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-19", "code": null, "daemon": "db1-c19", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-19", "mode": "graceful"}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c20-aa", "code": null, "daemon": "db1-c20", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c20-bb", "code": null, "daemon": "db1-c20", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-c20-cc", "code": null, "daemon": "db1-c20", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:36Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-20", "code": null, "daemon": "db1-c20", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-20", "mode": "graceful"}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c21-aa", "code": null, "daemon": "db1-c21", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c21-bb", "code": null, "daemon": "db1-c21", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c21-cc", "code": null, "daemon": "db1-c21", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-21", "code": null, "daemon": "db1-c21", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-21", "mode": "graceful"}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c22-aa", "code": null, "daemon": "db1-c22", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c22-bb", "code": null, "daemon": "db1-c22", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c22-cc", "code": null, "daemon": "db1-c22", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-22", "code": null, "daemon": "db1-c22", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-22", "mode": "graceful"}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c23-aa", "code": null, "daemon": "db1-c23", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:37Z"}
+{"cid": "cid-006-g-e2e-c23-bb", "code": null, "daemon": "db1-c23", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c23-cc", "code": null, "daemon": "db1-c23", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-23", "code": null, "daemon": "db1-c23", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-23", "mode": "graceful"}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c24-aa", "code": null, "daemon": "db1-c24", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c24-bb", "code": null, "daemon": "db1-c24", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c24-cc", "code": null, "daemon": "db1-c24", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-24", "code": null, "daemon": "db1-c24", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-24", "mode": "graceful"}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c25-aa", "code": null, "daemon": "db1-c25", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c25-bb", "code": null, "daemon": "db1-c25", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c25-cc", "code": null, "daemon": "db1-c25", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-25", "code": null, "daemon": "db1-c25", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-25", "mode": "graceful"}, "ts": "2026-12-12T15:20:38Z"}
+{"cid": "cid-006-g-e2e-c26-aa", "code": null, "daemon": "db1-c26", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c26-bb", "code": null, "daemon": "db1-c26", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c26-cc", "code": null, "daemon": "db1-c26", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-26", "code": null, "daemon": "db1-c26", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-26", "mode": "graceful"}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c27-aa", "code": null, "daemon": "db1-c27", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c27-bb", "code": null, "daemon": "db1-c27", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c27-cc", "code": null, "daemon": "db1-c27", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-27", "code": null, "daemon": "db1-c27", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-27", "mode": "graceful"}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c28-aa", "code": null, "daemon": "db1-c28", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c28-bb", "code": null, "daemon": "db1-c28", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c28-cc", "code": null, "daemon": "db1-c28", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-28", "code": null, "daemon": "db1-c28", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-28", "mode": "graceful"}, "ts": "2026-12-12T15:20:39Z"}
+{"cid": "cid-006-g-e2e-c29-aa", "code": null, "daemon": "db1-c29", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-c29-bb", "code": null, "daemon": "db1-c29", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-c29-cc", "code": null, "daemon": "db1-c29", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-00", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 0, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-01", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 61, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-02", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 119, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-03", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 178, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-04", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 206, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-capture", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 0, "limit": 1000}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-page-empty", "code": null, "daemon": "db1-c29", "message": null, "method": "event.replay", "ok": true, "params": {"after_cursor": 999999, "limit": 50}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-0-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "limit must be 1..=1000", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 0}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-0-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "limit must be 1..=1000", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 0}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-after-negative-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "after_cursor must be >= 0", "method": "event.replay", "ok": false, "params": {"after_cursor": -1, "limit": 10}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-after-negative-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "after_cursor must be >= 0", "method": "event.replay", "ok": false, "params": {"after_cursor": -1, "limit": 10}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-1001-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "limit must be 1..=1000", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 1001}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-1001-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "limit must be 1..=1000", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 1001}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-missing-limit-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer limit", "method": "event.replay", "ok": false, "params": {"after_cursor": 0}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-missing-limit-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer limit", "method": "event.replay", "ok": false, "params": {"after_cursor": 0}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-missing-after-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer after_cursor", "method": "event.replay", "ok": false, "params": {"limit": 10}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-missing-after-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer after_cursor", "method": "event.replay", "ok": false, "params": {"limit": 10}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-extra-field-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "EventReplay has an undeclared field: page", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 10, "page": 2}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-extra-field-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "EventReplay has an undeclared field: page", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": 10, "page": 2}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-string-1", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer limit", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": "10"}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-rj-limit-string-2", "code": "IPC_INVALID_ARGUMENT", "daemon": "db1-c29", "message": "event.replay requires an integer limit", "method": "event.replay", "ok": false, "params": {"after_cursor": 0, "limit": "10"}, "ts": "2026-12-12T15:20:40Z"}
+{"cid": "cid-006-g-e2e-sd--shutdown-29", "code": null, "daemon": "db1-c29", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-shutdown-29", "mode": "graceful"}, "ts": "2026-12-12T15:20:41Z"}
+{"cid": "cid-006-g-e2e-migrate-02", "code": null, "daemon": "db2-a", "message": null, "method": "db.migrate", "ok": true, "params": {"failure_injection": "none", "idempotency_key": "e2e-g-006-migrate-db2"}, "ts": "2026-12-12T15:20:42Z"}
+{"cid": "cid-006-g-e2e-db2-tick-1", "code": null, "daemon": "db2-a", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:42Z"}
+{"cid": "cid-006-g-e2e-sd-6-db2-a-stop", "code": null, "daemon": "db2-a", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-db2-a-stop", "mode": "graceful"}, "ts": "2026-12-12T15:20:43Z"}
+{"cid": "cid-006-g-e2e-db2-tick-1", "code": null, "daemon": "db2-b", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:50Z"}
+{"cid": "cid-006-g-e2e-db2-tick-2", "code": null, "daemon": "db2-b", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:51Z"}
+{"cid": "cid-006-g-e2e-db2-tick-3", "code": null, "daemon": "db2-b", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:51Z"}
+{"cid": "cid-006-g-e2e-db2-tick-4", "code": null, "daemon": "db2-b", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:51Z"}
+{"cid": "cid-006-g-e2e-sd-6-db2-b-stop", "code": null, "daemon": "db2-b", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-db2-b-stop", "mode": "graceful"}, "ts": "2026-12-12T15:20:52Z"}
+{"cid": "cid-006-g-e2e-migrate-03", "code": null, "daemon": "db3-d", "message": null, "method": "db.migrate", "ok": true, "params": {"failure_injection": "none", "idempotency_key": "e2e-g-006-migrate-db3"}, "ts": "2026-12-12T15:20:52Z"}
+{"cid": "cid-006-g-e2e-db3-tick-1", "code": null, "daemon": "db3-d", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:52Z"}
+{"cid": "cid-006-g-e2e-db3-e-tick-1", "code": null, "daemon": "db3-e", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:52Z"}
+{"cid": "cid-006-g-e2e-db3-e-tick-2", "code": null, "daemon": "db3-e", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:53Z"}
+{"cid": "cid-006-g-e2e-db3-e-tick-3", "code": null, "daemon": "db3-e", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:53Z"}
+{"cid": "cid-006-g-e2e-db3-e-tick-4", "code": null, "daemon": "db3-e", "message": null, "method": "system.getStatus", "ok": true, "params": {}, "ts": "2026-12-12T15:20:53Z"}
+{"cid": "cid-006-g-e2e-sd-6-db3-e-stop", "code": null, "daemon": "db3-e", "message": null, "method": "system.shutdown", "ok": true, "params": {"idempotency_key": "e2e-g-006-db3-e-stop", "mode": "graceful"}, "ts": "2026-12-12T15:20:53Z"}

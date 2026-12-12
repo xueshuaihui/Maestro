@@ -1,0 +1,15 @@
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-770d-47dc7367067e83ce",
+  "pid": 30477,
+  "parent_pid": 30260,
+  "session_id": "sess-g-e2e-db2-b",
+  "port": 58440,
+  "token": "4b659eac2153c3bf1b52ba6444cd89bc",
+  "started_at": "2026-12-12T15:20:43Z",
+  "heartbeat_seq": 8,
+  "heartbeat_at": "2026-12-12T15:20:52Z",
+  "updated_at_ms": 1797088852084,
+  "last_idempotency_key": "e2e-g-006-db2-b-stop",
+  "stopped": true
+}

@@ -1,0 +1,2 @@
+PROBE rows=50 first_cursor=Some(1) last_cursor=Some(61) wire_bytes=21161 nulls=0 schema_version_present=false contract_version_present=false causation_id_present=false input_had_ids=false failures=[]
+WIRE_FIRST_EVENT={"aggregate_id":"inst-7642-25a15861c5c47827","aggregate_type":"daemon","cursor":1,"event_id":"evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9","event_type":"daemon.health.changed","occurred_at":"2026-12-12T15:20:29Z","payload":{"previous_state":"RUNNING","state":"RUNNING"},"source":"maestro-daemon"}

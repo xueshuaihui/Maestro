@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT count(*) FROM (SELECT idempotency_key FROM outbox GROUP BY idempotency_key HAVING count(*) > 1);
+--- rc=0
+0

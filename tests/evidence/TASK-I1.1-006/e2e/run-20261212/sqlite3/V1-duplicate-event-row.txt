@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT event_id,cursor,event_type FROM events WHERE event_id='evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9';
+--- rc=0
+evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9|1|daemon.health.changed

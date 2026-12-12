@@ -1,0 +1,23 @@
+   Compiling maestro-desktop v0.1.0 (/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop)
+    Finished `release` profile [optimized] target(s) in 1.74s
+     Running tests/supervisor_live.rs (target/release/deps/supervisor_live-2cfe629f462fdc8f)
+
+running 4 tests
+test tc001_cross_process_instance_lock_single_owner_and_publication ... LOCK-EVIDENCE instance_id=inst-7859-dbab69b0e7d2e33f owner_pid=30809 winner_child_pid=30809 publication_instance_id=inst-7859-dbab69b0e7d2e33f
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f08ad1a1d06ce8-1 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-e9930922fbf73f12
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f08ad1a1fb6cb8-2 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-dd111373455923a0
+ok
+test tc025_tc106_live_daemon_bridge_delegation_and_shutdown ... [maestro-desktop] command=system.getStatus correlation_id=cid-18f08ad1adfbd3e0-3 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-4475bbd77212766d
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f08ad1ae54ec78-4 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-93ce4ee20e4224ed
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f08ad1ae731720-5 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-36bb3d53225a379c
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f08ad1b64ea040-6 daemon_state=ALREADY_STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-3e04468654c89fb5
+ok
+test tc_sec2_concurrent_four_contenders_exactly_one_winner ... [maestro-desktop] command=system.getStatus correlation_id=cid-18f08ad1bb4852a8-7 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-a4747fe701ed12ca
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f08ad1bb73db30-8 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-72d12d6c1e96b112
+ok
+test tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor ... [maestro-desktop] command=system.getStatus correlation_id=cid-18f08ad1cc6aef50-9 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-1803586d8f375523
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f08ad1cc87a6e0-a daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-3240cdab05add05f
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+

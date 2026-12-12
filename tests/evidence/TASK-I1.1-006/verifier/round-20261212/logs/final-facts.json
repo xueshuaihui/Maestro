@@ -1,0 +1,12 @@
+{
+  "tested_commit_sha": "1feeadbefcd1af78eba30815867dd653ef63acc9",
+  "worktree": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006",
+  "client_binary": "src-tauri/desktop/target/release/maestro-desktop",
+  "client_binary_sha256_after_adhoc_codesign": "5e7d344b8e778b310c84ee3ba10be86828c62172f1a534468d81be0a89067df2",
+  "tester_session_id": "GC-CLIENT-I11006-20261212T140543Z-25226",
+  "session_start_utc": "2026-12-12T14:05:43Z",
+  "session_end_utc": "2026-12-12T14:31:13Z",
+  "steps_total": 31,
+  "steps_pass": 18,
+  "steps_fail": 13
+}

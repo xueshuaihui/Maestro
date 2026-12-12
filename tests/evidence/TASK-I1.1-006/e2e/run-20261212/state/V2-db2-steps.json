@@ -1,0 +1,30 @@
+[
+  {
+    "pending": 1,
+    "processing": 1,
+    "terminal": 1,
+    "tick": 1,
+    "unknown_events": 1
+  },
+  {
+    "pending": 0,
+    "processing": 2,
+    "terminal": 2,
+    "tick": 2,
+    "unknown_events": 2
+  },
+  {
+    "pending": 0,
+    "processing": 2,
+    "terminal": 2,
+    "tick": 3,
+    "unknown_events": 2
+  },
+  {
+    "pending": 0,
+    "processing": 2,
+    "terminal": 2,
+    "tick": 4,
+    "unknown_events": 2
+  }
+]
