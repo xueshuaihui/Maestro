@@ -171,7 +171,10 @@
                 {{/each~}}
             </Component>
             <Component Id="Path" Guid="{{path_component_guid}}" Win64="$(var.Win64)">
-                <File Id="Path" Source="{{main_binary_path}}" KeyPath="yes" Checksum="yes"/>
+                <!-- ICE38 (per-user): a component whose files live in the user profile must key on
+                     an HKCU registry value, not a file. The File keeps Id="Path" so [!Path] resolves. -->
+                <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="PathComponent" Type="integer" Value="1" KeyPath="yes" />
+                <File Id="Path" Source="{{main_binary_path}}" Checksum="yes"/>
                 {{#each file_associations as |association| ~}}
                 {{#each association.ext as |ext| ~}}
                 <ProgId Id="{{../../product_name}}.{{ext}}" Advertise="yes" Description="{{association.description}}">
@@ -207,6 +210,9 @@
 						  Arguments="/x [ProductCode]" />
 				<RemoveFolder Id="INSTALLDIR"
 							  On="uninstall" />
+				<!-- ICE64 (per-user): also queue removal of the empty "Programs" parent we created.
+				     MSI only deletes it if empty, so other apps' folders are never touched. -->
+				<RemoveFolder Id="RemoveAppProgramsFolder" Directory="AppProgramsFolder" On="uninstall" />
 				<RegistryValue Root="HKCU"
 							   Key="Software\\{{manufacturer}}\\{{product_name}}"
 							   Name="Uninstaller Shortcut"
