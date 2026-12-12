@@ -1,0 +1,816 @@
+{
+  "identity": {
+    "binary": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop",
+    "binary_bytes": 14193408,
+    "binary_sha256": "b9b62075a00bc42251fdbc6055e77cfedd24fd364c34df7ab910de47ad37f75e",
+    "captured_at": "2026-12-12T15:20:28Z",
+    "embedded_build_id": "et6b1d650d",
+    "embedded_commit_hits": 1,
+    "git_head": "16928d44fa1ecdaa31294efe1fc49bae2feac74c",
+    "git_status": "?? tests/evidence/TASK-I1.1-006/e2e/\n?? tests/evidence/TASK-I1.1-006/qa/\n?? tests/evidence/TASK-I1.1-006/reviews/\n?? tests/evidence/TASK-I1.1-006/security/\n?? tests/evidence/TASK-I1.1-006/verifier/",
+    "sqlite3": "3.50.6 2025-09-22 18:50:24 9cc554372371e07bf01d8070a64d461ac85b91be6eef0e642ed129a0c7fa8105 (64-bit)",
+    "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+    "tauri_conf_sha256": "185ca7dfb216c9322f6a407cd94352dee534b946773ea433583ff7fcea024579",
+    "tauri_conf_untracked_diff": "",
+    "uname_m": "x86_64",
+    "uname_sr": "Darwin 25.6.0"
+  },
+  "results": [
+    {
+      "actual": true,
+      "check": "V0",
+      "expected": "embedded commit == 16928d44",
+      "item": "binary-is-the-head",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "",
+      "check": "V0",
+      "expected": "",
+      "item": "tauri.conf.json-unmodified",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "MIGRATED",
+      "check": "V1",
+      "expected": "state=MIGRATED",
+      "item": "db1-migrated",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "counts_equal": true,
+        "event_rows": 1,
+        "outbox_rows": 1,
+        "outcome": "duplicate"
+      },
+      "check": "V1",
+      "expected": "second observation outcome=duplicate, one events row, one outbox row",
+      "item": "duplicate-observation-no-second-row",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9@1 == evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9@1",
+      "check": "V1",
+      "expected": "duplicate reports the existing cursor/event_id",
+      "item": "duplicate-same-cursor",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle00-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle01-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle01-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle02-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle02-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle03-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle03-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle04-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle04-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle05-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle05-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle06-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle06-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle07-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle07-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle08-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle08-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle09-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle09-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle10-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle10-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle11-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle11-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle12-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle12-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle13-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle13-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle14-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle14-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle15-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle15-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle16-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle16-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle17-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle17-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle18-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle18-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle19-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle19-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle20-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle20-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle21-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle21-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle22-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle22-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle23-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle23-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle24-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle24-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle25-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle25-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle26-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle26-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle27-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle27-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle28-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "STOPPED/0",
+      "check": "V5",
+      "expected": "state=STOPPED rc=0",
+      "item": "cycle28-shutdown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "inserted/inserted/duplicate same_as_prev=True",
+      "check": "V1",
+      "expected": "first=inserted, third=duplicate at the second observation's cursor",
+      "item": "cycle29-tick-outcomes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "n=174 strictly=True",
+      "check": "V1",
+      "expected": "every page row cursor > previous and > after_cursor",
+      "item": "pages-strictly-increasing",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "pairs=0 dup_ids=0 dup_keys=0",
+      "check": "V1",
+      "expected": "0 non-increasing cursor pairs, 0 duplicate event_id, 0 duplicate outbox idempotency_key",
+      "item": "sql-monotonic-and-unique",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "paged=174 db=174 equal=True",
+      "check": "V1",
+      "expected": "concatenated pages == sqlite3 ordered cursors (no gap, no repeat)",
+      "item": "pages-equal-db-rows",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "50 of 174",
+      "check": "V1",
+      "expected": "first page len == min(limit,50) (needs >50 stored rows)",
+      "item": "page-len-50-of-174",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "50",
+      "check": "V4",
+      "expected": "limit=1000 -> 50 rows",
+      "item": "limit1000-50-rows",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "61 == 61",
+      "check": "V4",
+      "expected": "next_cursor == last cursor of the page",
+      "item": "limit1000-truthful-next-cursor",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "rows=0 next=999999",
+      "check": "V4",
+      "expected": "0 rows and next_cursor==999999",
+      "item": "empty-page",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: limit must be 1..=1000 stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-limit-0",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: after_cursor must be >= 0 stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-after-negative",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: limit must be 1..=1000 stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-limit-1001",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: event.replay requires an integer limit stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-missing-limit",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: event.replay requires an integer after_cursor stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-missing-after",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: EventReplay has an undeclared field: page stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-extra-field",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_ARGUMENT: event.replay requires an integer limit stable=True",
+      "check": "V4",
+      "expected": "IPC_INVALID_ARGUMENT, stable across two calls",
+      "item": "reject-limit-string",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "orphan_outbox=0 orphan_event=0 health=88 outbox=88",
+      "check": "V2",
+      "expected": "0 outbox rows without event, 0 health events without outbox, counts equal",
+      "item": "outbox-enqueued-with-event",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"processing\", \"0\", \"inst-76d4-61884f370bb5e50e\", \"1\", \"600.0\"], [\"processing\", \"0\", \"inst-76d4-61884f370bb5e50e\", \"1\", \"600.0\"]]",
+      "check": "V2",
+      "expected": "state=processing, attempts=0, lease_owner=instance, expiry ~600s",
+      "item": "enqueue-lease-owner-is-instance",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "pre={'pending': 0, 'processing': 2, 'delivered': 0, 'dispatch_unknown': 86, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 174, 'unknown_events': 86, 'health_events': 88, 'outbox_rows': 88} post={'pending': 0, 'processing': 3, 'delivered': 0, 'dispatch_unknown': 86, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 175, 'unknown_events': 86, 'health_events': 89, 'outbox_rows': 89} stopped_events=[['evt-78f12c41b21597ba7cb31ad2644634ed939d1a166134a07891489b35d6f3c1a4', 'daemon.health.changed', 'STOPPED']]",
+      "check": "V5",
+      "expected": "STOPPED event appended, zero terminal outbox rows added by shutdown",
+      "item": "shutdown-appends-stopped-only",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "pre_rows=2 post_rows=3 all_pre_unchanged=True",
+      "check": "V5",
+      "expected": "every pre-shutdown processing row still present, processing, attempts unchanged; nothing terminal was added",
+      "item": "shutdown-no-drain",
+      "verdict": "PASS"
+    },
+    {
+      "actual": 0,
+      "check": "V5",
+      "expected": "rc=0",
+      "item": "shutdown-exit-code",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "alive": false,
+        "pgrep": [],
+        "pid": 30420
+      },
+      "check": "V5",
+      "expected": "pid gone (kill -0 fails), no process holds the runtime dir",
+      "item": "shutdown-no-orphan",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "ACQUIRED",
+      "check": "V5",
+      "expected": "flock acquirable after exit",
+      "item": "shutdown-lock-released",
+      "verdict": "PASS"
+    },
+    {
+      "actual": true,
+      "check": "V5",
+      "expected": "daemon.json stopped=true",
+      "item": "stopped-publication",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "ConnectionRefusedError: [Errno 61] Connection refused",
+      "check": "V5",
+      "expected": "connection refused after exit",
+      "item": "second-shutdown-transport",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "HELD(35)",
+      "check": "V2",
+      "expected": "flock refused while the owner is alive",
+      "item": "db2-lock-held-while-alive",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "post": 2,
+        "pre": 1,
+        "states": [
+          "processing"
+        ]
+      },
+      "check": "V5",
+      "expected": "rows unchanged, STOPPED row added, still processing",
+      "item": "db2-no-drain",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"obx-evt-a153879874e4b7c60ccd3ff24d3daf674dceb67831f5b365639363b0497a91dd\", \"pending\", \"0\", \"1\"], [\"obx-evt-bbe5a625b75026bb5facc52bd186cd7c3d7417d44df7a830516b90f4cf325142\", \"pending\", \"0\", \"1\"]]",
+      "check": "V2",
+      "expected": "dead-owner rows handed back to pending, attempts untouched",
+      "item": "startup-reclaim",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "after": {
+          "cancelled": 0,
+          "dead_letter": 0,
+          "delivered": 0,
+          "dispatch_unknown": 0,
+          "events": 2,
+          "health_events": 2,
+          "outbox_rows": 2,
+          "pending": 2,
+          "processing": 0,
+          "retry_wait": 0,
+          "unknown_events": 0
+        },
+        "before": {
+          "cancelled": 0,
+          "dead_letter": 0,
+          "delivered": 0,
+          "dispatch_unknown": 0,
+          "events": 2,
+          "health_events": 2,
+          "outbox_rows": 2,
+          "pending": 2,
+          "processing": 0,
+          "retry_wait": 0,
+          "unknown_events": 0
+        }
+      },
+      "check": "V2",
+      "expected": "6.5s with no request: outbox terminal count and events unchanged",
+      "item": "quiet-period-no-advance",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "0 -> 7",
+      "check": "V2",
+      "expected": "heartbeat_seq advances during the quiet period",
+      "item": "quiet-period-heartbeat-advances",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[{\"tick\": 1, \"terminal\": 1, \"pending\": 1, \"processing\": 1, \"unknown_events\": 1}, {\"tick\": 2, \"terminal\": 2, \"pending\": 0, \"processing\": 2, \"unknown_events\": 2}, {\"tick\": 3, \"terminal\": 2, \"pending\": 0, \"processing\": 2, \"unknown_events\": 2}, {\"tick\": 4, \"terminal\": 2, \"pending\": 0, \"processing\": 2, \"unknown_events\": 2}]",
+      "check": "V2",
+      "expected": "terminal 1,2 then saturated at 2; unknown events 1,2,2,2",
+      "item": "one-step-per-tick",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"obx-evt-a153879874e4b7c60ccd3ff24d3daf674dceb67831f5b365639363b0497a91dd\", \"dispatch_unknown\", \"1\"], [\"obx-evt-bbe5a625b75026bb5facc52bd186cd7c3d7417d44df7a830516b90f4cf325142\", \"dispatch_unknown\", \"1\"]]",
+      "check": "V2",
+      "expected": "each reclaimed row terminated once with attempts=1",
+      "item": "terminal-attempts-1",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "rc": -9,
+        "stopped": false
+      },
+      "check": "V3",
+      "expected": "exit by signal 9, publication not stopped",
+      "item": "sigkill-is-real",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\", \"processing\", \"0\", \"inst-7775-f488b46e17fd15f9\"]]",
+      "check": "V3",
+      "expected": "row still processing, leased by the dead instance, attempts=0",
+      "item": "sigkill-leaves-processing-row",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "ACQUIRED",
+      "check": "V3",
+      "expected": "flock acquirable after SIGKILL",
+      "item": "sigkill-lock-released",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\", \"pending\", \"0\", \"\"]]",
+      "check": "V3",
+      "expected": "state pending, attempts untouched (0), once",
+      "item": "successor-reclaims-once",
+      "verdict": "PASS"
+    },
+    {
+      "actual": [
+        "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=1 instance_id=inst-7779-2508446213fd73af correlation_id=cid-inst-7779-2508446213fd73af log_schema=maestro.log/1.6.0 causation_id=cause-host-ec0c7ad81d01a3ce\n"
+      ],
+      "check": "V3",
+      "expected": "exactly one outbox.recovery line with reclaimed=1",
+      "item": "reclaim-log-once",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"dispatch_unknown\", \"1\", \"1\", \"action_not_registered\"]]",
+      "check": "V3",
+      "expected": "state=dispatch_unknown, attempts=1, lease cleared, last_error=action_not_registered",
+      "item": "terminal-dispatch-unknown",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[[\"evt-08ccac8991585aacf3319a0958d472153e41a2eeeea54fc60283f9baae10a5e9\", \"outbox.dispatch.unknown\", \"{\\\"idempotency_key\\\":\\\"idem-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\\\",\\\"outbox_id\\\":\\\"obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\\\",\\\"reason\\\":\\\"action_not_registered\\\"}\"]]",
+      "check": "V3",
+      "expected": "exactly one outbox.dispatch.unknown event for the reclaimed outbox_id",
+      "item": "one-unknown-event",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "[{\"tick\": 2, \"row\": [[\"dispatch_unknown\", \"1\", \"1\", \"action_not_registered\"]], \"unknown_count\": \"1\"}, {\"tick\": 3, \"row\": [[\"dispatch_unknown\", \"1\", \"1\", \"action_not_registered\"]], \"unknown_count\": \"1\"}, {\"tick\": 4, \"row\": [[\"dispatch_unknown\", \"1\", \"1\", \"action_not_registered\"]], \"unknown_count\": \"1\"}]",
+      "check": "V3",
+      "expected": "state/attempts unchanged, still exactly one unknown event",
+      "item": "later-ticks-unchanged",
+      "verdict": "PASS"
+    },
+    {
+      "actual": [
+        "[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4 attempts=1 event_id=evt-08ccac8991585aacf3319a0958d472153e41a2eeeea54fc60283f9baae10a5e9 cursor=3 correlation_id=cid-006-g-e2e-db3-e-tick-1 log_schema=maestro.log/1.6.0 causation_id=cause-event-ae126285e7bc7b15\n"
+      ],
+      "check": "V3",
+      "expected": "exactly one dispatch_unknown log line, attempts=1",
+      "item": "single-terminal-log",
+      "verdict": "PASS"
+    },
+    {
+      "actual": [],
+      "check": "V5",
+      "expected": "no daemon left",
+      "item": "db3-cleanup-no-orphan",
+      "verdict": "PASS"
+    }
+  ],
+  "summary": {
+    "V0": {
+      "fail": 0,
+      "pass": 2
+    },
+    "V1": {
+      "fail": 0,
+      "pass": 36
+    },
+    "V2": {
+      "fail": 0,
+      "pass": 8
+    },
+    "V3": {
+      "fail": 0,
+      "pass": 9
+    },
+    "V4": {
+      "fail": 0,
+      "pass": 10
+    },
+    "V5": {
+      "fail": 0,
+      "pass": 38
+    }
+  }
+}

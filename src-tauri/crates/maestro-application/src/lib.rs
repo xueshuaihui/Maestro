@@ -5,6 +5,14 @@
 
 use std::fmt;
 
+/// Event store, outbox and cursor rules (TASK-I1.1-006).
+///
+/// Pure rules only: the deterministic `event_id` preimage, the page/cursor
+/// policy, the outbox state machine with its lease predicate, and the
+/// identifiers derived from one event. The SHA-256 digest itself is computed by
+/// the SQLite layer, which already pins that crate.
+pub mod events;
+
 /// Release channel a build may claim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channel {

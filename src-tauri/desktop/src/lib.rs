@@ -1,9 +1,10 @@
 //! Real Tauri v2 desktop shell for Maestro.
 //!
-//! Only the three commands declared in contracts/commands.yaml are registered
-//! (`system.getStatus`, `system.getVersion`, `system.shutdown`). Build identity
-//! comes from build.rs (git HEAD, contract file, migrations, build clock); no
-//! value is hardcoded in the UI.
+//! Only commands declared in contracts/commands.yaml are registered: the three
+//! TASK-I1.1-015 system commands, the four additive DB diagnostics commands of
+//! TASK-I1.1-016 and — since TASK-I1.1-006 — the already declared read-only
+//! `event.replay`. Build identity comes from build.rs (git HEAD, contract file,
+//! migrations, build clock); no value is hardcoded in the UI.
 //!
 //! `system.getStatus` projects the real Daemon: it is a projection of a real
 //! JSON-RPC round trip (or a real failure to reach the daemon), never a
@@ -20,12 +21,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{command, Manager};
 
 use bridge::DaemonBridge;
-use client::{CallFailure, Health, Supervisor, MUTATION_TIMEOUT_MS};
+use client::{CallFailure, Health, LastAppend, OutboxEntry, Supervisor, MUTATION_TIMEOUT_MS};
 use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
 use maestro_daemon::supervisor::{causation_stage, diagnostic_fields, log_schema, sanitize_log_line};
 
@@ -169,6 +170,16 @@ pub struct SystemStatus {
     pub started_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uptime_ms: Option<u64>,
+    /// TASK-I1.1-006 additive, undeclared, read-only diagnostics. Bounded and
+    /// redacted by construction: an integer cursor, the last append outcome and
+    /// at most ten outbox rows without any payload or error text. Registered for
+    /// in-place formalisation in 1.7.0 (docs/10_IPC_API与事件契约.md).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_cursor: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_append: Option<LastAppend>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outbox: Option<Vec<OutboxEntry>>,
 }
 
 impl SystemStatus {
@@ -193,6 +204,9 @@ impl SystemStatus {
             heartbeat_at: health.heartbeat_at,
             started_at: health.started_at,
             uptime_ms: health.uptime_ms,
+            event_cursor: health.event_cursor,
+            last_append: health.last_append,
+            outbox: health.outbox,
         }
     }
 }
@@ -464,6 +478,236 @@ async fn db_restore(
     parse_db_result(value, "db.restore", &cid)
 }
 
+// ---------------------------------------------------------------------------
+// event.replay (TASK-I1.1-006)
+// ---------------------------------------------------------------------------
+
+/// `contracts/ipc.schema.json#/$defs/EventReplay.limit` bounds.
+const EVENT_REPLAY_MIN_LIMIT: i64 = 1;
+const EVENT_REPLAY_MAX_LIMIT: i64 = 1_000;
+
+/// `$defs/EventEnvelope`. `deny_unknown_fields` mirrors the schema's
+/// `additionalProperties: false`, so a daemon that grew a field is rejected here
+/// instead of leaking an undeclared property into the UI.
+///
+/// Every optional field is both `default` (the daemon may omit it on the wire)
+/// **and** `skip_serializing_if = "Option::is_none"`. `default` alone only
+/// governs *deserialisation*: without the skip the desktop would serialise an
+/// omitted key back to the frontend as `null`, and `src/src/shared/api/ipc.ts`
+/// (correctly) rejects a present-but-null `schema_version` /
+/// `contract_version` against `contracts/ipc.schema.json`, which types those two
+/// as a plain `integer` / `string`. The view must not invent nulls the daemon
+/// never sent (G-CLIENT round 20261212T — every replay failed with
+/// `IPC_ERROR — schema_version must be an integer >= 1`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EventEnvelopeView {
+    pub event_id: String,
+    pub cursor: i64,
+    pub event_type: String,
+    pub aggregate_type: String,
+    pub aggregate_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correlation_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub causation_id: Option<String>,
+    pub source: String,
+    pub occurred_at: String,
+    pub payload: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_version: Option<i64>,
+}
+
+/// `$defs/EventPage`: exactly `events` and `next_cursor`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EventPageView {
+    pub events: Vec<EventEnvelopeView>,
+    pub next_cursor: i64,
+}
+
+/// Validate one page against what `EventEnvelope`/`EventPage` require, beyond
+/// what `serde` can express: a positive cursor per row, strictly increasing
+/// cursors, an object payload and a bounded next_cursor.
+fn validate_event_page(page: EventPageView, correlation_id: &str) -> Result<EventPageView, CommandError> {
+    let invalid = |message: String| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: format!("event.replay returned a result that violates contracts/ipc.schema.json: {message}"),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    };
+    if page.next_cursor < 0 {
+        return Err(invalid("next_cursor must be >= 0".to_string()));
+    }
+    let mut previous = 0i64;
+    for event in &page.events {
+        if event.cursor < 1 {
+            return Err(invalid("cursor must be >= 1".to_string()));
+        }
+        if event.cursor <= previous {
+            return Err(invalid("cursors must be strictly increasing".to_string()));
+        }
+        previous = event.cursor;
+        if event.event_id.trim().is_empty() {
+            return Err(invalid("event_id must not be empty".to_string()));
+        }
+        if !event.payload.is_object() {
+            return Err(invalid("payload must be an object".to_string()));
+        }
+        if event.schema_version.is_some_and(|version| version < 1) {
+            return Err(invalid("schema_version must be >= 1".to_string()));
+        }
+    }
+    if !page.events.is_empty() && page.next_cursor < previous {
+        return Err(invalid(
+            "next_cursor must not be behind the last row".to_string(),
+        ));
+    }
+    Ok(page)
+}
+
+/// A stopped or absent daemon may be started by an explicit replay request.
+///
+/// The observation path (`system.getStatus`) keeps 015's crash-suppression rule
+/// unchanged: it never resurrects a daemon it saw die. `event.replay` is not an
+/// observation — the operator clicked a button that reads the persisted event
+/// log, and the only reader of that log is the daemon, so this one command may
+/// start a real `--daemon` process (the same start Start/Reconnect performs).
+fn replay_may_start_daemon(reason: &str) -> bool {
+    matches!(
+        reason,
+        "no_runtime_file" | "shutdown_completed" | "heartbeat_stale"
+    )
+}
+
+fn replay_log_line(outcome: &str, correlation_id: &str, extra: &str) -> String {
+    format!(
+        "[maestro-desktop] command=event.replay outcome={outcome} correlation_id={correlation_id}{extra}"
+    )
+}
+
+/// Forward one bounded `event.replay` read, attaching or (for this explicit
+/// request only) starting the daemon, within the 800 ms observation budget.
+fn run_event_replay(
+    supervisor: Arc<Supervisor>,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    let budget = std::time::Duration::from_millis(crate::runtime::PROBE_TIMEOUT_MS);
+    match supervisor.call_if_running(&correlation_id, "event.replay", params.clone(), budget) {
+        Ok(value) => {
+            emit_log(&replay_log_line("ok", &correlation_id, ""));
+            Ok(value)
+        }
+        Err(CallFailure::Rpc(error)) => {
+            let effective = error.correlation_id.unwrap_or(correlation_id);
+            emit_log(&replay_log_line(
+                "error",
+                &effective,
+                &format!(" code={}", error.code),
+            ));
+            Err(CommandError {
+                code: error.code,
+                message: error.message,
+                retryable: error.retryable,
+                correlation_id: effective,
+            })
+        }
+        Err(CallFailure::Unavailable(reason)) => {
+            if !replay_may_start_daemon(&reason) {
+                emit_log(&replay_log_line(
+                    "error",
+                    &correlation_id,
+                    &format!(" code=DAEMON_UNAVAILABLE reason={reason}"),
+                ));
+                return Err(daemon_unavailable_error(&reason, &correlation_id));
+            }
+            emit_log(&replay_log_line(
+                "starting_daemon",
+                &correlation_id,
+                &format!(" reason={reason}"),
+            ));
+            if let Err(failure) = supervisor.spawn() {
+                emit_log(&replay_log_line(
+                    "error",
+                    &correlation_id,
+                    &format!(" code=DAEMON_UNAVAILABLE reason={failure}"),
+                ));
+                return Err(daemon_unavailable_error(failure, &correlation_id));
+            }
+            match supervisor.call_if_running(&correlation_id, "event.replay", params, budget) {
+                Ok(value) => {
+                    emit_log(&replay_log_line("ok_after_start", &correlation_id, ""));
+                    Ok(value)
+                }
+                Err(CallFailure::Rpc(error)) => {
+                    let effective = error.correlation_id.unwrap_or(correlation_id);
+                    emit_log(&replay_log_line(
+                        "error",
+                        &effective,
+                        &format!(" code={}", error.code),
+                    ));
+                    Err(CommandError {
+                        code: error.code,
+                        message: error.message,
+                        retryable: error.retryable,
+                        correlation_id: effective,
+                    })
+                }
+                Err(CallFailure::Unavailable(reason)) => {
+                    emit_log(&replay_log_line(
+                        "error",
+                        &correlation_id,
+                        &format!(" code=DAEMON_UNAVAILABLE reason={reason}"),
+                    ));
+                    Err(daemon_unavailable_error(&reason, &correlation_id))
+                }
+            }
+        }
+    }
+}
+
+#[command(rename = "event.replay", rename_all = "snake_case")]
+async fn event_replay(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    after_cursor: Option<i64>,
+    limit: Option<i64>,
+) -> Result<EventPageView, CommandError> {
+    let cid = correlation_id();
+    let Some(after_cursor) = after_cursor else {
+        return Err(invalid_argument("after_cursor is required", &cid));
+    };
+    if after_cursor < 0 {
+        return Err(invalid_argument("after_cursor must be >= 0", &cid));
+    }
+    let Some(limit) = limit else {
+        return Err(invalid_argument("limit is required", &cid));
+    };
+    if !(EVENT_REPLAY_MIN_LIMIT..=EVENT_REPLAY_MAX_LIMIT).contains(&limit) {
+        return Err(invalid_argument(
+            "limit must be 1..=1000 (the server clamps it to 50)",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({ "after_cursor": after_cursor, "limit": limit });
+    let supervisor = Arc::clone(&supervisor);
+    let cid_for_task = cid.clone();
+    let value = tauri::async_runtime::spawn_blocking(move || {
+        run_event_replay(supervisor, params, cid_for_task)
+    })
+    .await
+    .map_err(|_| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: "event.replay task failed".to_string(),
+        retryable: true,
+        correlation_id: cid.clone(),
+    })??;
+    let page: EventPageView = parse_db_result(value, "event.replay", &cid)?;
+    validate_event_page(page, &cid)
+}
+
 /// Runtime directory for the daemon publication.
 ///
 /// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
@@ -495,7 +739,8 @@ pub fn run() {
             db_get_status,
             db_migrate,
             db_backup,
-            db_restore
+            db_restore,
+            event_replay
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -504,6 +749,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use std::path::PathBuf;
 
     fn empty_runtime_dir(tag: &str) -> PathBuf {
@@ -744,6 +990,221 @@ mod tests {
         );
         assert!(!redact_diagnostic_text("token=SENSITIVE-010").contains("SENSITIVE-010"));
     }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-006: `event.replay` page validation and the additive
+    // `event_cursor` / `last_append` / `outbox` status extras.
+    // ------------------------------------------------------------------
+
+    fn event_page(cursors: &[i64]) -> Value {
+        json!({
+            "events": cursors
+                .iter()
+                .map(|cursor| json!({
+                    "event_id": format!("evt-{cursor:064x}"),
+                    "cursor": cursor,
+                    "event_type": "daemon.health.changed",
+                    "aggregate_type": "daemon",
+                    "aggregate_id": "inst-2f3a-91bc",
+                    "correlation_id": "cid-006-lib-0000001",
+                    "causation_id": "cause-event-0123456789abcdef",
+                    "source": "maestro-daemon",
+                    "occurred_at": "2026-12-12T00:00:00Z",
+                    "payload": {"previous_state": "RUNNING", "state": "RUNNING"},
+                }))
+                .collect::<Vec<_>>(),
+            "next_cursor": cursors.last().copied().unwrap_or(0),
+        })
+    }
+
+    #[test]
+    fn tc041_success_a_page_is_accepted_only_when_its_cursors_advance() {
+        let cid = "cid-006-lib-0000001";
+        let parsed: EventPageView =
+            serde_json::from_value(event_page(&[1, 2, 4])).expect("the declared shape parses");
+        let accepted = validate_event_page(parsed, cid).expect("an advancing page is valid");
+        assert_eq!(accepted.next_cursor, 4);
+        assert_eq!(accepted.events.len(), 3);
+
+        let repeated: EventPageView =
+            serde_json::from_value(event_page(&[1, 1])).expect("fields are declared");
+        assert!(
+            validate_event_page(repeated, cid).is_err(),
+            "a repeated cursor must be rejected"
+        );
+        let descending: EventPageView =
+            serde_json::from_value(event_page(&[3, 2])).expect("fields are declared");
+        assert!(validate_event_page(descending, cid).is_err());
+
+        let mut behind = event_page(&[1, 4]);
+        behind["next_cursor"] = json!(2);
+        let behind: EventPageView = serde_json::from_value(behind).expect("fields are declared");
+        assert!(
+            validate_event_page(behind, cid).is_err(),
+            "next_cursor may not fall behind the last returned cursor"
+        );
+    }
+
+    #[test]
+    fn tc041_failure_an_undeclared_envelope_field_cannot_reach_the_ui() {
+        let mut page = event_page(&[1]);
+        page["events"][0]["idempotency_key"] = json!("idem-x");
+        assert!(
+            serde_json::from_value::<EventPageView>(page).is_err(),
+            "additionalProperties:false on EventEnvelope must be enforced"
+        );
+        let mut page = event_page(&[1]);
+        page["total"] = json!(1);
+        assert!(
+            serde_json::from_value::<EventPageView>(page).is_err(),
+            "additionalProperties:false on EventPage must be enforced"
+        );
+        // `payload` is a JSON value for serde; the semantic object check is
+        // part of `validate_event_page`, so it is asserted there.
+        let mut page = event_page(&[1]);
+        page["events"][0]["payload"] = json!("not-an-object");
+        let parsed: EventPageView =
+            serde_json::from_value(page).expect("payload type is checked semantically");
+        assert!(validate_event_page(parsed, "cid-006-lib-0000004").is_err());
+    }
+
+    /// G-CLIENT round 20261212T root cause, pinned at the Rust boundary: a daemon
+    /// page that *omits* the optional envelope keys must reach the UI with those
+    /// keys absent, never with an invented `null`. `#[serde(default)]` alone only
+    /// helps deserialisation, so the view must also skip serialising `None`;
+    /// otherwise `src/src/shared/api/ipc.ts` fails every replay with
+    /// `schema_version must be an integer >= 1`.
+    #[test]
+    fn tc041_success_an_omitted_optional_envelope_field_is_not_emitted_as_null() {
+        let cid = "cid-006-lib-0000005";
+        // Exactly what the daemon emits when contract_version / schema_version /
+        // causation_id are absent: the required keys plus one nullable id.
+        let daemon_page = json!({
+            "events": [{
+                "event_id": format!("evt-{:064x}", 1),
+                "cursor": 1,
+                "event_type": "daemon.health.changed",
+                "aggregate_type": "daemon",
+                "aggregate_id": "inst-2f3a-91bc",
+                "correlation_id": cid,
+                "source": "maestro-daemon",
+                "occurred_at": "2026-12-12T00:00:00Z",
+                "payload": {"previous_state": "RUNNING", "state": "RUNNING"},
+            }],
+            "next_cursor": 1,
+        });
+        let page: EventPageView = serde_json::from_value(daemon_page).expect("declared shape");
+        let validated =
+            validate_event_page(page, cid).expect("an omitted optional field is a valid page");
+        let wire = serde_json::to_string(&validated).expect("the page serialises for the UI");
+
+        // No omitted optional is invented as null — not by name, and not at all.
+        for key in ["schema_version", "contract_version", "causation_id", "correlation_id"] {
+            assert!(
+                !wire.contains(&format!("\"{key}\":null")),
+                "{key} must be omitted, never serialised as null: {wire}"
+            );
+        }
+        assert!(
+            !wire.contains(":null"),
+            "a page whose optionals are all absent must carry no null value: {wire}"
+        );
+
+        // Round-trip through the same JSON shape the frontend validates: absent
+        // stays absent and reparses to None for every optional field.
+        let reparsed: EventPageView =
+            serde_json::from_str(&wire).expect("the emitted wire form is the declared shape");
+        assert_eq!(reparsed, validated, "the wire form round-trips unchanged");
+        let envelope = &reparsed.events[0];
+        assert_eq!(envelope.schema_version, None);
+        assert_eq!(envelope.contract_version, None);
+        assert_eq!(envelope.causation_id, None);
+
+        // No over-skipping: a present optional is still serialised.
+        let mut with_optionals = reparsed;
+        with_optionals.events[0].schema_version = Some(1);
+        with_optionals.events[0].contract_version = Some("1.6.0".to_string());
+        let wire_with =
+            serde_json::to_string(&with_optionals).expect("the page serialises for the UI");
+        assert!(wire_with.contains("\"schema_version\":1"), "{wire_with}");
+        assert!(wire_with.contains("\"contract_version\":\"1.6.0\""), "{wire_with}");
+    }
+
+    #[test]
+    fn tc026_boundary_replay_may_start_only_a_daemon_that_is_not_working() {
+        for reason in ["no_runtime_file", "shutdown_completed", "heartbeat_stale"] {
+            assert!(replay_may_start_daemon(reason), "{reason} may start a daemon");
+        }
+        for reason in [
+            "crash_suppressed",
+            "connect_refused",
+            "probe_timeout",
+            "lock_held",
+            "spawn_failed",
+        ] {
+            assert!(
+                !replay_may_start_daemon(reason),
+                "{reason} must never spawn a second daemon"
+            );
+        }
+    }
+
+    #[test]
+    fn tc024_status_extras_are_omitted_when_absent_and_serialised_when_present() {
+        let health = Health {
+            daemon_state: "RUNNING",
+            reason: "ok",
+            active_runs: 0,
+            db_state: "READY".to_string(),
+            scan_state: None,
+            instance_id: Some("inst-2f3a-91bc".to_string()),
+            pid: Some(42),
+            parent_pid: Some(7),
+            heartbeat_seq: Some(17),
+            heartbeat_at: Some("2026-12-12T00:00:17Z".to_string()),
+            started_at: Some("2026-12-12T00:00:00Z".to_string()),
+            uptime_ms: Some(17_000),
+            event_cursor: None,
+            last_append: None,
+            outbox: None,
+        };
+        let bare = serde_json::to_value(SystemStatus::from_health(
+            health.clone(),
+            "cid-006-lib-0000002".to_string(),
+        ))
+        .expect("status serialises");
+        assert!(bare.get("event_cursor").is_none());
+        assert!(bare.get("last_append").is_none());
+        assert!(bare.get("outbox").is_none());
+
+        let with_extras = serde_json::to_value(SystemStatus::from_health(
+            Health {
+                event_cursor: Some(42),
+                last_append: Some(LastAppend {
+                    event_id: "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                        .to_string(),
+                    outcome: "duplicate".to_string(),
+                    cursor: 42,
+                }),
+                outbox: Some(vec![OutboxEntry {
+                    outbox_id: "obx-evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                        .to_string(),
+                    action: "daemon.health.changed".to_string(),
+                    state: "processing".to_string(),
+                    attempts: 0,
+                    lease_owner_present: true,
+                    delivered_at: None,
+                }]),
+                ..health
+            },
+            "cid-006-lib-0000003".to_string(),
+        ))
+        .expect("status serialises");
+        assert_eq!(with_extras["event_cursor"], 42);
+        assert_eq!(with_extras["last_append"]["outcome"], "duplicate");
+        assert_eq!(with_extras["outbox"][0]["lease_owner_present"], true);
+        assert!(with_extras["outbox"][0].get("payload_json").is_none());
+    }
 }
 
 #[cfg(test)]
@@ -751,9 +1212,12 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    // The exact command surface, unchanged in contract 1.6.0: the three TASK-I1.1-015
-    // system commands plus the four additive DB diagnostics commands.
-    const COMMANDS: [&str; 7] = [
+    // The exact command surface of contract 1.6.0: the three TASK-I1.1-015
+    // system commands, the four additive DB diagnostics commands of
+    // TASK-I1.1-016 and — since TASK-I1.1-006 — the already declared read-only
+    // `event.replay`. `event.subscribe` is deliberately NOT here: it is declared
+    // in the contract but unimplemented, so it stays unreachable.
+    const COMMANDS: [&str; 8] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -761,10 +1225,11 @@ mod acl_tests {
         "db.migrate",
         "db.backup",
         "db.restore",
+        "event.replay",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 7] = [
+    const ALIASES: [&str; 8] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -772,6 +1237,7 @@ mod acl_tests {
         "allow-db-migrate",
         "allow-db-backup",
         "allow-db-restore",
+        "allow-event-replay",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -868,7 +1334,7 @@ mod acl_tests {
     ///
     /// Every handler must be a function decorated with `#[command(rename=...)]`,
     /// the two lists must have the same length, and the resulting command names
-    /// must be exactly the frozen seven (never a subset).
+    /// must be exactly the frozen eight (never a subset).
     fn registered_command_names(lib_rs: &str) -> Result<Vec<String>, String> {
         let handlers = generate_handler_identifiers(lib_rs);
         let renames = command_renames(lib_rs);
@@ -897,7 +1363,7 @@ mod acl_tests {
     }
 
     #[test]
-    fn capabilities_allow_only_the_seven_registered_commands() {
+    fn capabilities_allow_only_the_eight_registered_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -911,7 +1377,7 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the seven command aliases"
+            "capabilities must grant exactly the eight command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
@@ -919,18 +1385,23 @@ mod acl_tests {
             }),
             "capabilities must not grant wildcard or deny permissions"
         );
-        // Genuine negative: appending an eighth alias must not compare equal to
-        // the frozen allowlist (the exact-equality assertion is the guard).
+        // Genuine negatives: a ninth alias must not compare equal to the frozen
+        // allowlist, and a declared-but-unimplemented command must stay ungranted.
         let mut widened_permissions = permissions.clone();
         widened_permissions.push("allow-db-extra".to_string());
         assert_ne!(
             widened_permissions, expected_permissions,
-            "an eighth command alias must be rejected by the capability allowlist"
+            "a ninth command alias must be rejected by the capability allowlist"
         );
         assert!(
             !acl_allows(&permissions, "allow-db-extra"),
-            "an eighth command alias must not be granted by the capability"
+            "a ninth command alias must not be granted by the capability"
         );
+        assert!(
+            !acl_allows(&permissions, "allow-event-subscribe"),
+            "event.subscribe is declared but not implemented; it must stay ungranted"
+        );
+        assert!(!permissions.iter().any(|alias| alias.contains("subscribe")));
 
         let build_rs = fs::read_to_string(root.join("build.rs")).expect("build.rs is missing");
         let manifest_commands =
@@ -973,7 +1444,7 @@ mod acl_tests {
 
         // The fifth registration point is `invoke_handler`: parse the real
         // `generate_handler![...]` list out of `src/lib.rs` and require exactly
-        // the same seven commands (each handler must carry its `#[command]`).
+        // the same eight commands (each handler must carry its `#[command]`).
         // Normalise CRLF to LF before any fixture mutation: a Windows checkout
         // with `core.autocrlf=true` stores this file with CRLF endings, so the
         // `\n`-based patterns below must not depend on the checkout's line
@@ -982,27 +1453,38 @@ mod acl_tests {
         let lib_rs = lib_rs.replace("\r\n", "\n");
         assert_eq!(
             registered_command_names(&lib_rs)
-                .expect("generate_handler! must register exactly the seven contract commands"),
+                .expect("generate_handler! must register exactly the eight contract commands"),
             COMMANDS,
             "the Tauri invoke_handler drifted from the frozen command surface"
         );
 
-        // Genuine negative: registering an eighth handler *and* its command
+        // Genuine negative: registering a ninth handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            db_restore\n        ]",
-            "            db_restore,\n            db_extra\n        ]",
+            "            event_replay\n        ]",
+            "            event_replay,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
-            "the negative test must actually add the eighth handler"
+            "the negative test must actually add the ninth handler"
         );
         widened_handlers.push_str(
             "\n#[command(rename = \"db.extra\", rename_all = \"snake_case\")]\nasync fn db_extra() {}\n",
         );
         assert!(
             registered_command_names(&widened_handlers).is_err(),
-            "an eighth registered command must be rejected by the invoke_handler guard"
+            "a ninth registered command must be rejected by the invoke_handler guard"
+        );
+        // And a declared-but-unimplemented command can never be registered by
+        // dropping one of the eight: the exact list is compared, not a subset.
+        let narrowed = lib_rs.replace(
+            "            db_restore,\n            event_replay\n        ]",
+            "            db_restore\n        ]",
+        );
+        assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
+        assert!(
+            registered_command_names(&narrowed).is_err(),
+            "removing a command must be rejected by the invoke_handler guard"
         );
     }
 }

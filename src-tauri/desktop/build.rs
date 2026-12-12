@@ -199,6 +199,7 @@ fn main() {
             "db.migrate",
             "db.backup",
             "db.restore",
+            "event.replay",
         ]),
     ))
     .expect("tauri build setup failed");

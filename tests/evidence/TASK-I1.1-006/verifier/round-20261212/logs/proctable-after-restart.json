@@ -1,0 +1,6 @@
+[
+  {
+    "pid": 9512,
+    "cmd": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir /Users/xuesh/Library/Application Support/local.maestro.desktop/runtime --parent-pid 3436 --session-id sess-3436-1a26aa8b8b3"
+  }
+]

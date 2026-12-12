@@ -1,0 +1,51 @@
+{
+  "task_id": "TASK-I1.1-006",
+  "pr_number": 93,
+  "role": "integration_release_engineer",
+  "status": "PASS",
+  "status_reason": "All six required gates independently PASS, APPROVE or PASS_WITH_NON_BLOCKING_RESIDUAL at verified_head_sha; no unresolved BLOCKER/MAJOR. The G-CLIENT FAIL found at head 1feeadbe was fixed and re-verified from scratch at this head.",
+  "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c",
+  "tested_commit_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c",
+  "branch": "feature/TASK-I1.1-006/claim-i1.1-006-ebacfeb7-1537-4588-82de-338a802b0382",
+  "claim_id": "claim-i1.1-006-ebacfeb7-1537-4588-82de-338a802b0382",
+  "claim_epoch": 1,
+  "task_spec_sha256": "15b443b20976754972a59927164be80dbe0fba992d363368e3a9780717477197",
+  "gates": {
+    "G-CR": {"verdict": "APPROVE", "report": "tests/evidence/TASK-I1.1-006/reviews/REVIEW-CR3-I1.1-006-20261212.md", "role": "code_reviewer", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"},
+    "G-AUTO": {"verdict": "PASS", "report": "tests/evidence/TASK-I1.1-006/qa/QA2-I1.1-006-20261212.md", "role": "qa_verifier", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"},
+    "G-INT": {"verdict": "PASS", "report": "tests/evidence/TASK-I1.1-006/qa/QA2-I1.1-006-20261212.md", "role": "qa_verifier", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"},
+    "G-CLIENT": {"verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL", "report": "tests/evidence/TASK-I1.1-006/verifier/round-20261212-final/SUMMARY.md", "role": "client_operation_verifier", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"},
+    "G-E2E": {"verdict": "PASS", "report": "tests/evidence/TASK-I1.1-006/e2e/E2E2-I1.1-006-20261212.md", "role": "e2e_device_tester", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"},
+    "G-SEC": {"verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL", "report": "tests/evidence/TASK-I1.1-006/security/SEC2-I1.1-006-20261212.md", "role": "security_reviewer", "head_sha": "16928d44fa1ecdaa31294efe1fc49bae2feac74c"}
+  },
+  "commands": [
+    {"command": "cargo test --workspace", "exit_code": 0, "tests_passed": 170},
+    {"command": "cargo clippy --workspace --all-targets -- -D warnings", "exit_code": 0},
+    {"command": "cargo fmt --all --check", "exit_code": 0},
+    {"command": "cargo test --manifest-path src-tauri/desktop/Cargo.toml", "exit_code": 0, "tests_passed": 79},
+    {"command": "pnpm --dir src test", "exit_code": 0, "tests_passed": 93},
+    {"command": "pnpm --dir src run typecheck", "exit_code": 0},
+    {"command": "python3 tests/test_document_contracts.py", "exit_code": 0},
+    {"command": "python3 tests/test_schema_invariants.py", "exit_code": 0},
+    {"command": "python3 tests/test_client_validation_contracts.py", "exit_code": 0},
+    {"command": "python3 tests/test_task_readiness.py", "exit_code": 0},
+    {"command": "python3 tests/test_doc_encoding.py", "exit_code": 0},
+    {"command": "python3 scripts/ci_plan_sync.py", "exit_code": 0},
+    {"command": "cd docs && shasum -a 256 -c SHA256SUMS.txt", "exit_code": 0}
+  ],
+  "client_scenarios": {
+    "CLIENT-TASK-I1.1-006-01": "PASS",
+    "CLIENT-TASK-I1.1-006-02": "PASS",
+    "CLIENT-TASK-I1.1-006-03": "PASS"
+  },
+  "known_limitations": [
+    "G-CLIENT residual: one first-navigation render anomaly on 'Dev / Diagnostics' that clears after re-entering the route; root cause not identified, no AC impact.",
+    "G-SEC residual L2: the nominally read-only event.replay can spawn the daemon when the runtime file is missing/stale (same behaviour as 015 system.getStatus); the observed 'daemon reappears ~5s after shutdown' is this documented spawn path, not a defect.",
+    "G-SEC residual L3: EventReplay has no aggregate filter; currently only two system event types carry no sensitive payload. Registered as 1.7.0 formalization debt.",
+    "G-SEC INFO: no event_type index; getStatus scans events linearly (16-18ms measured).",
+    "Windows 10/11 x64 WebView2 G-E2E NOT_TESTED: no Windows host in this session.",
+    "Verifier host constraint: keystrokes/CGEventPost are TCC-blocked; numeric inputs were driven through the application's own Edit menu (documented in the SUMMARY)."
+  ],
+  "environment_deviations": ["macOS 26.6.2 x86_64 native host only; no Windows host available."],
+  "verified_at_utc": "2026-12-12T15:57:46Z"
+}

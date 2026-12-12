@@ -19,8 +19,12 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use maestro_application::events as rule;
 use maestro_daemon::supervisor::{
     causation_stage, correlation_fields, diagnostic_fields, sanitize_log_line, InstanceLock,
+};
+use maestro_infrastructure::sqlite::{
+    Db, DbConfig, EventRepository, NewEvent, NewOutbox, OutboxRepository, OutboxRow, StoredEvent,
 };
 use serde_json::{json, Map, Value};
 
@@ -70,6 +74,468 @@ struct Seq {
 }
 
 type Shared = Arc<Mutex<Seq>>;
+
+// ---------------------------------------------------------------------------
+// Event store + outbox (TASK-I1.1-006)
+//
+// The daemon owns both: every real health transition appends one
+// `daemon.health.changed` fact and enqueues its outbox row in the same
+// transaction, every observation reports what happened, and the single dispatch
+// pass per observation tick turns an unregistered action into one terminal
+// `dispatch_unknown` row plus one `outbox.dispatch.unknown` event.
+//
+// Nothing here runs on a timer: a pass only happens inside a request. The
+// shutdown path deliberately does not drain the outbox, which is what makes the
+// interrupted-lease recovery in CLIENT-TASK-I1.1-006-03 a natural consequence
+// instead of a rehearsal.
+// ---------------------------------------------------------------------------
+
+const HEALTH_EVENT_TYPE: &str = "daemon.health.changed";
+const UNKNOWN_EVENT_TYPE: &str = "outbox.dispatch.unknown";
+const HEALTH_AGGREGATE_TYPE: &str = "daemon";
+const OUTBOX_AGGREGATE_TYPE: &str = "outbox";
+const EVENT_SOURCE: &str = "maestro-daemon";
+const STATE_RUNNING: &str = "RUNNING";
+const STATE_STOPPED: &str = "STOPPED";
+const OUTBOX_PROJECTION_LIMIT: u32 = 10;
+const EVENT_STORE_UNAVAILABLE: &str = "EVENT_STORE_UNAVAILABLE";
+
+/// The outbox action registry. TASK-I1.1-006 registers **no** product action, so
+/// every enqueued action is unknown and terminates in `dispatch_unknown`. The
+/// slice is the single place a later task adds a real action to.
+fn action_registry() -> &'static [&'static str] {
+    &[]
+}
+
+fn action_registered(action: &str) -> bool {
+    action_registry().contains(&action)
+}
+
+/// One append attempt, as projected onto `system.getStatus.last_append`.
+#[derive(Debug, Clone)]
+struct LastAppendProjection {
+    event_id: String,
+    outcome: &'static str,
+    cursor: i64,
+}
+
+/// One outbox row, as projected onto `system.getStatus.outbox`.
+///
+/// Bounded fields only: no `payload_json`, no `last_error` text and no free text.
+#[derive(Debug, Clone)]
+struct OutboxProjection {
+    outbox_id: String,
+    action: String,
+    state: String,
+    attempts: u32,
+    lease_owner_present: bool,
+    delivered_at: Option<String>,
+}
+
+/// What one observation produced: the cursor, the append outcome and the
+/// bounded outbox projection — all read *before* the dispatch pass, so the tick
+/// that enqueues a row still shows it as `processing` with `attempts = 0`.
+///
+/// That read order is the frozen one (plan `client_validation`, scenario
+/// `CLIENT-TASK-I1.1-006-03`, step 2), so a row this tick settles from
+/// `processing` to `dispatch_unknown` or `delivered` becomes visible on the next
+/// request's projection, one tick later. The lag is deliberate: no background
+/// timer may drive a dispatch (PCR constraint 5), and reading the projection
+/// twice would make `event_cursor` / `last_append` (read pre-dispatch) and the
+/// outbox one mixed snapshot. The client closes the gap by issuing one more real
+/// `system.getStatus` after `event.replay` succeeds.
+#[derive(Debug, Clone)]
+struct EventObservation {
+    event_cursor: i64,
+    last_append: LastAppendProjection,
+    outbox: Vec<OutboxProjection>,
+}
+
+/// Event store and outbox access for one daemon instance.
+struct EventStoreRuntime {
+    db_path: PathBuf,
+    instance_id: String,
+}
+
+impl EventStoreRuntime {
+    fn new(db_path: PathBuf, instance_id: String) -> Self {
+        Self {
+            db_path,
+            instance_id,
+        }
+    }
+
+    /// The live handle, or `None` when the database is missing, unstartable or
+    /// not openable. Never creates the file: the event store appears with the
+    /// first real migration.
+    fn open(&self) -> Option<Db> {
+        if !self.db_path.exists() {
+            return None;
+        }
+        Db::open(&DbConfig::new(self.db_path.clone())).ok()
+    }
+
+    /// The last health state this store committed, or `RUNNING` when the store
+    /// has no history at all (a first start is not a transition).
+    fn last_state(&self, db: &Db) -> String {
+        EventRepository::new(db)
+            .latest_by_type(HEALTH_EVENT_TYPE)
+            .ok()
+            .flatten()
+            .and_then(|event| serde_json::from_str::<Value>(&event.payload_json).ok())
+            .and_then(|payload| {
+                payload
+                    .get("state")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| STATE_RUNNING.to_string())
+    }
+
+    /// Append the transition `last committed state -> state` and enqueue its
+    /// outbox row in the same transaction.
+    fn append_state(&self, db: &Db, correlation_id: &str, state: &str) -> LastAppendProjection {
+        let previous = self.last_state(db);
+        self.append_transition(db, correlation_id, &previous, state)
+    }
+
+    fn append_transition(
+        &self,
+        db: &Db,
+        correlation_id: &str,
+        previous: &str,
+        state: &str,
+    ) -> LastAppendProjection {
+        let at = rfc3339_from_ms(now_ms());
+        let (event, outbox) = health_event(&self.instance_id, previous, state, correlation_id, &at);
+        match EventRepository::new(db).append_with_outbox(&event, Some(&outbox)) {
+            Ok(record) => {
+                let outcome = rule::AppendOutcome::from_inserted(record.inserted);
+                log(&format!(
+                    "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome={} event_id={} cursor={} aggregate_id={} correlation_id={} {}",
+                    outcome.as_str(),
+                    record.event_id,
+                    record.cursor,
+                    self.instance_id,
+                    correlation_id,
+                    causation_fields(correlation_id)
+                ));
+                LastAppendProjection {
+                    event_id: record.event_id,
+                    outcome: outcome.as_str(),
+                    cursor: record.cursor,
+                }
+            }
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome=error code={} correlation_id={} {}",
+                    error.code().as_str(),
+                    correlation_id,
+                    causation_fields(correlation_id)
+                ));
+                LastAppendProjection {
+                    event_id: event.event_id(),
+                    outcome: rule::AppendOutcome::Skipped.as_str(),
+                    cursor: 0,
+                }
+            }
+        }
+    }
+
+    /// One observation tick: try to append, project, then dispatch at most one
+    /// due row. Every observation attempts the append and reports the outcome
+    /// (`inserted` / `duplicate` / `skipped`).
+    fn observe(&self, correlation_id: &str) -> EventObservation {
+        let Some(db) = self.open() else {
+            let at = rfc3339_from_ms(now_ms());
+            let (event, _) =
+                health_event(&self.instance_id, STATE_RUNNING, STATE_RUNNING, correlation_id, &at);
+            log(&format!(
+                "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome=skipped reason=event_store_unavailable correlation_id={correlation_id} {}",
+                causation_fields(correlation_id)
+            ));
+            return EventObservation {
+                event_cursor: 0,
+                last_append: LastAppendProjection {
+                    event_id: event.event_id(),
+                    outcome: rule::AppendOutcome::Skipped.as_str(),
+                    cursor: 0,
+                },
+                outbox: Vec::new(),
+            };
+        };
+
+        let last_append = self.append_state(&db, correlation_id, STATE_RUNNING);
+        let event_cursor = EventRepository::new(&db).max_cursor().unwrap_or(0);
+        let outbox = OutboxRepository::new(&db)
+            .recent(OUTBOX_PROJECTION_LIMIT)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|row| OutboxProjection {
+                outbox_id: row.outbox_id,
+                action: row.action,
+                state: row.state,
+                attempts: row.attempts,
+                lease_owner_present: row.lease_owner.is_some(),
+                delivered_at: row.delivered_at,
+            })
+            .collect();
+        let dispatched = self.dispatch_pass(&db, correlation_id);
+        if dispatched > 0 {
+            log(&format!(
+                "[maestro-daemon] command=outbox.dispatch outcome=ok dispatched={dispatched} correlation_id={correlation_id} {}",
+                causation_fields(correlation_id)
+            ));
+        }
+        EventObservation {
+            event_cursor,
+            last_append,
+            outbox,
+        }
+    }
+
+    /// Append one real lifecycle transition outside the observation path (the
+    /// graceful stop). Never drains the outbox.
+    fn record_state(&self, correlation_id: &str, state: &str) -> Option<LastAppendProjection> {
+        let db = self.open()?;
+        Some(self.append_state(&db, correlation_id, state))
+    }
+
+    /// Startup recovery pass: hand every dead-owner or expired lease back so the
+    /// next request tick can attempt it. Returns the reclaimed count.
+    fn reclaim_dead_leases(&self, correlation_id: &str) -> u32 {
+        let Some(db) = self.open() else {
+            return 0;
+        };
+        let now = rfc3339_from_ms(now_ms());
+        match OutboxRepository::new(&db).reclaim_dead_leases(&self.instance_id, &now) {
+            Ok(count) => count,
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] command=outbox.recovery outcome=error code={} correlation_id={correlation_id}",
+                    error.code().as_str()
+                ));
+                0
+            }
+        }
+    }
+
+    /// `event.replay`: one bounded, strictly increasing page.
+    fn replay(&self, after_cursor: i64, limit: u32) -> Result<Value, &'static str> {
+        let db = self.open().ok_or(EVENT_STORE_UNAVAILABLE)?;
+        let page = EventRepository::new(&db)
+            .page(after_cursor, rule::page_limit(limit))
+            .map_err(|error| {
+                log(&format!(
+                    "[maestro-daemon] command=event.replay outcome=error code={}",
+                    error.code().as_str()
+                ));
+                EVENT_STORE_UNAVAILABLE
+            })?;
+        let events: Vec<Value> = page.events.iter().map(event_envelope).collect();
+        Ok(json!({ "events": events, "next_cursor": page.next_cursor }))
+    }
+
+    /// One dispatch pass: claim at most one due row and settle it.
+    fn dispatch_pass(&self, db: &Db, correlation_id: &str) -> usize {
+        let outbox = OutboxRepository::new(db);
+        let now = rfc3339_from_ms(now_ms());
+        let lease_expires_at = rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS));
+        let row = match outbox.claim_next(&self.instance_id, &now, &lease_expires_at) {
+            Ok(row) => row,
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] command=outbox.claim outcome=error code={} correlation_id={correlation_id}",
+                    error.code().as_str()
+                ));
+                return 0;
+            }
+        };
+        let Some(row) = row else {
+            return 0;
+        };
+
+        match rule::dispatch_decision(action_registered(&row.action)) {
+            // Unreachable while the registry is empty. Kept so "unknown" stays the
+            // only alternative, and so a later task can register an action without
+            // redesigning this pass.
+            rule::DispatchDecision::Deliver => {
+                match outbox.deliver(&row.outbox_id, &self.instance_id, &now) {
+                    Ok(true) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=delivered outbox_id={} attempts={} correlation_id={correlation_id} {}",
+                            row.outbox_id,
+                            row.attempts,
+                            causation_fields(correlation_id)
+                        ));
+                        1
+                    }
+                    Ok(false) => 0,
+                    Err(error) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=error code={} outbox_id={} correlation_id={correlation_id}",
+                            error.code().as_str(),
+                            row.outbox_id
+                        ));
+                        0
+                    }
+                }
+            }
+            rule::DispatchDecision::Unknown => {
+                let event = unknown_event(&row, correlation_id, &now);
+                match outbox.mark_dispatch_unknown_and_append(
+                    &row.outbox_id,
+                    &self.instance_id,
+                    rule::UNKNOWN_REASON,
+                    &event,
+                ) {
+                    Ok(Some(record)) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id={} attempts={} event_id={} cursor={} correlation_id={correlation_id} {}",
+                            row.outbox_id,
+                            row.attempts,
+                            record.event.event_id,
+                            record.event.cursor,
+                            causation_fields(correlation_id)
+                        ));
+                        1
+                    }
+                    Ok(None) => 0,
+                    Err(error) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=error code={} outbox_id={} correlation_id={correlation_id}",
+                            error.code().as_str(),
+                            row.outbox_id
+                        ));
+                        0
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Additive event causation suffix for a log line that already carries the id.
+fn causation_fields(correlation_id: &str) -> String {
+    diagnostic_fields(correlation_id, causation_stage::EVENT)
+}
+
+/// One `daemon.health.changed` fact plus the outbox row that follows it.
+fn health_event(
+    instance_id: &str,
+    previous: &str,
+    state: &str,
+    correlation_id: &str,
+    at: &str,
+) -> (NewEvent, NewOutbox) {
+    let payload = json!({ "previous_state": previous, "state": state }).to_string();
+    let event = NewEvent {
+        event_type: HEALTH_EVENT_TYPE.to_string(),
+        aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+        aggregate_id: instance_id.to_string(),
+        source: EVENT_SOURCE.to_string(),
+        correlation_id: Some(correlation_id.to_string()),
+        causation_id: Some(maestro_daemon::supervisor::causation_id_or_placeholder(
+            correlation_id,
+            causation_stage::EVENT,
+        )),
+        payload_json: payload.clone(),
+        occurred_at: at.to_string(),
+        recorded_at: at.to_string(),
+        canonical_preimage: rule::canonical_preimage(
+            HEALTH_EVENT_TYPE,
+            HEALTH_AGGREGATE_TYPE,
+            instance_id,
+            Some(previous),
+            state,
+        ),
+    };
+    let outbox = outbox_row_for(&event, at, instance_id);
+    (event, outbox)
+}
+
+/// The outbox row of one event: derived ids, the enqueue-time lease held by the
+/// producing instance, and `attempts = 0` because the attempt happens later.
+fn outbox_row_for(event: &NewEvent, at: &str, instance_id: &str) -> NewOutbox {
+    let event_id = event.event_id();
+    NewOutbox {
+        outbox_id: rule::outbox_id_for_event(&event_id).unwrap_or_else(|| format!("obx-{event_id}")),
+        event_type: event.event_type.clone(),
+        aggregate_type: event.aggregate_type.clone(),
+        aggregate_id: event.aggregate_id.clone(),
+        idempotency_key: rule::outbox_idempotency_key_for_event(&event_id)
+            .unwrap_or_else(|| format!("idem-{event_id}")),
+        payload_json: event.payload_json.clone(),
+        state: maestro_infrastructure::sqlite::STATE_PROCESSING.to_string(),
+        lease_owner: Some(instance_id.to_string()),
+        lease_expires_at: Some(rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS))),
+        created_at: at.to_string(),
+    }
+}
+
+/// The single `outbox.dispatch.unknown` fact for one row. Its id derives from
+/// `(event_type, aggregate_id, processing, dispatch_unknown)`, so a second pass
+/// over the same row could only produce a duplicate — and never reaches that far.
+fn unknown_event(row: &OutboxRow, correlation_id: &str, at: &str) -> NewEvent {
+    let payload = json!({
+        "outbox_id": row.outbox_id,
+        "idempotency_key": row.idempotency_key,
+        "reason": rule::UNKNOWN_REASON,
+    })
+    .to_string();
+    NewEvent {
+        event_type: UNKNOWN_EVENT_TYPE.to_string(),
+        aggregate_type: OUTBOX_AGGREGATE_TYPE.to_string(),
+        aggregate_id: row.outbox_id.clone(),
+        source: EVENT_SOURCE.to_string(),
+        correlation_id: Some(correlation_id.to_string()),
+        causation_id: Some(maestro_daemon::supervisor::causation_id_or_placeholder(
+            correlation_id,
+            causation_stage::EVENT,
+        )),
+        payload_json: payload,
+        occurred_at: at.to_string(),
+        recorded_at: at.to_string(),
+        canonical_preimage: rule::canonical_preimage(
+            UNKNOWN_EVENT_TYPE,
+            OUTBOX_AGGREGATE_TYPE,
+            &row.outbox_id,
+            Some(maestro_infrastructure::sqlite::STATE_PROCESSING),
+            maestro_infrastructure::sqlite::STATE_DISPATCH_UNKNOWN,
+        ),
+    }
+}
+
+/// One `EventEnvelope`. Only declared properties are emitted, because
+/// `$defs/EventPage` is `additionalProperties: false`.
+fn event_envelope(stored: &StoredEvent) -> Value {
+    let payload = serde_json::from_str::<Value>(&stored.payload_json)
+        .ok()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    let mut map = Map::new();
+    map.insert("event_id".into(), Value::from(stored.event_id.clone()));
+    map.insert("cursor".into(), Value::from(stored.cursor));
+    map.insert("event_type".into(), Value::from(stored.event_type.clone()));
+    map.insert(
+        "aggregate_type".into(),
+        Value::from(stored.aggregate_type.clone()),
+    );
+    map.insert(
+        "aggregate_id".into(),
+        Value::from(stored.aggregate_id.clone()),
+    );
+    if let Some(correlation_id) = &stored.correlation_id {
+        map.insert("correlation_id".into(), Value::from(correlation_id.clone()));
+    }
+    if let Some(causation_id) = &stored.causation_id {
+        map.insert("causation_id".into(), Value::from(causation_id.clone()));
+    }
+    map.insert("source".into(), Value::from(stored.source.clone()));
+    map.insert("occurred_at".into(), Value::from(stored.occurred_at.clone()));
+    map.insert("payload".into(), payload);
+    Value::Object(map)
+}
 
 fn random_u64() -> u64 {
     // `RandomState` is seeded from OS entropy by the standard library, which is
@@ -205,10 +671,23 @@ fn run(config: DaemonConfig) -> i32 {
         .clone()
         .or_else(|| node.config.runtime_dir.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| node.config.runtime_dir.clone());
-    let db = Arc::new(DbRuntime::new(db_root));
+    let db = Arc::new(DbRuntime::new(db_root.clone()));
     // A crash can leave a `processing` idempotency row behind; the contract says
     // it becomes `unknown` at process start so a retry is allowed.
     db.recover_stale_processing();
+    // TASK-I1.1-006 startup recovery pass, hooked beside the 005 recovery above:
+    // every `processing` outbox row whose lease owner is gone (or whose lease has
+    // expired) goes back to `pending` so the next request tick can attempt it.
+    let event_store = Arc::new(EventStoreRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
+    let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
+    log(&format!(
+        "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
+        node.instance_id,
+        correlation_fields(&lock_cid, causation_stage::HOST)
+    ));
 
     if publish(&node, &shared, 0, false).is_err() {
         log(&format!(
@@ -261,6 +740,7 @@ fn run(config: DaemonConfig) -> i32 {
                     started_at_ms: node.started_at_ms,
                     runtime_dir: node.config.runtime_dir.clone(),
                     db: Arc::clone(&db),
+                    events: Arc::clone(&event_store),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -283,6 +763,7 @@ struct NodeRef {
     started_at_ms: u64,
     runtime_dir: PathBuf,
     db: Arc<DbRuntime>,
+    events: Arc<EventStoreRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -661,8 +1142,17 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                     Some(&correlation_id),
                 );
             }
-            let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
-            let result = json!({
+            // The heartbeat fields are read and the lock released before any
+            // database work, so a slow event append can never stall the beat.
+            let heartbeat_seq = {
+                let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+                seq.heartbeat_seq
+            };
+            // TASK-I1.1-006 observation tick: append the health fact (or report
+            // the duplicate), project the bounded diagnostics extras, then run at
+            // most one outbox dispatch pass. Every observation reports an outcome.
+            let observation = node.events.observe(&correlation_id);
+            let mut result = json!({
                 "daemon_state": "RUNNING",
                 "db_state": node.db.probe_state(),
                 "active_runs": 0,
@@ -674,14 +1164,42 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 "session_id": node.session_id,
                 "started_at": node.started_at,
                 "uptime_ms": now_ms().saturating_sub(node.started_at_ms),
-                "heartbeat_seq": seq.heartbeat_seq,
+                "heartbeat_seq": heartbeat_seq,
                 "heartbeat_at": rfc3339_from_ms(now_ms()),
             });
+            // Undeclared, additive, read-only, bounded and redacted diagnostics.
+            // `$defs/SystemStatus` is `additionalProperties: true`, so these stay
+            // inside the frozen contract and are registered for 1.7.0
+            // formalisation in docs/10.
+            result["event_cursor"] = Value::from(observation.event_cursor);
+            result["last_append"] = json!({
+                "event_id": observation.last_append.event_id,
+                "outcome": observation.last_append.outcome,
+                "cursor": observation.last_append.cursor,
+            });
+            result["outbox"] = Value::Array(
+                observation
+                    .outbox
+                    .iter()
+                    .map(|row| {
+                        json!({
+                            "outbox_id": row.outbox_id,
+                            "action": row.action,
+                            "state": row.state,
+                            "attempts": row.attempts,
+                            "lease_owner_present": row.lease_owner_present,
+                            "delivered_at": row.delivered_at,
+                        })
+                    })
+                    .collect(),
+            );
             log(&format!(
-                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING {}",
+                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING event_cursor={} append_outcome={} {}",
                 correlation_id,
                 node.instance_id,
-                seq.heartbeat_seq,
+                heartbeat_seq,
+                observation.event_cursor,
+                observation.last_append.outcome,
                 diagnostic_fields(&correlation_id, causation_stage::COMMAND)
             ));
             success_envelope(id, result)
@@ -749,6 +1267,11 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 stopped: true,
             };
             publish_record(&node.runtime_dir, record);
+            // TASK-I1.1-006: the graceful stop is a real health transition, so it
+            // appends RUNNING -> STOPPED (and enqueues that event's outbox row)
+            // before answering. The outbox is deliberately NOT drained here: the
+            // interrupted `processing` row is what the next instance reclaims.
+            let _ = node.events.record_state(&correlation_id, STATE_STOPPED);
             // SEC2-03: the OS advisory lock stays held on this process's
             // descriptor until the real `process::exit(0)` below (80 ms after
             // the response flush). Do NOT call `release` here: doing so would
@@ -1016,6 +1539,65 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }
             }
         }
+        // TASK-I1.1-006: the only new dispatch arm, for the method that was
+        // already declared in contracts/commands.yaml (194-198). Strict params,
+        // bounded page, `EventPage` additionalProperties:false.
+        "event.replay" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["after_cursor", "limit"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    &format!("EventReplay has an undeclared field: {extra}"),
+                );
+            }
+            let Some(after_cursor) = params.get("after_cursor").and_then(Value::as_i64) else {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    "event.replay requires an integer after_cursor",
+                );
+            };
+            let Some(limit) = params.get("limit").and_then(Value::as_i64) else {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    "event.replay requires an integer limit",
+                );
+            };
+            let limit = u32::try_from(limit).unwrap_or(0);
+            if let Err(error) = rule::validate_replay_request(after_cursor, limit) {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    &format!("{error}"),
+                );
+            }
+            // Server-side clamp: `min(limit, 50)`, never the contract's 1000.
+            match node.events.replay(after_cursor, limit) {
+                Ok(page) => {
+                    log(&attempt_log_line("event.replay", "ok", "OK", &correlation_id));
+                    success_envelope(id, page)
+                }
+                Err(code) => {
+                    log(&attempt_log_line("event.replay", "error", code, &correlation_id));
+                    error_envelope(
+                        id,
+                        code,
+                        "the event store is not readable right now",
+                        true,
+                        Some(&correlation_id),
+                    )
+                }
+            }
+        }
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -1058,6 +1640,10 @@ mod tests {
             started_at: "2026-12-08T00:00:00Z".to_string(),
             started_at_ms: now_ms(),
             db: Arc::new(DbRuntime::new(dir.join("db-root"))),
+            events: Arc::new(EventStoreRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
             runtime_dir: dir,
         }
     }
@@ -1501,5 +2087,477 @@ mod tests {
         );
         assert_ne!(bad, recovered);
         assert!(recovered.contains("correlation_id=cid-010-recovery-0000001"));
+    }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-006: event store, cursor and outbox at the daemon boundary.
+    // ------------------------------------------------------------------
+
+    /// A node whose main database was really migrated, so the `events` /
+    /// `outbox` tables exist. Nothing here fabricates a schema.
+    fn migrated_node(dir: PathBuf) -> NodeRef {
+        let node = node(dir);
+        node.db
+            .migrate("cid-006-migrate-0001", "op-key-006-0001", "none")
+            .expect("the main database must migrate for the event store to exist");
+        node
+    }
+
+    fn status(node: &NodeRef, shared: &Shared, cid: &str) -> Value {
+        dispatch(&frame("t0ken-value", "system.getStatus", cid, json!({})), node, shared)
+    }
+
+    fn replay(node: &NodeRef, shared: &Shared, cid: &str, params: Value) -> Value {
+        dispatch(&frame("t0ken-value", "event.replay", cid, params), node, shared)
+    }
+
+    /// TC-041: one bounded, strictly increasing page; every envelope field is
+    /// declared; `next_cursor` is the last returned cursor, and a page that
+    /// starts after it is empty (no gap, no repeat).
+    #[test]
+    fn tc041_success_event_replay_pages_the_real_store_without_gaps_or_repeats() {
+        let dir = temp_dir("event-replay");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let first = status(&node, &shared, "cid-006-replay-0001");
+        assert_eq!(first["result"]["last_append"]["outcome"], "inserted");
+        let second = status(&node, &shared, "cid-006-replay-0002");
+        assert_eq!(
+            second["result"]["last_append"]["outcome"], "duplicate",
+            "a repeat observation of the same fact must report duplicate"
+        );
+        assert_eq!(
+            second["result"]["last_append"]["event_id"],
+            first["result"]["last_append"]["event_id"]
+        );
+        assert_eq!(
+            second["result"]["last_append"]["cursor"],
+            first["result"]["last_append"]["cursor"]
+        );
+        assert_eq!(second["result"]["event_cursor"], first["result"]["event_cursor"]);
+
+        // The contract's own maximum is accepted and clamped server side to 50.
+        let page = replay(
+            &node,
+            &shared,
+            "cid-006-replay-0003",
+            json!({"after_cursor": 0, "limit": 1000}),
+        );
+        assert_eq!(page["jsonrpc"], "2.0");
+        let events = page["result"]["events"]
+            .as_array()
+            .expect("events must be an array");
+        assert!(!events.is_empty(), "the observation tick must have appended");
+        assert!(
+            events.len() <= 50,
+            "a 1000-row request must be clamped to the implementation page size"
+        );
+        assert_eq!(page["result"]["events"][0]["event_type"], HEALTH_EVENT_TYPE);
+
+        let declared = [
+            "event_id",
+            "cursor",
+            "event_type",
+            "aggregate_type",
+            "aggregate_id",
+            "correlation_id",
+            "causation_id",
+            "source",
+            "occurred_at",
+            "payload",
+            "contract_version",
+            "schema_version",
+        ];
+        let mut previous = 0i64;
+        for event in events {
+            let cursor = event["cursor"].as_i64().expect("cursor is an integer");
+            assert!(cursor > previous, "cursors must strictly increase: {cursor}");
+            previous = cursor;
+            assert!(
+                event["event_id"]
+                    .as_str()
+                    .is_some_and(|id| id.starts_with("evt-")),
+                "every event_id carries the deterministic evt- prefix"
+            );
+            for key in event
+                .as_object()
+                .expect("envelope is an object")
+                .keys()
+            {
+                assert!(
+                    declared.contains(&key.as_str()),
+                    "EventEnvelope must not carry the undeclared field {key}"
+                );
+            }
+            assert!(
+                event["payload"].is_object(),
+                "payload is a JSON object, never a string blob"
+            );
+        }
+        assert_eq!(page["result"]["next_cursor"].as_i64(), Some(previous));
+
+        let tail = replay(
+            &node,
+            &shared,
+            "cid-006-replay-0004",
+            json!({"after_cursor": previous, "limit": 50}),
+        );
+        assert_eq!(
+            tail["result"]["events"].as_array().map(Vec::len),
+            Some(0),
+            "a page after next_cursor repeats nothing"
+        );
+        assert_eq!(tail["result"]["next_cursor"].as_i64(), Some(previous));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-041 failure/conflict paths: every out-of-contract request is refused
+    /// before the store is read, with the same stable code.
+    #[test]
+    fn tc041_failure_event_replay_rejects_malformed_requests_before_any_read() {
+        let dir = temp_dir("event-replay-invalid");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let cases = [
+            ("negative cursor", json!({"after_cursor": -1, "limit": 10})),
+            ("zero limit", json!({"after_cursor": 0, "limit": 0})),
+            ("oversized limit", json!({"after_cursor": 0, "limit": 1001})),
+            ("missing cursor", json!({"limit": 10})),
+            ("missing limit", json!({"after_cursor": 0})),
+            ("string cursor", json!({"after_cursor": "0", "limit": 10})),
+            (
+                "undeclared field",
+                json!({"after_cursor": 0, "limit": 10, "database_path": "C:\\tampered.db"}),
+            ),
+        ];
+        for (tag, params) in cases {
+            let response = replay(
+                &node,
+                &shared,
+                &format!("cid-006-replay-bad-{}", tag.replace(' ', "-")),
+                params,
+            );
+            assert_eq!(
+                response["error"]["code"], "IPC_INVALID_ARGUMENT",
+                "{tag} must be refused"
+            );
+            assert_eq!(response["error"]["retryable"], false, "{tag} is not retryable");
+            assert!(
+                response.get("result").is_none(),
+                "{tag} must not return a page"
+            );
+        }
+
+        // The empty store is a legitimate, empty page — not an error.
+        let empty = replay(
+            &node,
+            &shared,
+            "cid-006-replay-empty-01",
+            json!({"after_cursor": 0, "limit": 50}),
+        );
+        assert_eq!(empty["result"]["events"].as_array().map(Vec::len), Some(0));
+        assert_eq!(empty["result"]["next_cursor"].as_i64(), Some(0));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-024: one logical fact has one deterministic `event_id`; observing it
+    /// again is a `duplicate` at the same cursor, and the outbox projection is
+    /// bounded and lease-free in its field set.
+    #[test]
+    fn tc024_success_a_repeat_observation_is_a_duplicate_at_the_same_cursor() {
+        let dir = temp_dir("event-duplicate");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let first = status(&node, &shared, "cid-006-dup-0000001");
+        let second = status(&node, &shared, "cid-006-dup-0000002");
+        let third = status(&node, &shared, "cid-006-dup-0000003");
+
+        assert_eq!(first["result"]["last_append"]["outcome"], "inserted");
+        assert_eq!(second["result"]["last_append"]["outcome"], "duplicate");
+        assert_eq!(third["result"]["last_append"]["outcome"], "duplicate");
+        assert_eq!(
+            first["result"]["last_append"]["event_id"],
+            third["result"]["last_append"]["event_id"]
+        );
+        assert_eq!(
+            first["result"]["event_cursor"],
+            third["result"]["event_cursor"],
+            "a duplicate consumes no cursor"
+        );
+        assert_eq!(first["result"]["last_append"]["cursor"], 1);
+
+        // The outbox row created with the first event exists exactly once and
+        // its projection carries no payload, no error text and no owner string.
+        let outbox = first["result"]["outbox"]
+            .as_array()
+            .expect("outbox is an array");
+        assert_eq!(outbox.len(), 1, "one event, one dispatch record");
+        let row = outbox[0].as_object().expect("row is an object");
+        assert_eq!(
+            first["result"]["outbox"][0]["state"], "processing",
+            "the tick that enqueues the row still sees it before dispatch"
+        );
+        assert_eq!(first["result"]["outbox"][0]["attempts"], 0);
+        assert_eq!(
+            first["result"]["outbox"][0]["lease_owner_present"], true,
+            "the enqueue-time lease is held by this instance"
+        );
+        assert_eq!(first["result"]["outbox"][0]["delivered_at"], Value::Null);
+        for key in ["outbox_id", "action", "state", "attempts", "lease_owner_present", "delivered_at"] {
+            assert!(row.contains_key(key), "projection is missing {key}");
+        }
+        assert_eq!(row.len(), 6, "the projection is bounded to its six fields");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-026 (CLIENT-TASK-I1.1-006-03): a row left `processing` by an
+    /// interrupted instance is reclaimed by the successor's startup pass, then
+    /// terminates as `dispatch_unknown` exactly once — a second pass adds no
+    /// second attempt and no second event.
+    #[test]
+    fn tc026_success_a_restart_reclaims_the_dead_lease_and_terminates_once() {
+        let dir = temp_dir("outbox-recovery");
+        let db_path = dir.join("db-root").join("maestro.db");
+
+        // Instance 1 appends the health fact and its dispatch record, then
+        // "dies" before any dispatch pass ran.
+        let crashed = {
+            let node = migrated_node(dir.clone());
+            let _ = node;
+            let events = EventStoreRuntime::new(db_path.clone(), "inst-1".to_string());
+            let db = events.open().expect("the migrated store opens");
+            let append = events.append_transition(&db, "cid-006-crash-0000001", STATE_RUNNING, STATE_RUNNING);
+            assert_eq!(append.outcome, "inserted");
+            let rows = OutboxRepository::new(&db)
+                .recent(OUTBOX_PROJECTION_LIMIT)
+                .expect("outbox is readable");
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].state, "processing");
+            assert_eq!(rows[0].attempts, 0);
+            assert_eq!(rows[0].lease_owner.as_deref(), Some("inst-1"));
+            rows[0].outbox_id.clone()
+        };
+
+        // Instance 2 starts: the startup recovery pass must reclaim the dead
+        // lease before the first request tick can claim it.
+        let successor = EventStoreRuntime::new(db_path.clone(), "inst-2".to_string());
+        assert_eq!(
+            successor.reclaim_dead_leases("cid-006-recovery-0001"),
+            1,
+            "the dead owner's processing row must be reclaimed"
+        );
+
+        // The first tick projects the reclaimed row (pending, lease-free) and
+        // then settles it as a single terminal unknown.
+        let observation = successor.observe("cid-006-recovery-0002");
+        let projected = observation
+            .outbox
+            .iter()
+            .find(|row| row.outbox_id == crashed)
+            .expect("the reclaimed row is still projected");
+        assert_eq!(projected.state, "pending");
+        assert_eq!(projected.attempts, 0);
+        assert!(!projected.lease_owner_present, "reclaim released the lease");
+
+        let db = successor.open().expect("store opens");
+        let outbox = OutboxRepository::new(&db);
+        assert_eq!(
+            outbox.state_of(&crashed).expect("state is readable").as_deref(),
+            Some("dispatch_unknown"),
+            "an unregistered action terminates as dispatch_unknown"
+        );
+        let unknown_events = || {
+            EventRepository::new(&db)
+                .page(0, 50)
+                .expect("page is readable")
+                .events
+                .into_iter()
+                .filter(|event| event.event_type == UNKNOWN_EVENT_TYPE)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(unknown_events().len(), 1, "exactly one unknown event");
+        assert_eq!(unknown_events()[0].correlation_id.as_deref(), Some("cid-006-recovery-0002"));
+
+        // A second tick must not attempt the terminal row again.
+        assert_eq!(successor.dispatch_pass(&db, "cid-006-recovery-0003"), 0);
+        let after = successor.observe("cid-006-recovery-0004");
+        let settled = after
+            .outbox
+            .iter()
+            .find(|row| row.outbox_id == crashed)
+            .expect("the terminal row stays projected");
+        assert_eq!(settled.state, "dispatch_unknown");
+        assert_eq!(settled.attempts, 1, "one attempt only, ever");
+        assert_eq!(unknown_events().len(), 1, "no second unknown event");
+        // Two rows: the crashed one (terminated) and the successor's own first
+        // observation, which is enqueued with its own fresh aggregate id.
+        assert_eq!(OutboxRepository::new(&db).count().expect("count"), 2);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Boundary: the `outbox` projection on `system.getStatus` never exceeds ten
+    /// rows, whatever the store holds.
+    #[test]
+    fn tc026_boundary_the_outbox_projection_is_bounded_to_ten_rows() {
+        let dir = temp_dir("outbox-bound");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let db_path = dir.join("db-root").join("maestro.db");
+        let db = Db::open(&DbConfig::new(db_path.clone())).expect("store opens");
+        let outbox = OutboxRepository::new(&db);
+        for index in 0u32..12 {
+            // Twelve distinct rows: the projection is what is bounded, so the
+            // rows are enqueued directly instead of being de-duplicated as
+            // identical health facts.
+            let outbox_id = format!("obx-evt-{index:064x}");
+            let inserted = outbox
+                .enqueue(&NewOutbox {
+                    outbox_id: outbox_id.clone(),
+                    event_type: HEALTH_EVENT_TYPE.to_string(),
+                    aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+                    aggregate_id: "inst-1".to_string(),
+                    idempotency_key: format!("idem-{outbox_id}"),
+                    payload_json: json!({
+                        "previous_state": STATE_RUNNING,
+                        "state": STATE_STOPPED,
+                    })
+                    .to_string(),
+                    state: maestro_infrastructure::sqlite::STATE_PROCESSING.to_string(),
+                    lease_owner: Some("inst-1".to_string()),
+                    lease_expires_at: Some(rfc3339_from_ms(
+                        now_ms().saturating_add(rule::LEASE_TTL_MS),
+                    )),
+                    created_at: rfc3339_from_ms(now_ms().saturating_add(u64::from(index))),
+                })
+                .expect("enqueue");
+            assert!(inserted.inserted, "row {index} must be new");
+        }
+        assert_eq!(outbox.count().expect("count"), 12);
+        drop(db);
+
+        let response = status(&node, &shared, "cid-006-bound-0000001");
+        let outbox = response["result"]["outbox"]
+            .as_array()
+            .expect("outbox is an array");
+        assert_eq!(outbox.len(), 10, "the projection is capped at ten rows");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// QA surviving mutant P5: the graceful stop must **not** drain the outbox.
+    ///
+    /// PCR constraint 6 / plan WP-03 hand the interrupted `processing` row to the
+    /// successor: only the next instance's startup reclaim and its first request
+    /// tick may settle it. A shutdown that claimed, delivered or
+    /// `dispatch_unknown`-ed a row would destroy the frozen restart scenario's
+    /// observable `processing` / `attempts = 0` state.
+    #[test]
+    fn tc106_shutdown_leaves_every_outbox_row_for_the_successor() {
+        let dir = temp_dir("shutdown-no-drain");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let db_path = dir.join("db-root").join("maestro.db");
+
+        // One row in each non-terminal state: an own live lease (which this
+        // instance must never claim) and a due `pending` row (which a drain would
+        // dispatch immediately).
+        let leased_id = format!("obx-evt-{:064x}", 0xaa);
+        let pending_id = format!("obx-evt-{:064x}", 0xbb);
+        {
+            let db = Db::open(&DbConfig::new(db_path.clone())).expect("store opens");
+            let outbox = OutboxRepository::new(&db);
+            for (outbox_id, state, lease_owner, lease_expires_at) in [
+                (
+                    leased_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PROCESSING,
+                    Some("inst-1".to_string()),
+                    Some(rfc3339_from_ms(
+                        now_ms().saturating_add(rule::LEASE_TTL_MS),
+                    )),
+                ),
+                (
+                    pending_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PENDING,
+                    None,
+                    None,
+                ),
+            ] {
+                let inserted = outbox
+                    .enqueue(&NewOutbox {
+                        outbox_id: outbox_id.clone(),
+                        event_type: HEALTH_EVENT_TYPE.to_string(),
+                        aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+                        aggregate_id: "inst-1".to_string(),
+                        idempotency_key: format!("idem-{outbox_id}"),
+                        payload_json: json!({
+                            "previous_state": STATE_RUNNING,
+                            "state": STATE_STOPPED,
+                        })
+                        .to_string(),
+                        state: state.to_string(),
+                        lease_owner,
+                        lease_expires_at,
+                        created_at: rfc3339_from_ms(now_ms()),
+                    })
+                    .expect("enqueue");
+                assert!(inserted.inserted);
+            }
+            assert_eq!(outbox.count().expect("count"), 2);
+        }
+
+        let stopped = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-006-nodrain-0001",
+                json!({"mode": "graceful", "idempotency_key": "k-no-drain"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(stopped["result"]["state"], "STOPPED");
+
+        let db = Db::open(&DbConfig::new(db_path.clone())).expect("store reopens");
+        let outbox = OutboxRepository::new(&db);
+        assert_eq!(
+            outbox.state_of(&leased_id).expect("state readable").as_deref(),
+            Some("processing"),
+            "the graceful stop must not touch the interrupted lease"
+        );
+        assert_eq!(
+            outbox.state_of(&pending_id).expect("state readable").as_deref(),
+            Some("pending"),
+            "the graceful stop must not dispatch a due row"
+        );
+        let rows = outbox.recent(OUTBOX_PROJECTION_LIMIT).expect("rows readable");
+        for row in &rows {
+            assert!(
+                !["delivered", "dispatch_unknown", "dead_letter", "cancelled"].contains(&row.state.as_str()),
+                "shutdown drained/terminated a row: {} is {}",
+                row.outbox_id,
+                row.state
+            );
+            assert_eq!(row.attempts, 0, "no attempt may be taken by the stop path");
+        }
+        // The stop appends one lifecycle event and its own row, never a dispatch
+        // record: exactly three rows, and no `outbox.dispatch.unknown` event.
+        assert_eq!(outbox.count().expect("count"), 3);
+        let unknown = EventRepository::new(&db)
+            .page(0, 50)
+            .expect("page readable")
+            .events
+            .into_iter()
+            .filter(|event| event.event_type == UNKNOWN_EVENT_TYPE)
+            .count();
+        assert_eq!(unknown, 0, "the stop path must not terminate a dispatch");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

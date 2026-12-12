@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db3/data/maestro.db
+SELECT count(*) FROM events WHERE event_type='outbox.dispatch.unknown';
+--- rc=0
+1

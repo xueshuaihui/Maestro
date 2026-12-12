@@ -1,0 +1,141 @@
+[
+  {
+    "case": "limit-0",
+    "params": {
+      "after_cursor": 0,
+      "limit": 0
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "limit must be 1..=1000"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "limit must be 1..=1000"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "after-negative",
+    "params": {
+      "after_cursor": -1,
+      "limit": 10
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "after_cursor must be >= 0"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "after_cursor must be >= 0"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "limit-1001",
+    "params": {
+      "after_cursor": 0,
+      "limit": 1001
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "limit must be 1..=1000"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "limit must be 1..=1000"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "missing-limit",
+    "params": {
+      "after_cursor": 0
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer limit"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer limit"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "missing-after",
+    "params": {
+      "limit": 10
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer after_cursor"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer after_cursor"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "extra-field",
+    "params": {
+      "after_cursor": 0,
+      "limit": 10,
+      "page": 2
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "EventReplay has an undeclared field: page"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "EventReplay has an undeclared field: page"
+      }
+    ],
+    "stable": true
+  },
+  {
+    "case": "limit-string",
+    "params": {
+      "after_cursor": 0,
+      "limit": "10"
+    },
+    "runs": [
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer limit"
+      },
+      {
+        "code": "IPC_INVALID_ARGUMENT",
+        "has_result": false,
+        "message": "event.replay requires an integer limit"
+      }
+    ],
+    "stable": true
+  }
+]

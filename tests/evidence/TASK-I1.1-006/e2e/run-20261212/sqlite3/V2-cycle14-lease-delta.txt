@@ -1,0 +1,5 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT round((julianday(lease_expires_at)-julianday(created_at))*86400,1) FROM outbox WHERE lease_owner='inst-768e-591881cd35ed5166' ORDER BY created_at;
+--- rc=0
+600.0
+600.0

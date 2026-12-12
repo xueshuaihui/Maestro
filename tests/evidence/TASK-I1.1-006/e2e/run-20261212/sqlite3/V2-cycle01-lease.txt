@@ -1,0 +1,5 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT outbox_id,state,attempts,lease_owner,lease_expires_at,created_at FROM outbox WHERE lease_owner='inst-765f-bdd149b3bf84380d' ORDER BY created_at;
+--- rc=0
+obx-evt-0edc6d8d2a7861eeedee76ec0634e0899fd0d6d527ed6fefda6e200a2ac9f79f|processing|0|inst-765f-bdd149b3bf84380d|2026-12-12T15:30:30Z|2026-12-12T15:20:30Z
+obx-evt-543630a0c32f19da9586feac5ea71fa09c1d8aa03d85d9989d3c5b27817a6447|processing|0|inst-765f-bdd149b3bf84380d|2026-12-12T15:30:30Z|2026-12-12T15:20:30Z

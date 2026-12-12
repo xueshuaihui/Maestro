@@ -3,17 +3,23 @@ import assert from "node:assert/strict";
 
 import {
   ALLOWED_COMMANDS,
+  APPEND_OUTCOMES,
   CAUSATION_STAGES,
   CONTRACT_PROBE_ARGUMENT,
   DB_FAILURE_INJECTIONS,
   DB_STATES,
   DIAGNOSTIC_LOG_SCHEMA,
+  EVENT_PAGE_SERVER_LIMIT,
+  EVENT_REPLAY_MAX_LIMIT,
   IpcContractError,
+  OUTBOX_PROJECTION_LIMIT,
+  OUTBOX_STATES,
   SHUTDOWN_MODES,
   asDbBackupResult,
   asDbMigrateResult,
   asDbRestoreResult,
   asDbStatus,
+  asEventPage,
   asOperationResult,
   asSystemStatus,
   asVersionInfo,
@@ -43,7 +49,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the seven declared commands", () => {
+test("IPC allowlist contains exactly the eight implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -54,7 +60,19 @@ test("IPC allowlist contains exactly the seven declared commands", () => {
       "db.migrate",
       "db.backup",
       "db.restore",
+      "event.replay",
     ],
+  );
+});
+
+test("WP-04 negative: a ninth command and event.subscribe stay unreachable", () => {
+  const widened = [...ALLOWED_COMMANDS, "db.extra"];
+  assert.notDeepEqual(widened, [...ALLOWED_COMMANDS]);
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("event.subscribe"), false);
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("db.extra"), false);
+  assert.equal(
+    [...ALLOWED_COMMANDS].filter((command) => command.includes("subscribe")).length,
+    0,
   );
 });
 
@@ -619,4 +637,263 @@ test("TC-105/106/109 mapping: frozen result parsers still carry real cids", () =
   });
   assert.equal(asDbStatus(DB_STATUS).correlation_id, DB_STATUS.correlation_id);
   assert.equal(newIdempotencyKey().startsWith("op-"), true);
+});
+
+// TASK-I1.1-006: `event.replay` + the bounded Event/Outbox diagnostics extras.
+const EVENT_ENVELOPE = {
+  event_id: "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168",
+  cursor: 1,
+  event_type: "daemon.health.changed",
+  aggregate_type: "daemon",
+  aggregate_id: "inst-2f3a-91bc",
+  correlation_id: "cid-20261212-0001",
+  causation_id: "cause-command-0123456789abcdef",
+  source: "daemon",
+  occurred_at: "2026-12-12T00:00:00Z",
+  payload: { previous_state: "RUNNING", state: "RUNNING" },
+};
+
+const EVENT_PAGE = {
+  events: [
+    EVENT_ENVELOPE,
+    { ...EVENT_ENVELOPE, cursor: 4, event_id: "evt-" + "a".repeat(64) },
+  ],
+  next_cursor: 4,
+};
+
+test("TC-041 success: a real EventPage passes strict validation in cursor order", () => {
+  const page = asEventPage(EVENT_PAGE);
+  assert.equal(page.events.length, 2);
+  assert.equal(page.events[0]?.cursor, 1);
+  assert.equal(page.events[1]?.cursor, 4);
+  assert.equal(page.next_cursor, 4);
+  assert.deepEqual(page.events[0]?.payload, { previous_state: "RUNNING", state: "RUNNING" });
+  assert.equal(EVENT_PAGE_SERVER_LIMIT, 50);
+  assert.equal(EVENT_REPLAY_MAX_LIMIT, 1_000);
+});
+
+test("TC-041 failure: duplicate/descending cursors and undeclared fields fail closed", () => {
+  assert.throws(
+    () =>
+      asEventPage({
+        events: [EVENT_ENVELOPE, { ...EVENT_ENVELOPE, event_id: "evt-" + "b".repeat(64) }],
+        next_cursor: 1,
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, cursor: 0 }] }),
+    IpcContractError,
+  );
+  // additionalProperties: false on both EventPage and EventEnvelope.
+  assert.throws(() => asEventPage({ ...EVENT_PAGE, total: 2 }), IpcContractError);
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, idempotency_key: "x" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, payload: [] }] }),
+    IpcContractError,
+  );
+  // next_cursor may never fall behind the last row it just returned.
+  assert.throws(() => asEventPage({ ...EVENT_PAGE, next_cursor: 2 }), IpcContractError);
+});
+
+// G-CLIENT round 20261212T root cause: the desktop used to serialise the
+// optional envelope keys as `null` even when the daemon omitted them, so every
+// replay failed with `schema_version must be an integer >= 1`. `EventEnvelope`
+// does not `require` those keys, so ABSENT must be accepted while a
+// present-but-null `schema_version` / `contract_version` must stay rejected —
+// exactly the pair the Rust view now pins with `skip_serializing_if`.
+test("TC-041 boundary: an absent optional version is accepted, an explicit null is not", () => {
+  const absentPage = {
+    events: [
+      { ...EVENT_ENVELOPE },
+      { ...EVENT_ENVELOPE, cursor: 4, event_id: "evt-" + "c".repeat(64) },
+    ],
+    next_cursor: 4,
+  };
+  const accepted = asEventPage(absentPage);
+  const first = accepted.events[0];
+  assert.equal(first?.schema_version, undefined);
+  assert.equal(first?.contract_version, undefined);
+  assert.equal(first !== undefined && "schema_version" in first, false);
+  assert.equal(first !== undefined && "contract_version" in first, false);
+
+  for (const key of ["schema_version", "contract_version"] as const) {
+    assert.throws(
+      () =>
+        asEventPage({
+          events: [{ ...EVENT_ENVELOPE, [key]: null }],
+          next_cursor: 1,
+        }),
+      IpcContractError,
+      `${key}: null is a contract violation, not an absent field`,
+    );
+  }
+  // A present and legal value is still accepted, and a bad integer still is not.
+  const withVersions = asEventPage({
+    events: [{ ...EVENT_ENVELOPE, schema_version: 1, contract_version: "1.6.0" }],
+    next_cursor: 1,
+  });
+  assert.equal(withVersions.events[0]?.schema_version, 1);
+  assert.equal(withVersions.events[0]?.contract_version, "1.6.0");
+  for (const bad of [0, 1.5, -1]) {
+    assert.throws(
+      () => asEventPage({ events: [{ ...EVENT_ENVELOPE, schema_version: bad }], next_cursor: 1 }),
+      IpcContractError,
+    );
+  }
+});
+
+test("TC-041 success: replayEvents sends only after_cursor/limit on the wire", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return EVENT_PAGE;
+  });
+  const page = await client.replayEvents({ afterCursor: 0, limit: EVENT_PAGE_SERVER_LIMIT });
+  assert.equal(page.next_cursor, 4);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.command, "event.replay");
+  assert.deepEqual(seen[0]?.args, { after_cursor: 0, limit: 50 });
+});
+
+test("TC-041 boundary: an out-of-contract cursor or limit never reaches the transport", async () => {
+  let calls = 0;
+  const client = createIpcClient(async () => {
+    calls += 1;
+    return EVENT_PAGE;
+  });
+  await assert.rejects(client.replayEvents({ afterCursor: -1, limit: 10 }), IpcContractError);
+  await assert.rejects(client.replayEvents({ afterCursor: 0, limit: 0 }), IpcContractError);
+  await assert.rejects(client.replayEvents({ afterCursor: 0, limit: 1_001 }), IpcContractError);
+  await assert.rejects(
+    client.replayEvents({ afterCursor: 1.5, limit: 10 }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected replay may reach the transport");
+});
+
+test("TC-024/TC-026 diagnostics: the bounded event_cursor/last_append/outbox extras parse", () => {
+  const payload = {
+    ...HEALTHY_STATUS,
+    event_cursor: 42,
+    last_append: {
+      event_id: EVENT_ENVELOPE.event_id,
+      outcome: "duplicate",
+      cursor: 42,
+    },
+    outbox: [
+      {
+        outbox_id: "obx-" + EVENT_ENVELOPE.event_id,
+        action: "daemon.health.changed",
+        state: "processing",
+        attempts: 0,
+        lease_owner_present: true,
+        delivered_at: null,
+      },
+      {
+        outbox_id: "obx-evt-" + "c".repeat(64),
+        action: "outbox.dispatch.unknown",
+        state: "dispatch_unknown",
+        attempts: 1,
+        lease_owner_present: false,
+        delivered_at: "2026-12-12T00:00:02Z",
+      },
+    ],
+  };
+  const view = asSystemStatus(payload);
+  assert.equal(view.event_cursor, 42);
+  assert.deepEqual(view.last_append, {
+    event_id: EVENT_ENVELOPE.event_id,
+    outcome: "duplicate",
+    cursor: 42,
+  });
+  assert.equal(view.outbox?.length, 2);
+  assert.equal(view.outbox?.[0]?.lease_owner_present, true);
+  assert.equal(view.outbox?.[1]?.state, "dispatch_unknown");
+  assert.deepEqual([...APPEND_OUTCOMES], ["inserted", "duplicate", "skipped"]);
+  assert.deepEqual(
+    [...OUTBOX_STATES],
+    [
+      "pending",
+      "processing",
+      "delivered",
+      "dispatch_unknown",
+      "retry_wait",
+      "dead_letter",
+      "cancelled",
+    ],
+  );
+  assert.equal(OUTBOX_PROJECTION_LIMIT, 10);
+});
+
+test("TC-024 diagnostics: a status without the extras still parses (none defaulted)", () => {
+  const view = asSystemStatus(HEALTHY_STATUS);
+  assert.equal(view.event_cursor, undefined);
+  assert.equal(view.last_append, undefined);
+  assert.equal(view.outbox, undefined);
+});
+
+test("TC-026 failure: a widened or malformed outbox projection fails closed", () => {
+  const row = {
+    outbox_id: "obx-evt-" + "d".repeat(64),
+    action: "daemon.health.changed",
+    state: "pending",
+    attempts: 0,
+    lease_owner_present: false,
+    delivered_at: null,
+  };
+  const overflow = Array.from({ length: OUTBOX_PROJECTION_LIMIT + 1 }, () => row);
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: overflow }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, state: "running" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, attempts: -1 }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, lease_owner_present: "yes" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, event_cursor: -1 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asSystemStatus({
+        ...HEALTHY_STATUS,
+        last_append: { event_id: EVENT_ENVELOPE.event_id, outcome: "merged", cursor: 1 },
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, last_append: { outcome: "inserted", cursor: 1 } }),
+    IpcContractError,
+  );
+});
+
+test("TC-041 recovery: a replay error keeps the daemon's code and correlation id", async () => {
+  const client = createIpcClient(async () => {
+    throw Object.assign(new Error("after_cursor is outside the retained event window"), {
+      code: "EVENT_CURSOR_OUT_OF_RANGE",
+      retryable: false,
+      correlation_id: "cid-20261212-0009",
+    });
+  });
+  await assert.rejects(
+    client.replayEvents({ afterCursor: 0, limit: 50 }),
+    (reason: unknown) => {
+      assert.equal((reason as { code: string }).code, "EVENT_CURSOR_OUT_OF_RANGE");
+      assert.equal((reason as { correlation_id: string }).correlation_id, "cid-20261212-0009");
+      return true;
+    },
+  );
 });

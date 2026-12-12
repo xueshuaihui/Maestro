@@ -1,0 +1,176 @@
+2026-12-12T15:20:28Z identity {"binary": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop", "binary_bytes": 14193408, "binary_sha256": "b9b62075a00bc42251fdbc6055e77cfedd24fd364c34df7ab910de47ad37f75e", "captured_at": "2026-12-12T15:20:28Z", "embedded_build_id": "et6b1d650d", "embedded_commit_hits": 1, "git_head": "16928d44fa1ecdaa31294efe1fc49bae2feac74c", "git_status": "?? tests/evidence/TASK-I1.1-006/e2e/\n?? tests/evidence/TASK-I1.1-006/qa/\n?? tests/evidence/TASK-I1.1-006/reviews/\n?? tests/evidence/TASK-I1.1-006/security/\n?? tests/evidence/TASK-I1.1-006/verifier/", "sqlite3": "3.50.6 2025-09-22 18:50:24 9cc554372371e07bf01d8070a64d461ac85b91be6eef0e642ed129a0c7fa8105 (64-bit)", "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83", "tauri_conf_sha256": "185ca7dfb216c9322f6a407cd94352dee534b946773ea433583ff7fcea024579", "tauri_conf_untracked_diff": "", "uname_m": "x86_64", "uname_sr": "Darwin 25.6.0"}
+2026-12-12T15:20:28Z V0/binary-is-the-head PASS actual=True
+2026-12-12T15:20:29Z V0/tauri.conf.json-unmodified PASS actual=
+2026-12-12T15:20:29Z daemon[db1-c00] started pid=30274 instance=inst-7642-25a15861c5c47827 port=58234
+2026-12-12T15:20:29Z db1 migrate -> {"applied_count": 3, "applied_migrations": [{"checksum": "8504b5b3b653d1669023495e672bbd2e710786e9ef458ae9d43b1c3374ac0343", "file_name": "0001_initial.sql", "version": 1}, {"checksum": "740006e56d3e814238e376643aa01831fb95db6722c2b093b268aee711dcb564", "file_name": "0003_v1_2_to_v1_3.sql", "version": 3}, {"checksum": "f929ffa64ea6e34091eaaa295ce2701eff0e05b8bdaafd74a73c014aa29d702e", "file_name": "0004_v1_3_to_v1_4.sql", "version": 4}], "correlation_id": "cid-006-g-e2e-migrate-01", "pre_migration_backup_id": null, "replayed": false, "schema_version": "1.4.0", "state": "MIGRATED", "target": "MAIN", "waived_count": 1, "waived_migrations": [{"file_name": "0002_v1_1_to_v1_2.sql", "reason": "upgrades from 1.1.0 but the database is at 1.2.0", "version": 2}]}
+2026-12-12T15:20:29Z V1/db1-migrated PASS actual=MIGRATED
+2026-12-12T15:20:29Z V1/duplicate-observation-no-second-row PASS actual={'outcome': 'duplicate', 'event_rows': 1, 'outbox_rows': 1, 'counts_equal': True}
+2026-12-12T15:20:29Z V1/duplicate-same-cursor PASS actual=evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9@1 == evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9@1
+2026-12-12T15:20:30Z daemon[db1-c00] exited code=0
+2026-12-12T15:20:30Z V5/cycle00-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:30Z daemon[db1-c01] started pid=30303 instance=inst-765f-bdd149b3bf84380d port=58241
+2026-12-12T15:20:30Z V1/cycle01-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:30Z daemon[db1-c01] exited code=0
+2026-12-12T15:20:30Z V5/cycle01-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:30Z daemon[db1-c02] started pid=30309 instance=inst-7665-a2863a9436d57b97 port=58246
+2026-12-12T15:20:30Z V1/cycle02-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:30Z daemon[db1-c02] exited code=0
+2026-12-12T15:20:30Z V5/cycle02-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:30Z daemon[db1-c03] started pid=30312 instance=inst-7668-d1ecb68afe4d5cb0 port=58251
+2026-12-12T15:20:30Z V1/cycle03-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:31Z daemon[db1-c03] exited code=0
+2026-12-12T15:20:31Z V5/cycle03-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:31Z daemon[db1-c04] started pid=30315 instance=inst-766b-dec435210f6859af port=58256
+2026-12-12T15:20:31Z V1/cycle04-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:31Z daemon[db1-c04] exited code=0
+2026-12-12T15:20:31Z V5/cycle04-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:31Z daemon[db1-c05] started pid=30319 instance=inst-766f-9bee65c6861ab014 port=58261
+2026-12-12T15:20:31Z V1/cycle05-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:31Z daemon[db1-c05] exited code=0
+2026-12-12T15:20:31Z V5/cycle05-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:31Z daemon[db1-c06] started pid=30322 instance=inst-7672-e36c6e76d2920d9b port=58266
+2026-12-12T15:20:32Z V1/cycle06-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:32Z daemon[db1-c06] exited code=0
+2026-12-12T15:20:32Z V5/cycle06-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:32Z daemon[db1-c07] started pid=30325 instance=inst-7675-88bc66090bc1f9ad port=58271
+2026-12-12T15:20:32Z V1/cycle07-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:32Z daemon[db1-c07] exited code=0
+2026-12-12T15:20:32Z V5/cycle07-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:32Z daemon[db1-c08] started pid=30329 instance=inst-7679-7c811a6ef299546 port=58276
+2026-12-12T15:20:32Z V1/cycle08-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:32Z daemon[db1-c08] exited code=0
+2026-12-12T15:20:32Z V5/cycle08-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:33Z daemon[db1-c09] started pid=30332 instance=inst-767c-2b9315b9e56aace6 port=58281
+2026-12-12T15:20:33Z V1/cycle09-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:33Z daemon[db1-c09] exited code=0
+2026-12-12T15:20:33Z V5/cycle09-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:33Z daemon[db1-c10] started pid=30336 instance=inst-7680-130854127a061652 port=58286
+2026-12-12T15:20:33Z V1/cycle10-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:33Z daemon[db1-c10] exited code=0
+2026-12-12T15:20:33Z V5/cycle10-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:33Z daemon[db1-c11] started pid=30340 instance=inst-7684-17113d7ea2cf9ffd port=58291
+2026-12-12T15:20:33Z V1/cycle11-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:33Z daemon[db1-c11] exited code=0
+2026-12-12T15:20:33Z V5/cycle11-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:34Z daemon[db1-c12] started pid=30343 instance=inst-7687-7aefad314390ea4 port=58296
+2026-12-12T15:20:34Z V1/cycle12-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:34Z daemon[db1-c12] exited code=0
+2026-12-12T15:20:34Z V5/cycle12-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:34Z daemon[db1-c13] started pid=30347 instance=inst-768b-e33c02806039f3c6 port=58301
+2026-12-12T15:20:34Z V1/cycle13-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:34Z daemon[db1-c13] exited code=0
+2026-12-12T15:20:34Z V5/cycle13-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:34Z daemon[db1-c14] started pid=30350 instance=inst-768e-591881cd35ed5166 port=58306
+2026-12-12T15:20:34Z V1/cycle14-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:35Z daemon[db1-c14] exited code=0
+2026-12-12T15:20:35Z V5/cycle14-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:35Z daemon[db1-c15] started pid=30353 instance=inst-7691-7196fba1e54c80fc port=58311
+2026-12-12T15:20:35Z V1/cycle15-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:35Z daemon[db1-c15] exited code=0
+2026-12-12T15:20:35Z V5/cycle15-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:35Z daemon[db1-c16] started pid=30357 instance=inst-7695-c5843a264ede5c39 port=58316
+2026-12-12T15:20:35Z V1/cycle16-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:35Z daemon[db1-c16] exited code=0
+2026-12-12T15:20:35Z V5/cycle16-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:35Z daemon[db1-c17] started pid=30360 instance=inst-7698-53c88ad6b81c9167 port=58322
+2026-12-12T15:20:35Z V1/cycle17-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:36Z daemon[db1-c17] exited code=0
+2026-12-12T15:20:36Z V5/cycle17-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:36Z daemon[db1-c18] started pid=30363 instance=inst-769b-576954fc88a03300 port=58327
+2026-12-12T15:20:36Z V1/cycle18-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:36Z daemon[db1-c18] exited code=0
+2026-12-12T15:20:36Z V5/cycle18-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:36Z daemon[db1-c19] started pid=30368 instance=inst-76a0-98dae4ef32355804 port=58332
+2026-12-12T15:20:36Z V1/cycle19-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:36Z daemon[db1-c19] exited code=0
+2026-12-12T15:20:36Z V5/cycle19-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:36Z daemon[db1-c20] started pid=30371 instance=inst-76a3-e27aa7ac5c97efe6 port=58337
+2026-12-12T15:20:36Z V1/cycle20-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:37Z daemon[db1-c20] exited code=0
+2026-12-12T15:20:37Z V5/cycle20-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:37Z daemon[db1-c21] started pid=30374 instance=inst-76a6-3496ee29c7336663 port=58342
+2026-12-12T15:20:37Z V1/cycle21-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:37Z daemon[db1-c21] exited code=0
+2026-12-12T15:20:37Z V5/cycle21-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:37Z daemon[db1-c22] started pid=30378 instance=inst-76aa-8e8f3174a59fa825 port=58347
+2026-12-12T15:20:37Z V1/cycle22-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:37Z daemon[db1-c22] exited code=0
+2026-12-12T15:20:37Z V5/cycle22-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:37Z daemon[db1-c23] started pid=30381 instance=inst-76ad-795c167418b0b053 port=58352
+2026-12-12T15:20:38Z V1/cycle23-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:38Z daemon[db1-c23] exited code=0
+2026-12-12T15:20:38Z V5/cycle23-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:38Z daemon[db1-c24] started pid=30384 instance=inst-76b0-99fa15bb0502b5e9 port=58357
+2026-12-12T15:20:38Z V1/cycle24-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:38Z daemon[db1-c24] exited code=0
+2026-12-12T15:20:38Z V5/cycle24-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:38Z daemon[db1-c25] started pid=30406 instance=inst-76c6-20c4f642972293b port=58362
+2026-12-12T15:20:38Z V1/cycle25-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:38Z daemon[db1-c25] exited code=0
+2026-12-12T15:20:38Z V5/cycle25-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:38Z daemon[db1-c26] started pid=30409 instance=inst-76c9-1afd2bc6388c0067 port=58367
+2026-12-12T15:20:39Z V1/cycle26-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:39Z daemon[db1-c26] exited code=0
+2026-12-12T15:20:39Z V5/cycle26-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:39Z daemon[db1-c27] started pid=30412 instance=inst-76cc-57e1af3ec4d640e4 port=58372
+2026-12-12T15:20:39Z V1/cycle27-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:39Z daemon[db1-c27] exited code=0
+2026-12-12T15:20:39Z V5/cycle27-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:39Z daemon[db1-c28] started pid=30417 instance=inst-76d1-17fbea4b537c0a6b port=58377
+2026-12-12T15:20:39Z V1/cycle28-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:39Z daemon[db1-c28] exited code=0
+2026-12-12T15:20:39Z V5/cycle28-shutdown PASS actual=STOPPED/0
+2026-12-12T15:20:40Z daemon[db1-c29] started pid=30420 instance=inst-76d4-61884f370bb5e50e port=58382
+2026-12-12T15:20:40Z V1/cycle29-tick-outcomes PASS actual=inserted/inserted/duplicate same_as_prev=True
+2026-12-12T15:20:40Z V1/pages-strictly-increasing PASS actual=n=174 strictly=True
+2026-12-12T15:20:40Z V1/sql-monotonic-and-unique PASS actual=pairs=0 dup_ids=0 dup_keys=0
+2026-12-12T15:20:40Z V1/pages-equal-db-rows PASS actual=paged=174 db=174 equal=True
+2026-12-12T15:20:40Z V1/page-len-50-of-174 PASS actual=50 of 174
+2026-12-12T15:20:40Z V4/limit1000-50-rows PASS actual=50
+2026-12-12T15:20:40Z V4/limit1000-truthful-next-cursor PASS actual=61 == 61
+2026-12-12T15:20:40Z V4/empty-page PASS actual=rows=0 next=999999
+2026-12-12T15:20:40Z V4/reject-limit-0 PASS actual=IPC_INVALID_ARGUMENT: limit must be 1..=1000 stable=True
+2026-12-12T15:20:40Z V4/reject-after-negative PASS actual=IPC_INVALID_ARGUMENT: after_cursor must be >= 0 stable=True
+2026-12-12T15:20:40Z V4/reject-limit-1001 PASS actual=IPC_INVALID_ARGUMENT: limit must be 1..=1000 stable=True
+2026-12-12T15:20:40Z V4/reject-missing-limit PASS actual=IPC_INVALID_ARGUMENT: event.replay requires an integer limit stable=True
+2026-12-12T15:20:40Z V4/reject-missing-after PASS actual=IPC_INVALID_ARGUMENT: event.replay requires an integer after_cursor stable=True
+2026-12-12T15:20:40Z V4/reject-extra-field PASS actual=IPC_INVALID_ARGUMENT: EventReplay has an undeclared field: page stable=True
+2026-12-12T15:20:40Z V4/reject-limit-string PASS actual=IPC_INVALID_ARGUMENT: event.replay requires an integer limit stable=True
+2026-12-12T15:20:40Z V2/outbox-enqueued-with-event PASS actual=orphan_outbox=0 orphan_event=0 health=88 outbox=88
+2026-12-12T15:20:40Z V2/enqueue-lease-owner-is-instance PASS actual=[["processing", "0", "inst-76d4-61884f370bb5e50e", "1", "600.0"], ["processing", "0", "inst-76d4-61884f370bb5e50e", "1", "600.0"]]
+2026-12-12T15:20:41Z daemon[db1-c29] exited code=0
+2026-12-12T15:20:41Z V5/shutdown-appends-stopped-only PASS actual=pre={'pending': 0, 'processing': 2, 'delivered': 0, 'dispatch_unknown': 86, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 174, 'unknown_events': 86, 'health_events': 88, 'outbox_rows': 88} post={'pending': 0, 'processing': 3, 'delivered': 0, 'dispatch_unknown': 86, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 175, 'unknown_events': 86, 'health_events': 89, 'outbox_rows': 89} stopped_events=[['evt-78f12c41b21597ba7cb31ad2644634ed939d1a166134a07891489b35d6f3c1a4', 'daemon.health.changed', 'STOPPED']]
+2026-12-12T15:20:41Z V5/shutdown-no-drain PASS actual=pre_rows=2 post_rows=3 all_pre_unchanged=True
+2026-12-12T15:20:41Z V5/shutdown-exit-code PASS actual=0
+2026-12-12T15:20:41Z V5/shutdown-no-orphan PASS actual={'pid': 30420, 'alive': False, 'pgrep': []}
+2026-12-12T15:20:41Z V5/shutdown-lock-released PASS actual=ACQUIRED
+2026-12-12T15:20:41Z V5/stopped-publication PASS actual=True
+2026-12-12T15:20:42Z V5/second-shutdown-transport PASS actual=ConnectionRefusedError: [Errno 61] Connection refused
+2026-12-12T15:20:42Z daemon[db2-a] started pid=30474 instance=inst-770a-10ab279e2c3d7544 port=58436
+2026-12-12T15:20:42Z V2/db2-lock-held-while-alive PASS actual=HELD(35)
+2026-12-12T15:20:43Z daemon[db2-a] exited code=0
+2026-12-12T15:20:43Z V5/db2-no-drain PASS actual={'pre': 1, 'post': 2, 'states': ['processing']}
+2026-12-12T15:20:43Z daemon[db2-b] started pid=30477 instance=inst-770d-47dc7367067e83ce port=58440
+2026-12-12T15:20:43Z V2/startup-reclaim PASS actual=[["obx-evt-a153879874e4b7c60ccd3ff24d3daf674dceb67831f5b365639363b0497a91dd", "pending", "0", "1"], ["obx-evt-bbe5a625b75026bb5facc52bd186cd7c3d7417d44df7a830516b90f4cf325142", "pending", "0", "1"]]
+2026-12-12T15:20:50Z V2/quiet-period-no-advance PASS actual={'before': {'pending': 2, 'processing': 0, 'delivered': 0, 'dispatch_unknown': 0, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 2, 'unknown_events': 0, 'health_events': 2, 'outbox_rows': 2}, 'after': {'pending': 2, 'processing': 0, 'delivered': 0, 'dispatch_unknown': 0, 'retry_wait': 0, 'dead_letter': 0, 'cancelled': 0, 'events': 2, 'unknown_events': 0, 'health_events': 2, 'outbox_rows': 2}}
+2026-12-12T15:20:50Z V2/quiet-period-heartbeat-advances PASS actual=0 -> 7
+2026-12-12T15:20:52Z V2/one-step-per-tick PASS actual=[{"tick": 1, "terminal": 1, "pending": 1, "processing": 1, "unknown_events": 1}, {"tick": 2, "terminal": 2, "pending": 0, "processing": 2, "unknown_events": 2}, {"tick": 3, "terminal": 2, "pending": 0, "processing": 2, "unknown_events": 2}, {"tick": 4, "terminal": 2, "pending": 0, "processing": 2, "unknown_events": 2}]
+2026-12-12T15:20:52Z V2/terminal-attempts-1 PASS actual=[["obx-evt-a153879874e4b7c60ccd3ff24d3daf674dceb67831f5b365639363b0497a91dd", "dispatch_unknown", "1"], ["obx-evt-bbe5a625b75026bb5facc52bd186cd7c3d7417d44df7a830516b90f4cf325142", "dispatch_unknown", "1"]]
+2026-12-12T15:20:52Z daemon[db2-b] exited code=0
+2026-12-12T15:20:52Z daemon[db3-d] started pid=30581 instance=inst-7775-f488b46e17fd15f9 port=58446
+2026-12-12T15:20:52Z daemon[db3-d] exited code=-9
+2026-12-12T15:20:52Z db3 SIGKILL rc=-9
+2026-12-12T15:20:52Z V3/sigkill-is-real PASS actual={'rc': -9, 'stopped': False}
+2026-12-12T15:20:52Z V3/sigkill-leaves-processing-row PASS actual=[["obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4", "processing", "0", "inst-7775-f488b46e17fd15f9"]]
+2026-12-12T15:20:52Z V3/sigkill-lock-released PASS actual=ACQUIRED
+2026-12-12T15:20:52Z daemon[db3-e] started pid=30585 instance=inst-7779-2508446213fd73af port=58449
+2026-12-12T15:20:52Z V3/successor-reclaims-once PASS actual=[["obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4", "pending", "0", ""]]
+2026-12-12T15:20:52Z V3/reclaim-log-once PASS actual=['[maestro-daemon] command=outbox.recovery outcome=ok reclaimed=1 instance_id=inst-7779-2508446213fd73af correlation_id=cid-inst-7779-2508446213fd73af log_schema=maestro.log/1.6.0 causation_id=cause-host-ec0c7ad81d01a3ce\n']
+2026-12-12T15:20:52Z V3/terminal-dispatch-unknown PASS actual=[["dispatch_unknown", "1", "1", "action_not_registered"]]
+2026-12-12T15:20:52Z V3/one-unknown-event PASS actual=[["evt-08ccac8991585aacf3319a0958d472153e41a2eeeea54fc60283f9baae10a5e9", "outbox.dispatch.unknown", "{\"idempotency_key\":\"idem-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\",\"outbox_id\":\"obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4\",\"reason\":\"action_not_registered\"}"]]
+2026-12-12T15:20:53Z V3/later-ticks-unchanged PASS actual=[{"tick": 2, "row": [["dispatch_unknown", "1", "1", "action_not_registered"]], "unknown_count": "1"}, {"tick": 3, "row": [["dispatch_unknown", "1", "1", "action_not_registered"]], "unknown_count": "1"}, {"tick": 4, "row": [["dispatch_unknown", "1", "1", "action_not_registered"]], "unknown_count": "1"}]
+2026-12-12T15:20:53Z V3/single-terminal-log PASS actual=['[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4 attempts=1 event_id=evt-08ccac8991585aacf3319a0958d472153e41a2eeeea54fc60283f9baae10a5e9 cursor=3 correlation_id=cid-006-g-e2e-db3-e-tick-1 log_schema=maestro.log/1.6.0 causation_id=cause-event-ae126285e7bc7b15\n']
+2026-12-12T15:20:53Z daemon[db3-e] exited code=0
+2026-12-12T15:20:53Z V5/db3-cleanup-no-orphan PASS actual=[]
+2026-12-12T15:20:53Z V6 real daemon page captured at state/V6-real-daemon-page.json
+2026-12-12T15:20:53Z summary {"V0": {"pass": 2, "fail": 0}, "V1": {"pass": 36, "fail": 0}, "V5": {"pass": 38, "fail": 0}, "V4": {"pass": 10, "fail": 0}, "V2": {"pass": 8, "fail": 0}, "V3": {"pass": 9, "fail": 0}}

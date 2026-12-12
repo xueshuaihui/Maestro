@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db3/data/maestro.db
+SELECT event_id,event_type,payload_json FROM events WHERE event_type='outbox.dispatch.unknown';
+--- rc=0
+evt-08ccac8991585aacf3319a0958d472153e41a2eeeea54fc60283f9baae10a5e9|outbox.dispatch.unknown|{"idempotency_key":"idem-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4","outbox_id":"obx-evt-e642ace45c5b5875d011196c36419e61e5ab78c3b1565439a4d905d25b9171b4","reason":"action_not_registered"}

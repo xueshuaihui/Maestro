@@ -19,6 +19,7 @@ import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
 import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import {
+  EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
   newIdempotencyKey,
   toAppError,
@@ -29,6 +30,7 @@ import {
   type DbMutationView,
   type DbRestoreResultView,
   type DbStatusView,
+  type EventPageView,
   type IpcClient,
   type OperationResultView,
   type VersionInfoView,
@@ -159,6 +161,30 @@ function restoreView(result: DbRestoreResultView): DbMutationView {
   };
 }
 
+/**
+ * One-line, redaction-safe projection of a real `event.replay` page. It states
+ * the cursor window and the next cursor, never a fabricated count.
+ */
+function replayOutcome(page: EventPageView): string {
+  const first = page.events.length === 0 ? "—" : String(page.events[0]?.cursor);
+  const last = page.events.length === 0 ? "—" : String(page.events[page.events.length - 1]?.cursor);
+  return [
+    `events=${page.events.length}`,
+    `first_cursor=${first}`,
+    `last_cursor=${last}`,
+    `next_cursor=${page.next_cursor}`,
+  ].join(" ");
+}
+
+/** Parse the two EventReplay inputs without ever guessing a default. */
+function parseReplayInput(afterCursor: string, limit: string): { after: number; limit: number } | null {
+  const after = Number(afterCursor.trim());
+  const pageSize = Number(limit.trim());
+  if (!Number.isInteger(after) || after < 0) return null;
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) return null;
+  return { after, limit: pageSize };
+}
+
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
@@ -187,6 +213,16 @@ export function App({ client }: AppProps): JSX.Element {
   const [lastDbKey, setLastDbKey] = useState("");
   const [injectionArmed, setInjectionArmed] = useState(false);
   const dbKey = useRef<string | null>(null);
+
+  // ---- Event store / outbox diagnostics state (TASK-I1.1-006). The page only
+  // renders what a real `event.replay` / `system.getStatus` response returned.
+  const [eventAfterCursor, setEventAfterCursor] = useState("0");
+  const [eventLimit, setEventLimit] = useState(String(EVENT_PAGE_SERVER_LIMIT));
+  const [eventPage, setEventPage] = useState<EventPageView | null>(null);
+  const [eventError, setEventError] = useState<AppError | null>(null);
+  const [eventResult, setEventResult] = useState("");
+  const [eventOutcome, setEventOutcome] = useState("");
+  const [eventBusy, setEventBusy] = useState(false);
 
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
@@ -383,6 +419,47 @@ export function App({ client }: AppProps): JSX.Element {
     [client, nextDbKey, runDbMutation],
   );
 
+  /**
+   * `event.replay` (TASK-I1.1-006). The cursor input is parsed locally so an
+   * out-of-contract value never reaches the transport; a real error keeps the
+   * daemon's own code and correlation id. After a successful page the health
+   * poll is refreshed so `event_cursor` / `last_append` / `outbox` on screen
+   * belong to the same daemon that answered the replay.
+   */
+  const handleReplayEvents = useCallback(async () => {
+    const params = parseReplayInput(eventAfterCursor, eventLimit);
+    if (params === null) {
+      const error: AppError = {
+        code: "IPC_INVALID_ARGUMENT",
+        message: "after_cursor must be an integer >= 0 and limit an integer in 1..=1000",
+        retryable: false,
+        correlation_id: newCorrelationId(),
+      };
+      setEventError(error);
+      setEventPage(null);
+      setEventResult(JSON.stringify(error, null, 2));
+      setEventOutcome(failureOutcome(error));
+      return;
+    }
+    setEventBusy(true);
+    try {
+      const page = await client.replayEvents({ afterCursor: params.after, limit: params.limit });
+      setEventPage(page);
+      setEventError(null);
+      setEventResult(JSON.stringify(page, null, 2));
+      setEventOutcome(replayOutcome(page));
+      await silentStatus();
+    } catch (reason: unknown) {
+      const error = toAppError(reason, newCorrelationId());
+      setEventError(error);
+      setEventPage(null);
+      setEventResult(JSON.stringify(error, null, 2));
+      setEventOutcome(failureOutcome(error));
+    } finally {
+      setEventBusy(false);
+    }
+  }, [client, eventAfterCursor, eventLimit, silentStatus]);
+
   const handleArmInjection = useCallback(() => {
     // Arming is a deliberate local operator action: it sends no IPC at all, so
     // the audit log must show no db.migrate until "Run Injected Migrate".
@@ -530,6 +607,16 @@ export function App({ client }: AppProps): JSX.Element {
                 onMigrate={() => void handleMigrate()}
                 onBackup={() => void handleBackup()}
                 onRestoreBackup={(backup) => void handleRestoreBackup(backup)}
+                eventAfterCursor={eventAfterCursor}
+                eventLimit={eventLimit}
+                eventPage={eventPage}
+                eventError={eventError}
+                eventResult={eventResult}
+                eventOutcome={eventOutcome}
+                eventBusy={eventBusy}
+                onEventAfterCursorChange={setEventAfterCursor}
+                onEventLimitChange={setEventLimit}
+                onReplayEvents={() => void handleReplayEvents()}
                 onArmInjection={handleArmInjection}
                 onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
                 onShowLoading={() => void refreshStatus("none")}

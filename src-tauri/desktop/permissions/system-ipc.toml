@@ -5,7 +5,9 @@
 # identifiers. No wildcard or extra command is granted. The first three
 # commands are the TASK-I1.1-015 system set; the four db aliases were added
 # additively by TASK-I1.1-016 (contract 1.5.0). db.getStatus is read-only; the
-# other three are mutating and require an idempotency_key.
+# other three are mutating and require an idempotency_key. event.replay is the
+# additive read-only diagnostics command from TASK-I1.1-006 (contract 1.6.0);
+# it exposes no event.subscribe wildcard and no mutating event command.
 
 [[permission]]
 identifier = "allow-system-get-status"
@@ -41,3 +43,8 @@ commands.allow = ["db.backup"]
 identifier = "allow-db-restore"
 description = "Enables only the mutating db.restore command."
 commands.allow = ["db.restore"]
+
+[[permission]]
+identifier = "allow-event-replay"
+description = "Enables only the read-only event.replay command."
+commands.allow = ["event.replay"]
