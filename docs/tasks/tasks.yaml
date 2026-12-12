@@ -1357,7 +1357,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: ready
+  status: claimed
   readiness: ready
   write_scopes:
   - src-tauri/crates/maestro-daemon/
@@ -1434,6 +1434,17 @@ tasks:
   - 重复启动不会启动多个 Daemon
   - 异常退出可识别
   - 正常关闭按策略处理
+  claim:
+    claim_id: claim-i1.1-003-f82995ce-2106-48ba-9310-792003839611
+    claim_epoch: 1
+    owner_machine: dev-machine-a
+    owner_controller: project_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-12T07:19:05Z"
+    heartbeat_at_utc: "2026-12-12T07:19:05Z"
+    lease_expires_at_utc: "2026-12-12T09:19:06Z"
+    base_sha: 79c4f28b2bff137cfdd446465cefa5a8651fc0f5
+    task_spec_sha256: dc16cf105c8a61a94fd86eaa3d8e0924b2b03009872d44c12a17a37e5a2d71d8
 - task_id: TASK-I1.1-004
   iteration: I1.1
   title: 本地 IPC Gateway 与调用方鉴权
