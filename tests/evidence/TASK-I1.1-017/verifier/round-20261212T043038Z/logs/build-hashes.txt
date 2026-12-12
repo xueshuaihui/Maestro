@@ -1,0 +1,3 @@
+4a4ba0708325abe9962e6ac14faa71f0022f2e79d03313644391e0ff3c03ee15 *bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi
+f6f810eeba4d7b1680c1450adf560e895ff1c7c721b82adbb83bebb6c2b1e37d *maestro-desktop.exe
+e71ae9ab10865a44ebdb2f73fa731677282e346c6ebe822a1f1a3596bacffcfb *maestro-desktop.exe

@@ -9,6 +9,7 @@
 //! JSON-RPC round trip (or a real failure to reach the daemon), never a
 //! constant. See `client::Supervisor` for the liveness rules.
 
+pub mod bridge;
 mod client;
 mod daemon;
 mod db;
@@ -23,12 +24,13 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{command, Manager};
 
+use bridge::DaemonBridge;
 use client::{CallFailure, Health, Supervisor, MUTATION_TIMEOUT_MS};
 use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
-fn correlation_id() -> String {
+pub(crate) fn correlation_id() -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -38,40 +40,40 @@ fn correlation_id() -> String {
 }
 
 /// One-directional stdout log writer: a closed pipe must never panic the app.
-fn emit_log(line: &str) {
+pub(crate) fn emit_log(line: &str) {
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
     let _ = stdout.flush();
 }
 
-fn success_log_line(status: &SystemStatus) -> String {
+pub(crate) fn success_log_line(status: &SystemStatus) -> String {
     format!(
         "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={}",
         status.correlation_id, status.daemon_state, status.active_runs, status.reason
     )
 }
 
-fn probe_error_log_line(correlation_id: &str) -> String {
+pub(crate) fn probe_error_log_line(correlation_id: &str) -> String {
     format!(
         "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id}"
     )
 }
 
-fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
+pub(crate) fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
     format!(
         "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state}"
     )
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-struct CommandError {
-    code: String,
-    message: String,
-    retryable: bool,
-    correlation_id: String,
+pub struct CommandError {
+    pub code: String,
+    pub message: String,
+    pub retryable: bool,
+    pub correlation_id: String,
 }
 
-fn contract_probe_error(correlation_id: &str) -> CommandError {
+pub(crate) fn contract_probe_error(correlation_id: &str) -> CommandError {
     CommandError {
         code: "IPC_INVALID_ARGUMENT".to_string(),
         message: "unexpected argument diagnostic_probe for system.getStatus".to_string(),
@@ -81,18 +83,18 @@ fn contract_probe_error(correlation_id: &str) -> CommandError {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct BuildIdentity {
-    app: &'static str,
-    version: &'static str,
-    build_channel: &'static str,
-    commit: &'static str,
-    build_id: &'static str,
-    contract_version: &'static str,
-    data_source: &'static str,
-    mock_mode: &'static str,
+pub struct BuildIdentity {
+    pub app: &'static str,
+    pub version: &'static str,
+    pub build_channel: &'static str,
+    pub commit: &'static str,
+    pub build_id: &'static str,
+    pub contract_version: &'static str,
+    pub data_source: &'static str,
+    pub mock_mode: &'static str,
 }
 
-fn build_identity() -> BuildIdentity {
+pub(crate) fn build_identity() -> BuildIdentity {
     BuildIdentity {
         app: "maestro-desktop",
         version: env!("CARGO_PKG_VERSION"),
@@ -127,32 +129,32 @@ fn version_info() -> VersionInfo {
 /// them is copied from the daemon's `system.getStatus` result; the desktop only
 /// adds the correlation id and the build identity it owns.
 #[derive(Debug, Clone, Serialize)]
-struct SystemStatus {
-    daemon_state: &'static str,
-    db_state: String,
-    active_runs: u32,
-    scan_state: String,
-    reason: &'static str,
-    correlation_id: String,
-    build: BuildIdentity,
+pub struct SystemStatus {
+    pub daemon_state: &'static str,
+    pub db_state: String,
+    pub active_runs: u32,
+    pub scan_state: String,
+    pub reason: &'static str,
+    pub correlation_id: String,
+    pub build: BuildIdentity,
     #[serde(skip_serializing_if = "Option::is_none")]
-    instance_id: Option<String>,
+    pub instance_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pid: Option<u32>,
+    pub pid: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    parent_pid: Option<u32>,
+    pub parent_pid: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    heartbeat_seq: Option<u64>,
+    pub heartbeat_seq: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    heartbeat_at: Option<String>,
+    pub heartbeat_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    started_at: Option<String>,
+    pub started_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    uptime_ms: Option<u64>,
+    pub uptime_ms: Option<u64>,
 }
 
 impl SystemStatus {
-    fn from_health(health: Health, correlation_id: String) -> Self {
+    pub(crate) fn from_health(health: Health, correlation_id: String) -> Self {
         Self {
             daemon_state: health.daemon_state,
             db_state: health.db_state,
@@ -173,95 +175,27 @@ impl SystemStatus {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct OperationResult {
-    state: String,
+pub struct OperationResult {
+    pub state: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    message: Option<String>,
+    pub message: Option<String>,
     /// The very same id this command wrote to stdout and sent to the daemon
     /// as the JSON-RPC `id`. `OperationResult` allows extra properties in the
     /// contract, so the UI can reconcile three logs without a new command.
     #[serde(skip_serializing_if = "Option::is_none")]
-    correlation_id: Option<String>,
-}
-
-/// Observation only: this never spawns, so it is safe to call from tests and
-/// from every poll.
-fn status_result(
-    supervisor: &Supervisor,
-    diagnostic_probe: Option<String>,
-    spawn_failure: Option<&'static str>,
-) -> Result<SystemStatus, CommandError> {
-    if let Some(correlation_id) = diagnostic_probe {
-        let error = contract_probe_error(&correlation_id);
-        emit_log(&probe_error_log_line(&error.correlation_id));
-        return Err(error);
-    }
-
-    let correlation_id = correlation_id();
-    let health = match spawn_failure {
-        Some(reason) => supervisor.status_with(&correlation_id, Some(reason)),
-        None => supervisor.status(&correlation_id),
-    };
-    let status = SystemStatus::from_health(health, correlation_id);
-    let line = success_log_line(&status);
-    emit_log(&line);
-    Ok(status)
-}
-
-fn shutdown_result(
-    supervisor: &Supervisor,
-    mode: &str,
-    idempotency_key: &str,
-) -> Result<OperationResult, CommandError> {
-    let correlation_id = correlation_id();
-    match supervisor.shutdown(&correlation_id, mode, idempotency_key) {
-        Ok(result) => {
-            let state = result
-                .get("state")
-                .and_then(|value| value.as_str())
-                .unwrap_or("UNKNOWN")
-                .to_string();
-            let message = result
-                .get("message")
-                .and_then(|value| value.as_str())
-                .map(str::to_owned);
-            let outcome = if state == "ALREADY_STOPPED" {
-                "already_stopped"
-            } else {
-                "ok"
-            };
-            emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
-            Ok(OperationResult {
-                state,
-                message,
-                correlation_id: Some(correlation_id),
-            })
-        }
-        Err(error) => {
-            emit_log(&format!(
-                "[maestro-desktop] command=system.shutdown outcome=error reason={} correlation_id={correlation_id}",
-                error.code
-            ));
-            Err(CommandError {
-                code: error.code,
-                message: error.message,
-                retryable: error.retryable,
-                correlation_id: error.correlation_id.unwrap_or(correlation_id),
-            })
-        }
-    }
+    pub correlation_id: Option<String>,
 }
 
 async fn status_on_blocking_thread(
-    supervisor: Arc<Supervisor>,
+    bridge: Arc<DaemonBridge>,
     diagnostic_probe: Option<String>,
 ) -> Result<SystemStatus, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
-        // Attach when a real daemon is already there, start one only when there
-        // is no publication to attach to. A daemon this app saw die is left
-        // dead on purpose: AC-02 must stay observable.
-        let spawn_failure = supervisor.ensure_running();
-        status_result(&supervisor, diagnostic_probe, spawn_failure)
+        // Attach/start decisions stay in 015's single spawn_gate implementation
+        // on the shared Supervisor; the health decision itself is delegated to
+        // SupervisorApi by the bridge.
+        let spawn_failure = bridge.supervisor().ensure_running();
+        bridge.status(diagnostic_probe, spawn_failure)
     })
     .await
     .map_err(|_| CommandError {
@@ -279,10 +213,10 @@ async fn status_on_blocking_thread(
 // succeed — the client-gate round 20261207T133942Z caught exactly that.
 #[command(rename = "system.getStatus", rename_all = "snake_case")]
 async fn system_get_status(
-    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    bridge: tauri::State<'_, Arc<DaemonBridge>>,
     diagnostic_probe: Option<String>,
 ) -> Result<SystemStatus, CommandError> {
-    status_on_blocking_thread(Arc::clone(&supervisor), diagnostic_probe).await
+    status_on_blocking_thread(Arc::clone(&bridge), diagnostic_probe).await
 }
 
 #[command(rename = "system.getVersion")]
@@ -296,21 +230,19 @@ fn system_get_version() -> VersionInfo {
 
 #[command(rename = "system.shutdown", rename_all = "snake_case")]
 async fn system_shutdown(
-    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    bridge: tauri::State<'_, Arc<DaemonBridge>>,
     mode: String,
     idempotency_key: String,
 ) -> Result<OperationResult, CommandError> {
-    let supervisor = Arc::clone(&supervisor);
-    tauri::async_runtime::spawn_blocking(move || {
-        shutdown_result(&supervisor, &mode, &idempotency_key)
-    })
-    .await
-    .map_err(|_| CommandError {
-        code: "IPC_ERROR".to_string(),
-        message: "shutdown task failed".to_string(),
-        retryable: true,
-        correlation_id: correlation_id(),
-    })?
+    let bridge = Arc::clone(&bridge);
+    tauri::async_runtime::spawn_blocking(move || bridge.shutdown(&mode, &idempotency_key))
+        .await
+        .map_err(|_| CommandError {
+            code: "IPC_ERROR".to_string(),
+            message: "shutdown task failed".to_string(),
+            retryable: true,
+            correlation_id: correlation_id(),
+        })?
 }
 
 fn invalid_argument(message: impl Into<String>, correlation_id: &str) -> CommandError {
@@ -526,7 +458,11 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let dir = runtime_dir(app.handle())?;
-            app.manage(Arc::new(Supervisor::new(dir)));
+            // One Supervisor instance is shared by the system bridge and the
+            // db.* commands: exactly one 015 spawn gate for the whole app.
+            let supervisor = Arc::new(Supervisor::new(dir));
+            app.manage(Arc::clone(&supervisor));
+            app.manage(Arc::new(DaemonBridge::new(supervisor)));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -565,7 +501,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.5.0");
+        assert_eq!(identity.contract_version, "1.6.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }
@@ -609,9 +545,10 @@ mod tests {
     #[test]
     fn contract_probe_error_and_stdout_log_share_the_same_correlation_id() {
         let id = correlation_id();
-        let supervisor = Supervisor::new(empty_runtime_dir("probe"));
-        let error =
-            status_result(&supervisor, Some(id.clone()), None).expect_err("probe must be rejected");
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("probe"))));
+        let error = bridge
+            .status(Some(id.clone()), None)
+            .expect_err("probe must be rejected");
         assert_eq!(error.code, "IPC_INVALID_ARGUMENT");
         assert_eq!(error.correlation_id, id);
         assert!(error.retryable);
@@ -630,8 +567,10 @@ mod tests {
 
     #[test]
     fn normal_status_keeps_the_verified_success_log_format() {
-        let supervisor = Supervisor::new(empty_runtime_dir("status"));
-        let status = status_result(&supervisor, None, None).expect("normal getStatus must succeed");
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("status"))));
+        let status = bridge
+            .status(None, None)
+            .expect("normal getStatus must succeed");
         let line = success_log_line(&status);
         assert!(line.contains(&status.correlation_id));
         assert!(line.contains("command=system.getStatus"));
@@ -647,10 +586,12 @@ mod tests {
 
     #[test]
     fn tc106_shutdown_result_carries_the_id_used_in_both_logs() {
-        let supervisor = Supervisor::new(empty_runtime_dir("shutdown-cid"));
+        let bridge =
+            DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("shutdown-cid"))));
         // No publication: the idempotent ALREADY_STOPPED path still has to be
         // reconcilable from the UI against the desktop log line.
-        let result = shutdown_result(&supervisor, "graceful", "cid-key")
+        let result = bridge
+            .shutdown("graceful", "cid-key")
             .expect("shutdown without a daemon is idempotent");
         assert_eq!(result.state, "ALREADY_STOPPED");
         let cid = result
@@ -714,9 +655,10 @@ mod tests {
             stopped: false,
         };
         runtime::write_runtime_atomic(&dir, &runtime).expect("publish");
-        let supervisor = Supervisor::new(dir.clone());
+        let supervisor = Arc::new(Supervisor::new(dir.clone()));
         assert_eq!(supervisor.ensure_running(), None);
-        let status = status_result(&supervisor, None, None).expect("status");
+        let bridge = DaemonBridge::new(Arc::clone(&supervisor));
+        let status = bridge.status(None, None).expect("status");
         assert_eq!(status.daemon_state, "DISCONNECTED");
         assert_eq!(status.reason, "heartbeat_stale");
         // The dead identity is still reported: nothing is invented, nothing hidden.
@@ -731,7 +673,7 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    // The exact command surface of contract 1.5.0: the three TASK-I1.1-015
+    // The exact command surface, unchanged in contract 1.6.0: the three TASK-I1.1-015
     // system commands plus the four additive DB diagnostics commands.
     const COMMANDS: [&str; 7] = [
         "system.getStatus",

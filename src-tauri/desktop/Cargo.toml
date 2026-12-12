@@ -34,3 +34,7 @@ sha2 = "0.10"
 # src-tauri/Cargo.lock), so the desktop crate's own lock only gains entries that
 # the root workspace already pins.
 maestro-infrastructure = { path = "../crates/maestro-infrastructure" }
+# TASK-I1.1-017: the supervisor seam lives in the root-workspace crate and is
+# dependency-free, so this local path adds exactly one local package and zero
+# crates.io packages. The root workspace Cargo.lock is unchanged.
+maestro-daemon = { path = "../crates/maestro-daemon" }

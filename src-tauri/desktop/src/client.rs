@@ -17,6 +17,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use maestro_daemon::supervisor::{ShutdownMode, ShutdownOutcome, SupervisorApi, SupervisorError};
 use serde_json::{json, Value};
 
 use crate::runtime::{
@@ -122,6 +123,11 @@ impl Supervisor {
             child: Mutex::new(None),
             spawn_gate: Mutex::new(()),
         }
+    }
+
+    /// Runtime directory shared with the supervisor seam.
+    pub fn runtime_dir(&self) -> &Path {
+        &self.runtime_dir
     }
 
     /// Bring up a daemon **only** when there is no publication to attach to.
@@ -247,6 +253,10 @@ impl Supervisor {
     ///
     /// In both modes a second call is idempotent: it reports `ALREADY_STOPPED`
     /// and never produces a second exit.
+    ///
+    /// Retained for the 015 regression suite; production shutdown now goes
+    /// through `shutdown_via`, which delegates the real call to SupervisorApi.
+    #[cfg(test)]
     pub fn shutdown(
         &self,
         correlation_id: &str,
@@ -286,6 +296,43 @@ impl Supervisor {
                 Ok(already_stopped(failure.reason()))
             }
         }
+    }
+
+    /// Shutdown through the frozen 003 seam.
+    ///
+    /// The supervisor owns the real decision and the JSON-RPC frame; this
+    /// client keeps the 015 publication lifecycle in one place. In particular
+    /// `force_after_confirmation` clears the publication here (never in the
+    /// bridge), so the next getStatus can start a fresh daemon. No second exit
+    /// is sent: the supervisor has already stopped the process.
+    pub fn shutdown_via(
+        &self,
+        correlation_id: &str,
+        mode: &str,
+        idempotency_key: &str,
+        api: &dyn SupervisorApi,
+    ) -> Result<ShutdownOutcome, SupervisorError> {
+        let Some(parsed_mode) = ShutdownMode::from_wire(mode) else {
+            return Err(SupervisorError {
+                code: "IPC_INVALID_ARGUMENT".to_string(),
+                reason: "mode must be graceful or force_after_confirmation".to_string(),
+                retryable: false,
+                correlation_id: correlation_id.to_string(),
+            });
+        };
+        if idempotency_key.trim().is_empty() {
+            return Err(SupervisorError {
+                code: "IPC_INVALID_ARGUMENT".to_string(),
+                reason: "idempotency_key must not be empty".to_string(),
+                retryable: false,
+                correlation_id: correlation_id.to_string(),
+            });
+        }
+        let outcome = api.graceful_shutdown(correlation_id, parsed_mode)?;
+        if parsed_mode == ShutdownMode::ForceAfterConfirmation {
+            clear_publication(&self.runtime_dir);
+        }
+        Ok(outcome)
     }
 
     /// One JSON-RPC round trip over the loopback channel, bounded by
@@ -493,6 +540,7 @@ impl Supervisor {
     }
 }
 
+#[cfg(test)]
 fn already_stopped(reason: &str) -> Value {
     json!({
         "state": "ALREADY_STOPPED",

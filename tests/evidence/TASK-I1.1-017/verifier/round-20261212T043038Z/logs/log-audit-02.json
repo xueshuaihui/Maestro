@@ -1,0 +1,124 @@
+{
+ "scenario": "CLIENT-TASK-I1.1-017-02",
+ "note": "system.getStatus reaches the daemon twice per cid (supervisor probe_instance + status); a getStatus taken while the publication is STOPPED never reaches a daemon, so 0 daemon lines is the correct expectation there",
+ "ui_cids": 5,
+ "desktop_exactly_one_all": true,
+ "daemon_side_present_all": false,
+ "daemon_matches_expectation_all": true,
+ "rows": [
+  {
+   "cid": "cid-18f0690ba527ccc0-16d",
+   "ui_fields": [
+    "health cid state=RUNNING"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [],
+   "daemon_lines": 2,
+   "daemon_outcomes": [
+    "ok"
+   ],
+   "daemon_lines_expected": 2,
+   "desktop_exactly_one": true,
+   "daemon_side_present": true,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": false,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690ba527ccc0-16d daemon_state=RUNNING active_runs=0 reason=ok"
+   ],
+   "daemon_sample": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690ba527ccc0-16d instance_id=inst-edc-78e02daa241ca73 heartbeat_seq=60 state=RUNNING"
+   ]
+  },
+  {
+   "cid": "cid-18f068fcadffd7d4-13f",
+   "ui_fields": [
+    "health shutdown cid"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [
+    "already_stopped"
+   ],
+   "daemon_lines": 0,
+   "daemon_outcomes": [],
+   "daemon_lines_expected": 0,
+   "desktop_exactly_one": true,
+   "daemon_side_present": false,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": true,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f068fcadffd7d4-13f daemon_state=ALREADY_STOPPED"
+   ],
+   "daemon_sample": []
+  },
+  {
+   "cid": "cid-18f0690c651758c0-170",
+   "ui_fields": [
+    "Shutdown Correlation ID (S02-02 click) STOPPED"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [
+    "ok"
+   ],
+   "daemon_lines": 1,
+   "daemon_outcomes": [
+    "ok"
+   ],
+   "daemon_lines_expected": 1,
+   "desktop_exactly_one": true,
+   "daemon_side_present": true,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": true,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f0690c651758c0-170 daemon_state=STOPPED"
+   ],
+   "daemon_sample": [
+    "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f0690c651758c0-170 instance_id=inst-edc-78e02daa241ca73 state=STOPPED"
+   ]
+  },
+  {
+   "cid": "cid-18f0690e1d49c404-177",
+   "ui_fields": [
+    "Shutdown Correlation ID (S02-04 click) ALREADY_STOPPED",
+    "health shutdown cid"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [
+    "already_stopped"
+   ],
+   "daemon_lines": 0,
+   "daemon_outcomes": [],
+   "daemon_lines_expected": 0,
+   "desktop_exactly_one": true,
+   "daemon_side_present": false,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": true,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0690e1d49c404-177 daemon_state=ALREADY_STOPPED"
+   ],
+   "daemon_sample": []
+  },
+  {
+   "cid": "cid-18f0690f2332e624-17d",
+   "ui_fields": [
+    "health cid state=RUNNING"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [],
+   "daemon_lines": 2,
+   "daemon_outcomes": [
+    "ok"
+   ],
+   "daemon_lines_expected": 2,
+   "desktop_exactly_one": true,
+   "daemon_side_present": true,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": false,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690f2332e624-17d daemon_state=RUNNING active_runs=0 reason=ok"
+   ],
+   "daemon_sample": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690f2332e624-17d instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=0 state=RUNNING"
+   ]
+  }
+ ]
+}

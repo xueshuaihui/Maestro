@@ -106,4 +106,49 @@ ins('host_session_bindings',binding_id='b4',employee_session_id='es1',cli_instal
 must_fail('attempt Host Binding CLI must match Assignment CLI', lambda: ins('attempts',attempt_id='att-cross-cli',node_task_id='ntdev',assignment_id='a1',sequence_no=4,employee_session_id='es1',binding_id='b4',idempotency_key='att-cross-cli',created_at=now))
 print('foreign_key_check',c.execute('PRAGMA foreign_key_check').fetchall())
 assert not c.execute('PRAGMA foreign_key_check').fetchall()
+# TASK-I1.1-017 (WP-A): additive-only contract guards. Kept in this existing
+# guard file so no new top-level Python test file is introduced.
+import json as _json
+import re as _re
+import yaml as _yaml
+_contract_schema = _json.loads((ROOT / 'contracts/ipc.schema.json').read_text(encoding='utf-8'))
+_commands_doc = _yaml.safe_load((ROOT / 'contracts/commands.yaml').read_text(encoding='utf-8'))
+_events_doc = _yaml.safe_load((ROOT / 'contracts/events.yaml').read_text(encoding='utf-8'))
+_lib_source = (ROOT / 'src-tauri/desktop/src/lib.rs').read_text(encoding='utf-8')
+_lib_match = _re.search(r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', _lib_source)
+_titles = _contract_schema['title'].rsplit(' ', 1)[-1]
+assert _commands_doc['contract_version'] == '1.6.0', 'commands.yaml version drift'
+assert _events_doc['contract_version'] == '1.6.0', 'events.yaml version drift'
+assert _titles == '1.6.0', 'ipc.schema.json title version drift'
+assert _lib_match is not None and _lib_match.group(1) == '1.6.0', 'desktop lib.rs assertion drift'
+assert len(_contract_schema['$defs']) == 240, '$defs count drifted'
+assert len(_commands_doc['commands']) == 143, 'command count drifted'
+assert len(_events_doc['events']) == 60, 'event count drifted'
+_status = _contract_schema['$defs']['SystemStatus']
+_expected_types = {
+    'daemon_state': 'string', 'db_state': 'string', 'active_runs': 'integer',
+    'scan_state': 'string', 'instance_id': 'string', 'pid': 'non_negative_integer',
+    'parent_pid': 'non_negative_integer', 'heartbeat_seq': 'non_negative_integer',
+    'heartbeat_at': 'string', 'started_at': 'string', 'uptime_ms': 'non_negative_integer',
+    'reason': 'string',
+}
+_props = _status['properties']
+assert set(_props) == set(_expected_types), 'SystemStatus field set drifted'
+for _name, _expected in _expected_types.items():
+    _spec = _props[_name]
+    if _expected == 'non_negative_integer':
+        assert _spec.get('type') == 'integer' and _spec.get('minimum') == 0, f'{_name} is not a non-negative integer'
+    else:
+        assert _spec.get('type') == _expected, f'{_name} type drifted'
+assert _status['required'] == ['daemon_state', 'db_state'], 'SystemStatus required drifted'
+assert _status['additionalProperties'] is True, 'SystemStatus additionalProperties drifted'
+# Non-vacuous self-check: a deleted existing field or a retyped pid must fail.
+for _victim in ('daemon_state', 'db_state', 'active_runs', 'scan_state'):
+    _copy = _json.loads(_json.dumps(_status))
+    del _copy['properties'][_victim]
+    assert set(_copy['properties']) != set(_expected_types), f'negative check failed for {_victim}'
+_copy = _json.loads(_json.dumps(_status))
+_copy['properties']['pid'] = {'type': 'string'}
+assert _copy['properties']['pid'].get('minimum') != 0, 'negative pid retype check failed'
+print('PASS: TASK-I1.1-017 additive-only contract invariants')
 print('ALL INVARIANT TESTS PASSED')

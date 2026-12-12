@@ -1,0 +1,88 @@
+{
+  "task_id": "TASK-I1.1-017",
+  "iteration": "I1.1",
+  "status": "claimed_pending_completion",
+  "pull_request_url": "https://github.com/xueshuaihui/Maestro/pull/79",
+  "head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+  "base_commit": "854b72d69c534ba2e8b56b1772b7dbe16ea9b97b",
+  "verification_round": 1,
+  "generated_at": "2026-12-12T05:15:00Z",
+  "task_spec_sha256": "c4276bcbf988730fe67d9fa82c79fe1507062fd5625c71c07a02b7b741f875bd",
+  "gate_results": [
+    {
+      "gate_id": "G-CR",
+      "method": "code_review",
+      "applicability": "required",
+      "required_role": "code_reviewer",
+      "verdict": "APPROVE",
+      "evidence_ref": "evidence/reviews/REVIEW-CR-017-20261212T032149Z.md",
+      "review_id": "CR-017-20261212T032149Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "0 BLOCKER / 0 MAJOR / 1 MINOR (CR-01: self-referential source-level delegation guard; behavioural + live --daemon tests still go RED on a bypass) / 0 NIT. Write scopes clean, contract strictly additive 1.6.0, five registration points each exactly seven, three-entry seam with real publication/JSON-RPC snapshots, zero registry packages, shutdown idempotency proven. CR-01 accepted by GATE-DECISIONS D-1."
+    },
+    {
+      "gate_id": "G-AUTO",
+      "method": "automated_unit_lint_typecheck",
+      "applicability": "required",
+      "required_role": "qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA-017-20261212T031913Z.md",
+      "review_id": "QA-017-20261212T031913Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "Full matrix from scratch: pnpm 44 top-level + 32 component (0 fail), root cargo 88, desktop cargo 59 (58+1), 8 Python guards, plan schema 0 errors. Four mutation proofs (contract field deletion, pid retype, bridge bypass, constant pid) all RED then restored clean."
+    },
+    {
+      "gate_id": "G-INT",
+      "method": "integration_contract_regression",
+      "applicability": "required",
+      "required_role": "qa_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/qa/QA-017-20261212T031913Z.md",
+      "review_id": "QA-017-20261212T031913Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "Contract additive-only: four 1.6.0 carriers (ipc title / commands / events / lib.rs assertion), $defs 240, commands 143, events 60, SystemStatus nine health fields with scan_state preserved, required/additionalProperties unchanged. LF plan-sync PASS and SHA256SUMS 825/825 OK in an isolated LF worktree."
+    },
+    {
+      "gate_id": "G-CLIENT",
+      "method": "real_client_operation",
+      "applicability": "required",
+      "required_role": "client_operation_verifier",
+      "verdict": "PASS",
+      "evidence_ref": "evidence/verifier/round-20261212T043038Z/SUMMARY.md",
+      "review_id": "CLIENT-017-20261212T043038Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "Real installed MSI (sha256 4a4ba070…ee15), UI self-report Commit=head / Contract 1.6.0 / TAURI_IPC_REAL / Mock DISABLED. Three frozen scenarios PASS: 01 real bridge getStatus with instance_id/pid/heartbeat cross-checked against OS process table + publication + raw IPC JSON; 02 real graceful shutdown (daemon PID 3804 exited, publication stopped, one daemon + one desktop line per cid) and repeat shutdown ALREADY_STOPPED with new cid and no second exit; 03 raw SystemStatus has all nine formal fields with correct types plus six pre-existing fields not deleted/renamed/retyped. cid reconciliation: 518 distinct cids, desktop exactly-one per cid = true, daemon matches expectation = true. Observation: getStatus yields two daemon lines per cid (probe+status) — accepted by GATE-DECISIONS D-8."
+    },
+    {
+      "gate_id": "G-E2E",
+      "method": "e2e_os_host",
+      "applicability": "required",
+      "required_role": "e2e_device_tester",
+      "verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL",
+      "evidence_ref": "evidence/e2e/E2E-017-20261212T033000Z.md",
+      "review_id": "E2E-017-20261212T033000Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "Windows MSI build/install/start/shutdown/exit/uninstall all PASS, no orphan --daemon after shutdown, uninstall exit 0. Base->head exe 12,350,976 -> 12,416,512 B (+65,536). macOS bundle config byte-identical but GUI NOT_TESTED (no macOS host, DOC-044 3.4) — accepted by GATE-DECISIONS D-5. Renderer subprocess (PID 32212) + UIA 266 nodes confirmed. MSI uninstall leaves profile data (tracked to 003)."
+    },
+    {
+      "gate_id": "G-SEC",
+      "method": "security_performance_accessibility",
+      "applicability": "required",
+      "required_role": "security_reviewer_or_specialist",
+      "verdict": "PASS_WITH_NON_BLOCKING_RESIDUAL",
+      "evidence_ref": "evidence/security/SEC-017-20261212T031952Z.md",
+      "review_id": "SEC-017-20261212T031952Z",
+      "reviewed_head_sha": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "note": "0 HIGH / 0 MEDIUM / 2 LOW / 2 INFO, all accepted (D-2..D-4). Process identifiers provenance = publication/JSON-RPC only; logs carry no token/secret/private reasoning (planted token 0 hits); allowlist seven, no wildcard; zero new registry packages; shutdown idempotent with one OS exit; stale publication -> STALE_HEARTBEAT not healthy; Daemon Health a11y 7/7 with 14 labels + 3 native buttons, aria-label/role=status/aria-live present."
+    }
+  ],
+  "known_limitations": [
+    "macOS GUI NOT_TESTED (no macOS host on dev-machine-b); macOS config verified byte-identical to base only.",
+    "MSI uninstall does not clean %LOCALAPPDATA%\\local.maestro.desktop (pre-existing, tracked to TASK-I1.1-003).",
+    "CR-01: source-level delegation guard is self-referential (behavioural + live tests still prove delegation); follow-up post-merge.",
+    "SEC F02: publication JSON parser bounds depth not input size (local/trusted input).",
+    "G-SEC F03: check_licenses.py does not read desktop Cargo.lock (local path dep, no registry licence)."
+  ],
+  "accepted_residuals_ref": "evidence/GATE-DECISIONS.md",
+  "verified_at_utc": "2026-12-12T05:15:00Z"
+}

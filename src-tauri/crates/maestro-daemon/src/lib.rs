@@ -6,6 +6,10 @@
 
 use std::fmt;
 
+/// Frozen three-entry supervisor seam and its real baseline implementation.
+/// TASK-I1.1-003 implements the single-instance/crash core behind this trait.
+pub mod supervisor;
+
 /// Documented maximum number of concurrent child runs per controller.
 ///
 /// Source of truth: `docs/05_系统总体架构.md:80` — "默认最大并发 Agent Attempt

@@ -1,0 +1,40 @@
+{
+ "auxiliary_only": true,
+ "note": "python schema read is supporting evidence only; the GUI system.getStatus round trip above is the acceptance evidence",
+ "cwd": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\scripts",
+ "at_utc": "2026-12-12T05:05:41Z",
+ "schema": {
+  "title": "Maestro IPC Contract 1.6.0",
+  "schema_id": "https://maestro.local/contracts/ipc.schema.json",
+  "system_status_properties": [
+   "active_runs",
+   "daemon_state",
+   "db_state",
+   "heartbeat_at",
+   "heartbeat_seq",
+   "instance_id",
+   "parent_pid",
+   "pid",
+   "reason",
+   "scan_state",
+   "started_at",
+   "uptime_ms"
+  ],
+  "required": [
+   "daemon_state",
+   "db_state"
+  ],
+  "top_level": [
+   "$defs",
+   "$id",
+   "$schema",
+   "title",
+   "type"
+  ],
+  "exit_code": 0
+ },
+ "title_is_1_6_0": false,
+ "nine_keys_present": true,
+ "old_keys_present": false,
+ "extra_keys": []
+}

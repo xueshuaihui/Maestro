@@ -1,4 +1,4 @@
-contract_version: 1.5.0
+contract_version: 1.6.0
 transport: transport-neutral-json-rpc
 envelope_schema: ipc.schema.json#/$defs/CommandEnvelope
 success_schema: ipc.schema.json#/$defs/SuccessResponse

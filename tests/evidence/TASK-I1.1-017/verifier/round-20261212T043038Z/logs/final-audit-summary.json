@@ -1,0 +1,40 @@
+{
+ "generated_at_utc": "2026-12-12T05:06:40Z",
+ "log_lines_total": 1421,
+ "desktop_cid_lines": 518,
+ "daemon_cid_lines": 896,
+ "distinct_cids": 518,
+ "scenarios": {
+  "01": {
+   "ui_cids": 4,
+   "desktop_exactly_one_all": true,
+   "daemon_matches_expectation_all": true,
+   "cids": [
+    "cid-18f0689b301736c0-13",
+    "cid-18f0689d486bcf18-1a",
+    "cid-18f0689de48c5480-1d",
+    "cid-18f068a08b02f380-26"
+   ]
+  },
+  "02": {
+   "ui_cids": 5,
+   "desktop_exactly_one_all": true,
+   "daemon_matches_expectation_all": true,
+   "cids": [
+    "cid-18f0690ba527ccc0-16d",
+    "cid-18f068fcadffd7d4-13f",
+    "cid-18f0690c651758c0-170",
+    "cid-18f0690e1d49c404-177",
+    "cid-18f0690f2332e624-17d"
+   ]
+  },
+  "03": {
+   "ui_cids": 1,
+   "desktop_exactly_one_all": true,
+   "daemon_matches_expectation_all": true,
+   "cids": [
+    "cid-18f0692eeadd0c80-1d9"
+   ]
+  }
+ }
+}

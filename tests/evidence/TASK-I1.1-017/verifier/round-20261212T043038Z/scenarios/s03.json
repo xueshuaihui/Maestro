@@ -1,0 +1,317 @@
+{
+ "scenario": "CLIENT-TASK-I1.1-017-03",
+ "started_utc": "2026-12-12T05:04:16Z",
+ "steps": [
+  {
+   "step": "S03-01 record Build & Runtime identity verbatim",
+   "at_utc": "2026-12-12T05:04:16Z",
+   "build_rows": {
+    "App": "maestro-desktop",
+    "Version": "0.1.0",
+    "Build Channel": "stable",
+    "Commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+    "Build ID": "6b1cce9f-318ef59",
+    "Contract Version": "1.6.0",
+    "Data Source": "TAURI_IPC_REAL",
+    "Mock Mode": "DISABLED",
+    "Product Version": "0.1.0",
+    "Version Contract": "1.6.0"
+   },
+   "view": {
+    "top": 120,
+    "bottom": 764,
+    "vh": 800,
+    "scrollY": 2073
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S03-01.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S03-02 invoke real system.getStatus, verify nine formal + six existing fields",
+   "click": {
+    "control": "Invoke system.getStatus",
+    "type": "ButtonControl",
+    "rect": [
+     676,
+     699,
+     857,
+     732
+    ],
+    "point": [
+     766,
+     715
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-12T05:05:00Z",
+    "at_ms": 1797051900897
+   },
+   "at_utc": "2026-12-12T05:05:01Z",
+   "build_rows_after": {
+    "App": "maestro-desktop",
+    "Version": "0.1.0",
+    "Build Channel": "stable",
+    "Commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+    "Build ID": "6b1cce9f-318ef59",
+    "Contract Version": "1.6.0",
+    "Data Source": "TAURI_IPC_REAL",
+    "Mock Mode": "DISABLED",
+    "Product Version": "0.1.0",
+    "Version Contract": "1.6.0"
+   },
+   "raw_response_text": "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"NOT_INITIALIZED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18f0692eeadd0c80-1d9\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-75a8-d4bc4e46237167\",\n  \"pid\": 30120,\n  \"parent_pid\": 31516,\n  \"heartbeat_seq\": 136,\n  \"heartbeat_at\": \"2026-12-12T05:05:01Z\",\n  \"started_at\": \"2026-12-12T05:02:44Z\",\n  \"uptime_ms\": 137370,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"318ef595857ea5f9ffab4cb72688716aa271a97c\",\n    \"build_id\": \"6b1cce9f-318ef59\",\n    \"contract_version\": \"1.6.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+   "raw_json": {
+    "daemon_state": "RUNNING",
+    "db_state": "NOT_INITIALIZED",
+    "active_runs": 0,
+    "correlation_id": "cid-18f0692eeadd0c80-1d9",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-75a8-d4bc4e46237167",
+    "pid": 30120,
+    "parent_pid": 31516,
+    "heartbeat_seq": 136,
+    "heartbeat_at": "2026-12-12T05:05:01Z",
+    "started_at": "2026-12-12T05:02:44Z",
+    "uptime_ms": 137370,
+    "build": {
+     "app": "maestro-desktop",
+     "version": "0.1.0",
+     "build_channel": "stable",
+     "commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+     "build_id": "6b1cce9f-318ef59",
+     "contract_version": "1.6.0",
+     "data_source": "TAURI_IPC_REAL",
+     "mock_mode": "DISABLED"
+    }
+   },
+   "nine_fields": {
+    "instance_id": {
+     "present": true,
+     "value": "inst-75a8-d4bc4e46237167",
+     "type": "str",
+     "type_ok": true
+    },
+    "pid": {
+     "present": true,
+     "value": 30120,
+     "type": "int",
+     "type_ok": true
+    },
+    "parent_pid": {
+     "present": true,
+     "value": 31516,
+     "type": "int",
+     "type_ok": true
+    },
+    "heartbeat_seq": {
+     "present": true,
+     "value": 136,
+     "type": "int",
+     "type_ok": true
+    },
+    "heartbeat_at": {
+     "present": true,
+     "value": "2026-12-12T05:05:01Z",
+     "type": "str",
+     "type_ok": true
+    },
+    "started_at": {
+     "present": true,
+     "value": "2026-12-12T05:02:44Z",
+     "type": "str",
+     "type_ok": true
+    },
+    "uptime_ms": {
+     "present": true,
+     "value": 137370,
+     "type": "int",
+     "type_ok": true
+    },
+    "reason": {
+     "present": true,
+     "value": "ok",
+     "type": "str",
+     "type_ok": true
+    },
+    "scan_state": {
+     "present": true,
+     "value": "NOT_RUN",
+     "type": "str",
+     "type_ok": true
+    }
+   },
+   "existing_fields": {
+    "daemon_state": {
+     "present": true,
+     "value": "RUNNING",
+     "type": "str"
+    },
+    "db_state": {
+     "present": true,
+     "value": "NOT_INITIALIZED",
+     "type": "str"
+    },
+    "active_runs": {
+     "present": true,
+     "value": 0,
+     "type": "int"
+    },
+    "scan_state": {
+     "present": true,
+     "value": "NOT_RUN",
+     "type": "str"
+    },
+    "correlation_id": {
+     "present": true,
+     "value": "cid-18f0692eeadd0c80-1d9",
+     "type": "str"
+    },
+    "build": {
+     "present": true,
+     "value": {
+      "app": "maestro-desktop",
+      "version": "0.1.0",
+      "build_channel": "stable",
+      "commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+      "build_id": "6b1cce9f-318ef59",
+      "contract_version": "1.6.0",
+      "data_source": "TAURI_IPC_REAL",
+      "mock_mode": "DISABLED"
+     },
+     "type": "dict"
+    }
+   },
+   "daemon_health_vs_raw": [
+    {
+     "field": "Instance ID",
+     "ui": "inst-75a8-d4bc4e46237167",
+     "raw": "inst-75a8-d4bc4e46237167",
+     "equal": true
+    },
+    {
+     "field": "PID",
+     "ui": "30120",
+     "raw": 30120,
+     "equal": true
+    },
+    {
+     "field": "Parent PID",
+     "ui": "31516",
+     "raw": 31516,
+     "equal": true
+    },
+    {
+     "field": "State",
+     "ui": "RUNNING",
+     "raw": "RUNNING",
+     "equal": true
+    },
+    {
+     "field": "DB State",
+     "ui": "NOT_INITIALIZED",
+     "raw": "NOT_INITIALIZED",
+     "equal": true
+    },
+    {
+     "field": "Reason",
+     "ui": "ok",
+     "raw": "ok",
+     "equal": true
+    },
+    {
+     "field": "Heartbeat Seq",
+     "ui": "136",
+     "raw": 136,
+     "equal": true
+    },
+    {
+     "field": "Heartbeat At",
+     "ui": "2026-12-12T05:05:01Z",
+     "raw": "2026-12-12T05:05:01Z",
+     "equal": true
+    },
+    {
+     "field": "Started At",
+     "ui": "2026-12-12T05:02:44Z",
+     "raw": "2026-12-12T05:02:44Z",
+     "equal": true
+    },
+    {
+     "field": "Uptime (ms)",
+     "ui": "137370",
+     "raw": 137370,
+     "equal": true
+    },
+    {
+     "field": "Correlation ID",
+     "ui": "cid-18f0692eeadd0c80-1d9",
+     "raw": "cid-18f0692eeadd0c80-1d9",
+     "equal": true
+    }
+   ],
+   "view": {
+    "top": -74,
+    "bottom": 456,
+    "vh": 800,
+    "scrollY": 373
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S03-02.png",
+    "width": 1296,
+    "height": 839
+   },
+   "log_lines": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0692e92606b10-1d7 instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=134 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0692e92606b10-1d7 instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=134 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0692e92606b10-1d7 daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0692ec8372d00-1d8 instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=135 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0692ec8372d00-1d8 instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=135 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0692ec8372d00-1d8 daemon_state=RUNNING active_runs=0 reason=ok"
+   ]
+  }
+ ],
+ "schema_audit": {
+  "auxiliary_only": true,
+  "note": "python schema read is supporting evidence only; the GUI system.getStatus round trip above is the acceptance evidence",
+  "cwd": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\scripts",
+  "at_utc": "2026-12-12T05:05:41Z",
+  "schema": {
+   "title": "Maestro IPC Contract 1.6.0",
+   "schema_id": "https://maestro.local/contracts/ipc.schema.json",
+   "system_status_properties": [
+    "active_runs",
+    "daemon_state",
+    "db_state",
+    "heartbeat_at",
+    "heartbeat_seq",
+    "instance_id",
+    "parent_pid",
+    "pid",
+    "reason",
+    "scan_state",
+    "started_at",
+    "uptime_ms"
+   ],
+   "required": [
+    "daemon_state",
+    "db_state"
+   ],
+   "top_level": [
+    "$defs",
+    "$id",
+    "$schema",
+    "title",
+    "type"
+   ],
+   "exit_code": 0
+  },
+  "title_is_1_6_0": false,
+  "nine_keys_present": true,
+  "old_keys_present": false,
+  "extra_keys": []
+ },
+ "ended_utc": "2026-12-12T05:05:41Z"
+}

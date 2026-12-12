@@ -1,4 +1,4 @@
-contract_version: 1.5.0
+contract_version: 1.6.0
 envelope_schema: ipc.schema.json#/$defs/EventEnvelope
 ordering: cursor is strictly increasing per local database; consumers deduplicate
   by event_id and resume with after_cursor
