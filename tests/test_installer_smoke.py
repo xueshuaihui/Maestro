@@ -213,6 +213,24 @@ def test_no_scope_leak_into_runtime_or_contracts():
     assert "target\\release\\bundle\\msi" in build, "build must read the MSI from the git-ignored target/bundle dir"
 
 
+# The repository runs its guards as plain scripts (see test_document_contracts.py and
+# test_doc_encoding.py; requirements.txt pins only PyYAML+jsonschema, not pytest). So this
+# module is written to be discoverable by pytest when available AND runnable directly.
 if __name__ == "__main__":
-    import pytest
-    sys.exit(pytest.main([__file__, "-q"]))
+    try:
+        import pytest  # noqa: F401
+        sys.exit(pytest.main([__file__, "-q"]))
+    except ImportError:
+        # Standalone runner: execute every test_* function in definition order.
+        failures = []
+        for name, fn in sorted(globals().items()):
+            if name.startswith("test_") and callable(fn):
+                try:
+                    fn()
+                    print(f"PASS {name}")
+                except AssertionError as exc:
+                    failures.append((name, str(exc)))
+                    print(f"FAIL {name}: {exc}")
+        print(f"\n{ 'PASS' if not failures else 'FAIL' }: installer smoke guard "
+              f"({len(failures)} failing)")
+        sys.exit(1 if failures else 0)
