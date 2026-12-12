@@ -93,6 +93,7 @@
 - `src/src/ipc.test.ts`
 - `docs/11_安全与本地权限设计.md`
 - `docs/23_运行手册与故障处理.md`
+- `docs/SHA256SUMS.txt`
 - `tests/evidence/TASK-I1.1-010/`
 
 ### Test Commands
