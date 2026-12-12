@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-003 |
 | 测试 | TC-038、TC-105、TC-106、TC-109 |
 
@@ -22,8 +22,8 @@
 日志规范和诊断 helper。
 
 ## 验收标准
-- [ ] AC-01：一次 UI 操作可以跨 Desktop/Daemon 日志关联
-- [ ] AC-02：secret scan 无凭证泄漏
+- [x] AC-01：一次 UI 操作可以跨 Desktop/Daemon 日志关联
+- [x] AC-02：secret scan 无凭证泄漏
 
 ## 测试要求
 实现对应测试：TC-038。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
