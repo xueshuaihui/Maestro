@@ -200,6 +200,9 @@ fn main() {
             "db.backup",
             "db.restore",
             "event.replay",
+            "cli.scan",
+            "cli.list",
+            "agentClient.list",
         ]),
     ))
     .expect("tauri build setup failed");

@@ -1149,3 +1149,60 @@ test("TC-050 agentClient.list: the optional filters ride on the wire and bounds 
   );
   assert.equal(calls, 1, "no rejected filter may reach the transport");
 });
+
+// TASK-I1.1-013 client-validation fix: the three discovery methods must invoke
+// exactly the commands registered in ALLOWED_COMMANDS (and hence granted by the
+// Tauri ACL `capabilities/system-ipc.json`), never an unregistered alias.
+test("TC-049/050 discovery: the three facade methods ride on the ACL-registered commands", async () => {
+  for (const command of ["agentClient.list", "cli.list", "cli.scan"] as const) {
+    assert.equal(
+      (ALLOWED_COMMANDS as readonly string[]).includes(command),
+      true,
+      `${command} must be registered in ALLOWED_COMMANDS`,
+    );
+  }
+  const seen: string[] = [];
+  const client = createIpcClient(async (command) => {
+    seen.push(command);
+    if (command === "cli.scan") return CLI_SCAN_RESULT;
+    if (command === "cli.list") return CLI_LIST_RESULT;
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  const results = await Promise.all([
+    client.scanCli({ mode: "incremental", idempotencyKey: "op-key-0020" }),
+    client.listCli(),
+    client.listAgentClients(),
+  ]);
+  assert.equal(results[0]?.scan_id, CLI_SCAN_RESULT.scan_id);
+  assert.equal(results[1]?.items.length, 1);
+  assert.equal(results[2]?.total, 1);
+  assert.deepEqual(seen.sort(), ["agentClient.list", "cli.list", "cli.scan"]);
+});
+
+test("TC-049 boundary: more than 8 include_paths fail closed before the transport", async () => {
+  let calls = 0;
+  const client = createIpcClient(async () => {
+    calls += 1;
+    return CLI_SCAN_RESULT;
+  });
+  await assert.rejects(
+    client.scanCli({
+      mode: "full",
+      idempotencyKey: "op-key-0021",
+      includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS + 1 }, () => "/tmp/root"),
+    }),
+    (reason: unknown) => {
+      assert.ok(reason instanceof IpcContractError);
+      assert.match(reason.message, /at most 8 roots/);
+      return true;
+    },
+  );
+  assert.equal(calls, 0, "an over-bound include_paths never reaches the transport");
+  // Exactly 8 roots are accepted.
+  await client.scanCli({
+    mode: "full",
+    idempotencyKey: "op-key-0022",
+    includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS }, () => "/tmp/root"),
+  });
+  assert.equal(calls, 1);
+});

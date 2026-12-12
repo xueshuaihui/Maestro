@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agentClient.list"
+description = "Enables the agentClient.list command without any pre-configured scope."
+commands.allow = ["agentClient.list"]
+
+[[permission]]
+identifier = "deny-agentClient.list"
+description = "Denies the agentClient.list command without any pre-configured scope."
+commands.deny = ["agentClient.list"]

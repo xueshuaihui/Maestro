@@ -23,7 +23,10 @@ import {
   newCorrelationId,
   newIdempotencyKey,
   toAppError,
+  type AgentClientListResultView,
   type AppError,
+  type CliListResultView,
+  type CliScanResultView,
   type DbBackupInfoView,
   type DbBackupResultView,
   type DbMigrateResultView,
@@ -33,6 +36,7 @@ import {
   type EventPageView,
   type IpcClient,
   type OperationResultView,
+  type ScanMode,
   type VersionInfoView,
 } from "../shared/api/ipc.js";
 
@@ -226,10 +230,19 @@ export function App({ client }: AppProps): JSX.Element {
 
   // ---- Discovery diagnostics state (TASK-I1.1-013). The outcome line reads
   // Running / Done / Error and is written only from a real `cli.scan` response.
+  // The parsed scan result and the two list projections are held separately so
+  // the tables survive a re-render and the raw JSON stays for the panel.
   const [scanOutcome, setScanOutcome] = useState("");
   const [scanResult, setScanResult] = useState("");
   const [scanError, setScanError] = useState<AppError | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
+  const [scanView, setScanView] = useState<CliScanResultView | null>(null);
+  const [cliList, setCliList] = useState<CliListResultView | null>(null);
+  const [cliListError, setCliListError] = useState<AppError | null>(null);
+  const [cliListBusy, setCliListBusy] = useState(false);
+  const [agentClients, setAgentClients] = useState<AgentClientListResultView | null>(null);
+  const [agentClientsError, setAgentClientsError] = useState<AppError | null>(null);
+  const [agentClientsBusy, setAgentClientsBusy] = useState(false);
 
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
@@ -474,27 +487,67 @@ export function App({ client }: AppProps): JSX.Element {
   }, []);
 
   /**
-   * `cli.scan` (TASK-I1.1-013). One click is one incremental scan with a fresh
-   * idempotency key; the outcome is Running / Done / Error and the raw JSON is
-   * kept for the diagnostics panel.
+   * `cli.scan` (TASK-I1.1-013). One click is one scan with the mode and extra
+   * roots chosen on the page and a fresh idempotency key; the outcome is
+   * Running / Done / Error, the parsed result feeds the counters and provider
+   * table, and the raw JSON is kept for the diagnostics panel.
    */
-  const handleScanCli = useCallback(async () => {
-    setScanBusy(true);
-    setScanOutcome("Running");
+  const handleScanCli = useCallback(
+    async (mode: ScanMode, includePaths: readonly string[]) => {
+      setScanBusy(true);
+      setScanOutcome("Running");
+      try {
+        const result = await client.scanCli({
+          mode,
+          idempotencyKey: newIdempotencyKey(),
+          includePaths,
+        });
+        setScanView(result);
+        setScanResult(JSON.stringify(result, null, 2));
+        setScanError(null);
+        setScanOutcome("Done");
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setScanError(error);
+        setScanResult(JSON.stringify(error, null, 2));
+        setScanOutcome("Error");
+      } finally {
+        setScanBusy(false);
+      }
+    },
+    [client],
+  );
+
+  /** `cli.list` refresh (TASK-I1.1-013): read-only, no filters. */
+  const handleRefreshCliList = useCallback(async () => {
+    setCliListBusy(true);
     try {
-      const result = await client.scanCli({ mode: "incremental", idempotencyKey: newIdempotencyKey() });
-      setScanResult(JSON.stringify(result, null, 2));
-      setScanError(null);
-      setScanOutcome("Done");
+      const result = await client.listCli();
+      setCliList(result);
+      setCliListError(null);
     } catch (reason: unknown) {
-      const error = toAppError(reason, newCorrelationId());
-      setScanError(error);
-      setScanResult(JSON.stringify(error, null, 2));
-      setScanOutcome("Error");
+      setCliListError(toAppError(reason, newCorrelationId()));
     } finally {
-      setScanBusy(false);
+      setCliListBusy(false);
     }
   }, [client]);
+
+  /** `agentClient.list` refresh (TASK-I1.1-013): read-only, include_missing opt-in. */
+  const handleRefreshAgentClients = useCallback(
+    async (includeMissing: boolean) => {
+      setAgentClientsBusy(true);
+      try {
+        const result = await client.listAgentClients({ includeMissing });
+        setAgentClients(result);
+        setAgentClientsError(null);
+      } catch (reason: unknown) {
+        setAgentClientsError(toAppError(reason, newCorrelationId()));
+      } finally {
+        setAgentClientsBusy(false);
+      }
+    },
+    [client],
+  );
 
   useEffect(() => {
     void refreshStatus("success");
@@ -651,7 +704,16 @@ export function App({ client }: AppProps): JSX.Element {
                 scanResult={scanResult}
                 scanError={scanError}
                 scanBusy={scanBusy}
-                onScanCli={() => void handleScanCli()}
+                scanView={scanView}
+                cliList={cliList}
+                cliListError={cliListError}
+                cliListBusy={cliListBusy}
+                agentClients={agentClients}
+                agentClientsError={agentClientsError}
+                agentClientsBusy={agentClientsBusy}
+                onScanCli={(mode, includePaths) => void handleScanCli(mode, includePaths)}
+                onRefreshCliList={() => void handleRefreshCliList()}
+                onRefreshAgentClients={(includeMissing) => void handleRefreshAgentClients(includeMissing)}
                 onArmInjection={handleArmInjection}
                 onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
                 onShowLoading={() => void refreshStatus("none")}

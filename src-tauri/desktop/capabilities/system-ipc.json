@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "system-ipc",
-  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), and the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0).",
+  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0), and the three discovery commands agentClient.list / cli.list / cli.scan from TASK-I1.1-013 (contract 1.6.0).",
   "windows": ["main"],
   "permissions": [
     "allow-system-get-status",
@@ -11,6 +11,9 @@
     "allow-db-migrate",
     "allow-db-backup",
     "allow-db-restore",
-    "allow-event-replay"
+    "allow-event-replay",
+    "allow-cli-scan",
+    "allow-cli-list",
+    "allow-agent-client-list"
   ]
 }
