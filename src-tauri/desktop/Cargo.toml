@@ -50,3 +50,9 @@ rusqlite = { version = "0.43", default-features = false, features = [
 # canonical preimage, the cursor policy, the lease predicate). One more local
 # path, still zero crates.io packages; the root workspace Cargo.lock is unchanged.
 maestro-application = { path = "../crates/maestro-application" }
+# TASK-I1.1-004 (ADR-0020 收敛路径): the transport shell, the frame codec, the
+# token comparison and the envelope validation move into maestro-ipc so that
+# exactly one protocol implementation exists. This is a local path into the
+# root workspace; the crate is already resolved in src-tauri/Cargo.lock, so the
+# root lock gains no package and this lock gains no registry package.
+maestro-ipc = { path = "../crates/maestro-ipc" }

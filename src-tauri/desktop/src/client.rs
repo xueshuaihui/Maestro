@@ -10,8 +10,7 @@
 //!    `DISCONNECTED` until the user asks for a restart. Auto-respawn inside the
 //!    1.5 s poll would make the flip unobservable.
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
@@ -19,6 +18,8 @@ use std::time::{Duration, Instant};
 
 use maestro_application::events::OutboxState;
 use maestro_daemon::supervisor::{ShutdownMode, ShutdownOutcome, SupervisorApi, SupervisorError};
+use maestro_ipc::client as ipc_client;
+use maestro_ipc::json::Json as IpcJson;
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -472,6 +473,12 @@ impl Supervisor {
     /// Same round trip but with an explicit budget. The 800 ms probe budget is
     /// kept for health observation only; `db.migrate`/`db.backup`/`db.restore`
     /// use [`MUTATION_TIMEOUT_MS`] instead.
+    ///
+    /// The frame encoding and the response-envelope validation are owned by
+    /// `maestro-ipc` (ADR-0020 收敛路径): this method only converts between the
+    /// desktop's `serde_json` values and the library's dependency-free `Json`,
+    /// then maps the library's failure classification onto [`ProbeFailure`].
+    /// There is exactly one protocol implementation in the tree.
     pub fn call_with_budget(
         &self,
         runtime: &DaemonRuntime,
@@ -481,151 +488,79 @@ impl Supervisor {
         budget: Duration,
     ) -> Result<Value, ProbeFailure> {
         let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
-        // One absolute deadline for the whole round trip, not three independent
-        // 800 ms socket timeouts: connect + write + read may never add up to
-        // 2.4 s while the contract still promises an 800 ms probe.
-        let deadline = Instant::now() + budget;
-        let remaining = || deadline.saturating_duration_since(Instant::now());
-        let stream = TcpStream::connect_timeout(&address, budget)
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let _ = stream.set_read_timeout(Some(budget));
-        let _ = stream.set_write_timeout(Some(budget));
-        let mut writer = stream
-            .try_clone()
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let mut reader = BufReader::new(stream);
+        let request = IpcJson::Object(vec![
+            ("jsonrpc".to_string(), IpcJson::Str("2.0".to_string())),
+            ("id".to_string(), IpcJson::Str(correlation_id.to_string())),
+            ("method".to_string(), IpcJson::Str(method.to_string())),
+            ("params".to_string(), value_to_json(&params)),
+        ]);
+        match ipc_client::call_once(&address, &runtime.token, correlation_id, &request, budget) {
+            Ok(result) => Ok(json_to_value(&result)),
+            Err(failure) => Err(ProbeFailure::from(failure)),
+        }
+    }
+}
 
-        let frame = json!({
-            "auth": runtime.token,
-            "request": {
-                "jsonrpc": "2.0",
-                "id": correlation_id,
-                "method": method,
-                "params": params,
-            },
-        });
-        let mut payload = frame.to_string();
-        payload.push('\n');
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
+/// Convert a `serde_json` value into the dependency-free `maestro-ipc` `Json`
+/// (the desktop side owns this glue: `maestro-ipc` has no `serde` dependency).
+pub(crate) fn value_to_json(value: &Value) -> IpcJson {
+    match value {
+        Value::Null => IpcJson::Null,
+        Value::Bool(flag) => IpcJson::Bool(*flag),
+        Value::Number(number) => {
+            if let Some(int) = number.as_i64() {
+                IpcJson::Int(int)
+            } else if let Some(uint) = number.as_u64() {
+                IpcJson::UInt(uint)
+            } else {
+                IpcJson::Float(number.as_f64().unwrap_or(0.0))
+            }
         }
-        let _ = writer.set_write_timeout(Some(remaining()));
-        writer
-            .write_all(payload.as_bytes())
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let _ = writer.flush();
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
-        }
-        let _ = reader.get_mut().set_read_timeout(Some(remaining()));
+        Value::String(text) => IpcJson::Str(text.clone()),
+        Value::Array(items) => IpcJson::Array(items.iter().map(value_to_json).collect()),
+        Value::Object(fields) => IpcJson::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), value_to_json(value)))
+                .collect(),
+        ),
+    }
+}
 
-        let mut line = String::new();
-        match reader.read_line(&mut line) {
-            Ok(0) => {
-                return Err(ProbeFailure::Protocol(
-                    "channel closed without a response".into(),
-                ))
-            }
-            Ok(_) => {}
-            Err(error)
-                if error.kind() == std::io::ErrorKind::WouldBlock
-                    || error.kind() == std::io::ErrorKind::TimedOut =>
-            {
-                return Err(ProbeFailure::Timeout)
-            }
-            Err(error) => return Err(ProbeFailure::Connect(error.kind().to_string())),
+/// The inverse conversion, for results coming back from the daemon.
+pub(crate) fn json_to_value(value: &IpcJson) -> Value {
+    match value {
+        IpcJson::Null => Value::Null,
+        IpcJson::Bool(flag) => Value::Bool(*flag),
+        IpcJson::Int(int) => Value::from(*int),
+        IpcJson::UInt(uint) => Value::from(*uint),
+        IpcJson::Float(float) => serde_json::Number::from_f64(*float)
+            .map(Value::Number)
+            .unwrap_or(Value::Null),
+        IpcJson::Str(text) => Value::String(text.clone()),
+        IpcJson::Array(items) => Value::Array(items.iter().map(json_to_value).collect()),
+        IpcJson::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), json_to_value(value)))
+                .collect(),
+        ),
+    }
+}
+
+impl From<ipc_client::Failure> for ProbeFailure {
+    fn from(failure: ipc_client::Failure) -> Self {
+        match failure {
+            ipc_client::Failure::Connect(kind) => ProbeFailure::Connect(kind),
+            ipc_client::Failure::Timeout => ProbeFailure::Timeout,
+            ipc_client::Failure::Protocol(detail) => ProbeFailure::Protocol(detail),
+            ipc_client::Failure::Rpc(error) => ProbeFailure::Rpc(RpcError {
+                code: error.code,
+                message: error.message,
+                retryable: error.retryable,
+                correlation_id: error.correlation_id,
+            }),
         }
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
-        }
-        let shell: Value = serde_json::from_str(line.trim())
-            .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
-        if !shell.is_object() {
-            return Err(ProbeFailure::Protocol(
-                "transport shell must be an object".into(),
-            ));
-        }
-        let response = shell
-            .get("response")
-            .and_then(Value::as_object)
-            .ok_or_else(|| {
-                ProbeFailure::Protocol("transport shell carries no response object".into())
-            })?;
-        // Validate the contract envelope on the way in as strictly as the
-        // daemon validates it on the way out. A future maestro-ipc transport
-        // must not be able to downgrade this channel silently.
-        let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
-        if response
-            .keys()
-            .any(|key| !response_fields.contains(&key.as_str()))
-        {
-            return Err(ProbeFailure::Protocol(
-                "response has an undeclared field".into(),
-            ));
-        }
-        if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-            return Err(ProbeFailure::Protocol(
-                "response jsonrpc must be \"2.0\"".into(),
-            ));
-        }
-        if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
-            return Err(ProbeFailure::Protocol(
-                "response id does not match the request".into(),
-            ));
-        }
-        if let Some(version) = response.get("contract_version") {
-            if !version.is_string() {
-                return Err(ProbeFailure::Protocol(
-                    "contract_version must be a string".into(),
-                ));
-            }
-        }
-        let has_error = response.contains_key("error");
-        let has_result = response.contains_key("result");
-        if has_error == has_result {
-            return Err(ProbeFailure::Protocol(
-                "response must carry exactly one of result and error".into(),
-            ));
-        }
-        if has_error {
-            let error = response
-                .get("error")
-                .and_then(Value::as_object)
-                .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
-            let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
-            if error
-                .keys()
-                .any(|key| !error_fields.contains(&key.as_str()))
-            {
-                return Err(ProbeFailure::Protocol(
-                    "error has an undeclared field".into(),
-                ));
-            }
-            return Err(ProbeFailure::Rpc(RpcError {
-                code: error
-                    .get("code")
-                    .and_then(Value::as_str)
-                    .unwrap_or("IPC_ERROR")
-                    .to_string(),
-                message: error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or("daemon rejected the call")
-                    .to_string(),
-                retryable: error
-                    .get("retryable")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                correlation_id: error
-                    .get("correlation_id")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-            }));
-        }
-        Ok(response
-            .get("result")
-            .cloned()
-            .expect("exactly one result was checked above"))
     }
 }
 

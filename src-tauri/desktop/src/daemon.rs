@@ -12,7 +12,7 @@
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -27,18 +27,22 @@ use maestro_daemon::supervisor::{
 use maestro_infrastructure::sqlite::{
     Db, DbConfig, EventRepository, NewEvent, NewOutbox, OutboxRepository, OutboxRow, StoredEvent,
 };
+// TASK-I1.1-004 (ADR-0020 收敛路径): the frame reader, the strict JSON subset,
+// the token comparison, the CommandEnvelope field-set validation and the
+// response-shell encoding are owned by `maestro-ipc`. Desktop keeps only the
+// 015 dispatch wiring; there is no second protocol implementation.
+use maestro_ipc::envelope::{self as ipc_envelope, EnvelopeError};
+use maestro_ipc::shell::{self as ipc_shell, FrameReadError};
 use serde_json::{json, Map, Value};
 
+use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::discovery::DiscoveryRuntime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
 };
-
-/// One frame, one line, with a hard cap so a hostile/hung peer cannot grow the
-/// buffer without bound.
-const MAX_FRAME_BYTES: usize = 64 * 1024;
+use maestro_ipc::constant_time_eq;
 
 /// How long a client may take to send a frame before the socket is dropped.
 const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(5);
@@ -250,8 +254,13 @@ impl EventStoreRuntime {
     fn observe(&self, correlation_id: &str) -> EventObservation {
         let Some(db) = self.open() else {
             let at = rfc3339_from_ms(now_ms());
-            let (event, _) =
-                health_event(&self.instance_id, STATE_RUNNING, STATE_RUNNING, correlation_id, &at);
+            let (event, _) = health_event(
+                &self.instance_id,
+                STATE_RUNNING,
+                STATE_RUNNING,
+                correlation_id,
+                &at,
+            );
             log(&format!(
                 "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome=skipped reason=event_store_unavailable correlation_id={correlation_id} {}",
                 causation_fields(correlation_id)
@@ -461,7 +470,8 @@ fn health_event(
 fn outbox_row_for(event: &NewEvent, at: &str, instance_id: &str) -> NewOutbox {
     let event_id = event.event_id();
     NewOutbox {
-        outbox_id: rule::outbox_id_for_event(&event_id).unwrap_or_else(|| format!("obx-{event_id}")),
+        outbox_id: rule::outbox_id_for_event(&event_id)
+            .unwrap_or_else(|| format!("obx-{event_id}")),
         event_type: event.event_type.clone(),
         aggregate_type: event.aggregate_type.clone(),
         aggregate_id: event.aggregate_id.clone(),
@@ -534,7 +544,10 @@ fn event_envelope(stored: &StoredEvent) -> Value {
         map.insert("causation_id".into(), Value::from(causation_id.clone()));
     }
     map.insert("source".into(), Value::from(stored.source.clone()));
-    map.insert("occurred_at".into(), Value::from(stored.occurred_at.clone()));
+    map.insert(
+        "occurred_at".into(),
+        Value::from(stored.occurred_at.clone()),
+    );
     map.insert("payload".into(), payload);
     Value::Object(map)
 }
@@ -709,11 +722,11 @@ fn run(config: DaemonConfig) -> i32 {
     // publication owner never disagree. A failed refresh stops this process
     // instead of leaving a lock it can no longer prove it owns.
     if let Err(failure) = lock.refresh(&lock_cid) {
-            log(&format!(
-                "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} {}",
-                failure.code,
-                correlation_fields(&lock_cid, causation_stage::HOST)
-            ));
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} {}",
+            failure.code,
+            correlation_fields(&lock_cid, causation_stage::HOST)
+        ));
         {
             let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
             seq.stopped = true;
@@ -910,47 +923,50 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
     let mut reader = BufReader::new(reader_stream);
     let mut writer = stream;
     loop {
-        let mut line = Vec::new();
-        match reader.read_until(b'\n', &mut line) {
-            Ok(0) => return,
-            Ok(_) => {}
-            Err(_) => return,
-        }
-        let too_large = line.len() > MAX_FRAME_BYTES;
-        let text = String::from_utf8_lossy(&line);
-        let text = text.trim_end_matches(['\r', '\n']);
-        let response = if too_large {
-            error_envelope(
-                Value::from(0),
-                "IPC_FRAME_TOO_LARGE",
-                "frame exceeds 64 KiB",
-                false,
-                None,
-            )
-        } else {
-            dispatch(text, node, shared)
+        // maestro-ipc owns frame reading: the 64 KiB cap (measured on the line
+        // including its terminator, the frozen rule) and strict UTF-8. The cap
+        // also bounds the buffer, so a peer cannot grow it without limit.
+        let line = match ipc_shell::read_frame(&mut reader) {
+            Ok(line) => line,
+            Err(FrameReadError::TooLarge) => {
+                // PCR-002 §3.1: an oversized frame is answered once, then the
+                // connection is dropped. Never leave it open for another frame.
+                write_shell(
+                    &mut writer,
+                    &node.token,
+                    &error_envelope(
+                        Value::from(0),
+                        "IPC_FRAME_TOO_LARGE",
+                        "frame exceeds 64 KiB",
+                        false,
+                        None,
+                    ),
+                );
+                return;
+            }
+            Err(FrameReadError::InvalidUtf8) => {
+                // ADR-0008 freezes "one line of UTF-8 JSON" per frame: bytes
+                // that are not valid UTF-8 are not a frame. The fixed
+                // invalid-frame rejection carries no user data; the connection
+                // stays open for the next frame.
+                write_shell(
+                    &mut writer,
+                    &node.token,
+                    &error_envelope(
+                        Value::from(0),
+                        "IPC_INVALID_FRAME",
+                        "frame is not valid JSON",
+                        false,
+                        None,
+                    ),
+                );
+                continue;
+            }
+            Err(_) => return, // EOF or socket error: nothing to answer
         };
-        // PCR-002 §3.1: the contract envelope travels inside the private
-        // transport shell. A bare JSON-RPC response is rejected by the client's
-        // strict shell parser, which would make a healthy daemon look dead.
-        // The response `auth` is only echoed for a successful call: a rejected
-        // peer must never learn the real token from the rejection itself.
-        let mut shell = Map::new();
-        if response.get("error").is_none() {
-            shell.insert("auth".to_string(), Value::from(node.token.clone()));
-        }
-        shell.insert("response".to_string(), response);
-        let mut payload = Value::Object(shell).to_string();
-        payload.push('\n');
-        if writer.write_all(payload.as_bytes()).is_err() {
-            return;
-        }
-        let _ = writer.flush();
-        if too_large {
-            // PCR-002 §3.1: an oversized frame is answered once, then the
-            // connection is dropped. Never leave it open for another frame.
-            return;
-        }
+        let text = line.trim_end_matches(['\r', '\n']);
+        let response = dispatch(text, node, shared);
+        write_shell(&mut writer, &node.token, &response);
         if shared.lock().map(|seq| seq.stopped).unwrap_or(false) {
             // Graceful stop already published `stopped=true`; give the client a
             // moment to read the response, then terminate for real.
@@ -958,6 +974,26 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
             std::process::exit(0);
         }
     }
+}
+
+/// Write one response frame through the maestro-ipc response shell.
+///
+/// PCR-002 §3.1: the contract envelope travels inside the private transport
+/// shell. A bare JSON-RPC response is rejected by the client's strict shell
+/// parser, which would make a healthy daemon look dead. The response `auth` is
+/// only echoed for a successful call: a rejected peer must never learn the
+/// real token from the rejection itself (the rule lives in the library).
+fn write_shell(writer: &mut TcpStream, token: &str, response: &Value) {
+    let response = value_to_json(response);
+    // A shell we cannot encode is not a frame we can answer: drop silently.
+    let Ok(mut payload) = ipc_shell::encode_response_shell(token, &response) else {
+        return;
+    };
+    payload.push('\n');
+    if writer.write_all(payload.as_bytes()).is_err() {
+        return;
+    }
+    let _ = writer.flush();
 }
 
 /// Reject a malformed `db.*` request with a stable code and one audit line.
@@ -1016,52 +1052,24 @@ fn success_envelope(id: Value, result: Value) -> Value {
 }
 
 fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
-    let shell: Value = match serde_json::from_str(frame) {
-        Ok(value) => value,
-        Err(_) => {
+    // Transport shell parsing (JSON subset, object checks, auth/id extraction)
+    // comes from maestro-ipc and mirrors the frozen checks one-to-one.
+    let incoming = match ipc_shell::parse_incoming(frame) {
+        Ok(incoming) => incoming,
+        Err(rejection) => {
             return error_envelope(
                 Value::from(0),
                 "IPC_INVALID_FRAME",
-                "frame is not valid JSON",
+                rejection.message(),
                 false,
                 None,
             )
         }
     };
-    let Some(shell) = shell.as_object() else {
-        return error_envelope(
-            Value::from(0),
-            "IPC_INVALID_FRAME",
-            "transport shell must be an object",
-            false,
-            None,
-        );
-    };
-    let request = match shell.get("request") {
-        Some(value) => value,
-        None => {
-            return error_envelope(
-                Value::from(0),
-                "IPC_INVALID_FRAME",
-                "transport shell carries no request",
-                false,
-                None,
-            )
-        }
-    };
-    let request = match request.as_object() {
-        Some(value) => value,
-        None => {
-            return error_envelope(
-                Value::from(0),
-                "IPC_INVALID_FRAME",
-                "request must be an object",
-                false,
-                None,
-            )
-        }
-    };
-    let id = request.get("id").cloned().unwrap_or(Value::from(0));
+    let id = incoming
+        .id
+        .map(|id| json_to_value(&id))
+        .unwrap_or(Value::from(0));
     let audit_id = id
         .as_str()
         .map(str::to_owned)
@@ -1069,9 +1077,10 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
 
     // The token lives only in the transport shell: the contract envelopes are
     // `additionalProperties: false`, so it can never be smuggled inside them.
-    let authorised = shell
-        .get("auth")
-        .and_then(Value::as_str)
+    // The comparison is maestro-ipc's constant-time byte-wise fold.
+    let authorised = incoming
+        .auth
+        .as_deref()
         .map(|value| constant_time_eq(value, &node.token))
         .unwrap_or(false);
     if !authorised {
@@ -1084,28 +1093,42 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
         );
     }
 
-    let envelope_allowed = ["jsonrpc", "id", "method", "params", "contract_version"];
-    if request
-        .keys()
-        .any(|key| !envelope_allowed.contains(&key.as_str()))
-    {
-        return error_envelope(
-            id,
-            "IPC_INVALID_FRAME",
-            "CommandEnvelope has an undeclared field",
-            false,
-            audit_id.as_deref(),
-        );
+    // CommandEnvelope field-set exactness and the jsonrpc version are
+    // maestro-ipc's, with the frozen rejection wordings.
+    match ipc_envelope::validate_command_envelope(&incoming.request) {
+        Ok(()) => {}
+        Err(EnvelopeError::UndeclaredField) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "CommandEnvelope has an undeclared field",
+                false,
+                audit_id.as_deref(),
+            );
+        }
+        Err(EnvelopeError::JsonrpcVersion) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "jsonrpc must be \"2.0\"",
+                false,
+                audit_id.as_deref(),
+            );
+        }
+        Err(_) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "CommandEnvelope has an undeclared field",
+                false,
+                audit_id.as_deref(),
+            );
+        }
     }
-    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-        return error_envelope(
-            id,
-            "IPC_INVALID_FRAME",
-            "jsonrpc must be \"2.0\"",
-            false,
-            audit_id.as_deref(),
-        );
-    }
+    let request_value = json_to_value(&incoming.request);
+    let request = request_value
+        .as_object()
+        .expect("parse_incoming guarantees the request envelope is an object");
     let correlation_id = match audit_id {
         Some(value) if value.len() >= 8 && value.len() <= 128 => value,
         _ => {
@@ -1584,21 +1607,26 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             };
             let limit = u32::try_from(limit).unwrap_or(0);
             if let Err(error) = rule::validate_replay_request(after_cursor, limit) {
-                return invalid_argument(
-                    id,
-                    "event.replay",
-                    &correlation_id,
-                    &format!("{error}"),
-                );
+                return invalid_argument(id, "event.replay", &correlation_id, &format!("{error}"));
             }
             // Server-side clamp: `min(limit, 50)`, never the contract's 1000.
             match node.events.replay(after_cursor, limit) {
                 Ok(page) => {
-                    log(&attempt_log_line("event.replay", "ok", "OK", &correlation_id));
+                    log(&attempt_log_line(
+                        "event.replay",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
                     success_envelope(id, page)
                 }
                 Err(code) => {
-                    log(&attempt_log_line("event.replay", "error", code, &correlation_id));
+                    log(&attempt_log_line(
+                        "event.replay",
+                        "error",
+                        code,
+                        &correlation_id,
+                    ));
                     error_envelope(
                         id,
                         code,
@@ -1904,22 +1932,13 @@ fn publish_record(dir: &Path, record: DaemonRuntime) {
     let _ = write_runtime_atomic(dir, &record);
 }
 
-/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
-fn constant_time_eq(left: &str, right: &str) -> bool {
-    let (left, right) = (left.as_bytes(), right.as_bytes());
-    if left.len() != right.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (a, b) in left.iter().zip(right.iter()) {
-        diff |= a ^ b;
-    }
-    diff == 0
-}
+// The transport token comparison moved to `maestro-ipc::auth::constant_time_eq`
+// (TASK-I1.1-004): one implementation, imported above, same truth table.
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::BufRead;
 
     fn node(dir: PathBuf) -> NodeRef {
         NodeRef {
@@ -2354,7 +2373,10 @@ mod tests {
         assert!(line.contains(&format!("correlation_id={cid}")));
         assert!(line.contains("causation_id=cause-attempt-"));
         assert!(line.contains("log_schema=maestro.log/1.6.0"));
-        assert!(!line.contains("broken_initial"), "injection value must not be logged");
+        assert!(
+            !line.contains("broken_initial"),
+            "injection value must not be logged"
+        );
     }
 
     #[test]
@@ -2365,7 +2387,10 @@ mod tests {
             attempt_log_line("db.restore", "ok", "RESTORED", "cid-010-secret-0000001")
         );
         let sanitized = sanitize_log_line(&line);
-        assert!(!sanitized.contains(token), "secret scan must find zero credential hits");
+        assert!(
+            !sanitized.contains(token),
+            "secret scan must find zero credential hits"
+        );
         assert!(sanitized.contains("[REDACTED]"));
         assert!(sanitized.contains("correlation_id=cid-010-secret-0000001"));
         assert!(!sanitized.contains('\n'));
@@ -2379,12 +2404,8 @@ mod tests {
         assert_eq!(exact.len(), 8);
         assert!(attempt_log_line("db.backup", "ok", "BACKED_UP", exact)
             .contains("causation_id=cause-attempt-"));
-        let recovered = attempt_log_line(
-            "db.backup",
-            "ok",
-            "BACKED_UP",
-            "cid-010-recovery-0000001",
-        );
+        let recovered =
+            attempt_log_line("db.backup", "ok", "BACKED_UP", "cid-010-recovery-0000001");
         assert_ne!(bad, recovered);
         assert!(recovered.contains("correlation_id=cid-010-recovery-0000001"));
     }
@@ -2404,11 +2425,19 @@ mod tests {
     }
 
     fn status(node: &NodeRef, shared: &Shared, cid: &str) -> Value {
-        dispatch(&frame("t0ken-value", "system.getStatus", cid, json!({})), node, shared)
+        dispatch(
+            &frame("t0ken-value", "system.getStatus", cid, json!({})),
+            node,
+            shared,
+        )
     }
 
     fn replay(node: &NodeRef, shared: &Shared, cid: &str, params: Value) -> Value {
-        dispatch(&frame("t0ken-value", "event.replay", cid, params), node, shared)
+        dispatch(
+            &frame("t0ken-value", "event.replay", cid, params),
+            node,
+            shared,
+        )
     }
 
     /// TC-041: one bounded, strictly increasing page; every envelope field is
@@ -2435,7 +2464,10 @@ mod tests {
             second["result"]["last_append"]["cursor"],
             first["result"]["last_append"]["cursor"]
         );
-        assert_eq!(second["result"]["event_cursor"], first["result"]["event_cursor"]);
+        assert_eq!(
+            second["result"]["event_cursor"],
+            first["result"]["event_cursor"]
+        );
 
         // The contract's own maximum is accepted and clamped server side to 50.
         let page = replay(
@@ -2448,7 +2480,10 @@ mod tests {
         let events = page["result"]["events"]
             .as_array()
             .expect("events must be an array");
-        assert!(!events.is_empty(), "the observation tick must have appended");
+        assert!(
+            !events.is_empty(),
+            "the observation tick must have appended"
+        );
         assert!(
             events.len() <= 50,
             "a 1000-row request must be clamped to the implementation page size"
@@ -2472,7 +2507,10 @@ mod tests {
         let mut previous = 0i64;
         for event in events {
             let cursor = event["cursor"].as_i64().expect("cursor is an integer");
-            assert!(cursor > previous, "cursors must strictly increase: {cursor}");
+            assert!(
+                cursor > previous,
+                "cursors must strictly increase: {cursor}"
+            );
             previous = cursor;
             assert!(
                 event["event_id"]
@@ -2480,11 +2518,7 @@ mod tests {
                     .is_some_and(|id| id.starts_with("evt-")),
                 "every event_id carries the deterministic evt- prefix"
             );
-            for key in event
-                .as_object()
-                .expect("envelope is an object")
-                .keys()
-            {
+            for key in event.as_object().expect("envelope is an object").keys() {
                 assert!(
                     declared.contains(&key.as_str()),
                     "EventEnvelope must not carry the undeclared field {key}"
@@ -2544,7 +2578,10 @@ mod tests {
                 response["error"]["code"], "IPC_INVALID_ARGUMENT",
                 "{tag} must be refused"
             );
-            assert_eq!(response["error"]["retryable"], false, "{tag} is not retryable");
+            assert_eq!(
+                response["error"]["retryable"], false,
+                "{tag} is not retryable"
+            );
             assert!(
                 response.get("result").is_none(),
                 "{tag} must not return a page"
@@ -2585,8 +2622,7 @@ mod tests {
             third["result"]["last_append"]["event_id"]
         );
         assert_eq!(
-            first["result"]["event_cursor"],
-            third["result"]["event_cursor"],
+            first["result"]["event_cursor"], third["result"]["event_cursor"],
             "a duplicate consumes no cursor"
         );
         assert_eq!(first["result"]["last_append"]["cursor"], 1);
@@ -2608,7 +2644,14 @@ mod tests {
             "the enqueue-time lease is held by this instance"
         );
         assert_eq!(first["result"]["outbox"][0]["delivered_at"], Value::Null);
-        for key in ["outbox_id", "action", "state", "attempts", "lease_owner_present", "delivered_at"] {
+        for key in [
+            "outbox_id",
+            "action",
+            "state",
+            "attempts",
+            "lease_owner_present",
+            "delivered_at",
+        ] {
             assert!(row.contains_key(key), "projection is missing {key}");
         }
         assert_eq!(row.len(), 6, "the projection is bounded to its six fields");
@@ -2632,7 +2675,12 @@ mod tests {
             let _ = node;
             let events = EventStoreRuntime::new(db_path.clone(), "inst-1".to_string());
             let db = events.open().expect("the migrated store opens");
-            let append = events.append_transition(&db, "cid-006-crash-0000001", STATE_RUNNING, STATE_RUNNING);
+            let append = events.append_transition(
+                &db,
+                "cid-006-crash-0000001",
+                STATE_RUNNING,
+                STATE_RUNNING,
+            );
             assert_eq!(append.outcome, "inserted");
             let rows = OutboxRepository::new(&db)
                 .recent(OUTBOX_PROJECTION_LIMIT)
@@ -2668,7 +2716,10 @@ mod tests {
         let db = successor.open().expect("store opens");
         let outbox = OutboxRepository::new(&db);
         assert_eq!(
-            outbox.state_of(&crashed).expect("state is readable").as_deref(),
+            outbox
+                .state_of(&crashed)
+                .expect("state is readable")
+                .as_deref(),
             Some("dispatch_unknown"),
             "an unregistered action terminates as dispatch_unknown"
         );
@@ -2682,7 +2733,10 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(unknown_events().len(), 1, "exactly one unknown event");
-        assert_eq!(unknown_events()[0].correlation_id.as_deref(), Some("cid-006-recovery-0002"));
+        assert_eq!(
+            unknown_events()[0].correlation_id.as_deref(),
+            Some("cid-006-recovery-0002")
+        );
 
         // A second tick must not attempt the terminal row again.
         assert_eq!(successor.dispatch_pass(&db, "cid-006-recovery-0003"), 0);
@@ -2778,9 +2832,7 @@ mod tests {
                     leased_id.clone(),
                     maestro_infrastructure::sqlite::STATE_PROCESSING,
                     Some("inst-1".to_string()),
-                    Some(rfc3339_from_ms(
-                        now_ms().saturating_add(rule::LEASE_TTL_MS),
-                    )),
+                    Some(rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS))),
                 ),
                 (
                     pending_id.clone(),
@@ -2827,19 +2879,28 @@ mod tests {
         let db = Db::open(&DbConfig::new(db_path.clone())).expect("store reopens");
         let outbox = OutboxRepository::new(&db);
         assert_eq!(
-            outbox.state_of(&leased_id).expect("state readable").as_deref(),
+            outbox
+                .state_of(&leased_id)
+                .expect("state readable")
+                .as_deref(),
             Some("processing"),
             "the graceful stop must not touch the interrupted lease"
         );
         assert_eq!(
-            outbox.state_of(&pending_id).expect("state readable").as_deref(),
+            outbox
+                .state_of(&pending_id)
+                .expect("state readable")
+                .as_deref(),
             Some("pending"),
             "the graceful stop must not dispatch a due row"
         );
-        let rows = outbox.recent(OUTBOX_PROJECTION_LIMIT).expect("rows readable");
+        let rows = outbox
+            .recent(OUTBOX_PROJECTION_LIMIT)
+            .expect("rows readable");
         for row in &rows {
             assert!(
-                !["delivered", "dispatch_unknown", "dead_letter", "cancelled"].contains(&row.state.as_str()),
+                !["delivered", "dispatch_unknown", "dead_letter", "cancelled"]
+                    .contains(&row.state.as_str()),
                 "shutdown drained/terminated a row: {} is {}",
                 row.outbox_id,
                 row.state
