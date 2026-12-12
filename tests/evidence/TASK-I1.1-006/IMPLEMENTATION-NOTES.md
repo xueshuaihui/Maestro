@@ -196,3 +196,72 @@ stay valid. No crates.io package was added.
 - `cargo test` runs on macOS arm64 only here; the Windows CI matrix is the
   verifier's run. No compiled helper binary was committed (doc-encoding guard
   scans by suffix).
+
+## Fix round 1 — CR `REVIEW-CR-I1.1-006-20261212` (reviewed head `eebcef20`)
+
+Scope of this round: the CR MINOR findings that deviate from the frozen
+plan/PCR. No AC text, frozen scenario, evidence item, contract byte, gate or CI
+guard is touched; `contracts/`, `docs/tasks/tasks.yaml`, `docs/tasks/cards/` and
+`.github/` stay at zero diff, and no dependency was added.
+
+### Finding-by-finding
+
+| Finding | Verdict | Detail |
+|---|---|---|
+| MINOR-1 — reclaim predicate narrowed to `attempts = 0` | **fixed** | `src-tauri/crates/maestro-infrastructure/src/sqlite/outbox.rs`: the startup pass is now `state = 'processing' AND (lease_owner IS NULL OR lease_owner <> ?1 OR lease_expires_at IS NULL OR lease_expires_at <= ?2)` — the frozen disjunction of PCR constraint 6 / plan WP-01, with `attempts` removed. The pure mirror `claim_decision` (`maestro-application/src/events/outbox.rs`) drops its `attempts > 0 → Skip` branch, so `processing` is decided by the lease alone. Safety kept: only `state = 'processing'` rows are reclaimable (`delivered` / `dispatch_unknown` / `dead_letter` / `cancelled` are never in the predicate), a live lease of the **current** instance still defers, and the claim is still one conditional `UPDATE`, so it stays single-winner. Regression tests: `sqlite::outbox::tests::tc026_a_stranded_processing_attempt_is_reclaimed_exactly_once` (seeded `processing` / `attempts = 1` / dead owner → claimed once, `attempts = 2`, owner transfer, second pass `None`), `sqlite::outbox::tests::tc026_startup_reclaim_recovers_a_stranded_attempt` (`attempts = 2` row → back to `pending` → claimable), plus the re-pointed pure tests `events::outbox::tests::tc026_a_stranded_attempt_is_reclaimed_under_the_frozen_predicate` and `event_store_rules::tc026_boundary_a_foreign_owner_on_a_live_lease_is_still_reclaimed`. Re-adding `attempts = 0` makes all four RED. |
+| MINOR-3 — candidate `SELECT` vs claiming `UPDATE` disagreed | **fixed** | One `CLAIMABLE` predicate constant is interpolated into **both** statements, so candidacy and the guard cannot drift: `pending` / `retry_wait` are claimable at any `attempts`, `processing` by the lease predicate at any `attempts`. The old `attempts = 0` guard (which would have selected a `retry_wait` head, updated 0 rows and starved everything behind it) is gone. Test: `sqlite::outbox::tests::tc026_a_retry_wait_head_cannot_starve_the_rows_behind_it` (older `retry_wait` / `attempts = 1` head + younger `pending` tail → two passes claim both, third pass `None`); restoring the guard turns the head claim into `None` → RED. |
+| MINOR-5 — `Health` doc comment absorbed by the new constant | **fixed** | `src-tauri/desktop/src/client.rs`: the `What one observation concluded …` block is back directly above `pub struct Health`; `OUTBOX_PROJECTION_LIMIT` carries its own one-line doc. Every public item keeps its original documentation. |
+| MINOR-4 — missing session backlog pointer | **fixed** | `docs/iterations/I1.1-session.md` gains `### TASK-I1.1-006 正式化债 backlog 登记（CR Fix round 1，2026-12-12）`: `event_cursor` / `last_append` / `outbox` are undeclared read-only diagnostic fields that MUST be formalised into `$defs` at the 1.7.0 contract bump, with their frozen shapes and limits repeated verbatim. `docs/SHA256SUMS.txt` lines for `10_IPC_API与事件契约.md` and `iterations/I1.1-session.md` were recomputed from the final bytes. |
+| MINOR-6 — terminal state echoed one tick late | **documented, not fixed** | See below. |
+| MINOR-2 — no automatic guard that shutdown does not drain | **out of this round** | Not in the delegated fix list (it needs a new `system.shutdown` assertion in `daemon.rs`, i.e. a behavioural test, not a deviation fix). Unchanged and still tracked by the CR. |
+
+### MINOR-6: why the one-tick lag stays
+
+`EventStoreRuntime::observe` (`src-tauri/desktop/src/daemon.rs`) projects
+`event_cursor`, `last_append` and `outbox` **before** `dispatch_pass`, by design:
+
+1. The frozen scenario `CLIENT-TASK-I1.1-006-03` step 2 pins the enqueue tick's
+   observation to `State=processing`, `Lease owner=IA`, `Attempts=0` — "入队即由当前
+   实例持有 lease，dispatch 在下一个请求 tick 执行". Reading the projection after the
+   dispatch pass would make the same request reflect post-dispatch state and
+   invalidate the frozen step that the G-CLIENT evidence for this head rests on.
+2. `dispatch_pass` settles at most one row per tick; a second read would produce
+   a mixed snapshot (`event_cursor` / `last_append` stay pre-dispatch while the
+   outbox is post-dispatch), i.e. a *less* truthful answer inside the 800 ms
+   budget rather than a more truthful one.
+3. The terminal state needs no timer and no extra latency to observe: the client
+   already issues one more real `system.getStatus` after `event.replay` succeeds
+   (`src/src/app/App.tsx:451`), which is exactly the tick that shows
+   `dispatch_unknown`. A background timer is forbidden by PCR constraint 5, and
+   draining on shutdown is forbidden by the same constraint.
+
+The reason is now recorded next to the code (`EventObservation` doc comment) so a
+later task can revisit it deliberately instead of by accident.
+
+### Commands re-run after the fix (macOS arm64, this worktree)
+
+| Command | cwd | Exit |
+|---|---|---:|
+| `cargo test --workspace` | `src-tauri` | 0 (170 passed, was 167) |
+| `cargo clippy --workspace -- -D warnings` | `src-tauri` | 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | `src-tauri` | 0 |
+| `cargo fmt --all --check` | `src-tauri` | 0 |
+| `cargo test --manifest-path src-tauri/desktop/Cargo.toml` | repo root | 0 (73 + 4) |
+| `pnpm --dir src test` | repo root | 0 (32 passed) |
+| `pnpm --dir src run typecheck` | repo root | 0 |
+| `python3 tests/test_document_contracts.py` | repo root | 0 (`commands=143 events=60 schema_defs=240`) |
+| `python3 tests/test_schema_invariants.py` | repo root | 0 |
+| `python3 tests/test_client_validation_contracts.py` | repo root | 0 |
+| `python3 tests/test_task_readiness.py` | repo root | 0 |
+| `python3 tests/test_doc_encoding.py` | repo root | 0 (3173 files) |
+| `python3 scripts/ci_plan_sync.py` | repo root | 0 |
+| `python3 tests/test_ci_plan_sync_guard.py` | repo root | 0 |
+| `python3 scripts/check_licenses.py` | repo root | 0 |
+| `python3 scripts/lint_sql.py` | repo root | 0 |
+| `python3 scripts/check_toolchain.py` | repo root | 0 |
+| `cd docs && shasum -a 256 -c SHA256SUMS.txt` | `docs` | 0 (833/833 OK) |
+| `git diff --check` | repo root | 0 |
+| `git diff --name-only f4e28265..HEAD` | repo root | 0 (28 paths, all inside the 11 write scopes + `tests/evidence/TASK-I1.1-006/`) |
+
+`src-tauri/desktop/Cargo.lock` and root `src-tauri/Cargo.lock` are unchanged by
+this round; `maestro-application` still has an empty `[dependencies]` and no IO.

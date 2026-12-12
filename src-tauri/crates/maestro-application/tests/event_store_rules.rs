@@ -357,12 +357,27 @@ fn tc026_boundary_a_foreign_owner_on_a_live_lease_is_still_reclaimed() {
         ),
         ClaimDecision::Claim
     );
-    // But a recorded attempt is never repeated, whoever owns the row.
+    // A stranded attempt is reclaimed by the successor: `attempts` is not part
+    // of the frozen predicate, so a claimer that died mid-attempt hands the row
+    // over instead of pinning it in `processing` forever.
     assert_eq!(
         claim_decision(
             OutboxState::Processing,
             Some("inst-dead"),
             Some("2026-12-12T00:00:00.000Z"),
+            1,
+            "inst-live",
+            "2026-12-12T12:00:00.000Z"
+        ),
+        ClaimDecision::Claim
+    );
+    // The same stranded row still honours a live lease held by the current
+    // instance (no double attempt inside one lease window).
+    assert_eq!(
+        claim_decision(
+            OutboxState::Processing,
+            Some("inst-live"),
+            Some("2030-01-01T00:00:00.000Z"),
             1,
             "inst-live",
             "2026-12-12T12:00:00.000Z"

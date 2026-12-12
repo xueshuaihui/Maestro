@@ -46,15 +46,6 @@ pub enum CallFailure {
     Unavailable(String),
 }
 
-/// What one observation concluded. Every identity field is a value the daemon
-/// itself reported (over IPC when alive, from its last publication when not) —
-/// the desktop never invents one.
-///
-/// `db_state` is the daemon's real probe when a live round trip succeeded. When
-/// no probe can be made (no publication, stale/stopped publication, protocol
-/// error, or a result that omits the field) it is the contract's `ERROR`: a DB
-/// state that could not be observed is reported as an error, never disguised as
-/// a state that sounds valid.
 /// Upper bound of the `system.getStatus.outbox` projection (frozen by
 /// PCR-I1.1-006-001 constraint 1).
 pub const OUTBOX_PROJECTION_LIMIT: usize = 10;
@@ -131,6 +122,15 @@ fn parse_outbox(value: Option<&Value>) -> Option<Vec<OutboxEntry>> {
     Some(entries)
 }
 
+/// What one observation concluded. Every identity field is a value the daemon
+/// itself reported (over IPC when alive, from its last publication when not) —
+/// the desktop never invents one.
+///
+/// `db_state` is the daemon's real probe when a live round trip succeeded. When
+/// no probe can be made (no publication, stale/stopped publication, protocol
+/// error, or a result that omits the field) it is the contract's `ERROR`: a DB
+/// state that could not be observed is reported as an error, never disguised as
+/// a state that sounds valid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
     pub daemon_state: &'static str,

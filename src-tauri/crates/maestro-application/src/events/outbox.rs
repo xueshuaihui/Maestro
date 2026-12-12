@@ -132,18 +132,19 @@ pub enum ClaimDecision {
 
 /// Whether the given row may be claimed by `current_instance` at `now`.
 ///
-/// * `pending` / `retry_wait` — due immediately.
-/// * `processing` with `attempts = 0` — an enqueue-time lease with no attempt
-///   yet: reclaimable only once the predicate above holds (a restart, or the
-///   window passing).
-/// * `processing` with `attempts > 0` — an attempt is already recorded. TASK-I1.1-006
-///   has no retry policy, so a recorded attempt is never repeated.
+/// * `pending` / `retry_wait` — due immediately, whatever their `attempts`.
+/// * `processing` — reclaimable exactly when the predicate above holds (a
+///   restart, the window passing, or an unleased orphan). `attempts` is not part
+///   of the decision: a claimer that died between claiming and settling leaves
+///   `attempts > 0` behind, and that stranded row must be taken over by the next
+///   instance instead of sitting in `processing` forever. A live lease of the
+///   current instance still defers the attempt.
 /// * every terminal state — never.
 pub fn claim_decision(
     state: OutboxState,
     lease_owner: Option<&str>,
     lease_expires_at: Option<&str>,
-    attempts: u32,
+    _attempts: u32,
     current_instance: &str,
     now: &str,
 ) -> ClaimDecision {
@@ -153,9 +154,7 @@ pub fn claim_decision(
     match state {
         OutboxState::Pending | OutboxState::RetryWait => ClaimDecision::Claim,
         OutboxState::Processing => {
-            if attempts > 0 {
-                ClaimDecision::Skip
-            } else if reclaim_predicate(lease_owner, lease_expires_at, current_instance, now) {
+            if reclaim_predicate(lease_owner, lease_expires_at, current_instance, now) {
                 ClaimDecision::Claim
             } else {
                 ClaimDecision::Skip
@@ -329,9 +328,11 @@ mod tests {
     }
 
     #[test]
-    fn tc026_a_recorded_attempt_is_never_repeated() {
-        // A stale `processing` row that already carries an attempt is not
-        // re-attempted by TASK-I1.1-006 (no retry policy exists yet).
+    fn tc026_a_stranded_attempt_is_reclaimed_under_the_frozen_predicate() {
+        // A claimer that died between claiming (`attempts = 1`) and settling
+        // leaves the row `processing`. The frozen disjunction does not look at
+        // `attempts`, so the successor takes the row over instead of leaving it
+        // stranded; a live lease of the current instance still defers it.
         assert_eq!(
             claim_decision(
                 OutboxState::Processing,
@@ -339,6 +340,17 @@ mod tests {
                 Some("2026-12-12T11:00:00.000Z"),
                 1,
                 "inst-b",
+                NOW
+            ),
+            ClaimDecision::Claim
+        );
+        assert_eq!(
+            claim_decision(
+                OutboxState::Processing,
+                Some("inst-a"),
+                Some(SOON),
+                1,
+                "inst-a",
                 NOW
             ),
             ClaimDecision::Skip

@@ -135,6 +135,15 @@ struct OutboxProjection {
 /// What one observation produced: the cursor, the append outcome and the
 /// bounded outbox projection — all read *before* the dispatch pass, so the tick
 /// that enqueues a row still shows it as `processing` with `attempts = 0`.
+///
+/// That read order is the frozen one (plan `client_validation`, scenario
+/// `CLIENT-TASK-I1.1-006-03`, step 2), so a row this tick settles from
+/// `processing` to `dispatch_unknown` or `delivered` becomes visible on the next
+/// request's projection, one tick later. The lag is deliberate: no background
+/// timer may drive a dispatch (PCR constraint 5), and reading the projection
+/// twice would make `event_cursor` / `last_append` (read pre-dispatch) and the
+/// outbox one mixed snapshot. The client closes the gap by issuing one more real
+/// `system.getStatus` after `event.replay` succeeds.
 #[derive(Debug, Clone)]
 struct EventObservation {
     event_cursor: i64,

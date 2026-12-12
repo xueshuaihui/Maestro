@@ -15,9 +15,11 @@
 //!   row is created `processing`, leased by the producing instance with
 //!   `attempts = 0` (the enqueue-time lease the frozen client scenario records).
 //! * [`OutboxRepository::reclaim_dead_leases`] — the startup recovery pass:
-//!   `state = 'processing' AND attempts = 0 AND (lease_expires_at < now OR
+//!   `state = 'processing' AND (lease_expires_at < now OR
 //!   lease_owner <> current_instance)` goes back to `pending`, so a restarted
-//!   daemon picks up what the dead one left behind.
+//!   daemon picks up what the dead one left behind. The predicate does **not**
+//!   look at `attempts`: a row stranded by a claimer that died between claiming
+//!   and settling carries `attempts > 0` and must still be recoverable.
 //! * [`OutboxRepository::mark_dispatch_unknown_and_append`] — the single terminal
 //!   transition for an unregistered action, plus its one
 //!   `outbox.dispatch.unknown` event, **in one transaction**. It only succeeds
@@ -36,6 +38,28 @@ pub const STATE_DISPATCH_UNKNOWN: &str = "dispatch_unknown";
 
 /// Defensive ceiling for a projection read (the daemon asks for 10).
 pub const PROJECTION_LIMIT: u32 = 50;
+
+/// The one claimable-row predicate, written once and used by *both* the
+/// candidate `SELECT` and the claiming `UPDATE`, so candidacy and the guard can
+/// never disagree (that disagreement is what would starve the queue head).
+///
+/// It is the frozen disjunction of PCR-I1.1-006-001 constraint 6 / plan WP-01,
+/// plus the "no lease at all" orphan case:
+///
+/// * `pending` / `retry_wait` — due immediately, whatever their `attempts`.
+/// * `processing` — due exactly when the lease cannot be live:
+///   `lease_owner IS NULL OR lease_owner <> ?1 OR lease_expires_at IS NULL OR
+///   lease_expires_at <= ?2`.
+///
+/// `attempts` is deliberately absent: a claimer that died between the claim
+/// (`attempts + 1`) and the settlement leaves a `processing` row behind, and
+/// that row must be reclaimable by the next instance. Terminal states are
+/// excluded by both callers, so `delivered` / `dispatch_unknown` are never
+/// touched. `?1` = current instance, `?2` = now.
+const CLAIMABLE: &str = "state IN ('pending','retry_wait') \
+     OR (state = 'processing' \
+         AND (lease_owner IS NULL OR lease_owner <> ?1 \
+              OR lease_expires_at IS NULL OR lease_expires_at <= ?2))";
 
 /// One outbox row to enqueue.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,12 +128,15 @@ impl<'a> OutboxRepository<'a> {
 
     /// Startup recovery: hand every dead-owner / expired lease back to `pending`.
     /// Returns the number of rows reclaimed for the correlation-tagged log line.
+    ///
+    /// The predicate is the frozen disjunction and carries no `attempts`
+    /// precondition, so a row whose claimer died mid-attempt is recovered too.
     pub fn reclaim_dead_leases(&self, current_instance: &str, now: &str) -> Result<u32, DbError> {
         self.db.with(|connection| {
             let changed = connection
                 .execute(
                     "UPDATE outbox SET state = 'pending', lease_owner = NULL, lease_expires_at = NULL \
-                     WHERE state = 'processing' AND attempts = 0 \
+                     WHERE state = 'processing' \
                      AND (lease_owner IS NULL OR lease_owner <> ?1 \
                           OR lease_expires_at IS NULL OR lease_expires_at <= ?2)",
                     params![current_instance, now],
@@ -124,7 +151,11 @@ impl<'a> OutboxRepository<'a> {
     /// Claim the single most-urgent due row for `current_instance`.
     ///
     /// The claim adds exactly one attempt and takes the lease in the same
-    /// statement, so two concurrent passes cannot both win the same row.
+    /// statement, so two concurrent passes cannot both win the same row. The
+    /// candidate `SELECT` and the claiming `UPDATE` evaluate the same
+    /// [`CLAIMABLE`] predicate: whatever the `SELECT` offers is claimable, so a
+    /// head-of-line row can never be selected, fail the guard and block the rows
+    /// behind it.
     pub fn claim_next(
         &self,
         current_instance: &str,
@@ -135,17 +166,12 @@ impl<'a> OutboxRepository<'a> {
             let transaction = connection.transaction().map_err(|error| {
                 DbError::sqlite(DbErrorCode::OutboxFailed, "begin claim transaction", error)
             })?;
+            let select = format!(
+                "SELECT outbox_id FROM outbox WHERE {CLAIMABLE} \
+                 ORDER BY created_at ASC, outbox_id ASC LIMIT 1"
+            );
             let candidate: Option<String> = transaction
-                .query_row(
-                    "SELECT outbox_id FROM outbox \
-                     WHERE state IN ('pending','retry_wait') \
-                        OR (state = 'processing' AND attempts = 0 \
-                            AND (lease_owner IS NULL OR lease_owner <> ?1 \
-                                 OR lease_expires_at IS NULL OR lease_expires_at <= ?2)) \
-                     ORDER BY created_at ASC, outbox_id ASC LIMIT 1",
-                    params![current_instance, now],
-                    |row| row.get(0),
-                )
+                .query_row(&select, params![current_instance, now], |row| row.get(0))
                 .optional()
                 .map_err(|error| {
                     DbError::sqlite(DbErrorCode::OutboxFailed, "select claimable row", error)
@@ -156,15 +182,14 @@ impl<'a> OutboxRepository<'a> {
                 })?;
                 return Ok(None);
             };
+            let update = format!(
+                "UPDATE outbox SET state = 'processing', attempts = attempts + 1, \
+                 lease_owner = ?1, lease_expires_at = ?3 \
+                 WHERE outbox_id = ?4 AND ({CLAIMABLE})"
+            );
             let claimed = transaction
                 .execute(
-                    "UPDATE outbox SET state = 'processing', attempts = attempts + 1, \
-                     lease_owner = ?1, lease_expires_at = ?3 \
-                     WHERE outbox_id = ?4 AND attempts = 0 \
-                     AND (state IN ('pending','retry_wait') \
-                          OR (state = 'processing' \
-                              AND (lease_owner IS NULL OR lease_owner <> ?1 \
-                                   OR lease_expires_at IS NULL OR lease_expires_at <= ?2)))",
+                    &update,
                     params![current_instance, now, lease_expires_at, outbox_id],
                 )
                 .map_err(|error| {
@@ -554,10 +579,163 @@ mod tests {
         assert_eq!(row.state, STATE_PROCESSING);
         assert_eq!(row.attempts, 1);
         assert_eq!(row.lease_owner.as_deref(), Some("inst-b"));
-        // A second pass finds nothing (an attempt is already recorded).
+        // A second pass finds nothing: the successor now holds a live lease.
         assert_eq!(
-            outbox.claim_next("inst-b", LATER, LATER).expect("claim"),
+            outbox.claim_next("inst-b", NOW, LATER).expect("claim"),
             None
+        );
+        assert_eq!(outbox.recent(1).expect("projection")[0].attempts, 1);
+    }
+
+    /// Seed one outbox row with an arbitrary state, attempt count and lease, the
+    /// way a crashed claimer would leave it behind. `enqueue` always writes
+    /// `attempts = 0`, so a `processing/attempts > 0` row cannot be produced
+    /// through the repository API.
+    fn seed(
+        db: &Db,
+        outbox_id: &str,
+        state: &str,
+        attempts: i64,
+        lease_owner: Option<&str>,
+        lease_expires_at: Option<&str>,
+        created_at: &str,
+    ) {
+        db.with(|connection| {
+            connection
+                .execute(
+                    "INSERT INTO outbox (outbox_id, event_type, aggregate_type, aggregate_id, \
+                     idempotency_key, payload_json, state, attempts, next_attempt_at, lease_owner, \
+                     lease_expires_at, last_error, created_at, delivered_at) \
+                     VALUES (?1, 'daemon.health.changed', 'daemon', 'inst-a', ?2, '{}', ?3, ?4, \
+                             NULL, ?5, ?6, NULL, ?7, NULL)",
+                    params![
+                        outbox_id,
+                        format!("idem-{outbox_id}"),
+                        state,
+                        attempts,
+                        lease_owner,
+                        lease_expires_at,
+                        created_at
+                    ],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::OutboxFailed, "seed outbox row", error)
+                })?;
+            Ok(())
+        })
+        .expect("seed outbox row");
+    }
+
+    /// MINOR-1 regression (PCR constraint 6 / plan WP-01): the reclaim predicate
+    /// is the pure disjunction, so a row stranded by a claimer that died between
+    /// the claim (`attempts = 1`) and the settlement is reclaimed by the next
+    /// instance — exactly once, and only while its lease is dead.
+    #[test]
+    fn tc026_a_stranded_processing_attempt_is_reclaimed_exactly_once() {
+        let (_dir, db) = migrated("outbox-stranded");
+        let outbox = OutboxRepository::new(&db);
+        seed(
+            &db,
+            "obx-stranded",
+            STATE_PROCESSING,
+            1,
+            Some("inst-a"),
+            Some("2026-12-12T11:00:00.000Z"),
+            "2026-12-12T10:00:00.000Z",
+        );
+
+        let row = outbox
+            .claim_next("inst-b", NOW, LATER)
+            .expect("claim")
+            .expect("a stranded attempt is reclaimable");
+        assert_eq!(row.state, STATE_PROCESSING);
+        assert_eq!(row.attempts, 2, "the reclaim records exactly one attempt");
+        assert_eq!(row.lease_owner.as_deref(), Some("inst-b"));
+
+        // Single-winner: while the successor holds its own live lease, a second
+        // pass finds nothing and does not add a third attempt.
+        assert_eq!(
+            outbox.claim_next("inst-b", NOW, LATER).expect("claim"),
+            None
+        );
+        assert_eq!(outbox.recent(1).expect("projection")[0].attempts, 2);
+    }
+
+    /// The startup recovery pass applies the same `attempts`-free predicate: a
+    /// `processing` row with a recorded attempt and a dead owner goes back to
+    /// `pending` and is then claimable.
+    #[test]
+    fn tc026_startup_reclaim_recovers_a_stranded_attempt() {
+        let (_dir, db) = migrated("outbox-stranded-reclaim");
+        let outbox = OutboxRepository::new(&db);
+        seed(
+            &db,
+            "obx-stranded",
+            STATE_PROCESSING,
+            2,
+            Some("inst-a"),
+            Some("2026-12-12T11:00:00.000Z"),
+            "2026-12-12T10:00:00.000Z",
+        );
+
+        assert_eq!(
+            outbox.reclaim_dead_leases("inst-b", NOW).expect("reclaim"),
+            1,
+            "an interrupted attempt must be recovered, not stranded"
+        );
+        assert_eq!(
+            outbox.state_of("obx-stranded").expect("state").as_deref(),
+            Some(STATE_PENDING)
+        );
+        let row = outbox
+            .claim_next("inst-b", NOW, LATER)
+            .expect("claim")
+            .expect("the recovered row is claimable");
+        assert_eq!(row.attempts, 3);
+    }
+
+    /// MINOR-3 regression: the candidate `SELECT` and the claiming `UPDATE` use
+    /// the same predicate, so a `retry_wait` head with a recorded attempt is
+    /// claimed instead of being returned as "nothing to do" while blocking every
+    /// row behind it.
+    #[test]
+    fn tc026_a_retry_wait_head_cannot_starve_the_rows_behind_it() {
+        let (_dir, db) = migrated("outbox-starvation");
+        let outbox = OutboxRepository::new(&db);
+        seed(
+            &db,
+            "obx-head",
+            "retry_wait",
+            1,
+            None,
+            None,
+            "2026-12-12T10:00:00.000Z",
+        );
+        seed(
+            &db,
+            "obx-tail",
+            STATE_PENDING,
+            0,
+            None,
+            None,
+            "2026-12-12T10:00:01.000Z",
+        );
+
+        let head = outbox
+            .claim_next("inst-b", NOW, LATER)
+            .expect("claim")
+            .expect("the head is claimable");
+        assert_eq!(head.outbox_id, "obx-head");
+        assert_eq!(head.attempts, 2, "the recorded attempt still advances");
+        let tail = outbox
+            .claim_next("inst-b", NOW, LATER)
+            .expect("claim")
+            .expect("the row behind the head is not starved");
+        assert_eq!(tail.outbox_id, "obx-tail");
+        assert_eq!(
+            outbox.claim_next("inst-b", NOW, LATER).expect("claim"),
+            None,
+            "both rows are claimed once and then deferred by live leases"
         );
     }
 
