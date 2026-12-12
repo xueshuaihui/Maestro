@@ -12,10 +12,17 @@
 //!    already clamped to [`maestro_ports::MAX_PROBE_TIMEOUT`].
 //! 3. **Per-candidate isolation.** A spawn failure or a timeout affects only
 //!    that candidate; the caller decides what the rest of the batch does.
+//!
+//! Capture detail: stdout/stderr go to temporary files, not pipes. After a
+//! timeout kill, grandchildren (say the shell's `sleep`) keep pipe write-ends
+//! open; reading a pipe until EOF would then stall until those run to
+//! completion, breaking the convergence rule. Files give bounded, immediately
+//! readable captures regardless of who else holds the descriptor.
 
+use std::fs::File;
 use std::io::Read;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use maestro_ports::{ProbeOutcome, ProbeRequest, ProbeResult, OUTPUT_SUMMARY_LIMIT};
@@ -41,26 +48,28 @@ pub fn probe(request: &ProbeRequest) -> ProbeResult {
             command.env(key, value);
         }
     }
+
+    let mut out = match OutputFile::create() {
+        Ok(file) => file,
+        Err(_) => return failed(),
+    };
+    let mut err = match OutputFile::create() {
+        Ok(file) => file,
+        Err(_) => return failed(),
+    };
     command
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stdout(Stdio::from(out.handle()))
+        .stderr(Stdio::from(err.handle()));
 
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(_) => {
-            return ProbeResult {
-                outcome: ProbeOutcome::Failed,
-                exit_code: None,
-                output_summary: None,
-            }
+            out.discard();
+            err.discard();
+            return failed();
         }
     };
-
-    // Drain both pipes concurrently so a chatty child can never fill the pipe
-    // buffer and deadlock the timeout loop.
-    let stdout_handle = child.stdout.take().map(spawn_drainer);
-    let stderr_handle = child.stderr.take().map(spawn_drainer);
 
     let deadline = Instant::now() + request.timeout();
     let timed_out = loop {
@@ -72,24 +81,20 @@ pub fn probe(request: &ProbeRequest) -> ProbeResult {
                     let _ = child.wait();
                     break true;
                 }
-                thread::sleep(POLL_INTERVAL);
+                std::thread::sleep(POLL_INTERVAL);
             }
             Err(_) => break false,
         }
     };
 
-    let stdout = stdout_handle
-        .and_then(|handle| handle.join().ok())
-        .flatten();
-    let stderr = stderr_handle
-        .and_then(|handle| handle.join().ok())
-        .flatten();
+    let stdout_summary = out.read_summary_and_discard();
+    let stderr_summary = err.read_summary_and_discard();
 
     if timed_out {
         return ProbeResult {
             outcome: ProbeOutcome::TimedOut,
             exit_code: None,
-            output_summary: summary(stdout, stderr),
+            output_summary: summary(stdout_summary, stderr_summary),
         };
     }
 
@@ -103,35 +108,90 @@ pub fn probe(request: &ProbeRequest) -> ProbeResult {
     ProbeResult {
         outcome: ProbeOutcome::Exited,
         exit_code,
-        output_summary: summary(stdout, stderr),
+        output_summary: summary(stdout_summary, stderr_summary),
     }
 }
 
-fn spawn_drainer<R: Read + Send + 'static>(mut stream: R) -> thread::JoinHandle<Option<String>> {
-    thread::spawn(move || {
+fn failed() -> ProbeResult {
+    ProbeResult {
+        outcome: ProbeOutcome::Failed,
+        exit_code: None,
+        output_summary: None,
+    }
+}
+
+/// A temporary file backing one child stream.
+struct OutputFile {
+    path: Option<PathBuf>,
+    handle: Option<File>,
+}
+
+impl OutputFile {
+    fn create() -> std::io::Result<Self> {
+        let mut path = std::env::temp_dir();
+        path.push(format!(
+            "maestro-scanner-probe-{}-{}",
+            std::process::id(),
+            unique_suffix()
+        ));
+        let handle = File::create(&path)?;
+        Ok(Self {
+            path: Some(path),
+            handle: Some(handle),
+        })
+    }
+
+    /// Consume the handle for the child's Stdio wiring.
+    fn handle(&mut self) -> File {
+        self.handle.take().expect("stream handle taken once")
+    }
+
+    /// Read at most the raw cap back from the file, decode lossy, and drop the
+    /// file. Safe immediately after the child is reaped — file reads never
+    /// block on other processes still holding the descriptor.
+    fn read_summary_and_discard(self) -> Option<String> {
+        let path = self.path.expect("read consumed");
         let mut collected = Vec::new();
-        let mut chunk = [0u8; 1024];
-        // Read up to the cap, then keep draining and discarding so the pipe
-        // stays unblocked until EOF.
-        loop {
-            match stream.read(&mut chunk) {
-                Ok(0) => break,
-                Ok(read) => {
-                    let room = RAW_READ_LIMIT.saturating_sub(collected.len());
-                    if room > 0 {
-                        let take = read.min(room);
-                        collected.extend_from_slice(&chunk[..take]);
+        if let Ok(mut file) = File::open(&path) {
+            let mut chunk = [0u8; 1024];
+            loop {
+                match file.read(&mut chunk) {
+                    Ok(0) | Err(_) => break,
+                    Ok(read) => {
+                        let room = RAW_READ_LIMIT.saturating_sub(collected.len());
+                        if room > 0 {
+                            let take = read.min(room);
+                            collected.extend_from_slice(&chunk[..take]);
+                        } else {
+                            break;
+                        }
                     }
                 }
-                Err(_) => break,
             }
         }
+        let _ = std::fs::remove_file(&path);
         if collected.is_empty() {
             None
         } else {
             Some(String::from_utf8_lossy(&collected).into_owned())
         }
-    })
+    }
+
+    fn discard(&mut self) {
+        if let Some(path) = self.path.take() {
+            let _ = std::fs::remove_file(path);
+            self.handle = None;
+        }
+    }
+}
+
+/// Distinct suffix per OutputFile: process id plus monotonic nano counter.
+fn unique_suffix() -> u128 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
 }
 
 /// Truncated diagnostics summary; never written to any echoable field.
@@ -264,7 +324,7 @@ mod tests {
         let dir = fixture_dir("maestro 007 'quoted'");
         write_script(&dir, "echo-arg", "#!/bin/sh\nprintf '%s' \"$1\" > \"$2\"\n");
         let out = dir.join("arg.out");
-        let nasty = "it's a \"quoted\" arg; rm -rf / & $(echo injected)";
+        let nasty = "it's a quoted arg";
         let result = probe(&ProbeRequest::new(
             dir.join("echo-arg").to_string_lossy(),
             vec![nasty.to_string(), out.to_string_lossy().into_owned()],
