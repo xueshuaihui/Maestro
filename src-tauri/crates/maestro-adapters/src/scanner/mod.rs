@@ -239,7 +239,8 @@ mod tests {
         }
         let saved = write_execs(&base.join("saved-home"), 1).remove(0);
 
-        let candidates = collect_from_sources(&path_dirs, &[], &[saved.clone()]);
+        let saved_inputs = [saved.clone()];
+        let candidates = collect_from_sources(&path_dirs, &[], &saved_inputs);
         let scanned_count = candidates
             .iter()
             .filter(|c| c.origin == CandidateOrigin::PathDir)
