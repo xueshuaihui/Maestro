@@ -1,0 +1,16 @@
+{
+ "captured_at_utc": "2026-12-12T04:52:18.019Z",
+ "url": "http://tauri.localhost/",
+ "title": "Clash Verge",
+ "viewport": {
+  "w": 940,
+  "h": 770,
+  "dpr": 1
+ },
+ "scrollY": 0,
+ "sections": {},
+ "modal": null,
+ "idempotency_line": null,
+ "body_text": "首 页\n代 理\n订 阅\n连 接\n规 则\n日 志\n测 试\n设 置\n0.00\nB/s\n0.00\nB/s\n42.1\nMB\n\n首页\n\n锦云\n订 阅\n\n来自:\nw2.wanhdy.com\n\n更新时间: 2026-12-12 10:38\n\n已使用 / 总量: 21.1GB / 128GB\n\n到期时间: 2027-11-15\n\n17%\n当前节点\n代 理\n\n🇭🇰 香港 4\n\nVless\nUDP\nXUDP\nError\n\n锦云\n\n代理组\n\n🇭🇰 香港 4\n\nError\n节点\n网络设置\n\n系统代理\n\n虚拟网卡模式\n\n系统代理已关闭，建议大多数用户打开此选项\n系统代理\n代理模式\n\n规则\n\n全局\n\n直连\n\n基于预设规则智能判断流量走向，提供灵活的代理策略\n流量统计\n10 分钟\n上传\n下载\n平滑\n数据点：600 | 压缩后：719 | 帧率：15\n上传速度\n\n0.00\n\nB/s\n下载速度\n\n0.00\n\nB/s\n活跃连接\n\n0\n\n上传量\n\n29.2\n\nMB\n下载量\n\n639\n\nMB\n内核占用\n\n42.1\n\nMB\n网站测试\nApple\n测试\nGitHub\n测试\nGoogle\n测试\nYouTube\n测试\nIP 信息\n未知\n\nIP:\n\n••••••••••\n\n自治域:\n\nN/A\n\n服务商:\n\nUnknown\n\n组织:\n\nUnknown\n\n位置:\n\nUnknown\n\n时区:\n\nUnknown\n\n自动刷新: 300s\n, 0.00, 0.00\nClash 信息\n\n内核版本\n\nv1.19.33 Mihomo\n\n系统代理地址\n\n127.0.0.1:7897\n\n混合代理端口\n\n7897\n\n运行时间\n\n17:14:00\n\n规则数量\n\n517\n\n系统信息\n\n操作系统信息\n\nWindows 11 Home China\n\n开机自启\n\n已启用\n\n运行模式\n\n用户模式\n\n最后检查更新\n\n2026/12/12 10:04:17\n\nVerge 版本\n\nv2.5.10",
+ "_cdp_ms": 107
+}

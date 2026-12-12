@@ -1,0 +1,142 @@
+{
+ "before": {
+  "at_utc": "2026-12-12T05:06:06Z",
+  "procs": [
+   {
+    "pid": 31516,
+    "parent_pid": 16520,
+    "exe": "maestro-desktop.exe",
+    "threads": 20
+   },
+   {
+    "pid": 30120,
+    "parent_pid": 31516,
+    "exe": "maestro-desktop.exe",
+    "threads": 3
+   }
+  ],
+  "tasklist": {
+   "maestro-desktop.exe": [
+    "\"maestro-desktop.exe\",\"31516\",\"Console\",\"4\",\"31,372 K\"",
+    "\"maestro-desktop.exe\",\"30120\",\"Console\",\"4\",\"11,920 K\""
+   ],
+   "maestro-daemon.exe": [
+    "信息: 没有运行的任务匹配指定标准。"
+   ]
+  },
+  "publication": {
+   "exists": true,
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+   "sha256": "28d4928fa98b63135990bab6fdeb053ef2ecdcdee7f82f38e85230cead1d73a8",
+   "bytes": 424,
+   "doc": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-75a8-d4bc4e46237167",
+    "pid": 30120,
+    "parent_pid": 31516,
+    "session_id": "sess-31516-1a268a1cd9e",
+    "port": 63212,
+    "token": "d8bd2c92ad73e7264e822b8fdbca675c",
+    "started_at": "2026-12-12T05:02:44Z",
+    "heartbeat_seq": 201,
+    "heartbeat_at": "2026-12-12T05:06:07Z",
+    "updated_at_ms": 1797051967047,
+    "last_idempotency_key": null,
+    "stopped": false
+   }
+  },
+  "health": {
+   "Instance ID": "inst-75a8-d4bc4e46237167",
+   "PID": "30120",
+   "Parent PID": "31516",
+   "State": "RUNNING",
+   "DB State": "NOT_INITIALIZED",
+   "Reason": "ok",
+   "Heartbeat Seq": "200",
+   "Heartbeat At": "2026-12-12T05:06:06Z",
+   "Started At": "2026-12-12T05:02:44Z",
+   "Uptime (ms)": "201882",
+   "Correlation ID": "cid-18f0693df017f73c-204",
+   "Shutdown Result": "ALREADY_STOPPED",
+   "Shutdown Message": "daemon is not running (shutdown_completed)",
+   "Shutdown Correlation ID": "cid-18f0690e1d49c404-177"
+  },
+  "publication_redacted": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-75a8-d4bc4e46237167",
+   "pid": 30120,
+   "parent_pid": 31516,
+   "session_id": "sess-31516-1a268a1cd9e",
+   "port": 63212,
+   "token": "[REDACTED]",
+   "started_at": "2026-12-12T05:02:44Z",
+   "heartbeat_seq": 201,
+   "heartbeat_at": "2026-12-12T05:06:07Z",
+   "updated_at_ms": 1797051967047,
+   "last_idempotency_key": null,
+   "stopped": false
+  }
+ },
+ "click": {
+  "point": [
+   1478,
+   223
+  ],
+  "window_rect": [
+   208,
+   208,
+   1504,
+   1047
+  ],
+  "at_utc": "2026-12-12T05:06:07Z"
+ },
+ "after": {
+  "at_utc": "2026-12-12T05:06:08Z",
+  "client_exited": true,
+  "procs": [],
+  "tasklist": {
+   "maestro-desktop.exe": [
+    "信息: 没有运行的任务匹配指定标准。"
+   ],
+   "maestro-daemon.exe": [
+    "信息: 没有运行的任务匹配指定标准。"
+   ]
+  },
+  "publication": {
+   "exists": true,
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+   "sha256": "aaf1a285e06ff7ad67636183172dd824564c24d6703247faa52b6027d91ac9a8",
+   "bytes": 423,
+   "doc": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-75a8-d4bc4e46237167",
+    "pid": 30120,
+    "parent_pid": 31516,
+    "session_id": "sess-31516-1a268a1cd9e",
+    "port": 63212,
+    "token": "d8bd2c92ad73e7264e822b8fdbca675c",
+    "started_at": "2026-12-12T05:02:44Z",
+    "heartbeat_seq": 201,
+    "heartbeat_at": "2026-12-12T05:06:07Z",
+    "updated_at_ms": 1797051967761,
+    "last_idempotency_key": null,
+    "stopped": true
+   }
+  },
+  "publication_redacted": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-75a8-d4bc4e46237167",
+   "pid": 30120,
+   "parent_pid": 31516,
+   "session_id": "sess-31516-1a268a1cd9e",
+   "port": 63212,
+   "token": "[REDACTED]",
+   "started_at": "2026-12-12T05:02:44Z",
+   "heartbeat_seq": 201,
+   "heartbeat_at": "2026-12-12T05:06:07Z",
+   "updated_at_ms": 1797051967761,
+   "last_idempotency_key": null,
+   "stopped": true
+  }
+ }
+}
