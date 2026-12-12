@@ -1,0 +1,2246 @@
+snapshot-S010-01-00-precondition-poll.json	daemon_health	5
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Daemon Health
+snapshot-S010-01-00-precondition-poll.json	daemon_health	RUNNING
+snapshot-S010-01-00-precondition-poll.json	daemon_health	(
+snapshot-S010-01-00-precondition-poll.json	daemon_health	running
+snapshot-S010-01-00-precondition-poll.json	daemon_health	)
+snapshot-S010-01-00-precondition-poll.json	daemon_health	 — reason: 
+snapshot-S010-01-00-precondition-poll.json	daemon_health	ok
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Instance ID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	inst-6396-960cdfaea9b06ebd
+snapshot-S010-01-00-precondition-poll.json	daemon_health	PID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	25494
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Parent PID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	24787
+snapshot-S010-01-00-precondition-poll.json	daemon_health	State
+snapshot-S010-01-00-precondition-poll.json	daemon_health	RUNNING
+snapshot-S010-01-00-precondition-poll.json	daemon_health	DB State
+snapshot-S010-01-00-precondition-poll.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Reason
+snapshot-S010-01-00-precondition-poll.json	daemon_health	ok
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-00-precondition-poll.json	daemon_health	0
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Heartbeat At
+snapshot-S010-01-00-precondition-poll.json	daemon_health	2026-12-12T10:37:19Z
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Started At
+snapshot-S010-01-00-precondition-poll.json	daemon_health	2026-12-12T10:37:19Z
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Uptime (ms)
+snapshot-S010-01-00-precondition-poll.json	daemon_health	772
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Correlation ID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	cid-18f07b51323c6c40-25
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Causation ID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	cause-command-2387c6f0feb4fbcd
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Log Schema
+snapshot-S010-01-00-precondition-poll.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Cross-process Trace
+snapshot-S010-01-00-precondition-poll.json	daemon_health	correlation_id=cid-18f07b51323c6c40-25 causation_id=cause-command-2387c6f0feb4fbcd
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Shutdown Result
+snapshot-S010-01-00-precondition-poll.json	daemon_health	—
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Shutdown Message
+snapshot-S010-01-00-precondition-poll.json	daemon_health	—
+snapshot-S010-01-00-precondition-poll.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-00-precondition-poll.json	daemon_health	—
+snapshot-S010-01-00-precondition-poll.json	build_runtime	5
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Build & Runtime
+snapshot-S010-01-00-precondition-poll.json	build_runtime	App
+snapshot-S010-01-00-precondition-poll.json	build_runtime	maestro-desktop
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Version
+snapshot-S010-01-00-precondition-poll.json	build_runtime	0.1.0
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Build Channel
+snapshot-S010-01-00-precondition-poll.json	build_runtime	stable
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Commit
+snapshot-S010-01-00-precondition-poll.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Build ID
+snapshot-S010-01-00-precondition-poll.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Contract Version
+snapshot-S010-01-00-precondition-poll.json	build_runtime	1.6.0
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Data Source
+snapshot-S010-01-00-precondition-poll.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Mock Mode
+snapshot-S010-01-00-precondition-poll.json	build_runtime	DISABLED
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Product Version
+snapshot-S010-01-00-precondition-poll.json	build_runtime	pending
+snapshot-S010-01-00-precondition-poll.json	build_runtime	Version Contract
+snapshot-S010-01-00-precondition-poll.json	build_runtime	pending
+snapshot-S010-01-00-precondition-poll.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b51323c6c40-25",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-6396-960cdfaea9b06ebd",   "pid": 25494,   "parent_pid": 24787,   "heartbeat_seq": 0,   "causation_id": "cause-command-2387c6f0feb4fbcd",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:37:19Z",   "started_at": "2026-12-12T10:37:19Z",   "uptime_ms": 772,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-00-precondition-poll.json	failure_injection	5
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Target Database
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Injection DB State
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Last Injection Code
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Unstartable Marker
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Injection Migration
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Failure Kind
+snapshot-S010-01-00-precondition-poll.json	failure_injection	—
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Injection Armed
+snapshot-S010-01-00-precondition-poll.json	failure_injection	Not armed
+snapshot-S010-01-00-precondition-poll.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-00-precondition-poll.json	database	5
+snapshot-S010-01-00-precondition-poll.json	database	Database (diagnostics)
+snapshot-S010-01-00-precondition-poll.json	database	DB State
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Latest Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Database File
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Unstartable
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Backup Dir
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Backup Count
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Applied Migrations
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Waived Migrations
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Correlation ID
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Last DB Result
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Kind
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result State
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Backup ID
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Snapshot Path
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Metadata Path
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Result Correlation ID
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	 Last DB error: 
+snapshot-S010-01-00-precondition-poll.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-00-precondition-poll.json	database	 —
+snapshot-S010-01-00-precondition-poll.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-00-precondition-poll.json	database	 (retryable: 
+snapshot-S010-01-00-precondition-poll.json	database	true
+snapshot-S010-01-00-precondition-poll.json	database	) correlation_id:
+snapshot-S010-01-00-precondition-poll.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-00-precondition-poll.json	database	Idempotency Key: 
+snapshot-S010-01-00-precondition-poll.json	database	—
+snapshot-S010-01-00-precondition-poll.json	database	Reuse last key (replay)
+snapshot-S010-01-00-precondition-poll.json	database	 
+snapshot-S010-01-00-precondition-poll.json	database	Backup ID
+snapshot-S010-01-00-precondition-poll.json	database	Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	Created At
+snapshot-S010-01-00-precondition-poll.json	database	Bytes
+snapshot-S010-01-00-precondition-poll.json	database	SHA-256
+snapshot-S010-01-00-precondition-poll.json	database	Restore…
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Backup ID
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Created At
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Bytes
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	SHA-256
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Restore…
+snapshot-S010-01-00-precondition-poll.json	database	No backups yet
+snapshot-S010-01-00-precondition-poll.json	database	Backup ID
+snapshot-S010-01-00-precondition-poll.json	database	Schema Version
+snapshot-S010-01-00-precondition-poll.json	database	Created At
+snapshot-S010-01-00-precondition-poll.json	database	Bytes
+snapshot-S010-01-00-precondition-poll.json	database	SHA-256
+snapshot-S010-01-00-precondition-poll.json	database	Restore…
+snapshot-S010-01-01-build-runtime.json	daemon_health	5
+snapshot-S010-01-01-build-runtime.json	daemon_health	Daemon Health
+snapshot-S010-01-01-build-runtime.json	daemon_health	STOPPED
+snapshot-S010-01-01-build-runtime.json	daemon_health	(
+snapshot-S010-01-01-build-runtime.json	daemon_health	stopped
+snapshot-S010-01-01-build-runtime.json	daemon_health	)
+snapshot-S010-01-01-build-runtime.json	daemon_health	 — reason: 
+snapshot-S010-01-01-build-runtime.json	daemon_health	shutdown_completed
+snapshot-S010-01-01-build-runtime.json	daemon_health	Instance ID
+snapshot-S010-01-01-build-runtime.json	daemon_health	inst-17de0-3474f8189efc5632
+snapshot-S010-01-01-build-runtime.json	daemon_health	PID
+snapshot-S010-01-01-build-runtime.json	daemon_health	97760
+snapshot-S010-01-01-build-runtime.json	daemon_health	Parent PID
+snapshot-S010-01-01-build-runtime.json	daemon_health	94117
+snapshot-S010-01-01-build-runtime.json	daemon_health	State
+snapshot-S010-01-01-build-runtime.json	daemon_health	STOPPED
+snapshot-S010-01-01-build-runtime.json	daemon_health	DB State
+snapshot-S010-01-01-build-runtime.json	daemon_health	ERROR
+snapshot-S010-01-01-build-runtime.json	daemon_health	Reason
+snapshot-S010-01-01-build-runtime.json	daemon_health	shutdown_completed
+snapshot-S010-01-01-build-runtime.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-01-build-runtime.json	daemon_health	3
+snapshot-S010-01-01-build-runtime.json	daemon_health	Heartbeat At
+snapshot-S010-01-01-build-runtime.json	daemon_health	2026-12-12T09:31:46Z
+snapshot-S010-01-01-build-runtime.json	daemon_health	Started At
+snapshot-S010-01-01-build-runtime.json	daemon_health	2026-12-12T09:31:42Z
+snapshot-S010-01-01-build-runtime.json	daemon_health	Uptime (ms)
+snapshot-S010-01-01-build-runtime.json	daemon_health	—
+snapshot-S010-01-01-build-runtime.json	daemon_health	Correlation ID
+snapshot-S010-01-01-build-runtime.json	daemon_health	cid-18f07b41ef4856b0-1
+snapshot-S010-01-01-build-runtime.json	daemon_health	Causation ID
+snapshot-S010-01-01-build-runtime.json	daemon_health	cause-command-71ec36868ffe125e
+snapshot-S010-01-01-build-runtime.json	daemon_health	Log Schema
+snapshot-S010-01-01-build-runtime.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-01-build-runtime.json	daemon_health	Cross-process Trace
+snapshot-S010-01-01-build-runtime.json	daemon_health	correlation_id=cid-18f07b41ef4856b0-1 causation_id=cause-command-71ec36868ffe125e
+snapshot-S010-01-01-build-runtime.json	daemon_health	Shutdown Result
+snapshot-S010-01-01-build-runtime.json	daemon_health	—
+snapshot-S010-01-01-build-runtime.json	daemon_health	Shutdown Message
+snapshot-S010-01-01-build-runtime.json	daemon_health	—
+snapshot-S010-01-01-build-runtime.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-01-build-runtime.json	daemon_health	—
+snapshot-S010-01-01-build-runtime.json	build_runtime	5
+snapshot-S010-01-01-build-runtime.json	build_runtime	Build & Runtime
+snapshot-S010-01-01-build-runtime.json	build_runtime	App
+snapshot-S010-01-01-build-runtime.json	build_runtime	maestro-desktop
+snapshot-S010-01-01-build-runtime.json	build_runtime	Version
+snapshot-S010-01-01-build-runtime.json	build_runtime	0.1.0
+snapshot-S010-01-01-build-runtime.json	build_runtime	Build Channel
+snapshot-S010-01-01-build-runtime.json	build_runtime	stable
+snapshot-S010-01-01-build-runtime.json	build_runtime	Commit
+snapshot-S010-01-01-build-runtime.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-01-build-runtime.json	build_runtime	Build ID
+snapshot-S010-01-01-build-runtime.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-01-build-runtime.json	build_runtime	Contract Version
+snapshot-S010-01-01-build-runtime.json	build_runtime	1.6.0
+snapshot-S010-01-01-build-runtime.json	build_runtime	Data Source
+snapshot-S010-01-01-build-runtime.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-01-build-runtime.json	build_runtime	Mock Mode
+snapshot-S010-01-01-build-runtime.json	build_runtime	DISABLED
+snapshot-S010-01-01-build-runtime.json	build_runtime	Product Version
+snapshot-S010-01-01-build-runtime.json	build_runtime	pending
+snapshot-S010-01-01-build-runtime.json	build_runtime	Version Contract
+snapshot-S010-01-01-build-runtime.json	build_runtime	pending
+snapshot-S010-01-01-build-runtime.json	build_runtime	{   "daemon_state": "STOPPED",   "db_state": "ERROR",   "active_runs": 0,   "correlation_id": "cid-18f07b41ef4856b0-1",   "scan_state": "NOT_RUN",   "reason": "shutdown_completed",   "instance_id": "inst-17de0-3474f8189efc5632",   "pid": 97760,   "parent_pid": 94117,   "heartbeat_seq": 3,   "causation_id": "cause-command-71ec36868ffe125e",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T09:31:46Z",   "started_at": "2026-12-12T09:31:42Z",   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-01-build-runtime.json	failure_injection	5
+snapshot-S010-01-01-build-runtime.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-01-build-runtime.json	failure_injection	Target Database
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Injection DB State
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Last Injection Code
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Unstartable Marker
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Injection Migration
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Failure Kind
+snapshot-S010-01-01-build-runtime.json	failure_injection	—
+snapshot-S010-01-01-build-runtime.json	failure_injection	Injection Armed
+snapshot-S010-01-01-build-runtime.json	failure_injection	Not armed
+snapshot-S010-01-01-build-runtime.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-01-build-runtime.json	database	5
+snapshot-S010-01-01-build-runtime.json	database	Database (diagnostics)
+snapshot-S010-01-01-build-runtime.json	database	DB State
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Schema Version
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Latest Schema Version
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Database File
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Unstartable
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Backup Dir
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Backup Count
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Applied Migrations
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Waived Migrations
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Correlation ID
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Last DB Result
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Kind
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result State
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Backup ID
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Snapshot Path
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Metadata Path
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Schema Version
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Result Correlation ID
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	 Last DB error: 
+snapshot-S010-01-01-build-runtime.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-01-build-runtime.json	database	 —
+snapshot-S010-01-01-build-runtime.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-01-build-runtime.json	database	 (retryable: 
+snapshot-S010-01-01-build-runtime.json	database	true
+snapshot-S010-01-01-build-runtime.json	database	) correlation_id:
+snapshot-S010-01-01-build-runtime.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-01-build-runtime.json	database	Idempotency Key: 
+snapshot-S010-01-01-build-runtime.json	database	—
+snapshot-S010-01-01-build-runtime.json	database	Reuse last key (replay)
+snapshot-S010-01-01-build-runtime.json	database	 
+snapshot-S010-01-01-build-runtime.json	database	Backup ID
+snapshot-S010-01-01-build-runtime.json	database	Schema Version
+snapshot-S010-01-01-build-runtime.json	database	Created At
+snapshot-S010-01-01-build-runtime.json	database	Bytes
+snapshot-S010-01-01-build-runtime.json	database	SHA-256
+snapshot-S010-01-01-build-runtime.json	database	Restore…
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Backup ID
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Schema Version
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Created At
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Bytes
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	SHA-256
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Restore…
+snapshot-S010-01-01-build-runtime.json	database	No backups yet
+snapshot-S010-01-01-build-runtime.json	database	Backup ID
+snapshot-S010-01-01-build-runtime.json	database	Schema Version
+snapshot-S010-01-01-build-runtime.json	database	Created At
+snapshot-S010-01-01-build-runtime.json	database	Bytes
+snapshot-S010-01-01-build-runtime.json	database	SHA-256
+snapshot-S010-01-01-build-runtime.json	database	Restore…
+snapshot-S010-01-02-getstatus.json	daemon_health	5
+snapshot-S010-01-02-getstatus.json	daemon_health	Daemon Health
+snapshot-S010-01-02-getstatus.json	daemon_health	RUNNING
+snapshot-S010-01-02-getstatus.json	daemon_health	(
+snapshot-S010-01-02-getstatus.json	daemon_health	running
+snapshot-S010-01-02-getstatus.json	daemon_health	)
+snapshot-S010-01-02-getstatus.json	daemon_health	 — reason: 
+snapshot-S010-01-02-getstatus.json	daemon_health	ok
+snapshot-S010-01-02-getstatus.json	daemon_health	Instance ID
+snapshot-S010-01-02-getstatus.json	daemon_health	inst-6396-960cdfaea9b06ebd
+snapshot-S010-01-02-getstatus.json	daemon_health	PID
+snapshot-S010-01-02-getstatus.json	daemon_health	25494
+snapshot-S010-01-02-getstatus.json	daemon_health	Parent PID
+snapshot-S010-01-02-getstatus.json	daemon_health	24787
+snapshot-S010-01-02-getstatus.json	daemon_health	State
+snapshot-S010-01-02-getstatus.json	daemon_health	RUNNING
+snapshot-S010-01-02-getstatus.json	daemon_health	DB State
+snapshot-S010-01-02-getstatus.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-01-02-getstatus.json	daemon_health	Reason
+snapshot-S010-01-02-getstatus.json	daemon_health	ok
+snapshot-S010-01-02-getstatus.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-02-getstatus.json	daemon_health	2
+snapshot-S010-01-02-getstatus.json	daemon_health	Heartbeat At
+snapshot-S010-01-02-getstatus.json	daemon_health	2026-12-12T10:37:21Z
+snapshot-S010-01-02-getstatus.json	daemon_health	Started At
+snapshot-S010-01-02-getstatus.json	daemon_health	2026-12-12T10:37:19Z
+snapshot-S010-01-02-getstatus.json	daemon_health	Uptime (ms)
+snapshot-S010-01-02-getstatus.json	daemon_health	2276
+snapshot-S010-01-02-getstatus.json	daemon_health	Correlation ID
+snapshot-S010-01-02-getstatus.json	daemon_health	cid-18f07b518bddc028-27
+snapshot-S010-01-02-getstatus.json	daemon_health	Causation ID
+snapshot-S010-01-02-getstatus.json	daemon_health	cause-command-01e5453ee9f24bee
+snapshot-S010-01-02-getstatus.json	daemon_health	Log Schema
+snapshot-S010-01-02-getstatus.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-02-getstatus.json	daemon_health	Cross-process Trace
+snapshot-S010-01-02-getstatus.json	daemon_health	correlation_id=cid-18f07b518bddc028-27 causation_id=cause-command-01e5453ee9f24bee
+snapshot-S010-01-02-getstatus.json	daemon_health	Shutdown Result
+snapshot-S010-01-02-getstatus.json	daemon_health	—
+snapshot-S010-01-02-getstatus.json	daemon_health	Shutdown Message
+snapshot-S010-01-02-getstatus.json	daemon_health	—
+snapshot-S010-01-02-getstatus.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-02-getstatus.json	daemon_health	—
+snapshot-S010-01-02-getstatus.json	build_runtime	5
+snapshot-S010-01-02-getstatus.json	build_runtime	Build & Runtime
+snapshot-S010-01-02-getstatus.json	build_runtime	App
+snapshot-S010-01-02-getstatus.json	build_runtime	maestro-desktop
+snapshot-S010-01-02-getstatus.json	build_runtime	Version
+snapshot-S010-01-02-getstatus.json	build_runtime	0.1.0
+snapshot-S010-01-02-getstatus.json	build_runtime	Build Channel
+snapshot-S010-01-02-getstatus.json	build_runtime	stable
+snapshot-S010-01-02-getstatus.json	build_runtime	Commit
+snapshot-S010-01-02-getstatus.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-02-getstatus.json	build_runtime	Build ID
+snapshot-S010-01-02-getstatus.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-02-getstatus.json	build_runtime	Contract Version
+snapshot-S010-01-02-getstatus.json	build_runtime	1.6.0
+snapshot-S010-01-02-getstatus.json	build_runtime	Data Source
+snapshot-S010-01-02-getstatus.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-02-getstatus.json	build_runtime	Mock Mode
+snapshot-S010-01-02-getstatus.json	build_runtime	DISABLED
+snapshot-S010-01-02-getstatus.json	build_runtime	Product Version
+snapshot-S010-01-02-getstatus.json	build_runtime	pending
+snapshot-S010-01-02-getstatus.json	build_runtime	Version Contract
+snapshot-S010-01-02-getstatus.json	build_runtime	pending
+snapshot-S010-01-02-getstatus.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b518bddc028-27",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-6396-960cdfaea9b06ebd",   "pid": 25494,   "parent_pid": 24787,   "heartbeat_seq": 2,   "causation_id": "cause-command-01e5453ee9f24bee",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:37:21Z",   "started_at": "2026-12-12T10:37:19Z",   "uptime_ms": 2276,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-02-getstatus.json	failure_injection	5
+snapshot-S010-01-02-getstatus.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-02-getstatus.json	failure_injection	Target Database
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Injection DB State
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Last Injection Code
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Unstartable Marker
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Injection Migration
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Failure Kind
+snapshot-S010-01-02-getstatus.json	failure_injection	—
+snapshot-S010-01-02-getstatus.json	failure_injection	Injection Armed
+snapshot-S010-01-02-getstatus.json	failure_injection	Not armed
+snapshot-S010-01-02-getstatus.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-02-getstatus.json	database	5
+snapshot-S010-01-02-getstatus.json	database	Database (diagnostics)
+snapshot-S010-01-02-getstatus.json	database	DB State
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Schema Version
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Latest Schema Version
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Database File
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Unstartable
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Backup Dir
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Backup Count
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Applied Migrations
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Waived Migrations
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Correlation ID
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Last DB Result
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Kind
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result State
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Backup ID
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Snapshot Path
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Metadata Path
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Schema Version
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Result Correlation ID
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	 Last DB error: 
+snapshot-S010-01-02-getstatus.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-02-getstatus.json	database	 —
+snapshot-S010-01-02-getstatus.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-02-getstatus.json	database	 (retryable: 
+snapshot-S010-01-02-getstatus.json	database	true
+snapshot-S010-01-02-getstatus.json	database	) correlation_id:
+snapshot-S010-01-02-getstatus.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-02-getstatus.json	database	Idempotency Key: 
+snapshot-S010-01-02-getstatus.json	database	—
+snapshot-S010-01-02-getstatus.json	database	Reuse last key (replay)
+snapshot-S010-01-02-getstatus.json	database	 
+snapshot-S010-01-02-getstatus.json	database	Backup ID
+snapshot-S010-01-02-getstatus.json	database	Schema Version
+snapshot-S010-01-02-getstatus.json	database	Created At
+snapshot-S010-01-02-getstatus.json	database	Bytes
+snapshot-S010-01-02-getstatus.json	database	SHA-256
+snapshot-S010-01-02-getstatus.json	database	Restore…
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Backup ID
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Schema Version
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Created At
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Bytes
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	SHA-256
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Restore…
+snapshot-S010-01-02-getstatus.json	database	No backups yet
+snapshot-S010-01-02-getstatus.json	database	Backup ID
+snapshot-S010-01-02-getstatus.json	database	Schema Version
+snapshot-S010-01-02-getstatus.json	database	Created At
+snapshot-S010-01-02-getstatus.json	database	Bytes
+snapshot-S010-01-02-getstatus.json	database	SHA-256
+snapshot-S010-01-02-getstatus.json	database	Restore…
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	5
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Daemon Health
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	RUNNING
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	(
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	running
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	)
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	 — reason: 
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	ok
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Instance ID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	inst-63db-a8428c4d37f0aa30
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	PID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	25563
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Parent PID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	24787
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	State
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	RUNNING
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	DB State
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Reason
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	ok
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	0
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Heartbeat At
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	2026-12-12T10:37:27Z
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Started At
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	2026-12-12T10:37:27Z
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Uptime (ms)
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	90
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Correlation ID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	cid-18f07b52f8794df0-2e
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Causation ID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	cause-command-a417724dda80bd66
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Log Schema
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Cross-process Trace
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	correlation_id=cid-18f07b52f8794df0-2e causation_id=cause-command-a417724dda80bd66
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Shutdown Result
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	—
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Shutdown Message
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	—
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-03-reconnect-poll.json	daemon_health	—
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	5
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Build & Runtime
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	App
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	maestro-desktop
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Version
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	0.1.0
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Build Channel
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	stable
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Commit
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Build ID
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Contract Version
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	1.6.0
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Data Source
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Mock Mode
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	DISABLED
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Product Version
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	pending
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	Version Contract
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	pending
+snapshot-S010-01-03-reconnect-poll.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b52f8794df0-2e",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-63db-a8428c4d37f0aa30",   "pid": 25563,   "parent_pid": 24787,   "heartbeat_seq": 0,   "causation_id": "cause-command-a417724dda80bd66",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:37:27Z",   "started_at": "2026-12-12T10:37:27Z",   "uptime_ms": 90,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	5
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Target Database
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Injection DB State
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Last Injection Code
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Unstartable Marker
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Injection Migration
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Failure Kind
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	—
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Injection Armed
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	Not armed
+snapshot-S010-01-03-reconnect-poll.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-03-reconnect-poll.json	database	5
+snapshot-S010-01-03-reconnect-poll.json	database	Database (diagnostics)
+snapshot-S010-01-03-reconnect-poll.json	database	DB State
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Latest Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Database File
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Unstartable
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Backup Dir
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Backup Count
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Applied Migrations
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Waived Migrations
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Correlation ID
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Last DB Result
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Kind
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result State
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Backup ID
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Snapshot Path
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Metadata Path
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Result Correlation ID
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	 Last DB error: 
+snapshot-S010-01-03-reconnect-poll.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-03-reconnect-poll.json	database	 —
+snapshot-S010-01-03-reconnect-poll.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-03-reconnect-poll.json	database	 (retryable: 
+snapshot-S010-01-03-reconnect-poll.json	database	true
+snapshot-S010-01-03-reconnect-poll.json	database	) correlation_id:
+snapshot-S010-01-03-reconnect-poll.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-03-reconnect-poll.json	database	Idempotency Key: 
+snapshot-S010-01-03-reconnect-poll.json	database	—
+snapshot-S010-01-03-reconnect-poll.json	database	Reuse last key (replay)
+snapshot-S010-01-03-reconnect-poll.json	database	 
+snapshot-S010-01-03-reconnect-poll.json	database	Backup ID
+snapshot-S010-01-03-reconnect-poll.json	database	Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	Created At
+snapshot-S010-01-03-reconnect-poll.json	database	Bytes
+snapshot-S010-01-03-reconnect-poll.json	database	SHA-256
+snapshot-S010-01-03-reconnect-poll.json	database	Restore…
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Backup ID
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Created At
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Bytes
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	SHA-256
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Restore…
+snapshot-S010-01-03-reconnect-poll.json	database	No backups yet
+snapshot-S010-01-03-reconnect-poll.json	database	Backup ID
+snapshot-S010-01-03-reconnect-poll.json	database	Schema Version
+snapshot-S010-01-03-reconnect-poll.json	database	Created At
+snapshot-S010-01-03-reconnect-poll.json	database	Bytes
+snapshot-S010-01-03-reconnect-poll.json	database	SHA-256
+snapshot-S010-01-03-reconnect-poll.json	database	Restore…
+snapshot-S010-01-03-refresh.json	daemon_health	5
+snapshot-S010-01-03-refresh.json	daemon_health	Daemon Health
+snapshot-S010-01-03-refresh.json	daemon_health	RUNNING
+snapshot-S010-01-03-refresh.json	daemon_health	(
+snapshot-S010-01-03-refresh.json	daemon_health	running
+snapshot-S010-01-03-refresh.json	daemon_health	)
+snapshot-S010-01-03-refresh.json	daemon_health	 — reason: 
+snapshot-S010-01-03-refresh.json	daemon_health	ok
+snapshot-S010-01-03-refresh.json	daemon_health	Instance ID
+snapshot-S010-01-03-refresh.json	daemon_health	inst-6396-960cdfaea9b06ebd
+snapshot-S010-01-03-refresh.json	daemon_health	PID
+snapshot-S010-01-03-refresh.json	daemon_health	25494
+snapshot-S010-01-03-refresh.json	daemon_health	Parent PID
+snapshot-S010-01-03-refresh.json	daemon_health	24787
+snapshot-S010-01-03-refresh.json	daemon_health	State
+snapshot-S010-01-03-refresh.json	daemon_health	RUNNING
+snapshot-S010-01-03-refresh.json	daemon_health	DB State
+snapshot-S010-01-03-refresh.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-01-03-refresh.json	daemon_health	Reason
+snapshot-S010-01-03-refresh.json	daemon_health	ok
+snapshot-S010-01-03-refresh.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-03-refresh.json	daemon_health	5
+snapshot-S010-01-03-refresh.json	daemon_health	Heartbeat At
+snapshot-S010-01-03-refresh.json	daemon_health	2026-12-12T10:37:24Z
+snapshot-S010-01-03-refresh.json	daemon_health	Started At
+snapshot-S010-01-03-refresh.json	daemon_health	2026-12-12T10:37:19Z
+snapshot-S010-01-03-refresh.json	daemon_health	Uptime (ms)
+snapshot-S010-01-03-refresh.json	daemon_health	5318
+snapshot-S010-01-03-refresh.json	daemon_health	Correlation ID
+snapshot-S010-01-03-refresh.json	daemon_health	cid-18f07b523f3e6f78-2a
+snapshot-S010-01-03-refresh.json	daemon_health	Causation ID
+snapshot-S010-01-03-refresh.json	daemon_health	cause-command-fd0b2cb6cc4de59c
+snapshot-S010-01-03-refresh.json	daemon_health	Log Schema
+snapshot-S010-01-03-refresh.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-03-refresh.json	daemon_health	Cross-process Trace
+snapshot-S010-01-03-refresh.json	daemon_health	correlation_id=cid-18f07b523f3e6f78-2a causation_id=cause-command-fd0b2cb6cc4de59c
+snapshot-S010-01-03-refresh.json	daemon_health	Shutdown Result
+snapshot-S010-01-03-refresh.json	daemon_health	—
+snapshot-S010-01-03-refresh.json	daemon_health	Shutdown Message
+snapshot-S010-01-03-refresh.json	daemon_health	—
+snapshot-S010-01-03-refresh.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-03-refresh.json	daemon_health	—
+snapshot-S010-01-03-refresh.json	build_runtime	5
+snapshot-S010-01-03-refresh.json	build_runtime	Build & Runtime
+snapshot-S010-01-03-refresh.json	build_runtime	App
+snapshot-S010-01-03-refresh.json	build_runtime	maestro-desktop
+snapshot-S010-01-03-refresh.json	build_runtime	Version
+snapshot-S010-01-03-refresh.json	build_runtime	0.1.0
+snapshot-S010-01-03-refresh.json	build_runtime	Build Channel
+snapshot-S010-01-03-refresh.json	build_runtime	stable
+snapshot-S010-01-03-refresh.json	build_runtime	Commit
+snapshot-S010-01-03-refresh.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-03-refresh.json	build_runtime	Build ID
+snapshot-S010-01-03-refresh.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-03-refresh.json	build_runtime	Contract Version
+snapshot-S010-01-03-refresh.json	build_runtime	1.6.0
+snapshot-S010-01-03-refresh.json	build_runtime	Data Source
+snapshot-S010-01-03-refresh.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-03-refresh.json	build_runtime	Mock Mode
+snapshot-S010-01-03-refresh.json	build_runtime	DISABLED
+snapshot-S010-01-03-refresh.json	build_runtime	Product Version
+snapshot-S010-01-03-refresh.json	build_runtime	pending
+snapshot-S010-01-03-refresh.json	build_runtime	Version Contract
+snapshot-S010-01-03-refresh.json	build_runtime	pending
+snapshot-S010-01-03-refresh.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b523f3e6f78-2a",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-6396-960cdfaea9b06ebd",   "pid": 25494,   "parent_pid": 24787,   "heartbeat_seq": 5,   "causation_id": "cause-command-fd0b2cb6cc4de59c",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:37:24Z",   "started_at": "2026-12-12T10:37:19Z",   "uptime_ms": 5318,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-03-refresh.json	failure_injection	5
+snapshot-S010-01-03-refresh.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-03-refresh.json	failure_injection	Target Database
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Injection DB State
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Last Injection Code
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Unstartable Marker
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Injection Migration
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Failure Kind
+snapshot-S010-01-03-refresh.json	failure_injection	—
+snapshot-S010-01-03-refresh.json	failure_injection	Injection Armed
+snapshot-S010-01-03-refresh.json	failure_injection	Not armed
+snapshot-S010-01-03-refresh.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-03-refresh.json	database	5
+snapshot-S010-01-03-refresh.json	database	Database (diagnostics)
+snapshot-S010-01-03-refresh.json	database	DB State
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Schema Version
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Latest Schema Version
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Database File
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Unstartable
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Backup Dir
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Backup Count
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Applied Migrations
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Waived Migrations
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Correlation ID
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Last DB Result
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Kind
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result State
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Backup ID
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Snapshot Path
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Metadata Path
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Schema Version
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Result Correlation ID
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	 Last DB error: 
+snapshot-S010-01-03-refresh.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-03-refresh.json	database	 —
+snapshot-S010-01-03-refresh.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-03-refresh.json	database	 (retryable: 
+snapshot-S010-01-03-refresh.json	database	true
+snapshot-S010-01-03-refresh.json	database	) correlation_id:
+snapshot-S010-01-03-refresh.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-03-refresh.json	database	Idempotency Key: 
+snapshot-S010-01-03-refresh.json	database	—
+snapshot-S010-01-03-refresh.json	database	Reuse last key (replay)
+snapshot-S010-01-03-refresh.json	database	 
+snapshot-S010-01-03-refresh.json	database	Backup ID
+snapshot-S010-01-03-refresh.json	database	Schema Version
+snapshot-S010-01-03-refresh.json	database	Created At
+snapshot-S010-01-03-refresh.json	database	Bytes
+snapshot-S010-01-03-refresh.json	database	SHA-256
+snapshot-S010-01-03-refresh.json	database	Restore…
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Backup ID
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Schema Version
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Created At
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Bytes
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	SHA-256
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Restore…
+snapshot-S010-01-03-refresh.json	database	No backups yet
+snapshot-S010-01-03-refresh.json	database	Backup ID
+snapshot-S010-01-03-refresh.json	database	Schema Version
+snapshot-S010-01-03-refresh.json	database	Created At
+snapshot-S010-01-03-refresh.json	database	Bytes
+snapshot-S010-01-03-refresh.json	database	SHA-256
+snapshot-S010-01-03-refresh.json	database	Restore…
+snapshot-S010-01-cleanup.json	daemon_health	5
+snapshot-S010-01-cleanup.json	daemon_health	Daemon Health
+snapshot-S010-01-cleanup.json	daemon_health	STOPPED
+snapshot-S010-01-cleanup.json	daemon_health	(
+snapshot-S010-01-cleanup.json	daemon_health	stopped
+snapshot-S010-01-cleanup.json	daemon_health	)
+snapshot-S010-01-cleanup.json	daemon_health	 — reason: 
+snapshot-S010-01-cleanup.json	daemon_health	shutdown_completed
+snapshot-S010-01-cleanup.json	daemon_health	Instance ID
+snapshot-S010-01-cleanup.json	daemon_health	inst-63db-a8428c4d37f0aa30
+snapshot-S010-01-cleanup.json	daemon_health	PID
+snapshot-S010-01-cleanup.json	daemon_health	25563
+snapshot-S010-01-cleanup.json	daemon_health	Parent PID
+snapshot-S010-01-cleanup.json	daemon_health	24787
+snapshot-S010-01-cleanup.json	daemon_health	State
+snapshot-S010-01-cleanup.json	daemon_health	STOPPED
+snapshot-S010-01-cleanup.json	daemon_health	DB State
+snapshot-S010-01-cleanup.json	daemon_health	ERROR
+snapshot-S010-01-cleanup.json	daemon_health	Reason
+snapshot-S010-01-cleanup.json	daemon_health	shutdown_completed
+snapshot-S010-01-cleanup.json	daemon_health	Heartbeat Seq
+snapshot-S010-01-cleanup.json	daemon_health	3
+snapshot-S010-01-cleanup.json	daemon_health	Heartbeat At
+snapshot-S010-01-cleanup.json	daemon_health	2026-12-12T10:37:31Z
+snapshot-S010-01-cleanup.json	daemon_health	Started At
+snapshot-S010-01-cleanup.json	daemon_health	2026-12-12T10:37:27Z
+snapshot-S010-01-cleanup.json	daemon_health	Uptime (ms)
+snapshot-S010-01-cleanup.json	daemon_health	—
+snapshot-S010-01-cleanup.json	daemon_health	Correlation ID
+snapshot-S010-01-cleanup.json	daemon_health	cid-18f07b53ff851650-33
+snapshot-S010-01-cleanup.json	daemon_health	Causation ID
+snapshot-S010-01-cleanup.json	daemon_health	cause-command-0cf82b7bf57d500f
+snapshot-S010-01-cleanup.json	daemon_health	Log Schema
+snapshot-S010-01-cleanup.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-01-cleanup.json	daemon_health	Cross-process Trace
+snapshot-S010-01-cleanup.json	daemon_health	correlation_id=cid-18f07b53ff851650-33 causation_id=cause-command-0cf82b7bf57d500f
+snapshot-S010-01-cleanup.json	daemon_health	Shutdown Result
+snapshot-S010-01-cleanup.json	daemon_health	STOPPED
+snapshot-S010-01-cleanup.json	daemon_health	Shutdown Message
+snapshot-S010-01-cleanup.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-01-cleanup.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-01-cleanup.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-01-cleanup.json	build_runtime	5
+snapshot-S010-01-cleanup.json	build_runtime	Build & Runtime
+snapshot-S010-01-cleanup.json	build_runtime	App
+snapshot-S010-01-cleanup.json	build_runtime	maestro-desktop
+snapshot-S010-01-cleanup.json	build_runtime	Version
+snapshot-S010-01-cleanup.json	build_runtime	0.1.0
+snapshot-S010-01-cleanup.json	build_runtime	Build Channel
+snapshot-S010-01-cleanup.json	build_runtime	stable
+snapshot-S010-01-cleanup.json	build_runtime	Commit
+snapshot-S010-01-cleanup.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-01-cleanup.json	build_runtime	Build ID
+snapshot-S010-01-cleanup.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-01-cleanup.json	build_runtime	Contract Version
+snapshot-S010-01-cleanup.json	build_runtime	1.6.0
+snapshot-S010-01-cleanup.json	build_runtime	Data Source
+snapshot-S010-01-cleanup.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-01-cleanup.json	build_runtime	Mock Mode
+snapshot-S010-01-cleanup.json	build_runtime	DISABLED
+snapshot-S010-01-cleanup.json	build_runtime	Product Version
+snapshot-S010-01-cleanup.json	build_runtime	pending
+snapshot-S010-01-cleanup.json	build_runtime	Version Contract
+snapshot-S010-01-cleanup.json	build_runtime	pending
+snapshot-S010-01-cleanup.json	build_runtime	{   "daemon_state": "STOPPED",   "db_state": "ERROR",   "active_runs": 0,   "correlation_id": "cid-18f07b53ff851650-33",   "scan_state": "NOT_RUN",   "reason": "shutdown_completed",   "instance_id": "inst-63db-a8428c4d37f0aa30",   "pid": 25563,   "parent_pid": 24787,   "heartbeat_seq": 3,   "causation_id": "cause-command-0cf82b7bf57d500f",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:37:31Z",   "started_at": "2026-12-12T10:37:27Z",   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-01-cleanup.json	failure_injection	5
+snapshot-S010-01-cleanup.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-01-cleanup.json	failure_injection	Target Database
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Injection DB State
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Last Injection Code
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Unstartable Marker
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Injection Migration
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Failure Kind
+snapshot-S010-01-cleanup.json	failure_injection	—
+snapshot-S010-01-cleanup.json	failure_injection	Injection Armed
+snapshot-S010-01-cleanup.json	failure_injection	Not armed
+snapshot-S010-01-cleanup.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-01-cleanup.json	database	5
+snapshot-S010-01-cleanup.json	database	Database (diagnostics)
+snapshot-S010-01-cleanup.json	database	DB State
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Schema Version
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Latest Schema Version
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Database File
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Unstartable
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Backup Dir
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Backup Count
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Applied Migrations
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Waived Migrations
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Correlation ID
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Last DB Result
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Kind
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result State
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Backup ID
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Snapshot Path
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Metadata Path
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Schema Version
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Pre-restore Backup ID
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Result Correlation ID
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	 Last DB error: 
+snapshot-S010-01-cleanup.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-01-cleanup.json	database	 —
+snapshot-S010-01-cleanup.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-01-cleanup.json	database	 (retryable: 
+snapshot-S010-01-cleanup.json	database	true
+snapshot-S010-01-cleanup.json	database	) correlation_id:
+snapshot-S010-01-cleanup.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-01-cleanup.json	database	Idempotency Key: 
+snapshot-S010-01-cleanup.json	database	—
+snapshot-S010-01-cleanup.json	database	Reuse last key (replay)
+snapshot-S010-01-cleanup.json	database	 
+snapshot-S010-01-cleanup.json	database	Backup ID
+snapshot-S010-01-cleanup.json	database	Schema Version
+snapshot-S010-01-cleanup.json	database	Created At
+snapshot-S010-01-cleanup.json	database	Bytes
+snapshot-S010-01-cleanup.json	database	SHA-256
+snapshot-S010-01-cleanup.json	database	Restore…
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Backup ID
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Schema Version
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Created At
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Bytes
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	SHA-256
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Restore…
+snapshot-S010-01-cleanup.json	database	No backups yet
+snapshot-S010-01-cleanup.json	database	Backup ID
+snapshot-S010-01-cleanup.json	database	Schema Version
+snapshot-S010-01-cleanup.json	database	Created At
+snapshot-S010-01-cleanup.json	database	Bytes
+snapshot-S010-01-cleanup.json	database	SHA-256
+snapshot-S010-01-cleanup.json	database	Restore…
+snapshot-S010-02-01.json	daemon_health	5
+snapshot-S010-02-01.json	daemon_health	Daemon Health
+snapshot-S010-02-01.json	daemon_health	RUNNING
+snapshot-S010-02-01.json	daemon_health	(
+snapshot-S010-02-01.json	daemon_health	running
+snapshot-S010-02-01.json	daemon_health	)
+snapshot-S010-02-01.json	daemon_health	 — reason: 
+snapshot-S010-02-01.json	daemon_health	ok
+snapshot-S010-02-01.json	daemon_health	Instance ID
+snapshot-S010-02-01.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-01.json	daemon_health	PID
+snapshot-S010-02-01.json	daemon_health	26348
+snapshot-S010-02-01.json	daemon_health	Parent PID
+snapshot-S010-02-01.json	daemon_health	24787
+snapshot-S010-02-01.json	daemon_health	State
+snapshot-S010-02-01.json	daemon_health	RUNNING
+snapshot-S010-02-01.json	daemon_health	DB State
+snapshot-S010-02-01.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-01.json	daemon_health	Reason
+snapshot-S010-02-01.json	daemon_health	ok
+snapshot-S010-02-01.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-01.json	daemon_health	2
+snapshot-S010-02-01.json	daemon_health	Heartbeat At
+snapshot-S010-02-01.json	daemon_health	2026-12-12T10:38:57Z
+snapshot-S010-02-01.json	daemon_health	Started At
+snapshot-S010-02-01.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-01.json	daemon_health	Uptime (ms)
+snapshot-S010-02-01.json	daemon_health	2660
+snapshot-S010-02-01.json	daemon_health	Correlation ID
+snapshot-S010-02-01.json	daemon_health	cid-18f07b67fc215de8-70
+snapshot-S010-02-01.json	daemon_health	Causation ID
+snapshot-S010-02-01.json	daemon_health	cause-command-f445f51f84249b36
+snapshot-S010-02-01.json	daemon_health	Log Schema
+snapshot-S010-02-01.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-01.json	daemon_health	Cross-process Trace
+snapshot-S010-02-01.json	daemon_health	correlation_id=cid-18f07b67fc215de8-70 causation_id=cause-command-f445f51f84249b36
+snapshot-S010-02-01.json	daemon_health	Shutdown Result
+snapshot-S010-02-01.json	daemon_health	STOPPED
+snapshot-S010-02-01.json	daemon_health	Shutdown Message
+snapshot-S010-02-01.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-01.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-01.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-01.json	build_runtime	5
+snapshot-S010-02-01.json	build_runtime	Build & Runtime
+snapshot-S010-02-01.json	build_runtime	App
+snapshot-S010-02-01.json	build_runtime	maestro-desktop
+snapshot-S010-02-01.json	build_runtime	Version
+snapshot-S010-02-01.json	build_runtime	0.1.0
+snapshot-S010-02-01.json	build_runtime	Build Channel
+snapshot-S010-02-01.json	build_runtime	stable
+snapshot-S010-02-01.json	build_runtime	Commit
+snapshot-S010-02-01.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-01.json	build_runtime	Build ID
+snapshot-S010-02-01.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-01.json	build_runtime	Contract Version
+snapshot-S010-02-01.json	build_runtime	1.6.0
+snapshot-S010-02-01.json	build_runtime	Data Source
+snapshot-S010-02-01.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-01.json	build_runtime	Mock Mode
+snapshot-S010-02-01.json	build_runtime	DISABLED
+snapshot-S010-02-01.json	build_runtime	Product Version
+snapshot-S010-02-01.json	build_runtime	pending
+snapshot-S010-02-01.json	build_runtime	Version Contract
+snapshot-S010-02-01.json	build_runtime	pending
+snapshot-S010-02-01.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b67fc215de8-70",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 2,   "causation_id": "cause-command-f445f51f84249b36",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:38:57Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 2660,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-01.json	failure_injection	5
+snapshot-S010-02-01.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-01.json	failure_injection	Target Database
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Injection DB State
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Last Injection Code
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Unstartable Marker
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Injection Migration
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Failure Kind
+snapshot-S010-02-01.json	failure_injection	—
+snapshot-S010-02-01.json	failure_injection	Injection Armed
+snapshot-S010-02-01.json	failure_injection	Not armed
+snapshot-S010-02-01.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-01.json	database	5
+snapshot-S010-02-01.json	database	Database (diagnostics)
+snapshot-S010-02-01.json	database	DB State
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Schema Version
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Latest Schema Version
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Database File
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Unstartable
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Backup Dir
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Backup Count
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Applied Migrations
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Waived Migrations
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Correlation ID
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Last DB Result
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Kind
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result State
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Backup ID
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Snapshot Path
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Metadata Path
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Schema Version
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Result Correlation ID
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	 Last DB error: 
+snapshot-S010-02-01.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-02-01.json	database	 —
+snapshot-S010-02-01.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-02-01.json	database	 (retryable: 
+snapshot-S010-02-01.json	database	true
+snapshot-S010-02-01.json	database	) correlation_id:
+snapshot-S010-02-01.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-02-01.json	database	Idempotency Key: 
+snapshot-S010-02-01.json	database	—
+snapshot-S010-02-01.json	database	Reuse last key (replay)
+snapshot-S010-02-01.json	database	 
+snapshot-S010-02-01.json	database	Backup ID
+snapshot-S010-02-01.json	database	Schema Version
+snapshot-S010-02-01.json	database	Created At
+snapshot-S010-02-01.json	database	Bytes
+snapshot-S010-02-01.json	database	SHA-256
+snapshot-S010-02-01.json	database	Restore…
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Backup ID
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Schema Version
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Created At
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Bytes
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	SHA-256
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Restore…
+snapshot-S010-02-01.json	database	No backups yet
+snapshot-S010-02-01.json	database	Backup ID
+snapshot-S010-02-01.json	database	Schema Version
+snapshot-S010-02-01.json	database	Created At
+snapshot-S010-02-01.json	database	Bytes
+snapshot-S010-02-01.json	database	SHA-256
+snapshot-S010-02-01.json	database	Restore…
+snapshot-S010-02-02-armed.json	daemon_health	5
+snapshot-S010-02-02-armed.json	daemon_health	Daemon Health
+snapshot-S010-02-02-armed.json	daemon_health	RUNNING
+snapshot-S010-02-02-armed.json	daemon_health	(
+snapshot-S010-02-02-armed.json	daemon_health	running
+snapshot-S010-02-02-armed.json	daemon_health	)
+snapshot-S010-02-02-armed.json	daemon_health	 — reason: 
+snapshot-S010-02-02-armed.json	daemon_health	ok
+snapshot-S010-02-02-armed.json	daemon_health	Instance ID
+snapshot-S010-02-02-armed.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-02-armed.json	daemon_health	PID
+snapshot-S010-02-02-armed.json	daemon_health	26348
+snapshot-S010-02-02-armed.json	daemon_health	Parent PID
+snapshot-S010-02-02-armed.json	daemon_health	24787
+snapshot-S010-02-02-armed.json	daemon_health	State
+snapshot-S010-02-02-armed.json	daemon_health	RUNNING
+snapshot-S010-02-02-armed.json	daemon_health	DB State
+snapshot-S010-02-02-armed.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-02-armed.json	daemon_health	Reason
+snapshot-S010-02-02-armed.json	daemon_health	ok
+snapshot-S010-02-02-armed.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-02-armed.json	daemon_health	5
+snapshot-S010-02-02-armed.json	daemon_health	Heartbeat At
+snapshot-S010-02-02-armed.json	daemon_health	2026-12-12T10:39:00Z
+snapshot-S010-02-02-armed.json	daemon_health	Started At
+snapshot-S010-02-02-armed.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-02-armed.json	daemon_health	Uptime (ms)
+snapshot-S010-02-02-armed.json	daemon_health	5548
+snapshot-S010-02-02-armed.json	daemon_health	Correlation ID
+snapshot-S010-02-02-armed.json	daemon_health	cid-18f07b68a84cde08-72
+snapshot-S010-02-02-armed.json	daemon_health	Causation ID
+snapshot-S010-02-02-armed.json	daemon_health	cause-command-58d7a734f7e07d40
+snapshot-S010-02-02-armed.json	daemon_health	Log Schema
+snapshot-S010-02-02-armed.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-02-armed.json	daemon_health	Cross-process Trace
+snapshot-S010-02-02-armed.json	daemon_health	correlation_id=cid-18f07b68a84cde08-72 causation_id=cause-command-58d7a734f7e07d40
+snapshot-S010-02-02-armed.json	daemon_health	Shutdown Result
+snapshot-S010-02-02-armed.json	daemon_health	STOPPED
+snapshot-S010-02-02-armed.json	daemon_health	Shutdown Message
+snapshot-S010-02-02-armed.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-02-armed.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-02-armed.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-02-armed.json	build_runtime	5
+snapshot-S010-02-02-armed.json	build_runtime	Build & Runtime
+snapshot-S010-02-02-armed.json	build_runtime	App
+snapshot-S010-02-02-armed.json	build_runtime	maestro-desktop
+snapshot-S010-02-02-armed.json	build_runtime	Version
+snapshot-S010-02-02-armed.json	build_runtime	0.1.0
+snapshot-S010-02-02-armed.json	build_runtime	Build Channel
+snapshot-S010-02-02-armed.json	build_runtime	stable
+snapshot-S010-02-02-armed.json	build_runtime	Commit
+snapshot-S010-02-02-armed.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-02-armed.json	build_runtime	Build ID
+snapshot-S010-02-02-armed.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-02-armed.json	build_runtime	Contract Version
+snapshot-S010-02-02-armed.json	build_runtime	1.6.0
+snapshot-S010-02-02-armed.json	build_runtime	Data Source
+snapshot-S010-02-02-armed.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-02-armed.json	build_runtime	Mock Mode
+snapshot-S010-02-02-armed.json	build_runtime	DISABLED
+snapshot-S010-02-02-armed.json	build_runtime	Product Version
+snapshot-S010-02-02-armed.json	build_runtime	pending
+snapshot-S010-02-02-armed.json	build_runtime	Version Contract
+snapshot-S010-02-02-armed.json	build_runtime	pending
+snapshot-S010-02-02-armed.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b68a84cde08-72",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 5,   "causation_id": "cause-command-58d7a734f7e07d40",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:00Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 5548,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-02-armed.json	failure_injection	5
+snapshot-S010-02-02-armed.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-02-armed.json	failure_injection	Target Database
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Injection DB State
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Last Injection Code
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Unstartable Marker
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Injection Migration
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Failure Kind
+snapshot-S010-02-02-armed.json	failure_injection	—
+snapshot-S010-02-02-armed.json	failure_injection	Injection Armed
+snapshot-S010-02-02-armed.json	failure_injection	Injection Armed
+snapshot-S010-02-02-armed.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-02-armed.json	database	5
+snapshot-S010-02-02-armed.json	database	Database (diagnostics)
+snapshot-S010-02-02-armed.json	database	DB State
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Schema Version
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Latest Schema Version
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Database File
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Unstartable
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Backup Dir
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Backup Count
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Applied Migrations
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Waived Migrations
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Correlation ID
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Last DB Result
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Kind
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result State
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Backup ID
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Snapshot Path
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Metadata Path
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Schema Version
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Result Correlation ID
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	 Last DB error: 
+snapshot-S010-02-02-armed.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-02-02-armed.json	database	 —
+snapshot-S010-02-02-armed.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-02-02-armed.json	database	 (retryable: 
+snapshot-S010-02-02-armed.json	database	true
+snapshot-S010-02-02-armed.json	database	) correlation_id:
+snapshot-S010-02-02-armed.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-02-02-armed.json	database	Idempotency Key: 
+snapshot-S010-02-02-armed.json	database	—
+snapshot-S010-02-02-armed.json	database	Reuse last key (replay)
+snapshot-S010-02-02-armed.json	database	 
+snapshot-S010-02-02-armed.json	database	Backup ID
+snapshot-S010-02-02-armed.json	database	Schema Version
+snapshot-S010-02-02-armed.json	database	Created At
+snapshot-S010-02-02-armed.json	database	Bytes
+snapshot-S010-02-02-armed.json	database	SHA-256
+snapshot-S010-02-02-armed.json	database	Restore…
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Backup ID
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Schema Version
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Created At
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Bytes
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	SHA-256
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Restore…
+snapshot-S010-02-02-armed.json	database	No backups yet
+snapshot-S010-02-02-armed.json	database	Backup ID
+snapshot-S010-02-02-armed.json	database	Schema Version
+snapshot-S010-02-02-armed.json	database	Created At
+snapshot-S010-02-02-armed.json	database	Bytes
+snapshot-S010-02-02-armed.json	database	SHA-256
+snapshot-S010-02-02-armed.json	database	Restore…
+snapshot-S010-02-02-run-poll.json	daemon_health	5
+snapshot-S010-02-02-run-poll.json	daemon_health	Daemon Health
+snapshot-S010-02-02-run-poll.json	daemon_health	RUNNING
+snapshot-S010-02-02-run-poll.json	daemon_health	(
+snapshot-S010-02-02-run-poll.json	daemon_health	running
+snapshot-S010-02-02-run-poll.json	daemon_health	)
+snapshot-S010-02-02-run-poll.json	daemon_health	 — reason: 
+snapshot-S010-02-02-run-poll.json	daemon_health	ok
+snapshot-S010-02-02-run-poll.json	daemon_health	Instance ID
+snapshot-S010-02-02-run-poll.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-02-run-poll.json	daemon_health	PID
+snapshot-S010-02-02-run-poll.json	daemon_health	26348
+snapshot-S010-02-02-run-poll.json	daemon_health	Parent PID
+snapshot-S010-02-02-run-poll.json	daemon_health	24787
+snapshot-S010-02-02-run-poll.json	daemon_health	State
+snapshot-S010-02-02-run-poll.json	daemon_health	RUNNING
+snapshot-S010-02-02-run-poll.json	daemon_health	DB State
+snapshot-S010-02-02-run-poll.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-02-run-poll.json	daemon_health	Reason
+snapshot-S010-02-02-run-poll.json	daemon_health	ok
+snapshot-S010-02-02-run-poll.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-02-run-poll.json	daemon_health	6
+snapshot-S010-02-02-run-poll.json	daemon_health	Heartbeat At
+snapshot-S010-02-02-run-poll.json	daemon_health	2026-12-12T10:39:02Z
+snapshot-S010-02-02-run-poll.json	daemon_health	Started At
+snapshot-S010-02-02-run-poll.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-02-run-poll.json	daemon_health	Uptime (ms)
+snapshot-S010-02-02-run-poll.json	daemon_health	7055
+snapshot-S010-02-02-run-poll.json	daemon_health	Correlation ID
+snapshot-S010-02-02-run-poll.json	daemon_health	cid-18f07b6902010258-75
+snapshot-S010-02-02-run-poll.json	daemon_health	Causation ID
+snapshot-S010-02-02-run-poll.json	daemon_health	cause-command-5c9c7ec507223593
+snapshot-S010-02-02-run-poll.json	daemon_health	Log Schema
+snapshot-S010-02-02-run-poll.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-02-run-poll.json	daemon_health	Cross-process Trace
+snapshot-S010-02-02-run-poll.json	daemon_health	correlation_id=cid-18f07b6902010258-75 causation_id=cause-command-5c9c7ec507223593
+snapshot-S010-02-02-run-poll.json	daemon_health	Shutdown Result
+snapshot-S010-02-02-run-poll.json	daemon_health	STOPPED
+snapshot-S010-02-02-run-poll.json	daemon_health	Shutdown Message
+snapshot-S010-02-02-run-poll.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-02-run-poll.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-02-run-poll.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-02-run-poll.json	build_runtime	5
+snapshot-S010-02-02-run-poll.json	build_runtime	Build & Runtime
+snapshot-S010-02-02-run-poll.json	build_runtime	App
+snapshot-S010-02-02-run-poll.json	build_runtime	maestro-desktop
+snapshot-S010-02-02-run-poll.json	build_runtime	Version
+snapshot-S010-02-02-run-poll.json	build_runtime	0.1.0
+snapshot-S010-02-02-run-poll.json	build_runtime	Build Channel
+snapshot-S010-02-02-run-poll.json	build_runtime	stable
+snapshot-S010-02-02-run-poll.json	build_runtime	Commit
+snapshot-S010-02-02-run-poll.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-02-run-poll.json	build_runtime	Build ID
+snapshot-S010-02-02-run-poll.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-02-run-poll.json	build_runtime	Contract Version
+snapshot-S010-02-02-run-poll.json	build_runtime	1.6.0
+snapshot-S010-02-02-run-poll.json	build_runtime	Data Source
+snapshot-S010-02-02-run-poll.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-02-run-poll.json	build_runtime	Mock Mode
+snapshot-S010-02-02-run-poll.json	build_runtime	DISABLED
+snapshot-S010-02-02-run-poll.json	build_runtime	Product Version
+snapshot-S010-02-02-run-poll.json	build_runtime	pending
+snapshot-S010-02-02-run-poll.json	build_runtime	Version Contract
+snapshot-S010-02-02-run-poll.json	build_runtime	pending
+snapshot-S010-02-02-run-poll.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b6902010258-75",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 6,   "causation_id": "cause-command-5c9c7ec507223593",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:02Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 7055,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-02-run-poll.json	failure_injection	5
+snapshot-S010-02-02-run-poll.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-02-run-poll.json	failure_injection	Target Database
+snapshot-S010-02-02-run-poll.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db
+snapshot-S010-02-02-run-poll.json	failure_injection	Injection DB State
+snapshot-S010-02-02-run-poll.json	failure_injection	UNSTARTABLE
+snapshot-S010-02-02-run-poll.json	failure_injection	Last Injection Code
+snapshot-S010-02-02-run-poll.json	failure_injection	DB_MIGRATION_FAILED
+snapshot-S010-02-02-run-poll.json	failure_injection	Unstartable Marker
+snapshot-S010-02-02-run-poll.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable
+snapshot-S010-02-02-run-poll.json	failure_injection	Injection Migration
+snapshot-S010-02-02-run-poll.json	failure_injection	0001_initial.sql
+snapshot-S010-02-02-run-poll.json	failure_injection	Failure Kind
+snapshot-S010-02-02-run-poll.json	failure_injection	syntax_error
+snapshot-S010-02-02-run-poll.json	failure_injection	Injection Armed
+snapshot-S010-02-02-run-poll.json	failure_injection	Not armed
+snapshot-S010-02-02-run-poll.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-02-run-poll.json	database	5
+snapshot-S010-02-02-run-poll.json	database	Database (diagnostics)
+snapshot-S010-02-02-run-poll.json	database	DB State
+snapshot-S010-02-02-run-poll.json	database	NOT_INITIALIZED
+snapshot-S010-02-02-run-poll.json	database	Schema Version
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Latest Schema Version
+snapshot-S010-02-02-run-poll.json	database	1.4.0
+snapshot-S010-02-02-run-poll.json	database	Database File
+snapshot-S010-02-02-run-poll.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db
+snapshot-S010-02-02-run-poll.json	database	Unstartable
+snapshot-S010-02-02-run-poll.json	database	no
+snapshot-S010-02-02-run-poll.json	database	Backup Dir
+snapshot-S010-02-02-run-poll.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/backups
+snapshot-S010-02-02-run-poll.json	database	Backup Count
+snapshot-S010-02-02-run-poll.json	database	0
+snapshot-S010-02-02-run-poll.json	database	Applied Migrations
+snapshot-S010-02-02-run-poll.json	database	0
+snapshot-S010-02-02-run-poll.json	database	Waived Migrations
+snapshot-S010-02-02-run-poll.json	database	0
+snapshot-S010-02-02-run-poll.json	database	Correlation ID
+snapshot-S010-02-02-run-poll.json	database	cid-18f07b68faa38e90-74
+snapshot-S010-02-02-run-poll.json	database	Last DB Result
+snapshot-S010-02-02-run-poll.json	database	state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18f07b68f9f9bde8-73
+snapshot-S010-02-02-run-poll.json	database	Result Kind
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result State
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Backup ID
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Snapshot Path
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Metadata Path
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Schema Version
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	Result Correlation ID
+snapshot-S010-02-02-run-poll.json	database	—
+snapshot-S010-02-02-run-poll.json	database	 Last DB error: 
+snapshot-S010-02-02-run-poll.json	database	DB_MIGRATION_FAILED
+snapshot-S010-02-02-run-poll.json	database	 —
+snapshot-S010-02-02-run-poll.json	database	apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written
+snapshot-S010-02-02-run-poll.json	database	 (retryable: 
+snapshot-S010-02-02-run-poll.json	database	false
+snapshot-S010-02-02-run-poll.json	database	) correlation_id:
+snapshot-S010-02-02-run-poll.json	database	cid-18f07b68f9f9bde8-73
+snapshot-S010-02-02-run-poll.json	database	Idempotency Key: 
+snapshot-S010-02-02-run-poll.json	database	op-390287cb-ebb5-4393-93e0-e518e4cc91a8
+snapshot-S010-02-02-run-poll.json	database	Reuse last key (replay)
+snapshot-S010-02-02-run-poll.json	database	 
+snapshot-S010-02-02-run-poll.json	database	Backup ID
+snapshot-S010-02-02-run-poll.json	database	Schema Version
+snapshot-S010-02-02-run-poll.json	database	Created At
+snapshot-S010-02-02-run-poll.json	database	Bytes
+snapshot-S010-02-02-run-poll.json	database	SHA-256
+snapshot-S010-02-02-run-poll.json	database	Restore…
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Backup ID
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Schema Version
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Created At
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Bytes
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	SHA-256
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Restore…
+snapshot-S010-02-02-run-poll.json	database	No backups yet
+snapshot-S010-02-02-run-poll.json	database	Backup ID
+snapshot-S010-02-02-run-poll.json	database	Schema Version
+snapshot-S010-02-02-run-poll.json	database	Created At
+snapshot-S010-02-02-run-poll.json	database	Bytes
+snapshot-S010-02-02-run-poll.json	database	SHA-256
+snapshot-S010-02-02-run-poll.json	database	Restore…
+snapshot-S010-02-02-run-poll.json	database	{   "code": "DB_MIGRATION_FAILED",   "message": "apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.
+CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;
+ at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written",   "retryable": false,   "correlation_id": "cid-18f07b68f9f9bde8-73" }
+snapshot-S010-02-02-run-poll.json	database	{   "db_state": "NOT_INITIALIZED",   "schema_version": null,   "latest_schema_version": "1.4.0",   "database_file": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",   "unstartable": false,   "backup_dir": "/Users/xuesh/Library/Application Support/local.maestro.desktop/backups",   "backup_count": 0,   "applied_migrations": [],   "waived_migrations": [],   "backups": [],   "idempotency_scope": "session_only",   "injection": {     "target_database": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",     "migration_file": "0001_initial.sql",     "failure_kind": "syntax_error",     "db_state": "UNSTARTABLE",     "last_error_code": "DB_MIGRATION_FAILED",     "unstartable": true,     "unstartable_marker": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable"   },   "correlation_id": "cid-18f07b68faa38e90-74" }
+snapshot-S010-02-03.json	daemon_health	5
+snapshot-S010-02-03.json	daemon_health	Daemon Health
+snapshot-S010-02-03.json	daemon_health	RUNNING
+snapshot-S010-02-03.json	daemon_health	(
+snapshot-S010-02-03.json	daemon_health	running
+snapshot-S010-02-03.json	daemon_health	)
+snapshot-S010-02-03.json	daemon_health	 — reason: 
+snapshot-S010-02-03.json	daemon_health	ok
+snapshot-S010-02-03.json	daemon_health	Instance ID
+snapshot-S010-02-03.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-03.json	daemon_health	PID
+snapshot-S010-02-03.json	daemon_health	26348
+snapshot-S010-02-03.json	daemon_health	Parent PID
+snapshot-S010-02-03.json	daemon_health	24787
+snapshot-S010-02-03.json	daemon_health	State
+snapshot-S010-02-03.json	daemon_health	RUNNING
+snapshot-S010-02-03.json	daemon_health	DB State
+snapshot-S010-02-03.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-03.json	daemon_health	Reason
+snapshot-S010-02-03.json	daemon_health	ok
+snapshot-S010-02-03.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-03.json	daemon_health	9
+snapshot-S010-02-03.json	daemon_health	Heartbeat At
+snapshot-S010-02-03.json	daemon_health	2026-12-12T10:39:05Z
+snapshot-S010-02-03.json	daemon_health	Started At
+snapshot-S010-02-03.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-03.json	daemon_health	Uptime (ms)
+snapshot-S010-02-03.json	daemon_health	10062
+snapshot-S010-02-03.json	daemon_health	Correlation ID
+snapshot-S010-02-03.json	daemon_health	cid-18f07b69b55cfaa0-78
+snapshot-S010-02-03.json	daemon_health	Causation ID
+snapshot-S010-02-03.json	daemon_health	cause-command-98a45d7d6e620031
+snapshot-S010-02-03.json	daemon_health	Log Schema
+snapshot-S010-02-03.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-03.json	daemon_health	Cross-process Trace
+snapshot-S010-02-03.json	daemon_health	correlation_id=cid-18f07b69b55cfaa0-78 causation_id=cause-command-98a45d7d6e620031
+snapshot-S010-02-03.json	daemon_health	Shutdown Result
+snapshot-S010-02-03.json	daemon_health	STOPPED
+snapshot-S010-02-03.json	daemon_health	Shutdown Message
+snapshot-S010-02-03.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-03.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-03.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-03.json	build_runtime	5
+snapshot-S010-02-03.json	build_runtime	Build & Runtime
+snapshot-S010-02-03.json	build_runtime	App
+snapshot-S010-02-03.json	build_runtime	maestro-desktop
+snapshot-S010-02-03.json	build_runtime	Version
+snapshot-S010-02-03.json	build_runtime	0.1.0
+snapshot-S010-02-03.json	build_runtime	Build Channel
+snapshot-S010-02-03.json	build_runtime	stable
+snapshot-S010-02-03.json	build_runtime	Commit
+snapshot-S010-02-03.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-03.json	build_runtime	Build ID
+snapshot-S010-02-03.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-03.json	build_runtime	Contract Version
+snapshot-S010-02-03.json	build_runtime	1.6.0
+snapshot-S010-02-03.json	build_runtime	Data Source
+snapshot-S010-02-03.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-03.json	build_runtime	Mock Mode
+snapshot-S010-02-03.json	build_runtime	DISABLED
+snapshot-S010-02-03.json	build_runtime	Product Version
+snapshot-S010-02-03.json	build_runtime	pending
+snapshot-S010-02-03.json	build_runtime	Version Contract
+snapshot-S010-02-03.json	build_runtime	pending
+snapshot-S010-02-03.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b69b55cfaa0-78",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 9,   "causation_id": "cause-command-98a45d7d6e620031",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:05Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 10062,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-03.json	failure_injection	5
+snapshot-S010-02-03.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-03.json	failure_injection	Target Database
+snapshot-S010-02-03.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db
+snapshot-S010-02-03.json	failure_injection	Injection DB State
+snapshot-S010-02-03.json	failure_injection	UNSTARTABLE
+snapshot-S010-02-03.json	failure_injection	Last Injection Code
+snapshot-S010-02-03.json	failure_injection	DB_MIGRATION_FAILED
+snapshot-S010-02-03.json	failure_injection	Unstartable Marker
+snapshot-S010-02-03.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable
+snapshot-S010-02-03.json	failure_injection	Injection Migration
+snapshot-S010-02-03.json	failure_injection	0001_initial.sql
+snapshot-S010-02-03.json	failure_injection	Failure Kind
+snapshot-S010-02-03.json	failure_injection	syntax_error
+snapshot-S010-02-03.json	failure_injection	Injection Armed
+snapshot-S010-02-03.json	failure_injection	Not armed
+snapshot-S010-02-03.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-03.json	database	5
+snapshot-S010-02-03.json	database	Database (diagnostics)
+snapshot-S010-02-03.json	database	DB State
+snapshot-S010-02-03.json	database	NOT_INITIALIZED
+snapshot-S010-02-03.json	database	Schema Version
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Latest Schema Version
+snapshot-S010-02-03.json	database	1.4.0
+snapshot-S010-02-03.json	database	Database File
+snapshot-S010-02-03.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db
+snapshot-S010-02-03.json	database	Unstartable
+snapshot-S010-02-03.json	database	no
+snapshot-S010-02-03.json	database	Backup Dir
+snapshot-S010-02-03.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/backups
+snapshot-S010-02-03.json	database	Backup Count
+snapshot-S010-02-03.json	database	0
+snapshot-S010-02-03.json	database	Applied Migrations
+snapshot-S010-02-03.json	database	0
+snapshot-S010-02-03.json	database	Waived Migrations
+snapshot-S010-02-03.json	database	0
+snapshot-S010-02-03.json	database	Correlation ID
+snapshot-S010-02-03.json	database	cid-18f07b6982caf308-77
+snapshot-S010-02-03.json	database	Last DB Result
+snapshot-S010-02-03.json	database	state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18f07b68f9f9bde8-73
+snapshot-S010-02-03.json	database	Result Kind
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result State
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Backup ID
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Snapshot Path
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Metadata Path
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Schema Version
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	Result Correlation ID
+snapshot-S010-02-03.json	database	—
+snapshot-S010-02-03.json	database	 Last DB error: 
+snapshot-S010-02-03.json	database	DB_MIGRATION_FAILED
+snapshot-S010-02-03.json	database	 —
+snapshot-S010-02-03.json	database	apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written
+snapshot-S010-02-03.json	database	 (retryable: 
+snapshot-S010-02-03.json	database	false
+snapshot-S010-02-03.json	database	) correlation_id:
+snapshot-S010-02-03.json	database	cid-18f07b68f9f9bde8-73
+snapshot-S010-02-03.json	database	Idempotency Key: 
+snapshot-S010-02-03.json	database	op-390287cb-ebb5-4393-93e0-e518e4cc91a8
+snapshot-S010-02-03.json	database	Reuse last key (replay)
+snapshot-S010-02-03.json	database	 
+snapshot-S010-02-03.json	database	Backup ID
+snapshot-S010-02-03.json	database	Schema Version
+snapshot-S010-02-03.json	database	Created At
+snapshot-S010-02-03.json	database	Bytes
+snapshot-S010-02-03.json	database	SHA-256
+snapshot-S010-02-03.json	database	Restore…
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Backup ID
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Schema Version
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Created At
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Bytes
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	SHA-256
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Restore…
+snapshot-S010-02-03.json	database	No backups yet
+snapshot-S010-02-03.json	database	Backup ID
+snapshot-S010-02-03.json	database	Schema Version
+snapshot-S010-02-03.json	database	Created At
+snapshot-S010-02-03.json	database	Bytes
+snapshot-S010-02-03.json	database	SHA-256
+snapshot-S010-02-03.json	database	Restore…
+snapshot-S010-02-03.json	database	{   "code": "DB_MIGRATION_FAILED",   "message": "apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.
+CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;
+ at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written",   "retryable": false,   "correlation_id": "cid-18f07b68f9f9bde8-73" }
+snapshot-S010-02-03.json	database	{   "db_state": "NOT_INITIALIZED",   "schema_version": null,   "latest_schema_version": "1.4.0",   "database_file": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",   "unstartable": false,   "backup_dir": "/Users/xuesh/Library/Application Support/local.maestro.desktop/backups",   "backup_count": 0,   "applied_migrations": [],   "waived_migrations": [],   "backups": [],   "idempotency_scope": "session_only",   "injection": {     "target_database": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",     "migration_file": "0001_initial.sql",     "failure_kind": "syntax_error",     "db_state": "UNSTARTABLE",     "last_error_code": "DB_MIGRATION_FAILED",     "unstartable": true,     "unstartable_marker": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable"   },   "correlation_id": "cid-18f07b6982caf308-77" }
+snapshot-S010-02-04-secret-scan.json	daemon_health	5
+snapshot-S010-02-04-secret-scan.json	daemon_health	Daemon Health
+snapshot-S010-02-04-secret-scan.json	daemon_health	RUNNING
+snapshot-S010-02-04-secret-scan.json	daemon_health	(
+snapshot-S010-02-04-secret-scan.json	daemon_health	running
+snapshot-S010-02-04-secret-scan.json	daemon_health	)
+snapshot-S010-02-04-secret-scan.json	daemon_health	 — reason: 
+snapshot-S010-02-04-secret-scan.json	daemon_health	ok
+snapshot-S010-02-04-secret-scan.json	daemon_health	Instance ID
+snapshot-S010-02-04-secret-scan.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-04-secret-scan.json	daemon_health	PID
+snapshot-S010-02-04-secret-scan.json	daemon_health	26348
+snapshot-S010-02-04-secret-scan.json	daemon_health	Parent PID
+snapshot-S010-02-04-secret-scan.json	daemon_health	24787
+snapshot-S010-02-04-secret-scan.json	daemon_health	State
+snapshot-S010-02-04-secret-scan.json	daemon_health	RUNNING
+snapshot-S010-02-04-secret-scan.json	daemon_health	DB State
+snapshot-S010-02-04-secret-scan.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-04-secret-scan.json	daemon_health	Reason
+snapshot-S010-02-04-secret-scan.json	daemon_health	ok
+snapshot-S010-02-04-secret-scan.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-04-secret-scan.json	daemon_health	11
+snapshot-S010-02-04-secret-scan.json	daemon_health	Heartbeat At
+snapshot-S010-02-04-secret-scan.json	daemon_health	2026-12-12T10:39:06Z
+snapshot-S010-02-04-secret-scan.json	daemon_health	Started At
+snapshot-S010-02-04-secret-scan.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-04-secret-scan.json	daemon_health	Uptime (ms)
+snapshot-S010-02-04-secret-scan.json	daemon_health	11591
+snapshot-S010-02-04-secret-scan.json	daemon_health	Correlation ID
+snapshot-S010-02-04-secret-scan.json	daemon_health	cid-18f07b6a0ef2b5c8-79
+snapshot-S010-02-04-secret-scan.json	daemon_health	Causation ID
+snapshot-S010-02-04-secret-scan.json	daemon_health	cause-command-c20b93b0da95082a
+snapshot-S010-02-04-secret-scan.json	daemon_health	Log Schema
+snapshot-S010-02-04-secret-scan.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-04-secret-scan.json	daemon_health	Cross-process Trace
+snapshot-S010-02-04-secret-scan.json	daemon_health	correlation_id=cid-18f07b6a0ef2b5c8-79 causation_id=cause-command-c20b93b0da95082a
+snapshot-S010-02-04-secret-scan.json	daemon_health	Shutdown Result
+snapshot-S010-02-04-secret-scan.json	daemon_health	STOPPED
+snapshot-S010-02-04-secret-scan.json	daemon_health	Shutdown Message
+snapshot-S010-02-04-secret-scan.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-04-secret-scan.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-04-secret-scan.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-04-secret-scan.json	build_runtime	5
+snapshot-S010-02-04-secret-scan.json	build_runtime	Build & Runtime
+snapshot-S010-02-04-secret-scan.json	build_runtime	App
+snapshot-S010-02-04-secret-scan.json	build_runtime	maestro-desktop
+snapshot-S010-02-04-secret-scan.json	build_runtime	Version
+snapshot-S010-02-04-secret-scan.json	build_runtime	0.1.0
+snapshot-S010-02-04-secret-scan.json	build_runtime	Build Channel
+snapshot-S010-02-04-secret-scan.json	build_runtime	stable
+snapshot-S010-02-04-secret-scan.json	build_runtime	Commit
+snapshot-S010-02-04-secret-scan.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-04-secret-scan.json	build_runtime	Build ID
+snapshot-S010-02-04-secret-scan.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-04-secret-scan.json	build_runtime	Contract Version
+snapshot-S010-02-04-secret-scan.json	build_runtime	1.6.0
+snapshot-S010-02-04-secret-scan.json	build_runtime	Data Source
+snapshot-S010-02-04-secret-scan.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-04-secret-scan.json	build_runtime	Mock Mode
+snapshot-S010-02-04-secret-scan.json	build_runtime	DISABLED
+snapshot-S010-02-04-secret-scan.json	build_runtime	Product Version
+snapshot-S010-02-04-secret-scan.json	build_runtime	pending
+snapshot-S010-02-04-secret-scan.json	build_runtime	Version Contract
+snapshot-S010-02-04-secret-scan.json	build_runtime	pending
+snapshot-S010-02-04-secret-scan.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b6a0ef2b5c8-79",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 11,   "causation_id": "cause-command-c20b93b0da95082a",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:06Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 11591,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-04-secret-scan.json	failure_injection	5
+snapshot-S010-02-04-secret-scan.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-04-secret-scan.json	failure_injection	Target Database
+snapshot-S010-02-04-secret-scan.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db
+snapshot-S010-02-04-secret-scan.json	failure_injection	Injection DB State
+snapshot-S010-02-04-secret-scan.json	failure_injection	UNSTARTABLE
+snapshot-S010-02-04-secret-scan.json	failure_injection	Last Injection Code
+snapshot-S010-02-04-secret-scan.json	failure_injection	DB_MIGRATION_FAILED
+snapshot-S010-02-04-secret-scan.json	failure_injection	Unstartable Marker
+snapshot-S010-02-04-secret-scan.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable
+snapshot-S010-02-04-secret-scan.json	failure_injection	Injection Migration
+snapshot-S010-02-04-secret-scan.json	failure_injection	0001_initial.sql
+snapshot-S010-02-04-secret-scan.json	failure_injection	Failure Kind
+snapshot-S010-02-04-secret-scan.json	failure_injection	syntax_error
+snapshot-S010-02-04-secret-scan.json	failure_injection	Injection Armed
+snapshot-S010-02-04-secret-scan.json	failure_injection	Not armed
+snapshot-S010-02-04-secret-scan.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-04-secret-scan.json	database	5
+snapshot-S010-02-04-secret-scan.json	database	Database (diagnostics)
+snapshot-S010-02-04-secret-scan.json	database	DB State
+snapshot-S010-02-04-secret-scan.json	database	NOT_INITIALIZED
+snapshot-S010-02-04-secret-scan.json	database	Schema Version
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Latest Schema Version
+snapshot-S010-02-04-secret-scan.json	database	1.4.0
+snapshot-S010-02-04-secret-scan.json	database	Database File
+snapshot-S010-02-04-secret-scan.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db
+snapshot-S010-02-04-secret-scan.json	database	Unstartable
+snapshot-S010-02-04-secret-scan.json	database	no
+snapshot-S010-02-04-secret-scan.json	database	Backup Dir
+snapshot-S010-02-04-secret-scan.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/backups
+snapshot-S010-02-04-secret-scan.json	database	Backup Count
+snapshot-S010-02-04-secret-scan.json	database	0
+snapshot-S010-02-04-secret-scan.json	database	Applied Migrations
+snapshot-S010-02-04-secret-scan.json	database	0
+snapshot-S010-02-04-secret-scan.json	database	Waived Migrations
+snapshot-S010-02-04-secret-scan.json	database	0
+snapshot-S010-02-04-secret-scan.json	database	Correlation ID
+snapshot-S010-02-04-secret-scan.json	database	cid-18f07b6982caf308-77
+snapshot-S010-02-04-secret-scan.json	database	Last DB Result
+snapshot-S010-02-04-secret-scan.json	database	state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18f07b68f9f9bde8-73
+snapshot-S010-02-04-secret-scan.json	database	Result Kind
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result State
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Backup ID
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Snapshot Path
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Metadata Path
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Schema Version
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	Result Correlation ID
+snapshot-S010-02-04-secret-scan.json	database	—
+snapshot-S010-02-04-secret-scan.json	database	 Last DB error: 
+snapshot-S010-02-04-secret-scan.json	database	DB_MIGRATION_FAILED
+snapshot-S010-02-04-secret-scan.json	database	 —
+snapshot-S010-02-04-secret-scan.json	database	apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written
+snapshot-S010-02-04-secret-scan.json	database	 (retryable: 
+snapshot-S010-02-04-secret-scan.json	database	false
+snapshot-S010-02-04-secret-scan.json	database	) correlation_id:
+snapshot-S010-02-04-secret-scan.json	database	cid-18f07b68f9f9bde8-73
+snapshot-S010-02-04-secret-scan.json	database	Idempotency Key: 
+snapshot-S010-02-04-secret-scan.json	database	op-390287cb-ebb5-4393-93e0-e518e4cc91a8
+snapshot-S010-02-04-secret-scan.json	database	Reuse last key (replay)
+snapshot-S010-02-04-secret-scan.json	database	 
+snapshot-S010-02-04-secret-scan.json	database	Backup ID
+snapshot-S010-02-04-secret-scan.json	database	Schema Version
+snapshot-S010-02-04-secret-scan.json	database	Created At
+snapshot-S010-02-04-secret-scan.json	database	Bytes
+snapshot-S010-02-04-secret-scan.json	database	SHA-256
+snapshot-S010-02-04-secret-scan.json	database	Restore…
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Backup ID
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Schema Version
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Created At
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Bytes
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	SHA-256
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Restore…
+snapshot-S010-02-04-secret-scan.json	database	No backups yet
+snapshot-S010-02-04-secret-scan.json	database	Backup ID
+snapshot-S010-02-04-secret-scan.json	database	Schema Version
+snapshot-S010-02-04-secret-scan.json	database	Created At
+snapshot-S010-02-04-secret-scan.json	database	Bytes
+snapshot-S010-02-04-secret-scan.json	database	SHA-256
+snapshot-S010-02-04-secret-scan.json	database	Restore…
+snapshot-S010-02-04-secret-scan.json	database	{   "code": "DB_MIGRATION_FAILED",   "message": "apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.
+CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;
+ at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written",   "retryable": false,   "correlation_id": "cid-18f07b68f9f9bde8-73" }
+snapshot-S010-02-04-secret-scan.json	database	{   "db_state": "NOT_INITIALIZED",   "schema_version": null,   "latest_schema_version": "1.4.0",   "database_file": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",   "unstartable": false,   "backup_dir": "/Users/xuesh/Library/Application Support/local.maestro.desktop/backups",   "backup_count": 0,   "applied_migrations": [],   "waived_migrations": [],   "backups": [],   "idempotency_scope": "session_only",   "injection": {     "target_database": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",     "migration_file": "0001_initial.sql",     "failure_kind": "syntax_error",     "db_state": "UNSTARTABLE",     "last_error_code": "DB_MIGRATION_FAILED",     "unstartable": true,     "unstartable_marker": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable"   },   "correlation_id": "cid-18f07b6982caf308-77" }
+snapshot-S010-02-05-poll.json	daemon_health	5
+snapshot-S010-02-05-poll.json	daemon_health	Daemon Health
+snapshot-S010-02-05-poll.json	daemon_health	RUNNING
+snapshot-S010-02-05-poll.json	daemon_health	(
+snapshot-S010-02-05-poll.json	daemon_health	running
+snapshot-S010-02-05-poll.json	daemon_health	)
+snapshot-S010-02-05-poll.json	daemon_health	 — reason: 
+snapshot-S010-02-05-poll.json	daemon_health	ok
+snapshot-S010-02-05-poll.json	daemon_health	Instance ID
+snapshot-S010-02-05-poll.json	daemon_health	inst-6741-588a8460c13de7e2
+snapshot-S010-02-05-poll.json	daemon_health	PID
+snapshot-S010-02-05-poll.json	daemon_health	26433
+snapshot-S010-02-05-poll.json	daemon_health	Parent PID
+snapshot-S010-02-05-poll.json	daemon_health	24787
+snapshot-S010-02-05-poll.json	daemon_health	State
+snapshot-S010-02-05-poll.json	daemon_health	RUNNING
+snapshot-S010-02-05-poll.json	daemon_health	DB State
+snapshot-S010-02-05-poll.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-05-poll.json	daemon_health	Reason
+snapshot-S010-02-05-poll.json	daemon_health	ok
+snapshot-S010-02-05-poll.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-05-poll.json	daemon_health	0
+snapshot-S010-02-05-poll.json	daemon_health	Heartbeat At
+snapshot-S010-02-05-poll.json	daemon_health	2026-12-12T10:39:09Z
+snapshot-S010-02-05-poll.json	daemon_health	Started At
+snapshot-S010-02-05-poll.json	daemon_health	2026-12-12T10:39:09Z
+snapshot-S010-02-05-poll.json	daemon_health	Uptime (ms)
+snapshot-S010-02-05-poll.json	daemon_health	41
+snapshot-S010-02-05-poll.json	daemon_health	Correlation ID
+snapshot-S010-02-05-poll.json	daemon_health	cid-18f07b6ac61b6d80-7d
+snapshot-S010-02-05-poll.json	daemon_health	Causation ID
+snapshot-S010-02-05-poll.json	daemon_health	cause-command-8b6db59e22296852
+snapshot-S010-02-05-poll.json	daemon_health	Log Schema
+snapshot-S010-02-05-poll.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-05-poll.json	daemon_health	Cross-process Trace
+snapshot-S010-02-05-poll.json	daemon_health	correlation_id=cid-18f07b6ac61b6d80-7d causation_id=cause-command-8b6db59e22296852
+snapshot-S010-02-05-poll.json	daemon_health	Shutdown Result
+snapshot-S010-02-05-poll.json	daemon_health	STOPPED
+snapshot-S010-02-05-poll.json	daemon_health	Shutdown Message
+snapshot-S010-02-05-poll.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-05-poll.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-05-poll.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-05-poll.json	build_runtime	5
+snapshot-S010-02-05-poll.json	build_runtime	Build & Runtime
+snapshot-S010-02-05-poll.json	build_runtime	App
+snapshot-S010-02-05-poll.json	build_runtime	maestro-desktop
+snapshot-S010-02-05-poll.json	build_runtime	Version
+snapshot-S010-02-05-poll.json	build_runtime	0.1.0
+snapshot-S010-02-05-poll.json	build_runtime	Build Channel
+snapshot-S010-02-05-poll.json	build_runtime	stable
+snapshot-S010-02-05-poll.json	build_runtime	Commit
+snapshot-S010-02-05-poll.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-05-poll.json	build_runtime	Build ID
+snapshot-S010-02-05-poll.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-05-poll.json	build_runtime	Contract Version
+snapshot-S010-02-05-poll.json	build_runtime	1.6.0
+snapshot-S010-02-05-poll.json	build_runtime	Data Source
+snapshot-S010-02-05-poll.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-05-poll.json	build_runtime	Mock Mode
+snapshot-S010-02-05-poll.json	build_runtime	DISABLED
+snapshot-S010-02-05-poll.json	build_runtime	Product Version
+snapshot-S010-02-05-poll.json	build_runtime	pending
+snapshot-S010-02-05-poll.json	build_runtime	Version Contract
+snapshot-S010-02-05-poll.json	build_runtime	pending
+snapshot-S010-02-05-poll.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b6ac61b6d80-7d",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-6741-588a8460c13de7e2",   "pid": 26433,   "parent_pid": 24787,   "heartbeat_seq": 0,   "causation_id": "cause-command-8b6db59e22296852",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:09Z",   "started_at": "2026-12-12T10:39:09Z",   "uptime_ms": 41,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-05-poll.json	failure_injection	5
+snapshot-S010-02-05-poll.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-05-poll.json	failure_injection	Target Database
+snapshot-S010-02-05-poll.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db
+snapshot-S010-02-05-poll.json	failure_injection	Injection DB State
+snapshot-S010-02-05-poll.json	failure_injection	UNSTARTABLE
+snapshot-S010-02-05-poll.json	failure_injection	Last Injection Code
+snapshot-S010-02-05-poll.json	failure_injection	DB_MIGRATION_FAILED
+snapshot-S010-02-05-poll.json	failure_injection	Unstartable Marker
+snapshot-S010-02-05-poll.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable
+snapshot-S010-02-05-poll.json	failure_injection	Injection Migration
+snapshot-S010-02-05-poll.json	failure_injection	0001_initial.sql
+snapshot-S010-02-05-poll.json	failure_injection	Failure Kind
+snapshot-S010-02-05-poll.json	failure_injection	syntax_error
+snapshot-S010-02-05-poll.json	failure_injection	Injection Armed
+snapshot-S010-02-05-poll.json	failure_injection	Not armed
+snapshot-S010-02-05-poll.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-05-poll.json	database	5
+snapshot-S010-02-05-poll.json	database	Database (diagnostics)
+snapshot-S010-02-05-poll.json	database	DB State
+snapshot-S010-02-05-poll.json	database	NOT_INITIALIZED
+snapshot-S010-02-05-poll.json	database	Schema Version
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Latest Schema Version
+snapshot-S010-02-05-poll.json	database	1.4.0
+snapshot-S010-02-05-poll.json	database	Database File
+snapshot-S010-02-05-poll.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db
+snapshot-S010-02-05-poll.json	database	Unstartable
+snapshot-S010-02-05-poll.json	database	no
+snapshot-S010-02-05-poll.json	database	Backup Dir
+snapshot-S010-02-05-poll.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/backups
+snapshot-S010-02-05-poll.json	database	Backup Count
+snapshot-S010-02-05-poll.json	database	0
+snapshot-S010-02-05-poll.json	database	Applied Migrations
+snapshot-S010-02-05-poll.json	database	0
+snapshot-S010-02-05-poll.json	database	Waived Migrations
+snapshot-S010-02-05-poll.json	database	0
+snapshot-S010-02-05-poll.json	database	Correlation ID
+snapshot-S010-02-05-poll.json	database	cid-18f07b6982caf308-77
+snapshot-S010-02-05-poll.json	database	Last DB Result
+snapshot-S010-02-05-poll.json	database	state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18f07b68f9f9bde8-73
+snapshot-S010-02-05-poll.json	database	Result Kind
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result State
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Backup ID
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Snapshot Path
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Metadata Path
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Schema Version
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	Result Correlation ID
+snapshot-S010-02-05-poll.json	database	—
+snapshot-S010-02-05-poll.json	database	 Last DB error: 
+snapshot-S010-02-05-poll.json	database	DB_MIGRATION_FAILED
+snapshot-S010-02-05-poll.json	database	 —
+snapshot-S010-02-05-poll.json	database	apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written
+snapshot-S010-02-05-poll.json	database	 (retryable: 
+snapshot-S010-02-05-poll.json	database	false
+snapshot-S010-02-05-poll.json	database	) correlation_id:
+snapshot-S010-02-05-poll.json	database	cid-18f07b68f9f9bde8-73
+snapshot-S010-02-05-poll.json	database	Idempotency Key: 
+snapshot-S010-02-05-poll.json	database	op-390287cb-ebb5-4393-93e0-e518e4cc91a8
+snapshot-S010-02-05-poll.json	database	Reuse last key (replay)
+snapshot-S010-02-05-poll.json	database	 
+snapshot-S010-02-05-poll.json	database	Backup ID
+snapshot-S010-02-05-poll.json	database	Schema Version
+snapshot-S010-02-05-poll.json	database	Created At
+snapshot-S010-02-05-poll.json	database	Bytes
+snapshot-S010-02-05-poll.json	database	SHA-256
+snapshot-S010-02-05-poll.json	database	Restore…
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Backup ID
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Schema Version
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Created At
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Bytes
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	SHA-256
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Restore…
+snapshot-S010-02-05-poll.json	database	No backups yet
+snapshot-S010-02-05-poll.json	database	Backup ID
+snapshot-S010-02-05-poll.json	database	Schema Version
+snapshot-S010-02-05-poll.json	database	Created At
+snapshot-S010-02-05-poll.json	database	Bytes
+snapshot-S010-02-05-poll.json	database	SHA-256
+snapshot-S010-02-05-poll.json	database	Restore…
+snapshot-S010-02-05-poll.json	database	{   "code": "DB_MIGRATION_FAILED",   "message": "apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.
+CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;
+ at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written",   "retryable": false,   "correlation_id": "cid-18f07b68f9f9bde8-73" }
+snapshot-S010-02-05-poll.json	database	{   "db_state": "NOT_INITIALIZED",   "schema_version": null,   "latest_schema_version": "1.4.0",   "database_file": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",   "unstartable": false,   "backup_dir": "/Users/xuesh/Library/Application Support/local.maestro.desktop/backups",   "backup_count": 0,   "applied_migrations": [],   "waived_migrations": [],   "backups": [],   "idempotency_scope": "session_only",   "injection": {     "target_database": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",     "migration_file": "0001_initial.sql",     "failure_kind": "syntax_error",     "db_state": "UNSTARTABLE",     "last_error_code": "DB_MIGRATION_FAILED",     "unstartable": true,     "unstartable_marker": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable"   },   "correlation_id": "cid-18f07b6982caf308-77" }
+snapshot-S010-02-cleanup.json	daemon_health	5
+snapshot-S010-02-cleanup.json	daemon_health	Daemon Health
+snapshot-S010-02-cleanup.json	daemon_health	STOPPED
+snapshot-S010-02-cleanup.json	daemon_health	(
+snapshot-S010-02-cleanup.json	daemon_health	stopped
+snapshot-S010-02-cleanup.json	daemon_health	)
+snapshot-S010-02-cleanup.json	daemon_health	 — reason: 
+snapshot-S010-02-cleanup.json	daemon_health	shutdown_completed
+snapshot-S010-02-cleanup.json	daemon_health	Instance ID
+snapshot-S010-02-cleanup.json	daemon_health	inst-6741-588a8460c13de7e2
+snapshot-S010-02-cleanup.json	daemon_health	PID
+snapshot-S010-02-cleanup.json	daemon_health	26433
+snapshot-S010-02-cleanup.json	daemon_health	Parent PID
+snapshot-S010-02-cleanup.json	daemon_health	24787
+snapshot-S010-02-cleanup.json	daemon_health	State
+snapshot-S010-02-cleanup.json	daemon_health	STOPPED
+snapshot-S010-02-cleanup.json	daemon_health	DB State
+snapshot-S010-02-cleanup.json	daemon_health	ERROR
+snapshot-S010-02-cleanup.json	daemon_health	Reason
+snapshot-S010-02-cleanup.json	daemon_health	shutdown_completed
+snapshot-S010-02-cleanup.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-cleanup.json	daemon_health	2
+snapshot-S010-02-cleanup.json	daemon_health	Heartbeat At
+snapshot-S010-02-cleanup.json	daemon_health	2026-12-12T10:39:12Z
+snapshot-S010-02-cleanup.json	daemon_health	Started At
+snapshot-S010-02-cleanup.json	daemon_health	2026-12-12T10:39:09Z
+snapshot-S010-02-cleanup.json	daemon_health	Uptime (ms)
+snapshot-S010-02-cleanup.json	daemon_health	—
+snapshot-S010-02-cleanup.json	daemon_health	Correlation ID
+snapshot-S010-02-cleanup.json	daemon_health	cid-18f07b6b76753da0-81
+snapshot-S010-02-cleanup.json	daemon_health	Causation ID
+snapshot-S010-02-cleanup.json	daemon_health	cause-command-53b985d1ec86ca64
+snapshot-S010-02-cleanup.json	daemon_health	Log Schema
+snapshot-S010-02-cleanup.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-cleanup.json	daemon_health	Cross-process Trace
+snapshot-S010-02-cleanup.json	daemon_health	correlation_id=cid-18f07b6b76753da0-81 causation_id=cause-command-53b985d1ec86ca64
+snapshot-S010-02-cleanup.json	daemon_health	Shutdown Result
+snapshot-S010-02-cleanup.json	daemon_health	STOPPED
+snapshot-S010-02-cleanup.json	daemon_health	Shutdown Message
+snapshot-S010-02-cleanup.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-cleanup.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-cleanup.json	daemon_health	cid-18f07b6b5ac25430-7f
+snapshot-S010-02-cleanup.json	build_runtime	5
+snapshot-S010-02-cleanup.json	build_runtime	Build & Runtime
+snapshot-S010-02-cleanup.json	build_runtime	App
+snapshot-S010-02-cleanup.json	build_runtime	maestro-desktop
+snapshot-S010-02-cleanup.json	build_runtime	Version
+snapshot-S010-02-cleanup.json	build_runtime	0.1.0
+snapshot-S010-02-cleanup.json	build_runtime	Build Channel
+snapshot-S010-02-cleanup.json	build_runtime	stable
+snapshot-S010-02-cleanup.json	build_runtime	Commit
+snapshot-S010-02-cleanup.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-cleanup.json	build_runtime	Build ID
+snapshot-S010-02-cleanup.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-cleanup.json	build_runtime	Contract Version
+snapshot-S010-02-cleanup.json	build_runtime	1.6.0
+snapshot-S010-02-cleanup.json	build_runtime	Data Source
+snapshot-S010-02-cleanup.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-cleanup.json	build_runtime	Mock Mode
+snapshot-S010-02-cleanup.json	build_runtime	DISABLED
+snapshot-S010-02-cleanup.json	build_runtime	Product Version
+snapshot-S010-02-cleanup.json	build_runtime	pending
+snapshot-S010-02-cleanup.json	build_runtime	Version Contract
+snapshot-S010-02-cleanup.json	build_runtime	pending
+snapshot-S010-02-cleanup.json	build_runtime	{   "daemon_state": "STOPPED",   "db_state": "ERROR",   "active_runs": 0,   "correlation_id": "cid-18f07b6b76753da0-81",   "scan_state": "NOT_RUN",   "reason": "shutdown_completed",   "instance_id": "inst-6741-588a8460c13de7e2",   "pid": 26433,   "parent_pid": 24787,   "heartbeat_seq": 2,   "causation_id": "cause-command-53b985d1ec86ca64",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:39:12Z",   "started_at": "2026-12-12T10:39:09Z",   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-cleanup.json	failure_injection	5
+snapshot-S010-02-cleanup.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-cleanup.json	failure_injection	Target Database
+snapshot-S010-02-cleanup.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db
+snapshot-S010-02-cleanup.json	failure_injection	Injection DB State
+snapshot-S010-02-cleanup.json	failure_injection	UNSTARTABLE
+snapshot-S010-02-cleanup.json	failure_injection	Last Injection Code
+snapshot-S010-02-cleanup.json	failure_injection	DB_MIGRATION_FAILED
+snapshot-S010-02-cleanup.json	failure_injection	Unstartable Marker
+snapshot-S010-02-cleanup.json	failure_injection	/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable
+snapshot-S010-02-cleanup.json	failure_injection	Injection Migration
+snapshot-S010-02-cleanup.json	failure_injection	0001_initial.sql
+snapshot-S010-02-cleanup.json	failure_injection	Failure Kind
+snapshot-S010-02-cleanup.json	failure_injection	syntax_error
+snapshot-S010-02-cleanup.json	failure_injection	Injection Armed
+snapshot-S010-02-cleanup.json	failure_injection	Not armed
+snapshot-S010-02-cleanup.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-cleanup.json	database	5
+snapshot-S010-02-cleanup.json	database	Database (diagnostics)
+snapshot-S010-02-cleanup.json	database	DB State
+snapshot-S010-02-cleanup.json	database	NOT_INITIALIZED
+snapshot-S010-02-cleanup.json	database	Schema Version
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Latest Schema Version
+snapshot-S010-02-cleanup.json	database	1.4.0
+snapshot-S010-02-cleanup.json	database	Database File
+snapshot-S010-02-cleanup.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db
+snapshot-S010-02-cleanup.json	database	Unstartable
+snapshot-S010-02-cleanup.json	database	no
+snapshot-S010-02-cleanup.json	database	Backup Dir
+snapshot-S010-02-cleanup.json	database	/Users/xuesh/Library/Application Support/local.maestro.desktop/backups
+snapshot-S010-02-cleanup.json	database	Backup Count
+snapshot-S010-02-cleanup.json	database	0
+snapshot-S010-02-cleanup.json	database	Applied Migrations
+snapshot-S010-02-cleanup.json	database	0
+snapshot-S010-02-cleanup.json	database	Waived Migrations
+snapshot-S010-02-cleanup.json	database	0
+snapshot-S010-02-cleanup.json	database	Correlation ID
+snapshot-S010-02-cleanup.json	database	cid-18f07b6982caf308-77
+snapshot-S010-02-cleanup.json	database	Last DB Result
+snapshot-S010-02-cleanup.json	database	state=FAILED target=INJECTION_SCRATCH error_code=DB_MIGRATION_FAILED message=apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written retryable=false correlation_id=cid-18f07b68f9f9bde8-73
+snapshot-S010-02-cleanup.json	database	Result Kind
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result State
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Backup ID
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Snapshot Path
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Metadata Path
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Schema Version
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	Result Correlation ID
+snapshot-S010-02-cleanup.json	database	—
+snapshot-S010-02-cleanup.json	database	 Last DB error: 
+snapshot-S010-02-cleanup.json	database	DB_MIGRATION_FAILED
+snapshot-S010-02-cleanup.json	database	 —
+snapshot-S010-02-cleanup.json	database	apply migration 0001_initial.sql: near ";": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY; at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written
+snapshot-S010-02-cleanup.json	database	 (retryable: 
+snapshot-S010-02-cleanup.json	database	false
+snapshot-S010-02-cleanup.json	database	) correlation_id:
+snapshot-S010-02-cleanup.json	database	cid-18f07b68f9f9bde8-73
+snapshot-S010-02-cleanup.json	database	Idempotency Key: 
+snapshot-S010-02-cleanup.json	database	op-390287cb-ebb5-4393-93e0-e518e4cc91a8
+snapshot-S010-02-cleanup.json	database	Reuse last key (replay)
+snapshot-S010-02-cleanup.json	database	 
+snapshot-S010-02-cleanup.json	database	Backup ID
+snapshot-S010-02-cleanup.json	database	Schema Version
+snapshot-S010-02-cleanup.json	database	Created At
+snapshot-S010-02-cleanup.json	database	Bytes
+snapshot-S010-02-cleanup.json	database	SHA-256
+snapshot-S010-02-cleanup.json	database	Restore…
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Backup ID
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Schema Version
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Created At
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Bytes
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	SHA-256
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Restore…
+snapshot-S010-02-cleanup.json	database	No backups yet
+snapshot-S010-02-cleanup.json	database	Backup ID
+snapshot-S010-02-cleanup.json	database	Schema Version
+snapshot-S010-02-cleanup.json	database	Created At
+snapshot-S010-02-cleanup.json	database	Bytes
+snapshot-S010-02-cleanup.json	database	SHA-256
+snapshot-S010-02-cleanup.json	database	Restore…
+snapshot-S010-02-cleanup.json	database	{   "code": "DB_MIGRATION_FAILED",   "message": "apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.
+CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;
+ at offset 149; recovery: fresh database restored to its empty pre-migration state at /Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db (no user tables, no schema version); the unstartable marker is kept until an operator restores a snapshot or calls Db::clear_unstartable; marker: written",   "retryable": false,   "correlation_id": "cid-18f07b68f9f9bde8-73" }
+snapshot-S010-02-cleanup.json	database	{   "db_state": "NOT_INITIALIZED",   "schema_version": null,   "latest_schema_version": "1.4.0",   "database_file": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",   "unstartable": false,   "backup_dir": "/Users/xuesh/Library/Application Support/local.maestro.desktop/backups",   "backup_count": 0,   "applied_migrations": [],   "waived_migrations": [],   "backups": [],   "idempotency_scope": "session_only",   "injection": {     "target_database": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",     "migration_file": "0001_initial.sql",     "failure_kind": "syntax_error",     "db_state": "UNSTARTABLE",     "last_error_code": "DB_MIGRATION_FAILED",     "unstartable": true,     "unstartable_marker": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable"   },   "correlation_id": "cid-18f07b6982caf308-77" }
+snapshot-S010-02-precondition-poll.json	daemon_health	5
+snapshot-S010-02-precondition-poll.json	daemon_health	Daemon Health
+snapshot-S010-02-precondition-poll.json	daemon_health	RUNNING
+snapshot-S010-02-precondition-poll.json	daemon_health	(
+snapshot-S010-02-precondition-poll.json	daemon_health	running
+snapshot-S010-02-precondition-poll.json	daemon_health	)
+snapshot-S010-02-precondition-poll.json	daemon_health	 — reason: 
+snapshot-S010-02-precondition-poll.json	daemon_health	ok
+snapshot-S010-02-precondition-poll.json	daemon_health	Instance ID
+snapshot-S010-02-precondition-poll.json	daemon_health	inst-66ec-4b2498bdfee0ada8
+snapshot-S010-02-precondition-poll.json	daemon_health	PID
+snapshot-S010-02-precondition-poll.json	daemon_health	26348
+snapshot-S010-02-precondition-poll.json	daemon_health	Parent PID
+snapshot-S010-02-precondition-poll.json	daemon_health	24787
+snapshot-S010-02-precondition-poll.json	daemon_health	State
+snapshot-S010-02-precondition-poll.json	daemon_health	RUNNING
+snapshot-S010-02-precondition-poll.json	daemon_health	DB State
+snapshot-S010-02-precondition-poll.json	daemon_health	NOT_INITIALIZED
+snapshot-S010-02-precondition-poll.json	daemon_health	Reason
+snapshot-S010-02-precondition-poll.json	daemon_health	ok
+snapshot-S010-02-precondition-poll.json	daemon_health	Heartbeat Seq
+snapshot-S010-02-precondition-poll.json	daemon_health	0
+snapshot-S010-02-precondition-poll.json	daemon_health	Heartbeat At
+snapshot-S010-02-precondition-poll.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-precondition-poll.json	daemon_health	Started At
+snapshot-S010-02-precondition-poll.json	daemon_health	2026-12-12T10:38:55Z
+snapshot-S010-02-precondition-poll.json	daemon_health	Uptime (ms)
+snapshot-S010-02-precondition-poll.json	daemon_health	84
+snapshot-S010-02-precondition-poll.json	daemon_health	Correlation ID
+snapshot-S010-02-precondition-poll.json	daemon_health	cid-18f07b6762a3ae50-6c
+snapshot-S010-02-precondition-poll.json	daemon_health	Causation ID
+snapshot-S010-02-precondition-poll.json	daemon_health	cause-command-143cf6ff8316c491
+snapshot-S010-02-precondition-poll.json	daemon_health	Log Schema
+snapshot-S010-02-precondition-poll.json	daemon_health	maestro.log/1.6.0
+snapshot-S010-02-precondition-poll.json	daemon_health	Cross-process Trace
+snapshot-S010-02-precondition-poll.json	daemon_health	correlation_id=cid-18f07b6762a3ae50-6c causation_id=cause-command-143cf6ff8316c491
+snapshot-S010-02-precondition-poll.json	daemon_health	Shutdown Result
+snapshot-S010-02-precondition-poll.json	daemon_health	STOPPED
+snapshot-S010-02-precondition-poll.json	daemon_health	Shutdown Message
+snapshot-S010-02-precondition-poll.json	daemon_health	daemon stopped by system.shutdown
+snapshot-S010-02-precondition-poll.json	daemon_health	Shutdown Correlation ID
+snapshot-S010-02-precondition-poll.json	daemon_health	cid-18f07b53c70678a0-31
+snapshot-S010-02-precondition-poll.json	build_runtime	5
+snapshot-S010-02-precondition-poll.json	build_runtime	Build & Runtime
+snapshot-S010-02-precondition-poll.json	build_runtime	App
+snapshot-S010-02-precondition-poll.json	build_runtime	maestro-desktop
+snapshot-S010-02-precondition-poll.json	build_runtime	Version
+snapshot-S010-02-precondition-poll.json	build_runtime	0.1.0
+snapshot-S010-02-precondition-poll.json	build_runtime	Build Channel
+snapshot-S010-02-precondition-poll.json	build_runtime	stable
+snapshot-S010-02-precondition-poll.json	build_runtime	Commit
+snapshot-S010-02-precondition-poll.json	build_runtime	008ca114163b5dbe15d274f234ca5e067446c4be
+snapshot-S010-02-precondition-poll.json	build_runtime	Build ID
+snapshot-S010-02-precondition-poll.json	build_runtime	6b1d2324-008ca11
+snapshot-S010-02-precondition-poll.json	build_runtime	Contract Version
+snapshot-S010-02-precondition-poll.json	build_runtime	1.6.0
+snapshot-S010-02-precondition-poll.json	build_runtime	Data Source
+snapshot-S010-02-precondition-poll.json	build_runtime	TAURI_IPC_REAL
+snapshot-S010-02-precondition-poll.json	build_runtime	Mock Mode
+snapshot-S010-02-precondition-poll.json	build_runtime	DISABLED
+snapshot-S010-02-precondition-poll.json	build_runtime	Product Version
+snapshot-S010-02-precondition-poll.json	build_runtime	pending
+snapshot-S010-02-precondition-poll.json	build_runtime	Version Contract
+snapshot-S010-02-precondition-poll.json	build_runtime	pending
+snapshot-S010-02-precondition-poll.json	build_runtime	{   "daemon_state": "RUNNING",   "db_state": "NOT_INITIALIZED",   "active_runs": 0,   "correlation_id": "cid-18f07b679b5b0770-6d",   "scan_state": "NOT_RUN",   "reason": "ok",   "instance_id": "inst-66ec-4b2498bdfee0ada8",   "pid": 26348,   "parent_pid": 24787,   "heartbeat_seq": 0,   "causation_id": "cause-command-6e35e0d75bfbc9e3",   "log_schema": "maestro.log/1.6.0",   "heartbeat_at": "2026-12-12T10:38:56Z",   "started_at": "2026-12-12T10:38:55Z",   "uptime_ms": 1036,   "build": {     "app": "maestro-desktop",     "version": "0.1.0",     "build_channel": "stable",     "commit": "008ca114163b5dbe15d274f234ca5e067446c4be",     "build_id": "6b1d2324-008ca11",     "contract_version": "1.6.0",     "data_source": "TAURI_IPC_REAL",     "mock_mode": "DISABLED"   } }
+snapshot-S010-02-precondition-poll.json	failure_injection	5
+snapshot-S010-02-precondition-poll.json	failure_injection	Failure Injection (diagnostics only)
+snapshot-S010-02-precondition-poll.json	failure_injection	Target Database
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Injection DB State
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Last Injection Code
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Unstartable Marker
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Injection Migration
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Failure Kind
+snapshot-S010-02-precondition-poll.json	failure_injection	—
+snapshot-S010-02-precondition-poll.json	failure_injection	Injection Armed
+snapshot-S010-02-precondition-poll.json	failure_injection	Not armed
+snapshot-S010-02-precondition-poll.json	failure_injection	The scratch database is recreated for each injected run; the main database file is never the injection target.
+snapshot-S010-02-precondition-poll.json	database	5
+snapshot-S010-02-precondition-poll.json	database	Database (diagnostics)
+snapshot-S010-02-precondition-poll.json	database	DB State
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Schema Version
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Latest Schema Version
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Database File
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Unstartable
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Backup Dir
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Backup Count
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Applied Migrations
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Waived Migrations
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Correlation ID
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Last DB Result
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Kind
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result State
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Backup ID
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Snapshot Path
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Metadata Path
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Schema Version
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Pre-restore Backup ID
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Result Correlation ID
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	 Last DB error: 
+snapshot-S010-02-precondition-poll.json	database	DAEMON_UNAVAILABLE
+snapshot-S010-02-precondition-poll.json	database	 —
+snapshot-S010-02-precondition-poll.json	database	daemon is not reachable (shutdown_completed)
+snapshot-S010-02-precondition-poll.json	database	 (retryable: 
+snapshot-S010-02-precondition-poll.json	database	true
+snapshot-S010-02-precondition-poll.json	database	) correlation_id:
+snapshot-S010-02-precondition-poll.json	database	cid-18f07b45a4cfe9c8-2
+snapshot-S010-02-precondition-poll.json	database	Idempotency Key: 
+snapshot-S010-02-precondition-poll.json	database	—
+snapshot-S010-02-precondition-poll.json	database	Reuse last key (replay)
+snapshot-S010-02-precondition-poll.json	database	 
+snapshot-S010-02-precondition-poll.json	database	Backup ID
+snapshot-S010-02-precondition-poll.json	database	Schema Version
+snapshot-S010-02-precondition-poll.json	database	Created At
+snapshot-S010-02-precondition-poll.json	database	Bytes
+snapshot-S010-02-precondition-poll.json	database	SHA-256
+snapshot-S010-02-precondition-poll.json	database	Restore…
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Backup ID
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Schema Version
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Created At
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Bytes
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	SHA-256
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Restore…
+snapshot-S010-02-precondition-poll.json	database	No backups yet
+snapshot-S010-02-precondition-poll.json	database	Backup ID
+snapshot-S010-02-precondition-poll.json	database	Schema Version
+snapshot-S010-02-precondition-poll.json	database	Created At
+snapshot-S010-02-precondition-poll.json	database	Bytes
+snapshot-S010-02-precondition-poll.json	database	SHA-256
+snapshot-S010-02-precondition-poll.json	database	Restore…

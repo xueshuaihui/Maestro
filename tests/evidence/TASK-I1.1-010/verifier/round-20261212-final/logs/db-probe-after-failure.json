@@ -1,0 +1,25 @@
+{
+  "at_utc": "2026-12-12T10:57:01Z",
+  "label": "after-failure",
+  "root": "/Users/xuesh/Library/Application Support/local.maestro.desktop",
+  "main_db": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",
+    "exists": false,
+    "bytes": null,
+    "sha256": null
+  },
+  "scratch_db": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",
+    "exists": true,
+    "bytes": 4096,
+    "sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362"
+  },
+  "marker": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable",
+    "exists": true,
+    "bytes": 258,
+    "sha256": "8c5be519e1b5851b1cf00cc02364667822f2eaa1b2ea04f3f71ef7be3e6e7def"
+  },
+  "marker_text": "code=DB_MIGRATION_FAILED\ndetail=apply migration 0001_initial.sql: near \";\": syntax error in -- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid. CREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;  at offset 149\n",
+  "scratch_tables": []
+}

@@ -1,0 +1,10 @@
+tester_session_id=GC-CLIENT-I11010-20261212T103128Z-72a5a706
+session_start_utc=2026-12-12T10:36:10Z
+tested_commit_sha=008ca114163b5dbe15d274f234ca5e067446c4be
+worktree=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+x86_64
+webview_runtime=WKWebView (native macOS Tauri v2)
+gui_method=AXUIElement read + AXPress (Swift axctl); screencapture -x

@@ -1,0 +1,39 @@
+2026-12-12T10:36:12Z LAUNCH pid=24787 bin=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T10:36:30Z PRESS[Dev / Diagnostics] exit=0 stdout=PRESS[Dev / Diagnostics] result=0 stderr=
+2026-12-12T10:36:31Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:37:19Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:37:20Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T10:37:22Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:37:23Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T10:37:25Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:37:26Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:37:28Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:37:29Z NOTE sanitize_and_reconcile rc=0 out=sanitized client_lines=80 daemon_lines=33 cids=5 err=
+2026-12-12T10:37:29Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:37:31Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T10:37:32Z NOTE scenario 01 cleanup os_procs=[]
+2026-12-12T10:38:55Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:38:56Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212/logs/db-probe-before-injection.json", "main_exists": false, "main_sha256": null, "scratch_exists": false, "scratch_sha256": null, "marker_exists": false, "marker_has_code": false} err=
+2026-12-12T10:38:56Z NOTE runtime token read-only presence checked by secret_scan.py; only [REDACTED] copy archived
+2026-12-12T10:38:56Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T10:38:57Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T10:38:59Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:39:00Z PRESS[Inject Failing Migration] exit=0 stdout=PRESS[Inject Failing Migration] result=0 stderr=
+2026-12-12T10:39:02Z PRESS[Run Injected Migrate] exit=0 stdout=PRESS[Run Injected Migrate] result=0 stderr=
+2026-12-12T10:39:03Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:39:04Z PRESS[Refresh Injection Status] exit=0 stdout=PRESS[Refresh Injection Status] result=0 stderr=
+2026-12-12T10:39:06Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:39:07Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212/logs/db-probe-after-failure.json", "main_exists": false, "main_sha256": null, "scratch_exists": true, "scratch_sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362", "marker_exists": true, "marker_has_code": true} err=
+2026-12-12T10:39:07Z NOTE sanitize_and_reconcile.py rc=0 out=sanitized client_lines=198 daemon_lines=77 cids=15 err=
+2026-12-12T10:39:07Z NOTE export_ui_text.py rc=0 out=ipc_rows=11 ui_text_lines=1753 err=
+2026-12-12T10:39:07Z NOTE secret_scan.py rc=0 out=total_hits=0 verdict=PASS scope=5 rules=5 err=
+2026-12-12T10:39:07Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:39:08Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:39:11Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:39:12Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T10:39:14Z NOTE sanitize_and_reconcile.py rc=0 out=sanitized client_lines=219 daemon_lines=89 cids=19 err=
+2026-12-12T10:39:14Z NOTE export_ui_text.py rc=0 out=ipc_rows=14 ui_text_lines=2236 err=
+2026-12-12T10:39:14Z NOTE secret_scan.py rc=0 out=total_hits=0 verdict=PASS scope=5 rules=5 err=
+2026-12-12T10:39:14Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212/logs/db-probe-final.json", "main_exists": false, "main_sha256": null, "scratch_exists": true, "scratch_sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362", "marker_exists": true, "marker_has_code": true} err=
+2026-12-12T10:39:43Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:40:25Z NOTE final audit regenerated after both scenarios: 19 cids, 15 RUNNING cids in client+daemon logs with stable causation, secret scan 0 hits
