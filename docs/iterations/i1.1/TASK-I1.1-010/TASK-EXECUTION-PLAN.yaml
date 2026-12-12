@@ -1,0 +1,397 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-010
+task_spec_sha256: 172274d50cb6c994827ef2450c7833223f0521300e64046c08f1e10b77017d72
+base_commit: 1bea02151d80e536c9f622326d738d18e216b33b
+work_packages:
+- work_package_id: WP-001
+  required_role: daemon_implementer
+  objective: Define the frozen logging specification and additive correlation/causation
+    helper for commands, events, Attempt and Host process paths; keep contract 1.6.0
+    fields additive-only.
+  scope:
+  - Freeze log line schema, cid/causation propagation rules and redaction contract
+    for Desktop, Daemon and Host output; no token, password or private reasoning is
+    ever logged.
+  - Add a reusable diagnostic helper on top of existing cid generation/validation;
+    preserve src/src/shared/api/ipc.ts:342, src-tauri/crates/maestro-daemon/src/supervisor.rs:875-881
+    and desktop/src/lib.rs:43-65 behaviour.
+  non_goals:
+  - No AC/gate/CI weakening, no removal of required client evidence, no contract field
+    deletion.
+  - 'NO IMPLEMENTATION AUTHORITY: current frozen write_scopes are docs/tasks/tasks.yaml:2124-2127
+    and docs/tasks/cards/TASK-I1.1-010.md:83-86; they do not contain these paths.
+    Wait for D2 PCR approval before spawn.'
+  - Do not retarget this task to Asset 生命周期与去重; authoritative title/scope are Observability
+    at docs/tasks/tasks.yaml:2104-2116.
+  write_scopes:
+  - src-tauri/crates/maestro-daemon/src/
+  - src-tauri/desktop/src/
+  - src-tauri/crates/maestro-application/src/
+  - docs/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-010.md
+  - docs/tasks/tasks.yaml
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - docs/15_测试策略与验收计划.md
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - contracts/ipc.schema.json
+  - src/src/shared/api/ipc.ts
+  - src-tauri/crates/maestro-daemon/src/supervisor.rs
+  - src-tauri/desktop/src/lib.rs
+  output_contract:
+  - One frozen logging specification with explicit cid/causation fields, stable reason
+    tokens and redaction rules; artifacts additive to contract_version 1.6.0.
+  - Each real UI command produces a unique cid visible in UI response and in sanitized
+    Desktop/Daemon/Host logs; no secret value appears in any log line.
+  - cargo test --workspace and cargo clippy --workspace -- -D warnings exit 0 on the
+    final PR Head SHA.
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  - python3 tests/test_document_contracts.py
+  - python3 tests/test_schema_invariants.py
+  test_environment:
+  - cwd=src-tauri; rustc/cargo pinned 1.98.1; Python 3.14 + PyYAML + jsonschema 4.x
+    available for read-only contract checks.
+  - Real --daemon process, real loopback IPC and real Desktop stdout; no mock/fake
+    cid as evidence.
+  parallel_group: P1-logging-core
+  decision_level: D2
+  human_approval_required: true
+- work_package_id: WP-002
+  required_role: daemon_implementer
+  objective: Wire correlation/causation into command, event, Attempt and Host-process
+    paths and prove redaction on real failure and recovery paths.
+  scope:
+  - Propagate the UI-generated cid through the existing Desktop bridge, supervisor
+    and Host process log lines; causation id is additive and traceable to the originating
+    command/event.
+  - Reuse and extend redaction tests at src-tauri/desktop/src/lib.rs:546-565, 588-611,
+    627-636 and src-tauri/crates/maestro-daemon/src/supervisor.rs:2685-2722; add success,
+    rejection, stale/unreachable and recovery cases for TC-038.
+  non_goals:
+  - No token/password/private reasoning values in logs, raw IPC display or evidence
+    copies; redacted copies only.
+  - No change to 003 SupervisorApi signatures, 015 spawn_gate, 005 SQLite foundation
+    or contract 1.6.0 required fields.
+  - Not authorized until write-scope PCR is approved.
+  write_scopes:
+  - src-tauri/crates/maestro-daemon/src/
+  - src-tauri/desktop/src/
+  - src-tauri/desktop/tests/
+  - src-tauri/crates/maestro-application/src/
+  depends_on:
+  - WP-001
+  input_refs:
+  - src-tauri/crates/maestro-daemon/src/supervisor.rs
+  - src-tauri/desktop/src/bridge.rs
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/src/daemon.rs
+  - docs/15_测试策略与验收计划.md
+  output_contract:
+  - TC-038 has explicit success, failure/conflict, boundary and recovery tests with
+    command, exit code and artifact refs; no mocked log substitute.
+  - A cid from one UI operation reconciles across UI, client stdout, daemon stdout
+    and any Host/Attempt line; duplicate operations never create duplicate side effects.
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  test_environment:
+  - Real Maestro Desktop Client and real --daemon; macOS native GUI plus Windows 10/11
+    x64 WebView2 as required by docs/tasks/tasks.yaml:2161-2163 and docs/44:73-74.
+  parallel_group: P2-wiring
+  decision_level: D2
+  human_approval_required: true
+- work_package_id: WP-003
+  required_role: desktop_implementer
+  objective: Make correlation and sanitized diagnostic output observable from the
+    real client Dev/Diagnostics screen where the frozen scenarios require it.
+  scope:
+  - Use the existing Dev / Diagnostics page (src/src/features/diagnostics/DiagnosticsPage.tsx:416-513)
+    and add only additive readout for correlation/causation or sanitized log identity
+    if absent.
+  - Keep Build & Runtime identity (commit, build id, contract version, data source,
+    Mock Mode) visible so client verifier can bind evidence to PR Head SHA.
+  non_goals:
+  - No new command/event/schema field unless additive and approved; no mock service
+    behind diagnostics; no replacing GUI operation with curl/IPC/API.
+  - Not authorized until write-scope PCR is approved.
+  write_scopes:
+  - src/src/features/diagnostics/
+  - src/src/shared/api/
+  depends_on:
+  - WP-001
+  input_refs:
+  - src/src/features/diagnostics/DiagnosticsPage.tsx
+  - src/src/app/App.tsx
+  - contracts/ipc.schema.json
+  output_contract:
+  - All three frozen client scenarios are executable by mouse/keyboard in the real
+    app window and show real values from the changed code path.
+  - Diagnostics screen never displays token, secret or private reasoning content.
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - pnpm --dir src test
+  test_environment:
+  - Real Tauri build from PR Head SHA; WebView/WebView2 runtime; independent client_operation_verifier
+    session.
+  parallel_group: P3-diagnostics
+  decision_level: D2
+  human_approval_required: true
+- work_package_id: WP-004
+  required_role: qa_verifier
+  objective: Run the complete six-gate verification matrix and archive scenario evidence
+    on the final PR Head SHA; maintain the fix/full-rerun loop.
+  scope:
+  - Execute TC-038 automated tests plus TC-105/TC-106/TC-109 contract and plan checks;
+    third frozen scenario is the planner-added failure/recovery diagnostics path for
+    AC-01.
+  - Archive sanitized logs, cid audit, screenshots/recording and scenario results
+    with tested_commit_sha equal to PR Head SHA.
+  non_goals:
+  - No changing a failed gate to not_applicable; no reusing evidence after a new Head
+    SHA; no Implementer self-test as client evidence.
+  - Planning artifacts stay in /tmp/maestro-planning; this read-only Planner does
+    not create repo evidence.
+  write_scopes:
+  - tests/
+  - tests/evidence/TASK-I1.1-010/
+  depends_on:
+  - WP-001
+  - WP-002
+  - WP-003
+  input_refs:
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - tests/test_client_validation_contracts.py
+  - tests/evidence/TASK-I1.1-003/result.json
+  - .maestro/schemas/task-execution-plan.schema.json
+  output_contract:
+  - Every required gate has an independent report bound to the same Head SHA; any
+    fix triggers full matrix rerun.
+  - Secret scan of sanitized client/daemon/host logs reports zero credential values
+    and zero private reasoning content.
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  - python3 tests/test_client_validation_contracts.py
+  - python3 tests/test_task_readiness.py
+  - python3 scripts/ci_plan_sync.py
+  test_environment:
+  - Repo root and src-tauri; Python 3.14 + PyYAML + jsonschema 4.x; real client evidence
+    directory requires audited write-scope addition.
+  parallel_group: P4-verification
+  decision_level: D2
+  human_approval_required: true
+risks:
+- 'BLOCKER: frozen write_scopes (docs/tasks/tasks.yaml:2124-2127, card:83-86) list
+  two non-existent assets directories and one SQLite directory; none covers command/event/Attempt/Host
+  logging, Desktop diagnostics or evidence. DoR item 4 fails (docs/42:31).'
+- 'BLOCKER: title mismatch - requester label ''Asset 生命周期与去重'' is absent from authoritative
+  task/card; 010 is Observability (docs/tasks/tasks.yaml:2104-2116, docs/tasks/cards/TASK-I1.1-010.md:1-19).
+  Silent retargeting is forbidden.'
+- 'BLOCKER: tasks.yaml/card freeze exactly two client scenarios (-01 AC-01, -02 AC-02);
+  this plan''s third scenario -03 is an additive failure/recovery scenario and needs
+  D2 registration in both authoritative files before verifier execution.'
+- 'Evidence storage risk: precedent stores client evidence under tests/evidence/TASK-I1.1-003/;
+  tests/evidence/TASK-I1.1-010/ is outside current write scopes and must be added
+  by PCR.'
+- 'Platform risk: cross-process Desktop/Daemon/Host logs are OS-sensitive; DOC-044:73-74
+  requires every affected supported OS, and unavailable OS must be BLOCKED/NOT_TESTED
+  rather than substituted.'
+- 'SHA invalidation: any fix creates a new Head SHA and voids all prior evidence (docs/44:18,50,88).'
+- 'Contract risk: commands.yaml contract_version 1.6.0 and ipc.schema.json 1.6.0 must
+  stay additive-only; no gate or AC weakening.'
+decision_briefs:
+- 'D2 (REQUIRED, NOT APPROVED): amend frozen write_scopes and scenario manifest via
+  PCR before implementation; exact options in DoR-REJUDGE.md. human_approval_required=true
+  in every WP.'
+- 'D0/D1 (Planner, reversible): reuse existing cid generators/validators and Diagnostics
+  page; no new command/event/schema field; redaction is additive to existing log helpers.'
+- 'Dependency decision: TASK-I1.1-003 is completed on origin/main (docs/tasks/tasks.yaml:1360,
+  tests/evidence/TASK-I1.1-003/result.json:2-8) and 005 SQLite foundation is completed
+  (docs/tasks/tasks.yaml:1582, src-tauri/crates/maestro-infrastructure/src/sqlite/);
+  dependency is satisfied.'
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev / Diagnostics（Build & Runtime、Daemon Health、Failure
+    Injection、Last IPC response）
+  platform_scope:
+  - macos_native_gui_host
+  - windows_10_11_x64_webview2_runtime
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-010-01
+    operation: 从真实客户端 Diagnostics 发起一次真实 UI 操作并验证 Desktop/Daemon 日志可用同一 correlation_id
+      关联（AC-01）。
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    preconditions:
+    - PR Head SHA 已构建为真实 Maestro Desktop Client；Build & Runtime 的 Commit 等于 Head SHA，Contract
+      Version=1.6.0，Data Source=TAURI_IPC_REAL，Mock Mode=DISABLED，否则直接 FAIL。
+    - 独立 client_operation_verifier 会话，Implementer 不参与；记录 OS 版本、架构、WebView/WebView2
+      运行时、tester_session_id 与时间戳。
+    - 记录操作前 client stdout、daemon stdout 行数；启动真实 --daemon，禁止 curl、直接 IPC 调用或 mock。
+    - 确认 Dev / Diagnostics 可点击 Invoke system.getStatus、Refresh Health、Start / Reconnect
+      Daemon（DiagnosticsPage.tsx:432-460,489-513）。
+    ui_steps:
+    - 用鼠标启动真实客户端，点击 Dev / Diagnostics，截图 S010-01-01，逐字记录 Build & Runtime 的 Commit、Build
+      ID、Contract Version、Data Source、Mock Mode。
+    - 点击 Invoke system.getStatus；从 Daemon Health 的 Correlation ID 字段和 aria-label="Last
+      IPC response" 的原始 JSON 逐字记录同一个 cid，截图 S010-01-02。
+    - 点击 Refresh Health 与 Start / Reconnect Daemon，各记录新的 cid、Instance ID、PID，截图 S010-01-03。
+    - 保存 client stdout 与 daemon stdout 的脱敏副本；逐条核对每个 cid 在 UI 回包、client stdout、daemon
+      stdout 中均出现且次数/顺序可解释。
+    - 核对 causation id（如实现提供）可从该 UI 操作追溯到命令/事件/Attempt/Host 日志行；缺失或不可追溯即 FAIL。
+    - 记录每个 cid 的日志行数与是否含 token、secret 或私有推理内容，截图 S010-01-04。
+    expected_result: 一次 UI 操作产生唯一 cid；UI、原始 IPC JSON、client stdout、daemon stdout 与相关
+      Host/Attempt 行可用同一 cid 对账；无常量 cid、无缺失行、无 token/secret。
+    failure_or_recovery: cid 缺失/重复/不可对账、UI 与原始 JSON 不一致、日志含 token 或 Mock Mode 非 DISABLED
+      -> FAIL 并回交 Fix Implementer；新 Head SHA 后旧证据全部失效，必须重跑完整六闸。
+    cleanup_steps:
+    - 保留截图、脱敏日志、cid 对账表和 Build & Runtime 快照，记录绝对路径，不删除现场。
+    - 通过 UI Shutdown Daemon 结束本场景 daemon，确认无孤儿 --daemon 进程；记录最终 publication stopped
+      状态。
+    - 不卸载客户端、不清理 profile；证据引用写入 evidence_artifact_refs。
+    mode_rationale: 日志关联是跨进程后台能力，没有正式用户页面；使用真实客户端 Dev/Diagnostics 触发真实 bridge/supervisor/daemon
+      路径。
+  - scenario_id: CLIENT-TASK-I1.1-010-02
+    operation: 从真实客户端 Diagnostics 操作并验证 secret scan 无凭证泄漏（AC-02）。
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    preconditions:
+    - 承接场景 01 的同一真实客户端会话与同一 Head SHA；真实 daemon RUNNING。
+    - 只读记录 runtime/daemon.json 的 token 字段存在性（保存 [REDACTED] 副本与哈希，不把明文 token 写入证据）。
+    - 准备确定性 secret scan 规则：精确匹配该 token 值，以及 token/secret/password/api_key/私钥片段/私有推理标记；扫描范围是脱敏
+      client stdout、daemon stdout、Host 日志与 Last IPC response。
+    - Diagnostics 的 Failure Injection (diagnostics only) 按钮可用（DiagnosticsPage.tsx:341-371），目标仅为
+      scratch DB。
+    ui_steps:
+    - 点击 Invoke system.getStatus、Refresh Health，记录 cid 与原始 IPC 响应，截图 S010-02-01。
+    - 在 Failure Injection (diagnostics only) 用鼠标点击 Inject Failing Migration，再点击 Run
+      Injected Migrate，等待失败回包；记录 Last Injection Code、cid 与截图 S010-02-02。
+    - 点击 Refresh Injection Status，确认失败状态来自真实 scratch DB 路径而非 mock；截图 S010-02-03。
+    - 导出 client/daemon/Host 日志脱敏副本；对副本和 Last IPC response 运行确定性 secret scan，记录命中数与命中行号（命中即
+      FAIL）；截图 S010-02-04。
+    - 核对 daemon.json 明文 token 未出现在任何日志或 UI 文本；仅 [REDACTED] 副本进入证据。
+    - 点击 Start / Reconnect Daemon 恢复正常状态并记录 cid，截图 S010-02-05。
+    expected_result: 失败路径与正常路径日志均只含稳定 code/reason/cid；secret scan 命中数为 0；UI 与原始 IPC
+      响应无 token、secret 或私有推理内容；scratch DB 未影响主数据库。
+    failure_or_recovery: 任何凭证值或私有推理片段命中、UI 明文显示 token、主数据库被写入或扫描无法执行 -> FAIL 并回交 Fix
+      Implementer；新 Head SHA 后重跑完整六闸。
+    cleanup_steps:
+    - 保留 [REDACTED] 副本、哈希、扫描规则、扫描输出与截图；不保存明文 token。
+    - 通过 UI 结束 daemon，确认 scratch DB 仅位于 diagnostics/failure-injection.db，主数据库未变化。
+    - 不卸载客户端、不清理 profile；证据引用写入 evidence_artifact_refs。
+    mode_rationale: secret redaction 是后台/安全能力；必须从真实客户端 Diagnostics 触发成功与失败路径，直接 grep
+      源码或 API-only 调用不构成客户端证据。
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 审查 diff 严格落在 PCR 批准的写范围；cid/causation 与 redaction 真实实现、contract 1.6.0
+    additive-only、无 gate/AC 弱化、无 fake evidence。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_pcr_approved_write_scopes
+  - frozen_ac_and_gates_unchanged
+  - correlation_causation_propagation_review
+  - redaction_no_token_or_private_reasoning
+  - contract_1_6_0_additive_only
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: qa_verifier
+  rationale: TC-038 成功、失败、边界与恢复路径必须可执行；现有 cid 校验与脱敏断言不得被绕过。
+  evidence_requirements:
+  - commands_with_exit_codes
+  - cargo_test_workspace_exit_code
+  - cargo_clippy_workspace_dash_D_warnings_exit_code
+  - cargo_test_desktop_exit_code
+  - tc038_success_failure_boundary_recovery_results
+  - cid_validation_and_redaction_assertions
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 日志与 cid 跨 Desktop/Daemon/Host 边界，且 IPC 契约 1.6.0 已冻结；必须回归 command/event/schema/client-validation
+    契约与 003/005/016/017 既有行为。
+  evidence_requirements:
+  - document_contracts_guard_exit
+  - schema_invariants_guard_exit
+  - client_validation_contracts_guard_exit
+  - task_readiness_guard_exit
+  - ci_plan_sync_exit
+  - contract_1_6_0_fields_unchanged
+  - supervisor_and_db_regression_results
+  - plan_schema_validation_exit_code
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 V1.9.2 硬门：两条冻结场景必须由独立验证者在真实 Maestro Desktop Client GUI 上执行，禁止
+    mock/API-only/CLI-only/截图审阅替代。
+  evidence_requirements:
+  - tested_commit_sha
+  - client_build_id
+  - scenario_results
+  - screenshots_or_recording
+  - tested_commit_sha_equal_pr_head_sha
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - sanitized_client_daemon_host_logs
+  - cid_causation_reconciliation
+  - secret_scan_zero_hits
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 跨进程日志与真实 --daemon/Host 行为受 OS 影响；按 tasks.yaml:2161-2163 与 DOC-044:73-74
+    覆盖受影响 OS 的真实进程路径。
+  evidence_requirements:
+  - scope_review_cross_process_log_paths
+  - macos_native_gui_daemon_host_log_reconciliation
+  - windows_10_11_x64_webview2_daemon_host_log_reconciliation
+  - real_process_not_mock_evidence
+  - unavailable_os_blocked_not_substituted
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: AC-02 是凭证泄漏门禁，日志变更触及隐私边界；Diagnostics 可读性需独立复核。
+  evidence_requirements:
+  - secret_scan_zero_credential_findings
+  - redaction_and_sanitized_copy_report
+  - no_private_reasoning_in_logs_report
+  - diagnostics_keyboard_and_text_readability_check
+  - log_path_performance_review
