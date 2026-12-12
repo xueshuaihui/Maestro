@@ -942,8 +942,7 @@ pub fn causation_id(correlation_id: &str, stage: &str) -> Result<String, Supervi
 /// Non-panicking form for log builders. An invalid id becomes an explicit
 /// placeholder; it is never echoed into the line.
 pub fn causation_id_or_placeholder(correlation_id: &str, stage: &str) -> String {
-    causation_id(correlation_id, stage)
-        .unwrap_or_else(|_| format!("cause-{stage}-unavailable"))
+    causation_id(correlation_id, stage).unwrap_or_else(|_| format!("cause-{stage}-unavailable"))
 }
 
 /// Additive suffix for log lines that already carry `correlation_id=...`.
@@ -1014,8 +1013,7 @@ pub fn sanitize_log_line(line: &str) -> String {
                     leading
                         + trimmed
                             .find(|character: char| {
-                                character.is_whitespace()
-                                    || matches!(character, ',' | '}' | ']')
+                                character.is_whitespace() || matches!(character, ',' | '}' | ']')
                             })
                             .unwrap_or(trimmed.len())
                 };
@@ -3173,7 +3171,10 @@ mod tests {
         assert!(line.contains("log_schema=maestro.log/1.6.0"));
         assert!(line.contains(&format!("correlation_id={cid}")));
         assert!(line.contains(&format!("causation_id={cause}")));
-        let command_line = format!("correlation_id={cid} {}", diagnostic_fields(cid, causation_stage::COMMAND));
+        let command_line = format!(
+            "correlation_id={cid} {}",
+            diagnostic_fields(cid, causation_stage::COMMAND)
+        );
         assert_eq!(
             command_line.matches("correlation_id=").count(),
             1,
@@ -3194,8 +3195,8 @@ mod tests {
         assert_eq!(short.correlation_id, "cid-1");
         let long = "cid-".to_string() + &"a".repeat(200);
         assert!(causation_id(&long, causation_stage::HOST).is_err());
-        let bad_stage =
-            causation_id("cid-010-stage-00000001", "private_reasoning").expect_err("stage allowlist");
+        let bad_stage = causation_id("cid-010-stage-00000001", "private_reasoning")
+            .expect_err("stage allowlist");
         assert_eq!(bad_stage.code, "IPC_INVALID_ARGUMENT");
         assert!(!bad_stage.reason.contains("private_reasoning"));
         assert_eq!(
@@ -3240,12 +3241,18 @@ mod tests {
             token,
         );
         let sanitized = sanitize_log_line(&line);
-        assert!(!sanitized.contains(token), "negative secret scan must find 0 hits");
+        assert!(
+            !sanitized.contains(token),
+            "negative secret scan must find 0 hits"
+        );
         assert!(!sanitized.to_ascii_lowercase().contains("hidden"));
         assert!(sanitized.contains("[REDACTED]"));
         assert!(sanitized.contains("correlation_id=cid-010-redact-00000001"));
         assert!(sanitized.contains("log_schema=maestro.log/1.6.0"));
-        assert!(!sanitized.contains('\n'), "one log record must stay on one line");
+        assert!(
+            !sanitized.contains('\n'),
+            "one log record must stay on one line"
+        );
         // The frozen redaction test of 003 still holds on the helper path.
         assert!(!sanitize_log_line("reason=token_rejected").contains("[REDACTED]"));
     }
