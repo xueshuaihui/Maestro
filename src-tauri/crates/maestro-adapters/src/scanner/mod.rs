@@ -203,7 +203,7 @@ mod tests {
             })
         }
 
-        fn write_script(dir: &PathBuf, name: &str, body: &str) {
+        fn write_script(dir: &std::path::Path, name: &str, body: &str) {
             let path = dir.join(name);
             fs::write(&path, body).expect("write fixture script");
             fs::set_permissions(&path, fs::Permissions::from_mode(0o755))
