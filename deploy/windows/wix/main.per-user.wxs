@@ -29,7 +29,8 @@
        WebView2, so this action is normally skipped by its NOT(...INSTALLED_WEBVIEW2_VERSION) cond.).
 
   Registry entries are already HKCU in the base template; they remain per-user here.
-  Do NOT edit src-tauri/desktop/tauri.conf.json - the override wires this template via --config.
+  Do NOT edit src-tauri/desktop/tauri.conf.json - the override wires this template via the
+  tauri build config argument.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
     <Product
