@@ -1,0 +1,40 @@
+{
+  "task": "TASK-I1.1-004",
+  "gate": "G-CLIENT",
+  "verifier_role": "client_operation_verifier",
+  "round": "20261213-final",
+  "tested_commit_sha": "59900d99b3ea833df346cea356409d006e751aee",
+  "client_build_id": "6b1db391-59900d9",
+  "os": "macOS 26.6.2 (25G83) x86_64",
+  "runtime": "native Tauri v2 / WKWebView, real IPC (TAURI_IPC_REAL), Mock Mode DISABLED",
+  "tester_session_id": "GC-CLIENT-I11004-R2-20261212T205844Z-59900d99",
+  "verdict": "PASS",
+  "scenarios": {
+    "CLIENT-TASK-I1.1-004-01": {
+      "pass": 6,
+      "total": 6,
+      "result": "PASS"
+    },
+    "CLIENT-TASK-I1.1-004-02": {
+      "pass": 5,
+      "total": 5,
+      "result": "PASS"
+    },
+    "CLIENT-TASK-I1.1-004-03": {
+      "pass": 4,
+      "total": 4,
+      "result": "PASS"
+    }
+  },
+  "head_move_note": "Session started with worktree HEAD a03c86f853950fbeb568126aac1f3eb81f950bee (identity verified from the real GUI, S01 6/6 PASS recorded). While the session ran, the fix implementer committed 59900d99b3ea833df346cea356409d006e751aee (fix(i1.1-004): cap JSON recursion depth to 128 before authentication, Rust-only, src-tauri/crates/maestro-ipc) on top of a03c86f8 and rebuilt the release binary; per the fix-closure rule the a03c86f8 evidence was invalidated and the full required matrix was re-run on the new head. All a03c86f8-era artifacts are kept under logs/head-a03c86f8/ and logs/attempt1..2/.",
+  "repository_source_changes": "none (verifier wrote only tests/evidence/**)",
+  "cleanup": {
+    "daemon": "Shutdown Daemon via GUI -> STOPPED, no --daemon process afterwards",
+    "fixtures_removed": [
+      "/tmp/maestro-004-daemon.json.backup",
+      "runtime/daemon.json heartbeat fixtures (self-healed by daemon)",
+      "test profile DB maestro.db (+wal/shm)"
+    ],
+    "client_process": "stopped after evidence collection"
+  }
+}

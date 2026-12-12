@@ -1,0 +1,31 @@
+{
+  "active_runs": 0,
+  "daemon_state": "RUNNING",
+  "db_state": "READY",
+  "event_cursor": 1,
+  "heartbeat_at": "2026-12-12T20:52:03Z",
+  "heartbeat_seq": 0,
+  "instance_id": "inst-9b4f-ec29ff55e396b0ff",
+  "last_append": {
+    "cursor": 1,
+    "event_id": "evt-dc5f7b34c133406c8c9b434c86daa749dcf65e95f20d041442f2da34b554e391",
+    "outcome": "inserted"
+  },
+  "outbox": [
+    {
+      "action": "daemon.health.changed",
+      "attempts": 0,
+      "delivered_at": null,
+      "lease_owner_present": true,
+      "outbox_id": "obx-evt-dc5f7b34c133406c8c9b434c86daa749dcf65e95f20d041442f2da34b554e391",
+      "state": "processing"
+    }
+  ],
+  "parent_pid": 39728,
+  "pid": 39759,
+  "reason": "ok",
+  "scan_state": "NOT_RUN",
+  "session_id": "sess-g-e2e-004-main",
+  "started_at": "2026-12-12T20:52:03Z",
+  "uptime_ms": 162
+}

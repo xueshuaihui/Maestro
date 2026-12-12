@@ -1,0 +1,15 @@
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-9b4f-ec29ff55e396b0ff",
+  "pid": 39759,
+  "parent_pid": 39728,
+  "session_id": "sess-g-e2e-004-main",
+  "port": 56513,
+  "token": "2ae3515af6bc729da89f0c721c4e1d1a",
+  "started_at": "2026-12-12T20:52:03Z",
+  "heartbeat_seq": 0,
+  "heartbeat_at": "2026-12-12T20:52:04Z",
+  "updated_at_ms": 1797108724226,
+  "last_idempotency_key": "e2e-g-004-shutdown-main",
+  "stopped": true
+}

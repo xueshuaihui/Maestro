@@ -1,0 +1,4 @@
+{
+  "code": "IPC_INVALID_FRAME",
+  "wire": "{\"response\":{\"error\":{\"code\":\"IPC_INVALID_FRAME\",\"message\":\"frame is not valid JSON\",\"retryable\":false},\"id\":0,\"jsonrpc\":\"2.0\"}}"
+}

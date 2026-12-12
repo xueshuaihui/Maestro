@@ -1,0 +1,21 @@
+{
+  "scenario_summary": {
+    "CLIENT-TASK-I1.1-004-01": {
+      "pass": 6,
+      "total": 6,
+      "result": "PASS"
+    },
+    "CLIENT-TASK-I1.1-004-02": {
+      "pass": 5,
+      "total": 5,
+      "result": "PASS"
+    },
+    "CLIENT-TASK-I1.1-004-03": {
+      "pass": 4,
+      "total": 4,
+      "result": "PASS"
+    }
+  },
+  "total_pass": 15,
+  "total_steps": 15
+}

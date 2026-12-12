@@ -1,0 +1,1 @@
+b13b47de87f8c8265660882084dbb4920c55db291a2224e56d1151e57cedf4a9  target/release/maestro-desktop
