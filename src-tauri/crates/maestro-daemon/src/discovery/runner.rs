@@ -588,19 +588,19 @@ mod tests {
 
         let batch = classify_all(&[
             DiscoveryCandidate::new(
-                &joined("qwen"),
+                joined("qwen"),
                 "qwen",
                 maestro_application::discovery::CandidateKind::Executable,
                 DiscoveryEvidence::new("provider.test.probe", "fixture"),
             ),
             DiscoveryCandidate::new(
-                &joined("claude"),
+                joined("claude"),
                 "claude",
                 maestro_application::discovery::CandidateKind::Executable,
                 DiscoveryEvidence::new("provider.test.probe", "fixture"),
             ),
             DiscoveryCandidate::new(
-                &joined("dsh"),
+                joined("dsh"),
                 "dsh",
                 maestro_application::discovery::CandidateKind::Executable,
                 DiscoveryEvidence::new("provider.test.probe", "fixture"),
@@ -652,7 +652,7 @@ mod tests {
             "some-unknown-agent",
         );
         assert_eq!(unknown.signature, None);
-        let batch = classify_all(&[unknown.candidate.clone()]);
+        let batch = classify_all(std::slice::from_ref(&unknown.candidate));
 
         let healths = probe_cli_candidates(&batch, Duration::from_millis(300));
         assert!(
