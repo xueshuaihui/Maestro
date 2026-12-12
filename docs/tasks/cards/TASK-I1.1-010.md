@@ -84,11 +84,29 @@
 - `src-tauri/crates/maestro-domain/src/assets/`
 - `src-tauri/crates/maestro-application/src/use_cases/assets/`
 - `src-tauri/crates/maestro-infrastructure/src/sqlite/`
+- `src-tauri/crates/maestro-daemon/src/supervisor.rs`
+- `src-tauri/desktop/src/lib.rs`
+- `src-tauri/desktop/src/daemon.rs`
+- `src-tauri/desktop/tests/supervisor_live.rs`
+- `src/src/shared/api/ipc.ts`
+- `src/src/features/diagnostics/DiagnosticsPage.tsx`
+- `src/src/ipc.test.ts`
+- `docs/11_安全与本地权限设计.md`
+- `docs/23_运行手册与故障处理.md`
+- `tests/evidence/TASK-I1.1-010/`
 
 ### Test Commands
 ```bash
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
+cargo test --manifest-path src-tauri/desktop/Cargo.toml
+pnpm --dir src test
+pnpm --dir src run typecheck
+python3 tests/test_document_contracts.py
+python3 tests/test_schema_invariants.py
+python3 tests/test_client_validation_contracts.py
+python3 tests/test_task_readiness.py
+python3 scripts/ci_plan_sync.py
 ```
 
 ### Implementation Steps
