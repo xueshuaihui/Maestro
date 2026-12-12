@@ -14,6 +14,10 @@ pub mod bridge;
 mod client;
 mod daemon;
 mod db;
+// TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
+// discovery tables + the three cli.scan.* events). No new command surface lives
+// here; the three arms are dispatched in `daemon.rs` and proxied below.
+mod discovery;
 mod runtime;
 
 use std::io::Write;

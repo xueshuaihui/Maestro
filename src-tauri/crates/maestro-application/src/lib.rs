@@ -13,6 +13,14 @@ use std::fmt;
 /// the SQLite layer, which already pins that crate.
 pub mod events;
 
+/// Multi-platform agent-client discovery rules (TASK-I1.1-013).
+///
+/// Pure rules only: the provider port, the client signature catalogue, the
+/// classification / de-duplication rules and the frozen scan-boundary policy.
+/// File enumeration lives in `maestro-daemon::discovery`; persistence and IPC
+/// live in the desktop crate.
+pub mod discovery;
+
 /// Release channel a build may claim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channel {
@@ -97,10 +105,9 @@ impl BuildInfo {
 
 /// Pure lifecycle policy rules for TASK-I1.1-003 (WP-002 / WP-003).
 ///
-/// Dependency-free and IO-free (D-K7). `maestro-daemon` deliberately keeps no
-/// path dependency on this crate, so these types are the canonical,
-/// independently tested statement of the policy the supervisor mirrors with
-/// wire-stable tokens. Nothing here reads a file, opens a socket or logs.
+/// Dependency-free and IO-free (D-K7). `maestro-daemon` mirrors these rules and
+/// since TASK-I1.1-013 also consumes [`discovery`]; that path dependency is the
+/// only one, and it still reads no file, opens no socket and logs nothing here.
 pub mod lifecycle {
     /// The five crash-evidence classes plus the confirmed-healthy case.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -48,6 +48,13 @@ export interface DiagnosticsPageProps {
   readonly onEventAfterCursorChange: (value: string) => void;
   readonly onEventLimitChange: (value: string) => void;
   readonly onReplayEvents: () => void;
+  // TASK-I1.1-013 discovery diagnostics: one `cli.scan` per click, rendered
+  // as Running / Done / Error from the real IPC response only.
+  readonly scanOutcome: string;
+  readonly scanResult: string;
+  readonly scanError: AppError | null;
+  readonly scanBusy: boolean;
+  readonly onScanCli: () => void;
   readonly onDbReplayChange: (checked: boolean) => void;
   readonly onRefreshDb: () => void;
   readonly onMigrate: () => void;
@@ -479,6 +486,48 @@ function EventSection({
 }
 
 /**
+ * Discovery diagnostics (TASK-I1.1-013). One explicit `cli.scan` per click;
+ * the outcome line reads Running / Done / Error and every rendered string
+ * comes from the real IPC response, redacted before display.
+ */
+function DiscoverySection({
+  scanOutcome,
+  scanResult,
+  scanError,
+  scanBusy,
+  onScanCli,
+}: Pick<
+  DiagnosticsPageProps,
+  "scanOutcome" | "scanResult" | "scanError" | "scanBusy" | "onScanCli"
+>): JSX.Element {
+  const icon = scanBusy ? "◐" : scanOutcome === "Error" ? "▲" : scanOutcome === "Done" ? "●" : "○";
+  return (
+    <section aria-label="Discovery (diagnostics)" style={{ marginTop: 32 }}>
+      <Typography.Title level={5}>Discovery (diagnostics)</Typography.Title>
+      <p className="maestro-health" role="status" aria-live="polite">
+        <span aria-hidden="true">{icon}</span> <strong>cli.scan</strong>{" "}
+        <span>{scanOutcome.length === 0 ? "—" : scanOutcome}</span>
+      </p>
+      {scanError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last discovery error: <strong>{scanError.code}</strong>{" "}
+          — {redactDiagnosticText(scanError.message)} (retryable: {String(scanError.retryable)})
+          correlation_id: {scanError.correlation_id}
+        </p>
+      )}
+      <div className="maestro-actions">
+        <Button type="primary" onClick={onScanCli} disabled={scanBusy}>
+          Run cli.scan
+        </Button>
+      </div>
+      <pre className="maestro-raw" aria-label="Last cli.scan response">
+        {redactDiagnosticText(scanResult)}
+      </pre>
+    </section>
+  );
+}
+
+/**
  * Fixed-scratch failure injection (AC-02). The target is always the daemon's
  * `diagnostics/failure-injection.db`; the main database can never be selected.
  */
@@ -556,6 +605,11 @@ export function DiagnosticsPage({
   onEventAfterCursorChange,
   onEventLimitChange,
   onReplayEvents,
+  scanOutcome,
+  scanResult,
+  scanError,
+  scanBusy,
+  onScanCli,
   onDbReplayChange,
   onRefreshDb,
   onMigrate,
@@ -670,6 +724,14 @@ export function DiagnosticsPage({
         onEventAfterCursorChange={onEventAfterCursorChange}
         onEventLimitChange={onEventLimitChange}
         onReplayEvents={onReplayEvents}
+      />
+
+      <DiscoverySection
+        scanOutcome={scanOutcome}
+        scanResult={scanResult}
+        scanError={scanError}
+        scanBusy={scanBusy}
+        onScanCli={onScanCli}
       />
 
       <FailureInjectionSection

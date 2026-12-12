@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  ADAPTER_STATES,
+  AGENT_CLIENT_LIST_MAX_LIMIT,
   ALLOWED_COMMANDS,
   APPEND_OUTCOMES,
   CAUSATION_STAGES,
+  CLI_HEALTH_STATES,
   CONTRACT_PROBE_ARGUMENT,
   DB_FAILURE_INJECTIONS,
   DB_STATES,
@@ -14,7 +17,13 @@ import {
   IpcContractError,
   OUTBOX_PROJECTION_LIMIT,
   OUTBOX_STATES,
+  RESOURCE_KINDS,
+  SCAN_MAX_EXTRA_ROOTS,
+  SCAN_MODES,
   SHUTDOWN_MODES,
+  asAgentClientListResult,
+  asCliListResult,
+  asCliScanResult,
   asDbBackupResult,
   asDbMigrateResult,
   asDbRestoreResult,
@@ -49,7 +58,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the eight implemented commands", () => {
+test("IPC allowlist contains exactly the eleven implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -61,11 +70,14 @@ test("IPC allowlist contains exactly the eight implemented commands", () => {
       "db.backup",
       "db.restore",
       "event.replay",
+      "agentClient.list",
+      "cli.list",
+      "cli.scan",
     ],
   );
 });
 
-test("WP-04 negative: a ninth command and event.subscribe stay unreachable", () => {
+test("WP-04 negative: a twelfth command and event.subscribe stay unreachable", () => {
   const widened = [...ALLOWED_COMMANDS, "db.extra"];
   assert.notDeepEqual(widened, [...ALLOWED_COMMANDS]);
   assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("event.subscribe"), false);
@@ -896,4 +908,244 @@ test("TC-041 recovery: a replay error keeps the daemon's code and correlation id
       return true;
     },
   );
+});
+
+// TASK-I1.1-013: the three discovery commands (`agentClient.list`, `cli.list`,
+// `cli.scan`). The wire shapes mirror the strict validation in the daemon's
+// `daemon.rs` dispatch arms and the `$defs` result shapes it emits.
+const CLI_SCAN_RESULT = {
+  scan_id: "scan-0f1e2d3c4b5a6978",
+  state: "completed",
+  cli_discovered_count: 3,
+  agent_client_discovered_count: 2,
+  unclassified_candidate_count: 1,
+  provider_failures: [
+    {
+      provider_id: "provider.apps.linux",
+      error_code: "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      message: "the provider does not apply to this host",
+    },
+  ],
+};
+
+const CLI_LIST_RESULT = {
+  items: [
+    {
+      installation_id: "cli-0123456789abcdef",
+      cli_kind: "developer_tool",
+      display_name: "maestro",
+      executable_path: "/usr/local/bin/maestro",
+      fingerprint: "fp-0123456789abcdef",
+      health_state: "unknown",
+      auth_state: "unknown",
+      adapter_state: "available",
+      protocol_versions: ["1.6.0"],
+      capabilities: { scan: true },
+      enabled: true,
+    },
+  ],
+};
+
+const AGENT_CLIENT_LIST_RESULT = {
+  items: [
+    {
+      app_installation_id: "app-fedcba9876543210",
+      client_kind: "desktop_app",
+      display_name: "Example Agent",
+      resource_kind: "desktop_app",
+      bundle_or_package_id: "com.example.agent",
+      install_path: "/Applications/Example Agent.app",
+      executable_path: null,
+      version_raw: "1.2.3",
+      normalized_version: null,
+      fingerprint: "fp-fedcba9876543210",
+      discovery_state: "discovered",
+      adapter_state: "pending_validation",
+      capability_snapshot: {},
+      discovery_sources: ["provider.apps.macos"],
+    },
+  ],
+  total: 1,
+};
+
+test("TC-049 cli.scan: the wire payload is snake_case and the result parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_SCAN_RESULT;
+  });
+  const result = await client.scanCli({ mode: "incremental", idempotencyKey: "op-key-0010" });
+  assert.equal(result.scan_id, CLI_SCAN_RESULT.scan_id);
+  assert.equal(result.state, "completed");
+  assert.equal(result.cli_discovered_count, 3);
+  assert.equal(result.provider_failures.length, 1);
+  assert.equal(seen[0]?.command, "cli.scan");
+  assert.deepEqual(seen[0]?.args, { mode: "incremental", idempotency_key: "op-key-0010" });
+  assert.deepEqual([...SCAN_MODES], ["incremental", "full"]);
+  assert.equal(SCAN_MAX_EXTRA_ROOTS, 8);
+});
+
+test("TC-049 cli.scan: include_paths ride on the wire and bounds fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_SCAN_RESULT;
+  });
+  await client.scanCli({
+    mode: "full",
+    idempotencyKey: "op-key-0011",
+    includePaths: ["/tmp/roots-a", "/tmp/roots-b"],
+  });
+  assert.deepEqual(seen[0]?.args, {
+    mode: "full",
+    idempotency_key: "op-key-0011",
+    include_paths: ["/tmp/roots-a", "/tmp/roots-b"],
+  });
+  let calls = 0;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return CLI_SCAN_RESULT;
+  });
+  await assert.rejects(
+    blocked.scanCli({ mode: "deep" as never, idempotencyKey: "op-key-0012" }),
+    IpcContractError,
+  );
+  await assert.rejects(blocked.scanCli({ mode: "full", idempotencyKey: "   " }), IpcContractError);
+  await assert.rejects(
+    blocked.scanCli({
+      mode: "full",
+      idempotencyKey: "op-key-0013",
+      includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS + 1 }, () => "/tmp/extra"),
+    }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected scan may reach the transport");
+});
+
+test("TC-049 discovery: malformed scan/list payloads fail closed", () => {
+  assert.throws(() => asCliScanResult({ ...CLI_SCAN_RESULT, cli_discovered_count: -1 }), IpcContractError);
+  assert.throws(
+    () => asCliScanResult({ ...CLI_SCAN_RESULT, provider_failures: [{ provider_id: "p" }] }),
+    IpcContractError,
+  );
+  assert.throws(() => asCliListResult({ ...CLI_LIST_RESULT, items: [{ ...CLI_LIST_RESULT.items[0], enabled: "yes" }] }), IpcContractError);
+  assert.throws(
+    () =>
+      asCliListResult({
+        ...CLI_LIST_RESULT,
+        items: [{ ...CLI_LIST_RESULT.items[0], protocol_versions: [7] }],
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asAgentClientListResult({
+        ...AGENT_CLIENT_LIST_RESULT,
+        // `total` is the unbounded match count and may exceed items.length, but
+        // a non-number (or negative) total is a contract violation.
+        total: -1,
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asAgentClientListResult({
+        ...AGENT_CLIENT_LIST_RESULT,
+        items: [{ ...AGENT_CLIENT_LIST_RESULT.items[0], capability_snapshot: [] }],
+      }),
+    IpcContractError,
+  );
+});
+
+test("TC-050 cli.list: the optional filters ride on the wire and enums fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_LIST_RESULT;
+  });
+  const result = await client.listCli();
+  assert.equal(result.items.length, 1);
+  assert.equal(seen[0]?.command, "cli.list");
+  assert.deepEqual(seen[0]?.args, {});
+  await client.listCli({ healthState: "healthy", enabledOnly: true });
+  assert.deepEqual(seen[1]?.args, { health_state: "healthy", enabled_only: true });
+  assert.deepEqual([...CLI_HEALTH_STATES], ["unknown", "healthy", "degraded", "unhealthy"]);
+  let calls = 1;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return CLI_LIST_RESULT;
+  });
+  await assert.rejects(
+    blocked.listCli({ healthState: "excellent" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listCli({ enabledOnly: "yes" as never }),
+    IpcContractError,
+  );
+  assert.equal(calls, 1, "no rejected filter may reach the transport");
+});
+
+test("TC-050 agentClient.list: the optional filters ride on the wire and bounds fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  const result = await client.listAgentClients();
+  assert.equal(result.items.length, 1);
+  assert.equal(result.total, 1);
+  assert.equal(seen[0]?.command, "agentClient.list");
+  assert.deepEqual(seen[0]?.args, {});
+  await client.listAgentClients({
+    resourceKind: "desktop_app",
+    adapterState: "available",
+    includeMissing: true,
+    limit: 10,
+  });
+  assert.deepEqual(seen[1]?.args, {
+    resource_kind: "desktop_app",
+    adapter_state: "available",
+    include_missing: true,
+    limit: 10,
+  });
+  assert.deepEqual([...RESOURCE_KINDS], [
+    "desktop_app",
+    "ide_extension",
+    "local_endpoint",
+    "developer_tool",
+  ]);
+  assert.deepEqual([...ADAPTER_STATES], [
+    "unsupported",
+    "pending_validation",
+    "available",
+    "error",
+  ]);
+  assert.equal(AGENT_CLIENT_LIST_MAX_LIMIT, 500);
+  let calls = 1;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  await assert.rejects(
+    blocked.listAgentClients({ resourceKind: "saas_service" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ adapterState: "perfect" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ limit: AGENT_CLIENT_LIST_MAX_LIMIT + 1 }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ limit: 0 }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ includeMissing: "yes" as never }),
+    IpcContractError,
+  );
+  assert.equal(calls, 1, "no rejected filter may reach the transport");
 });

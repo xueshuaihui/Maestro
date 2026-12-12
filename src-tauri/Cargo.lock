@@ -118,6 +118,9 @@ version = "0.1.0"
 [[package]]
 name = "maestro-daemon"
 version = "0.1.0"
+dependencies = [
+ "maestro-application",
+]
 
 [[package]]
 name = "maestro-domain"

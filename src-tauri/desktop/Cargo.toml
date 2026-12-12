@@ -38,6 +38,14 @@ maestro-infrastructure = { path = "../crates/maestro-infrastructure" }
 # dependency-free, so this local path adds exactly one local package and zero
 # crates.io packages. The root workspace Cargo.lock is unchanged.
 maestro-daemon = { path = "../crates/maestro-daemon" }
+# TASK-I1.1-013: `discovery.rs` writes the four discovery tables and reads the
+# idempotency row directly, so it needs the same driver 005 already pins. This
+# declares the package the path dependency above already resolves (features are
+# unified), so the desktop lock gains no new registry package.
+rusqlite = { version = "0.43", default-features = false, features = [
+    "bundled",
+    "backup",
+] }
 # TASK-I1.1-006: the daemon needs the dependency-free event/outbox rules (the
 # canonical preimage, the cursor policy, the lease predicate). One more local
 # path, still zero crates.io packages; the root workspace Cargo.lock is unchanged.

@@ -10,6 +10,13 @@ use std::fmt;
 /// TASK-I1.1-003 implements the single-instance/crash core behind this trait.
 pub mod supervisor;
 
+/// Multi-platform discovery providers (TASK-I1.1-013).
+///
+/// This is the only module in the workspace that enumerates the file system for
+/// agent clients. Every read goes through one bounded walker; see
+/// [`discovery::providers`].
+pub mod discovery;
+
 /// Documented maximum number of concurrent child runs per controller.
 ///
 /// Source of truth: `docs/05_系统总体架构.md:80` — "默认最大并发 Agent Attempt

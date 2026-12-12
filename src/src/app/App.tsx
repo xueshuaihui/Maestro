@@ -224,6 +224,13 @@ export function App({ client }: AppProps): JSX.Element {
   const [eventOutcome, setEventOutcome] = useState("");
   const [eventBusy, setEventBusy] = useState(false);
 
+  // ---- Discovery diagnostics state (TASK-I1.1-013). The outcome line reads
+  // Running / Done / Error and is written only from a real `cli.scan` response.
+  const [scanOutcome, setScanOutcome] = useState("");
+  const [scanResult, setScanResult] = useState("");
+  const [scanError, setScanError] = useState<AppError | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
+
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
 
@@ -466,6 +473,29 @@ export function App({ client }: AppProps): JSX.Element {
     setInjectionArmed(true);
   }, []);
 
+  /**
+   * `cli.scan` (TASK-I1.1-013). One click is one incremental scan with a fresh
+   * idempotency key; the outcome is Running / Done / Error and the raw JSON is
+   * kept for the diagnostics panel.
+   */
+  const handleScanCli = useCallback(async () => {
+    setScanBusy(true);
+    setScanOutcome("Running");
+    try {
+      const result = await client.scanCli({ mode: "incremental", idempotencyKey: newIdempotencyKey() });
+      setScanResult(JSON.stringify(result, null, 2));
+      setScanError(null);
+      setScanOutcome("Done");
+    } catch (reason: unknown) {
+      const error = toAppError(reason, newCorrelationId());
+      setScanError(error);
+      setScanResult(JSON.stringify(error, null, 2));
+      setScanOutcome("Error");
+    } finally {
+      setScanBusy(false);
+    }
+  }, [client]);
+
   useEffect(() => {
     void refreshStatus("success");
   }, [refreshStatus]);
@@ -617,6 +647,11 @@ export function App({ client }: AppProps): JSX.Element {
                 onEventAfterCursorChange={setEventAfterCursor}
                 onEventLimitChange={setEventLimit}
                 onReplayEvents={() => void handleReplayEvents()}
+                scanOutcome={scanOutcome}
+                scanResult={scanResult}
+                scanError={scanError}
+                scanBusy={scanBusy}
+                onScanCli={() => void handleScanCli()}
                 onArmInjection={handleArmInjection}
                 onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
                 onShowLoading={() => void refreshStatus("none")}

@@ -1,9 +1,10 @@
 /**
- * Typed IPC facade for the eight commands declared in contracts/commands.yaml:
+ * Typed IPC facade for the eleven commands declared in contracts/commands.yaml:
  * the three TASK-I1.1-015 system commands, the four additive DB diagnostics
- * commands from contract 1.5.0 (TASK-I1.1-016) and the read-only `event.replay`
- * implemented by TASK-I1.1-006. `event.subscribe` is declared but unimplemented,
- * so it is deliberately absent.
+ * commands from contract 1.5.0 (TASK-I1.1-016), the read-only `event.replay`
+ * implemented by TASK-I1.1-006 and the three discovery commands
+ * (`agentClient.list`, `cli.list`, `cli.scan`) implemented by TASK-I1.1-013.
+ * `event.subscribe` is declared but unimplemented, so it is deliberately absent.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -18,6 +19,9 @@ export const ALLOWED_COMMANDS = [
   "db.backup",
   "db.restore",
   "event.replay",
+  "agentClient.list",
+  "cli.list",
+  "cli.scan",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
@@ -842,6 +846,207 @@ export function asDbRestoreResult(value: unknown): DbRestoreResultView {
   };
 }
 
+/**
+ * TASK-I1.1-013 discovery bounds, mirroring the strict validation in the
+ * daemon's `daemon.rs` dispatch arms. No second bound exists anywhere.
+ */
+export const SCAN_MODES = ["incremental", "full"] as const;
+export type ScanMode = (typeof SCAN_MODES)[number];
+/** `cli.scan` accepts at most 8 extra roots (`include_paths`). */
+export const SCAN_MAX_EXTRA_ROOTS = 8;
+/** The `health_state` filter values of `CliListRequest`. */
+export const CLI_HEALTH_STATES = ["unknown", "healthy", "degraded", "unhealthy"] as const;
+export type CliHealthState = (typeof CLI_HEALTH_STATES)[number];
+/** The `resource_kind` filter values of `AgentClientListRequest`. */
+export const RESOURCE_KINDS = [
+  "desktop_app",
+  "ide_extension",
+  "local_endpoint",
+  "developer_tool",
+] as const;
+export type ResourceKind = (typeof RESOURCE_KINDS)[number];
+/** The `adapter_state` filter values of `AgentClientListRequest`. */
+export const ADAPTER_STATES = [
+  "unsupported",
+  "pending_validation",
+  "available",
+  "error",
+] as const;
+export type AdapterState = (typeof ADAPTER_STATES)[number];
+/** Contract maximum of `AgentClientListRequest.limit` (1..=500). */
+export const AGENT_CLIENT_LIST_MAX_LIMIT = 500;
+
+export interface ScanCliParams {
+  readonly mode: ScanMode;
+  readonly includePaths?: readonly string[];
+  readonly idempotencyKey: string;
+}
+
+export interface ListCliParams {
+  readonly healthState?: CliHealthState;
+  readonly enabledOnly?: boolean;
+}
+
+export interface ListAgentClientsParams {
+  readonly resourceKind?: ResourceKind;
+  readonly adapterState?: AdapterState;
+  readonly includeMissing?: boolean;
+  readonly limit?: number;
+}
+
+/** One row of `CliScanResult.provider_failures`. */
+export interface ProviderFailureView {
+  readonly provider_id: string;
+  readonly error_code: string;
+  readonly message: string;
+}
+
+/** `$defs/CliScanResult` (`additionalProperties: false`). */
+export interface CliScanResultView {
+  readonly scan_id: string;
+  readonly state: string;
+  readonly cli_discovered_count: number;
+  readonly agent_client_discovered_count: number;
+  readonly unclassified_candidate_count: number;
+  readonly provider_failures: readonly ProviderFailureView[];
+}
+
+/** One row of `CliListResult.items` (`$defs/CliInstallation`). */
+export interface CliInstallationView {
+  readonly installation_id: string;
+  readonly cli_kind: string;
+  readonly display_name: string;
+  readonly executable_path: string;
+  readonly fingerprint: string;
+  readonly health_state: string;
+  readonly auth_state: string;
+  readonly adapter_state: string;
+  readonly protocol_versions: readonly string[];
+  readonly capabilities: Record<string, unknown>;
+  readonly enabled: boolean;
+}
+
+export interface CliListResultView {
+  readonly items: readonly CliInstallationView[];
+}
+
+/** One row of `AgentClientListResult.items` (`$defs/AgentClientInstallation`). */
+export interface AgentClientInstallationView {
+  readonly app_installation_id: string;
+  readonly client_kind: string;
+  readonly display_name: string;
+  readonly resource_kind: string;
+  readonly bundle_or_package_id: string | null;
+  readonly install_path: string | null;
+  readonly executable_path: string | null;
+  readonly version_raw: string | null;
+  readonly normalized_version: string | null;
+  readonly fingerprint: string;
+  readonly discovery_state: string;
+  readonly adapter_state: string;
+  readonly capability_snapshot: Record<string, unknown>;
+  readonly discovery_sources: readonly string[];
+}
+
+export interface AgentClientListResultView {
+  readonly items: readonly AgentClientInstallationView[];
+  readonly total: number;
+}
+
+/** Strict parser for `$defs/CliScanResult`. */
+export function asCliScanResult(value: unknown): CliScanResultView {
+  if (!isRecord(value)) throw new IpcContractError("CliScanResult must be an object");
+  return {
+    scan_id: readString(value, "scan_id"),
+    state: readString(value, "state"),
+    cli_discovered_count: readCount(value, "cli_discovered_count"),
+    agent_client_discovered_count: readCount(value, "agent_client_discovered_count"),
+    unclassified_candidate_count: readCount(value, "unclassified_candidate_count"),
+    provider_failures: readArray(value, "provider_failures", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("provider failure must be an object");
+      return {
+        provider_id: readString(entry, "provider_id"),
+        error_code: readString(entry, "error_code"),
+        message: readString(entry, "message"),
+      };
+    }),
+  };
+}
+
+function asStringArray(value: Record<string, unknown>, key: string): readonly string[] {
+  const field = value[key];
+  if (!Array.isArray(field)) throw new IpcContractError(`${key} must be an array of strings`);
+  return field.map((item) => {
+    if (typeof item !== "string") throw new IpcContractError(`${key} must be an array of strings`);
+    return item;
+  });
+}
+
+function asCapabilities(value: Record<string, unknown>, key: string): Record<string, unknown> {
+  const field = value[key];
+  if (!isRecord(field) || Array.isArray(field)) {
+    throw new IpcContractError(`${key} must be an object`);
+  }
+  return field;
+}
+
+function readNullableStringField(value: Record<string, unknown>, key: string): string | null {
+  const field = value[key];
+  if (field === null) return null;
+  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string or null`);
+  return field;
+}
+
+/** Strict parser for `$defs/CliListResult`. */
+export function asCliListResult(value: unknown): CliListResultView {
+  if (!isRecord(value)) throw new IpcContractError("CliListResult must be an object");
+  return {
+    items: readArray(value, "items", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("cli installation must be an object");
+      return {
+        installation_id: readString(entry, "installation_id"),
+        cli_kind: readString(entry, "cli_kind"),
+        display_name: readString(entry, "display_name"),
+        executable_path: readString(entry, "executable_path"),
+        fingerprint: readString(entry, "fingerprint"),
+        health_state: readString(entry, "health_state"),
+        auth_state: readString(entry, "auth_state"),
+        adapter_state: readString(entry, "adapter_state"),
+        protocol_versions: asStringArray(entry, "protocol_versions"),
+        capabilities: asCapabilities(entry, "capabilities"),
+        enabled: readBoolean(entry, "enabled"),
+      };
+    }),
+  };
+}
+
+/** Strict parser for `$defs/AgentClientListResult`. */
+export function asAgentClientListResult(value: unknown): AgentClientListResultView {
+  if (!isRecord(value)) throw new IpcContractError("AgentClientListResult must be an object");
+  return {
+    items: readArray(value, "items", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("agent client installation must be an object");
+      return {
+        app_installation_id: readString(entry, "app_installation_id"),
+        client_kind: readString(entry, "client_kind"),
+        display_name: readString(entry, "display_name"),
+        resource_kind: readString(entry, "resource_kind"),
+        bundle_or_package_id: readNullableStringField(entry, "bundle_or_package_id"),
+        install_path: readNullableStringField(entry, "install_path"),
+        executable_path: readNullableStringField(entry, "executable_path"),
+        version_raw: readNullableStringField(entry, "version_raw"),
+        normalized_version: readNullableStringField(entry, "normalized_version"),
+        fingerprint: readString(entry, "fingerprint"),
+        discovery_state: readString(entry, "discovery_state"),
+        adapter_state: readString(entry, "adapter_state"),
+        capability_snapshot: asCapabilities(entry, "capability_snapshot"),
+        discovery_sources: asStringArray(entry, "discovery_sources"),
+      };
+    }),
+    total: readCount(value, "total"),
+  };
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -875,6 +1080,11 @@ export interface IpcClient {
   readonly backupDb: (idempotencyKey: string) => Promise<DbBackupResultView>;
   readonly restoreDb: (params: RestoreDbParams) => Promise<DbRestoreResultView>;
   readonly replayEvents: (params: ReplayEventsParams) => Promise<EventPageView>;
+  readonly scanCli: (params: ScanCliParams) => Promise<CliScanResultView>;
+  readonly listCli: (params?: ListCliParams) => Promise<CliListResultView>;
+  readonly listAgentClients: (
+    params?: ListAgentClientsParams,
+  ) => Promise<AgentClientListResultView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -986,6 +1196,88 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("event.replay", {
           after_cursor: params.afterCursor,
           limit: params.limit,
+        }),
+      );
+    },
+    scanCli: async (params) => {
+      if (!(SCAN_MODES as readonly string[]).includes(params.mode)) {
+        throw new IpcContractError(`mode is not declared in CliScanRequest: ${params.mode}`);
+      }
+      if (params.idempotencyKey.trim().length === 0) {
+        throw new IpcContractError("cli.scan requires a non-empty idempotency_key");
+      }
+      const includePaths = params.includePaths ?? [];
+      if (includePaths.length > SCAN_MAX_EXTRA_ROOTS) {
+        throw new IpcContractError(
+          `include_paths accepts at most ${SCAN_MAX_EXTRA_ROOTS} roots`,
+        );
+      }
+      if (includePaths.some((path) => typeof path !== "string" || path.trim().length === 0)) {
+        throw new IpcContractError("include_paths must be an array of non-empty strings");
+      }
+      return asCliScanResult(
+        await call("cli.scan", {
+          mode: params.mode,
+          idempotency_key: params.idempotencyKey,
+          ...(includePaths.length > 0 ? { include_paths: [...includePaths] } : {}),
+        }),
+      );
+    },
+    listCli: async (params = {}) => {
+      if (params.healthState !== undefined) {
+        if (!(CLI_HEALTH_STATES as readonly string[]).includes(params.healthState)) {
+          throw new IpcContractError(
+            `health_state is not one of ${CLI_HEALTH_STATES.join(" | ")}`,
+          );
+        }
+      }
+      if (params.enabledOnly !== undefined && typeof params.enabledOnly !== "boolean") {
+        throw new IpcContractError("enabled_only must be a boolean");
+      }
+      return asCliListResult(
+        await call("cli.list", {
+          ...(params.healthState !== undefined ? { health_state: params.healthState } : {}),
+          ...(params.enabledOnly !== undefined ? { enabled_only: params.enabledOnly } : {}),
+        }),
+      );
+    },
+    listAgentClients: async (params = {}) => {
+      if (params.resourceKind !== undefined) {
+        if (!(RESOURCE_KINDS as readonly string[]).includes(params.resourceKind)) {
+          throw new IpcContractError(
+            `resource_kind is not one of ${RESOURCE_KINDS.join(" | ")}`,
+          );
+        }
+      }
+      if (params.adapterState !== undefined) {
+        if (!(ADAPTER_STATES as readonly string[]).includes(params.adapterState)) {
+          throw new IpcContractError(
+            `adapter_state is not one of ${ADAPTER_STATES.join(" | ")}`,
+          );
+        }
+      }
+      if (params.includeMissing !== undefined && typeof params.includeMissing !== "boolean") {
+        throw new IpcContractError("include_missing must be a boolean");
+      }
+      if (
+        params.limit !== undefined &&
+        (typeof params.limit !== "number" ||
+          !Number.isInteger(params.limit) ||
+          params.limit < 1 ||
+          params.limit > AGENT_CLIENT_LIST_MAX_LIMIT)
+      ) {
+        throw new IpcContractError(
+          `limit must be an integer in 1..=${AGENT_CLIENT_LIST_MAX_LIMIT}`,
+        );
+      }
+      return asAgentClientListResult(
+        await call("agentClient.list", {
+          ...(params.resourceKind !== undefined ? { resource_kind: params.resourceKind } : {}),
+          ...(params.adapterState !== undefined ? { adapter_state: params.adapterState } : {}),
+          ...(params.includeMissing !== undefined
+            ? { include_missing: params.includeMissing }
+            : {}),
+          ...(params.limit !== undefined ? { limit: params.limit } : {}),
         }),
       );
     },

@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use maestro_application::discovery as rule_scan;
 use maestro_application::events as rule;
 use maestro_daemon::supervisor::{
     causation_stage, correlation_fields, diagnostic_fields, sanitize_log_line, InstanceLock,
@@ -29,6 +30,7 @@ use maestro_infrastructure::sqlite::{
 use serde_json::{json, Map, Value};
 
 use crate::db::{DbCommandError, DbRuntime};
+use crate::discovery::DiscoveryRuntime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
@@ -682,6 +684,12 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // TASK-I1.1-013: discovery shares the same database file (db.rs:377), so the
+    // four discovery tables and `command_idempotency` are the ones 005/006 own.
+    let discovery = Arc::new(crate::discovery::DiscoveryRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -741,6 +749,7 @@ fn run(config: DaemonConfig) -> i32 {
                     runtime_dir: node.config.runtime_dir.clone(),
                     db: Arc::clone(&db),
                     events: Arc::clone(&event_store),
+                    discovery: Arc::clone(&discovery),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -764,6 +773,8 @@ struct NodeRef {
     runtime_dir: PathBuf,
     db: Arc<DbRuntime>,
     events: Arc<EventStoreRuntime>,
+    /// TASK-I1.1-013: discovery reads/writes the same `maestro.db` handle.
+    discovery: Arc<DiscoveryRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -1598,6 +1609,287 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }
             }
         }
+        // TASK-I1.1-013: the three discovery methods declared in
+        // contracts/commands.yaml (agentClient.list at :9-13, cli.list at
+        // :89-93, cli.scan at :94-98). Every arm validates strictly: a field
+        // that is not declared in the request `$defs` is rejected, never
+        // ignored.
+        "cli.scan" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["mode", "include_paths", "idempotency_key"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    &format!("CliScanRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(mode) = params.get("mode").and_then(Value::as_str) else {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "cli.scan requires mode (incremental|full)",
+                );
+            };
+            if !matches!(mode, "incremental" | "full") {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "mode must be \"incremental\" or \"full\"",
+                );
+            }
+            let Some(idempotency_key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "cli.scan requires a non-empty idempotency_key",
+                );
+            };
+            let mut include_paths: Vec<String> = Vec::new();
+            if let Some(value) = params.get("include_paths") {
+                let Some(items) = value.as_array() else {
+                    return invalid_argument(
+                        id,
+                        "cli.scan",
+                        &correlation_id,
+                        "include_paths must be an array of strings",
+                    );
+                };
+                if items.len() > rule_scan::MAX_EXTRA_ROOTS {
+                    return invalid_argument(
+                        id,
+                        "cli.scan",
+                        &correlation_id,
+                        "include_paths accepts at most 8 roots",
+                    );
+                }
+                for item in items {
+                    let Some(path) = item.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "cli.scan",
+                            &correlation_id,
+                            "include_paths must be an array of strings",
+                        );
+                    };
+                    include_paths.push(path.to_string());
+                }
+            }
+            match node
+                .discovery
+                .scan(&correlation_id, mode, &include_paths, idempotency_key)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line("cli.scan", "ok", "OK", &correlation_id));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "cli.scan",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "cli.list" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["health_state", "enabled_only"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "cli.list",
+                    &correlation_id,
+                    &format!("CliListRequest has an undeclared field: {extra}"),
+                );
+            }
+            let health_state = match params.get("health_state") {
+                None => None,
+                Some(value) => {
+                    let Some(state) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "health_state must be a string",
+                        );
+                    };
+                    if !matches!(state, "unknown" | "healthy" | "degraded" | "unhealthy") {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "health_state is not one of unknown|healthy|degraded|unhealthy",
+                        );
+                    }
+                    Some(state)
+                }
+            };
+            let enabled_only = match params.get("enabled_only") {
+                None => false,
+                Some(value) => match value.as_bool() {
+                    Some(flag) => flag,
+                    None => {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "enabled_only must be a boolean",
+                        )
+                    }
+                },
+            };
+            match node
+                .discovery
+                .list_cli(&correlation_id, health_state, enabled_only)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line("cli.list", "ok", "OK", &correlation_id));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "cli.list",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "agentClient.list" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params.keys().find(|key| {
+                !["resource_kind", "adapter_state", "include_missing", "limit"]
+                    .contains(&key.as_str())
+            }) {
+                return invalid_argument(
+                    id,
+                    "agentClient.list",
+                    &correlation_id,
+                    &format!("AgentClientListRequest has an undeclared field: {extra}"),
+                );
+            }
+            let resource_kind = match params.get("resource_kind") {
+                None => None,
+                Some(value) => {
+                    let Some(kind) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "resource_kind must be a string",
+                        );
+                    };
+                    if !matches!(
+                        kind,
+                        "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool"
+                    ) {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "resource_kind is not one of desktop_app|ide_extension|local_endpoint|developer_tool",
+                        );
+                    }
+                    Some(kind)
+                }
+            };
+            let adapter_state = match params.get("adapter_state") {
+                None => None,
+                Some(value) => {
+                    let Some(state) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "adapter_state must be a string",
+                        );
+                    };
+                    if !matches!(
+                        state,
+                        "unsupported" | "pending_validation" | "available" | "error"
+                    ) {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "adapter_state is not one of unsupported|pending_validation|available|error",
+                        );
+                    }
+                    Some(state)
+                }
+            };
+            let include_missing = match params.get("include_missing") {
+                None => false,
+                Some(value) => match value.as_bool() {
+                    Some(flag) => flag,
+                    None => {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "include_missing must be a boolean",
+                        )
+                    }
+                },
+            };
+            let limit = match params.get("limit") {
+                None => None,
+                Some(value) => match value.as_i64() {
+                    Some(limit) if (1..=500).contains(&limit) => Some(limit),
+                    _ => {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "limit must be an integer in 1..=500",
+                        )
+                    }
+                },
+            };
+            match node.discovery.list_agents(
+                &correlation_id,
+                resource_kind,
+                adapter_state,
+                include_missing,
+                limit,
+            ) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "agentClient.list",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "agentClient.list",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -1641,6 +1933,10 @@ mod tests {
             started_at_ms: now_ms(),
             db: Arc::new(DbRuntime::new(dir.join("db-root"))),
             events: Arc::new(EventStoreRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            discovery: Arc::new(DiscoveryRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
@@ -1777,7 +2073,11 @@ mod tests {
         let dir = temp_dir("fail");
         let shared: Shared = Arc::new(Mutex::new(Seq::default()));
         let unknown = dispatch(
-            &frame("t0ken-value", "agentClient.list", "cid-00000002", json!({})),
+            // TASK-I1.1-013: `agentClient.list` is now implemented, so the
+            // "unknown method" fixture moves to `event.subscribe`, which stays
+            // declared but unimplemented. Equivalent replacement, not a
+            // weakening: the assertion still requires a fail-closed rejection.
+            &frame("t0ken-value", "event.subscribe", "cid-00000002", json!({})),
             &node(dir.clone()),
             &shared,
         );

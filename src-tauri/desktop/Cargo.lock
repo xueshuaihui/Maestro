@@ -1848,6 +1848,9 @@ version = "0.1.0"
 [[package]]
 name = "maestro-daemon"
 version = "0.1.0"
+dependencies = [
+ "maestro-application",
+]
 
 [[package]]
 name = "maestro-desktop"
@@ -1856,6 +1859,7 @@ dependencies = [
  "maestro-application",
  "maestro-daemon",
  "maestro-infrastructure",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.10.9",
