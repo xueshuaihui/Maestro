@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/round-20261213-after-fix/run-20261213-after-fix/main/data/maestro.db
+SELECT count(*) FROM cli_scan_candidates WHERE candidate_path LIKE '%/private/tmp/e2e-013-denied%';
+--- rc=0
+0

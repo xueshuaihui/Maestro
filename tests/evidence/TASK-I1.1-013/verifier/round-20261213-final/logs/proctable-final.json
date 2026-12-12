@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "2026-12-12T18:03:43Z",
+  "maestro_processes": [
+    {
+      "pid": 96648,
+      "cmd": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop"
+    }
+  ],
+  "maestro_daemons": []
+}

@@ -1,0 +1,1 @@
+96648 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop

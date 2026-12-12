@@ -1,0 +1,245 @@
+
+running 78 tests
+[maestro-desktop] command=system.shutdown outcome=error reason=IPC_INVALID_ARGUMENT correlation_id=cid-18f094dff13b1d88-2
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094dff13b1d88-1 daemon_state=DISCONNECTED active_runs=0 reason=no_runtime_file log_schema=maestro.log/1.6.0 causation_id=cause-command-79de592cec10a05c
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094dff13c8100-3 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-a5a7f89cdf9717cf
+test bridge::tests::wp_c_guard_source_still_delegates_all_three_entries ... ok
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094dff13d86b8-4 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-ce253f465e8f7518
+test bridge::tests::tc043_invalid_mode_never_reaches_the_supervisor ... ok
+test client::tests::tc043_no_publication_is_disconnected_without_inventing_fields ... ok
+test client::tests::tc109_a_status_result_without_a_probe_state_is_reported_as_error ... ok
+test bridge::tests::tc025_status_and_shutdown_are_delegated_through_supervisor_api ... ok
+test client::tests::tc109_probe_budget_and_stale_threshold_are_the_frozen_values ... ok
+test daemon::tests::tc038_attempt_line_reconciles_with_the_request_cid ... ok
+test daemon::tests::tc038_failure_boundary_and_recovery_attempt_lines_keep_fresh_causation ... ok
+test daemon::tests::tc038_secret_scan_of_log_and_attempt_lines_has_zero_hits ... ok
+test acl_tests::capabilities_allow_only_the_eleven_registered_commands ... ok
+test client::tests::tc106_force_shutdown_clears_the_publication_so_a_restart_can_spawn ... ok
+[maestro-daemon] command=db.migrate outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-00000010 log_schema=maestro.log/1.6.0 causation_id=cause-command-f4ef8fa7d96a340a
+[maestro-daemon] command=db.migrate outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-00000011 log_schema=maestro.log/1.6.0 causation_id=cause-command-a0d775c5f978902d
+[maestro-daemon] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-db-restore-missing log_schema=maestro.log/1.6.0 causation_id=cause-command-6be947498d8e86cb
+[maestro-daemon] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-db-restore-false log_schema=maestro.log/1.6.0 causation_id=cause-command-f78e1a578fc11760
+[maestro-daemon] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-00000012 log_schema=maestro.log/1.6.0 causation_id=cause-command-8d635f82d094d73c
+[maestro-daemon] command=db.getStatus outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-00000013 log_schema=maestro.log/1.6.0 causation_id=cause-command-27b2b4eb7b4dbe97
+test daemon::tests::tc043_db_dispatch_rejects_undeclared_fields_and_missing_confirm ... ok
+[maestro-daemon] event=daemon.health.changed outcome=skipped reason=event_store_unavailable correlation_id=cid-shell-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-a0d4228e0e4c83ec
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-shell-0001 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=0 append_outcome=skipped log_schema=maestro.log/1.6.0 causation_id=cause-command-057007cba214df5d
+test daemon::tests::tc105_response_envelope_travels_inside_the_transport_shell ... ok
+[maestro-daemon] event=daemon.health.changed outcome=skipped reason=event_store_unavailable correlation_id=cid-00000001 log_schema=maestro.log/1.6.0 causation_id=cause-event-e76ecbeb80035559
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-00000001 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=0 append_outcome=skipped log_schema=maestro.log/1.6.0 causation_id=cause-command-02bc4df13c63c908
+test daemon::tests::tc105_status_round_trip_reports_the_real_process_identity ... ok
+test daemon::tests::tc105_unauthorized_reply_does_not_leak_the_token_through_the_shell ... ok
+test daemon::tests::tc105_unknown_method_and_wrong_token_fail_closed ... ok
+test client::tests::tc043_a_stopped_publication_is_stopped_and_never_restarted ... ok
+test client::tests::tc043_fresh_file_with_a_dead_socket_is_not_reported_running ... ok
+test client::tests::tc043_stale_heartbeat_is_disconnected_before_any_socket_work ... ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-db-status-01 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only
+[maestro-daemon] attempt=db.getStatus outcome=ok code=OK correlation_id=cid-db-status-01 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-9eb1fa4d63047c5a
+test client::tests::tc109_corrupt_publication_fails_closed_without_spawning ... ok
+test daemon::tests::tc109_empty_params_are_enforced_for_get_status ... ok
+test daemon::tests::tc109_db_get_status_is_probe_derived_not_a_constant ... ok
+test daemon::tests::tc109_transport_token_comparison_is_exact ... ok
+test client::tests::tc106_repeat_shutdown_is_idempotent_and_never_signals_a_second_exit ... ok
+test daemon::tests::tc109_undeclared_envelope_fields_and_bad_ids_fail_closed ... ok
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-00000006 instance_id=inst-1 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-5f96f14989cb0c7d
+[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id=cid-00000007 state=SHUTDOWN_ACCEPTED log_schema=maestro.log/1.6.0 causation_id=cause-command-5f6d49136795d91a
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-empty-00000001 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only
+test daemon::tests::tc106_shutdown_is_idempotent_per_key_and_requires_the_key ... ok
+test client::tests::tc043_call_if_running_reports_daemon_unavailable_without_spawning ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-migrate-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-006-migrate-0001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-negative-cursor log_schema=maestro.log/1.6.0 causation_id=cause-command-32e6eb7bc7d6539a
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-zero-limit log_schema=maestro.log/1.6.0 causation_id=cause-command-c945815dcef77268
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-oversized-limit log_schema=maestro.log/1.6.0 causation_id=cause-command-10492b02c063afc9
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-missing-cursor log_schema=maestro.log/1.6.0 causation_id=cause-command-cff032d916a64e8d
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-missing-limit log_schema=maestro.log/1.6.0 causation_id=cause-command-7a5b46524c6bc374
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-string-cursor log_schema=maestro.log/1.6.0 causation_id=cause-command-c101c01c26eba414
+[maestro-daemon] command=event.replay outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-006-replay-bad-undeclared-field log_schema=maestro.log/1.6.0 causation_id=cause-command-e54befb842036280
+[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-016-inject-1-00000001
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-dup-0000001 log_schema=maestro.log/1.6.0 causation_id=cause-event-234d58159e7a6546
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-replay-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-28cdfe0c565d47c4
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-crash-0000001 log_schema=maestro.log/1.6.0 causation_id=cause-event-d9d12adf41814c34
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099942594263000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=d18361d52b8ffc992606f6da0be9bacfd5b331437704f3e44dea0da0796cc4de
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099942647368000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=d756075d1d31cbae9f8fc4852c65c560a0410ccad68e72a5f1eb644571413043
+[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-006-replay-empty-01 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-245b948aa17a1709
+test daemon::tests::tc041_failure_event_replay_rejects_malformed_requests_before_any_read ... ok
+[maestro-daemon] command=db.migrate outcome=idempotent_replay code=DB_MIGRATION_FAILED correlation_id=cid-016-inject-2-00000001 target=INJECTION_SCRATCH
+[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-016-inject-00000001
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-bound-0000001 log_schema=maestro.log/1.6.0 causation_id=cause-event-983e8f89602149eb
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-dup-0000001 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-dc10d0cfc81e95fb
+test db::tests::tc035_failed_injection_replays_without_recreating_the_scratch_database ... ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-replay-0001 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-bc046bb218397005
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-a8b14f5b2b522d271842b1790e7de3ca4ac5f96f758ba85a214861cdb07e9e13 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-nodrain-0001 log_schema=maestro.log/1.6.0 causation_id=cause-event-f503e6c2ad715f06
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-006-nodrain-0001 instance_id=inst-1 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-c14d451057d0d4bb
+[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-dup-0000002 log_schema=maestro.log/1.6.0 causation_id=cause-event-e49c7408f64df8fb
+[maestro-daemon] event=daemon.health.changed outcome=inserted event_id=evt-0d6840feb72dd466eaac5ccfbf58d10cef4a31bd6649f0ea6f40e60b3068337f cursor=2 aggregate_id=inst-2 correlation_id=cid-006-recovery-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-98072691387e3199
+[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id=obx-evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 attempts=1 event_id=evt-1a5a2f7946453bb541900f9915df464f37aae1443ebbc00ccf26166c5592c62a cursor=3 correlation_id=cid-006-recovery-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-98072691387e3199
+[maestro-daemon] command=outbox.dispatch outcome=ok dispatched=1 correlation_id=cid-006-recovery-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-98072691387e3199
+[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-replay-0002 log_schema=maestro.log/1.6.0 causation_id=cause-event-b59cf5fe418d7b25
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-bound-0000001 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=inserted log_schema=maestro.log/1.6.0 causation_id=cause-command-19cc85cad341be1e
+test daemon::tests::tc026_boundary_the_outbox_projection_is_bounded_to_ten_rows ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-noop-00000001 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent idempotency_scope_start=persistent
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-before-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+test daemon::tests::tc106_shutdown_leaves_every_outbox_row_for_the_successor ... ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-016-restore-00000001 backup_id=backup-v1_4_0-1797099942647368000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099943107071000 schema_version=1.4.0
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-status-00000001 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-dup-0000002 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-96dbc42a9f645eee
+test db::tests::tc035_fresh_database_migrates_to_1_4_0_through_the_real_runner ... ok
+test db::tests::tc043_restore_error_audit_line_carries_every_bound_field ... ok
+[maestro-daemon] command=db.restore outcome=error code=DB_BACKUP_NOT_FOUND correlation_id=cid-016-missing-00000001 backup_id=backup-does-not-exist expected_version=1.4.0 pre_restore_backup_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-replay-0002 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-64c9f72b9807beb4
+[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168 cursor=1 aggregate_id=inst-1 correlation_id=cid-006-dup-0000003 log_schema=maestro.log/1.6.0 causation_id=cause-event-46c409c5f07d9360
+[maestro-daemon] event=daemon.health.changed outcome=duplicate event_id=evt-0d6840feb72dd466eaac5ccfbf58d10cef4a31bd6649f0ea6f40e60b3068337f cursor=2 aggregate_id=inst-2 correlation_id=cid-006-recovery-0004 log_schema=maestro.log/1.6.0 causation_id=cause-event-b2be2d85c5182f77
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.restore outcome=error code=DB_RESTORE_VERSION_MISMATCH correlation_id=cid-016-mismatch-00000001 backup_id=backup-v1_4_0-1797099942594263000 expected_version=1.2.0 pre_restore_backup_id=-
+[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-006-replay-0003 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-0363d89c05d3352b
+test daemon::tests::tc026_success_a_restart_reclaims_the_dead_lease_and_terminates_once ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=idempotent_replay correlation_id=cid-016-noop-replay-00000001 target=MAIN state=IDEMPOTENT_REPLAY schema_version=1.4.0
+test db::tests::tc043_a_concurrent_mutation_reports_resource_busy ... ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-006-dup-0000003 instance_id=inst-1 heartbeat_seq=0 state=RUNNING event_cursor=1 append_outcome=duplicate log_schema=maestro.log/1.6.0 causation_id=cause-command-dee9d54315e4fc11
+test daemon::tests::tc024_success_a_repeat_observation_is_a_duplicate_at_the_same_cursor ... ok
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099944389473000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=63f54ca483105821a81da2f8959097f39047dec3b6840c8b5f013109c53f7cca
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-status-00000001 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-daemon] attempt=event.replay outcome=ok code=OK correlation_id=cid-006-replay-0004 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-0803b46ae65abc2a
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-marked-00000001 db_state=UNSTARTABLE schema_version=- backup_count=1 idempotency_scope=session_only
+test daemon::tests::tc041_success_event_replay_pages_the_real_store_without_gaps_or_repeats ... ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-error-00000001 db_state=ERROR schema_version=- backup_count=0 idempotency_scope=session_only
+test db::tests::tc035_injected_migration_fails_for_real_and_never_touches_the_main_database ... ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-pre-00000001 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-016-session-first-00000001
+[maestro-daemon] command=db.migrate outcome=idempotent_replay code=DB_MIGRATION_FAILED correlation_id=cid-016-session-replay-00000001 target=INJECTION_SCRATCH
+test db::tests::tc109_first_migration_session_only_failure_replays_from_the_session ... ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-status-00000001 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+test db::tests::tc035_repeat_migrate_is_a_noop_and_a_same_key_replay_is_side_effect_free ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+test db::tests::tc035_backup_and_restore_use_real_files_and_a_real_pre_restore_snapshot ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-after-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-daemon] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-016-no-confirm-00000001 backup_id=backup-v1_4_0-1797099942594263000 expected_version=1.4.0 pre_restore_backup_id=-
+test db::tests::tc043_a_failed_idempotency_write_uses_the_operation_correlation_id ... ok
+test runtime::tests::tc043_boundary_missing_and_corrupt_runtime_files_fail_closed ... ok
+test runtime::tests::tc043_boundary_unknown_runtime_schema_is_rejected_not_guessed ... ok
+test runtime::tests::tc043_rfc3339_matches_known_instants ... ok
+test runtime::tests::tc043_runtime_round_trips_through_the_atomic_file ... ok
+test runtime::tests::tc043_staleness_boundary_is_inclusive_at_the_threshold ... ok
+test tests::build_commit_and_rerun_conditions_are_traceable ... ok
+test tests::build_identity_is_traceable_to_the_build ... ok
+[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id=cid-18f094e0ee494400-5 log_schema=maestro.log/1.6.0 causation_id=cause-command-1b8fdbe5b392d88f
+test tests::contract_probe_error_and_stdout_log_share_the_same_correlation_id ... ok
+test tests::correlation_id_fits_the_contract_id_constraints ... ok
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e0ee4dfef0-8 daemon_state=DISCONNECTED active_runs=0 reason=no_runtime_file log_schema=maestro.log/1.6.0 causation_id=cause-command-a3a396a3edb769c4
+test tests::normal_status_keeps_the_verified_success_log_format ... ok
+test tests::tc024_status_extras_are_omitted_when_absent_and_serialised_when_present ... ok
+test tests::tc026_boundary_replay_may_start_only_a_daemon_that_is_not_working ... ok
+test tests::tc038_boundary_invalid_cid_becomes_a_placeholder_not_a_leaked_value ... ok
+[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id=cid-010-probe-00000001 log_schema=maestro.log/1.6.0 causation_id=cause-command-1ed8d59c8c2d11b9
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e0ee580d28-9 daemon_state=DISCONNECTED active_runs=0 reason=no_runtime_file log_schema=maestro.log/1.6.0 causation_id=cause-command-4a34178988b6bdc7
+test tests::tc038_probe_failure_and_recovery_keep_distinct_fresh_ids ... ok
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e0ee5aeb88-a daemon_state=DISCONNECTED active_runs=0 reason=no_runtime_file log_schema=maestro.log/1.6.0 causation_id=cause-command-4c196841fb5a5dbd
+test tests::tc038_status_result_and_desktop_log_share_cid_and_causation ... ok
+test tests::tc041_failure_an_undeclared_envelope_field_cannot_reach_the_ui ... ok
+test tests::tc041_success_a_page_is_accepted_only_when_its_cursors_advance ... ok
+test tests::tc041_success_an_omitted_optional_envelope_field_is_not_emitted_as_null ... ok
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e0efb781d0-b daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale log_schema=maestro.log/1.6.0 causation_id=cause-command-82fdb28771829114
+test tests::tc043_a_daemon_this_app_saw_die_is_not_silently_restarted ... ok
+test tests::tc043_daemon_unavailable_mapping_is_stable_and_retryable ... ok
+test tests::tc043_tauri_confirm_rejection_is_logged_with_the_same_correlation_id ... ok
+test tests::tc052_agent_client_list_arguments_map_to_the_daemon_filters ... ok
+test tests::tc052_cli_list_arguments_map_to_the_daemon_filters ... ok
+test tests::tc052_cli_scan_arguments_are_bounded_like_the_daemon_arm ... ok
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f094e0efca17a0-1c daemon_state=ALREADY_STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-662b87fe9f558533
+test tests::tc106_shutdown_result_carries_the_id_used_in_both_logs ... ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-016-recover-00000001 backup_id=backup-v1_4_0-1797099944389473000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099944815868000 schema_version=1.4.0
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099945280171000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=23b4395645a5c645f4cf23e388f1413978765b6833ae717f03092397f9d89681
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+test db::tests::tc043_an_in_flight_processing_row_is_a_retryable_conflict ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+test db::tests::tc035_restore_recovers_an_unstartable_database ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-after2-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-daemon] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id=cid-016-hostile-00000001 backup_id=../../escape expected_version=1.4.0 pre_restore_backup_id=-
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-first-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-setup-00000001 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent idempotency_scope_start=session_only
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099945758712000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=6b525a36a880b58105f3d157e6c259880545e990d654cedc3f6ffb8fcf61ddfa
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099945798249000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=e60d292250047a01d373191bc517a6b911f32aa53b3a0f9f3de4addd2cd726ed
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-016-restore-ok-00000001 backup_id=backup-v1_4_0-1797099945280171000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099945627594000 schema_version=1.4.0
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-marked-00000001 db_state=UNSTARTABLE schema_version=- backup_count=0 idempotency_scope=session_only
+test db::tests::tc109_db_state_probe_reflects_the_real_files ... ok
+[maestro-daemon] command=db.migrate outcome=idempotent_replay correlation_id=cid-016-first-replay-00000001 target=MAIN state=IDEMPOTENT_REPLAY schema_version=1.4.0
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-after3-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+test db::tests::tc035_missing_backup_version_mismatch_and_missing_confirm_leave_no_side_effects ... ok
+[maestro-daemon] command=db.restore outcome=error code=IDEMPOTENCY_CONFLICT correlation_id=cid-016-restore-conflict-00000001 backup_id=backup-v1_4_0-1797099945280171000 expected_version=1.3.0 pre_restore_backup_id=-
+test db::tests::tc043_same_key_with_a_different_body_is_a_conflict ... ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-status-00000001 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+test db::tests::tc109_get_status_does_not_create_the_backup_directory ... ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-016-restore-1-00000001 backup_id=backup-v1_4_0-1797099945758712000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099946009699000 schema_version=1.4.0
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-schema-status-00000001 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-s1-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-post-00000001 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+test db::tests::tc109_the_first_migration_key_replays_after_the_persistent_switch ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-stale-retry-00000001 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent idempotency_scope_start=persistent
+[maestro-daemon] command=db.backup outcome=idempotent_replay correlation_id=cid-016-backup-replay-00000001 backup_id=backup-v1_4_0-1797099945798249000
+test db::tests::tc043_stale_processing_rows_become_retryable_after_startup_recovery ... ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-016-schema-migrate-00000001 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent idempotency_scope_start=persistent
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-s1-00000001 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id=cid-016-restore-2-00000001 backup_id=backup-v1_4_0-1797099945758712000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099946009699000 schema_version=1.4.0
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099946375533000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=f3e853a86962feace47e6e5692ed962d4f5dcb31833484f44dc5b838450783ae
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-s2-00000001 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-016-backup-00000001 backup_id=backup-v1_4_0-1797099946425854000 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=de6ac80eeea09e980f77f5463e88af76c43655034143aaad2abe576245f111ff
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-s2-00000001 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+test db::tests::tc106_restore_replay_creates_no_third_snapshot ... ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-016-schema-restore-00000001 backup_id=backup-v1_4_0-1797099946375533000 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1797099946435801000 schema_version=1.4.0
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-016-s3-00000001 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+test db::tests::tc106_backup_replay_creates_no_second_snapshot ... ok
+test db::tests::tc109_result_json_conforms_to_the_contract_definitions ... ok
+
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e17d1d3718-2 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-48c0930095f3e3e9
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e17d19d000-1 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-2c4b95624c2b2840
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e180a757d8-4 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-1ffb404ab71717fa
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e18106e8b0-6 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-85e2556e9366205e
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094e17f73f858-3 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-95ca0fe07757385f
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094e180c46940-5 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-4fa0fc72ab116e23
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094e181bfa5a8-7 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-20484c7a897e7a8b
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f094e186602808-8 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-aa96e9af2a37a3cc
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f094e187b0bc18-9 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-db169cfc7bd91068
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f094e18a920a18-a daemon_state=ALREADY_STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-a7130bbb92f00f87
+test tc_sec2_concurrent_four_contenders_exactly_one_winner ... ok
+test tc025_tc106_live_daemon_bridge_delegation_and_shutdown ... ok
+test tc001_cross_process_instance_lock_single_owner_and_publication ... ok
+test tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.38s
+     Running unittests src/lib.rs (target/release/deps/maestro_desktop-0e09d6844d892b50)
+     Running unittests src/main.rs (target/release/deps/maestro_desktop-8bc0dbcf9d5077fd)
+     Running tests/supervisor_live.rs (target/release/deps/supervisor_live-234fd58cf6d38010)
+   Doc-tests maestro_desktop

@@ -1,0 +1,236 @@
+{
+  "CLIENT-TASK-I1.1-013-01": [
+    {
+      "step_id": "S01-01",
+      "result": "PASS",
+      "action": "Read Build & Runtime block",
+      "expected": "Commit==8e35dd4f…, Contract 1.6.0, TAURI_IPC_REAL, Mock Mode DISABLED",
+      "actual_extra": "build_id=6b1d8aa7-8e35dd4 app=maestro-desktop version=0.1.0 channel=stable",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-01-identity.png"
+    },
+    {
+      "step_id": "S01-02",
+      "result": "FAIL",
+      "action": "Scan mode=full + Extra scan root blank + click Scan clients (actual: only control is 'Run cli.scan'; clicked it)",
+      "expected": "Scan mode control exists; Scan ID=S1 shown; Scan state + CLI discovered / Agent clients discovered / Unclassified candidates recorded",
+      "actual_extra": "ui_has_scan_mode=False ui_has_extra_root=False ui_has_scan_clients_btn=False controls=['Run cli.scan'] raw_scan_id=None raw_state=None counts=(cli=None, agents=None, unclassified=None) BLOCKER=missing Scan mode selector, missing Extra scan root input, button named 'Run cli.scan' instead of 'Scan clients', no Scan ID/state/count fields rendered",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-02-scan1.png"
+    },
+    {
+      "step_id": "S01-03",
+      "result": "FAIL",
+      "action": "Read Provider outcomes table rows (macos/windows/linux)",
+      "expected": "three provider rows visible, non-applicable rows show PROVIDER_NOT_APPLICABLE_ON_HOST, rows independent and not overwritten",
+      "actual_extra": "UI_TABLE_PRESENT=False BLOCKER=no Provider outcomes table exists in Discovery section; GUI-readable substitute = provider_failures in Last cli.scan response raw JSON: providers=[] codes=[] full=[]",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-03-provider-outcomes.png"
+    },
+    {
+      "step_id": "S01-04",
+      "result": "FAIL",
+      "action": "After cursor=0, Replay limit=50, click Replay events; inspect event table and per-event payloads from the rendered replay JSON",
+      "expected": "exactly one cli.scan.started, three cli.scan.progress rows whose payload names provider.apps.macos/windows/linux each with its own outcome, one cli.scan.completed",
+      "actual_extra": "started=0 progress=0 completed=0 progress_payload_providers=[] progress_payload_outcomes={} raw_page_first_cursor=None",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-04-replay.png"
+    },
+    {
+      "step_id": "S01-05",
+      "result": "FAIL",
+      "action": "Reconcile cli.scan.completed discovered_count/failed_count with UI counts",
+      "expected": "discovered_count == sum of UI discovered counters, failed_count == provider outcome rows, all three reconcilable on screen",
+      "actual_extra": "raw discovered_count=None failed_count=None ui_count_fields_present=False BLOCKER=no Scan ID/state/CLI discovered/Agent clients discovered/Unclassified candidates fields are rendered, no Agent clients/CLI installations tables exist",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-05-reconcile.png"
+    },
+    {
+      "step_id": "S01-06",
+      "result": "FAIL",
+      "action": "Change Scan mode to incremental and click Scan clients again (actual: clicked 'Run cli.scan' again; incremental is the only wired mode)",
+      "expected": "new Scan ID=S2, three provider rows still independent, S1 provider rows not overwritten",
+      "actual_extra": "BLOCKER=Scan mode selector does not exist; raw scan1_id=None scan2_id=None scan2_mode=None scan2_state=None scan2_provider_failures=[]; no provider-outcome history is rendered (S1 rows not displayed anywhere, cannot confirm non-overwrite on screen)",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S01-06-scan2.png"
+    }
+  ],
+  "CLIENT-TASK-I1.1-013-02": [
+    {
+      "step_id": "S02-01",
+      "result": "FAIL",
+      "action": "Set Extra scan root=/tmp/maestro-013-fixture, Scan mode=full, click Scan clients",
+      "expected": "fixture-rooted full scan runs; Doubao desktop / doubao CLI / dbx separable in tables",
+      "actual_extra": "BLOCKER=no Extra scan root input, no Scan mode selector, no Scan clients button; clicked the only control 'Run cli.scan' and the GUI-rendered response is the ACL rejection {\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-1dc49094-75e8-4554-9d7b-cfa73f12c4c3\"}; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S02-01-scan-fixture.png"
+    },
+    {
+      "step_id": "S02-02",
+      "result": "FAIL",
+      "action": "Locate Doubao desktop row (desktop_app, adapter_state=unsupported, install path in fixture) (actual: tables do not exist in the UI)",
+      "expected": "Agent clients table has a Doubao desktop row",
+      "actual_extra": "BLOCKER=Agent clients table / CLI installations table / Refresh clients / Refresh CLI list are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S02-02-check.png"
+    },
+    {
+      "step_id": "S02-03",
+      "result": "FAIL",
+      "action": "Locate doubao CLI row in CLI installations table (Executable=fixture bin/doubao) (actual: tables do not exist in the UI)",
+      "expected": "CLI installations table has a doubao row not present as desktop_app",
+      "actual_extra": "BLOCKER=Agent clients table / CLI installations table / Refresh clients / Refresh CLI list are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S02-03-check.png"
+    },
+    {
+      "step_id": "S02-04",
+      "result": "FAIL",
+      "action": "Locate dbx row (developer_tool), distinct from the other two (actual: tables do not exist in the UI)",
+      "expected": "three rows mutually un-merged with distinct fingerprints",
+      "actual_extra": "BLOCKER=Agent clients table / CLI installations table / Refresh clients / Refresh CLI list are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S02-04-check.png"
+    },
+    {
+      "step_id": "S02-05",
+      "result": "FAIL",
+      "action": "Click Refresh clients and Refresh CLI list; re-scan (actual: tables do not exist in the UI)",
+      "expected": "three rows keep kind/resource_kind/path, row counts unchanged, sources preserved",
+      "actual_extra": "BLOCKER=Agent clients table / CLI installations table / Refresh clients / Refresh CLI list are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S02-05-check.png"
+    }
+  ],
+  "CLIENT-TASK-I1.1-013-03": [
+    {
+      "step_id": "S03-01",
+      "result": "FAIL",
+      "action": "Extra scan root=/tmp/maestro-013-fixture, Scan mode=full, click Scan clients; read Unclassified candidates count N1 (>=2)",
+      "expected": "fixture-rooted scan runs, N1 recorded",
+      "actual_extra": "BLOCKER=no Extra scan root input / Scan mode / Scan clients button; clicked 'Run cli.scan', GUI-rendered response={\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-a14d17a8-1035-4a70-a3ad-29216213dccd\"}; unclassified_candidate_count absent from any rendered field",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-01-scan.png"
+    },
+    {
+      "step_id": "S03-02",
+      "result": "FAIL",
+      "action": "Locate some-unknown-agent row (discovery_state=unclassified, adapter_state=unsupported) (actual: no Agent clients table exists)",
+      "expected": "unclassified row for the unknown executable",
+      "actual_extra": "BLOCKER=Agent clients table and Last scan response block are not rendered; only 'Last cli.scan response' exists and holds the ACL error; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-02-check.png"
+    },
+    {
+      "step_id": "S03-03",
+      "result": "FAIL",
+      "action": "Locate SomeUnknownClient.app row, fingerprint different from the executable row (actual: no Agent clients table exists)",
+      "expected": "second unclassified row",
+      "actual_extra": "BLOCKER=Agent clients table and Last scan response block are not rendered; only 'Last cli.scan response' exists and holds the ACL error; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-03-check.png"
+    },
+    {
+      "step_id": "S03-04",
+      "result": "FAIL",
+      "action": "Read Last scan response raw JSON: unclassified_candidate_count==N1==table rows (actual: no Agent clients table exists)",
+      "expected": "count and table rows consistent",
+      "actual_extra": "BLOCKER=Agent clients table and Last scan response block are not rendered; only 'Last cli.scan response' exists and holds the ACL error; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-04-check.png"
+    },
+    {
+      "step_id": "S03-05",
+      "result": "FAIL",
+      "action": "Click Scan clients again with same root (actual: no Agent clients table exists)",
+      "expected": "both unclassified rows survive, no duplicates, count still N1",
+      "actual_extra": "BLOCKER=Agent clients table and Last scan response block are not rendered; only 'Last cli.scan response' exists and holds the ACL error; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-05-check.png"
+    },
+    {
+      "step_id": "S03-06",
+      "result": "FAIL",
+      "action": "Click Refresh clients (actual: no Agent clients table exists)",
+      "expected": "unclassified rows still listed",
+      "actual_extra": "BLOCKER=Agent clients table and Last scan response block are not rendered; only 'Last cli.scan response' exists and holds the ACL error; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S03-06-check.png"
+    }
+  ],
+  "CLIENT-TASK-I1.1-013-04": [
+    {
+      "step_id": "S04-01",
+      "result": "FAIL",
+      "action": "Extra scan root=/tmp/maestro-013-denied/Google/Chrome/Default, Scan mode=full, click Scan clients; expect DISCOVERY_PATH_REFUSED",
+      "expected": "provider.user_paths reports DISCOVERY_PATH_REFUSED, counts unchanged",
+      "actual_extra": "BLOCKER=no Extra scan root input — the frozen path could never be given to the client; clicked 'Run cli.scan', GUI response={\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-2e5c0431-8238-49b9-bf33-f4529651e7e5\"}; no provider_failures table rendered; DISCOVERY_PATH_REFUSED observed=False",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S04-01-denied-chrome.png"
+    },
+    {
+      "step_id": "S04-03",
+      "result": "FAIL",
+      "action": "Extra scan root=/tmp/maestro-013-denied/.ssh, Scan mode=full, click Scan clients; expect DISCOVERY_PATH_REFUSED",
+      "expected": "provider.user_paths reports DISCOVERY_PATH_REFUSED, counts unchanged",
+      "actual_extra": "BLOCKER=no Extra scan root input — the frozen path could never be given to the client; clicked 'Run cli.scan', GUI response={\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-2f065bb5-f0f5-44a8-ab3f-35b1ea537d33\"}; no provider_failures table rendered; DISCOVERY_PATH_REFUSED observed=False",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S04-03-denied-ssh.png"
+    },
+    {
+      "step_id": "S04-04",
+      "result": "FAIL",
+      "action": "Extra scan root=/tmp/maestro-013-denied/Documents, Scan mode=full, click Scan clients; expect DISCOVERY_PATH_REFUSED",
+      "expected": "provider.user_paths reports DISCOVERY_PATH_REFUSED, counts unchanged",
+      "actual_extra": "BLOCKER=no Extra scan root input — the frozen path could never be given to the client; clicked 'Run cli.scan', GUI response={\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-a97de789-d027-466f-8798-37594018070b\"}; no provider_failures table rendered; DISCOVERY_PATH_REFUSED observed=False",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S04-04-denied-docs.png"
+    },
+    {
+      "step_id": "S04-05",
+      "result": "FAIL",
+      "action": "Open Last scan response raw JSON; provider_failures only contains the refusal, no candidate paths under denied dirs",
+      "expected": "provider_failures limited to DISCOVERY_PATH_REFUSED entries",
+      "actual_extra": "BLOCKER=no provider_failures table / raw cli.scan success response exists at this head; the only response is the ACL error",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S04-05-raw-json.png"
+    },
+    {
+      "step_id": "S04-06",
+      "result": "PASS",
+      "action": "Replay events (After cursor=0, limit 50); payloads must not contain denied-dir paths or file content",
+      "expected": "no cli.scan.* payload references the denied directories",
+      "actual_extra": "cli.scan.* rows on page=0 denied_path_leak=False (negative-only evidence: no scan was ever able to run, so nothing could leak, but the frozen positive step 'refusal observable in events' could not be executed)",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S04-06-events.png"
+    }
+  ],
+  "CLIENT-TASK-I1.1-013-05": [
+    {
+      "step_id": "S05-01",
+      "result": "FAIL",
+      "action": "Extra scan root=/tmp/maestro-013-depth, Scan mode=full, click Scan clients; record Scan ID and wall-clock duration",
+      "expected": "bounded scan completes; shallow control found, level4 deep agent not found",
+      "actual_extra": "BLOCKER=no Extra scan root input — depth fixture unreachable from the GUI; clicked 'Run cli.scan', GUI response={\"code\": \"IPC_ERROR\", \"message\": \"Command cli.scan not allowed by ACL\", \"retryable\": true, \"correlation_id\": \"cid-94739125-560b-44c5-8496-19f91a6ef101\"}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-01-scan.png"
+    },
+    {
+      "step_id": "S05-02",
+      "result": "FAIL",
+      "action": "Agent clients table: shallow control present, level4/deep-unknown-agent absent (actual: required tables/fields do not exist)",
+      "expected": "depth cap holds in the table",
+      "actual_extra": "BLOCKER=Agent clients table / Provider outcomes table / count fields are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-02-check.png"
+    },
+    {
+      "step_id": "S05-03",
+      "result": "FAIL",
+      "action": "Provider outcomes: fixed finite roots, no /, /Users, C:\\ roots (actual: required tables/fields do not exist)",
+      "expected": "no filesystem-wide root appears",
+      "actual_extra": "BLOCKER=Agent clients table / Provider outcomes table / count fields are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-03-check.png"
+    },
+    {
+      "step_id": "S05-05",
+      "result": "FAIL",
+      "action": "cli.scan.completed discovered_count equals table deltas and does not grow with depth (actual: required tables/fields do not exist)",
+      "expected": "count independent of depth",
+      "actual_extra": "BLOCKER=Agent clients table / Provider outcomes table / count fields are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-05-check.png"
+    },
+    {
+      "step_id": "S05-06",
+      "result": "FAIL",
+      "action": "Scan state completes (completed/partial), no timeout or disconnect (actual: required tables/fields do not exist)",
+      "expected": "scan ends normally",
+      "actual_extra": "BLOCKER=Agent clients table / Provider outcomes table / count fields are not rendered at this head; ui={\"scan_mode_selector\": false, \"extra_scan_root_input\": false, \"scan_clients_button\": false, \"refresh_clients_button\": false, \"refresh_cli_list_button\": false, \"include_missing_checkbox\": false, \"provider_outcomes_table\": false, \"agent_clients_table\": false, \"cli_installations_table\": false, \"count_fields\": [], \"controls_present\": [\"Run cli.scan\"]}",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-06-check.png"
+    },
+    {
+      "step_id": "S05-04",
+      "result": "PASS",
+      "action": "Replay events; record every cli.scan.progress candidate_path and confirm all paths stay inside declared roots",
+      "expected": "no filesystem-wide root path in any progress payload",
+      "actual_extra": "cli.scan.progress rows on page=0 (negative-only evidence: no scan ever ran; the frozen positive step could not be executed)",
+      "screenshot": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/verifier/round-20261213-final/screenshots/S05-04-events.png"
+    }
+  ]
+}

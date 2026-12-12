@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/run-20261213/main/data/maestro.db
+SELECT count(*),count(DISTINCT fingerprint) FROM agent_client_apps WHERE discovery_state='unclassified' AND install_path LIKE '/private/tmp/e2e-013-fixture%';
+--- rc=0
+2|2

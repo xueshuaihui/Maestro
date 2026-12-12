@@ -1,0 +1,135 @@
+2026-12-12T17:57:19Z LAUNCH pid=96648 bin=$HOME/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T17:58:01Z NOTE PAGE_SHORT_RENDER lines=41 -> re-entering Dev / Diagnostics
+2026-12-12T17:58:02Z PRESS[运行队列] exit=0 out=PRESS[运行队列] role=AXMenuItem result=0
+PRESS[运行队列] role=AXGroup result=0
+PRESS[运行队列] role=AXHeading result=0 err=
+2026-12-12T17:58:03Z PRESS[Dev / Diagnostics] exit=0 out=PRESS[Dev / Diagnostics] role=AXButton result=0 err=
+2026-12-12T17:58:05Z NOTE PAGE_AFTER_REENTER lines=539
+2026-12-12T17:58:35Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T17:58:37Z PRESS[Create / Migrate] exit=0 out=PRESS[Create / Migrate] role=AXButton result=0 err=
+2026-12-12T17:59:28Z INTO[Build & Runtime] rc=0 INTO[Build & Runtime] role=AXGroup actions=[] result=0
+INTO[Build & Runtime] role=AXHeading actions=[] result=0
+2026-12-12T17:59:29Z SHOT S01-01-identity.png bytes=354959
+2026-12-12T17:59:30Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T17:59:32Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:33Z SHOT S01-02-scan1.png bytes=406443
+2026-12-12T17:59:34Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:35Z SHOT S01-03-provider-outcomes.png bytes=406443
+2026-12-12T17:59:35Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:36Z SHOT S01-04-pre-replay.png bytes=392675
+2026-12-12T17:59:37Z FOCUS[Replay limit] exit=0 out=FOCUS[Replay limit] result=0
+2026-12-12T17:59:37Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T17:59:38Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T17:59:38Z SETINPUT[Replay limit]=50 readback=50
+2026-12-12T17:59:38Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T17:59:39Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T17:59:39Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T17:59:40Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T17:59:40Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T17:59:43Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:44Z SHOT S01-04-replay.png bytes=436588
+2026-12-12T17:59:46Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:47Z SHOT S01-05-reconcile.png bytes=403798
+2026-12-12T17:59:48Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T17:59:51Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T17:59:53Z SHOT S01-06-scan2.png bytes=405723
+2026-12-12T18:01:35Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T18:01:38Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:01:40Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:41Z SHOT S02-01-scan-fixture.png bytes=382997
+2026-12-12T18:01:43Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:44Z SHOT S02-02-check.png bytes=382997
+2026-12-12T18:01:45Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:46Z SHOT S02-03-check.png bytes=382997
+2026-12-12T18:01:47Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:48Z SHOT S02-04-check.png bytes=382997
+2026-12-12T18:01:50Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:51Z SHOT S02-05-check.png bytes=382997
+2026-12-12T18:01:53Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T18:01:56Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:01:58Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:01:59Z SHOT S03-01-scan.png bytes=411313
+2026-12-12T18:02:01Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:02Z SHOT S03-02-check.png bytes=411313
+2026-12-12T18:02:03Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:04Z SHOT S03-03-check.png bytes=411313
+2026-12-12T18:02:06Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:07Z SHOT S03-04-check.png bytes=411313
+2026-12-12T18:02:08Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:09Z SHOT S03-05-check.png bytes=411313
+2026-12-12T18:02:11Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:12Z SHOT S03-06-check.png bytes=411313
+2026-12-12T18:02:15Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:02:17Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:18Z SHOT S04-01-denied-chrome.png bytes=413471
+2026-12-12T18:02:20Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:02:22Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:23Z SHOT S04-03-denied-ssh.png bytes=411972
+2026-12-12T18:02:25Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:02:27Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:28Z SHOT S04-04-denied-docs.png bytes=413498
+2026-12-12T18:02:29Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:30Z SHOT S04-05-raw-json.png bytes=413498
+2026-12-12T18:02:31Z FOCUS[Replay limit] exit=0 out=FOCUS[Replay limit] result=0
+2026-12-12T18:02:31Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T18:02:32Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T18:02:33Z SETINPUT[Replay limit]=50 readback=50
+2026-12-12T18:02:33Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T18:02:33Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T18:02:34Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T18:02:34Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T18:02:35Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T18:02:38Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:39Z SHOT S04-06-events.png bytes=436625
+2026-12-12T18:02:43Z PRESS[Run cli.scan] exit=0 out=PRESS[Run cli.scan] role=AXButton result=0 err=
+2026-12-12T18:02:45Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:46Z SHOT S05-01-scan.png bytes=413329
+2026-12-12T18:02:47Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:48Z SHOT S05-02-check.png bytes=413329
+2026-12-12T18:02:50Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:51Z SHOT S05-03-check.png bytes=413329
+2026-12-12T18:02:52Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:53Z SHOT S05-05-check.png bytes=413329
+2026-12-12T18:02:55Z INTO[Discovery (diagnostics)] rc=0 INTO[Discovery (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Discovery (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:02:56Z SHOT S05-06-check.png bytes=413329
+2026-12-12T18:02:56Z FOCUS[Replay limit] exit=0 out=FOCUS[Replay limit] result=0
+2026-12-12T18:02:57Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T18:02:57Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T18:02:58Z SETINPUT[Replay limit]=50 readback=50
+2026-12-12T18:02:58Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T18:02:59Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T18:02:59Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T18:03:00Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T18:03:00Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T18:03:03Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T18:03:04Z SHOT S05-04-events.png bytes=436625
+2026-12-12T18:03:29Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T18:05:00Z EXIT pid=96648 code=-15

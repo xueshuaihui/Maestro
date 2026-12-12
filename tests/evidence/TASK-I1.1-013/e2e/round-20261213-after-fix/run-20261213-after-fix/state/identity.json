@@ -1,0 +1,16 @@
+{
+  "binary": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop",
+  "binary_bytes": 14644448,
+  "binary_sha256": "2fb79ff24ca4460a99cc7180a6cdc3e209e09668622c57e058a26c979189f7bf",
+  "captured_at": "2026-12-12T18:25:38Z",
+  "embedded_build_id_hits": [
+    "6b1d906b"
+  ],
+  "embedded_commit_hits": 1,
+  "git_head": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+  "git_status": "?? tests/evidence/TASK-I1.1-013/",
+  "maestro_commit_hits": 0,
+  "sqlite3": "3.50.6 2025-09-22 18:50:24 9cc554372371e07bf01d8070a64d461ac85b91be6eef0e642ed129a0c7fa8105 (64-bit)",
+  "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+  "uname": "Darwin 25.6.0 x86_64"
+}

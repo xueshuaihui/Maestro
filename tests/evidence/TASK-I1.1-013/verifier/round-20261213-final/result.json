@@ -1,0 +1,54 @@
+{
+  "task": "TASK-I1.1-013",
+  "gate": "G-CLIENT",
+  "verifier_role": "client_operation_verifier",
+  "round": "20261213-final",
+  "tested_commit_sha": "8e35dd4f104571939fcb41a904bbb96a9523b0be",
+  "client_build_id": "6b1d8aa7-8e35dd4",
+  "os": "macOS 26.6.2 (25G83) x86_64",
+  "verdict": "FAIL",
+  "blocker": "At head 8e35dd4f the release client cannot run any discovery scan from the real GUI: the only discovery control ('Run cli.scan') deterministically returns {\"code\":\"IPC_ERROR\",\"message\":\"Command cli.scan not allowed by ACL\"} (7/7 attempts, 5 distinct correlation ids). Root cause in source (read-only inspection): src-tauri/desktop/capabilities/system-ipc.json still grants only the 8 pre-013 permissions; allow-cli-scan / allow-cli-list / allow-agent-client-list (WP-04, 8->11) are missing. Additionally the frozen Client Discovery block (Scan mode selector, Extra scan root input, Scan clients button, Provider outcomes / Agent clients / CLI installations tables, count fields, Refresh clients / Refresh CLI list, Include missing) required by WP-05 is absent — only a minimal 'Discovery (diagnostics)' section with one button and one raw JSON pre exists.",
+  "scenarios": {
+    "CLIENT-TASK-I1.1-013-01": {
+      "pass": 1,
+      "total": 6,
+      "result": "FAIL"
+    },
+    "CLIENT-TASK-I1.1-013-02": {
+      "pass": 0,
+      "total": 5,
+      "result": "FAIL"
+    },
+    "CLIENT-TASK-I1.1-013-03": {
+      "pass": 0,
+      "total": 6,
+      "result": "FAIL"
+    },
+    "CLIENT-TASK-I1.1-013-04": {
+      "pass": 1,
+      "total": 5,
+      "result": "FAIL"
+    },
+    "CLIENT-TASK-I1.1-013-05": {
+      "pass": 1,
+      "total": 6,
+      "result": "FAIL"
+    }
+  },
+  "evidence": {
+    "steps_ndjson": "logs/scenario-steps.ndjson",
+    "scenario_summary": "logs/scenario-summary.json",
+    "snapshots": "logs/snapshot-*.json",
+    "screenshots": "screenshots/",
+    "sanitized_logs": [
+      "logs/client-stdout.sanitized.log",
+      "logs/daemon-stdout.sanitized.log"
+    ],
+    "secret_scan": "logs/secret-scan.json",
+    "build": [
+      "logs/frontend-build.log",
+      "logs/build-exact-head.log",
+      "logs/build-identity.txt"
+    ]
+  }
+}
