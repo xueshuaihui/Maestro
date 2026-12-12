@@ -15,7 +15,17 @@
 //! * the writer emits one compact line, matching the wire format the desktop
 //!   supervisor and daemon have always produced.
 
+use std::collections::HashSet;
 use std::fmt;
+
+/// Maximum container nesting the parser accepts, aligned with `serde_json`'s
+/// default recursion limit. Without this cap a 63 KiB frame of bare `[` (which
+/// passes the 64 KiB frame cap) recurses far enough to overflow the default
+/// 2 MiB per-connection thread stack — and the parse happens **before**
+/// authentication, so any local process could abort the daemon with one frame
+/// (SEC review MAJOR-1). The counter reaches this limit on the 128th open
+/// bracket/brace: at most 127 levels of nesting parse successfully.
+const MAX_DEPTH: usize = 128;
 
 /// A parsed JSON value. Object fields keep their wire order and are
 /// duplicate-free by construction.
@@ -72,6 +82,7 @@ impl Json {
             input: text,
             bytes: text.as_bytes(),
             pos: 0,
+            depth: 0,
         };
         parser.skip_ws();
         let value = parser.parse_value()?;
@@ -218,6 +229,8 @@ struct Parser<'a> {
     input: &'a str,
     bytes: &'a [u8],
     pos: usize,
+    /// Current container nesting depth; bounded by [`MAX_DEPTH`].
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -234,8 +247,8 @@ impl<'a> Parser<'a> {
     fn parse_value(&mut self) -> Result<Json, JsonError> {
         match self.peek() {
             None => Err(JsonError::UnexpectedEof),
-            Some(b'{') => self.parse_object(),
-            Some(b'[') => self.parse_array(),
+            Some(b'{') => self.parse_nested(false),
+            Some(b'[') => self.parse_nested(true),
             Some(b'"') => Ok(Json::Str(self.parse_string()?)),
             Some(b't') => self.parse_literal("true", Json::Bool(true)),
             Some(b'f') => self.parse_literal("false", Json::Bool(false)),
@@ -243,6 +256,23 @@ impl<'a> Parser<'a> {
             Some(b'-' | b'0'..=b'9') => self.parse_number(),
             Some(_) => Err(JsonError::InvalidSyntax),
         }
+    }
+
+    /// Bounded recursion entry point for containers. Nesting beyond
+    /// [`MAX_DEPTH`] is rejected as plain invalid syntax — the error is
+    /// indistinguishable from any other structural rejection on the wire.
+    fn parse_nested(&mut self, array: bool) -> Result<Json, JsonError> {
+        if self.depth + 1 >= MAX_DEPTH {
+            return Err(JsonError::InvalidSyntax);
+        }
+        self.depth += 1;
+        let result = if array {
+            self.parse_array()
+        } else {
+            self.parse_object()
+        };
+        self.depth -= 1;
+        result
     }
 
     fn parse_literal(&mut self, text: &str, value: Json) -> Result<Json, JsonError> {
@@ -257,6 +287,10 @@ impl<'a> Parser<'a> {
     fn parse_object(&mut self) -> Result<Json, JsonError> {
         self.pos += 1; // '{'
         let mut fields: Vec<(String, Json)> = Vec::new();
+        // O(1) duplicate detection: a linear scan over `fields` degraded to
+        // O(n²) comparisons on wide frames (up to ~4 billion compares for a
+        // 64 KiB object of one-character keys).
+        let mut seen: HashSet<String> = HashSet::new();
         self.skip_ws();
         if self.peek() == Some(b'}') {
             self.pos += 1;
@@ -275,7 +309,7 @@ impl<'a> Parser<'a> {
             self.pos += 1;
             self.skip_ws();
             let value = self.parse_value()?;
-            if fields.iter().any(|(existing, _)| existing == &key) {
+            if !seen.insert(key.clone()) {
                 return Err(JsonError::DuplicateKey(key));
             }
             fields.push((key, value));
@@ -541,5 +575,43 @@ mod tests {
         assert_eq!(Json::Float(1.0).to_json_string(), "1.0");
         assert_eq!(Json::Float(0.25).to_json_string(), "0.25");
         assert_eq!(Json::Float(f64::NAN).to_json_string(), "null");
+    }
+
+    #[test]
+    fn nesting_depth_is_bounded_at_127_levels() {
+        // The real boundary: 127 levels parse, 128 or more are rejected with
+        // the plain invalid-syntax error (SEC review MAJOR-1 — a deep frame
+        // must never recurse into a stack overflow on the daemon thread).
+        let nested = |levels: usize| format!("{}{}", "[".repeat(levels), "]".repeat(levels));
+        assert!(
+            Json::parse(&nested(127)).is_ok(),
+            "127 levels of nesting must parse"
+        );
+        assert_eq!(Json::parse(&nested(128)), Err(JsonError::InvalidSyntax));
+        assert_eq!(Json::parse(&nested(200)), Err(JsonError::InvalidSyntax));
+
+        // Objects count toward the same depth budget.
+        let object_nesting =
+            |levels: usize| format!("{}null{}", "{\"a\":".repeat(levels), "}".repeat(levels));
+        assert!(
+            Json::parse(&object_nesting(127)).is_ok(),
+            "127 levels of object nesting must parse"
+        );
+        assert_eq!(
+            Json::parse(&object_nesting(128)),
+            Err(JsonError::InvalidSyntax)
+        );
+    }
+
+    #[test]
+    fn wide_objects_with_many_unique_keys_parse_in_linear_time() {
+        // 4_000 unique keys: fine (and fast now that duplicate detection is
+        // hash-based instead of an O(n²) scan).
+        let text: String = (0..4_000)
+            .map(|index| format!(r#""key{index}":{index},"#))
+            .collect();
+        let text = format!("{{{text}\"last\":true}}");
+        let value = Json::parse(&text).expect("wide object");
+        assert_eq!(value.get("key3999").and_then(Json::as_u64), Some(3999));
     }
 }

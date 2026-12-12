@@ -285,6 +285,87 @@ fn eof_and_half_open_connections_do_not_panic() {
 }
 
 #[test]
+fn a_deeply_nested_frame_is_rejected_and_the_server_survives() {
+    // 200 nested arrays pass the 64 KiB frame cap easily, but the JSON
+    // depth cap rejects the frame during parsing — before the shell and
+    // token checks. The rejection is the fixed transport error; the serve
+    // thread must return normally (no stack overflow abort, no panic).
+    let server = IpcServer::bind().expect("bind");
+    let address = server.local_addr().expect("addr");
+    let handle = thread::spawn(move || {
+        let stream = server.accept().expect("accept");
+        let deadline = Instant::now() + Duration::from_secs(2);
+        serve_once(&stream, TOKEN, deadline, echo_handler)
+    });
+    let mut stream = TcpStream::connect(address).expect("connect");
+    use std::io::Write;
+    let frame = format!(
+        "{{\"auth\":\"{TOKEN}\",\"request\":{}{}}}",
+        "[".repeat(200),
+        "]".repeat(200)
+    );
+    writeln!(stream, "{frame}").expect("write deep frame");
+    let mut reader = BufReader::new(stream);
+    let line = shell::read_frame(&mut reader).expect("rejection frame");
+    let value = Json::parse(&line).expect("rejection is JSON");
+    assert!(
+        value
+            .get("response")
+            .and_then(|response| response.get("error"))
+            .and_then(|error| error.get("code"))
+            .and_then(Json::as_str)
+            == Some("IPC_INVALID_FRAME")
+    );
+    // Joining proves the per-connection thread finished cleanly.
+    assert_eq!(
+        handle.join().expect("serve thread survives"),
+        ServeOutcome::Responded
+    );
+}
+
+#[test]
+fn an_unknown_method_echo_is_truncated_to_a_short_cap() {
+    // A near-frame-sized method string must not be echoed verbatim: the
+    // rejection message carries at most 64 characters plus an ellipsis.
+    let address = spawn_gateway(2_000, echo_handler);
+    let long_method = format!("x{}", "y".repeat(300));
+    let request = Json::Object(vec![
+        ("jsonrpc".to_string(), Json::Str("2.0".into())),
+        ("id".to_string(), Json::Str("cid-gw-echo".into())),
+        ("method".to_string(), Json::Str(long_method.clone())),
+        ("params".to_string(), Json::Object(Vec::new())),
+    ]);
+    let failure = client::call_once(
+        &address,
+        TOKEN,
+        "cid-gw-echo",
+        &request,
+        Duration::from_secs(2),
+    )
+    .expect_err("unknown method");
+    match failure {
+        Failure::Rpc(info) => {
+            assert_eq!(info.code, "IPC_UNKNOWN_METHOD");
+            let echo = info
+                .message
+                .strip_prefix("method is not declared in contracts/commands.yaml: ")
+                .expect("message prefix");
+            assert!(
+                echo.chars().count() <= 65,
+                "echo must be capped, got {} chars",
+                echo.chars().count()
+            );
+            assert!(echo.ends_with('…'), "truncated echo carries an ellipsis");
+            assert!(
+                !info.message.contains(&long_method),
+                "the full method string must never be echoed"
+            );
+        }
+        other => panic!("expected Rpc, got {other:?}"),
+    }
+}
+
+#[test]
 fn rpc_errors_from_the_handler_are_encoded_without_the_token() {
     let address = spawn_gateway(2_000, |id, _method, _request| {
         envelope::error_envelope(

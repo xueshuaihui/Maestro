@@ -19,6 +19,22 @@ use crate::json::Json;
 use crate::shell::{self, FrameReadError};
 use crate::IpcMethod;
 
+/// Upper bound for echoing an attacker-controlled unknown `method` back in
+/// the `IPC_UNKNOWN_METHOD` rejection. Without it a near-64 KiB method string
+/// could push the response frame over the 64 KiB cap; 64 characters plus one
+/// ellipsis marker keeps the echo short and boundary-safe on UTF-8.
+const MAX_METHOD_ECHO_CHARS: usize = 64;
+const ELLIPSIS: char = '…';
+
+fn truncate_echo(text: &str) -> String {
+    if text.chars().count() <= MAX_METHOD_ECHO_CHARS {
+        return text.to_string();
+    }
+    let mut truncated: String = text.chars().take(MAX_METHOD_ECHO_CHARS).collect();
+    truncated.push(ELLIPSIS);
+    truncated
+}
+
 /// A bound loopback server on an ephemeral port.
 #[derive(Debug)]
 pub struct IpcServer {
@@ -194,7 +210,10 @@ where
             let rejection = envelope::error_envelope(
                 &request_id,
                 "IPC_UNKNOWN_METHOD",
-                &format!("method is not declared in contracts/commands.yaml: {method_name}"),
+                &format!(
+                    "method is not declared in contracts/commands.yaml: {}",
+                    truncate_echo(method_name)
+                ),
                 false,
                 None,
             );
