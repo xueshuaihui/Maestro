@@ -1942,6 +1942,10 @@ tasks:
     when_feature_has_no_production_page: use a real in-app developer/diagnostic screen that invokes the actual changed
       path; do not replace the client with curl, direct API calls, or mocks
     scenario_coverage_rule: every_acceptance_criterion_must_map_to_at_least_one_real_client_scenario
+  acceptance_criteria_items:
+  - 单候选失败不影响其他候选
+  - 不运行 shell 拼接
+  - 扫描异步不阻塞 UI
   claim:
     claim_id: claim-i1.1-007-54568f38436d42b4adfcffbff191cebd
     claim_epoch: 1
