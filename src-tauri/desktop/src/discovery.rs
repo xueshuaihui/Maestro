@@ -649,8 +649,9 @@ impl DiscoveryRuntime {
                 .map_err(|error| db_error("commit discovery transaction", error))?;
             Ok(())
         })?;
-        counts.discovered_count =
-            counts.cli_discovered + counts.agent_client_discovered + counts.unclassified;
+        // `unclassified` is counted inside `agent_client_discovered` (its
+        // discovery_state), so the total below must not add it again.
+        counts.discovered_count = counts.cli_discovered + counts.agent_client_discovered;
         Ok(counts)
     }
 

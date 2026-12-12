@@ -57,7 +57,7 @@ mod domain_tests {
     }
 
     #[test]
-    fn tc049_the_five_frozen_error_codes_are_stable_tokens() {
+    fn tc049_the_seven_frozen_error_codes_are_stable_tokens() {
         let mut codes: Vec<&'static str> = DiscoveryErrorCode::ALL
             .iter()
             .map(|code| code.as_str())
