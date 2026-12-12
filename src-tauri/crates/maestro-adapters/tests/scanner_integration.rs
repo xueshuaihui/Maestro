@@ -170,7 +170,11 @@ fn tc_i1_1_007_saved_paths_are_included_and_invalid_ones_skipped() {
         .iter()
         .filter(|c| c.origin == CandidateOrigin::SavedPath)
         .collect();
-    assert_eq!(saved.len(), 1);
+    assert_eq!(
+        saved.len(),
+        1,
+        "exactly one saved candidate must survive; candidates: {candidates:?}"
+    );
     assert_eq!(saved[0].path, good);
 }
 

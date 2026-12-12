@@ -21,6 +21,7 @@ pub mod path;
 pub mod probe;
 pub mod saved;
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
@@ -35,41 +36,69 @@ pub const MAX_TOTAL_CANDIDATES: usize = 1024;
 /// arguments plus the host file system.
 pub struct Scanner;
 
+/// The collection core behind [`Scanner::collect`], split out so tests can pin
+/// the sources deterministically (the live `PATH` cannot be frozen in parallel
+/// test binaries).
+///
+/// The automatically scanned sources (`path_dirs`, `known_dirs`) are together
+/// bounded by [`MAX_TOTAL_CANDIDATES`] in first-seen order. Valid saved paths
+/// are explicit caller data appended after the scan: when the scanned total
+/// has reached the cap, saved paths still join (deduped), because a saturated
+/// background sweep must never suppress an explicitly saved CLI candidate.
+fn collect_from_sources(
+    path_dirs: &[PathBuf],
+    known_dirs: &[PathBuf],
+    saved_paths: &[String],
+) -> Vec<ScanCandidate> {
+    let mut candidates: Vec<ScanCandidate> = Vec::new();
+    let push_scanned = |candidate: ScanCandidate, out: &mut Vec<ScanCandidate>| {
+        if out.len() >= MAX_TOTAL_CANDIDATES {
+            return;
+        }
+        if out.iter().any(|known| known.path == candidate.path) {
+            return;
+        }
+        out.push(candidate);
+    };
+    let push_saved = |candidate: ScanCandidate, out: &mut Vec<ScanCandidate>| {
+        if out.iter().any(|known| known.path == candidate.path) {
+            return;
+        }
+        out.push(candidate);
+    };
+    for dir in path_dirs {
+        for candidate in path::collect_from_dir(dir, MAX_CANDIDATES_PER_DIR) {
+            push_scanned(
+                ScanCandidate::new(candidate, CandidateOrigin::PathDir),
+                &mut candidates,
+            );
+        }
+    }
+    for dir in known_dirs {
+        for candidate in path::collect_from_dir(dir, MAX_CANDIDATES_PER_DIR) {
+            push_scanned(
+                ScanCandidate::new(candidate, CandidateOrigin::KnownDir),
+                &mut candidates,
+            );
+        }
+    }
+    for candidate in saved::collect(saved_paths) {
+        push_saved(candidate, &mut candidates);
+    }
+    candidates
+}
+
 impl Scanner {
     /// Collect candidates from `PATH` directories, the platform-known
     /// directories and the caller's saved paths, deduplicated by path in
-    /// first-seen order, bounded by [`MAX_TOTAL_CANDIDATES`].
+    /// first-seen order. Automated scan sources are together capped by
+    /// [`MAX_TOTAL_CANDIDATES`]; valid saved paths always join regardless.
     pub fn collect(saved_paths: &[String]) -> Vec<ScanCandidate> {
-        let mut candidates: Vec<ScanCandidate> = Vec::new();
-        let push = |candidate: ScanCandidate, out: &mut Vec<ScanCandidate>| {
-            if out.len() >= MAX_TOTAL_CANDIDATES {
-                return;
-            }
-            if out.iter().any(|known| known.path == candidate.path) {
-                return;
-            }
-            out.push(candidate);
-        };
-        for dir in path::path_dirs_from_env() {
-            for candidate in path::collect_from_dir(&dir, MAX_CANDIDATES_PER_DIR) {
-                push(
-                    ScanCandidate::new(candidate, CandidateOrigin::PathDir),
-                    &mut candidates,
-                );
-            }
-        }
-        for dir in known_dirs::known_dirs() {
-            for candidate in path::collect_from_dir(&dir, MAX_CANDIDATES_PER_DIR) {
-                push(
-                    ScanCandidate::new(candidate, CandidateOrigin::KnownDir),
-                    &mut candidates,
-                );
-            }
-        }
-        for candidate in saved::collect(saved_paths) {
-            push(candidate, &mut candidates);
-        }
-        candidates
+        collect_from_sources(
+            &path::path_dirs_from_env(),
+            &known_dirs::known_dirs(),
+            saved_paths,
+        )
     }
 
     /// One synchronous probe. Bounded: on timeout the child is killed and the
@@ -132,6 +161,8 @@ impl ScanHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
     use std::time::{Duration, Instant};
 
     use maestro_ports::{ProbeOutcome, DEFAULT_PROBE_TIMEOUT, MAX_PROBE_TIMEOUT};
@@ -171,6 +202,77 @@ mod tests {
         let request = ProbeRequest::new(fixture::ok_script(), Vec::new());
         assert_eq!(request.timeout(), DEFAULT_PROBE_TIMEOUT);
         assert!(MAX_PROBE_TIMEOUT >= DEFAULT_PROBE_TIMEOUT);
+    }
+    /// Saturated-scan tests: fixture dirs with synthetic content.
+    fn saturation_fixture_base(name: &str) -> PathBuf {
+        let base =
+            std::env::temp_dir().join(format!("maestro-scanner-saturation-{}", name));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).expect("create saturation fixture dir");
+        base
+    }
+
+    /// Create `n` empty executable files in `dir` (0o755) and return their
+    /// paths in creation order.
+    fn write_execs(dir: &PathBuf, n: usize) -> Vec<String> {
+        fs::create_dir_all(dir).expect("create scanned dir");
+        let mut paths = Vec::new();
+        for index in 0..n {
+            let path = dir.join(format!("exec-{index:04}"));
+            fs::write(&path, "#!/bin/sh\nexit 0\n").expect("write exec fixture");
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755))
+                .expect("chmod exec fixture");
+            paths.push(path.to_string_lossy().into_owned());
+        }
+        paths
+    }
+
+    #[test]
+    fn saved_paths_join_when_the_scanned_total_is_saturated() {
+        // Saturate the automated sweep (dirs × 256 > MAX_TOTAL_CANDIDATES)
+        // and confirm an explicit saved path still joins as its own origin.
+        let base = saturation_fixture_base("saturated");
+        let mut path_dirs: Vec<PathBuf> = Vec::new();
+        for index in 0..5 {
+            let dir = base.join(format!("scanned-{index}"));
+            write_execs(&dir, MAX_CANDIDATES_PER_DIR);
+            path_dirs.push(dir);
+        }
+        let saved = write_execs(&base.join("saved-home"), 1).remove(0);
+
+        let candidates = collect_from_sources(&path_dirs, &[], &[saved.clone()]);
+        let scanned_count = candidates
+            .iter()
+            .filter(|c| c.origin == CandidateOrigin::PathDir)
+            .count();
+        assert_eq!(
+            scanned_count, MAX_TOTAL_CANDIDATES,
+            "the total cap binds the automated sweep mid-way"
+        );
+        let saved_entries: Vec<ScanCandidate> = candidates
+            .iter()
+            .filter(|c| c.origin == CandidateOrigin::SavedPath)
+            .cloned()
+            .collect();
+        assert_eq!(
+            saved_entries.len(),
+            1,
+            "a valid saved path joins even after the cap is reached"
+        );
+        assert_eq!(saved_entries[0].path, saved);
+        assert_eq!(candidates.len(), MAX_TOTAL_CANDIDATES + 1);
+    }
+
+    #[test]
+    fn a_saved_path_that_matches_a_scanned_candidate_is_deduplicated() {
+        let base = saturation_fixture_base("dedupe");
+        let scanned = base.join("scanned");
+        write_execs(&scanned, 1);
+        let scanned_path = scanned.join("exec-0000").to_string_lossy().into_owned();
+
+        let candidates = collect_from_sources(&[scanned], &[], &[scanned_path]);
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].origin, CandidateOrigin::PathDir);
     }
 
     /// Script fixtures shared by the scanner tests. Cheap to create once per
