@@ -8,9 +8,10 @@ are layered through `tauri build --config`).
 
 | File | Purpose |
 |---|---|
-| `build-installer.ps1` | Full pipeline: MSVC env → front-end build → `tauri build --bundles msi` → copy + SHA256. |
-| `tauri.bundle.override.json` | Bundle override deep-merged over `src-tauri/desktop/tauri.conf.json` via `--config`. |
-| `smoke-install.ps1` | Silent install + first-launch + per-user data-dir layout checks (WP-002). |
+| `build-installer.ps1` | Full pipeline: MSVC env → front-end build → `tauri build --bundles msi` → copy + SHA256. Auto-reverts the tauri-regenerated tracked files after the bundle step. |
+| `tauri.bundle.override.json` | Bundle override deep-merged over `src-tauri/desktop/tauri.conf.json` via `--config`. Points `bundle.windows.wix.template` at the per-user WiX template. |
+| `wix/main.per-user.wxs` | Custom WiX template (copy of tauri's embedded one) that emits a **per-user** MSI (`InstallScope="perUser"`, `%LOCALAPPDATA%\Programs` install root, HKCU registry, impersonated WebView2 action). See below. |
+| `smoke-install.ps1` | Silent per-user install + first-launch + per-user data-dir layout checks (WP-002). |
 | `smoke-uninstall.ps1` | Uninstall + residual-policy checks (WP-002). |
 | `dist/` | Default output dir for the copied `.msi` + `.sha256` sidecar (git-ignored). |
 
@@ -32,8 +33,10 @@ The build chain has been proven end-to-end on this machine by TASK-I1.1-002 / TA
   `%LOCALAPPDATA%\tauri` on first bundle; already cached here.
 
 On dev-machine-b the node/pnpm/cargo binaries are **not** in a fresh shell's PATH. Either run from
-a Developer Prompt, or let the script auto-prepend the documented locations (`C:\Users\xuesh\nodejs`,
-`C:\Users\xuesh\.cargo\bin`), or pass them via `-ToolchainPaths`.
+a Developer Prompt, or let the script auto-prepend the standard per-user install roots it derives
+from the environment (`$env:USERPROFILE\nodejs`, `$env:USERPROFILE\.cargo\bin`, `%APPDATA%\npm`,
+and the VS `nodejs` folders), or pass extra locations via `-ToolchainPaths`. vcvars64 is auto-probed
+across the VS 2022 BuildTools/Community/Professional/Enterprise roots; override with `-VcvarsPath`.
 
 ## How to run
 
@@ -81,13 +84,40 @@ powershell -ExecutionPolicy Bypass -File deploy/windows/build-installer.ps1
 
 ## About `tauri.bundle.override.json`
 
-It is intentionally **minimal**. The base `src-tauri/desktop/tauri.conf.json` already sets
-`productName = "Maestro Desktop Client"`, `version = "0.1.0"`, `identifier = local.maestro.desktop`
-and `bundle.targets = "msi"`, which are exactly the values TASK-I1.1-012 needs. The override exists
-only as the documented injection point (`--config` is how bundle fields may be tuned **without**
-editing `tauri.conf.json`, which is outside 012's write scope) and reaffirms
-`bundle.active = true` / `bundle.targets = ["msi"]`. If a future run needs per-user vs per-machine
-installMode or a pinned WiX upgrade code, it is added here — never in the crate config.
+It sets `bundle.active = true`, `bundle.targets = ["msi"]`, and — for the per-user requirement
+(AC-02, no admin) — `bundle.windows.wix.template` pointing at `wix/main.per-user.wxs`. The base
+`src-tauri/desktop/tauri.conf.json` already sets `productName`, `version`, `identifier` and
+`bundle.targets = "msi"`; the override is the only injection point allowed (`--config`) because
+editing `tauri.conf.json` is outside 012's write scope.
+
+## Why a custom WiX template (per-user install scope)
+
+`@tauri-apps/cli@2.13.0` has **no** per-user/scope knob for the WiX/MSI bundler. Confirmed against
+the shipped `config.schema.json`: `WixConfig` has `additionalProperties: false` and exposes no
+`installMode` field — the `currentUser | perMachine | both` enum is **NSIS-only** — and tauri's
+embedded WiX template hardcodes `InstallScope="perMachine"` (ProgramFiles64 folder → the MSI
+requires elevation). Passing `bundle.windows.wix.installMode` is therefore invalid for msi and gets
+rejected.
+
+The only supported, in-scope way to produce a **truly per-user** `.msi` without editing `src-tauri/`
+is a custom `.wxs` template (`bundle.windows.wix.template`). `wix/main.per-user.wxs` is a faithful
+copy of tauri's embedded template with three per-user changes:
+
+1. `<Package InstallScope="perUser">` — no `ALLUSERS=1`; `msiexec /i` installs without UAC.
+2. `INSTALLDIR` rooted under `LocalAppDataFolder\Programs` (no Program Files).
+3. The deferred WebView2 action carries `Impersonate="yes"` (keeps the install non-elevated).
+
+`build-installer.ps1` resolves the template to an **absolute** path in a generated temp config
+(tauri resolves config path values relative to the tauri dir). The per-user result is proven by
+opening the built MSI with `WindowsInstaller.Installer` COM: `Property/ALLUSERS` and
+`MSIINSTALLPERUSER` are absent and the `Directory` table has a `LocalAppDataFolder` root and **no**
+`ProgramFiles*` folder. (The runtime data dir `%LOCALAPPDATA%\local.maestro.desktop` is the Tauri
+`app_local_data_dir` and is independent of install scope.)
+
+> Note: `tauri build` regenerates tracked files under `src-tauri/desktop/permissions/autogenerated/`
+> (from `build.rs`'s command scan). `build-installer.ps1` reverts them (`git checkout` + `git clean`)
+> after each bundle and reports if anything outside `deploy/docs/tests` remains dirty, so scope
+> hygiene is enforced by the script itself (MAJ-3).
 
 ## Platform scope
 
