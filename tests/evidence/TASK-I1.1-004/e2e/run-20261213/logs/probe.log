@@ -1,0 +1,36 @@
+2026-12-12T20:52:03Z identity head=59900d99b3ea833df346cea356409d006e751aee sha256=b13b47de87f8c8265660882084dbb4920c55db291a2224e56d1151e57cedf4a9 bytes=14690448 commit_hits=1 build_id=['6b1db391']
+2026-12-12T20:52:03Z V0/head-is-live-git-head PASS actual="59900d99b3ea833df346cea356409d006e751aee"
+2026-12-12T20:52:03Z V0/head-vs-task-card PASS actual={"task_card_head": "a03c86f853950fbeb568126aac1f3eb81f950bee", "live_head": "59900d99b3ea833df346cea356409d006e751aee"}
+2026-12-12T20:52:03Z V0/worktree-no-verifier-changes PASS actual={"modified_src": [], "git_status": "?? tests/evidence/TASK-I1.1-004/"}
+2026-12-12T20:52:03Z V0/binary-is-pure-HEAD-build PASS actual={"modified_src": [], "note": "binary embeds ONLY the committed HEAD; any uncommitted source patch would appear in modified_src and fail this item"}
+2026-12-12T20:52:03Z V0/binary-embeds-head-commit PASS actual=1
+2026-12-12T20:52:03Z V0/binary-embeds-build-id PASS actual=["6b1db391"]
+2026-12-12T20:52:03Z V0/binary-embeds-contract-version PASS actual=12
+2026-12-12T20:52:03Z V0/os-version-architecture PASS actual={"sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83", "uname": "Darwin 25.6.0 x86_64", "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"}
+2026-12-12T20:52:03Z daemon[main] started pid=39759 port=56513
+2026-12-12T20:52:03Z V1/db-migrate PASS actual="MIGRATED"
+2026-12-12T20:52:03Z V1/schema-version PASS actual="1.4.0"
+2026-12-12T20:52:03Z V1/system-getStatus-contract-version PASS actual="1.6.0"
+2026-12-12T20:52:03Z V1/system-getStatus-state PASS actual="RUNNING"
+2026-12-12T20:52:03Z V2/call:db.migrate:cid-004-migrate-01 PASS actual={"request_shell_keys": ["auth", "request"], "response_shell_keys": ["auth", "response"], "response_envelope_keys": ["contract_version", "id", "jsonrpc", "result"]}
+2026-12-12T20:52:03Z V2/call:system.getStatus:cid-004-status-01 PASS actual={"request_shell_keys": ["auth", "request"], "response_shell_keys": ["auth", "response"], "response_envelope_keys": ["contract_version", "id", "jsonrpc", "result"]}
+2026-12-12T20:52:03Z V2/frame-log-coverage PASS actual=2
+2026-12-12T20:52:03Z V3/unauthorized-code PASS actual="IPC_UNAUTHORIZED"
+2026-12-12T20:52:03Z V3/unauthorized-id-echo PASS actual="cid-004-unauth-01"
+2026-12-12T20:52:03Z V3/unauthorized-shell-no-auth-field PASS actual=["response"]
+2026-12-12T20:52:03Z V3/unauthorized-no-token-echo PASS actual={"leaked": false, "shell_bytes": "{\"response\":{\"error\":{\"code\":\"IPC_UNAUTHORIZED\",\"message\":\"transport token rejected\",\"retryable\":false},\"id\":\"cid-004-unauth-01\",\"jsonrpc\":\"2.0\"}}"}
+2026-12-12T20:52:03Z V4/frame-over-cap-rejected PASS actual={"code": "IPC_FRAME_TOO_LARGE", "message": "frame exceeds 64 KiB"}
+2026-12-12T20:52:03Z V4/connection-dropped-after-cap PASS actual={"bytes": 0}
+2026-12-12T20:52:04Z V4/frame-at-cap-not-cap-rejected PASS actual="IPC_INVALID_FRAME"
+2026-12-12T20:52:04Z V5/invalid-utf8-rejected PASS actual={"code": "IPC_INVALID_FRAME", "message": "frame is not valid JSON"}
+2026-12-12T20:52:04Z V5/connection-usable-after-invalid-utf8 PASS actual={"ok": true}
+2026-12-12T20:52:04Z V6/db-getStatus-ok PASS actual={"ok": true}
+2026-12-12T20:52:04Z V6/event-replay-ok PASS actual={"ok": true, "keys": ["events", "next_cursor"]}
+2026-12-12T20:52:04Z V6/event-replay-pagination PASS actual={"page1_last": 1, "page2_first": null}
+2026-12-12T20:52:04Z V6/discovered-count-reconciles-with-db PASS actual={"ipc": 85, "db": 85, "event": [["85", "2"]]}
+2026-12-12T20:52:04Z V6/failed-count-reconciles PASS actual={"provider_failures": 2, "run_row": [["partial", "85", "2"]], "event": [["85", "2"]]}
+2026-12-12T20:52:04Z V6/i1.1-013-baseline-reconciliation PASS actual={"this_run": 85, "i1.1_013_baseline": 85, "drift": 0, "failed": {"this_run": 2, "baseline": 2}, "note": "host-level drift is allowed and must be reported, not masked"}
+2026-12-12T20:52:04Z V7/graceful-shutdown-response PASS actual={"ok": true}
+2026-12-12T20:52:04Z V7/daemon-exit-code PASS actual=0
+2026-12-12T20:52:04Z V7/no-token-in-daemon-logs PASS actual={"leaked": false, "log_bytes": 5417}
+2026-12-12T20:52:04Z summary {"V0": {"pass": 8, "fail": 0}, "V1": {"pass": 4, "fail": 0}, "V2": {"pass": 3, "fail": 0}, "V3": {"pass": 4, "fail": 0}, "V4": {"pass": 3, "fail": 0}, "V5": {"pass": 2, "fail": 0}, "V6": {"pass": 6, "fail": 0}, "V7": {"pass": 3, "fail": 0}}

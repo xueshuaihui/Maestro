@@ -1,0 +1,396 @@
+{
+  "identity": {
+    "binary": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-004-feature/src-tauri/desktop/target/release/maestro-desktop",
+    "binary_bytes": 14690448,
+    "binary_sha256": "b13b47de87f8c8265660882084dbb4920c55db291a2224e56d1151e57cedf4a9",
+    "captured_at": "2026-12-12T20:52:03Z",
+    "cargo_version": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+    "contract_version_hits": 12,
+    "embedded_build_id_hits": [
+      "6b1db391"
+    ],
+    "embedded_commit_hits": 1,
+    "git_head": "59900d99b3ea833df346cea356409d006e751aee",
+    "git_status": "?? tests/evidence/TASK-I1.1-004/",
+    "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "sqlite3": "3.50.6 2025-09-22 18:50:24 9cc554372371e07bf01d8070a64d461ac85b91be6eef0e642ed129a0c7fa8105 (64-bit)",
+    "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+    "uname": "Darwin 25.6.0 x86_64"
+  },
+  "results": [
+    {
+      "actual": "59900d99b3ea833df346cea356409d006e751aee",
+      "check": "V0",
+      "expected": "59900d99b3ea833df346cea356409d006e751aee",
+      "item": "head-is-live-git-head",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "live_head": "59900d99b3ea833df346cea356409d006e751aee",
+        "task_card_head": "a03c86f853950fbeb568126aac1f3eb81f950bee"
+      },
+      "check": "V0",
+      "expected": "task card was cut at a03c86f8; live HEAD recorded",
+      "item": "head-vs-task-card",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "git_status": "?? tests/evidence/TASK-I1.1-004/",
+        "modified_src": []
+      },
+      "check": "V0",
+      "expected": "verifier touched nothing outside tests/evidence/ (pre-existing implementer modifications to src-tauri/ are reported separately, not caused by this probe)",
+      "item": "worktree-no-verifier-changes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "modified_src": [],
+        "note": "binary embeds ONLY the committed HEAD; any uncommitted source patch would appear in modified_src and fail this item"
+      },
+      "check": "V0",
+      "expected": "release binary built from HEAD only (no uncommitted source changes)",
+      "item": "binary-is-pure-HEAD-build",
+      "verdict": "PASS"
+    },
+    {
+      "actual": 1,
+      "check": "V0",
+      "expected": ">=1 hit",
+      "item": "binary-embeds-head-commit",
+      "verdict": "PASS"
+    },
+    {
+      "actual": [
+        "6b1db391"
+      ],
+      "check": "V0",
+      "expected": "at least one <hex>-a03c86f build id",
+      "item": "binary-embeds-build-id",
+      "verdict": "PASS"
+    },
+    {
+      "actual": 12,
+      "check": "V0",
+      "expected": ">=1 hit of 1.6.0",
+      "item": "binary-embeds-contract-version",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+        "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+        "uname": "Darwin 25.6.0 x86_64"
+      },
+      "check": "V0",
+      "expected": "macOS host matrix entry (macos_host_matrix / os_version_architecture)",
+      "item": "os-version-architecture",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "MIGRATED",
+      "check": "V1",
+      "expected": "state=MIGRATED",
+      "item": "db-migrate",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1.4.0",
+      "check": "V1",
+      "expected": "1.4.0",
+      "item": "schema-version",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1.6.0",
+      "check": "V1",
+      "expected": "1.6.0",
+      "item": "system-getStatus-contract-version",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "RUNNING",
+      "check": "V1",
+      "expected": "RUNNING",
+      "item": "system-getStatus-state",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "request_shell_keys": [
+          "auth",
+          "request"
+        ],
+        "response_envelope_keys": [
+          "contract_version",
+          "id",
+          "jsonrpc",
+          "result"
+        ],
+        "response_shell_keys": [
+          "auth",
+          "response"
+        ]
+      },
+      "check": "V2",
+      "expected": "request shell == {auth,request}; response shell == {auth,response} (or {response} on rejection); envelope fields within the declared set",
+      "item": "call:db.migrate:cid-004-migrate-01",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "request_shell_keys": [
+          "auth",
+          "request"
+        ],
+        "response_envelope_keys": [
+          "contract_version",
+          "id",
+          "jsonrpc",
+          "result"
+        ],
+        "response_shell_keys": [
+          "auth",
+          "response"
+        ]
+      },
+      "check": "V2",
+      "expected": "request shell == {auth,request}; response shell == {auth,response} (or {response} on rejection); envelope fields within the declared set",
+      "item": "call:system.getStatus:cid-004-status-01",
+      "verdict": "PASS"
+    },
+    {
+      "actual": 2,
+      "check": "V2",
+      "expected": "every logged exchange asserted (>=2: migrate+getStatus)",
+      "item": "frame-log-coverage",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_UNAUTHORIZED",
+      "check": "V3",
+      "expected": "IPC_UNAUTHORIZED",
+      "item": "unauthorized-code",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "cid-004-unauth-01",
+      "check": "V3",
+      "expected": "cid-004-unauth-01",
+      "item": "unauthorized-id-echo",
+      "verdict": "PASS"
+    },
+    {
+      "actual": [
+        "response"
+      ],
+      "check": "V3",
+      "expected": "response shell omits auth",
+      "item": "unauthorized-shell-no-auth-field",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "leaked": false,
+        "shell_bytes": "{\"response\":{\"error\":{\"code\":\"IPC_UNAUTHORIZED\",\"message\":\"transport token rejected\",\"retryable\":false},\"id\":\"cid-004-unauth-01\",\"jsonrpc\":\"2.0\"}}"
+      },
+      "check": "V3",
+      "expected": "correct token bytes absent from the wire response",
+      "item": "unauthorized-no-token-echo",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "code": "IPC_FRAME_TOO_LARGE",
+        "message": "frame exceeds 64 KiB"
+      },
+      "check": "V4",
+      "expected": "IPC_FRAME_TOO_LARGE",
+      "item": "frame-over-cap-rejected",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "bytes": 0
+      },
+      "check": "V4",
+      "expected": "EOF (empty read on the same socket)",
+      "item": "connection-dropped-after-cap",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "IPC_INVALID_FRAME",
+      "check": "V4",
+      "expected": "not IPC_FRAME_TOO_LARGE (any other code)",
+      "item": "frame-at-cap-not-cap-rejected",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "code": "IPC_INVALID_FRAME",
+        "message": "frame is not valid JSON"
+      },
+      "check": "V5",
+      "expected": "IPC_INVALID_FRAME",
+      "item": "invalid-utf8-rejected",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "ok": true
+      },
+      "check": "V5",
+      "expected": "result present",
+      "item": "connection-usable-after-invalid-utf8",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "ok": true
+      },
+      "check": "V6",
+      "expected": "result present",
+      "item": "db-getStatus-ok",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "keys": [
+          "events",
+          "next_cursor"
+        ],
+        "ok": true
+      },
+      "check": "V6",
+      "expected": "result present with events list",
+      "item": "event-replay-ok",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "page1_last": 1,
+        "page2_first": null
+      },
+      "check": "V6",
+      "expected": "second page after_cursor=5 carries no overlap",
+      "item": "event-replay-pagination",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "db": 85,
+        "event": [
+          [
+            "85",
+            "2"
+          ]
+        ],
+        "ipc": 85
+      },
+      "check": "V6",
+      "expected": "completed.discovered_count == cli_installations + agent_client_apps rows",
+      "item": "discovered-count-reconciles-with-db",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "event": [
+          [
+            "85",
+            "2"
+          ]
+        ],
+        "provider_failures": 2,
+        "run_row": [
+          [
+            "partial",
+            "85",
+            "2"
+          ]
+        ]
+      },
+      "check": "V6",
+      "expected": "completed.failed_count == len(provider_failures) == cli_scan_runs.failed_count",
+      "item": "failed-count-reconciles",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "drift": 0,
+        "failed": {
+          "baseline": 2,
+          "this_run": 2
+        },
+        "i1.1_013_baseline": 85,
+        "note": "host-level drift is allowed and must be reported, not masked",
+        "this_run": 85
+      },
+      "check": "V6",
+      "expected": "discovered_count matches the 013 baseline unless host state drifted (drift must be explainable by host-only changes, not by the migration)",
+      "item": "i1.1-013-baseline-reconciliation",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "ok": true
+      },
+      "check": "V7",
+      "expected": "result present",
+      "item": "graceful-shutdown-response",
+      "verdict": "PASS"
+    },
+    {
+      "actual": 0,
+      "check": "V7",
+      "expected": "rc=0",
+      "item": "daemon-exit-code",
+      "verdict": "PASS"
+    },
+    {
+      "actual": {
+        "leaked": false,
+        "log_bytes": 5417
+      },
+      "check": "V7",
+      "expected": "token absent from sanitized daemon log",
+      "item": "no-token-in-daemon-logs",
+      "verdict": "PASS"
+    }
+  ],
+  "summary": {
+    "V0": {
+      "fail": 0,
+      "pass": 8
+    },
+    "V1": {
+      "fail": 0,
+      "pass": 4
+    },
+    "V2": {
+      "fail": 0,
+      "pass": 3
+    },
+    "V3": {
+      "fail": 0,
+      "pass": 4
+    },
+    "V4": {
+      "fail": 0,
+      "pass": 3
+    },
+    "V5": {
+      "fail": 0,
+      "pass": 2
+    },
+    "V6": {
+      "fail": 0,
+      "pass": 6
+    },
+    "V7": {
+      "fail": 0,
+      "pass": 3
+    }
+  }
+}
