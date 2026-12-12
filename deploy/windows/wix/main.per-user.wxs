@@ -1,31 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Custom WiX template for TASK-I1.1-012 — TRULY PER-USER install (AC-02: no admin).
+  Custom WiX template for TASK-I1.1-012 - TRULY PER-USER install (AC-02: no admin).
+
+  IMPORTANT: this template is rendered by tauri's handlebars engine, which parses mustache
+  helpers even inside this HTML comment. Keep any literal double-curly-brace tokens OUT of
+  prose below (write variable names without the braces) so they are not read as helpers.
 
   Why this file exists:
-    The installed `@tauri-apps/cli@2.13.0` WiX bundler hardcodes `InstallScope="perMachine"`
-    in its embedded main.wxs template and — confirmed against the shipped `config.schema.json`
-    (definitions.WixConfig) — exposes NO `installMode`/scope knob for WiX (that enum is
-    NSIS-only). With WixConfig `additionalProperties: false`, `bundle.windows.wix.installMode`
-    is NOT a valid key and is rejected. The only supported, in-scope mechanism to change the
-    generated MSI's install scope is `bundle.windows.wix.template` — a custom .wxs that tauri
+    The installed tauri CLI 2.13.0 WiX bundler hardcodes InstallScope="perMachine" in its
+    embedded main.wxs template and - confirmed against the shipped config.schema.json
+    (definitions.WixConfig) - exposes NO installMode/scope knob for WiX (that enum is
+    NSIS-only). With WixConfig additionalProperties=false, bundle.windows.wix.installMode is
+    NOT a valid key and is rejected. The only supported, in-scope mechanism to change the
+    generated MSI's install scope is bundle.windows.wix.template - a custom .wxs that tauri
     renders with the SAME handlebar data map as its built-in template.
 
   This template is a faithful copy of tauri 2.13.0's embedded WiX template (verbatim handlebar
-  variables preserved: {{product_name}}, {{upgrade_code}}, {{main_binary_path}}, {{resources}},
-  {{path_component_guid}}, the {{#if install_webview}} block, etc.) with exactly three changes
-  that make the package per-user and non-elevated:
+  variables preserved: product_name, upgrade_code, main_binary_path, resources,
+  path_component_guid, the install_webview block, etc.) with exactly three changes that make
+  the package per-user and non-elevated:
 
-    1. <Package InstallScope="perUser"> (was "perMachine")  -> MSI sets no ALLUSERS=1; msiexec
+    1. Package InstallScope="perUser" (was "perMachine")  -> MSI sets no ALLUSERS=1; msiexec
        /i installs in user context without UAC.
-    2. INSTALLDIR is rooted under LocalAppDataFolder\Programs (was $(var.PlatformProgramFilesFolder)
+    2. INSTALLDIR is rooted under LocalAppDataFolder\Programs (was var.PlatformProgramFilesFolder
        = ProgramFiles64Folder) -> per-user, writable, no admin required.
     3. The deferred WebView2 download custom action carries Impersonate="yes" so a per-user install
        stays non-elevated when the WebView2 bootstrapper path runs (Windows 11 already ships
        WebView2, so this action is normally skipped by its NOT(...INSTALLED_WEBVIEW2_VERSION) cond.).
 
   Registry entries are already HKCU in the base template; they remain per-user here.
-  Do NOT edit src-tauri/desktop/tauri.conf.json — the override wires this template via --config.
+  Do NOT edit src-tauri/desktop/tauri.conf.json - the override wires this template via --config.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
     <Product
@@ -82,9 +86,9 @@
              search second so that the MSI-specific path takes priority when both keys exist. -->
         <Property Id="INSTALLDIR">
           <!-- First attempt: Search for the default key value (this is how the nsis installer stores the path) -->
-          <RegistrySearch Id="PrevInstallDirNoName" Root="HKCU" Key="Software\{{manufacturer}}\{{product_name}}" Type="raw" />
+          <RegistrySearch Id="PrevInstallDirNoName" Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Type="raw" />
           <!-- Second attempt: Search for "InstallDir" which takes priority if found (this is how the msi installer stores the path) -->
-          <RegistrySearch Id="PrevInstallDirWithName" Root="HKCU" Key="Software\{{manufacturer}}\{{product_name}}" Name="InstallDir" Type="raw" />
+          <RegistrySearch Id="PrevInstallDirWithName" Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="InstallDir" Type="raw" />
         </Property>
         <!-- launch app checkbox -->
         <!-- Only re-create the desktop shortcut during a major upgrade if the user still has it -->
@@ -121,7 +125,7 @@
                     <Condition>NOT WIX_UPGRADE_DETECTED OR DESKTOPSHORTCUTEXISTS</Condition>
                     <Shortcut Id="ApplicationDesktopShortcut" Name="{{product_name}}" Description="Runs {{product_name}}" Target="[!Path]" WorkingDirectory="INSTALLDIR" />
                     <RemoveFolder Id="DesktopFolder" On="uninstall" />
-                    <RegistryValue Root="HKCU" Key="Software\{{manufacturer}}\{{product_name}}" Name="Desktop Shortcut" Type="integer" Value="1" KeyPath="yes" />
+                    <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut" Type="integer" Value="1" KeyPath="yes" />
                 </Component>
             </Directory>
             <!-- PER-USER install root: %LOCALAPPDATA%\Programs\<product> (no Program Files, no admin) -->
@@ -136,12 +140,12 @@
         </Directory>
         <DirectoryRef Id="INSTALLDIR">
             <Component Id="RegistryEntries" Guid="*">
-                <RegistryKey Root="HKCU" Key="Software\{{manufacturer}}\{{product_name}}">
+                <RegistryKey Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}">
                     <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
                 </RegistryKey>
                 <!-- Root="HKCU" keeps this per-user (matches the perUser InstallScope) -->
                 {{#each deep_link_protocols as |protocol| ~}}
-                <RegistryKey Root="HKCU" Key="Software\Classes\{{protocol}}">
+                <RegistryKey Root="HKCU" Key="Software\Classes\\{{protocol}}">
                     <RegistryValue Type="string" Name="URL Protocol" Value=""/>
                     <RegistryValue Type="string" Value="URL:{{bundle_id}} protocol"/>
                     <RegistryKey Key="DefaultIcon">
@@ -191,7 +195,7 @@
 				<RemoveFolder Id="INSTALLDIR"
 							  On="uninstall" />
 				<RegistryValue Root="HKCU"
-							   Key="Software\{{manufacturer}}\{{product_name}}"
+							   Key="Software\\{{manufacturer}}\\{{product_name}}"
 							   Name="Uninstaller Shortcut"
 							   Type="integer"
 							   Value="1"
@@ -209,7 +213,7 @@
                     <ShortcutProperty Key="System.AppUserModel.ID" Value="{{bundle_id}}"/>
                 </Shortcut>
                 <RemoveFolder Id="ApplicationProgramsMenuFolder" On="uninstall"/>
-                <RegistryValue Root="HKCU" Key="Software\{{manufacturer}}\{{product_name}}" Name="Start Menu Shortcut" Type="integer" Value="1" KeyPath="yes"/>
+                <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut" Type="integer" Value="1" KeyPath="yes"/>
            </Component>
         </DirectoryRef>
         {{#each merge_modules as |msm| ~}}
