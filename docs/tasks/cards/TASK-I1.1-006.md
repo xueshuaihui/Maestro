@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | QA |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-005、TASK-I1.1-017 |
 | 测试 | TC-024、TC-026、TC-041、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@ Event Store、Outbox 与 Cursor 基础设施 的目标是为 Maestro V1.0 提供
 EventService/Outbox worker skeleton。
 
 ## 验收标准
-- [ ] AC-01：event cursor 单调
-- [ ] AC-02：相同 event_id 去重
-- [ ] AC-03：Outbox 重启后可恢复且未知动作不盲重发
+- [x] AC-01：event cursor 单调
+- [x] AC-02：相同 event_id 去重
+- [x] AC-03：Outbox 重启后可恢复且未知动作不盲重发
 
 ## 测试要求
 实现对应测试：TC-024, TC-026, TC-041。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
