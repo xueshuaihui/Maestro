@@ -2135,6 +2135,8 @@ tasks:
   - src/src/ipc.test.ts
   - docs/11_安全与本地权限设计.md
   - docs/23_运行手册与故障处理.md
+  # PCR-I1.1-010-002: CI-required checksum manifest metadata.
+  - docs/SHA256SUMS.txt
   - tests/evidence/TASK-I1.1-010/
   test_commands:
   - cargo test --workspace
@@ -2215,7 +2217,7 @@ tasks:
     heartbeat_at_utc: "2026-12-12T09:53:42Z"
     lease_expires_at_utc: "2026-12-12T11:53:42Z"
     base_sha: 25f13954175224be190215b3b04ca717c9bb3bcb
-    task_spec_sha256: 4603e507a50766d92353a86810b3ba91e7d82ca52f445277d1309dbdefea1b45
+    task_spec_sha256: 0312b12a5d51d5db3415a8d15037e7d91a03e9f9e7adcf9fcbd3a660f96ae0f0
 - task_id: TASK-I1.1-011
   iteration: I1.1
   title: Startup Coordinator 与重连 UX
