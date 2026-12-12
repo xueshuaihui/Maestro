@@ -178,8 +178,9 @@ pub fn run_provider(
             outcome.depth_truncated = report.depth_truncated;
             outcome.refused_paths = report.refused_paths;
             outcome.message = Some(format!(
-                "elapsed_ms={} entry_cap_hit=false",
-                started.elapsed().as_millis()
+                "elapsed_ms={} entry_cap_hit={}",
+                started.elapsed().as_millis(),
+                report.entry_cap_hit
             ));
             (outcome, report.candidates)
         }

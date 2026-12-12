@@ -58,6 +58,7 @@ impl DiscoveryProvider for PathProvider {
             entries_scanned: stats.entries,
             depth_truncated: stats.depth_truncated,
             refused_paths: stats.refused,
+            entry_cap_hit: stats.entry_cap_hit,
         })
     }
 }

@@ -426,6 +426,7 @@ pub struct ProviderReport {
     pub entries_scanned: u64,
     pub depth_truncated: u64,
     pub refused_paths: u64,
+    pub entry_cap_hit: bool,
 }
 
 impl ProviderReport {
