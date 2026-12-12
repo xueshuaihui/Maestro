@@ -1,0 +1,72 @@
+{
+  "head_sha": "ed9f11fc09830ba77f4e8b87a50d24b6c614a291",
+  "base_sha": "a5cee34",
+  "tested_msi_sha": "0c8f6ddafbcfac9673c2eaa8ecf17d7ea759e48e99651e8c492a912714aaed86",
+  "tested_msi_name": "maestro-desktop-client_0.1.0_de54f71_x64_en-US.msi",
+  "tested_msi_built_at": "de54f7122cdb76cab722b82ff98b33d2ce6d5439",
+  "verifier": "independent qa_verifier (G-AUTO + G-INTEGRATION)",
+  "run_worktree": "D:/dev/maestro-wt/TASK-I1.1-012-verify",
+  "gates": [
+    {
+      "gate_id": "G-AUTO",
+      "decision": "PASS",
+      "commands": [
+        {"cmd": "pnpm --dir src install --frozen-lockfile", "exit": 0},
+        {"cmd": "pnpm --dir src run build", "exit": 0},
+        {"cmd": "pnpm --dir src run typecheck", "exit": 0},
+        {"cmd": "pnpm --dir src test", "exit": 0},
+        {"cmd": "python tests/test_installer_smoke.py", "exit": 0},
+        {"cmd": "python tests/test_document_contracts.py", "exit": 0},
+        {"cmd": "python tests/test_doc_encoding.py", "exit": 0},
+        {"cmd": "python tests/test_client_validation_contracts.py", "exit": 0},
+        {"cmd": "python tests/test_task_readiness.py", "exit": 0},
+        {"cmd": "python tests/test_main_branch_claim_protocol.py", "exit": 0},
+        {"cmd": "cargo test --workspace (in src-tauri)", "exit": 101},
+        {"cmd": "cargo clippy --workspace -- -D warnings (in src-tauri)", "exit": 101},
+        {"cmd": "python tests/test_ci_plan_sync_guard.py", "exit": 1}
+      ]
+    },
+    {
+      "gate_id": "G-INTEGRATION",
+      "decision": "PASS",
+      "contract_neutral": true,
+      "commands_count": 143,
+      "events_count": 60,
+      "contract_diff_empty_paths": ["contracts/", "src-tauri/", "src/"],
+      "commands": [
+        {"cmd": "git diff a5cee34..ed9f11f -- contracts/ src-tauri/ (empty)", "exit": 0},
+        {"cmd": "git diff --name-only a5cee34..ed9f11f | grep -E '^src-tauri/|^src/|^contracts/' (no match)", "exit": 1},
+        {"cmd": "python: yaml count contracts/commands.yaml + events.yaml", "exit": 0},
+        {"cmd": "python tests/test_schema_invariants.py", "exit": 0},
+        {"cmd": "python tests/test_i2_contracts.py", "exit": 0},
+        {"cmd": "python tests/test_document_contracts.py", "exit": 0},
+        {"cmd": "python tests/test_client_validation_contracts.py", "exit": 0},
+        {"cmd": "sha256sum deliverable MSI == result.json 0c8f6dda...aaed86", "exit": 0},
+        {"cmd": "git check-ignore deploy/windows/dist/foo.msi + src-tauri/desktop/target/x (both ignored)", "exit": 0}
+      ]
+    }
+  ],
+  "preexisting_reds": [
+    {
+      "cmd": "cargo test --workspace",
+      "detail": "maestro-daemon 6/48 failed: tc049 discovery tests require real third-party app (doubao / Doubao.app, package_manager, ide_extensions) absent on dev-machine-b; supervisor tc034/tc042 hit Windows ERROR_LOCK_CONFLICT (OS err 33) on instance-lock file",
+      "attribution": "pre-existing/environmental; src-tauri byte-identical to base a5cee34 (012 diff empty on src-tauri)"
+    },
+    {
+      "cmd": "cargo clippy --workspace -- -D warnings",
+      "detail": "clippy::unnecessary_cast *mut c_void -> *mut c_void at crates/maestro-daemon/src/supervisor.rs:148:17, lint from clippy 1.100.0+; this host has 1.100.1, repo CI pins 1.98.1 (.github/workflows/ci.yml)",
+      "attribution": "pre-existing/toolchain-drift; does not block repo CI pinned at 1.98.1"
+    },
+    {
+      "cmd": "python tests/test_ci_plan_sync_guard.py",
+      "detail": "scripts/ci_plan_sync.py --check: recorded digest 6af8f0dd... != on-disk hash bd880096...; git show HEAD:src-tauri/Cargo.lock sha256 == recorded value (6af8f0dd...); on-disk file has CRLF (core.autocrlf=true). Not stale — CRLF checkout false-failure. Recorded file is docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256 (implementer note said deploy/cargo-lock.sha256).",
+      "attribution": "environmental (Windows autocrlf); passes on Linux CI; not 012"
+    }
+  ],
+  "not_run": [
+    "cargo +1.98.1 clippy re-proof (toolchain 1.98.1 not installed on host; lint-introduction version + CI pin used for attribution)",
+    "live smoke-install.ps1 / smoke-uninstall.ps1 msiexec runs (reserved for independent Client Operation Verifier / G-CLIENT)",
+    "fresh tauri build in verify worktree (MSI identity verified via deliverable SHA256 == result.json instead)"
+  ],
+  "evidence_md": "tests/evidence/TASK-I1.1-012/QA-AUTO-INTEG-012-20261212T193412Z.md"
+}
