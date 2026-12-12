@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://maestro.local/contracts/ipc.schema.json",
-  "title": "Maestro IPC Contract 1.5.0",
+  "title": "Maestro IPC Contract 1.6.0",
   "type": "object",
   "$defs": {
     "Id": {
@@ -429,6 +429,34 @@
           "type": "integer"
         },
         "scan_state": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "string"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parent_pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heartbeat_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heartbeat_at": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "uptime_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
           "type": "string"
         }
       },

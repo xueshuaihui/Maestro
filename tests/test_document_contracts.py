@@ -195,6 +195,90 @@ for html in (ROOT / "docs/prototype").glob("*.html"):
                 if result.returncode:
                     fail(f"JavaScript syntax {html.name} script {index}: {result.stderr.strip()}")
 
+# TASK-I1.1-017 (WP-A): additive-only contract 1.6.0 guards. These are
+# deliberately explicit: a deleted or retyped SystemStatus field must fail the
+# guard even though `additionalProperties: true` would let JSON Schema pass.
+EXPECTED_CONTRACT_VERSION = "1.6.0"
+lib_source = (ROOT / "src-tauri/desktop/src/lib.rs").read_text(encoding="utf-8")
+lib_version_match = re.search(
+    r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', lib_source
+)
+lib_version = lib_version_match.group(1) if lib_version_match else ""
+if not (
+    command_version
+    == event_version
+    == title_version
+    == lib_version
+    == EXPECTED_CONTRACT_VERSION
+):
+    fail(
+        "TASK-I1.1-017 four version carriers must agree on 1.6.0: "
+        f"commands={command_version!r} events={event_version!r} "
+        f"ipc_title={title_version!r} lib_assertion={lib_version!r}"
+    )
+
+BASELINE_SYSTEM_STATUS = {
+    # The four fields present before TASK-I1.1-017 (scan_state is NOT new).
+    "daemon_state": "string",
+    "db_state": "string",
+    "active_runs": "integer",
+    "scan_state": "string",
+    # The eight fields formalised by TASK-I1.1-017.
+    "instance_id": "string",
+    "pid": "non_negative_integer",
+    "parent_pid": "non_negative_integer",
+    "heartbeat_seq": "non_negative_integer",
+    "heartbeat_at": "string",
+    "started_at": "string",
+    "uptime_ms": "non_negative_integer",
+    "reason": "string",
+}
+
+
+def system_status_errors(definition, label):
+    """Return drift messages for one candidate SystemStatus definition."""
+    found = []
+    if definition.get("required") != ["daemon_state", "db_state"]:
+        found.append(f"{label}: required must stay [daemon_state, db_state]")
+    if definition.get("additionalProperties") is not True:
+        found.append(f"{label}: additionalProperties must stay true")
+    properties = definition.get("properties", {})
+    if set(properties) != set(BASELINE_SYSTEM_STATUS):
+        missing = sorted(set(BASELINE_SYSTEM_STATUS) - set(properties))
+        extra = sorted(set(properties) - set(BASELINE_SYSTEM_STATUS))
+        found.append(f"{label}: field drift missing={missing} extra={extra}")
+    for name, expected in BASELINE_SYSTEM_STATUS.items():
+        spec = properties.get(name)
+        if not isinstance(spec, dict):
+            continue  # already reported as missing
+        actual = spec.get("type")
+        if expected == "non_negative_integer" and actual == "integer":
+            if spec.get("minimum") != 0:
+                found.append(f"{label}: {name} must have minimum 0")
+        elif actual != expected:
+            found.append(f"{label}: {name} type must be {expected}, got {actual!r}")
+    return found
+
+
+errors.extend(system_status_errors(defs.get("SystemStatus", {}), "SystemStatus"))
+for field in ("daemon_state", "db_state", "active_runs", "scan_state"):
+    mutated = json.loads(json.dumps(schema))["$defs"]["SystemStatus"]
+    mutated["properties"].pop(field, None)
+    if not system_status_errors(mutated, f"negative-delete-{field}"):
+        fail(f"TASK-I1.1-017 guard is vacuous: deleting {field} was not rejected")
+mutated_pid = json.loads(json.dumps(schema))["$defs"]["SystemStatus"]
+mutated_pid["properties"]["pid"] = {"type": "string"}
+if not system_status_errors(mutated_pid, "negative-retype-pid"):
+    fail("TASK-I1.1-017 guard is vacuous: retyping pid as string was not rejected")
+print("PASS: TASK-I1.1-017 additive-only SystemStatus guard rejects deletions and pid retype")
+
+if len(defs) != 240:
+    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 240")
+if len(commands) != 143:
+    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 143")
+if len(events) != 60:
+    fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 60")
+
 print(f"commands={len(commands)} events={len(events)} schema_defs={len(defs)} tasks={len(tasks)} cards={len(card_files)} requirements={len(trace_rows)} tests={len(test_ids)} pages={len(page_headers)}")
 if errors:
     print(f"FAIL: {len(errors)} document contract errors")
