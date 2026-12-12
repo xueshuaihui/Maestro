@@ -1,0 +1,17 @@
+=== 2nd shutdown full shutdown fields ===
+         AXStaticText T= VAL=Reason HELP=
+         AXStaticText T= VAL=shutdown_completed HELP=
+--
+         AXStaticText T= VAL=Shutdown Result HELP=
+         AXStaticText T= VAL=ALREADY_STOPPED HELP=
+         AXStaticText T= VAL=Shutdown Message HELP=
+         AXStaticText T= VAL=daemon is not running (shutdown_completed) HELP=
+         AXStaticText T= VAL=Shutdown Correlation ID HELP=
+         AXStaticText T= VAL=cid-18f0763a8d19fbf8-133 HELP=
+=== 2nd shutdown cid in logs ===
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f075e68328e090-39 instance_id=inst-144ff-3a6302203e80d06a state=STOPPED
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f075e68328e090-39 daemon_state=STOPPED
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0763482a880f0-11f daemon_state=ALREADY_STOPPED
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f0763732084ec0-128 instance_id=inst-14d24-c8fa834dc6cd9269 state=STOPPED
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f0763732084ec0-128 daemon_state=STOPPED
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0763a8d19fbf8-133 daemon_state=ALREADY_STOPPED

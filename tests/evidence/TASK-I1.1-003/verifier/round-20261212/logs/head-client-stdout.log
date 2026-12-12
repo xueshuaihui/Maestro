@@ -1,0 +1,1 @@
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f0759ba00677b8-1 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale

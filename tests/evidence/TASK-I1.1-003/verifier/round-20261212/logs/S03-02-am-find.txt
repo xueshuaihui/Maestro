@@ -1,0 +1,4 @@
+=== NSWorkspace running apps containing Activity ===
+FOUND pid=83745 name=活动监视器 bundle=com.apple.ActivityMonitor
+=== screenshot ===
+done

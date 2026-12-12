@@ -1,0 +1,54 @@
+=== daemon.json now (redacted) ===
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-1452e-ae2efd2255935a09",
+  "pid": 83246,
+  "parent_pid": 81774,
+  "session_id": "sess-81774-1a2697944a6",
+  "port": 58706,
+  "token": "[REDACTED]",
+  "started_at": "2026-12-12T08:58:04Z",
+  "heartbeat_seq": 9,
+  "heartbeat_at": "2026-12-12T08:58:14Z",
+  "updated_at_ms": 1797065894315,
+  "last_idempotency_key": null,
+  "stopped": false
+}=== daemon.lock now ===
+{"schema":"maestro.daemon.lock/1","instance_id":"inst-1452e-ae2efd2255935a09","pid":83246,"heartbeat_at":"2026-12-12T08:58:14.336Z","heartbeat_ms":1797065894336}=== all maestro-daemon listening ports ===
+maestro-d 83246 xuesh    5u  IPv4 0x7ebdf91f431cbc44      0t0  TCP 127.0.0.1:58706 (LISTEN)
+=== count maestro-daemon processes ===
+83246 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir /Users/xuesh/Library/Application Support/local.maestro.desktop/runtime --parent-pid 81774 --session-id sess-81774-1a2697944a6
+=== pgrep by comm ===
+81774 maestro-desktop
+83246 maestro-desktop
+=== stdout: look for spawn/lock decisions ===
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e5f4752f48-37 instance_id=inst-144ff-3a6302203e80d06a heartbeat_seq=1 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e64dfa3900-38 instance_id=inst-144ff-3a6302203e80d06a heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e64dfa3900-38 instance_id=inst-144ff-3a6302203e80d06a heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e64dfa3900-38 instance_id=inst-144ff-3a6302203e80d06a heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f075e68328e090-39 instance_id=inst-144ff-3a6302203e80d06a state=STOPPED
+[maestro-daemon] event=started instance_id=inst-1452e-ae2efd2255935a09 pid=83246 parent_pid=81774 port=58706 correlation_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e6ad3d00a0-3b instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=0 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e6ad3d00a0-3b instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=0 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e6ad3d00a0-3b instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=0 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7016dd028-3c instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=1 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7016dd028-3c instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=1 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7016dd028-3c instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=1 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e75b075410-3d instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e75b075410-3d instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e75b075410-3d instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=2 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7b4ba5f20-3e instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=4 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7b4ba5f20-3e instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=4 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e7b4ba5f20-3e instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=4 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e80e5fcdd0-3f instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=5 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e80e5fcdd0-3f instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=5 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e80e5fcdd0-3f instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=5 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e868059e28-40 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=7 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e868059e28-40 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=7 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e868059e28-40 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=7 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e8c19b97d0-41 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=8 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e8c19b97d0-41 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=8 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e8c19b97d0-41 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=8 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e91b27aa50-42 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=10 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e91b27aa50-42 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=10 state=RUNNING
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f075e91b27aa50-42 instance_id=inst-1452e-ae2efd2255935a09 heartbeat_seq=10 state=RUNNING

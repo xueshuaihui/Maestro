@@ -1,0 +1,31 @@
+=== index.html reference in release binary ===
+index-BlLc7F2G.css
+index-CLXPB2W8.js
+=== index.html content strings in binary ===
+index-CLXPB2W8.js
+<script>
+<script>
+<link rel="This is the <a href="/popularizedinvolved inare used toand severalmade by theseems to belikely thatPalestiniannamed afterit had beenmost commonto refer tobut this isconsecutivetemporarilyIn general,conventionstakes placesubdivisionterritorialoperationalpermanentlywas largelyoutbreak ofin the pastfollowing a xmlns:og=">
+<link rel=" src='http://interested inconventional " alt="" />
+<link href="/at the age ofappear in theThese includeregardless ofcould be used style=&quot;several timesrepresent thebody>
+<script src="/nature of the the people in in addition tos); js.id = id" width="100%"regarding the Roman Catholican independentfollowing the .gif" width="1the following discriminationarchaeologicalprime minister.js">
+<link rel="claim that thehave developed<table width="celebration ofFollowing the to distinguish<span class="btakes place inunder the namenoted that the>
+<script political partiestd>
+<script language="//EN" "http://www.wencodeURIComponent(" href="javascript:<div class="contentdocument.write('<scposition: absolute;script src="http:// style="margin-top:.min.js">
+<link href="http://encoding="utf-8"?>
+<script  style="font-size:1>
+<script under the influencecontribution to theOfficial website ofheadquarters of thecentered around theimplications of thehave been developedFederal Republic ofbecame increasinglycontinuation of theNote, however, thatsimilar to that of capabilities of theaccordance with theparticipants in thefurther developmentunder the directionis often consideredhis younger brother</td>
+<script type="t<a href='http://www.hortcut icon" href="</div>
+<script src="http://" rel="stylesheet" t</div>
+<script type=/a>
+<script </a>
+<script sometimes called thedoes not necessarilyFor more informationat the beginning of <!DOCTYPE html>
+<scriptthroughout the worldcommon misconceptionassociation with the</div>
+<script type="text/ onclick="javascript:(new Date).getTime()}height="1" width="1" People's Republic of  <a href="http://www.text-decoration:underthe beginning of the </div>
+=== compare with worktree dist ===
+total 1184
+drwxr-xr-x 4 xuesh staff     128 2026-12-12 16:11 .
+drwxr-xr-x 4 xuesh staff     128 2026-12-12 16:11 ..
+-rw-r--r-- 1 xuesh staff     826 2026-12-12 16:11 index-BlLc7F2G.css
+-rw-r--r-- 1 xuesh staff 1207017 2026-12-12 16:11 index-CLXPB2W8.js
+=== build.rs frontendDist embed logic ===

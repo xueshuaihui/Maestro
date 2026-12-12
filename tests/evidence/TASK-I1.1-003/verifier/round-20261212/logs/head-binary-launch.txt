@@ -1,0 +1,8 @@
+=== Check orphan daemon ===
+(eval):3: operation not permitted: ps
+=== Check daemon process by full command ===
+=== Quarantine check on head binary ===
+com.apple.provenance: 
+=== Launch head-built binary via open ===
+open_exit=0
+=== Running processes after launch ===

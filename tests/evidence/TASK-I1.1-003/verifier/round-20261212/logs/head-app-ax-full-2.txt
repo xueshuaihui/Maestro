@@ -1,0 +1,7 @@
+AXWindow T=Maestro Desktop Client D=
+  AXGroup T= D=
+  AXButton T= D=
+  AXButton T= D=
+    AXGroup T= D=
+  AXButton T= D=
+  AXStaticText T= D=

@@ -1,0 +1,61 @@
+=== Try 打开其他目录 ===
+PRESS 打开其他目录 RESULT=0
+=== AX tree ===
+                AXHeading T=Maestro D=
+                  AXStaticText T= D=
+                  AXStaticText T= D=
+                AXHeading T=选择项目 D=
+                  AXStaticText T= D=
+                AXButton T=上一步 D=
+                  AXStaticText T= D=
+                  AXStaticText T= D=
+                    AXButton T=HomeCube /Users/xuesh/www/HomeCube D=
+                    AXButton T=× D=
+                  AXStaticText T= D=
+                    AXStaticText T= D=
+                  AXTextField T=项目目录 D=
+                  AXButton T=选择文件夹… D=
+                  AXButton T=打开项目 D=
+                AXButton T=打开其他目录… D=
+  AXButton T= D=
+  AXButton T= D=
+  AXButton T= D=
+  AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+          AXButton T= D=
+          AXButton T= D=
+          AXButton T= D=
+          AXButton T= D=
+                AXStaticText T= D=
+                AXStaticText T= D=
+                AXStaticText T= D=
+                AXStaticText T= D=
+=== App data dirs ===
+drwxr-xr-x  6 xuesh staff   192 2026-12-09 06:57 com.maestro.spike.i0.1-001
+drwxr-xr-x  3 xuesh staff    96 2026-12-12 16:50 local.maestro.desktop
+/Users/xuesh/Library/Application Support/local.maestro.desktop
+/Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001
+=== Preferences ===
+com.maestro.desktop.plist
+com.maestro.spike.i0.1-001.plist

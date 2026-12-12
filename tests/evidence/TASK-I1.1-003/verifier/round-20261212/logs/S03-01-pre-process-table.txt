@@ -1,0 +1,5 @@
+=== daemon process detection methods ===
+pgrep maestro-desktop client: 81774 
+pgrep daemon (name match): 71944 /Applications/Maestro.app/Contents/Resources/runtime/node /Applications/Maestro.app/Contents/Resources/src/daemon/serve-entry.js --project /Users/xuesh/www/HomeCube --desktop
+ps via /bin/ps:
+=== daemon port listener 58377 ===

@@ -1,0 +1,10 @@
+=== grep active_runs in JS bundle context ===
+NNECTED"||e.daemon_state==="STOPPED"}function jm(e){return{state:"ready",label:"Ready",activeRuns:e.active_runs,status:e}}function eee(e,t){switch(t.type){case"BOOT":case"STATUS_PENDING":case"RETRY":return{state
+oading",label:"Loading…"};case"STATUS_SUCCESS":return jm(t.status);case"SHOW_EMPTY":return t.status.active_runs===0?{state:"empty",label:"No data",count:0,status:t.status}:jm(t.status);case"SHOW_ERROR":return{st
+us",role:"status",children:[ie.jsx(zx,{tone:"success",label:n??"Ready"}),ie.jsxs("span",{children:["active_runs=",e.activeRuns]})]});case"empty":return ie.jsxs("div",{className:"maestro-status",role:"status",chi
+(bn.Title,{level:4,children:l}),ie.jsx("p",{children:"NO_RUN_DATA"}),ie.jsx("p",{children:n===null?"active_runs=pending":`active_runs=${n.active_runs}`})]}):ie.jsxs("section",{"aria-label":l,children:[ie.jsx(bn.
+)throw new sn("SystemStatus must be an object");const t=xn(e,"daemon_state"),n=xn(e,"db_state"),r=e.active_runs;if(typeof r!="number"||!Number.isInteger(r)||r<0)throw new sn("active_runs must be a non-negative i
+=== grep Daemon Health context ===
+tem"})]}),ie.jsx(y_,{snapshot:e,onRetry:z})]}),ie.jsxs("section",{"aria-label":"Daemon Health",style:{marginTop:32},children:[ie.jsx(bn.Title,{level:5,children:"Daemon Healt
+=== check if JS bundle is actually current (hash of DiagnosticsPage source symbols) ===
+1

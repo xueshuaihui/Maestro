@@ -1,0 +1,8 @@
+       AXStaticText T= VAL=Maestro HELP=
+      AXStaticText T= VAL=Maestro Desktop Client HELP=
+       AXHeading T=Dev / Diagnostics VAL=4 HELP=
+        AXStaticText T= VAL=Dev / Diagnostics HELP=
+         AXStaticText T= VAL=Ready HELP=
+        AXStaticText T= VAL=active_runs= HELP=
+        AXStaticText T= VAL=0 HELP=
+ AXStaticText T= VAL=Maestro Desktop Client HELP=

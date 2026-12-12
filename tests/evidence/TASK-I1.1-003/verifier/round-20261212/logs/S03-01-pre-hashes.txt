@@ -1,0 +1,2 @@
+20825b15aa0afe78f1f73be44e09efa69a0f17e1410849c1dc5bb03738c3e226  /Users/xuesh/Library/Application Support/local.maestro.desktop/runtime/daemon.lock
+83161c530629768cebd4d348ac99d9f5bb016303ff2e5d7b3254be2c68840627  /Users/xuesh/Library/Application Support/local.maestro.desktop/runtime/daemon.json

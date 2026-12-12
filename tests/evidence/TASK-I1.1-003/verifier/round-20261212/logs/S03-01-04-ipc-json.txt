@@ -1,0 +1,17 @@
+=== restart ordering in client log (first 60 lines) ===
+26:[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f075de00eb3928-1a daemon_state=ALREADY_STOPPED
+27:[maestro-daemon] event=started instance_id=inst-1439e-52e7e95616289ab0 pid=82846 parent_pid=81774 port=58606 correlation_id=-
+128:[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f075e5772993d0-34 instance_id=inst-1439e-52e7e95616289ab0 state=STOPPED
+129:[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f075e5772993d0-34 daemon_state=STOPPED
+131:[maestro-daemon] event=started instance_id=inst-144ff-3a6302203e80d06a pid=83199 parent_pid=81774 port=58695 correlation_id=-
+144:[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f075e68328e090-39 instance_id=inst-144ff-3a6302203e80d06a state=STOPPED
+145:[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f075e68328e090-39 daemon_state=STOPPED
+147:[maestro-daemon] event=started instance_id=inst-1452e-ae2efd2255935a09 pid=83246 parent_pid=81774 port=58706 correlation_id=-
+=== Invoke system.getStatus ===
+PRESS[Invoke system.getStatus] result=0
+=== Last IPC response (AX raw) ===
+  "daemon_state": "RUNNING",
+  "db_state": "NOT_INITIALIZED",
+  "active_runs": 0,
+  "correlation_id": "cid-18f075ec9cb HELP=
+ AXStaticText T= VAL=Maestro Desktop Client HELP=

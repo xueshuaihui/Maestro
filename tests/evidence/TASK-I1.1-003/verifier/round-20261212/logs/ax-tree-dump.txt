@@ -1,0 +1,13 @@
+=== AX TREE for Maestro pid=71935 ===
+ROLE=AXWindow TITLE=Maestro DESC= ID= VAL=nil
+  ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+    ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(Maestro)
+=== AX ACTIONS on app ===
+ACTION_NAMES_RESULT=0 ACTIONS=Optional(<__NSArray0 0x7ff847b06f60>(
+
+)
+)

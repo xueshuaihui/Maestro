@@ -1,0 +1,11 @@
+=== Check preference domains for head binary ===
+ com.maestro.desktop
+ com.maestro.spike.i0.1-001
+=== Check app support dirs ===
+drwxr-xr-x  6 xuesh staff   192 2026-12-09 06:57 com.maestro.spike.i0.1-001
+drwxr-xr-x  3 xuesh staff    96 2026-12-12 16:50 local.maestro.desktop
+=== binary bundle identifier via Info.plist embedded ===
+Unexpected character \u00cf at line 1
+Error Reading File: /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+=== process env for webkit ===
+=== accessibility permission check (should be granted for our process) ===

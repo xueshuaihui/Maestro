@@ -1,0 +1,13 @@
+tested_commit_sha=f029a979e5297e122f38015f02db63d71536e3be
+client_build_id=6b1d1203-f029a97
+client_commit_from_gui=f029a979e5297e122f38015f02db63d71536e3be
+scenario_step_records=21
+scenario_failures=[]
+cid_count=29
+cid_missing_both_logs=[]
+redaction_scan_32hex_hits=0
+raw_token_literal_hits=0
+client_stdout_lines=931
+daemon_log_lines=504
+screenshots=19
+generated_utc=2026-12-12T09:33:49Z
