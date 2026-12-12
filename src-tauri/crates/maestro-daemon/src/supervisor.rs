@@ -16,6 +16,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Publication file name, mirrored from `desktop/src/runtime.rs`.
@@ -107,6 +108,77 @@ pub struct ShutdownOutcome {
     pub correlation_id: String,
 }
 
+/// Wire-stable crash-evidence tokens for TASK-I1.1-003 (WP-002).
+///
+/// These are additive: the existing [`CrashStatus::reason`] string carries the
+/// same values, so a Diagnostics client needs no schema change to render them.
+/// None of these tokens is derived from a token, password or private content.
+pub mod crash_reason {
+    pub const NO_RUNTIME_FILE: &str = "no_runtime_file";
+    pub const HEARTBEAT_STALE: &str = "heartbeat_stale";
+    pub const SHUTDOWN_COMPLETED: &str = "shutdown_completed";
+    pub const IDENTITY_MISMATCH: &str = "identity_mismatch";
+    pub const DAEMON_UNREACHABLE: &str = "daemon_unreachable";
+    pub const OK: &str = "ok";
+}
+
+/// Typed reason for the rigorous crash-evidence probe. A reason is crash
+/// evidence only when a real, once-live daemon can no longer be confirmed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CrashReason {
+    NoRuntimeFile,
+    HeartbeatStale,
+    ShutdownCompleted,
+    IdentityMismatch,
+    DaemonUnreachable,
+    Ok,
+}
+
+impl CrashReason {
+    pub fn as_token(self) -> &'static str {
+        match self {
+            Self::NoRuntimeFile => crash_reason::NO_RUNTIME_FILE,
+            Self::HeartbeatStale => crash_reason::HEARTBEAT_STALE,
+            Self::ShutdownCompleted => crash_reason::SHUTDOWN_COMPLETED,
+            Self::IdentityMismatch => crash_reason::IDENTITY_MISMATCH,
+            Self::DaemonUnreachable => crash_reason::DAEMON_UNREACHABLE,
+            Self::Ok => crash_reason::OK,
+        }
+    }
+
+    /// A stopped daemon is not a crash, and "no publication" is not evidence
+    /// that a daemon ever ran. Stale/mismatch/unreachable are the only tokens
+    /// that may set `detected`.
+    pub fn detected(self) -> bool {
+        matches!(
+            self,
+            Self::HeartbeatStale | Self::IdentityMismatch | Self::DaemonUnreachable
+        )
+    }
+
+    /// Only a confirmed real loopback reply may be reported healthy.
+    pub fn is_healthy(self) -> bool {
+        matches!(self, Self::Ok)
+    }
+}
+
+/// Rigorous crash evidence (additive to the 017-frozen [`CrashStatus`]).
+///
+/// Every identity field is copied from the real publication; `reason` is the
+/// outcome of a real loopback probe when the publication is still fresh. No
+/// value here is invented, and the correlation id is always preserved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrashEvidence {
+    pub reason: CrashReason,
+    pub detected: bool,
+    pub instance_id: Option<String>,
+    pub pid: Option<u32>,
+    pub heartbeat_seq: Option<u64>,
+    pub heartbeat_at: Option<String>,
+    pub correlation_id: String,
+}
+
 /// Stable error vocabulary. `code` is safe to expose over IPC; `reason` never
 /// carries a token, password or private reasoning content.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -145,15 +217,32 @@ pub trait SupervisorApi: Send + Sync {
 }
 
 /// Baseline implementation: real publication file + real loopback JSON-RPC.
-/// It owns no lock and performs no restart; 003 can replace its internals.
+///
+/// TASK-I1.1-003 lifecycle rule (WP-001/WP-003): the cross-process
+/// single-instance "lock" is the daemon's own `daemon.json` publication. It is
+/// created atomically by the real `--daemon` process and carries the real
+/// owner `instance_id`/`pid`/heartbeat. This supervisor never fabricates a
+/// sidecar lock (the frozen daemon would never maintain it) and never invents
+/// a pid, port or token. `shutdown_gate` only serialises decisions inside this
+/// process so two concurrent callers cannot both forward a stop.
 pub struct RealDaemonSupervisor {
     runtime_dir: PathBuf,
+    shutdown_gate: Mutex<Option<ShutdownMemo>>,
+}
+
+/// In-process record of a shutdown this supervisor actually accepted. It is
+/// keyed by the *real* publication `instance_id`, so a later, genuinely new
+/// daemon instance can still be stopped; it is never a fabricated identity.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ShutdownMemo {
+    instance_id: String,
 }
 
 impl RealDaemonSupervisor {
     pub fn new(runtime_dir: impl Into<PathBuf>) -> Self {
         Self {
             runtime_dir: runtime_dir.into(),
+            shutdown_gate: Mutex::new(None),
         }
     }
 
@@ -529,6 +618,163 @@ impl RealDaemonSupervisor {
     }
 }
 
+/// Cross-check the two real identity sources. Both fields are required by the
+/// contract's `SystemStatus`; a missing or disagreeing value fails closed.
+fn verify_identity(
+    publication: &Publication,
+    result: &BTreeMap<String, Json>,
+    cid: &str,
+) -> Result<(), SupervisorError> {
+    let instance_id = required_string(result, "instance_id", cid)?;
+    if instance_id != publication.instance_id {
+        return Err(error(
+            "IDENTITY_MISMATCH",
+            "publication and getStatus disagree on instance_id",
+            false,
+            cid,
+        ));
+    }
+    let pid = required_u64(result, "pid", cid)?;
+    if pid != u64::from(publication.pid) {
+        return Err(error(
+            "IDENTITY_MISMATCH",
+            "publication and getStatus disagree on pid",
+            false,
+            cid,
+        ));
+    }
+    Ok(())
+}
+
+fn evidence_from_publication(
+    publication: &Publication,
+    reason: CrashReason,
+    cid: &str,
+) -> CrashEvidence {
+    CrashEvidence {
+        reason,
+        detected: reason.detected(),
+        instance_id: Some(publication.instance_id.clone()),
+        pid: Some(publication.pid),
+        heartbeat_seq: Some(publication.heartbeat_seq),
+        heartbeat_at: Some(publication.heartbeat_at.clone()),
+        correlation_id: cid.to_string(),
+    }
+}
+
+impl RealDaemonSupervisor {
+    /// Single-instance decision (WP-001), derived only from the real atomic
+    /// publication and one real loopback `system.getStatus`.
+    ///
+    /// * `StartNew` only when no publication exists at all — the actual spawn
+    ///   still belongs to 015's desktop `spawn_gate`, which this method neither
+    ///   copies nor replaces.
+    /// * `AlreadyRunning` only after a real loopback reply confirms the owner
+    ///   identity; that is the AC-01 decision that forbids a second daemon.
+    /// * `Stale` / `Unavailable` are fail-closed: never an implicit spawn.
+    /// * A corrupt publication is an error, never a guess.
+    pub fn instance_decision(&self, cid: &str) -> Result<InstanceDecision, SupervisorError> {
+        validate_cid(cid)?;
+        let publication = match read_publication(&self.runtime_dir, cid) {
+            Ok(publication) => publication,
+            Err(failure) if failure.code == "NO_PUBLICATION" => {
+                return Ok(InstanceDecision::StartNew)
+            }
+            Err(failure) => return Err(failure),
+        };
+        if publication.stopped {
+            return Ok(InstanceDecision::Unavailable {
+                reason: crash_reason::SHUTDOWN_COMPLETED.to_string(),
+            });
+        }
+        if is_stale(&publication) {
+            return Ok(InstanceDecision::Stale {
+                instance_id: publication.instance_id,
+            });
+        }
+        let result = match self.call_loopback(cid, "system.getStatus", None) {
+            Ok(result) => result,
+            Err(failure)
+                if failure.code == "DAEMON_UNREACHABLE" || failure.code == "IPC_UNAUTHORIZED" =>
+            {
+                return Ok(InstanceDecision::Unavailable {
+                    reason: crash_reason::DAEMON_UNREACHABLE.to_string(),
+                })
+            }
+            Err(failure) => return Err(failure),
+        };
+        verify_identity(&publication, &result, cid)?;
+        Ok(InstanceDecision::AlreadyRunning {
+            instance_id: publication.instance_id,
+        })
+    }
+
+    /// Rigorous crash evidence (WP-002). The cheap [`SupervisorApi::read_crash_status`]
+    /// gate only reads the publication; this additive method probes a fresh
+    /// publication once so `identity_mismatch` and `daemon_unreachable` become
+    /// explicit, fail-closed evidence instead of a silent `ok`.
+    pub fn read_crash_evidence(&self, cid: &str) -> Result<CrashEvidence, SupervisorError> {
+        validate_cid(cid)?;
+        let publication = match read_publication(&self.runtime_dir, cid) {
+            Ok(publication) => publication,
+            Err(failure) if failure.code == "NO_PUBLICATION" => {
+                return Ok(CrashEvidence {
+                    reason: CrashReason::NoRuntimeFile,
+                    detected: false,
+                    instance_id: None,
+                    pid: None,
+                    heartbeat_seq: None,
+                    heartbeat_at: None,
+                    correlation_id: cid.to_string(),
+                })
+            }
+            Err(failure) => return Err(failure),
+        };
+        if publication.stopped {
+            return Ok(evidence_from_publication(
+                &publication,
+                CrashReason::ShutdownCompleted,
+                cid,
+            ));
+        }
+        if is_stale(&publication) {
+            return Ok(evidence_from_publication(
+                &publication,
+                CrashReason::HeartbeatStale,
+                cid,
+            ));
+        }
+        let result = match self.call_loopback(cid, "system.getStatus", None) {
+            Ok(result) => result,
+            // A token rejection or a dead channel is the same observable fact
+            // from the supervisor's side: no real daemon can be confirmed.
+            Err(failure)
+                if failure.code == "DAEMON_UNREACHABLE" || failure.code == "IPC_UNAUTHORIZED" =>
+            {
+                return Ok(evidence_from_publication(
+                    &publication,
+                    CrashReason::DaemonUnreachable,
+                    cid,
+                ))
+            }
+            Err(failure) => return Err(failure),
+        };
+        match verify_identity(&publication, &result, cid) {
+            Ok(()) => Ok(evidence_from_publication(
+                &publication,
+                CrashReason::Ok,
+                cid,
+            )),
+            Err(failure) if failure.code == "IDENTITY_MISMATCH" => Ok(evidence_from_publication(
+                &publication,
+                CrashReason::IdentityMismatch,
+                cid,
+            )),
+            Err(failure) => Err(failure),
+        }
+    }
+}
+
 impl SupervisorApi for RealDaemonSupervisor {
     fn probe_instance(&self, cid: &str) -> Result<SupervisorSnapshot, SupervisorError> {
         validate_cid(cid)?;
@@ -545,28 +791,10 @@ impl SupervisorApi for RealDaemonSupervisor {
             ));
         }
         let result = self.call_loopback(cid, "system.getStatus", None)?;
-        // Cross-check the two real sources. A mismatch means we cannot claim a
-        // coherent instance, so fail closed instead of merging invented fields.
-        if let Some(instance_id) = result.get("instance_id").and_then(Json::as_str) {
-            if instance_id != publication.instance_id {
-                return Err(error(
-                    "IDENTITY_MISMATCH",
-                    "publication and getStatus disagree on instance_id",
-                    false,
-                    cid,
-                ));
-            }
-        }
-        if let Some(pid) = result.get("pid").and_then(Json::as_u64) {
-            if pid != publication.pid as u64 {
-                return Err(error(
-                    "IDENTITY_MISMATCH",
-                    "publication and getStatus disagree on pid",
-                    false,
-                    cid,
-                ));
-            }
-        }
+        // Cross-check the two real sources. A mismatch or a missing contract
+        // field means we cannot claim a coherent instance, so fail closed
+        // instead of merging invented fields.
+        verify_identity(&publication, &result, cid)?;
         Ok(SupervisorSnapshot {
             instance_id: publication.instance_id,
             pid: publication.pid,
@@ -583,33 +811,16 @@ impl SupervisorApi for RealDaemonSupervisor {
     }
 
     fn read_crash_status(&self, cid: &str) -> Result<CrashStatus, SupervisorError> {
-        validate_cid(cid)?;
-        let publication = match read_publication(&self.runtime_dir, cid) {
-            Ok(publication) => publication,
-            Err(failure) if failure.code == "NO_PUBLICATION" => {
-                return Ok(CrashStatus {
-                    detected: false,
-                    reason: "no_runtime_file".to_string(),
-                    instance_id: None,
-                    heartbeat_at: None,
-                    correlation_id: cid.to_string(),
-                })
-            }
-            Err(failure) => return Err(failure),
-        };
-        let (detected, reason) = if publication.stopped {
-            (false, "shutdown_completed")
-        } else if is_stale(&publication) {
-            (true, "heartbeat_stale")
-        } else {
-            (false, "ok")
-        };
+        // Project the rigorous evidence onto the 017-frozen struct. This keeps
+        // the three-entry signature stable while exposing all five WP-002
+        // tokens (including identity_mismatch and daemon_unreachable).
+        let evidence = self.read_crash_evidence(cid)?;
         Ok(CrashStatus {
-            detected,
-            reason: reason.to_string(),
-            instance_id: Some(publication.instance_id),
-            heartbeat_at: Some(publication.heartbeat_at),
-            correlation_id: cid.to_string(),
+            detected: evidence.detected,
+            reason: evidence.reason.as_token().to_string(),
+            instance_id: evidence.instance_id,
+            heartbeat_at: evidence.heartbeat_at,
+            correlation_id: evidence.correlation_id,
         })
     }
 
@@ -619,37 +830,58 @@ impl SupervisorApi for RealDaemonSupervisor {
         mode: ShutdownMode,
     ) -> Result<ShutdownOutcome, SupervisorError> {
         validate_cid(cid)?;
+        // `mode` is already the frozen contract enum: only `graceful` and
+        // `force_after_confirmation` can reach here. Wire-string validation
+        // stays in desktop's `shutdown_via` (ShutdownMode::from_wire).
+        let mut gate = self
+            .shutdown_gate
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         let publication = match read_publication(&self.runtime_dir, cid) {
             Ok(publication) => publication,
             Err(failure) if failure.code == "NO_PUBLICATION" => {
-                return Ok(already_stopped("no_runtime_file", cid))
+                return Ok(already_stopped(crash_reason::NO_RUNTIME_FILE, cid))
             }
             Err(failure) => return Err(failure),
         };
-        let reason = if publication.stopped {
-            Some("shutdown_completed")
-        } else if is_stale(&publication) {
-            Some("heartbeat_stale")
-        } else {
-            None
-        };
-        if let Some(reason) = reason {
-            return Ok(already_stopped(reason, cid));
+        if publication.stopped {
+            return Ok(already_stopped(crash_reason::SHUTDOWN_COMPLETED, cid));
+        }
+        if is_stale(&publication) {
+            return Ok(already_stopped(crash_reason::HEARTBEAT_STALE, cid));
+        }
+        // Idempotency (WP-003): an identical decision for the same real owner
+        // returns ALREADY_STOPPED without forwarding a second exit. A new real
+        // instance_id invalidates the memo and may legitimately be stopped.
+        if gate
+            .as_ref()
+            .is_some_and(|memo| memo.instance_id == publication.instance_id)
+        {
+            return Ok(already_stopped("already_stopped_idempotent", cid));
         }
         let result = match self.call_loopback(cid, "system.shutdown", Some(mode)) {
             Ok(result) => result,
             // A process that cannot answer is already gone; never claim a
-            // second exit. Publication cleanup stays in desktop's client.rs.
+            // second exit. Force publication cleanup stays in desktop's
+            // client.rs, exactly where 015 already owns it.
             Err(failure) if failure.code == "DAEMON_UNREACHABLE" => {
-                return Ok(already_stopped("daemon_unreachable", cid))
+                return Ok(already_stopped(crash_reason::DAEMON_UNREACHABLE, cid))
             }
             Err(failure) => return Err(failure),
         };
-        Ok(ShutdownOutcome {
+        let outcome = ShutdownOutcome {
             state: required_string(&result, "state", cid)?,
             message: required_string(&result, "message", cid)?,
             correlation_id: cid.to_string(),
-        })
+        };
+        // Only a real, accepted shutdown is remembered. Errors and
+        // ALREADY_STOPPED paths never create or refresh the memo.
+        if outcome.state == "STOPPED" || outcome.state == "SHUTDOWN_ACCEPTED" {
+            *gate = Some(ShutdownMemo {
+                instance_id: publication.instance_id,
+            });
+        }
+        Ok(outcome)
     }
 }
 
@@ -958,6 +1190,7 @@ fn quote(value: &str) -> String {
 mod tests {
     use super::*;
     use std::net::TcpListener;
+    use std::process::{Command, Stdio};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
     use std::thread::{self, JoinHandle};
@@ -1305,5 +1538,650 @@ mod tests {
             use_api(&Alternative, "cid-017-trait-00000001"),
             "inst-other"
         );
+    }
+
+    // -----------------------------------------------------------------------
+    // TASK-I1.1-003: single-instance decision, crash evidence, shutdown policy
+    // -----------------------------------------------------------------------
+
+    const CHILD_ENV: &str = "MAESTRO_I1_1_003_TEST_DAEMON";
+    const CHILD_DIR_ENV: &str = "MAESTRO_I1_1_003_TEST_DIR";
+    const REAL_PROC_TEST: &str =
+        "supervisor::tests::tc003_real_daemon_process_publication_and_loopback";
+
+    fn publish_raw(dir: &Path, raw: &str) {
+        fs::create_dir_all(dir).expect("mkdir runtime");
+        fs::write(dir.join(RUNTIME_FILE), raw).expect("write publication");
+    }
+
+    fn publish_with_token(dir: &Path, spec: PublicationSpec, token: &str) {
+        let pid = std::process::id();
+        let updated_at_ms = if spec.fresh {
+            now_ms()
+        } else {
+            now_ms().saturating_sub(10_000)
+        };
+        let raw = format!(
+            concat!(
+                "{{\"schema\":{},\"instance_id\":{},\"pid\":{},\"parent_pid\":{},\"session_id\":\"sess-test\",",
+                "\"port\":{},\"token\":{},\"started_at\":\"2026-12-12T00:00:00Z\",",
+                "\"heartbeat_seq\":9,\"heartbeat_at\":\"2026-12-12T00:00:09Z\",",
+                "\"updated_at_ms\":{},\"last_idempotency_key\":null,\"stopped\":{}}}"
+            ),
+            quote(RUNTIME_SCHEMA),
+            quote(spec.instance_id),
+            pid,
+            pid.saturating_sub(1),
+            spec.port,
+            quote(token),
+            updated_at_ms,
+            spec.stopped,
+        );
+        publish_raw(dir, &raw);
+    }
+
+    /// A publication written by a real child OS process (not a test fixture
+    /// constant): pid, port and instance id are the child's own values.
+    fn child_publication(
+        instance_id: &str,
+        token: &str,
+        pid: u32,
+        port: u16,
+        seq: u64,
+        stopped: bool,
+    ) -> String {
+        format!(
+            concat!(
+                "{{\"schema\":{},\"instance_id\":{},\"pid\":{},\"parent_pid\":1,",
+                "\"session_id\":\"sess-realproc\",\"port\":{},\"token\":{},",
+                "\"started_at\":\"2026-12-12T00:00:00Z\",\"heartbeat_seq\":{},",
+                "\"heartbeat_at\":\"2026-12-12T00:00:00Z\",\"updated_at_ms\":{},",
+                "\"last_idempotency_key\":null,\"stopped\":{}}}"
+            ),
+            quote(RUNTIME_SCHEMA),
+            quote(instance_id),
+            pid,
+            port,
+            quote(token),
+            seq,
+            now_ms(),
+            stopped,
+        )
+    }
+
+    /// Minimal real daemon used by `tc003_real_daemon_process_publication_and_loopback`.
+    /// It binds a real loopback port, publishes real identity, beats a real
+    /// heartbeat and answers the real JSON-RPC transport shell.
+    fn run_child_daemon() {
+        let dir = PathBuf::from(std::env::var_os(CHILD_DIR_ENV).expect("child runtime dir"));
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("child bind");
+        let port = listener.local_addr().expect("child local_addr").port();
+        let pid = std::process::id();
+        let instance_id = format!("inst-realproc-{pid:x}");
+        let token = format!("child-token-{pid:x}");
+        let file = dir.join(RUNTIME_FILE);
+        let _ = fs::create_dir_all(&dir);
+        fs::write(
+            &file,
+            child_publication(&instance_id, &token, pid, port, 1, false),
+        )
+        .expect("child publish");
+
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let (hb_file, hb_instance, hb_token, hb_deadline) =
+            (file.clone(), instance_id.clone(), token.clone(), deadline);
+        thread::spawn(move || {
+            let mut seq = 1u64;
+            while Instant::now() < hb_deadline {
+                thread::sleep(Duration::from_millis(300));
+                seq = seq.saturating_add(1);
+                let _ = fs::write(
+                    &hb_file,
+                    child_publication(&hb_instance, &hb_token, pid, port, seq, false),
+                );
+            }
+        });
+
+        listener.set_nonblocking(true).expect("child nonblocking");
+        let mut served = 0usize;
+        while Instant::now() < deadline {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    let mut reader = BufReader::new(stream.try_clone().expect("child clone"));
+                    let mut request = String::new();
+                    let _ = reader.read_line(&mut request);
+                    let parsed = JsonParser::parse(request.trim_end_matches(['\r', '\n']))
+                        .unwrap_or(Json::Null);
+                    let id = parsed
+                        .get("request")
+                        .and_then(|frame| frame.get("id"))
+                        .and_then(Json::as_str)
+                        .unwrap_or("cid-child-fallback-001")
+                        .to_string();
+                    let method = parsed
+                        .get("request")
+                        .and_then(|frame| frame.get("method"))
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    let result = if method == "system.getStatus" {
+                        format!(
+                            concat!(
+                                "{{\"daemon_state\":\"RUNNING\",\"db_state\":\"READY\",\"active_runs\":0,",
+                                "\"scan_state\":\"NOT_RUN\",\"reason\":\"ok\",\"instance_id\":{},",
+                                "\"pid\":{},\"parent_pid\":1,\"uptime_ms\":1,\"heartbeat_seq\":2,",
+                                "\"heartbeat_at\":\"2026-12-12T00:00:00Z\"}}"
+                            ),
+                            quote(&instance_id),
+                            pid,
+                        )
+                    } else {
+                        "{\"state\":\"STOPPED\",\"message\":\"child stopped\"}".to_string()
+                    };
+                    let mut payload = format!(
+                        concat!(
+                            "{{\"auth\":{},\"response\":{{\"jsonrpc\":\"2.0\",\"id\":{},",
+                            "\"result\":{},\"contract_version\":\"1.6.0\"}}}}"
+                        ),
+                        quote(&token),
+                        quote(&id),
+                        result,
+                    );
+                    payload.push('\n');
+                    let mut stream = stream;
+                    let _ = stream.write_all(payload.as_bytes());
+                    let _ = stream.flush();
+                    served += 1;
+                    if served >= 32 {
+                        break;
+                    }
+                }
+                Err(cause) if cause.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(_) => break,
+            }
+        }
+    }
+
+    #[test]
+    fn tc003_crash_reason_tokens_are_wire_stable() {
+        assert_eq!(CrashReason::NoRuntimeFile.as_token(), "no_runtime_file");
+        assert_eq!(CrashReason::HeartbeatStale.as_token(), "heartbeat_stale");
+        assert_eq!(
+            CrashReason::ShutdownCompleted.as_token(),
+            "shutdown_completed"
+        );
+        assert_eq!(
+            CrashReason::IdentityMismatch.as_token(),
+            "identity_mismatch"
+        );
+        assert_eq!(
+            CrashReason::DaemonUnreachable.as_token(),
+            "daemon_unreachable"
+        );
+        assert_eq!(CrashReason::Ok.as_token(), "ok");
+        assert!(CrashReason::HeartbeatStale.detected());
+        assert!(CrashReason::IdentityMismatch.detected());
+        assert!(CrashReason::DaemonUnreachable.detected());
+        assert!(!CrashReason::NoRuntimeFile.detected());
+        assert!(!CrashReason::ShutdownCompleted.detected());
+        assert!(!CrashReason::Ok.detected());
+        assert!(CrashReason::Ok.is_healthy());
+        assert!(!CrashReason::HeartbeatStale.is_healthy());
+    }
+
+    #[test]
+    fn tc003_instance_decision_starts_new_only_with_no_publication() {
+        let dir = temp_dir("decision-none");
+        let decision = supervisor(&dir)
+            .instance_decision("cid-003-decision-none-01")
+            .expect("decision");
+        assert_eq!(decision, InstanceDecision::StartNew);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_instance_decision_already_running_is_real_and_conflict_fails_closed() {
+        let dir = temp_dir("decision-live");
+        let response = status_response("inst-003-live", std::process::id());
+        let mut loopback = Loopback::spawn(&[&response, &response, &response]);
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-live",
+            },
+        );
+        let api = supervisor(&dir);
+        let first = api
+            .instance_decision("cid-003-decision-live-1")
+            .expect("first decision");
+        let second = api
+            .instance_decision("cid-003-decision-live-2")
+            .expect("second decision");
+        assert_eq!(
+            first,
+            InstanceDecision::AlreadyRunning {
+                instance_id: "inst-003-live".to_string()
+            }
+        );
+        assert_eq!(second, first, "repeated decisions are idempotent");
+        assert_eq!(loopback.count(), 2);
+
+        // A publication that claims a different owner than the live IPC reply
+        // is an identity conflict: fail closed, never attach or start a second.
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-conflict",
+            },
+        );
+        let failure = api
+            .instance_decision("cid-003-decision-conflict")
+            .expect_err("identity conflict must fail closed");
+        assert_eq!(failure.code, "IDENTITY_MISMATCH");
+        assert_eq!(failure.correlation_id, "cid-003-decision-conflict");
+        loopback.stop();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_instance_decision_stale_and_stopped_are_never_healthy() {
+        let dir = temp_dir("decision-stale");
+        let response = status_response("inst-003-stale", std::process::id());
+        let mut loopback = Loopback::spawn(&[&response]);
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: false,
+                stopped: false,
+                instance_id: "inst-003-stale",
+            },
+        );
+        let api = supervisor(&dir);
+        assert_eq!(
+            api.instance_decision("cid-003-decision-stale-01")
+                .expect("stale decision"),
+            InstanceDecision::Stale {
+                instance_id: "inst-003-stale".to_string()
+            }
+        );
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: true,
+                instance_id: "inst-003-stale",
+            },
+        );
+        assert_eq!(
+            api.instance_decision("cid-003-decision-stopped1")
+                .expect("stopped decision"),
+            InstanceDecision::Unavailable {
+                reason: crash_reason::SHUTDOWN_COMPLETED.to_string()
+            }
+        );
+        assert_eq!(
+            loopback.count(),
+            0,
+            "stale/stopped publications are never probed as healthy"
+        );
+        loopback.stop();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_instance_decision_unavailable_when_loopback_is_unreachable() {
+        let dir = temp_dir("decision-dead");
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1, // no listener
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-dead",
+            },
+        );
+        assert_eq!(
+            supervisor(&dir)
+                .instance_decision("cid-003-decision-dead-01")
+                .expect("unavailable decision"),
+            InstanceDecision::Unavailable {
+                reason: crash_reason::DAEMON_UNREACHABLE.to_string()
+            }
+        );
+        fs::write(dir.join(RUNTIME_FILE), b"{ not json").expect("corrupt");
+        let failure = supervisor(&dir)
+            .instance_decision("cid-003-decision-corr-01")
+            .expect_err("corrupt publication fails closed");
+        assert_eq!(failure.code, "RUNTIME_FILE_CORRUPT");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_read_crash_evidence_distinguishes_all_five_reasons() {
+        let dir = temp_dir("evidence");
+        let api = supervisor(&dir);
+
+        let none = api
+            .read_crash_evidence("cid-003-evidence-none-01")
+            .expect("evidence");
+        assert_eq!(none.reason, CrashReason::NoRuntimeFile);
+        assert!(!none.detected);
+        assert_eq!(none.correlation_id, "cid-003-evidence-none-01");
+        assert_eq!(none.instance_id, None);
+
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: true,
+                stopped: true,
+                instance_id: "inst-003-ev",
+            },
+        );
+        let stopped = api
+            .read_crash_evidence("cid-003-evidence-stopped")
+            .expect("evidence");
+        assert_eq!(stopped.reason, CrashReason::ShutdownCompleted);
+        assert!(!stopped.detected);
+
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: false,
+                stopped: false,
+                instance_id: "inst-003-ev",
+            },
+        );
+        let stale = api
+            .read_crash_evidence("cid-003-evidence-stale-1")
+            .expect("evidence");
+        assert_eq!(stale.reason, CrashReason::HeartbeatStale);
+        assert!(stale.detected);
+        assert_eq!(stale.instance_id.as_deref(), Some("inst-003-ev"));
+
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-ev",
+            },
+        );
+        let unreachable = api
+            .read_crash_evidence("cid-003-evidence-unreach")
+            .expect("evidence");
+        assert_eq!(unreachable.reason, CrashReason::DaemonUnreachable);
+        assert!(unreachable.detected);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_identity_mismatch_is_crash_evidence_and_never_a_snapshot() {
+        let dir = temp_dir("evidence-mismatch");
+        let response = status_response("inst-003-expected", std::process::id());
+        let mut loopback = Loopback::spawn(&[&response, &response, &response]);
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-actual",
+            },
+        );
+        let api = supervisor(&dir);
+        let evidence = api
+            .read_crash_evidence("cid-003-evidence-mismatch")
+            .expect("evidence");
+        assert_eq!(evidence.reason, CrashReason::IdentityMismatch);
+        assert!(evidence.detected);
+        assert_eq!(evidence.instance_id.as_deref(), Some("inst-003-actual"));
+        let status = api
+            .read_crash_status("cid-003-evidence-mismatch-2")
+            .expect("status");
+        assert!(status.detected);
+        assert_eq!(status.reason, crash_reason::IDENTITY_MISMATCH);
+        assert_eq!(status.correlation_id, "cid-003-evidence-mismatch-2");
+        let failure = api
+            .probe_instance("cid-003-evidence-mismatch-3")
+            .expect_err("probe must fail closed");
+        assert_eq!(failure.code, "IDENTITY_MISMATCH");
+        loopback.stop();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_healthy_evidence_requires_a_real_loopback_reply() {
+        let dir = temp_dir("evidence-ok");
+        let response = status_response("inst-003-ok", std::process::id());
+        let mut loopback = Loopback::spawn(&[&response]);
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-ok",
+            },
+        );
+        let evidence = supervisor(&dir)
+            .read_crash_evidence("cid-003-evidence-ok-1")
+            .expect("evidence");
+        assert_eq!(evidence.reason, CrashReason::Ok);
+        assert!(evidence.reason.is_healthy());
+        assert!(!evidence.detected);
+        assert_eq!(evidence.pid, Some(std::process::id()));
+        assert_eq!(evidence.heartbeat_seq, Some(9));
+        assert_eq!(loopback.count(), 1);
+        loopback.stop();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_invalid_correlation_id_is_rejected_by_every_entry() {
+        let dir = temp_dir("bad-cid");
+        publish(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-cid",
+            },
+        );
+        let long = "x".repeat(129);
+        let api = supervisor(&dir);
+        for cid in ["", "short", long.as_str()] {
+            let probe = api.probe_instance(cid).expect_err("probe cid");
+            assert_eq!(probe.code, "IPC_INVALID_ARGUMENT");
+            assert_eq!(probe.correlation_id, cid);
+            let crash = api.read_crash_status(cid).expect_err("crash cid");
+            assert_eq!(crash.code, "IPC_INVALID_ARGUMENT");
+            assert_eq!(crash.correlation_id, cid);
+            let shutdown = api
+                .graceful_shutdown(cid, ShutdownMode::Graceful)
+                .expect_err("shutdown cid");
+            assert_eq!(shutdown.code, "IPC_INVALID_ARGUMENT");
+            assert_eq!(shutdown.correlation_id, cid);
+            let decision = api.instance_decision(cid).expect_err("decision cid");
+            assert_eq!(decision.code, "IPC_INVALID_ARGUMENT");
+            assert_eq!(decision.correlation_id, cid);
+            let evidence = api.read_crash_evidence(cid).expect_err("evidence cid");
+            assert_eq!(evidence.code, "IPC_INVALID_ARGUMENT");
+            assert_eq!(evidence.correlation_id, cid);
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_errors_never_leak_the_publication_token() {
+        let dir = temp_dir("redaction");
+        let token = "SUPERSECRET-TOKEN-VALUE-003";
+        publish_with_token(
+            &dir,
+            PublicationSpec {
+                port: 1,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-redaction",
+            },
+            token,
+        );
+        let api = supervisor(&dir);
+        let probe = api
+            .probe_instance("cid-003-redaction-0001")
+            .expect_err("unreachable probe");
+        assert!(!format!("{probe}").contains(token));
+        assert!(!probe.reason.contains(token));
+        let decision = api
+            .instance_decision("cid-003-redaction-0002")
+            .expect("unavailable decision");
+        assert_eq!(
+            decision,
+            InstanceDecision::Unavailable {
+                reason: crash_reason::DAEMON_UNREACHABLE.to_string()
+            }
+        );
+
+        fs::write(dir.join(RUNTIME_FILE), b"{ not json").expect("corrupt");
+        let crash = api
+            .read_crash_evidence("cid-003-redaction-0003")
+            .expect_err("corrupt evidence");
+        assert!(!format!("{crash}").contains(token));
+        let shutdown = api
+            .graceful_shutdown("cid-003-redaction-0004", ShutdownMode::Graceful)
+            .expect_err("corrupt shutdown");
+        assert!(!format!("{shutdown}").contains(token));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_duplicate_shutdown_is_idempotent_without_a_second_exit() {
+        let dir = temp_dir("shutdown-idem");
+        let response = r#"{"state":"STOPPED","message":"daemon stopped by system.shutdown"}"#;
+        let mut loopback = Loopback::spawn(&[response, response]);
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-shutdown",
+            },
+        );
+        let api = supervisor(&dir);
+        let first = api
+            .graceful_shutdown("cid-003-shutdown-first-01", ShutdownMode::Graceful)
+            .expect("first shutdown");
+        assert_eq!(first.state, "STOPPED");
+        assert_eq!(first.correlation_id, "cid-003-shutdown-first-01");
+        assert_eq!(loopback.count(), 1);
+
+        // The publication is deliberately NOT rewritten as stopped: only the
+        // real accepted-shutdown memo can prevent a second exit here.
+        let second = api
+            .graceful_shutdown("cid-003-shutdown-second1", ShutdownMode::Graceful)
+            .expect("duplicate shutdown");
+        assert_eq!(second.state, "ALREADY_STOPPED");
+        assert_eq!(second.correlation_id, "cid-003-shutdown-second1");
+        assert_eq!(
+            loopback.count(),
+            1,
+            "duplicate shutdown must not forward a second exit"
+        );
+
+        // A genuinely new instance_id invalidates the memo: it may be stopped.
+        publish(
+            &dir,
+            PublicationSpec {
+                port: loopback.port,
+                fresh: true,
+                stopped: false,
+                instance_id: "inst-003-shutdown-new",
+            },
+        );
+        let third = api
+            .graceful_shutdown(
+                "cid-003-shutdown-new-01",
+                ShutdownMode::ForceAfterConfirmation,
+            )
+            .expect("new instance shutdown");
+        assert_eq!(third.state, "STOPPED");
+        assert_eq!(loopback.count(), 2);
+        loopback.stop();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc003_real_daemon_process_publication_and_loopback() {
+        if std::env::var_os(CHILD_ENV).is_some() {
+            run_child_daemon();
+            return;
+        }
+        let dir = temp_dir("realproc");
+        let exe = std::env::current_exe().expect("current_exe");
+        let mut child = Command::new(exe)
+            .arg("--exact")
+            .arg(REAL_PROC_TEST)
+            .arg("--nocapture")
+            .env(CHILD_ENV, "1")
+            .env(CHILD_DIR_ENV, &dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn real daemon child process");
+        let deadline = Instant::now() + Duration::from_secs(6);
+        loop {
+            if let Ok(raw) = fs::read_to_string(dir.join(RUNTIME_FILE)) {
+                if raw.contains("\"port\":") && !raw.contains("\"port\":0") {
+                    break;
+                }
+            }
+            assert!(Instant::now() < deadline, "real child did not publish");
+            thread::sleep(Duration::from_millis(20));
+        }
+        let api = supervisor(&dir);
+        let snapshot = api
+            .probe_instance("cid-003-realproc-probe1")
+            .expect("real process probe");
+        assert_eq!(
+            snapshot.pid,
+            child.id(),
+            "snapshot pid must be the real OS child"
+        );
+        assert!(snapshot.instance_id.starts_with("inst-realproc-"));
+        assert_eq!(snapshot.correlation_id, "cid-003-realproc-probe1");
+        assert_eq!(snapshot.daemon_state, "RUNNING");
+        let decision = api
+            .instance_decision("cid-003-realproc-deci01")
+            .expect("real decision");
+        assert_eq!(
+            decision,
+            InstanceDecision::AlreadyRunning {
+                instance_id: snapshot.instance_id.clone(),
+            }
+        );
+        let evidence = api
+            .read_crash_evidence("cid-003-realproc-eviden")
+            .expect("real evidence");
+        assert_eq!(evidence.reason, CrashReason::Ok);
+        assert!(!evidence.detected);
+        assert_eq!(evidence.pid, Some(child.id()));
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = fs::remove_dir_all(&dir);
     }
 }
