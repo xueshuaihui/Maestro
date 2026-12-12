@@ -217,10 +217,7 @@ pub mod lifecycle {
                 CrashKind::ShutdownCompleted.as_token(),
                 "shutdown_completed"
             );
-            assert_eq!(
-                CrashKind::IdentityMismatch.as_token(),
-                "identity_mismatch"
-            );
+            assert_eq!(CrashKind::IdentityMismatch.as_token(), "identity_mismatch");
             assert_eq!(
                 CrashKind::DaemonUnreachable.as_token(),
                 "daemon_unreachable"
