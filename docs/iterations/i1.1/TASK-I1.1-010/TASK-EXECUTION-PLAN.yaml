@@ -1,6 +1,6 @@
 schema_version: 2
 parent_task_id: TASK-I1.1-010
-task_spec_sha256: 172274d50cb6c994827ef2450c7833223f0521300e64046c08f1e10b77017d72
+task_spec_sha256: 4603e507a50766d92353a86810b3ba91e7d82ca52f445277d1309dbdefea1b45
 base_commit: 1bea02151d80e536c9f622326d738d18e216b33b
 work_packages:
 - work_package_id: WP-001
