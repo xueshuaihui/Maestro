@@ -1444,7 +1444,7 @@ tasks:
     heartbeat_at_utc: "2026-12-12T07:19:05Z"
     lease_expires_at_utc: "2026-12-12T09:19:06Z"
     base_sha: 79c4f28b2bff137cfdd446465cefa5a8651fc0f5
-    task_spec_sha256: 247e887fd98d1e447bed5119f9f1bca38d10ae1764e0442567604eb6001d660d
+    task_spec_sha256: dc16cf105c8a61a94fd86eaa3d8e0924b2b03009872d44c12a17a37e5a2d71d8
 - task_id: TASK-I1.1-004
   iteration: I1.1
   title: 本地 IPC Gateway 与调用方鉴权
