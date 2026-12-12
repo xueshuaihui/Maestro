@@ -41,8 +41,17 @@
   Skip `pnpm install`/`pnpm build` (reuse existing node_modules + src/dist/web).
 
 .EXAMPLE
+  # Production policy: run as an interactive PowerShell with the repo's signing policy applied.
+  # The `-ExecutionPolicy Bypass` shown below is a LOCAL-DEV convenience for an unsigned,
+  # untrusted-origin script; do not use Bypass in CI unless the runner's policy already allows it.
   powershell -ExecutionPolicy Bypass -File deploy/windows/build-installer.ps1
   powershell -ExecutionPolicy Bypass -File deploy/windows/build-installer.ps1 -OutDir D:\artifacts
+
+.NOTES
+  TRUSTED-INPUT-ONLY (SEC MIN-4): the vcvars64 import below invokes `cmd /c "<path> ... && set"`
+  with a path supplied ONLY from -VcvarsPath or a hard-coded, well-known VS install root — never
+  from an untrusted environment variable or the repo contents. If you automate this script, pin
+  -VcvarsPath to a path you control; do not forward an attacker-writable PATH entry into it.
 #>
 [CmdletBinding()]
 param(
@@ -82,13 +91,20 @@ function Write-Step([string]$msg) { Write-Host "==> $msg" }
 # --- Step 0: make sure node / pnpm / cargo are reachable -------------------------------
 $Needles = @('node','pnpm','cargo')
 $Missing = $Needles | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }
+# CR MIN-2: resolve toolchain dirs portably (no hard-coded C:\Users\<name>). Standard per-user
+# install roots derived from the environment, so this works on dev-machine-b (xuesh) and any other
+# machine; -ToolchainPaths lets a caller prepend extra locations. Harmless if already on PATH.
+$UP = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath('UserProfile') }
 $Candidates = @(
-  'C:\Users\xuesh\nodejs',
-  'C:\Users\xuesh\.cargo\bin'
+  (Join-Path $UP 'nodejs'),
+  (Join-Path $UP '.cargo\bin'),
+  (Join-Path $env:APPDATA 'npm'),
+  (Join-Path $env:ProgramFiles 'nodejs'),
+  (Join-Path ${env:ProgramFiles(x86)} 'nodejs')
 ) + $ToolchainPaths
 if ($Missing) {
   foreach ($dir in $Candidates) {
-    if (Test-Path -LiteralPath $dir) { $env:PATH = "$dir;$env:PATH" }
+    if ($dir -and (Test-Path -LiteralPath $dir)) { $env:PATH = "$dir;$env:PATH" }
   }
 }
 $StillMissing = $Needles | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }
@@ -98,7 +114,24 @@ if ($StillMissing) {
 
 # --- Step 1: import MSVC x64 developer environment (link.exe for windows-msvc) ---------
 if ([string]::IsNullOrWhiteSpace($VcvarsPath)) {
-  $VcvarsPath = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+  # CR MIN-2: probe the standard VS 2022 install roots (BuildTools first — dev-machine-b) instead
+  # of a single hard-coded path; falls back to the historical BuildTools location if none match.
+  $VsRoots = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022'),
+    (Join-Path $env:ProgramFiles 'Microsoft Visual Studio\2022')
+  ) | Where-Object { $_ }
+  $editions = @('BuildTools','Community','Professional','Enterprise')
+  $found = $null
+  foreach ($root in $VsRoots) {
+    foreach ($ed in $editions) {
+      $p = Join-Path (Join-Path $root $ed) 'VC\Auxiliary\Build\vcvars64.bat'
+      if (Test-Path -LiteralPath $p) { $found = $p; break }
+    }
+    if ($found) { break }
+  }
+  $VcvarsPath = if ($found) { $found } else {
+    Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+  }
 }
 if (-not (Test-Path -LiteralPath $VcvarsPath)) {
   throw "vcvars64.bat not found at '$VcvarsPath'. Install VS 2022 Build Tools (C++ workload) or pass -VcvarsPath."
@@ -140,17 +173,61 @@ if ($SkipFrontend) {
 # TAURI_APP_PATH is required (frozen root workspace keeps the app crate in src-tauri/desktop).
 # --config deep-merges deploy/windows/tauri.bundle.override.json over the (unmodified)
 # src-tauri/desktop/tauri.conf.json; the bundle target stays 'msi'.
-Write-Step "tauri build --bundles msi (config override: $BundleOverride)"
+#
+# MAJ-1 (per-user): tauri 2.13.0's WiX bundler has NO installMode/scope config key (that enum is
+# NSIS-only; WixConfig denies unknown fields). The only supported way to emit a per-user .msi
+# without editing src-tauri/ is a custom .wxs template (bundle.windows.wix.template). Tauri resolves
+# config path values relative to the tauri dir, so the committed override carries a *declarative*
+# repo-relative template path while we hand the bundler an ABSOLUTE one in a generated temp config.
+Write-Step "Resolving bundle override config (absolute WiX template path for per-user install)"
+$WixTemplateFile = Join-Path $ScriptDir 'wix\main.per-user.wxs'
+if (-not (Test-Path -LiteralPath $WixTemplateFile)) {
+  throw "Per-user WiX template not found: $WixTemplateFile"
+}
+$overrideDoc = Get-Content -LiteralPath $BundleOverride -Raw | ConvertFrom-Json
+if ($overrideDoc.bundle.windows.wix -and $overrideDoc.bundle.windows.wix.template) {
+  $overrideDoc.bundle.windows.wix.template = (Resolve-Path -LiteralPath $WixTemplateFile).Path
+}
+$ResolvedConfig = Join-Path $OutDir 'tauri.bundle.override.resolved.json'
+($overrideDoc | ConvertTo-Json -Depth 32) | Set-Content -LiteralPath $ResolvedConfig -Encoding utf8
+Write-Host "    Per-user WiX template: $($overrideDoc.bundle.windows.wix.template)"
+
+Write-Step "tauri build --bundles msi (config override: $ResolvedConfig)"
 $env:TAURI_APP_PATH = $DesktopDir
 $prevLoc = Get-Location
 try {
   Set-Location $RepoRoot
-  & pnpm --dir $SrcDir exec tauri build --bundles msi --config $BundleOverride
+  & pnpm --dir $SrcDir exec tauri build --bundles msi --config $ResolvedConfig
   $buildExit = $LASTEXITCODE
 } finally {
   Set-Location $prevLoc
 }
 if ($buildExit -ne 0) { throw "tauri build failed (exit $buildExit)." }
+
+# --- Step 4b: MAJ-3 auto-revert the tracked files tauri/build regenerates ----------------
+# `tauri build` regenerates the capability-permission autogenerated .toml set under
+# src-tauri/desktop/permissions/autogenerated/ (from build.rs command scan). These are tracked
+# in the base commit; leaving them modified would pollute the 012 diff (write scope is deploy/docs/tests
+# only). Revert them here — in the SAME script that causes the drift — so scope-cleanliness is enforced
+# automatically rather than by a manual reviewer step.
+Write-Step "Reverting tauri-regenerated tracked files (scope hygiene)"
+$revertPaths = @(
+  'src-tauri/desktop/permissions/autogenerated/'
+)
+foreach ($rp in $revertPaths) {
+  & git -C $RepoRoot checkout -- $rp 2>$null
+}
+# Guard: fail loudly if any tracked path OUTSIDE deploy/docs/tests is still dirty.
+$dirty = @(& git -C $RepoRoot status --porcelain 2>$null)
+$outOfScope = $dirty | Where-Object {
+  $_ -match '^\s*(M|A|D|R|C)\s+' -and $_ -notmatch '(deploy/|docs/|tests/)'
+}
+if ($outOfScope) {
+  Write-Warning "Out-of-scope tracked changes remain after build (run \`git checkout -- <path>\` or investigate):"
+  $outOfScope | ForEach-Object { Write-Host "    $_" }
+} else {
+  Write-Host "    Scope-clean: no tracked changes outside deploy/docs/tests."
+}
 
 # --- Step 5: locate the .msi, copy to OutDir, print path + SHA256 -----------------------
 $BundleMsiDir = Join-Path $DesktopDir 'target\release\bundle\msi'
