@@ -92,12 +92,12 @@ const INJECTION_FAILURE_KIND: &str = "syntax_error";
 const INJECTION_SQL: &str = "-- TASK-I1.1-016 diagnostics failure injection: this migration is intentionally invalid.\nCREATE TABLE failure_injection_probe (id INTEGER PRIMARY KEY;\n";
 
 /// A `processing` row older than this is considered crashed, not in progress.
-const IDEMPOTENCY_IN_PROGRESS_TTL_MS: u64 = 10 * 60 * 1000;
+pub(crate) const IDEMPOTENCY_IN_PROGRESS_TTL_MS: u64 = 10 * 60 * 1000;
 
 /// State tokens that mirror `contracts/schema.sql`'s `command_idempotency.state`.
-const STATE_PROCESSING: &str = "processing";
-const STATE_COMPLETED: &str = "completed";
-const STATE_FAILED: &str = "failed";
+pub(crate) const STATE_PROCESSING: &str = "processing";
+pub(crate) const STATE_COMPLETED: &str = "completed";
+pub(crate) const STATE_FAILED: &str = "failed";
 
 const READY: &str = "READY";
 const NOT_INITIALIZED: &str = "NOT_INITIALIZED";
@@ -264,7 +264,7 @@ fn retryable_for(code: DbErrorCode) -> bool {
     }
 }
 
-fn log(line: &str) {
+pub(crate) fn log(line: &str) {
     use std::io::Write;
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
@@ -1577,15 +1577,15 @@ enum IdempotencyCheck {
 }
 
 #[derive(Debug, Clone)]
-struct StoredIdempotency {
-    request_hash: String,
-    response_json: Option<String>,
-    state: String,
-    updated_at: String,
+pub(crate) struct StoredIdempotency {
+    pub(crate) request_hash: String,
+    pub(crate) response_json: Option<String>,
+    pub(crate) state: String,
+    pub(crate) updated_at: String,
 }
 
 impl StoredIdempotency {
-    fn is_stale(&self, now: u64) -> bool {
+    pub(crate) fn is_stale(&self, now: u64) -> bool {
         let cutoff = rfc3339_from_ms(now.saturating_sub(IDEMPOTENCY_IN_PROGRESS_TTL_MS));
         self.updated_at.as_str() < cutoff.as_str()
     }
@@ -1751,7 +1751,7 @@ fn describe_migrations(
     Ok((applied, waived))
 }
 
-fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredIdempotency>, DbError> {
+pub(crate) fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredIdempotency>, DbError> {
     db.with(|connection| {
         let mut statement = connection
             .prepare(
@@ -1787,7 +1787,7 @@ fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredIdempotency>,
     })
 }
 
-fn begin_persistent(db: &Db, key: &str, command: &str, hash: &str) -> Result<(), DbError> {
+pub(crate) fn begin_persistent(db: &Db, key: &str, command: &str, hash: &str) -> Result<(), DbError> {
     let now = rfc3339_from_ms(now_ms());
     db.with(|connection| {
         connection
@@ -1810,7 +1810,7 @@ fn begin_persistent(db: &Db, key: &str, command: &str, hash: &str) -> Result<(),
     })
 }
 
-fn finish_persistent(
+pub(crate) fn finish_persistent(
     db: &Db,
     key: &str,
     command: &str,
@@ -1842,7 +1842,7 @@ fn finish_persistent(
 
 /// Recover the stable error recorded for a failed operation, if the stored
 /// response is one. A successful result never carries a `code` field.
-fn replay_error(response: &str, correlation_id: &str) -> Option<DbCommandError> {
+pub(crate) fn replay_error(response: &str, correlation_id: &str) -> Option<DbCommandError> {
     let value: Value = serde_json::from_str(response).ok()?;
     let code = value.get("code")?.as_str()?;
     Some(DbCommandError {
@@ -1862,7 +1862,7 @@ fn replay_error(response: &str, correlation_id: &str) -> Option<DbCommandError> 
 
 /// `{method}|{target_scope}|{client_key}` — the table PK is global, so the
 /// namespace prevents two methods (or two databases) from overwriting each other.
-fn scoped_idempotency_key(method: &str, scope: &str, client_key: &str) -> String {
+pub(crate) fn scoped_idempotency_key(method: &str, scope: &str, client_key: &str) -> String {
     format!("{method}|{scope}|{client_key}")
 }
 
@@ -1872,7 +1872,7 @@ fn scoped_idempotency_key(method: &str, scope: &str, client_key: &str) -> String
 /// after the file exists (and a `\\?\` prefix on Windows), which would give the
 /// injection scratch database a different idempotency namespace on its second
 /// use. Making it absolute and resolving `.`/`..` is stable either way.
-fn target_scope_for_path(path: &Path) -> String {
+pub(crate) fn target_scope_for_path(path: &Path) -> String {
     let absolute = if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -1900,7 +1900,7 @@ fn normalized_path(path: &Path) -> PathBuf {
 }
 
 /// SHA-256 of the canonical JSON of the request params (minus idempotency_key).
-fn request_hash(params: Value) -> String {
+pub(crate) fn request_hash(params: Value) -> String {
     sha256_hex(canonical_json(&params).as_bytes())
 }
 

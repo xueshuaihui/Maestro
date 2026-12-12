@@ -6,8 +6,11 @@ import type { TableColumnsType } from "@maestro/ui";
 import type { PageSnapshot } from "./state-machine.js";
 import { daemonIsRunning } from "./state-machine.js";
 import type {
+  AgentClientListResultView,
   AppError,
   BuildIdentityView,
+  CliListResultView,
+  CliScanResultView,
   DbBackupInfoView,
   DbMutationView,
   DbStatusView,
@@ -15,10 +18,11 @@ import type {
   EventPageView,
   OperationResultView,
   OutboxEntryView,
+  ScanMode,
   SystemStatusView,
   VersionInfoView,
 } from "../../shared/api/ipc.js";
-import { redactDiagnosticText } from "../../shared/api/ipc.js";
+import { redactDiagnosticText, SCAN_MODES } from "../../shared/api/ipc.js";
 import { StatusPanel } from "../workbench/StatusPanel.js";
 
 export interface DiagnosticsPageProps {
@@ -48,6 +52,22 @@ export interface DiagnosticsPageProps {
   readonly onEventAfterCursorChange: (value: string) => void;
   readonly onEventLimitChange: (value: string) => void;
   readonly onReplayEvents: () => void;
+  // TASK-I1.1-013 discovery diagnostics: one `cli.scan` per click, rendered
+  // as Running / Done / Error from the real IPC response only.
+  readonly scanOutcome: string;
+  readonly scanResult: string;
+  readonly scanError: AppError | null;
+  readonly scanBusy: boolean;
+  readonly scanView: CliScanResultView | null;
+  readonly cliList: CliListResultView | null;
+  readonly cliListError: AppError | null;
+  readonly cliListBusy: boolean;
+  readonly agentClients: AgentClientListResultView | null;
+  readonly agentClientsError: AppError | null;
+  readonly agentClientsBusy: boolean;
+  readonly onScanCli: (mode: ScanMode, includePaths: readonly string[]) => void;
+  readonly onRefreshCliList: () => void;
+  readonly onRefreshAgentClients: (includeMissing: boolean) => void;
   readonly onDbReplayChange: (checked: boolean) => void;
   readonly onRefreshDb: () => void;
   readonly onMigrate: () => void;
@@ -479,6 +499,237 @@ function EventSection({
 }
 
 /**
+ * Discovery diagnostics (TASK-I1.1-013, complete client-validation block).
+ *
+ * One explicit `cli.scan` per click (scan mode, optional extra roots, fresh
+ * idempotency key), the four counters of `$defs/CliScanResult`, the three
+ * discovery tables (provider outcomes, agent clients, CLI installations), the
+ * two read-only refresh actions and the raw response — every rendered string
+ * comes from a real IPC response, redacted before display. The form fields
+ * are local state; the results live in `App.tsx` so a route change cannot
+ * wipe what the operator is reading.
+ */
+function DiscoverySection({
+  scanOutcome,
+  scanResult,
+  scanError,
+  scanBusy,
+  scanView,
+  cliList,
+  cliListError,
+  cliListBusy,
+  agentClients,
+  agentClientsError,
+  agentClientsBusy,
+  onScanCli,
+  onRefreshCliList,
+  onRefreshAgentClients,
+}: Pick<
+  DiagnosticsPageProps,
+  | "scanOutcome"
+  | "scanResult"
+  | "scanError"
+  | "scanBusy"
+  | "scanView"
+  | "cliList"
+  | "cliListError"
+  | "cliListBusy"
+  | "agentClients"
+  | "agentClientsError"
+  | "agentClientsBusy"
+  | "onScanCli"
+  | "onRefreshCliList"
+  | "onRefreshAgentClients"
+>): JSX.Element {
+  const [scanMode, setScanMode] = useState<ScanMode>("incremental");
+  const [extraRoot, setExtraRoot] = useState("");
+  const [includeMissing, setIncludeMissing] = useState(false);
+
+  const icon = scanBusy ? "◐" : scanOutcome === "Error" ? "▲" : scanOutcome === "Done" ? "●" : "○";
+
+  /** Extra roots are one comma-separated input; empty entries are dropped. */
+  const parseExtraRoots = (): string[] =>
+    extraRoot
+      .split(",")
+      .map((path) => path.trim())
+      .filter((path) => path.length > 0);
+
+  const providerColumns: TableColumnsType<CliScanResultView["provider_failures"][number]> = [
+    { title: "Provider", dataIndex: "provider_id", key: "provider_id" },
+    { title: "Error Code", dataIndex: "error_code", key: "error_code" },
+    {
+      title: "Message",
+      dataIndex: "message",
+      key: "message",
+      render: (value: string) => redactDiagnosticText(value),
+    },
+  ];
+
+  const agentClientColumns: TableColumnsType<
+    AgentClientListResultView["items"][number]
+  > = [
+    { title: "Display Name", dataIndex: "display_name", key: "display_name" },
+    { title: "Client Kind", dataIndex: "client_kind", key: "client_kind" },
+    { title: "Resource Kind", dataIndex: "resource_kind", key: "resource_kind" },
+    { title: "Discovery State", dataIndex: "discovery_state", key: "discovery_state" },
+    { title: "Adapter State", dataIndex: "adapter_state", key: "adapter_state" },
+    {
+      title: "Sources",
+      dataIndex: "discovery_sources",
+      key: "discovery_sources",
+      render: (value: readonly string[]) => value.join(", "),
+    },
+    {
+      title: "Install Path",
+      dataIndex: "install_path",
+      key: "install_path",
+      render: (value: string | null) => nullableText(value),
+    },
+    {
+      title: "Executable Path",
+      dataIndex: "executable_path",
+      key: "executable_path",
+      render: (value: string | null) => nullableText(value),
+    },
+    {
+      title: "Version",
+      dataIndex: "version_raw",
+      key: "version_raw",
+      render: (value: string | null) => nullableText(value),
+    },
+  ];
+
+  const cliColumns: TableColumnsType<CliListResultView["items"][number]> = [
+    { title: "CLI Kind", dataIndex: "cli_kind", key: "cli_kind" },
+    { title: "Executable", dataIndex: "executable_path", key: "executable_path" },
+    { title: "Health", dataIndex: "health_state", key: "health_state" },
+    { title: "Auth", dataIndex: "auth_state", key: "auth_state" },
+    { title: "Adapter", dataIndex: "adapter_state", key: "adapter_state" },
+    {
+      title: "Enabled",
+      dataIndex: "enabled",
+      key: "enabled",
+      render: (value: boolean) => (value ? "yes" : "no"),
+    },
+  ];
+
+  return (
+    <section aria-label="Discovery (diagnostics)" style={{ marginTop: 32 }}>
+      <Typography.Title level={5}>Discovery (diagnostics)</Typography.Title>
+      <p className="maestro-health" role="status" aria-live="polite">
+        <span aria-hidden="true">{icon}</span> <strong>cli.scan</strong>{" "}
+        <span>{scanOutcome.length === 0 ? "—" : scanOutcome}</span>
+      </p>
+      {scanError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last discovery error: <strong>{scanError.code}</strong>{" "}
+          — {redactDiagnosticText(scanError.message)} (retryable: {String(scanError.retryable)})
+          correlation_id: {scanError.correlation_id}
+        </p>
+      )}
+      {cliListError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last CLI list error: <strong>{cliListError.code}</strong>{" "}
+          — {redactDiagnosticText(cliListError.message)} (retryable:{" "}
+          {String(cliListError.retryable)}) correlation_id: {cliListError.correlation_id}
+        </p>
+      )}
+      {agentClientsError === null ? null : (
+        <p className="maestro-health" role="status" aria-live="polite">
+          <span aria-hidden="true">▲</span> Last agent client error:{" "}
+          <strong>{agentClientsError.code}</strong> —{" "}
+          {redactDiagnosticText(agentClientsError.message)} (retryable:{" "}
+          {String(agentClientsError.retryable)}) correlation_id: {agentClientsError.correlation_id}
+        </p>
+      )}
+
+      <dl className="maestro-kv" aria-label="Discovery counters">
+        <BuildField label="CLI Discovered Count" value={text(scanView?.cli_discovered_count)} />
+        <BuildField
+          label="Agent Clients Discovered Count"
+          value={text(scanView?.agent_client_discovered_count)}
+        />
+        <BuildField
+          label="Unclassified Candidates"
+          value={text(scanView?.unclassified_candidate_count)}
+        />
+        <BuildField
+          label="Failed Providers Count"
+          value={text(scanView?.provider_failures.length)}
+        />
+        <BuildField label="Agent Clients Listed" value={text(agentClients?.total)} />
+        <BuildField label="CLI Installations Listed" value={text(cliList?.items.length)} />
+      </dl>
+
+      <div className="maestro-actions" role="radiogroup" aria-label="Scan mode">
+        {SCAN_MODES.map((mode) => (
+          <Radio
+            key={mode}
+            checked={scanMode === mode}
+            onChange={() => setScanMode(mode)}
+            aria-label={`Scan mode ${mode}`}
+          >
+            {mode}
+          </Radio>
+        ))}
+      </div>
+      <div className="maestro-actions">
+        <Input
+          aria-label="Extra scan root (comma-separated, optional)"
+          placeholder="Extra scan root (comma-separated, optional)"
+          value={extraRoot}
+          onChange={(event) => setExtraRoot(event.target.value)}
+          style={{ width: 320 }}
+        />
+        <Checkbox checked={includeMissing} onChange={(event) => setIncludeMissing(event.target.checked)}>
+          Include missing clients
+        </Checkbox>
+        <Button type="primary" onClick={() => onScanCli(scanMode, parseExtraRoots())} disabled={scanBusy}>
+          Scan clients
+        </Button>
+        <Button onClick={() => onRefreshAgentClients(includeMissing)} disabled={agentClientsBusy}>
+          Refresh clients
+        </Button>
+        <Button onClick={onRefreshCliList} disabled={cliListBusy}>
+          Refresh CLI list
+        </Button>
+      </div>
+
+      <Table<CliScanResultView["provider_failures"][number]>
+        rowKey="provider_id"
+        size="small"
+        pagination={false}
+        dataSource={[...(scanView?.provider_failures ?? [])]}
+        columns={providerColumns}
+        locale={{ emptyText: "No provider outcomes yet" }}
+      />
+
+      <Table<AgentClientListResultView["items"][number]>
+        rowKey="app_installation_id"
+        size="small"
+        pagination={false}
+        dataSource={agentClients === null ? [] : [...agentClients.items]}
+        columns={agentClientColumns}
+        locale={{ emptyText: "No agent clients listed yet" }}
+      />
+
+      <Table<CliListResultView["items"][number]>
+        rowKey="installation_id"
+        size="small"
+        pagination={false}
+        dataSource={cliList === null ? [] : [...cliList.items]}
+        columns={cliColumns}
+        locale={{ emptyText: "No CLI installations listed yet" }}
+      />
+
+      <pre className="maestro-raw" aria-label="Last cli.scan response">
+        {redactDiagnosticText(scanResult)}
+      </pre>
+    </section>
+  );
+}
+
+/**
  * Fixed-scratch failure injection (AC-02). The target is always the daemon's
  * `diagnostics/failure-injection.db`; the main database can never be selected.
  */
@@ -556,6 +807,20 @@ export function DiagnosticsPage({
   onEventAfterCursorChange,
   onEventLimitChange,
   onReplayEvents,
+  scanOutcome,
+  scanResult,
+  scanError,
+  scanBusy,
+  scanView,
+  cliList,
+  cliListError,
+  cliListBusy,
+  agentClients,
+  agentClientsError,
+  agentClientsBusy,
+  onScanCli,
+  onRefreshCliList,
+  onRefreshAgentClients,
   onDbReplayChange,
   onRefreshDb,
   onMigrate,
@@ -670,6 +935,23 @@ export function DiagnosticsPage({
         onEventAfterCursorChange={onEventAfterCursorChange}
         onEventLimitChange={onEventLimitChange}
         onReplayEvents={onReplayEvents}
+      />
+
+      <DiscoverySection
+        scanOutcome={scanOutcome}
+        scanResult={scanResult}
+        scanError={scanError}
+        scanBusy={scanBusy}
+        scanView={scanView}
+        cliList={cliList}
+        cliListError={cliListError}
+        cliListBusy={cliListBusy}
+        agentClients={agentClients}
+        agentClientsError={agentClientsError}
+        agentClientsBusy={agentClientsBusy}
+        onScanCli={onScanCli}
+        onRefreshCliList={onRefreshCliList}
+        onRefreshAgentClients={onRefreshAgentClients}
       />
 
       <FailureInjectionSection

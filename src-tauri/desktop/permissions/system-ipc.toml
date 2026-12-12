@@ -6,8 +6,11 @@
 # commands are the TASK-I1.1-015 system set; the four db aliases were added
 # additively by TASK-I1.1-016 (contract 1.5.0). db.getStatus is read-only; the
 # other three are mutating and require an idempotency_key. event.replay is the
-# additive read-only diagnostics command from TASK-I1.1-006 (contract 1.6.0);
-# it exposes no event.subscribe wildcard and no mutating event command.
+# additive read-only diagnostics command from TASK-I1.1-006 (contract 1.6.0).
+# The three discovery aliases (agentClient.list / cli.list / cli.scan) were
+# added by TASK-I1.1-013 (contract 1.6.0): cli.scan is mutating and requires
+# an idempotency_key, the other two are read-only list projections.
+# No event.subscribe wildcard and no mutating event command is exposed.
 
 [[permission]]
 identifier = "allow-system-get-status"
@@ -48,3 +51,18 @@ commands.allow = ["db.restore"]
 identifier = "allow-event-replay"
 description = "Enables only the read-only event.replay command."
 commands.allow = ["event.replay"]
+
+[[permission]]
+identifier = "allow-cli-scan"
+description = "Enables only the mutating cli.scan command."
+commands.allow = ["cli.scan"]
+
+[[permission]]
+identifier = "allow-cli-list"
+description = "Enables only the read-only cli.list command."
+commands.allow = ["cli.list"]
+
+[[permission]]
+identifier = "allow-agent-client-list"
+description = "Enables only the read-only agentClient.list command."
+commands.allow = ["agentClient.list"]

@@ -2,9 +2,10 @@
 //!
 //! Only commands declared in contracts/commands.yaml are registered: the three
 //! TASK-I1.1-015 system commands, the four additive DB diagnostics commands of
-//! TASK-I1.1-016 and — since TASK-I1.1-006 — the already declared read-only
-//! `event.replay`. Build identity comes from build.rs (git HEAD, contract file,
-//! migrations, build clock); no value is hardcoded in the UI.
+//! TASK-I1.1-016, the read-only `event.replay` (TASK-I1.1-006) and — since
+//! TASK-I1.1-013 — the three discovery commands `cli.scan`, `cli.list` and
+//! `agentClient.list`. Build identity comes from build.rs (git HEAD, contract
+//! file, migrations, build clock); no value is hardcoded in the UI.
 //!
 //! `system.getStatus` projects the real Daemon: it is a projection of a real
 //! JSON-RPC round trip (or a real failure to reach the daemon), never a
@@ -14,6 +15,10 @@ pub mod bridge;
 mod client;
 mod daemon;
 mod db;
+// TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
+// discovery tables + the three cli.scan.* events). No new command surface lives
+// here; the three arms are dispatched in `daemon.rs` and proxied below.
+mod discovery;
 mod runtime;
 
 use std::io::Write;
@@ -708,6 +713,225 @@ async fn event_replay(
     validate_event_page(page, &cid)
 }
 
+// ---------------------------------------------------------------------------
+// cli.scan / cli.list / agentClient.list (TASK-I1.1-013)
+// ---------------------------------------------------------------------------
+
+/// `contracts/ipc.schema.json#/$defs/CliScanRequest.include_paths` bound,
+/// identical to `maestro_application::discovery::MAX_EXTRA_ROOTS`.
+const CLI_SCAN_MAX_INCLUDE_PATHS: usize = 8;
+
+/// Contract bound of `AgentClientListRequest.limit`.
+const AGENT_CLIENT_LIST_MIN_LIMIT: i64 = 1;
+const AGENT_CLIENT_LIST_MAX_LIMIT: i64 = 500;
+
+/// The `mode` values of `$defs/CliScanRequest`.
+fn is_scan_mode(mode: &str) -> bool {
+    matches!(mode, "incremental" | "full")
+}
+
+/// The `health_state` filter values of `$defs/CliListRequest`.
+fn is_cli_health_state(state: &str) -> bool {
+    matches!(state, "unknown" | "healthy" | "degraded" | "unhealthy")
+}
+
+/// The `resource_kind` filter values of `$defs/AgentClientListRequest`.
+fn is_resource_kind(kind: &str) -> bool {
+    matches!(kind, "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool")
+}
+
+/// The `adapter_state` filter values of `$defs/AgentClientListRequest`.
+fn is_adapter_state(state: &str) -> bool {
+    matches!(state, "unsupported" | "pending_validation" | "available" | "error")
+}
+
+/// Tauri-layer pre-validation of `cli.scan`, mirroring the strict daemon arm.
+/// A rejected argument never reaches the daemon, exactly like `db.restore`'s
+/// server-side `confirm` check in this file.
+fn validate_cli_scan_arguments(
+    mode: Option<String>,
+    idempotency_key: Option<String>,
+    include_paths: Option<Vec<String>>,
+) -> Result<(String, String, Vec<String>), CommandError> {
+    let cid = &correlation_id();
+    let mode = required_argument(mode, "mode", cid)?;
+    if !is_scan_mode(&mode) {
+        return Err(invalid_argument(
+            "mode must be \"incremental\" or \"full\"",
+            cid,
+        ));
+    }
+    let key = required_argument(idempotency_key, "idempotency_key", cid)?;
+    let paths = match include_paths {
+        None => Vec::new(),
+        Some(paths) => {
+            if paths.len() > CLI_SCAN_MAX_INCLUDE_PATHS {
+                return Err(invalid_argument(
+                    "include_paths accepts at most 8 roots",
+                    cid,
+                ));
+            }
+            if paths.iter().any(|path| path.trim().is_empty()) {
+                return Err(invalid_argument(
+                    "include_paths must be an array of non-empty strings",
+                    cid,
+                ));
+            }
+            paths
+        }
+    };
+    Ok((mode, key, paths))
+}
+
+/// Tauri-layer pre-validation of `cli.list`.
+fn validate_cli_list_arguments(
+    health_state: Option<String>,
+    enabled_only: Option<bool>,
+) -> Result<(Option<String>, bool), CommandError> {
+    let cid = &correlation_id();
+    let health_state = match health_state {
+        None => None,
+        Some(state) => {
+            if !is_cli_health_state(&state) {
+                return Err(invalid_argument(
+                    "health_state is not one of unknown|healthy|degraded|unhealthy",
+                    cid,
+                ));
+            }
+            Some(state)
+        }
+    };
+    Ok((health_state, enabled_only.unwrap_or(false)))
+}
+
+/// Tauri-layer pre-validation of `agentClient.list`.
+fn validate_agent_client_list_arguments(
+    resource_kind: Option<String>,
+    adapter_state: Option<String>,
+    include_missing: Option<bool>,
+    limit: Option<i64>,
+) -> Result<(Option<String>, Option<String>, bool, Option<i64>), CommandError> {
+    let cid = &correlation_id();
+    let resource_kind = match resource_kind {
+        None => None,
+        Some(kind) => {
+            if !is_resource_kind(&kind) {
+                return Err(invalid_argument(
+                    "resource_kind is not one of desktop_app|ide_extension|local_endpoint|developer_tool",
+                    cid,
+                ));
+            }
+            Some(kind)
+        }
+    };
+    let adapter_state = match adapter_state {
+        None => None,
+        Some(state) => {
+            if !is_adapter_state(&state) {
+                return Err(invalid_argument(
+                    "adapter_state is not one of unsupported|pending_validation|available|error",
+                    cid,
+                ));
+            }
+            Some(state)
+        }
+    };
+    let limit = match limit {
+        None => None,
+        Some(limit) => {
+            if !(AGENT_CLIENT_LIST_MIN_LIMIT..=AGENT_CLIENT_LIST_MAX_LIMIT).contains(&limit) {
+                return Err(invalid_argument(
+                    "limit must be an integer in 1..=500",
+                    cid,
+                ));
+            }
+            Some(limit)
+        }
+    };
+    Ok((resource_kind, adapter_state, include_missing.unwrap_or(false), limit))
+}
+
+/// Forward one discovery command to the real daemon.
+///
+/// The daemon's `cli.scan` writes into SQLite and may legitimately exceed the
+/// 800 ms health-probe budget, so the same 30 s mutation budget as `db.*`
+/// applies. The result is returned as the raw JSON value: the frontend's
+/// `asCliScanResult` / `asCliListResult` / `asAgentClientListResult` strict
+/// parsers (`src/src/shared/api/ipc.ts`) are the single validation point, so
+/// no second type projection is maintained here.
+async fn run_discovery_command(
+    supervisor: Arc<Supervisor>,
+    method: &'static str,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    run_db_command(supervisor, method, params, correlation_id).await
+}
+
+#[command(rename = "cli.scan", rename_all = "snake_case")]
+async fn cli_scan(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    mode: Option<String>,
+    idempotency_key: Option<String>,
+    include_paths: Option<Vec<String>>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (mode, key, include_paths) = validate_cli_scan_arguments(mode, idempotency_key, include_paths)?;
+    let params = serde_json::json!({
+        "mode": mode,
+        "idempotency_key": key,
+        "include_paths": include_paths,
+    });
+    run_discovery_command(Arc::clone(&supervisor), "cli.scan", params, cid).await
+}
+
+#[command(rename = "cli.list", rename_all = "snake_case")]
+async fn cli_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    health_state: Option<String>,
+    enabled_only: Option<bool>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (health_state, enabled_only) = validate_cli_list_arguments(health_state, enabled_only)?;
+    let mut params = serde_json::Map::new();
+    if let Some(state) = health_state {
+        params.insert("health_state".to_string(), Value::from(state));
+    }
+    params.insert("enabled_only".to_string(), Value::from(enabled_only));
+    run_discovery_command(Arc::clone(&supervisor), "cli.list", Value::Object(params), cid).await
+}
+
+#[command(rename = "agentClient.list", rename_all = "snake_case")]
+async fn agent_client_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    resource_kind: Option<String>,
+    adapter_state: Option<String>,
+    include_missing: Option<bool>,
+    limit: Option<i64>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (resource_kind, adapter_state, include_missing, limit) =
+        validate_agent_client_list_arguments(resource_kind, adapter_state, include_missing, limit)?;
+    let mut params = serde_json::Map::new();
+    if let Some(kind) = resource_kind {
+        params.insert("resource_kind".to_string(), Value::from(kind));
+    }
+    if let Some(state) = adapter_state {
+        params.insert("adapter_state".to_string(), Value::from(state));
+    }
+    params.insert("include_missing".to_string(), Value::from(include_missing));
+    if let Some(limit) = limit {
+        params.insert("limit".to_string(), Value::from(limit));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "agentClient.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 /// Runtime directory for the daemon publication.
 ///
 /// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
@@ -740,7 +964,10 @@ pub fn run() {
             db_migrate,
             db_backup,
             db_restore,
-            event_replay
+            event_replay,
+            cli_scan,
+            cli_list,
+            agent_client_list
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -1205,6 +1432,95 @@ mod tests {
         assert_eq!(with_extras["outbox"][0]["lease_owner_present"], true);
         assert!(with_extras["outbox"][0].get("payload_json").is_none());
     }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-013: the Tauri-layer argument pre-validation of the three
+    // discovery commands. A rejected argument never reaches the daemon.
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc052_cli_scan_arguments_are_bounded_like_the_daemon_arm() {
+        let ok =
+            validate_cli_scan_arguments(Some("incremental".to_string()), Some("op-key".to_string()), None)
+                .expect("a minimal scan is valid");
+        assert_eq!(ok, ("incremental".to_string(), "op-key".to_string(), Vec::<String>::new()));
+
+        let (_, _, paths) = validate_cli_scan_arguments(
+            Some("full".to_string()),
+            Some("op-key".to_string()),
+            Some(vec!["/tmp/a".to_string(), "/tmp/b".to_string()]),
+        )
+        .expect("extra roots are valid");
+        assert_eq!(paths, vec!["/tmp/a".to_string(), "/tmp/b".to_string()]);
+
+        for (mode, key, paths) in [
+            (Some("deep".to_string()), Some("op-key".to_string()), None),
+            (Some("incremental".to_string()), Some("  ".to_string()), None),
+            (None, Some("op-key".to_string()), None),
+            (
+                Some("full".to_string()),
+                Some("op-key".to_string()),
+                Some(vec!["".to_string()]),
+            ),
+        ] {
+            assert!(
+                validate_cli_scan_arguments(mode, key, paths).is_err(),
+                "an out-of-contract scan argument must be rejected"
+            );
+        }
+        let overflow: Vec<String> = (0..=CLI_SCAN_MAX_INCLUDE_PATHS)
+            .map(|index| format!("/tmp/root-{index}"))
+            .collect();
+        assert!(
+            validate_cli_scan_arguments(Some("full".to_string()), Some("op-key".to_string()), Some(overflow))
+                .is_err(),
+            "include_paths accepts at most 8 roots"
+        );
+    }
+
+    #[test]
+    fn tc052_cli_list_arguments_map_to_the_daemon_filters() {
+        let (state, enabled) = validate_cli_list_arguments(None, None).expect("no filter is valid");
+        assert_eq!(state, None);
+        assert!(!enabled);
+        let (state, enabled) = validate_cli_list_arguments(Some("healthy".to_string()), Some(true))
+            .expect("declared filters are valid");
+        assert_eq!(state.as_deref(), Some("healthy"));
+        assert!(enabled);
+        assert!(validate_cli_list_arguments(Some("excellent".to_string()), None).is_err());
+    }
+
+    #[test]
+    fn tc052_agent_client_list_arguments_map_to_the_daemon_filters() {
+        let (kind, state, missing, limit) =
+            validate_agent_client_list_arguments(None, None, None, None).expect("no filter is valid");
+        assert_eq!(kind, None);
+        assert_eq!(state, None);
+        assert!(!missing);
+        assert_eq!(limit, None);
+        let (kind, state, missing, limit) = validate_agent_client_list_arguments(
+            Some("desktop_app".to_string()),
+            Some("available".to_string()),
+            Some(true),
+            Some(10),
+        )
+        .expect("declared filters are valid");
+        assert_eq!(kind.as_deref(), Some("desktop_app"));
+        assert_eq!(state.as_deref(), Some("available"));
+        assert!(missing);
+        assert_eq!(limit, Some(10));
+        for (kind, state, missing, limit) in [
+            (Some("saas_service".to_string()), None, None, None),
+            (None, Some("perfect".to_string()), None, None),
+            (None, None, None, Some(0)),
+            (None, None, None, Some(AGENT_CLIENT_LIST_MAX_LIMIT + 1)),
+        ] {
+            assert!(
+                validate_agent_client_list_arguments(kind, state, missing, limit).is_err(),
+                "an out-of-contract list argument must be rejected"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1214,10 +1530,11 @@ mod acl_tests {
 
     // The exact command surface of contract 1.6.0: the three TASK-I1.1-015
     // system commands, the four additive DB diagnostics commands of
-    // TASK-I1.1-016 and — since TASK-I1.1-006 — the already declared read-only
-    // `event.replay`. `event.subscribe` is deliberately NOT here: it is declared
-    // in the contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 8] = [
+    // TASK-I1.1-016, the read-only `event.replay` (TASK-I1.1-006) and the
+    // three discovery commands `cli.scan` / `cli.list` / `agentClient.list`
+    // of TASK-I1.1-013. `event.subscribe` is deliberately NOT here: it is
+    // declared in the contract but unimplemented, so it stays unreachable.
+    const COMMANDS: [&str; 11] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -1226,10 +1543,13 @@ mod acl_tests {
         "db.backup",
         "db.restore",
         "event.replay",
+        "cli.scan",
+        "cli.list",
+        "agentClient.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 8] = [
+    const ALIASES: [&str; 11] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -1238,6 +1558,9 @@ mod acl_tests {
         "allow-db-backup",
         "allow-db-restore",
         "allow-event-replay",
+        "allow-cli-scan",
+        "allow-cli-list",
+        "allow-agent-client-list",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -1334,7 +1657,7 @@ mod acl_tests {
     ///
     /// Every handler must be a function decorated with `#[command(rename=...)]`,
     /// the two lists must have the same length, and the resulting command names
-    /// must be exactly the frozen eight (never a subset).
+    /// must be exactly the frozen eleven (never a subset).
     fn registered_command_names(lib_rs: &str) -> Result<Vec<String>, String> {
         let handlers = generate_handler_identifiers(lib_rs);
         let renames = command_renames(lib_rs);
@@ -1363,7 +1686,7 @@ mod acl_tests {
     }
 
     #[test]
-    fn capabilities_allow_only_the_eight_registered_commands() {
+    fn capabilities_allow_only_the_eleven_registered_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -1377,7 +1700,7 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the eight command aliases"
+            "capabilities must grant exactly the eleven command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
@@ -1385,17 +1708,18 @@ mod acl_tests {
             }),
             "capabilities must not grant wildcard or deny permissions"
         );
-        // Genuine negatives: a ninth alias must not compare equal to the frozen
-        // allowlist, and a declared-but-unimplemented command must stay ungranted.
+        // Genuine negatives: a twelfth alias must not compare equal to the
+        // frozen allowlist, and a declared-but-unimplemented command must stay
+        // ungranted.
         let mut widened_permissions = permissions.clone();
         widened_permissions.push("allow-db-extra".to_string());
         assert_ne!(
             widened_permissions, expected_permissions,
-            "a ninth command alias must be rejected by the capability allowlist"
+            "a twelfth command alias must be rejected by the capability allowlist"
         );
         assert!(
             !acl_allows(&permissions, "allow-db-extra"),
-            "a ninth command alias must not be granted by the capability"
+            "a twelfth command alias must not be granted by the capability"
         );
         assert!(
             !acl_allows(&permissions, "allow-event-subscribe"),
@@ -1444,7 +1768,7 @@ mod acl_tests {
 
         // The fifth registration point is `invoke_handler`: parse the real
         // `generate_handler![...]` list out of `src/lib.rs` and require exactly
-        // the same eight commands (each handler must carry its `#[command]`).
+        // the same eleven commands (each handler must carry its `#[command]`).
         // Normalise CRLF to LF before any fixture mutation: a Windows checkout
         // with `core.autocrlf=true` stores this file with CRLF endings, so the
         // `\n`-based patterns below must not depend on the checkout's line
@@ -1453,33 +1777,33 @@ mod acl_tests {
         let lib_rs = lib_rs.replace("\r\n", "\n");
         assert_eq!(
             registered_command_names(&lib_rs)
-                .expect("generate_handler! must register exactly the eight contract commands"),
+                .expect("generate_handler! must register exactly the eleven contract commands"),
             COMMANDS,
             "the Tauri invoke_handler drifted from the frozen command surface"
         );
 
-        // Genuine negative: registering a ninth handler *and* its command
+        // Genuine negative: registering a twelfth handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            event_replay\n        ]",
-            "            event_replay,\n            db_extra\n        ]",
+            "            agent_client_list\n        ]",
+            "            agent_client_list,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
-            "the negative test must actually add the ninth handler"
+            "the negative test must actually add the twelfth handler"
         );
         widened_handlers.push_str(
             "\n#[command(rename = \"db.extra\", rename_all = \"snake_case\")]\nasync fn db_extra() {}\n",
         );
         assert!(
             registered_command_names(&widened_handlers).is_err(),
-            "a ninth registered command must be rejected by the invoke_handler guard"
+            "a twelfth registered command must be rejected by the invoke_handler guard"
         );
         // And a declared-but-unimplemented command can never be registered by
-        // dropping one of the eight: the exact list is compared, not a subset.
+        // dropping one of the eleven: the exact list is compared, not a subset.
         let narrowed = lib_rs.replace(
-            "            db_restore,\n            event_replay\n        ]",
-            "            db_restore\n        ]",
+            "            cli_list,\n            agent_client_list\n        ]",
+            "            cli_list\n        ]",
         );
         assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
         assert!(
