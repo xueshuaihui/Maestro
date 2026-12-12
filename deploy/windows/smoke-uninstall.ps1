@@ -29,6 +29,8 @@
   Delete %LOCALAPPDATA%\local.maestro.desktop after uninstall (test-profile cleanup).
 
 .EXAMPLE
+  # -ExecutionPolicy Bypass is a LOCAL-DEV convenience for an unsigned script; the production
+  # policy is the repo's machine/default PowerShell execution policy (do NOT blanket-Bypass in CI).
   powershell -ExecutionPolicy Bypass -File deploy/windows/smoke-uninstall.ps1
 #>
 [CmdletBinding()]
@@ -66,21 +68,37 @@ if ([string]::IsNullOrWhiteSpace($ProductCode)) {
   $key = Find-UninstallKey
   if ($key) { $ProductCode = Split-Path $key.PSChildName -Leaf }
   elseif ($MsiPath -and (Test-Path -LiteralPath $MsiPath)) {
-    # Query the MSI database via WindowsInstaller COM.
+    # NIT-2/SEC: the MSI's ProductCode lives in the Property table, NOT in SummaryInformation
+    # stream 9 (SI-9 is the PackageCode). Read Property/ProductCode from the MSI database and
+    # balance the COM object releases (database + view + record).
     $wi = New-Object -ComObject WindowsInstaller.Installer
-    $view = $wi.GetType().InvokeMember('OpenDatabase','InvokeMethod',$null,$wi,@($MsiPath,0))
-    $sum = $wi.GetType().InvokeMember('SummaryInformation','GetProperty',$null,$view,@(3))
-    $ProductCode = ('{' + $sum.Property(9) + '}')
-    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($wi)
+    $db = $null; $view = $null; $rec = $null
+    try {
+      $db = $wi.GetType().InvokeMember('OpenDatabase','InvokeMethod',$null,$wi,@($MsiPath,0))
+      $view = $db.GetType().InvokeMember('OpenView','InvokeMethod',$null,$db,
+               @("SELECT Value FROM Property WHERE Property = 'ProductCode'"))
+      [void]$view.GetType().InvokeMember('Execute','InvokeMethod',$null,$view,$null)
+      $rec = $view.GetType().InvokeMember('Fetch','InvokeMethod',$null,$view,$null)
+      if ($rec) { $ProductCode = [string]$rec.GetType().InvokeMember('StringData','GetProperty',$null,$rec,@(1)) }
+      [void]$view.GetType().InvokeMember('Close','InvokeMethod',$null,$view,$null)
+    } finally {
+      foreach ($o in @($rec,$view,$db,$wi)) {
+        if ($null -ne $o) { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($o) }
+      }
+    }
+    if ($ProductCode -and $ProductCode -notmatch '^\{.*\}$') { $ProductCode = '{' + $ProductCode + '}' }
+    if ([string]::IsNullOrWhiteSpace($ProductCode)) { throw "Could not read Property/ProductCode from $MsiPath via WindowsInstaller COM." }
   }
   else { throw "Cannot determine ProductCode: pass -ProductCode or -MsiPath." }
 }
 if ([string]::IsNullOrWhiteSpace($ProductCode)) { throw "ProductCode resolution failed." }
 
 Write-Step "Silent uninstall (msiexec /x $ProductCode /qn)"
-$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/x', $ProductCode, '/qn', '/L*V', (Join-Path ([IO.Path]::GetTempPath()) 'maestro-uninstall.log')) -Wait -PassThru
+# SEC minor: quote the verbose log path (space-safe, TEMP path can contain spaces).
+$UninstLog = Join-Path ([IO.Path]::GetTempPath()) 'maestro-uninstall.log'
+$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/x', $ProductCode, '/qn', '/L*V', "`"$UninstLog`"") -Wait -PassThru
 if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
-  Get-Content -LiteralPath (Join-Path ([IO.Path]::GetTempPath()) 'maestro-uninstall.log') -Tail 40 -ErrorAction SilentlyContinue | Write-Host
+  Get-Content -LiteralPath $UninstLog -Tail 40 -ErrorAction SilentlyContinue | Write-Host
   throw "msiexec uninstall failed with exit code $($p.ExitCode)."
 }
 Write-Host "    msiexec /x exit = $($p.ExitCode)"
