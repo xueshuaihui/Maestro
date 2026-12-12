@@ -8,7 +8,7 @@
 | 负责角色 | Desktop |
 | 验收角色 | Tech Lead |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | claimed |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-016 |
 | 测试 | TC-025、TC-043、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@
 desktop 本地 path 依赖与 bridge 调用 maestro-daemon supervisor 的真实调用链（Diagnostics → desktop bridge → maestro-daemon supervisor → 真实 `--daemon` 进程/日志 cid 对账）；`SystemStatus` 正式 daemon health 字段；契约版本 1.6.0 对齐；可被 003 G-CLIENT 复用的真实客户端入口；macOS 可构建目标（不破坏 002 Windows MSI 与 015/016 macOS 能力）。
 
 ## 验收标准
-- [ ] AC-01：从真实客户端 Diagnostics 的 Refresh/Start-Reconnect 经 desktop bridge 调用 maestro-daemon supervisor 并回显其真实 instance_id/pid/heartbeat
-- [ ] AC-02：Shutdown 经 bridge 委托 003 supervisor 且回包与 correlation_id 可对账真实 daemon 日志
-- [ ] AC-03：契约 1.6.0 中 SystemStatus 正式包含 daemon health 字段且现有字段不删不改
+- [x] AC-01：从真实客户端 Diagnostics 的 Refresh/Start-Reconnect 经 desktop bridge 调用 maestro-daemon supervisor 并回显其真实 instance_id/pid/heartbeat
+- [x] AC-02：Shutdown 经 bridge 委托 003 supervisor 且回包与 correlation_id 可对账真实 daemon 日志
+- [x] AC-03：契约 1.6.0 中 SystemStatus 正式包含 daemon health 字段且现有字段不删不改
 
 ## 测试要求
 实现对应测试：TC-025、TC-043、TC-105、TC-106、TC-109。测试必须覆盖成功路径和至少一个关键失败/冲突路径（含 bridge 未真正委托、path 依赖加载失败、契约 bump 删除既有字段被拒）；接线必须证明真实路径被触发（非 mock/API-only/CLI-only）；结果写入该迭代 session 记录。
