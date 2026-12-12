@@ -699,6 +699,53 @@ test("TC-041 failure: duplicate/descending cursors and undeclared fields fail cl
   assert.throws(() => asEventPage({ ...EVENT_PAGE, next_cursor: 2 }), IpcContractError);
 });
 
+// G-CLIENT round 20261212T root cause: the desktop used to serialise the
+// optional envelope keys as `null` even when the daemon omitted them, so every
+// replay failed with `schema_version must be an integer >= 1`. `EventEnvelope`
+// does not `require` those keys, so ABSENT must be accepted while a
+// present-but-null `schema_version` / `contract_version` must stay rejected —
+// exactly the pair the Rust view now pins with `skip_serializing_if`.
+test("TC-041 boundary: an absent optional version is accepted, an explicit null is not", () => {
+  const absentPage = {
+    events: [
+      { ...EVENT_ENVELOPE },
+      { ...EVENT_ENVELOPE, cursor: 4, event_id: "evt-" + "c".repeat(64) },
+    ],
+    next_cursor: 4,
+  };
+  const accepted = asEventPage(absentPage);
+  const first = accepted.events[0];
+  assert.equal(first?.schema_version, undefined);
+  assert.equal(first?.contract_version, undefined);
+  assert.equal(first !== undefined && "schema_version" in first, false);
+  assert.equal(first !== undefined && "contract_version" in first, false);
+
+  for (const key of ["schema_version", "contract_version"] as const) {
+    assert.throws(
+      () =>
+        asEventPage({
+          events: [{ ...EVENT_ENVELOPE, [key]: null }],
+          next_cursor: 1,
+        }),
+      IpcContractError,
+      `${key}: null is a contract violation, not an absent field`,
+    );
+  }
+  // A present and legal value is still accepted, and a bad integer still is not.
+  const withVersions = asEventPage({
+    events: [{ ...EVENT_ENVELOPE, schema_version: 1, contract_version: "1.6.0" }],
+    next_cursor: 1,
+  });
+  assert.equal(withVersions.events[0]?.schema_version, 1);
+  assert.equal(withVersions.events[0]?.contract_version, "1.6.0");
+  for (const bad of [0, 1.5, -1]) {
+    assert.throws(
+      () => asEventPage({ events: [{ ...EVENT_ENVELOPE, schema_version: bad }], next_cursor: 1 }),
+      IpcContractError,
+    );
+  }
+});
+
 test("TC-041 success: replayEvents sends only after_cursor/limit on the wire", async () => {
   const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
   const client = createIpcClient(async (command, args) => {

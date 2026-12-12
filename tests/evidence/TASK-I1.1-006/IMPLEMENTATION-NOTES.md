@@ -140,7 +140,7 @@ are still fully exercised headlessly by
 `daemon::tests::tc024_success_a_repeat_observation_is_a_duplicate_at_the_same_cursor`
 and `daemon::tests::tc026_success_a_restart_reclaims_the_dead_lease_and_terminates_once`.
 
-## Command and exit-code table (real runs in this worktree, macOS arm64)
+## Command and exit-code table (real runs in this worktree, macOS x86_64)
 
 | Command | cwd | Exit |
 |---|---|---:|
@@ -193,9 +193,11 @@ stay valid. No crates.io package was added.
 - The three `SystemStatus` extras are legal only via
   `additionalProperties: true`; the 1.7.0 in-place schema formalisation is
   registered in `docs/10_IPC_API与事件契约.md` as formalisation debt.
-- `cargo test` runs on macOS arm64 only here; the Windows CI matrix is the
-  verifier's run. No compiled helper binary was committed (doc-encoding guard
-  scans by suffix).
+- `cargo test` runs on macOS **x86_64** (`x86_64-apple-darwin`, `rustc 1.98.1`)
+  only here; the Windows CI matrix is the verifier's run. No compiled helper
+  binary was committed (doc-encoding guard scans by suffix). Earlier revisions of
+  this note said "macOS arm64" — that was wrong (`uname -m` is `x86_64`); the
+  G-E2E reviewer flagged it and it is corrected here.
 
 ## Fix round 1 — CR `REVIEW-CR-I1.1-006-20261212` (reviewed head `eebcef20`)
 
@@ -238,7 +240,7 @@ guard is touched; `contracts/`, `docs/tasks/tasks.yaml`, `docs/tasks/cards/` and
 The reason is now recorded next to the code (`EventObservation` doc comment) so a
 later task can revisit it deliberately instead of by accident.
 
-### Commands re-run after the fix (macOS arm64, this worktree)
+### Commands re-run after the fix (macOS x86_64, this worktree)
 
 | Command | cwd | Exit |
 |---|---|---:|
@@ -265,3 +267,106 @@ later task can revisit it deliberately instead of by accident.
 
 `src-tauri/desktop/Cargo.lock` and root `src-tauri/Cargo.lock` are unchanged by
 this round; `maestro-application` still has an empty `[dependencies]` and no IO.
+
+## Fix round 2 — G-CLIENT verdict FAIL (root cause: null optional envelope fields)
+
+Reviewed head: `1feeadbefcd1af78eba30815867dd653ef63acc9`. Trigger: the G-CLIENT
+verifier drove the real GUI and clicked `Replay events`; every click rendered
+`IPC_ERROR — schema_version must be an integer >= 1` while the daemon answered
+`outcome=ok` for all 16 `event.replay` calls and the event table stayed empty.
+This is a **real root-cause bug in the desktop view layer**, not a UI or test
+artefact, and no AC text, frozen scenario, contract byte, gate report or CI guard
+is touched by this round.
+
+### Root cause
+
+`src-tauri/desktop/src/lib.rs` (`EventEnvelopeView`) put only `#[serde(default)]`
+on `correlation_id`, `causation_id`, `contract_version` and `schema_version`.
+`default` affects **deserialisation** only: it lets the desktop *read* a daemon
+reply that omits the key, but serialising that `None` back over the IPC boundary
+emitted `"schema_version": null`, `"contract_version": null`, … The front end is
+right to reject that: `src/src/shared/api/ipc.ts` (`asEventEnvelope`) accepts an
+**absent** `schema_version` but rejects a present non-integer one, and
+`contracts/ipc.schema.json#/$defs/EventEnvelope` types `schema_version` as a plain
+`integer` (min 1) and `contract_version` as a plain `string` — neither is
+nullable, and neither is `required`. The desktop was inventing nulls the daemon
+never sent. `correlation_id` / `causation_id` are `["string","null"]` and optional;
+they are fixed the same way for consistency (an absent field stays absent).
+
+### Fix (desktop invents nothing; the contract stays the source of truth)
+
+- `src-tauri/desktop/src/lib.rs`: every `Option` field of `EventEnvelopeView` now
+  carries `#[serde(default, skip_serializing_if = "Option::is_none")]`. The
+  validator was **not** relaxed and nothing was made to accept `null`.
+- Audit of the rest of 006's view surface: `EventPageView` has no `Option`;
+  `client::LastAppend` has no `Option`; `SystemStatus::{event_cursor, last_append,
+  outbox}` and `OperationResult` already skipped `None`. `client::OutboxEntry`'s
+  single `Option` (`delivered_at`) is the deliberate exception and was left
+  emitting `null` **on purpose**: the frozen client shape declares six
+  always-present row fields and `asOutboxEntry` reads it with
+  `readNullableString` (`string | null`), so omitting it would break the client.
+  The reason is now documented next to the struct. Nothing outside 006's surface
+  needed the change.
+- `src-tauri/crates/maestro-application/src/events/outbox.rs` (CR finding at
+  `128-129`): the `ClaimDecision::Skip` doc comment no longer claims "an attempt
+  is already recorded" (there is no `attempts` guard) and now states the pure
+  disjunction `lease_owner <> current_instance OR lease_expires_at <= now`.
+- The additive-extras and `delivered_at` shapes are unchanged, so `docs/` needed
+  no edit and `docs/SHA256SUMS.txt` was not touched.
+
+### Regression tests that pin both layers
+
+| Layer | Test | What it proves |
+|---|---|---|
+| Rust | `desktop::tests::tc041_success_an_omitted_optional_envelope_field_is_not_emitted_as_null` | a page parsed from a daemon reply that *omits* `schema_version` / `contract_version` / `causation_id` serialises with those keys absent (no `":null"` anywhere), reparses to `None` for each, round-trips unchanged, and still serialises an optional that *is* present |
+| TS | `ipc.test.ts` — `TC-041 boundary: an absent optional version is accepted, an explicit null is not` | absent `schema_version`/`contract_version` is accepted and stays `undefined`; explicit `null` is rejected; `1` / `"1.6.0"` accepted, `0` / `1.5` / `-1` rejected |
+| TS | `TC-041 success/failure/boundary` (round 1, unchanged) | cursor order, undeclared fields, `additionalProperties: false` |
+
+Mutation check (run and reverted): deleting `skip_serializing_if` from
+`schema_version` alone makes the Rust test **RED**; that is exactly the shipped
+bug, so the test is not vacuous.
+
+### QA surviving mutant P5 (shutdown must not drain the outbox) — now killed
+
+`desktop::daemon::tests::tc106_shutdown_leaves_every_outbox_row_for_the_successor`
+seeds one own-live-lease `processing` row and one due `pending` row straight into
+the real migrated store, sends a real `system.shutdown`, then asserts both rows
+keep their state and `attempts = 0`, no row is
+`delivered`/`dispatch_unknown`/`dead_letter`/`cancelled`, the row count is exactly
+3 (the two seeds plus the stop's own `RUNNING → STOPPED` row) and **no**
+`outbox.dispatch.unknown` event was appended. Mutation check (run and reverted):
+inserting one `node.events.observe(…)` in the shutdown arm turns the test **RED**
+(`pending` → `dispatch_unknown`), i.e. the mutant no longer survives. This closes
+CR MINOR-2 as well.
+
+### Commands re-run after this round (macOS x86_64, this worktree)
+
+| Command | cwd | Exit |
+|---|---|---:|
+| `cargo test --workspace` | `src-tauri` | 0 (170 passed) |
+| `cargo clippy --workspace --all-targets -- -D warnings` | `src-tauri` | 0 |
+| `cargo fmt --all --check` | `src-tauri` | 0 |
+| `cargo test --manifest-path src-tauri/desktop/Cargo.toml` | repo root | 0 (75 lib + 4 integration passed; was 73) |
+| `pnpm --dir src test` | repo root | 0 (32 passed, 42 node subtests) |
+| `pnpm --dir src run typecheck` | repo root | 0 |
+| `python3 tests/test_document_contracts.py` | repo root | 0 |
+| `python3 tests/test_schema_invariants.py` | repo root | 0 |
+| `python3 tests/test_client_validation_contracts.py` | repo root | 0 |
+| `python3 tests/test_task_readiness.py` | repo root | 0 |
+| `python3 tests/test_doc_encoding.py` | repo root | 0 |
+| `python3 tests/test_ci_plan_sync_guard.py` | repo root | 0 |
+| `cd docs && shasum -a 256 -c SHA256SUMS.txt` | `docs` | 0 (833/833 OK) |
+| `git diff --check` | repo root | 0 |
+| `git diff --name-only f4e28265..HEAD` | repo root | 0 (the same 28 paths: this round only edited 5 already-changed source files plus this note, no new path) |
+
+Files changed in this round: `src-tauri/desktop/src/lib.rs`,
+`src-tauri/desktop/src/client.rs` (doc only), `src-tauri/desktop/src/daemon.rs`
+(test only), `src-tauri/crates/maestro-application/src/events/outbox.rs` (doc
+only), `src/src/ipc.test.ts`, plus this note. No dependency, no contract byte, no
+lock change, no `src/src/shared/api/ipc.ts` change.
+
+### Documented residual
+
+The `docs/SHA256SUMS.txt` recompute is still required only for `docs/` files;
+`tests/evidence/**` is outside its scope, so this note's edit needs no checksum
+line — the file was nonetheless re-verified at exit 0.

@@ -125,8 +125,10 @@ pub fn reclaim_predicate(
 pub enum ClaimDecision {
     /// Take the lease, add exactly one attempt and dispatch.
     Claim,
-    /// Leave the row alone: it is terminal, or an attempt is already recorded,
-    /// or a live lease is still held.
+    /// Leave the row alone: it is terminal, or it is `processing` under a live
+    /// lease held by *this* instance. `attempts` is never part of the decision —
+    /// the reclaim predicate is the pure disjunction
+    /// `lease_owner <> current_instance OR lease_expires_at <= now`.
     Skip,
 }
 

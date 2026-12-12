@@ -489,6 +489,16 @@ const EVENT_REPLAY_MAX_LIMIT: i64 = 1_000;
 /// `$defs/EventEnvelope`. `deny_unknown_fields` mirrors the schema's
 /// `additionalProperties: false`, so a daemon that grew a field is rejected here
 /// instead of leaking an undeclared property into the UI.
+///
+/// Every optional field is both `default` (the daemon may omit it on the wire)
+/// **and** `skip_serializing_if = "Option::is_none"`. `default` alone only
+/// governs *deserialisation*: without the skip the desktop would serialise an
+/// omitted key back to the frontend as `null`, and `src/src/shared/api/ipc.ts`
+/// (correctly) rejects a present-but-null `schema_version` /
+/// `contract_version` against `contracts/ipc.schema.json`, which types those two
+/// as a plain `integer` / `string`. The view must not invent nulls the daemon
+/// never sent (G-CLIENT round 20261212T — every replay failed with
+/// `IPC_ERROR — schema_version must be an integer >= 1`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct EventEnvelopeView {
@@ -497,16 +507,16 @@ pub struct EventEnvelopeView {
     pub event_type: String,
     pub aggregate_type: String,
     pub aggregate_id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correlation_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub causation_id: Option<String>,
     pub source: String,
     pub occurred_at: String,
     pub payload: Value,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contract_version: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema_version: Option<i64>,
 }
 
@@ -1056,6 +1066,68 @@ mod tests {
         let parsed: EventPageView =
             serde_json::from_value(page).expect("payload type is checked semantically");
         assert!(validate_event_page(parsed, "cid-006-lib-0000004").is_err());
+    }
+
+    /// G-CLIENT round 20261212T root cause, pinned at the Rust boundary: a daemon
+    /// page that *omits* the optional envelope keys must reach the UI with those
+    /// keys absent, never with an invented `null`. `#[serde(default)]` alone only
+    /// helps deserialisation, so the view must also skip serialising `None`;
+    /// otherwise `src/src/shared/api/ipc.ts` fails every replay with
+    /// `schema_version must be an integer >= 1`.
+    #[test]
+    fn tc041_success_an_omitted_optional_envelope_field_is_not_emitted_as_null() {
+        let cid = "cid-006-lib-0000005";
+        // Exactly what the daemon emits when contract_version / schema_version /
+        // causation_id are absent: the required keys plus one nullable id.
+        let daemon_page = json!({
+            "events": [{
+                "event_id": format!("evt-{:064x}", 1),
+                "cursor": 1,
+                "event_type": "daemon.health.changed",
+                "aggregate_type": "daemon",
+                "aggregate_id": "inst-2f3a-91bc",
+                "correlation_id": cid,
+                "source": "maestro-daemon",
+                "occurred_at": "2026-12-12T00:00:00Z",
+                "payload": {"previous_state": "RUNNING", "state": "RUNNING"},
+            }],
+            "next_cursor": 1,
+        });
+        let page: EventPageView = serde_json::from_value(daemon_page).expect("declared shape");
+        let validated =
+            validate_event_page(page, cid).expect("an omitted optional field is a valid page");
+        let wire = serde_json::to_string(&validated).expect("the page serialises for the UI");
+
+        // No omitted optional is invented as null — not by name, and not at all.
+        for key in ["schema_version", "contract_version", "causation_id", "correlation_id"] {
+            assert!(
+                !wire.contains(&format!("\"{key}\":null")),
+                "{key} must be omitted, never serialised as null: {wire}"
+            );
+        }
+        assert!(
+            !wire.contains(":null"),
+            "a page whose optionals are all absent must carry no null value: {wire}"
+        );
+
+        // Round-trip through the same JSON shape the frontend validates: absent
+        // stays absent and reparses to None for every optional field.
+        let reparsed: EventPageView =
+            serde_json::from_str(&wire).expect("the emitted wire form is the declared shape");
+        assert_eq!(reparsed, validated, "the wire form round-trips unchanged");
+        let envelope = &reparsed.events[0];
+        assert_eq!(envelope.schema_version, None);
+        assert_eq!(envelope.contract_version, None);
+        assert_eq!(envelope.causation_id, None);
+
+        // No over-skipping: a present optional is still serialised.
+        let mut with_optionals = reparsed;
+        with_optionals.events[0].schema_version = Some(1);
+        with_optionals.events[0].contract_version = Some("1.6.0".to_string());
+        let wire_with =
+            serde_json::to_string(&with_optionals).expect("the page serialises for the UI");
+        assert!(wire_with.contains("\"schema_version\":1"), "{wire_with}");
+        assert!(wire_with.contains("\"contract_version\":\"1.6.0\""), "{wire_with}");
     }
 
     #[test]

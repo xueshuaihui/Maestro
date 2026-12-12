@@ -2450,4 +2450,114 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// QA surviving mutant P5: the graceful stop must **not** drain the outbox.
+    ///
+    /// PCR constraint 6 / plan WP-03 hand the interrupted `processing` row to the
+    /// successor: only the next instance's startup reclaim and its first request
+    /// tick may settle it. A shutdown that claimed, delivered or
+    /// `dispatch_unknown`-ed a row would destroy the frozen restart scenario's
+    /// observable `processing` / `attempts = 0` state.
+    #[test]
+    fn tc106_shutdown_leaves_every_outbox_row_for_the_successor() {
+        let dir = temp_dir("shutdown-no-drain");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let db_path = dir.join("db-root").join("maestro.db");
+
+        // One row in each non-terminal state: an own live lease (which this
+        // instance must never claim) and a due `pending` row (which a drain would
+        // dispatch immediately).
+        let leased_id = format!("obx-evt-{:064x}", 0xaa);
+        let pending_id = format!("obx-evt-{:064x}", 0xbb);
+        {
+            let db = Db::open(&DbConfig::new(db_path.clone())).expect("store opens");
+            let outbox = OutboxRepository::new(&db);
+            for (outbox_id, state, lease_owner, lease_expires_at) in [
+                (
+                    leased_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PROCESSING,
+                    Some("inst-1".to_string()),
+                    Some(rfc3339_from_ms(
+                        now_ms().saturating_add(rule::LEASE_TTL_MS),
+                    )),
+                ),
+                (
+                    pending_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PENDING,
+                    None,
+                    None,
+                ),
+            ] {
+                let inserted = outbox
+                    .enqueue(&NewOutbox {
+                        outbox_id: outbox_id.clone(),
+                        event_type: HEALTH_EVENT_TYPE.to_string(),
+                        aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+                        aggregate_id: "inst-1".to_string(),
+                        idempotency_key: format!("idem-{outbox_id}"),
+                        payload_json: json!({
+                            "previous_state": STATE_RUNNING,
+                            "state": STATE_STOPPED,
+                        })
+                        .to_string(),
+                        state: state.to_string(),
+                        lease_owner,
+                        lease_expires_at,
+                        created_at: rfc3339_from_ms(now_ms()),
+                    })
+                    .expect("enqueue");
+                assert!(inserted.inserted);
+            }
+            assert_eq!(outbox.count().expect("count"), 2);
+        }
+
+        let stopped = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-006-nodrain-0001",
+                json!({"mode": "graceful", "idempotency_key": "k-no-drain"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(stopped["result"]["state"], "STOPPED");
+
+        let db = Db::open(&DbConfig::new(db_path.clone())).expect("store reopens");
+        let outbox = OutboxRepository::new(&db);
+        assert_eq!(
+            outbox.state_of(&leased_id).expect("state readable").as_deref(),
+            Some("processing"),
+            "the graceful stop must not touch the interrupted lease"
+        );
+        assert_eq!(
+            outbox.state_of(&pending_id).expect("state readable").as_deref(),
+            Some("pending"),
+            "the graceful stop must not dispatch a due row"
+        );
+        let rows = outbox.recent(OUTBOX_PROJECTION_LIMIT).expect("rows readable");
+        for row in &rows {
+            assert!(
+                !["delivered", "dispatch_unknown", "dead_letter", "cancelled"].contains(&row.state.as_str()),
+                "shutdown drained/terminated a row: {} is {}",
+                row.outbox_id,
+                row.state
+            );
+            assert_eq!(row.attempts, 0, "no attempt may be taken by the stop path");
+        }
+        // The stop appends one lifecycle event and its own row, never a dispatch
+        // record: exactly three rows, and no `outbox.dispatch.unknown` event.
+        assert_eq!(outbox.count().expect("count"), 3);
+        let unknown = EventRepository::new(&db)
+            .page(0, 50)
+            .expect("page readable")
+            .events
+            .into_iter()
+            .filter(|event| event.event_type == UNKNOWN_EVENT_TYPE)
+            .count();
+        assert_eq!(unknown, 0, "the stop path must not terminate a dispatch");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -83,6 +83,12 @@ impl LastAppend {
 
 /// One row of the additive `system.getStatus.outbox` projection: bounded fields
 /// only, no payload and no error text.
+///
+/// `delivered_at` is the one deliberate exception to "never serialise an absent
+/// optional field as `null`" (see `EventEnvelopeView`): the frozen client shape
+/// of this row declares six always-present fields and
+/// `asOutboxEntry` reads it with `readNullableString`, i.e. `string | null`.
+/// Emitting `null` here is the contract the frontend pins, not an invention.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct OutboxEntry {
     pub outbox_id: String,
