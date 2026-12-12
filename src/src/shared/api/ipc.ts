@@ -1,7 +1,7 @@
 /**
  * Typed IPC facade for the seven commands declared in contracts/commands.yaml:
  * the three TASK-I1.1-015 system commands plus the four additive DB diagnostics
- * commands from contract 1.5.0 (TASK-I1.1-016).
+ * commands from contract 1.5.0 (TASK-I1.1-016), carried forward in 1.6.0.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -51,9 +51,10 @@ export interface VersionInfoView {
 }
 
 /**
- * `SystemStatus` from the contract plus the daemon health fields the contract
- * already allows (`additionalProperties: true`). Every extra field is optional
- * because a daemon that never answered cannot report them.
+ * `SystemStatus` from contract 1.6.0, where the daemon health fields are now
+ * formally declared (they were `additionalProperties: true` extras in 1.5.0).
+ * Every health field is still optional because a daemon that never answered
+ * cannot report one; `asSystemStatus` fails closed on a wrong type.
  */
 export interface SystemStatusView {
   readonly daemon_state: string;
