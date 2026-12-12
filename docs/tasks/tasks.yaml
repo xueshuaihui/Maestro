@@ -1,5 +1,5 @@
 # Task lifecycle authority (DOC-045): I0.1 tasks TASK-I0.1-001..009 were opened on 2026-12-05 by the maintainer's go-live decision (D-7, guard alignment D-8); TASK-I0.1-009 was added by D-14 (cross-platform Spike Client Harness, maintainer-approved 2026-12-05). All nine I0.1 tasks are now status: completed on main — the I0.1 Exit Gate (`python3 tests/test_i0_1_evidence.py`) is exit 0 at merge commit 2ba1b2f (TASK-I0.1-008 closed by PR #46 via independent verifier run VERIF008-20261206T085748Z-d690). I1.1 opened on 2026-12-06 by the maintainer's Kickoff approval: TASK-I1.1-001..014 were set to status: ready (iteration charter ITER-I1.1, entry conditions met — every dependency resolves to a completed task on main); TASK-I1.1-001 is now claimed by dev-machine-a (claim-i1.1-001-a-1, epoch 1) under the D-045 serialized state PR. The remaining 106 baseline tasks remain ready_for_refinement until their own iteration Kickoff/DoR is approved.
-# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 11 ready (TASK-I1.1-003/004/006/007/008/009/010/011/012/013/017) + 0 claimed + 15 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/005/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
+# Lifecycle vocabulary (D-9, 2026-12-05): DOC-045 canonical states are `claimed` and `completed`; `done` is a legacy alias only. 132 tasks now: 10 ready (TASK-I1.1-003/004/006/007/008/009/010/011/012/013) + 1 claimed (TASK-I1.1-017) + 15 completed (all TASK-I0.1-001..009 plus TASK-I1.1-001/002/005/014/015/016) + 106 ready_for_refinement + 0 unassigned. DB-I1.1-003-001 (maintainer-approved D2, 2026-12-07) added TASK-I1.1-015 (Desktop↔Daemon wiring) to dev-machine-b pool as a prerequisite of TASK-I1.1-003; DB-I1.1-005-001 (maintainer-approved D3, 2026-12-07) added TASK-I1.1-016 (Desktop/DB Diagnostics wiring) as a prerequisite of TASK-I1.1-005; DB-I1.1-003-002 (maintainer-approved D2, 2026-12-08) added TASK-I1.1-017 (Desktop↔maestro-daemon supervisor wiring, local path dep, contract bump 1.6.0) as a prerequisite of TASK-I1.1-003; 015/016/017 in dev-machine-b pool; see bootstrap-assignments.yaml. PCR-I1.1-005-001 (A′, D3) moved 005 to dev-machine-b with depends_on [001]; see 005 task block.
 # The status field changes to ready only on main, and only for a task inside an assigned task_pool (opened <=> assigned to a pool); claim success is status=claimed committed and confirmed on origin/main.
 # Feature branches must not modify docs/tasks/tasks.yaml status/claim/completion; after Merge SHA reaches main, status=completed must be committed and confirmed on main.
 # A Controller may hold only one uncompleted parent task; it may not claim its next task until remote main confirms completed.
@@ -11421,7 +11421,7 @@ tasks:
   - TC-105
   - TC-106
   - TC-109
-  status: ready
+  status: claimed
   readiness: ready
   write_scopes:
   - src-tauri/desktop/
@@ -11479,7 +11479,8 @@ tasks:
     entrypoint: Maestro Desktop Client：Dev/Diagnostics Screen（Daemon Health）
     scenario_manifest: Task Execution Plan 中冻结的 client_validation.scenarios
     platform_scope:
-    - macos_x86_64
+    - windows_10_11_x64_webview2_runtime
+    - macos_x86_64_build_only_no_host_available
     scenarios:
     - scenario_id: CLIENT-TASK-I1.1-017-01
       operation: 从真实客户端界面操作并验证：Diagnostics Refresh Health/Start-Reconnect 经 desktop bridge 调用 maestro-daemon supervisor 并回显其真实 instance_id/pid/heartbeat
@@ -11509,6 +11510,20 @@ tasks:
   - 从真实客户端 Diagnostics 的 Refresh/Start-Reconnect 经 desktop bridge 调用 maestro-daemon supervisor 并回显其真实 instance_id/pid/heartbeat
   - Shutdown 经 bridge 委托 003 supervisor 且回包与 correlation_id 可对账真实 daemon 日志
   - 契约 1.6.0 中 SystemStatus 正式包含 daemon health 字段且现有字段不删不改
+  claim:
+    claim_id: claim-i1.1-017-e7a63580-d3ea-42b5-86e5-70b337112eae
+    claim_epoch: 1
+    owner_machine: dev-machine-b
+    owner_controller: workstream_orchestrator
+    agent_runtime: native_subagent
+    claimed_at_utc: "2026-12-12T02:15:12Z"
+    heartbeat_at_utc: "2026-12-12T02:15:12Z"
+    lease_expires_at_utc: "2026-12-12T04:15:12Z"
+    base_sha: 2389b03b8c29c093f4959f974fcedb0854e9af82
+    # task_spec_sha256 = sha256 of the post-claim task card bytes (D-9):
+    # the card `| 状态 |` row was mirrored ready -> claimed in this same PR.
+    task_spec_sha256: c4276bcbf988730fe67d9fa82c79fe1507062fd5625c71c07a02b7b741f875bd
+
 - task_id: TASK-I1.9-001
   iteration: I1.9
   title: Git-only 协作协议与公共 Claim 状态格式
