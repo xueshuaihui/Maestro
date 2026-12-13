@@ -4,6 +4,7 @@
 //!
 //! Dependency-free (D-K7); the real ACP adapter arrives in TASK-I1.1-007.
 
+pub mod registry;
 pub mod scanner;
 
 use std::fmt;

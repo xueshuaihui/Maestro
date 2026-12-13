@@ -111,7 +111,9 @@ dependencies = [
 name = "maestro-adapters"
 version = "0.1.0"
 dependencies = [
+ "maestro-infrastructure",
  "maestro-ports",
+ "rusqlite",
 ]
 
 [[package]]

@@ -12,3 +12,10 @@ publish.workspace = true
 # ScannerProgress) live in maestro-ports. Local path only, std-only: no
 # crates.io package is added (D-K7).
 maestro-ports = { path = "../maestro-ports" }
+# TASK-I1.1-008 (PCR-001-008 / D-K7'): the CLI Registry Repository writes the
+# four discovery tables through the real SQLite layer. Both are local/workspace
+# declarations: `cargo` only adds two dependency edges to Cargo.lock — the
+# package set, versions and sources stay byte-identical (rusqlite 0.43.0 and
+# libsqlite3-sys 0.40.0 are already pinned in scripts/check_licenses.py:71-72).
+maestro-infrastructure = { path = "../maestro-infrastructure" }
+rusqlite.workspace = true

@@ -38,6 +38,14 @@ maestro-infrastructure = { path = "../crates/maestro-infrastructure" }
 # dependency-free, so this local path adds exactly one local package and zero
 # crates.io packages. The root workspace Cargo.lock is unchanged.
 maestro-daemon = { path = "../crates/maestro-daemon" }
+# TASK-I1.1-008 (PCR-001-008): discovery persistence delegates to the CLI
+# Registry Repository here so a real `cli.scan` on this task's Head SHA writes
+# through 008's own implementation. Local path only: all three crates are
+# already resolved in this workspace's lock, so no registry package is added.
+maestro-adapters = { path = "../crates/maestro-adapters" }
+# TASK-I1.1-008: discovery.rs maps domain classifications onto the Registry
+# port records, so it names maestro-ports types directly. Local path only.
+maestro-ports = { path = "../crates/maestro-ports" }
 # TASK-I1.1-013: `discovery.rs` writes the four discovery tables and reads the
 # idempotency row directly, so it needs the same driver 005 already pins. This
 # declares the package the path dependency above already resolves (features are

@@ -1845,7 +1845,9 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "maestro-adapters"
 version = "0.1.0"
 dependencies = [
+ "maestro-infrastructure",
  "maestro-ports",
+ "rusqlite",
 ]
 
 [[package]]
@@ -1865,10 +1867,12 @@ dependencies = [
 name = "maestro-desktop"
 version = "0.1.0"
 dependencies = [
+ "maestro-adapters",
  "maestro-application",
  "maestro-daemon",
  "maestro-infrastructure",
  "maestro-ipc",
+ "maestro-ports",
  "rusqlite",
  "serde",
  "serde_json",

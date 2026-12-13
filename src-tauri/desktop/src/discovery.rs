@@ -23,9 +23,15 @@
 
 use std::path::PathBuf;
 
+use maestro_adapters::registry::SqliteCliRegistry;
 use maestro_application::discovery::{policy, Classification, DiscoveryScope, InstallationTable};
 use maestro_application::events as rule;
-use maestro_infrastructure::sqlite::{Db, DbConfig, EventRepository, NewEvent};
+use maestro_infrastructure::sqlite::{Db, DbConfig, DbError, DbErrorCode};
+use maestro_ports::{
+    installation_id_for, CandidateRecord, CliRegistryRepository, InstallationRecord,
+    InstallationTarget, PersistSummary, RegistryAuthState, RegistryEventRecord,
+    RegistryHealthState, ScanPersistenceBatch, ScanRunRecord,
+};
 use serde_json::{json, Value};
 
 use crate::db::{
@@ -533,14 +539,13 @@ fn log(line: &str) {
     println!("{line}");
 }
 
-fn db_error(
-    context: &'static str,
-    error: rusqlite::Error,
-) -> maestro_infrastructure::sqlite::DbError {
-    maestro_infrastructure::sqlite::DbError::sqlite(
-        maestro_infrastructure::sqlite::DbErrorCode::EventAppendFailed,
-        context,
-        error,
+/// The Registry Repository carries its own stable code. The daemon command
+/// layer only reports existing 005/006 codes, so fold the registry code into
+/// the message instead of inventing a new contract surface.
+fn registry_error_to_db(error: maestro_ports::RegistryError) -> DbError {
+    DbError::new(
+        DbErrorCode::EventAppendFailed,
+        format!("{}: {}", error.code, error.message),
     )
 }
 
@@ -552,16 +557,10 @@ impl DiscoveryRuntime {
         mode: &str,
         started_at: &str,
     ) -> Result<(), maestro_infrastructure::sqlite::DbError> {
-        db.with(|connection| {
-            connection
-                .execute(
-                    "INSERT INTO cli_scan_runs (scan_id, mode, state, started_at, summary_json) \
-                     VALUES (?1, ?2, 'running', ?3, '{}')",
-                    rusqlite::params![scan_id, mode, started_at],
-                )
-                .map_err(|error| db_error("insert cli_scan_runs", error))?;
-            Ok(())
-        })
+        let run = ScanRunRecord::running(scan_id, mode, started_at);
+        SqliteCliRegistry::new(db)
+            .save_scan_run(&run)
+            .map_err(registry_error_to_db)
     }
 
     fn finish_run(
@@ -573,39 +572,34 @@ impl DiscoveryRuntime {
         counts: &PersistedCounts,
         failed: usize,
     ) -> Result<(), maestro_infrastructure::sqlite::DbError> {
-        db.with(|connection| {
-            connection
-                .execute(
-                    "UPDATE cli_scan_runs SET state = ?1, finished_at = ?2, \
-                     discovered_count = ?3, updated_count = ?4, failed_count = ?5, \
-                     summary_json = ?6 WHERE scan_id = ?7",
-                    rusqlite::params![
-                        state,
-                        finished_at,
-                        counts.discovered_count as i64,
-                        counts.duplicates as i64,
-                        failed as i64,
-                        json!({
-                            "discovered_count": counts.discovered_count,
-                            "cli_discovered_count": counts.cli_discovered,
-                            "agent_client_discovered_count": counts.agent_client_discovered,
-                            "unclassified_candidate_count": counts.unclassified,
-                            "duplicate_candidate_count": counts.duplicates,
-                            "provider_failure_count": failed,
-                        })
-                        .to_string(),
-                        scan_id
-                    ],
-                )
-                .map_err(|error| db_error("update cli_scan_runs", error))?;
-            Ok(())
-        })
+        let run = ScanRunRecord {
+            scan_id: scan_id.to_string(),
+            mode: String::new(),
+            state: state.to_string(),
+            started_at: String::new(),
+            finished_at: Some(finished_at.to_string()),
+            discovered_count: counts.discovered_count as i64,
+            updated_count: counts.duplicates as i64,
+            failed_count: failed as i64,
+            summary_json: json!({
+                "discovered_count": counts.discovered_count,
+                "cli_discovered_count": counts.cli_discovered,
+                "agent_client_discovered_count": counts.agent_client_discovered,
+                "unclassified_candidate_count": counts.unclassified,
+                "duplicate_candidate_count": counts.duplicates,
+                "provider_failure_count": failed,
+            })
+            .to_string(),
+        };
+        SqliteCliRegistry::new(db)
+            .finish_scan_run(&run)
+            .map_err(registry_error_to_db)
     }
 
-    /// Write every classification into the two installation tables plus one
-    /// `cli_scan_candidates` row per candidate. The probe stage's health rows
-    /// (TASK-I1.1-007) fill the existing `health_state` column of
-    /// `cli_installations`; unprobed candidates keep `'unknown'`.
+    /// Assemble one [`ScanPersistenceBatch`] from the discovery report and hand
+    /// it to the 008 Registry Repository. All SQL (deterministic-id UPSERT,
+    /// missing reconciliation, candidate insert) now lives in `maestro-adapters`;
+    /// this layer only maps the 013/007 domain types onto the port records.
     fn persist_report(
         &self,
         db: &Db,
@@ -613,11 +607,19 @@ impl DiscoveryRuntime {
         at: &str,
         report: &maestro_daemon::discovery::DiscoveryReport,
     ) -> Result<PersistedCounts, maestro_infrastructure::sqlite::DbError> {
-        let mut counts = PersistedCounts::default();
-        let health: std::collections::HashMap<&str, &str> = report
+        let health: std::collections::HashMap<&str, RegistryHealthState> = report
             .probe_health
             .iter()
-            .map(|row| (row.fingerprint.as_str(), row.health.token()))
+            .map(|row| {
+                let state = match row.health {
+                    maestro_daemon::discovery::HealthState::Healthy => RegistryHealthState::Healthy,
+                    maestro_daemon::discovery::HealthState::Degraded => RegistryHealthState::Degraded,
+                    maestro_daemon::discovery::HealthState::Unhealthy => {
+                        RegistryHealthState::Unhealthy
+                    }
+                };
+                (row.fingerprint.as_str(), state)
+            })
             .collect();
         let probed = health.len();
         let (healthy, degraded, unhealthy) = report.probe_health.iter().fold(
@@ -637,54 +639,70 @@ impl DiscoveryRuntime {
         log(&format!(
             "[maestro-daemon] command=cli.scan probe_stage=ok probed={probed} healthy={healthy} degraded={degraded} unhealthy={unhealthy}"
         ));
-        db.with_mut(|connection| {
-            let transaction = connection
-                .transaction()
-                .map_err(|error| db_error("begin discovery transaction", error))?;
-            for (index, entry) in report.batch.entries.iter().enumerate() {
-                // `cli_scan_candidates.installation_id` has a foreign key onto
-                // `cli_installations`, so only a CLI row may carry it. An agent
-                // client row is joined through `agent_client_apps` instead.
-                let mut candidate_installation: Option<String> = None;
-                match entry.installation_table() {
-                    InstallationTable::Cli => {
-                        let id = installation_id(entry);
-                        let health_state = health
-                            .get(entry.fingerprint.as_str())
-                            .copied()
-                            .unwrap_or("unknown");
-                        upsert_cli(&transaction, &id, scan_id, at, entry, health_state)?;
-                        counts.cli_discovered += 1;
-                        candidate_installation = Some(id);
-                    }
-                    InstallationTable::AgentClient => {
-                        let id = app_installation_id(entry);
-                        upsert_agent_client(&transaction, &id, scan_id, at, entry)?;
-                        counts.agent_client_discovered += 1;
-                        if entry.discovery_state.token() == "unclassified" {
-                            counts.unclassified += 1;
-                        }
-                    }
-                    InstallationTable::None => {
-                        counts.duplicates += 1;
-                    }
+
+        let mut batch = ScanPersistenceBatch {
+            scan_id: scan_id.to_string(),
+            checked_at: at.to_string(),
+            ..Default::default()
+        };
+        let mut unclassified = 0usize;
+        for (index, entry) in report.batch.entries.iter().enumerate() {
+            let target = match entry.installation_table() {
+                InstallationTable::Cli => Some(InstallationTarget::Cli),
+                InstallationTable::AgentClient => Some(InstallationTarget::AgentClient),
+                InstallationTable::None => {
+                    batch.duplicate_count += 1;
+                    None
                 }
-                insert_candidate(
-                    &transaction,
-                    scan_id,
-                    index,
-                    at,
-                    entry,
-                    candidate_installation.as_deref(),
-                )?;
+            };
+            if let Some(target) = target {
+                let health_state = health
+                    .get(entry.fingerprint.as_str())
+                    .copied()
+                    .unwrap_or(RegistryHealthState::Unknown);
+                batch.installations.push(installation_record(
+                    entry, health_state, target, scan_id, at,
+                ));
+                if target == InstallationTarget::AgentClient
+                    && entry.discovery_state.token() == "unclassified"
+                {
+                    unclassified += 1;
+                }
             }
-            transaction
-                .commit()
-                .map_err(|error| db_error("commit discovery transaction", error))?;
-            Ok(())
-        })?;
-        // `unclassified` is counted inside `agent_client_discovered` (its
-        // discovery_state), so the total below must not add it again.
+
+            // `cli_scan_candidates.installation_id` has a foreign key onto
+            // `cli_installations`, so only a CLI row may carry it.
+            let source = entry
+                .sources()
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "unknown".to_string());
+            let mut candidate =
+                CandidateRecord::new(scan_id, index, entry.candidate.path.as_str());
+            candidate.resource_kind = entry.candidate_resource_kind().to_string();
+            candidate.source = source;
+            candidate.detection_state = entry.detection_state().to_string();
+            if target == Some(InstallationTarget::Cli) {
+                candidate.installation_id = Some(installation_id_for(
+                    InstallationTarget::Cli,
+                    &entry.fingerprint,
+                ));
+            }
+            batch.candidates.push(candidate);
+        }
+
+        let summary: PersistSummary = SqliteCliRegistry::new(db)
+            .persist_scan(&batch)
+            .map_err(registry_error_to_db)?;
+        // `unclassified` is counted inside `agent_client_discovered`, so the
+        // total must not add it again.
+        let mut counts = PersistedCounts {
+            cli_discovered: summary.cli_installations,
+            agent_client_discovered: summary.agent_client_installations,
+            unclassified,
+            duplicates: summary.duplicates,
+            ..Default::default()
+        };
         counts.discovered_count = counts.cli_discovered + counts.agent_client_discovered;
         Ok(counts)
     }
@@ -701,12 +719,16 @@ impl DiscoveryRuntime {
         payload: Value,
         at: &str,
     ) {
-        let event = NewEvent {
+        // The Registry adapter reuses infrastructure's EventRepository, so
+        // the deterministic event_id / cursor policy is unchanged. The
+        // correlation_id is carried on every row and can be joined back to
+        // the scan's persisted installations and candidates.
+        let event = RegistryEventRecord {
             event_type: event_type.to_string(),
             aggregate_type: SCAN_AGGREGATE_TYPE.to_string(),
             aggregate_id: scan_id.to_string(),
             source: EVENT_SOURCE.to_string(),
-            correlation_id: Some(correlation_id.to_string()),
+            correlation_id: correlation_id.to_string(),
             causation_id: Some(maestro_daemon::supervisor::causation_id_or_placeholder(
                 correlation_id,
                 maestro_daemon::supervisor::causation_stage::EVENT,
@@ -724,7 +746,7 @@ impl DiscoveryRuntime {
         };
         // No outbox row: `cli.scan.*` has no registered delivery action, so an
         // enqueue would only produce `dispatch_unknown` noise on every tick.
-        match EventRepository::new(db).append(&event) {
+        match SqliteCliRegistry::new(db).append_event(&event) {
             Ok(record) => log(&format!(
                 "[maestro-daemon] event={event_type} outcome={} event_id={} cursor={} aggregate_id={scan_id} correlation_id={correlation_id}",
                 rule::AppendOutcome::from_inserted(record.inserted).as_str(),
@@ -733,7 +755,7 @@ impl DiscoveryRuntime {
             )),
             Err(error) => log(&format!(
                 "[maestro-daemon] event={event_type} outcome=error code={} correlation_id={correlation_id}",
-                error.code().as_str()
+                error.code
             )),
         }
     }
@@ -761,176 +783,36 @@ impl DiscoveryRuntime {
     }
 }
 
-/// `cli-<fingerprint tail>`: stable, so a rescan updates instead of inserting.
-pub fn installation_id(entry: &Classification) -> String {
-    let tail = entry.fingerprint.trim_start_matches("fp-");
-    format!("cli-{tail}")
-}
-
-/// `app-<fingerprint tail>` for `agent_client_apps`.
-pub fn app_installation_id(entry: &Classification) -> String {
-    let tail = entry.fingerprint.trim_start_matches("fp-");
-    format!("app-{tail}")
-}
-
-fn upsert_cli(
-    connection: &rusqlite::Connection,
-    installation_id: &str,
+/// Map one 013 classification + its 007 health token onto a port record.
+/// Every field is copied from a declared domain type; nothing is invented.
+fn installation_record(
+    entry: &Classification,
+    health_state: RegistryHealthState,
+    target: InstallationTarget,
     scan_id: &str,
     at: &str,
-    entry: &Classification,
-    health_state: &str,
-) -> Result<(), maestro_infrastructure::sqlite::DbError> {
-    connection
-        .execute(
-            "INSERT INTO cli_installations (\
-               installation_id, cli_kind, display_name, executable_path, normalized_version, \
-               version_raw, fingerprint, protocol_versions_json, capability_snapshot_json, \
-               discovery_state, health_state, auth_state, adapter_state, source, last_scan_id, \
-               last_checked_at, enabled, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, '[]', '{}', ?7, ?11, 'unknown', ?8, \
-               'scan', ?9, ?10, 1, ?10, ?10) \
-             ON CONFLICT(installation_id) DO UPDATE SET \
-               display_name = excluded.display_name, \
-               executable_path = excluded.executable_path, \
-               version_raw = excluded.version_raw, \
-               fingerprint = excluded.fingerprint, \
-               health_state = excluded.health_state, \
-               adapter_state = excluded.adapter_state, \
-               source = excluded.source, \
-               last_scan_id = excluded.last_scan_id, \
-               last_checked_at = excluded.last_checked_at, \
-               updated_at = excluded.updated_at",
-            rusqlite::params![
-                installation_id,
-                entry.client_kind.as_str(),
-                entry.display_name.as_str(),
-                entry.candidate.path.as_str(),
-                entry.candidate.version_raw.as_deref(),
-                entry.fingerprint.as_str(),
-                "discovered",
-                entry.adapter_state.token(),
-                scan_id,
-                at,
-                health_state
-            ],
-        )
-        .map_err(|error| db_error("upsert cli_installations", error))?;
-    Ok(())
-}
-
-fn upsert_agent_client(
-    connection: &rusqlite::Connection,
-    app_installation_id: &str,
-    scan_id: &str,
-    at: &str,
-    entry: &Classification,
-) -> Result<(), maestro_infrastructure::sqlite::DbError> {
-    let sources = merge_sources(connection, app_installation_id, entry)?;
-    connection
-        .execute(
-            "INSERT INTO agent_client_apps (\
-               app_installation_id, client_kind, display_name, resource_kind, \
-               bundle_or_package_id, install_path, executable_path, version_raw, \
-               normalized_version, fingerprint, discovery_state, adapter_state, \
-               capability_snapshot_json, discovery_sources_json, last_scan_id, last_checked_at, \
-               created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?10, ?11, '{}', ?12, ?13, ?14, \
-               ?14, ?14) \
-             ON CONFLICT(app_installation_id) DO UPDATE SET \
-               display_name = excluded.display_name, \
-               resource_kind = excluded.resource_kind, \
-               bundle_or_package_id = excluded.bundle_or_package_id, \
-               install_path = excluded.install_path, \
-               executable_path = excluded.executable_path, \
-               version_raw = excluded.version_raw, \
-               fingerprint = excluded.fingerprint, \
-               discovery_state = excluded.discovery_state, \
-               adapter_state = excluded.adapter_state, \
-               discovery_sources_json = excluded.discovery_sources_json, \
-               last_scan_id = excluded.last_scan_id, \
-               last_checked_at = excluded.last_checked_at, \
-               updated_at = excluded.updated_at",
-            rusqlite::params![
-                app_installation_id,
-                entry.client_kind.as_str(),
-                entry.display_name.as_str(),
-                entry.resource_kind.token(),
-                entry.candidate.bundle_id.as_deref(),
-                entry.candidate.path.as_str(),
-                Option::<String>::None,
-                entry.candidate.version_raw.as_deref(),
-                entry.fingerprint.as_str(),
-                entry.discovery_state.token(),
-                entry.adapter_state.token(),
-                serde_json::to_string(&sources).unwrap_or_else(|_| "[]".to_string()),
-                scan_id,
-                at
-            ],
-        )
-        .map_err(|error| db_error("upsert agent_client_apps", error))?;
-    Ok(())
-}
-
-/// Union of the sources already stored for `app_installation_id` and the ones
-/// this scan observed, first-seen order preserved (AC-01/AC-02 "sources merge
-/// only inside one fingerprint").
-fn merge_sources(
-    connection: &rusqlite::Connection,
-    app_installation_id: &str,
-    entry: &Classification,
-) -> Result<Vec<String>, maestro_infrastructure::sqlite::DbError> {
-    let existing: Option<String> = connection
-        .query_row(
-            "SELECT discovery_sources_json FROM agent_client_apps WHERE app_installation_id = ?1",
-            rusqlite::params![app_installation_id],
-            |row| row.get(0),
-        )
-        .ok();
-    let mut sources: Vec<String> = existing
-        .as_deref()
-        .map(|text| serde_json::from_str::<Vec<String>>(text).unwrap_or_default())
-        .unwrap_or_default();
-    for source in entry.sources() {
-        if !sources.contains(&source) {
-            sources.push(source);
-        }
+) -> InstallationRecord {
+    InstallationRecord {
+        installation_id: installation_id_for(target, &entry.fingerprint),
+        target,
+        client_kind: entry.client_kind.clone(),
+        display_name: entry.display_name.clone(),
+        executable_path: entry.candidate.path.clone(),
+        bundle_id: entry.candidate.bundle_id.clone(),
+        version_raw: entry.candidate.version_raw.clone(),
+        fingerprint: entry.fingerprint.clone(),
+        resource_kind: entry.resource_kind.token().to_string(),
+        // A CLI row is always a fresh discovery; agent clients may be
+        // `unclassified` and keep that state from the 013 classifier.
+        discovery_state: match target {
+            InstallationTarget::Cli => "discovered".to_string(),
+            InstallationTarget::AgentClient => entry.discovery_state.token().to_string(),
+        },
+        adapter_state: entry.adapter_state.token().to_string(),
+        health_state,
+        auth_state: RegistryAuthState::Unknown,
+        sources: entry.sources(),
+        scan_id: scan_id.to_string(),
+        checked_at: at.to_string(),
     }
-    Ok(sources)
-}
-
-fn insert_candidate(
-    connection: &rusqlite::Connection,
-    scan_id: &str,
-    index: usize,
-    at: &str,
-    entry: &Classification,
-    installation_id: Option<&str>,
-) -> Result<(), maestro_infrastructure::sqlite::DbError> {
-    let candidate_id = format!("cand-{scan_id}-{index:04}");
-    let source = entry
-        .sources()
-        .first()
-        .cloned()
-        .unwrap_or_else(|| "unknown".to_string());
-    connection
-        .execute(
-            "INSERT INTO cli_scan_candidates (\
-               candidate_id, scan_id, candidate_path, resource_kind, source, detection_state, \
-               installation_id, probed_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
-             ON CONFLICT(candidate_id) DO NOTHING",
-            rusqlite::params![
-                candidate_id,
-                scan_id,
-                entry.candidate.path.as_str(),
-                entry.candidate_resource_kind(),
-                source,
-                entry.detection_state(),
-                installation_id,
-                at
-            ],
-        )
-        .map_err(|error| db_error("insert cli_scan_candidates", error))?;
-    Ok(())
 }
