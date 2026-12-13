@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-13T14:32:08Z",
+  "label": "P0-identity-r2",
+  "source": "GUI Build & Runtime AX dump of real Maestro Desktop Client",
+  "gui_commit": "dbf73df93c0635d364ca98f6100c9c5183809414",
+  "gui_build_id": "6b1eaba3-dbf73df",
+  "gui_version": "0.1.0",
+  "gui_data_source": "TAURI_IPC_REAL",
+  "gui_mock_mode": "DISABLED",
+  "last_ipc_response": null,
+  "last_ipc_response_note": "AX layer truncates long static text; authoritative identity read from individual Build & Runtime KV fields (gui_commit/gui_build_id/gui_version/gui_data_source/gui_mock_mode)."
+}

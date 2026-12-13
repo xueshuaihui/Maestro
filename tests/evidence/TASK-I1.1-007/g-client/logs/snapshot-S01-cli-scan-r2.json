@@ -1,0 +1,48 @@
+{
+  "timestamp_utc": "2026-12-13T14:34:23Z",
+  "label": "S01-cli-scan-r2",
+  "scenario": "CLIENT-TASK-I1.1-007-01 / AC-01 单候选失败不影响其他候选",
+  "source": "GUI: extra root=/tmp/maestro-007-fixture, pressed Scan clients then Refresh CLI list",
+  "fixture": {
+    "/tmp/maestro-007-fixture/claude": "exit 0",
+    "/tmp/maestro-007-fixture/dsh": "exit 2",
+    "/tmp/maestro-007-fixture/qwen": "sleep 30 timeout"
+  },
+  "cli_scan_response": {
+    "scan_id": "scan-1947b9b0fd139eba",
+    "state": "partial",
+    "cli_discovered_count": 3,
+    "agent_client_discovered_count": 85,
+    "unclassified_candidate_count": 83,
+    "provider_failures": [
+      {
+        "provider_id": "provider.apps.windows",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+      },
+      {
+        "provider_id": "provider.apps.linux",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+      }
+    ]
+  },
+  "cli_scan_response_raw": "{   \"scan_id\": \"scan-1947b9b0fd139eba\",   \"state\": \"partial\",   \"cli_discovered_count\": 3,   \"agent_client_discovered_count\": 85,   \"unclassified_candidate_count\": 83,   \"provider_failures\": [     {       \"provider_id\": \"provider.apps.windows\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos\"     },     {       \"provider_id\": \"provider.apps.linux\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos\"     }   ] }",
+  "cli_rows": [
+    {
+      "kind": "claude_code",
+      "executable": "/private/tmp/maestro-007-fixture/claude",
+      "health": "healthy"
+    },
+    {
+      "kind": "dsh",
+      "executable": "/private/tmp/maestro-007-fixture/dsh",
+      "health": "degraded"
+    },
+    {
+      "kind": "qwen_code",
+      "executable": "/private/tmp/maestro-007-fixture/qwen",
+      "health": "unhealthy"
+    }
+  ]
+}

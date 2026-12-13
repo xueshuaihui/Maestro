@@ -1,0 +1,37 @@
+{
+  "timestamp_utc": "2026-12-13T14:36:36Z",
+  "label": "S03-async-nonblocking-r2",
+  "scenario": "CLIENT-TASK-I1.1-007-03 / AC-03 扫描异步不阻塞 UI",
+  "source": "GUI: extra root=/tmp/maestro-007-fixture (qwen=sleep 30), Scan clients, independent Invoke system.getStatus clicked during scan",
+  "timing_utc": {
+    "T0_scan_start": "2026-12-13T14:36:13.618034Z",
+    "T1_getStatus_press": "2026-12-13T14:36:13.886871Z",
+    "T2_getStatus_press_returned": "2026-12-13T14:36:14.198311Z",
+    "T3_screenshot": "2026-12-13T14:36:15.190384Z",
+    "T4_scan_complete_check": "2026-12-13T14:36:22.206499Z"
+  },
+  "observed_running_state_during_inflight_click": "cli.scan Running (button Scan clients disabled/greyed)",
+  "independent_control_latency_ms": 311,
+  "interpretation": "independent GUI control (system.getStatus) responded in ~0.31s while scan_state=Running with a sleep-30 candidate in flight; UI thread not blocked by scan",
+  "final_scan_response": {
+    "scan_id": "scan-1947b9b0fd15b879",
+    "state": "partial",
+    "cli_discovered_count": 3,
+    "agent_client_discovered_count": 85,
+    "unclassified_candidate_count": 83,
+    "provider_failures": [
+      {
+        "provider_id": "provider.apps.windows",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+      },
+      {
+        "provider_id": "provider.apps.linux",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+      }
+    ]
+  },
+  "final_scan_response_raw": "{   \"scan_id\": \"scan-1947b9b0fd15b879\",   \"state\": \"partial\",   \"cli_discovered_count\": 3,   \"agent_client_discovered_count\": 85,   \"unclassified_candidate_count\": 83,   \"provider_failures\": [     {       \"provider_id\": \"provider.apps.windows\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos\"     },     {       \"provider_id\": \"provider.apps.linux\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos\"     }   ] }",
+  "screenshot_during_scan": "screenshots/S03-02-immediate-responsiveness-r2.png"
+}

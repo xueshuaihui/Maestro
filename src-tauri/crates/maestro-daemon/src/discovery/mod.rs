@@ -22,5 +22,6 @@ pub use providers::{
     walk_root, DesktopEntry, RootKind, WalkEntry, WalkStats,
 };
 pub use runner::{
-    declared_roots, progress_evidence, registry, registry_ids, run_scan, scan, DiscoveryReport,
+    declared_roots, progress_evidence, registry, registry_ids, run_scan, scan, scan_with_probe,
+    CandidateHealth, DiscoveryReport, HealthState, DEFAULT_PROBE_TIMEOUT,
 };

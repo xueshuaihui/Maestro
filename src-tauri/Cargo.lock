@@ -110,6 +110,9 @@ dependencies = [
 [[package]]
 name = "maestro-adapters"
 version = "0.1.0"
+dependencies = [
+ "maestro-ports",
+]
 
 [[package]]
 name = "maestro-application"
@@ -119,7 +122,9 @@ version = "0.1.0"
 name = "maestro-daemon"
 version = "0.1.0"
 dependencies = [
+ "maestro-adapters",
  "maestro-application",
+ "maestro-ports",
 ]
 
 [[package]]

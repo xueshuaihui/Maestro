@@ -8,3 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# TASK-I1.1-007: the scanner port types (ScanCandidate, ProbeRequest, ProbeResult,
+# ScannerProgress) live in maestro-ports. Local path only, std-only: no
+# crates.io package is added (D-K7).
+maestro-ports = { path = "../maestro-ports" }
