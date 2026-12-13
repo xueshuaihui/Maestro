@@ -84,6 +84,8 @@ CLI Registry Service/Repository。
 ### Write Scopes
 - `src-tauri/crates/maestro-adapters/`
 - `src-tauri/crates/maestro-ports/`
+- `src-tauri/Cargo.lock`
+- `src-tauri/desktop/`
 
 ### Test Commands
 ```bash

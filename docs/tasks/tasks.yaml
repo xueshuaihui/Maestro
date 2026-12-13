@@ -1995,6 +1995,8 @@ tasks:
   write_scopes:
   - src-tauri/crates/maestro-adapters/
   - src-tauri/crates/maestro-ports/
+  - src-tauri/Cargo.lock
+  - src-tauri/desktop/
   test_commands:
   - cargo test -p maestro-adapters
   - cargo clippy -p maestro-adapters -- -D warnings
