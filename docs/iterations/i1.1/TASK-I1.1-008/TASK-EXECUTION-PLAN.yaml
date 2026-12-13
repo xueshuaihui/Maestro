@@ -1,0 +1,361 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-008
+task_spec_sha256: 0a60583634bce1b1d75e3f3cc67b0af77df3b0651503ffd2bec03bf3d4cffbbc
+base_commit: bf1842500e83e51e81e89061fc74fa70688325eb
+work_packages:
+- work_package_id: WP-01
+  required_role: daemon_implementer
+  objective: 在 maestro-ports 定义 CLI Registry 持久化端口 trait 与零依赖数据模型：ScanRun（scan_id/correlation_id）、
+    Candidate、Installation（确定性 installation_id）、fingerprint、health_state、auth_unknown 状态；端口只声明接口，不含实现。
+  scope:
+  - src-tauri/crates/maestro-ports/src/lib.rs 新增 Registry Repository trait（save_scan_run / upsert_candidates /
+    upsert_installations / mark_missing / append_event 语义边界）与持久化模型类型
+  - 端口依赖零第三方（D-K7）；不引入 rusqlite / tokio / 任何异步框架
+  non_goals:
+  - 不定义 SQLite 实现或连接池（属 WP-02/WP-03）
+  - 不改 daemon 命令/事件计数与契约（143 commands/60 events/240 defs/1.6.0）
+  write_scopes:
+  - src-tauri/crates/maestro-ports/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-008.md
+  - docs/iterations/i1.1/TASK-I1.1-008/PCR-001-008.md
+  - src-tauri/crates/maestro-ports/src/lib.rs
+  - docs/06_CLI扫描与ACP适配器方案.md
+  output_contract:
+  - 端口类型零第三方依赖，可被 maestro-adapters 与 maestro-desktop 各自引用
+  - 模型字段覆盖 run/candidates/installations/fingerprint/health/auth-unknown 六类持久化对象，且携带 scan_id 与 correlation_id
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test -p maestro-ports
+  test_environment:
+  - Rust workspace（离线可跑）
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-02
+  required_role: daemon_implementer
+  objective: 在 maestro-adapters 建立 Registry crate/module 骨架并接入持久化依赖边：新增 maestro-infrastructure path 依赖
+    （提供 rusqlite 访问），仅刷新 Cargo.lock 依赖边、零新包/版本/source（D-K7′）。
+  scope:
+  - src-tauri/crates/maestro-adapters/Cargo.toml 增加 maestro-infrastructure path 依赖
+  - src-tauri/crates/maestro-adapters/src/ 新增 registry 模块骨架（类型重导出、错误分类、稳定错误码）
+  - src-tauri/Cargo.lock 仅新增 maestro-adapters → maestro-infrastructure/rusqlite 依赖边；包集合/版本/source 零变化
+  non_goals:
+  - 不实现 Repository SQL（属 WP-03）
+  - 不新增第三方包或升级版本（rusqlite 0.43.0 / libsqlite3-sys 0.40.0 已在 scripts/check_licenses.py 钉死清单）
+  write_scopes:
+  - src-tauri/crates/maestro-adapters/
+  - src-tauri/Cargo.lock
+  depends_on:
+  - WP-01
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-008/PCR-001-008.md（隔离边界 D-K7′）
+  - scripts/check_licenses.py:71-72
+  - src-tauri/crates/maestro-adapters/Cargo.toml
+  output_contract:
+  - Cargo.lock diff 只含依赖边增量；check_licenses.py 全量 PASS
+  - registry 模块可在 maestro-adapters 内独立编译与测试
+  acceptance_criteria:
+  - AC-01
+  test_commands:
+  - cargo test -p maestro-adapters
+  - cargo clippy -p maestro-adapters -- -D warnings
+  - python scripts/check_licenses.py
+  test_environment:
+  - Rust workspace；macOS 与 CI ubuntu 均可执行
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-03
+  required_role: daemon_implementer
+  objective: 实现 CLI Registry Repository：把扫描批次(run)、候选(candidates)、安装实例(installations)、fingerprint、health、
+    auth-unknown 状态持久化到 SQLite；重复结果按确定性 installation_id + ON CONFLICT DO UPDATE 合并；历史 missing 保留（不
+    DELETE）；每次扫描 scan_id 落行且 append_event 带 correlation_id；Scan 无 Employee/Session 副作用。
+  scope:
+  - src-tauri/crates/maestro-adapters/src/registry/：repository.rs（UPSERT 合并、missing 保留、事务边界）、
+    schema.rs（发现表与事件表 DDL/migration）、model.rs（映射）
+  - 复用 maestro-ports 的 ScanCandidate / ProbeResult（007 产物）作为写入输入，不重复定义探测语义
+  - 写路径仅发现表 + 事件表；不触碰 employees/sessions；日志携带 correlation_id 且脱敏
+  non_goals:
+  - 不改 013 候选收集与 007 探测语义
+  - 不新增 command/event（cli.scan / cli.list 与 cli.scan.* 事件已声明）
+  - 不实现 desktop 侧调用接线（属 WP-04）
+  write_scopes:
+  - src-tauri/crates/maestro-adapters/
+  - src-tauri/Cargo.lock
+  depends_on:
+  - WP-02
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-008/PCR-001-008.md（裁定 §隔离边界）
+  - src-tauri/crates/maestro-ports/src/lib.rs（007 ScanCandidate / ProbeResult）
+  - contracts/commands.yaml:89-98
+  - contracts/events.yaml:49-57
+  - src-tauri/Cargo.lock
+  output_contract:
+  - 同一指纹/路径重复扫描合并为单一确定性 installation_id（ON CONFLICT DO UPDATE SET，无重复行）
+  - 历史 missing 行保留（无 DELETE），仅更新可见状态字段
+  - 每次扫描 scan_id 落行，append_event 携带 correlation_id，可由事件回查到落库行
+  - Scan 前后 Employee/Session 表行数与内容完全一致
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test -p maestro-adapters
+  - cargo clippy -p maestro-adapters -- -D warnings
+  test_environment:
+  - Rust workspace；本地 SQLite 文件 DB；macOS 与 CI ubuntu
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-04
+  required_role: daemon_implementer
+  objective: 把 desktop/discovery.rs 的扫描结果持久化路径改为委托 WP-03 的 Registry Repository，使 G-CLIENT 在本任务自身 Head
+    SHA 上可观测到 008 实现；daemon 命令/事件/放行面与契约计数零改动。
+  scope:
+  - src-tauri/desktop/src/discovery.rs:640-685 与 786-819 持久化写入改为调用 008 Repository
+  - src-tauri/desktop/Cargo.toml 增加 maestro-adapters path 依赖（必要接线）
+  - 保持 cli.scan 触发→落库→cli.list/诊断页回读链路完整，scan_id/correlation_id 透传
+  non_goals:
+  - 不修改 daemon 命令/事件定义与放行面
+  - 不 bump 契约（143 commands/60 events/240 defs/1.6.0 保持）
+  - 不改动 P00 页面（属 009）
+  write_scopes:
+  - src-tauri/desktop/
+  depends_on:
+  - WP-03
+  input_refs:
+  - docs/iterations/i1.1/TASK-I1.1-008/PCR-001-008.md（F2 客户端门可达性）
+  - src-tauri/desktop/src/discovery.rs:640-685
+  - src-tauri/desktop/src/discovery.rs:786-819
+  output_contract:
+  - 真实 cli.scan 触发后经 Repository 写库，诊断页/cli.list 可回读合并后的 installations 与历史 missing 行
+  - 契约零 bump，三处放行一致；tested_commit_sha_equal_pr_head_sha 可达
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  test_environment:
+  - Rust workspace；macOS 原生 GUI host 与 CI ubuntu
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-05
+  required_role: qa_verifier
+  objective: 为 TC-002/TC-003/TC-004/TC-105/TC-106/TC-109 增加成功、失败/冲突、边界与恢复测试，覆盖重复合并、历史 missing
+    保留、scan_id/correlation_id 追踪、Employee/Session 副作用隔离与中断后检查点保留。
+  scope:
+  - src-tauri/crates/maestro-adapters/tests/：registry 单元测试与集成测试（同一路径重复扫描、移除候选后 missing 保留、
+    scan_id 落行与事件关联、无 Employee/Session 写入、重复命令幂等、中断恢复）
+  - 记录每条 test_command 的 exit code、测试 ID 与证据引用；mock 仅用于单元测试，不作客户端证据
+  non_goals:
+  - 不以 mock/API-only/CLI-only 替代真实客户端操作验证
+  - 不改契约计数与生产放行面
+  write_scopes:
+  - src-tauri/crates/maestro-adapters/
+  depends_on:
+  - WP-04
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-008.md（测试要求与失败案例）
+  - docs/15_测试策略与验收计划.md
+  output_contract:
+  - TC-002/003/004/105/106/109 全部有成功与至少一个关键失败/冲突路径断言
+  - cargo test -p maestro-adapters 与 cargo clippy -p maestro-adapters -- -D warnings 全绿
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test -p maestro-adapters
+  - cargo clippy -p maestro-adapters -- -D warnings
+  test_environment:
+  - Rust workspace；macOS 与 CI ubuntu；本地 SQLite 测试 DB
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-06
+  required_role: qa_verifier
+  objective: 证据与守卫归档：契约零 bump（143/60/240/1.6.0）、Cargo.lock digest 与 check_licenses 同步、六门证据对齐
+    tests/evidence/TASK-I1.1-007/ 格式，并为两条冻结客户端场景准备可复核的证据引用。
+  scope:
+  - 运行 tests/test_document_contracts.py 与 tests/test_client_validation_contracts.py 通过性回归
+  - 在 src-tauri/crates/maestro-adapters/tests/evidence/ 产出机器可读证据夹具/报告（供 verifier 归档）
+  - 六门 evidence_requirements 与 client_validation 八项证据逐项对齐到 artifact ref
+  non_goals:
+  - 不改契约计数、不新增 command/event/$defs
+  - 不写 docs/（B 机 012 state PR 串行）；执行计划与证据文档由 verifier 在 state PR 归档
+  write_scopes:
+  - src-tauri/crates/maestro-adapters/
+  depends_on:
+  - WP-05
+  input_refs:
+  - tests/test_document_contracts.py
+  - tests/test_client_validation_contracts.py
+  - docs/iterations/i1.1/TASK-I1.1-007/TASK-EXECUTION-PLAN.yaml（证据格式范本）
+  output_contract:
+  - 守卫全绿；契约计数与 digest 一致；六门证据引用可复核
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  test_environment:
+  - Python 3.12 + tests/requirements.txt；Rust workspace
+  parallel_group: sequential
+  decision_level: D0
+  human_approval_required: false
+risks:
+- 新增 maestro-infrastructure 依赖边会刷新 Cargo.lock：必须仅加边、零新包/版本/source，scripts/check_licenses.py 全量
+  PASS 是完成门槛（D-K7′）。
+- desktop/discovery.rs 持久化委托若未覆盖 640-685/786-819 全部写库路径，G-CLIENT 在 008 自身 Head SHA 上观测不到 008
+  实现，违反 tested_commit_sha_equal_pr_head_sha。
+- ON CONFLICT DO UPDATE 的 conflict target 必须与确定性 installation_id 一致，否则重复结果无法合并为单行。
+- 历史 missing 保留要求禁止 DELETE；任何清理/过期逻辑误加都会抹掉历史行并破坏 AC-01。
+- Scan 写路径必须仅发现表 + 事件表；任何 Employee/Session 写入即 AC-02 失败。
+- 契约零 bump：任何 command/event/$defs 计数变化或版本变化都属回归，须阻断推进。
+- 与 B 机 012/009 的写面冲突通过 state PR 串行规避；本任务不得写 docs/ 与 src/features/。
+decision_briefs:
+- PCR-I1.1-008-001（池迁移 R1）：采用 R1 把 008 由 dev-machine-b 迁入 dev-machine-a 池，解锁 A 池最后的 011；R2
+  等待等于死锁（B 机 012 claim lease 过期约 3.75h 无进展且每机 1 claimed 不变式），R3 让 A 越依赖做 011 等于跳门；同
+  PR 对账 004/007 回 A 池，守卫由红转绿（tasks=132 PASS）。
+- PCR-001-008（写范围扩大 R1）：采用 R1 原地扩 scopes，批准追加 src-tauri/Cargo.lock（仅依赖边，rusqlite 0.43.0 /
+  libsqlite3-sys 0.40.0 已在钉死清单，D-K7′ 不违反）与 src-tauri/desktop/（discovery 持久化改委托 008 Repository，
+  客户端门可达）；R2 多占 infrastructure 非最小，R3 新前置任务外迁客户端门违反冻结证据项。AC、两条客户端场景文本、契约
+  （143/60/240、1.6.0）、状态机零改动。
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev / Diagnostics → Client Discovery 区块（真实 cli.scan 触发 + 经 008 Repository
+    落库后由 cli.list/诊断页回读 installations 与事件）
+  platform_scope:
+  - macos_native_gui_host
+  - primary_supported_os
+  - every_additional_os_affected_by_this_task
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-008-01
+    operation: 从真实客户端界面操作并验证：重复结果合并、历史 missing 保留、每次扫描可追踪
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: 008 无产品页面（P00 Registry 属 009）；按 DOC-044 §3.3 在 Diagnostics 用真实 cli.scan 走「扫描→落库→回读」路径，
+      夹具提供重复候选与后续移除的候选。
+    preconditions:
+    - PR Head SHA 构建的真实 Maestro Desktop 客户端启动，daemon 运行，profile DB 为全新
+    - 夹具目录含两个不同路径但指纹一致的 CLI 可执行文件，另含一个首次扫描可见、第三次扫描前移除的 CLI
+    ui_steps:
+    - 打开 Dev / Diagnostics → Client Discovery，确认初始 installations 表无夹具行
+    - 设 Extra scan root 为夹具目录，触发第一次 Scan clients（记录 scan_id=S1）
+    - 对同一批路径重复触发第二次 Scan clients（记录 scan_id=S2）
+    - 从夹具目录移除第三个 CLI 的可执行文件，触发第三次 Scan clients（记录 scan_id=S3）
+    - 在 installations 表核对两个重复候选合并为单一确定性 installation_id 行
+    - 核对被移除 CLI 的历史行仍在（未 DELETE），仅可见状态更新
+    - 在 Event 区块核对三次 cli.scan.* 事件各自携带 scan_id 与 correlation_id，并与落库行关联
+    expected_result: 重复结果合并为单一确定性 installation_id；历史 missing 行保留不删除；三次扫描的 scan_id 与 correlation_id
+      均可追踪且事件与落库行一致
+    failure_or_recovery: 按 DOC-045 记录回交，附 DB 行快照与 sanitized 事件日志；新 Head SHA 上重跑完整必需验证矩阵
+    cleanup_steps:
+    - GUI Shutdown Daemon
+    - 删除测试 profile DB
+    - 删除 /tmp 夹具
+  - scenario_id: CLIENT-TASK-I1.1-008-02
+    operation: 从真实客户端界面操作并验证：Scan 无 Employee/Session 副作用
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: Employee/Session 无产品页面可观测；在 Diagnostics 对同一真实扫描前后取 employees/sessions 快照并对照
+      sanitized client/daemon 日志，证明写路径仅发现表 + 事件表。
+    preconditions:
+    - daemon 运行中，记录扫描前 Employee/Session 表行数与内容快照
+    - 夹具目录含至少一个有效 CLI 候选
+    ui_steps:
+    - 在 Dev / Diagnostics → Client Discovery 读取扫描前 employees/sessions 行数与快照
+    - 设 Extra scan root 为夹具目录，触发 Scan clients 并等待完成
+    - 再次读取 employees/sessions 行数与内容快照
+    - 对照 sanitized client/daemon 日志，确认无 Employee/Session 写入语句
+    expected_result: 扫描前后 Employee/Session 行数与内容完全一致，无任何新增或修改；日志显示写路径仅发现表 + 事件表
+    failure_or_recovery: 按 DOC-045 回交，附前后快照差异与 sanitized 日志；新 SHA 上全量重跑六门
+    cleanup_steps:
+    - GUI Shutdown Daemon
+    - 删除测试 profile DB
+    - 删除 /tmp 夹具
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 核查 Registry 端口/Repository/desktop 委托是否落在 PCR 扩准的四个 write_scopes 内；确认确定性 installation_id +
+    ON CONFLICT DO UPDATE、无 DELETE 历史保留、scan_id/correlation_id 追踪、Scan 无 Employee/Session 副作用，且契约零 bump。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - findings
+  - decision
+  - write_scope_diff
+- gate_id: G-QA
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: qa_verifier
+  rationale: 卡内 test_commands 全部执行，TC-002/003/004/105/106/109 的成功、失败/冲突、边界与恢复路径须有断言；
+    check_licenses 与契约守卫全绿。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_ids
+  - reports
+- gate_id: G-INTEGRATION
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: Registry Repository 跨 crate 接线并改 desktop 持久化路径，须回归 cli.scan→落库→cli.list 回读链路、007/013
+    语义不破坏，以及契约计数 143/60/240/1.6.0 与 Cargo.lock digest 一致。
+  evidence_requirements:
+  - test_ids
+  - commands
+  - results
+  - contract_counts
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 永远 required；两条冻结场景必须由独立 Client Operation Verifier 在 PR Head SHA 构建的真实客户端上逐条执行，
+    证明重复合并/历史保留/可追踪与 Scan 无副作用；disable 或 not_applicable 均不允许。
+  evidence_requirements:
+  - tested_commit_sha
+  - client_build_id
+  - scenario_results
+  - screenshots_or_recording
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 持久化涉及 SQLite 落库、进程 spawn 与 GUI 回读全链路，必须在真实 macOS 主机验证扫描→Repository→事件→回读闭环及
+    重复合并行为。
+  evidence_requirements:
+  - macos_host_matrix
+  - os_version_architecture
+  - persistence_roundtrip_proof
+  - not_tested_declaration_when_host_missing
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 持久化是新的数据面：须证明写路径仅发现表+事件表、无 Employee/Session 副作用、依赖边零新包（D-K7′）、日志携带
+    correlation_id 且脱敏、无 shell 拼接、超时/错误码稳定收敛。
+  evidence_requirements:
+  - side_effect_isolation_proof
+  - dependency_edge_allowlist_proof
+  - sanitized_log_scan
+  - stable_error_code_report
