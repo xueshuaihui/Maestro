@@ -2,18 +2,27 @@ schema_version: 1
 assignments:
 - machine_alias: dev-machine-a
   task_id: TASK-I1.1-001
-  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-006, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
+  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-004, TASK-I1.1-006, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
   controller_role: project_orchestrator
   max_parallel_subagents: 4
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
 - machine_alias: dev-machine-b
   task_id: TASK-I1.1-002
-  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-005, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I1.1-017, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
+  task_pool: [TASK-I1.1-002, TASK-I1.1-005, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I1.1-017, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: workstream_orchestrator
   max_parallel_subagents: 3
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
+# 2026-12-13（PCR-I1.1-008-001，用户授权 Orchestrator 在目标需求不变前提下自主裁定 D3）：
+# 将 TASK-I1.1-008 由 dev-machine-b 迁入 dev-machine-a 池，解锁 A 池最后的 011（依赖 008）。
+# 理由：B 机 012 claim lease 2026-12-12T22:08:46Z 已过期且无 PR 进展，按 DOC-045 每机仅 1 claimed
+# 的不变式 B 无法再合法领取 008；A 池 008/011 写范围（adapters/ports 与 daemon/application）
+# 串行无冲突，007 已在 A 机 completed 且已合并。AC/客户端场景/契约/tasks.yaml 状态字段零改动，
+# 池仍互斥且覆盖全部 claimed/completed；task_id 兼容字段不变（008 非 pool[0]）。
+# 同 PR 附带对账：004/007 的 claim.owner_machine=dev-machine-a 但历史遗留仍在 B 池，
+# 导致 test_main_branch_claim_protocol.py::check_no_silent_open 既有失败；一并迁入 A 池
+# （同文件同类修正，非无关夹带），不修改 tasks.yaml 的 claim 事实。
 # 2026-12-08（DB-I1.1-003-002，维护者批准 D2）：新增 TASK-I1.1-017（Desktop↔maestro-daemon supervisor 接线与契约正式化）加入 dev-machine-b 池。理由：003 的两个 crate 无消费者、desktop 独立 workspace 不依赖它们，003 supervisor 不可达真实客户端；017 以本地 path 依赖接线并把 daemon health 字段正式化、契约 bump 1.6.0，003 依赖追加 017。017 与 016 同为 Desktop 写范围，必须串行。
 # 2026-12-12（PCR-I1.1-006-001，用户授权子 Agent 在目标需求不变前提下自主裁定，D2）：006 执行级 DoR 在基线 5e884d9b 判 BLOCKED，阻断项不是依赖而是 AC-02/AC-03 的真实客户端可验证性（executionLog.append 被 projects/execution_streams 外键与 trg_execution_log_scope_insert 拦住；outbox 无已声明读面；db.getStatus 关闭追加字段，contracts/ 不在 006 写范围）。裁定采用 R2′：system.getStatus 未声明只读诊断 extras（event_cursor/last_append/有界 outbox≤10）+ 已声明 event.replay；否决 R1（新增方法撞 010 冻结日志身份 maestro.log/1.6.0 且破 D3 契约零改动）、R3（去重键 UNIQUE(stream_id,source_event_id) ≠ events.event_id UNIQUE，证不到 AC-02）、R4（迁移证据归属违反 tested_commit_sha_equal_pr_head_sha）。AC/三条场景/证据项/契约/tasks.yaml/任务卡零改动，D-9 保持 de87b394；池归属与执行序 A 不变（006 仍在 dev-machine-a）。
 # 2026-12-09（DB-I1.1-006-013-001，维护者授权范围内由 Architect 子 Agent 裁定，D3）：006/013 原地扩容 write_scopes 并追加依赖，不新建任务。理由：006 原写范围仅 `tests/`（零 src），EventService/Outbox 无处实现；013 原写范围仅两 crate，缺 desktop/frontend/tests/docs，两者的强制真实客户端门均不可达。裁定采用 P2（不新建前置任务、不豁免任何证据），因为 client_validation.evidence_required 含 `tested_commit_sha_equal_pr_head_sha`，把门推到第三方任务的 SHA 等于要求维护者豁免一条已冻结证据项。006 追加 017（017 是 desktop/frontend 系列文件的最后写者，文件独占决定串行，非语义依赖）；013 追加 017 与 006（同文件串行）。契约零改动：event.replay/event.subscribe/cli.scan/cli.list/agentClient.list 与全部 $defs 均已声明，故无第四次 bump。池归属不变（两者仍在 dev-machine-a）。执行序 A：003 → 010 → 006 → 013（011 待 008 落地后插入 013 前）。容量记账 A=55SP（余 29）/ B=78SP（余 37）。
