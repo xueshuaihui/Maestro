@@ -60,6 +60,9 @@ fn collect_from_sources(
         }
         out.push(candidate);
     };
+    // Explicit caller data: bounded by the caller's own list length, not by
+    // MAX_TOTAL_CANDIDATES. A saturated background sweep must never suppress
+    // a saved CLI (SEC MINOR-2 accepted by design).
     let push_saved = |candidate: ScanCandidate, out: &mut Vec<ScanCandidate>| {
         if out.iter().any(|known| known.path == candidate.path) {
             return;
@@ -158,7 +161,7 @@ impl ScanHandle {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::fs;

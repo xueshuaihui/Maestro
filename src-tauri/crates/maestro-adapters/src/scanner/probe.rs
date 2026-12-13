@@ -19,10 +19,11 @@
 //! completion, breaking the convergence rule. Files give bounded, immediately
 //! readable captures regardless of who else holds the descriptor.
 
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use maestro_ports::{ProbeOutcome, ProbeRequest, ProbeResult, OUTPUT_SUMMARY_LIMIT};
@@ -43,6 +44,7 @@ const RAW_READ_LIMIT: usize = OUTPUT_SUMMARY_LIMIT * 4;
 pub fn probe(request: &ProbeRequest) -> ProbeResult {
     let mut command = Command::new(&request.executable);
     command.args(&request.args);
+    command.env_clear();
     for key in ENV_WHITELIST {
         if let Ok(value) = std::env::var(key) {
             command.env(key, value);
@@ -134,7 +136,14 @@ impl OutputFile {
             std::process::id(),
             unique_suffix()
         ));
-        let handle = File::create(&path)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let handle = options.open(&path)?;
         Ok(Self {
             path: Some(path),
             handle: Some(handle),
@@ -149,8 +158,8 @@ impl OutputFile {
     /// Read at most the raw cap back from the file, decode lossy, and drop the
     /// file. Safe immediately after the child is reaped — file reads never
     /// block on other processes still holding the descriptor.
-    fn read_summary_and_discard(self) -> Option<String> {
-        let path = self.path.expect("read consumed");
+    fn read_summary_and_discard(mut self) -> Option<String> {
+        let path = self.path.take().expect("read consumed");
         let mut collected = Vec::new();
         if let Ok(mut file) = File::open(&path) {
             let mut chunk = [0u8; 1024];
@@ -185,13 +194,24 @@ impl OutputFile {
     }
 }
 
-/// Distinct suffix per OutputFile: process id plus monotonic nano counter.
-fn unique_suffix() -> u128 {
+impl Drop for OutputFile {
+    fn drop(&mut self) {
+        self.discard();
+    }
+}
+
+static PROBE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Distinct suffix per OutputFile: clock nanoseconds plus an atomic counter,
+/// so two files created in the same clock tick cannot collide.
+fn unique_suffix() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
-    SystemTime::now()
+    let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
-        .unwrap_or(0)
+        .unwrap_or(0);
+    let seq = PROBE_SEQ.fetch_add(1, Ordering::Relaxed);
+    format!("{nanos}-{seq}")
 }
 
 /// Truncated diagnostics summary; never written to any echoable field.
@@ -213,7 +233,7 @@ fn summary(stdout: Option<String>, stderr: Option<String>) -> Option<String> {
     Some(combined.chars().take(OUTPUT_SUMMARY_LIMIT).collect())
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::fs;
@@ -303,6 +323,29 @@ mod tests {
         let summary = result.output_summary.expect("output captured");
         assert!(summary.contains("maestro-probe-marker"));
         assert!(summary.chars().count() <= OUTPUT_SUMMARY_LIMIT);
+    }
+
+    #[test]
+    fn inherited_secrets_are_not_passed_to_the_probe() {
+        // SEC MAJOR regression: the env whitelist must actually clear the
+        // inherited environment first, otherwise tokens/proxy secrets leak.
+        let dir = fixture_dir("env");
+        write_script(
+            &dir,
+            "env-probe",
+            "#!/bin/sh\nprintf '%s' \"${MAESTRO_S103_SECRET:-}\"\n",
+        );
+        std::env::set_var("MAESTRO_S103_SECRET", "SHOULD-NOT-LEAK");
+        let result = probe(&ProbeRequest::new(
+            dir.join("env-probe").to_string_lossy(),
+            Vec::new(),
+        ));
+        std::env::remove_var("MAESTRO_S103_SECRET");
+        assert_eq!(result.outcome, ProbeOutcome::Exited);
+        assert!(
+            result.output_summary.is_none(),
+            "the child must not inherit unrelated environment variables"
+        );
     }
 
     #[test]
