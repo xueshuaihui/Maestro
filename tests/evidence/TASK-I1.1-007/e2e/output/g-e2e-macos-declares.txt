@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
      Running unittests src/lib.rs (target/debug/deps/maestro_adapters-c884d9c6b551f0a4)
 
 running 1 test
 test scanner::known_dirs::tests::macos_declares_usr_local_and_homebrew ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
 
      Running tests/scanner_integration.rs (target/debug/deps/scanner_integration-b7587ea250e7b464)
 

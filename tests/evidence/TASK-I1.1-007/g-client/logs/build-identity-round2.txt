@@ -1,0 +1,8 @@
+rebuild-round=2 (post SHA dbf73df9)
+HEAD=dbf73df93c0635d364ca98f6100c9c5183809414
+embedded MAESTRO_COMMIT=dbf73df93c0635d364ca98f6100c9c5183809414
+embedded MAESTRO_BUILD_ID=6b1eaba3-dbf73df
+binary_sha256=bd3ae14e75bd9b06228f382a2ee80f593431e4e177de9fe56f910b6fd549e701
+build_note=first cargo build reused stale cached build-script output (8396dc9e); touched build.rs mtime only (no content change) then rebuilt to force git rev-parse HEAD re-read
+frontend_dist_reused=src/ unchanged between 8396dc9e and dbf73df9 (diff touches only src-tauri/crates/maestro-adapters/src/scanner/*.rs)
+timestamp_utc=2026-12-13T14:29:39Z

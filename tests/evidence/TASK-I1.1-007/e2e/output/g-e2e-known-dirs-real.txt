@@ -5,10 +5,10 @@ node
 npm
 npx
 nrm
-executable entries: 5
+executable entries (files+symlinks): 5
 
 == /opt/homebrew/bin ==
-NOT PRESENT on this host (Intel x86_64 Mac: Homebrew prefix is /usr/local, not /opt/homebrew)
+ls: /opt/homebrew/bin: No such file or directoryNOT PRESENT on this host (Intel x86_64 Mac: Homebrew prefix is /usr/local, not /opt/homebrew)
 
 == fixture script ==
 -rwxr-xr-x 1 xuesh wheel 27 2026-12-13 06:46 /tmp/m1-e2e-dir/a-style-saved-cli

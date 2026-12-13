@@ -1,0 +1,3 @@
+    Checking maestro-adapters v0.1.0 (/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-007-feature/src-tauri/crates/maestro-adapters)
+    Checking maestro-daemon v0.1.0 (/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-007-feature/src-tauri/crates/maestro-daemon)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.95s
