@@ -139,3 +139,12 @@ git rev-parse HEAD
 - **机器内 Subagent**：由各自 Orchestrator 通过 Native Subagent 或独立 Agent CLI 子进程创建；每个可写子 Agent 拥有自己的 Session 和 Worktree。
 
 跨池依赖可以存在，但下游只有在上游 Merge Commit 已进入 main 后才能开始。下游任务 Claim 仍须单独更新 `docs/tasks/tasks.yaml` 并确认远程 main 状态为 claimed。
+
+## 12. 迁移注记（PROC-001 v1.2，2026-12）：单机拓扑与事件账本协作方向（additive）
+
+> 本节为 additive 补充，第 1–11 节 Git-only 协作协议与第 3 节冲突优先级保持不变；`.maestro/collaboration.yaml` 的 `task_state_path` 仍为 `docs/tasks/tasks.yaml`，当前权威仍是 `origin/main:docs/tasks/tasks.yaml`。细则见 [PROC-001 v1.2](46_任务事务成本优化与快速推进方案.md) §0.1/§3.1/§7。
+
+- **单机拓扑**：第二台机器于 2026-12-14 退役，池合并为一条 assignment；并发由本机 `workstations` 个工位（默认 2）承担，各工位写范围两两不相交、独立 worktree；跨机协作退化为同机工位协作，故障用同机冷启动 + `scripts/resume.py` 恢复。临时借用机器顶岗不算常备第二台机器。
+- **事件账本协作方向（EVENT 模式）**：PROC-001 方案 D 以追加式事件文件（`op ∈ {claim, pcr, complete, release, takeover}`）承载状态事务，push 到 `refs/heads/state`，由 `state_validate` 校验后 bot FF 到 `main`；事件在 `origin/main` 可达即生效。`docs/tasks/tasks.yaml` 降级为生成视图（带 `# GENERATED` 头），人不再手编状态字段。事件链不变量（序号连续、`base_sha` 祖先校验、单任务单活动 epoch、complete 的 merge SHA 可达、投影一致）由校验器与守卫测试保证。
+- **影子期边界**：上述事件账本仅为迁移方向描述，不改变第 3 节的权威来源与冲突优先级，也不启用第二权威状态；同一任务不得混用新旧链路，以 `tasks.yaml` 是否带 `# GENERATED` 头判定当前模式。未切换前，协作仍按第 1–11 节通过 main 状态提交与 PR 完成。
+

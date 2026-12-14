@@ -271,3 +271,13 @@ Planner 必须先输出 Task Execution Plan Schema V2 的六类 `verification_ma
 
 ## V1.9.2 强制任务与迭代客户端验证
 每个任务必须由独立 Client Operation Verifier 在真实客户端 GUI 上验证全部场景；所有迭代退出必须有最新集成候选版本的真实客户端 Demo/Smoke/Regression。任何修复新 SHA 都使旧验证证据失效并触发完整必需验证矩阵重跑，直至全部 PASS。详见 `docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md`。
+
+## 迁移注记（PROC-001 v1.2，2026-12）：单机双工位编排（additive）
+
+> 本节为 additive 补充；第 1–10 节与 V1.9.2 各节全部条款保持不变，尤其「Implementer、CR、QA、Client Operation Verifier、E2E 必须至少是不同的 Agent Session」与「Implementer 永不评审/合并自己的 PR、Verifier 必须为独立会话」两条身份边界不因减角色而放松。细则见 [PROC-001 v1.2](46_任务事务成本优化与快速推进方案.md) §0.1/§3.7。
+
+- **单机拓扑**：一个 Orchestrator，`workstations=2`（默认；编译等待持续 <30% 时可申请第 3 工位，需放开 `max_parallel_implementation_subagents`）。第二台机器已于 2026-12-14 退役，`.maestro/bootstrap-assignments.yaml` 合并为单条 assignment；§2.3 的两机分工保留为多机场景的历史描述，当前主拓扑按本节执行。故障用同机冷启动 + `scripts/resume.py` 恢复，不设常备备机。
+- **每任务 2 个 Subagent**：Implementer（实现 + 自测）与独立 Verifier（CR、QA、自动化/集成/契约/回归、每任务客户端门，PASS 后执行合并）。Orchestrator 只调度不实现；执行计划由 Orchestrator 只读编制并经 `scripts/dor_precheck.py` 机器校验，不再每任务固定开 Planner/Architect/Domain/Security/E2E 会话（这些角色模板仍在 `docs/43`，按需临时调用）。合并可由 Verifier 执行，但身份边界不变。
+- **编译串行、共用 `CARGO_TARGET_DIR`**：所有工位共用同一 `CARGO_TARGET_DIR`（如 `~/maestro-target`）与 pnpm 全局 store，借助 cargo 文件锁自然串行并复用增量产物；编译等待占比 >40% 时降工位而不是加工位。
+- **写范围相交检测**：同机各工位 `write_scopes` 必须两两不相交（`scripts/dor_precheck.py --conflicts`），相交则排队；每工位独立 worktree + 独立 claim epoch。单机下这是必选项，因为已无第二台机器隔离冲突。
+
