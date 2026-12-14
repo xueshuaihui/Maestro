@@ -38,8 +38,8 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 
 | 工位 | 任务 | claim_id | epoch | owner | base_sha | tier | 状态 |
 |---|---|---|---|---|---|---|---|
-| wt-a-1 | P-002 | claim-P-002-a-1 | 1 | dev-machine-a | b57a3ee1 | C | claimed |
-| wt-a-2 | P-004 | claim-P-004-a-1 | 1 | dev-machine-a | b57a3ee1 | C | claimed |
+| wt-a-1 | P-003 | claim-P-003-a-1 | 1 | dev-machine-a | 7c98558 | B | claimed |
+| wt-a-2 | P-010 | claim-P-010-a-1 | 1 | dev-machine-a | 7c98558 | C | claimed |
 
 ## 5. P 任务事务链
 
@@ -48,15 +48,15 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 | ID | 任务 | 级别 | 依赖 | claim_id | epoch | Head SHA | Merge SHA | gate | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
 | P-001 | state_append.py + 事件 schema + 不变量校验 | C | — | claim-P-001-a-1 | 1 | cfb4a8a5 | b57a3ee1 | CR(lite) 无 BLOCKER + 8 QA 全绿 + real_client_smoke PASS | completed |
-| P-002 | state_project.py 投影 + --check | C | P-001 | claim-P-002-a-1 | 1 | — | — | — | claimed |
-| P-003 | dor_precheck.py 五项检查 | B | P-002 | — | — | — | — | — | pending |
-| P-004 | gate_record.py + 输入指纹 | C | — | claim-P-004-a-1 | 1 | — | — | — | claimed |
+| P-002 | state_project.py 投影 + --check | C | P-001 | claim-P-002-a-1 | 1 | deab06e | d8fb33c | CR(lite) 无 BLOCKER + 7 QA 全绿 + real_client_smoke PASS | completed |
+| P-003 | dor_precheck.py 五项检查 | B | P-002 | claim-P-003-a-1 | 1 | — | — | — | claimed |
+| P-004 | gate_record.py + 输入指纹 | C | — | claim-P-004-a-1 | 1 | 8c77ed6 | 7c98558 | CR(lite) 无 BLOCKER + 6 QA + 独立双向指纹验证 + real_client_smoke PASS | completed |
 | P-005 | SHA256SUMS 收窄 + CI 调整 | C | — | — | — | — | — | — | pending |
 | P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | — | — | — | — | — | pending |
 | P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | pending |
 | P-008 | DOC-029/041/044/045 + .maestro 配置修订 | C | P-007 | — | — | — | — | — | pending |
 | P-009 | Tier B 客户端门接 harness 自动执行 | B | P-004/006 | — | — | — | — | — | pending |
-| P-010 | velocity_report.py + 周报模板 | C | P-002 | — | — | — | — | — | pending |
+| P-010 | velocity_report.py + 周报模板 | C | P-002 | claim-P-010-a-1 | 1 | — | — | — | claimed |
 | P-011 | 单机池切换 + build_env.sh + max_parallel=2 | C | P-007/008 | — | — | — | — | — | pending |
 | P-012 | resume.py + 单机恢复演练 | B | P-001/002 | — | — | — | — | — | pending |
 
@@ -77,4 +77,5 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 ## 6. 会话日志
 
 - 2026-12-14T14:04Z：会话启动；自检 MODE=LEGACY；三项决策确认；Architect 裁定方案 D（PASS）；建立本账本并写入 P-001 claim。
-- 2026-12-14T14:30Z：P-001 完成（实现 PR #113 Head cfb4a8a5 / Merge b57a3ee1；CR(lite) 无 BLOCKER + 8 QA 全绿 + 真机 client_regression_smoke PASS，证据备份 /tmp/maestro-P-001-evidence-backup/）。P-002/P-004 claim 入账（epoch 1，双工位并行）。下一步：两工位功能分支 + Implementer。
+- 2026-12-14T14:30Z：P-001 完成（实现 PR #113 Head cfb4a8a5 / Merge b57a3ee1；CR(lite) 无 BLOCKER + 8 QA 全绿 + 真机 client_regression_smoke PASS，证据备份 /tmp/maestro-P-001-evidence-backup/）。P-002/P-004 claim 入账（epoch 1，双工位并行）。
+- 2026-12-14T15:10Z：双工位并行自证成功——P-002（PR #115 Head deab06e / Merge d8fb33c，14 unittest + 7 QA + 真机 smoke PASS）、P-004（PR #116 Head 8c77ed6 / Merge 7c98558，6 unittest + 6 QA + 独立双向指纹验证 + 真机 smoke PASS），均无越界、可审计。P-003（B，dor_precheck）/P-010（C，velocity_report）claim 入账（epoch 1，双工位并行，写范围不相交）。下一步：两工位功能分支 + Implementer。
