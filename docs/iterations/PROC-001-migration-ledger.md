@@ -55,9 +55,9 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 | P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | claim-P-006-a-1 | 1 | 666e140 | 2d03b19c | 四门 PASS + ci.yml additive 逐项确认（6 job 保留、无弱化、ci-plan 守卫绿）+ 真机 smoke PASS | completed |
 | P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | 等价完成（≤workstations cabecdff + dor_precheck 相交检测 + state_append/project 事件链；skip 重复改守卫） |
 | P-008 | DOC-029/041/044/045 + .maestro 配置修订 | C | P-007 | claim-P-008-a-1 | 1 | 2d4abbd | 7d7c214 | CR(lite) 无 BLOCKER + 5 契约测试全绿 + additive（45+/0-）+ 真机 smoke PASS；task_state_path 未改 | completed |
-| P-009 | Tier B 客户端门接 harness 自动执行 | B | P-004/006 | claim-P-009-a-1 | 1 | — | — | — | claimed（依赖 P-004/006 均完成） |
+| P-009 | Tier B 客户端门接 harness 自动执行 | B | P-004/006 | claim-P-009-a-1 | 1 | ca9f347 | 588a52d | 四门 PASS；真实 harness 驱动真机 3 步场景全 PASS + 截图 6.3MB + gate real_client_operation=PASS；2 BLOCKER（时序竞态、进程回收）经 3 轮真机自证修复闭合 | completed |
 | P-010 | velocity_report.py + 周报模板 | C | P-002 | claim-P-010-a-1 | 1 | c1c2b39 | bcfaad91 | CR(lite) 无 BLOCKER + 6 QA + real_client_smoke PASS | completed |
-| P-011 | 单机池切换 + build_env.sh + max_parallel=2 | C | P-007/008 | claim-P-011-a-1 | 1 | — | — | — | claimed（单机池 + max_parallel=2 已在位，本任务仅补 build_env.sh） |
+| P-011 | 单机池切换 + build_env.sh + max_parallel=2 | C | P-007/008 | claim-P-011-a-1 | 1 | 5ad4708 | cb3308b4 | CR(lite) 无 BLOCKER + 10 unittest + 真机 smoke PASS（Commit=5ad4708）；单机池/max_parallel 已在位未重复改 | completed |
 | P-012 | resume.py + 单机恢复演练 | B | P-001/002 | claim-P-012-a-1 | 1 | 1492b83 | 0908f269 | 四门 PASS + 真机 smoke PASS + 冷启动恢复演练真实执行（12 claims/2 unfinished，分流 continue_pr/takeover 正确）；1 MAJOR follow-up（账本未记 P-005/P-012 claim 明细，write_scopes 解析空但不影响分流） | completed |
 
 ### P-001 claim 明细（本次写入）
@@ -84,3 +84,20 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 - 2026-12-14T16:15Z：维护者裁定——P-006 按 additive 实现（新增 state_validate job，保留既有 6 job，state 分支走轻量路径）；P-008 不改 task_state_path（文档反映事件账本，契约 additive）；P-007 视为等价完成（跳过重复改守卫，补账本说明）；P-005 维持现状仅调 CI（新增 md 已不触发失效，倾向等价完成，由 Verifier 复核后定）。裁定均 PASS 未越护栏。
 - 2026-12-15T00:20Z：P-012 完成（PR #122 Head 1492b83 / Merge 0908f269，四门 PASS + 真机 GUI smoke PASS + 冷启动恢复演练真实执行，证据 /tmp/maestro-P-012-evidence/）。P-005 复核等价完成（sha256sum -c exit 0、新增 md 不触发失效、无需改动）。P-006/P-008 claim 入账（epoch 1，写范围不相交，双工位并行）。下一步：两工位功能分支 + Implementer。
 - 2026-12-15T00:50Z：P-006（PR #124 Head 666e140 / Merge 2d03b19c，四门 PASS + ci.yml additive 逐项确认无弱化 + 真机 smoke PASS）、P-008（PR #125 Head 2d4abbd / Merge 7d7c214，CR(lite) + 5 契约测试 + additive 45+/0- + 真机 smoke PASS，task_state_path 未改）完成。P-009（最后 1 个 B 级，Tier B harness 自动门）/P-011（仅补 build_env.sh）claim 入账，双工位并行。迁移进入最后两任务。
+- 2026-12-15T01:30Z：**PROC-001 迁移全部 12 任务完成**。P-009（PR #128 Head ca9f347 / Merge 588a52d）经 3 轮真机自证修复 2 个 BLOCKER（AXPress 竞态 + 进程回收）后闭合——真实 harness 驱动真机 3 步场景全 PASS、截图 6.3MB、gate real_client_operation=PASS；P-011（PR #127 Head 5ad4708 / Merge cb3308b4，10 unittest + 真机 smoke PASS）。当前 origin/main=cb3308b4，全部开放 PR 清空，仅余 TASK-I1.1-008 遗留功能分支（属 I1.1 产品队列，非本迁移范围）。
+
+## 7. MAJOR follow-up（本迭代内关闭）
+
+| 来源 | 事项 | 状态 |
+|---|---|---|
+| P-003 | `--replay` PCR 复现为启发式关键词统计（复现 21/24 达标，但 dependency_existence/consumer_check 复现数为 0），建议改结构化证据回放 | open |
+| P-012 | 迁移账本未写 P-005/P-012 claim 明细段落，resume.py 对其 write_scopes 解析为空（不参与 decide() 分流，未影响正确性），建议补明细段落 | open（本文件已补 P-005/P-012 事务链行，明细段落仍可增强） |
+| P-009 | 真机 harness 的 AXPress 竞态已修复（按钮就绪轮询 + 返回码检查 + 进程 finally 回收） | closed |
+
+## 8. 迁移结论
+
+- 12/12 迁移任务完成（P-001/002/003/004/006/008/009/010/011/012 真实实现合并；P-005/P-007 等价完成）。
+- 全部任务经独立 Verifier（不同 Session）验证，每任务真机 client_regression_smoke PASS（C 级）或四门全绿（B 级），证据在 /tmp/maestro-P-00x-evidence/。
+- 双工位并行自证成功、写范围两两不相交、无 force/rebase/reset-hard、main 全程可构建守卫绿。
+- 硬护栏 6 条全程 PASS：AC/场景零改、真机证据真实、无跳过验证、守卫/CI 未弱化（P-006 additive）、契约 additive（P-008）、无破坏性/权限/UI 变更。
+- **下一步**：恢复 I1.1 产品队列（PROC-001 §9：`008 → 011 → 009 → 012`）。当前 TASK-I1.1-008 为遗留 claimed（有功能分支，无 PR、无进展），按 Guide §14 需 takeover epoch+1（维护者批准）或从分支继续——留待产品队列调度时处理。
