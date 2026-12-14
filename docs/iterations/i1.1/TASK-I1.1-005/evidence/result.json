@@ -81,6 +81,19 @@
       "note": "round-1 MAJORs SEC-01 and SEC-03 CLOSED; SEC-R2-01 (MINOR) and SEC-R2-02 (NIT) accepted as non-blocking"
     }
   ],
+  "post_completion_defects": [
+    {
+      "id": "DEF-I1.1-005-001",
+      "severity": "MAJOR",
+      "status": "FIXED_PENDING_MERGE",
+      "source_review": "CR-I1.1-016-20261208T181057Z",
+      "title": "restore could return an error after replacing the live database, without rollback or an unstartable marker",
+      "fix_branch": "fix/DEF-I1.1-005-001",
+      "evidence_ref": "evidence/defects/DEF-I1.1-005-001.md",
+      "new_test": "a_restore_that_fails_after_replacing_the_live_database_rolls_back",
+      "note": "Post-completion defect fix; no task state changed. Round-2 residual SEC-R2-02 / QA F-004 described this early return, and the completion evidence overstated the guarantee for mid-copy failures. Task status/claim fields in this file are untouched."
+    }
+  ],
   "residual_findings": [
     {
       "source": "CR2",

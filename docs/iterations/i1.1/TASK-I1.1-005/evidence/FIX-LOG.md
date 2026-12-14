@@ -317,3 +317,35 @@ modifies this log. `docs/SHA256SUMS.txt` and `docs/FILE_INDEX.txt` were rebuilt
 from blob bytes (`git cat-file blob :<path>`, never the CRLF working copy):
 `File count` 267 = 267 SHA-256 lines = 267 index paths, and
 `sha256sum -c` exits 0 in a throwaway LF worktree.
+
+## 8. Post-completion correction - DEF-I1.1-005-001 (2026-12-09)
+
+TASK-I1.1-005 was completed after PR #70 merged. The independent CR of
+TASK-I1.1-016 (`CR-I1.1-016-20261208T181057Z`, finding M-6) then registered that
+this task's restore path does not implement its stated guarantee for every
+mid-copy failure. This section is an additive correction; it changes no verdict
+above and no task state.
+
+- The section "CR-005-006 - a failed restore post-check rolls back" above describes
+  only the post-copy **version-mismatch** case. The completion evidence (and the
+  `DbErrorCode::RestoreFailed` doc comment) therefore overstated the guarantee:
+  pre-fix `BackupStore::restore` returned early via `copied?` (`backup.rs:410`) and
+  via `let observed = db.schema_version()?;` (`:412`) **before** any rollback or
+  marker, and `set_foreign_keys`/`clear_unstartable` errors (`:460-461`) had the
+  same shape. A failure after the copy had replaced the live database could be
+  returned with the live database replaced and not marked unstartable.
+- Round-2 security review `SEC-R2-02` already recorded the concrete
+  `schema_version()` read-error hole and recommended mapping it to the
+  rollback/unstartable path; QA `F-004` is the related unknown-version early
+  return. They were recorded as non-blocking residuals, not as a corrected
+  guarantee.
+- `DEF-I1.1-005-001` fixes this: every post-copy failure now routes through a
+  `fail_closed` helper that re-applies the automatic pre-restore safety snapshot
+  and proves its version, or writes the `.unstartable` marker with
+  `DB_RESTORE_FAILED`. The regression test
+  `a_restore_that_fails_after_replacing_the_live_database_rolls_back` fails against
+  the base code (exit 101) and passes with the fix. Full record:
+  `evidence/defects/DEF-I1.1-005-001.md`.
+- `docs/tasks/tasks.yaml`, the task card and all status/claim fields are untouched;
+  new gate verdicts for this post-completion fix must be issued by the responsible
+  reviewers/QA, not inferred from this log.
