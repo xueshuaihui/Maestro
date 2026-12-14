@@ -1,0 +1,73 @@
+# PROC-001 迁移账本（MODE=LEGACY）
+
+MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstations=2 | tier_c_client_gate=per_task
+
+## 0. 账本性质
+
+本文件是 PROC-001 事务层迁移的**唯一跟踪载体**（Architect 子 Agent 裁定方案 D）。P-* 迁移任务不是 132 个产品任务（PROC-001 §0 目标冻结，docs/46 第 24 行），故**不**写入 `docs/tasks/tasks.yaml`、**不**改 `.maestro/bootstrap-assignments.yaml` 的 task_pool、**不**碰 CI 门禁定义。claim/complete 经"只改本账本"的 serialized main state PR 写入并在 `origin/main` 复核可达；守卫 `tests/test_main_branch_claim_protocol.py` 只读 `tasks.yaml`，保持绿灯。账本 claim 记录 claim_id/epoch/owner/base_sha/write_scopes/tier，complete 记录 Head/Merge SHA + gate 引用，满足防重领与审计。
+
+## 1. 启动自检摘要（2026-12-14T14:04Z，全部实测）
+
+| 检查项 | 结果 | 证据 |
+|---|---|---|
+| Subagent Runtime §1.1 | verified | 子 Agent 实测 spawn/wait/独立 Session/受限上下文（令牌回显）/结构化结果/独立 worktree 全通过；controller_continuation 由主控在子 Agent 返回后继续调度证实 |
+| 六个事务脚本 §1.2 | 全缺 | `scripts/` 仅有 check_licenses/check_toolchain/ci_plan_sync/lint_sql/run_ci_plan → MODE=LEGACY |
+| 判定命令 1 | exit 2 | `python3 scripts/state_project.py --check` → No such file |
+| 判定命令 2 | PASS | `python3 tests/test_main_branch_claim_protocol.py` → PASS，tasks=132 |
+| main 现场 | 干净 / 同步 | HEAD=cf42e209，与 origin/main 同步；gh 认证通过；远端仅 1 条遗留功能分支 `feature/TASK-I1.1-008/...`（80c7c388，1 个实现提交，无开放 PR） |
+| 中断 claim | TASK-I1.1-008 | claimed，owner=dev-machine-a；按 PROC-001 §9 属迁移完成后的 I1.1 恢复队列，本阶段不动 |
+
+## 2. 维护者决策（2026-12-14，本次会话确认）
+
+| 项 | 决策 |
+|---|---|
+| PROC-001 迁移 | 批准 v1.2，先完成 P-001…P-012 切 EVENT，再恢复 I1.1 队列 |
+| workstations | 2 |
+| tier_c_client_gate | per_task |
+| review_round_cap | 2（保守默认） |
+
+## 3. Decision Brief 摘要（Architect 子 Agent 裁定）
+
+- **问题**：P-* 非 132 产品任务（PROC-001 §0），脚本缺失无法发事件，LEGACY 须经 DOC-045 serialized main state PR；需裁定 P 任务跟踪机制。
+- **候选评分**（合规/审计/自举/成本/守卫，5=优）：A 入 tasks.yaml `2·4·2·2·2`；B 独立 ledger `4·3·4·4·5`；C P-001 直落 main `2·1·5·5·3`；**D = B + 账本内 claim 等价字段 + main 串行 PR + 独立 Verifier `5·5·5·4·5`**。
+- **裁定：方案 D**。理由：P-* 独占本账本，仅经只改账本的 serialized main state PR 写 claim/complete，不碰 tasks.yaml/池/CI，守卫绿灯；claim 记 claim_id/epoch/owner/base_sha/write_scopes/tier、complete 记 Head/Merge SHA + gate，满足防重领与审计；功能分支与独立 Verifier 边界不放松。
+- **硬护栏 1-6**：全 PASS（AC/场景零改、真机 per_task、独立门不跳过、守卫/CI 不弱化、契约 additive-only、无破坏/权限/UI 变更）。
+- **结论**：PASS，未越护栏。
+
+## 4. 工位状态（workstations=2）
+
+| 工位 | 任务 | claim_id | epoch | owner | base_sha | tier | 状态 |
+|---|---|---|---|---|---|---|---|
+| wt-a-1 | P-001 | claim-P-001-a-1 | 1 | dev-machine-a | cf42e209 | C | claimed |
+| wt-a-2 | — | — | — | — | — | — | idle |
+
+## 5. P 任务事务链
+
+级别/依赖/验收取自 PROC-001 §9（docs/46 第 336-351 行）。P-013（PR #75）与 P-014（PR #100/#111）在 HEAD 已 MERGED，属历史完成，本轮不再处理。
+
+| ID | 任务 | 级别 | 依赖 | claim_id | epoch | Head SHA | Merge SHA | gate | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| P-001 | state_append.py + 事件 schema + 不变量校验 | C | — | claim-P-001-a-1 | 1 | — | — | — | claimed |
+| P-002 | state_project.py 投影 + --check | C | P-001 | — | — | — | — | — | pending |
+| P-003 | dor_precheck.py 五项检查 | B | P-002 | — | — | — | — | — | pending |
+| P-004 | gate_record.py + 输入指纹 | C | — | — | — | — | — | — | pending |
+| P-005 | SHA256SUMS 收窄 + CI 调整 | C | — | — | — | — | — | — | pending |
+| P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | — | — | — | — | — | pending |
+| P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | pending |
+| P-008 | DOC-029/041/044/045 + .maestro 配置修订 | C | P-007 | — | — | — | — | — | pending |
+| P-009 | Tier B 客户端门接 harness 自动执行 | B | P-004/006 | — | — | — | — | — | pending |
+| P-010 | velocity_report.py + 周报模板 | C | P-002 | — | — | — | — | — | pending |
+| P-011 | 单机池切换 + build_env.sh + max_parallel=2 | C | P-007/008 | — | — | — | — | — | pending |
+| P-012 | resume.py + 单机恢复演练 | B | P-001/002 | — | — | — | — | — | pending |
+
+### P-001 claim 明细（本次写入）
+
+- claim_id: `claim-P-001-a-1`；epoch: 1；owner: dev-machine-a；worktree_id: wt-a-1；tier: C（内部脚本/测试基础设施，PROC-001 §3.5）。
+- base_sha: `cf42e209`；approval_ref: 2026-12-14 维护者批准 PROC-001 迁移 + 架构裁定方案 D。
+- write_scopes: `scripts/state_append.py`（新增）、`.maestro/schemas/task-state-event.schema.json`（新增）、`tests/test_state_events.py`（新增）。
+- 验收（PROC-001 §9）：对 `TASK-I1.1-008` 干跑生成合法 claim 事件（`python3 scripts/state_append.py --task TASK-I1.1-008 --op claim --dry-run`）。
+- 冻结计划：实现追加式事件写入 + 事件 schema（claim/pcr/complete/release/takeover）+ 序号连续/epoch 递增/base_sha 祖先/merge sha 可达等不变量校验；P-001 只做脚本与 schema，不接流程（影子模式，PROC-001 §7 P0）。
+
+## 6. 会话日志
+
+- 2026-12-14T14:04Z：会话启动；自检 MODE=LEGACY；三项决策确认；Architect 裁定方案 D（PASS）；建立本账本并写入 P-001 claim。下一步：P-001 功能分支 + Implementer。
