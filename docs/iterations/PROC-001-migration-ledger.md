@@ -38,8 +38,8 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 
 | 工位 | 任务 | claim_id | epoch | owner | base_sha | tier | 状态 |
 |---|---|---|---|---|---|---|---|
-| wt-a-1 | P-001 | claim-P-001-a-1 | 1 | dev-machine-a | cf42e209 | C | claimed |
-| wt-a-2 | — | — | — | — | — | — | idle |
+| wt-a-1 | P-002 | claim-P-002-a-1 | 1 | dev-machine-a | b57a3ee1 | C | claimed |
+| wt-a-2 | P-004 | claim-P-004-a-1 | 1 | dev-machine-a | b57a3ee1 | C | claimed |
 
 ## 5. P 任务事务链
 
@@ -47,10 +47,10 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 
 | ID | 任务 | 级别 | 依赖 | claim_id | epoch | Head SHA | Merge SHA | gate | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P-001 | state_append.py + 事件 schema + 不变量校验 | C | — | claim-P-001-a-1 | 1 | — | — | — | claimed |
-| P-002 | state_project.py 投影 + --check | C | P-001 | — | — | — | — | — | pending |
+| P-001 | state_append.py + 事件 schema + 不变量校验 | C | — | claim-P-001-a-1 | 1 | cfb4a8a5 | b57a3ee1 | CR(lite) 无 BLOCKER + 8 QA 全绿 + real_client_smoke PASS | completed |
+| P-002 | state_project.py 投影 + --check | C | P-001 | claim-P-002-a-1 | 1 | — | — | — | claimed |
 | P-003 | dor_precheck.py 五项检查 | B | P-002 | — | — | — | — | — | pending |
-| P-004 | gate_record.py + 输入指纹 | C | — | — | — | — | — | — | pending |
+| P-004 | gate_record.py + 输入指纹 | C | — | claim-P-004-a-1 | 1 | — | — | — | claimed |
 | P-005 | SHA256SUMS 收窄 + CI 调整 | C | — | — | — | — | — | — | pending |
 | P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | — | — | — | — | — | pending |
 | P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | pending |
@@ -68,6 +68,13 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 - 验收（PROC-001 §9）：对 `TASK-I1.1-008` 干跑生成合法 claim 事件（`python3 scripts/state_append.py --task TASK-I1.1-008 --op claim --dry-run`）。
 - 冻结计划：实现追加式事件写入 + 事件 schema（claim/pcr/complete/release/takeover）+ 序号连续/epoch 递增/base_sha 祖先/merge sha 可达等不变量校验；P-001 只做脚本与 schema，不接流程（影子模式，PROC-001 §7 P0）。
 
+### P-002 / P-004 claim 明细（本次写入）
+
+- P-002：claim-P-002-a-1，epoch 1，owner dev-machine-a，wt-a-1，tier C；base_sha b57a3ee1；依赖 P-001 已合并（b57a3ee1 可达）。write_scopes: `scripts/state_project.py`（新增）、`tests/test_state_projection.py`（新增）。验收：现有 132 任务投影与现 tasks.yaml 语义等价（`python3 scripts/state_project.py --check`）。冻结计划：从任务卡 + docs/tasks/state/ 事件生成 tasks.yaml 投影视图（头标 `# GENERATED`），`--check` 校验投影与事件链一致；影子模式不接流程。
+- P-004：claim-P-004-a-1，epoch 1，owner dev-machine-a，wt-a-2，tier C；base_sha b57a3ee1；无依赖。write_scopes: `scripts/gate_record.py`（新增）、`tests/test_gate_record.py`（新增）。验收：指纹对台账改动不敏感、对 src/ 改动敏感（双向测试）。冻结计划：输入指纹 = sha256(sorted (path, blob_sha) for path ∈ src/ ∪ src-tauri/(排除 target) ∪ contracts/ ∪ migrations/ ∪ Cargo.lock)，gate.json 生成与校验；影子模式。
+- 并行依据：write_scopes 两两不相交（state_project.py/test_state_projection.py vs gate_record.py/test_gate_record.py），workstations=2。
+
 ## 6. 会话日志
 
-- 2026-12-14T14:04Z：会话启动；自检 MODE=LEGACY；三项决策确认；Architect 裁定方案 D（PASS）；建立本账本并写入 P-001 claim。下一步：P-001 功能分支 + Implementer。
+- 2026-12-14T14:04Z：会话启动；自检 MODE=LEGACY；三项决策确认；Architect 裁定方案 D（PASS）；建立本账本并写入 P-001 claim。
+- 2026-12-14T14:30Z：P-001 完成（实现 PR #113 Head cfb4a8a5 / Merge b57a3ee1；CR(lite) 无 BLOCKER + 8 QA 全绿 + 真机 client_regression_smoke PASS，证据备份 /tmp/maestro-P-001-evidence-backup/）。P-002/P-004 claim 入账（epoch 1，双工位并行）。下一步：两工位功能分支 + Implementer。
