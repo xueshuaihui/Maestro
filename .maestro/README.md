@@ -4,7 +4,7 @@
 
 强制入口：根目录 `AGENT_EXECUTION_GUIDE.md`。主 Agent 必须采用 Orchestrator + Subagent 模式，具体实现/CR/QA/E2E/合并均委派给独立子 Agent；完整规范见 `docs/41`、`docs/42`。
 项目启动状态：`project-bootstrap.yaml`。
-两台机器启动说明：根目录 `START_AGENT_1_FIRST_AGENT.md` 与 `START_AGENT_2_SECOND_AGENT.md`。
+执行入口：根目录 `AGENT_EXECUTION_GUIDE.md`（§1.2 启动自检、§14 单机故障恢复）；事务层规范：`docs/46_任务事务成本优化与快速推进方案.md`。
 Subagent 编排配置：`agent-orchestration.yaml`；机器任务池分配：`bootstrap-assignments.yaml` 的 `task_pool[]`。
 协议：`docs/29_Git原生跨机器多Agent协作协议.md`；主分支 Claim/Completion 详细规范：`docs/45_主分支任务领取与完成状态闭环规范.md`。
 一致性规则：`docs/30_公共研发计划与Agent执行约束.md`。

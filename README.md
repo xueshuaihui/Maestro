@@ -17,10 +17,9 @@
 
 1. 项目维护者在选定的 Git Hosting 创建一个空远程仓库，并将本压缩包解压后的**目录内容**作为仓库根目录提交到默认分支；不要把 ZIP 文件作为仓库内容。
 2. 在第一台电脑 Clone 仓库，执行 `cp .maestro/local-worker.example.yaml .maestro/local-worker.yaml`，设置本机唯一 `machine_alias`（例如 `dev-machine-a`），并配置 `agent_runtime`（CLI、Subagent Launch Mode、并发数）。该本地文件已被 `.gitignore` 排除，不得提交。
-3. 把 `START_AGENT_1_FIRST_AGENT.md` 完整交给第一台电脑的 Agent CLI。Agent 1 执行文档基线检查、PROJECT_BOOTSTRAP 和 I0.1 Kickoff；将初始化状态、首批任务状态及人工 assignment 提交 PR，由人类项目维护者审核并合并（此时 Agent 2 尚未启动）。
-4. 在第二台电脑独立 Clone 仓库，执行同样的本地配置复制，设置不同 alias（例如 `dev-machine-b`）和本机 `agent_runtime`。
-5. 只有当 Agent 1 的 PROJECT_BOOTSTRAP PR 已合并、远程 `project-bootstrap.yaml` 开放 I0.1，且 assignment 明确分配到第二台机器 alias 后，才把 `START_AGENT_2_SECOND_AGENT.md` 交给第二台电脑的 Agent CLI。
-6. 两台电脑各自读取互斥 `task_pool`，主 Agent 持续调度池内多项任务；每个具体角色由独立 Subagent/CLI 子进程在独立 Worktree/分支执行。所有成果通过 PR 合并进入公共默认分支。没有远程 task_pool assignment 时，Agent 2 必须等待，不得自行挑池外任务。
+3. 把 `AGENT_EXECUTION_GUIDE.md` 交给执行机的 Agent CLI。它按 §1.2 做启动自检（判定 `MODE=EVENT|LEGACY`），再执行文档基线检查、PROJECT_BOOTSTRAP 与迭代 Kickoff；初始化状态、首批任务状态及 assignment 提交 PR，由人类项目维护者审核合并。
+4. **默认单机拓扑**：一台 Orchestrator + `workstations` 个工位（默认 2），每任务 2 个子会话（Implementer + 独立 Verifier）。不保留第二台电脑（2026-12-14 退役）：故障按 Guide §14 同机冷启动恢复。
+5. 主 Agent 持续调度池内任务，工位级完成即可领下一项；每个具体角色由独立 Subagent 在独立 Worktree/分支执行，成果经 PR 合并进入默认分支。
 
 ## 代码构建与验证
 
@@ -31,9 +30,7 @@
 
 ## Agent 唯一入口
 
-根目录 `AGENT_EXECUTION_GUIDE.md`。首次启动提示见：
-- `START_AGENT_1_FIRST_AGENT.md`：第一台电脑的 Project Orchestrator。
-- `START_AGENT_2_SECOND_AGENT.md`：第二台电脑的 Workstream Orchestrator。
+根目录 `AGENT_EXECUTION_GUIDE.md` 是唯一执行入口：§1.2 启动自检与模式开关，§4 每任务 3 次写入的调度循环，§14 单机故障恢复。事务层规范见 `docs/46_任务事务成本优化与快速推进方案.md`（PROC-001）。
 
 ## 多 Agent 持续执行（V1.10.0）
 

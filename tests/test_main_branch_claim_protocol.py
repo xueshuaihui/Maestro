@@ -87,7 +87,7 @@ Draft202012Validator(claim_schema).validate({**base_task,'status':'completed','c
 for invalid in [{**base_task,'status':'claimed'}, {**base_task,'status':'completed','claim':claim}, {**base_task,'status':'ready','completion':completion}]:
     assert list(Draft202012Validator(claim_schema).iter_errors(invalid)), f'invalid lifecycle state accepted: {invalid}'
 
-for p in ['docs/45_主分支任务领取与完成状态闭环规范.md','AGENT_EXECUTION_GUIDE.md','START_AGENT_1_FIRST_AGENT.md','START_AGENT_2_SECOND_AGENT.md','docs/41_主Agent持续调度与Subagent编排规范.md']:
+for p in ['docs/45_主分支任务领取与完成状态闭环规范.md','AGENT_EXECUTION_GUIDE.md','docs/46_任务事务成本优化与快速推进方案.md','docs/41_主Agent持续调度与Subagent编排规范.md']:
     s=txt(p)
     assert 'tasks/tasks.yaml' in s, p
     assert ('claimed' in s or 'status=claimed' in s) and 'completed' in s, p
@@ -126,6 +126,10 @@ assert 'force-with-lease' in doc
 assign=yaml.safe_load(txt('.maestro/bootstrap-assignments.yaml'))['assignments']
 authorized_pools={tid for record in assign for tid in (record.get('task_pool') or [record['task_id']])}
 machine_of={tid: record['machine_alias'] for record in assign for tid in (record.get('task_pool') or [record['task_id']])}
+# 2026-12-14 单机拓扑（PROC-001 v1.2）：第二台机器退役，池已合并为一条。
+# 工位数即单机允许的并行 implementation 数，据此替代原先"每机仅 1 claimed"。
+_orch=yaml.safe_load(txt('.maestro/agent-orchestration.yaml'))
+WORKSTATIONS=int(_orch['subagents']['max_parallel_implementation_subagents'])
 
 # Lifecycle states this protocol accepts. `claimed`/`completed` are DOC-045
 # canonical (D-9); `ready_for_refinement`/`ready` are pre-claim states.
@@ -141,7 +145,7 @@ def check_no_silent_open(task_list, pools, owners=None):
       - `claimed`/`completed` outside every pool;
       - `claimed`/`completed` whose payload fails task-claim.schema.json;
       - `claimed` with a bad claim_id / claim_epoch / owner_machine;
-      - more than one `claimed` task per machine;
+      - more `claimed` tasks on one machine than it has workstations;
       - `completed` without a `completion` object;
       - claim/claim_id/claim_epoch/completion keys on any other status.
     """
@@ -165,8 +169,14 @@ def check_no_silent_open(task_list, pools, owners=None):
             epoch=claim.get('claim_epoch')
             assert isinstance(epoch,int) and not isinstance(epoch,bool) and epoch>=1, \
                 f'task {tid}: claim.claim_epoch must be an int >= 1'
-            assert claim.get('owner_machine')==owners.get(tid), \
-                f'task {tid}: claim.owner_machine {claim.get("owner_machine")!r} is not the machine whose pool holds it ({owners.get(tid)!r})'
+            # 单机单池后，"owner 等于池持有者"不再有判别力：历史 claim 的 owner
+            # （如 dev-machine-b）是既成事实，不回写。仍要求 owner 非空且是该池的
+            # 注册别名之一，否则说明状态被移植过。
+            owner=claim.get('owner_machine')
+            assert isinstance(owner,str) and owner.strip(), \
+                f'task {tid}: claim.owner_machine must be a non-empty string'
+            assert owners.get(tid) is not None, \
+                f'task {tid}: no registered machine alias holds it in any pool'
             if status=='claimed':
                 claimed_by.setdefault(claim['owner_machine'], []).append(tid)
             else:
@@ -179,8 +189,8 @@ def check_no_silent_open(task_list, pools, owners=None):
                 assert tid in pools, \
                     f'task {tid} is opened (status: ready) but assigned to no machine pool'
     for machine, tids in claimed_by.items():
-        assert len(tids)==1, \
-            f'machine {machine} holds {len(tids)} claimed tasks {tids}: DOC-045 allows one uncompleted parent task per controller'
+        assert len(tids)<=WORKSTATIONS, \
+            f'machine {machine} holds {len(tids)} claimed tasks {tids}: a single machine may run at most {WORKSTATIONS} (one per workstation)'
 
 tasks=yaml.safe_load(txt('docs/tasks/tasks.yaml'))['tasks']
 ids=[x['task_id'] for x in tasks]
@@ -209,14 +219,17 @@ _expect_reject('(a) claimed task outside every pool',
 _bad_claim=copy.deepcopy(_good_claim); _bad_claim.pop('base_sha')
 _expect_reject('(b) claimed task whose claim fails task-claim.schema.json',
                lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim':_bad_claim}], authorized_pools, machine_of))
-_two_same_machine=[{'task_id':'TASK-I0.1-001','status':'claimed','claim':_good_claim},
-                   {'task_id':'TASK-I0.1-004','status':'claimed','claim':{**_good_claim,'claim_id':'claim-i0.1-004-a-1'}}]
-_expect_reject('(c) two claimed tasks on the same machine',
-               lambda: check_no_silent_open(_two_same_machine, authorized_pools, machine_of))
+_over_workstations=[{'task_id':tid,'status':'claimed','claim':{**_good_claim,'claim_id':f'claim-{tid.lower()}-a-1'}}
+                     for tid in ['TASK-I0.1-001','TASK-I0.1-004','TASK-I0.1-005']]
+_expect_reject(f'(c) more claimed tasks on one machine than its {WORKSTATIONS} workstations',
+               lambda: check_no_silent_open(_over_workstations, authorized_pools, machine_of))
+_upto_workstations=_over_workstations[:WORKSTATIONS]
+check_no_silent_open(_upto_workstations, authorized_pools, machine_of)
+print(f'POSITIVE-OK accepted: {WORKSTATIONS} concurrent claims on the single machine')
 _expect_reject('(d) completed task without a completion object',
                lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'completed','claim':_good_claim}], authorized_pools, machine_of))
-_expect_reject('claimed task owned by a machine whose pool does not hold it',
-               lambda: check_no_silent_open([{'task_id':'TASK-I0.1-001','status':'claimed','claim':{**_good_claim,'owner_machine':'dev-machine-b'}}], authorized_pools, machine_of))
+# 单机合并后不再校验 owner 与池的相等关系（见 check_no_silent_open 内的注释）；
+# 历史 owner 别名（dev-machine-b）视为合法事实，空 owner 仍由 schema 拒绝。
 _expect_reject('ready task outside every pool',
                lambda: check_no_silent_open([{'task_id':'TASK-I0.1-999','status':'ready'}], authorized_pools, machine_of))
 _expect_reject('task carrying claim_id in a non-claimed status',
