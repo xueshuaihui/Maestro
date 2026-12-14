@@ -1,0 +1,939 @@
+#!/usr/bin/env python3
+"""Tier B client gate: automated real-GUI scenario executor (P-009 / PROC-001).
+
+Authority
+---------
+* docs/46 (PROC-001 v1.2) section 3.5: tier B = "harness executes scenarios
+  automatically + archives screenshots; humans review only gate.json".
+* docs/46 section 4.3: evidence/gate.json shape and invariants.
+* docs/46 section 5 / section 9 (P-009): one tier-B task runs every scenario
+  automatically and archives screenshots.
+* docs/44 section 3.3: all three scenario modes must actually operate inside
+  the real application window; not_applicable / screenshot-only / CLI-only /
+  API-only / IPC-only / launch-only / mock are forbidden.
+
+What this script is
+-------------------
+An orchestrator for the *already verified* real-machine tool chain:
+
+    pnpm install --offline -> pnpm build -> cargo build --release -> codesign
+    -> launch real maestro-desktop -> axctl dump (wait for AXWindow)
+    -> axctl press / axctl dump readback -> screencapture -> kill -> gate.json
+
+It drives the real macOS GUI through AXUIElement (``axctl``) and takes real
+window screenshots. It NEVER mocks the client, NEVER calls a CLI/API/IPC in
+place of a GUI action, and NEVER degrades to API-only/CLI-only mode: if the
+binary or the AX driver is missing it prints a clear error and exits 3.
+
+``axctl`` is compiled on site from the embedded Swift source below (the same
+driver verified in P-001..P-012 evidence), unless --axctl points to an existing
+executable. The source is embedded here so the harness needs no file outside
+its own write scope.
+
+Exit codes: 0 all PASS / 1 scenario FAIL / 2 argument or scenario error /
+3 build or environment error. Offline by construction (pnpm --offline).
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+GATE_RECORD = Path(__file__).resolve().with_name("gate_record.py")
+
+EXIT_OK = 0
+EXIT_SCENARIO_FAIL = 1
+EXIT_ARGUMENT = 2
+EXIT_ENV = 3
+
+ALLOWED_ACTIONS = ("press", "dump_read", "screenshot")
+SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+WINDOW_TOKEN = "AXWindow"
+
+# PROC-001 section 3.5 / docs/44 section 3.3: these are read back from the
+# real GUI's Dev/Diagnostics panel. Mock Mode must be DISABLED and the data
+# source must be the real Tauri IPC; otherwise we refuse to call it a pass.
+RUNTIME_TOKENS = ("Commit", "Data Source", "TAURI_IPC_REAL", "Mock Mode", "DISABLED")
+DIAGNOSTICS_BUTTON = "Dev / Diagnostics"
+
+# Real AXUIElement driver (identical to /tmp/maestro-P-010-evidence/scripts/axctl.swift,
+# validated by prior verifiers). Embedded so the harness is self-contained.
+AXCTL_SWIFT = r'''import ApplicationServices
+import Foundation
+
+// Minimal AXUIElement driver for the real Maestro Desktop Client GUI.
+// Usage:
+//   axctl dump <pid> [maxDepth]
+//   axctl values <pid>
+//   axctl find <pid> <needle>
+//   axctl press <pid> <title>
+//   axctl pressdesc <pid> <description>
+//   axctl actions <pid> <title>
+//   axctl setvalue <pid> <needle> <value>
+//   axctl front <pid>
+
+func esc(_ s: String) -> String {
+    var out = ""
+    for ch in s {
+        switch ch {
+        case "\n": out += "\\n"
+        case "\r": out += "\\r"
+        case "\t": out += "\\t"
+        default: out.append(ch)
+        }
+    }
+    return out
+}
+
+func str(_ v: CFTypeRef?) -> String {
+    guard let v else { return "" }
+    if let s = v as? String { return s }
+    if let a = v as? [String] { return a.joined(separator: "|") }
+    return "\(v)"
+}
+
+func attr(_ e: AXUIElement, _ name: String) -> String {
+    var v: CFTypeRef?
+    let r = AXUIElementCopyAttributeValue(e, name as CFString, &v)
+    return r == .success ? str(v) : ""
+}
+
+func actions(_ e: AXUIElement) -> [String] {
+    var v: CFTypeRef?
+    let r = AXUIElementCopyAttributeValue(e, "AXActions" as CFString, &v)
+    guard r == .success, let arr = v as? [String] else { return [] }
+    return arr
+}
+
+func children(_ e: AXUIElement) -> [AXUIElement] {
+    var v: CFTypeRef?
+    let r = AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &v)
+    guard r == .success, let arr = v as? [AXUIElement] else { return [] }
+    return arr
+}
+
+func walk(_ e: AXUIElement, _ depth: Int, _ max: Int, _ out: inout [String]) {
+    if depth > max { return }
+    let role = attr(e, kAXRoleAttribute)
+    let title = attr(e, kAXTitleAttribute)
+    let desc = attr(e, kAXDescriptionAttribute)
+    let val = attr(e, kAXValueAttribute)
+    let help = attr(e, kAXHelpAttribute)
+    let ident = attr(e, kAXIdentifierAttribute)
+    let acts = actions(e).joined(separator: ",")
+    let pad = String(repeating: " ", count: depth * 2)
+    out.append("\(pad)\(role) T=[\(esc(title))] D=[\(esc(desc))] V=[\(esc(val))] H=[\(esc(help))] ID=[\(esc(ident))] A=[\(acts)]")
+    for c in children(e) { walk(c, depth + 1, max, &out) }
+}
+
+func appElement(_ pid: Int32) -> AXUIElement { AXUIElementCreateApplication(pid) }
+
+func windows(_ pid: Int32) -> [AXUIElement] {
+    let a = appElement(pid)
+    var v: CFTypeRef?
+    let r = AXUIElementCopyAttributeValue(a, kAXWindowsAttribute as CFString, &v)
+    guard r == .success, let arr = v as? [AXUIElement] else { return [] }
+    return arr
+}
+
+func allElements(_ pid: Int32, max: Int = 40) -> [AXUIElement] {
+    var out: [AXUIElement] = []
+    func rec(_ e: AXUIElement, _ d: Int) {
+        if d > max { return }
+        out.append(e)
+        for c in children(e) { rec(c, d + 1) }
+    }
+    for w in windows(pid) { rec(w, 0) }
+    return out
+}
+
+func matches(_ e: AXUIElement, _ needle: String) -> Bool {
+    let fields = [attr(e, kAXTitleAttribute), attr(e, kAXDescriptionAttribute),
+                  attr(e, kAXValueAttribute), attr(e, kAXHelpAttribute), attr(e, kAXIdentifierAttribute)]
+    return fields.contains { $0 == needle || ($0.contains(needle) && !needle.isEmpty) }
+}
+
+let args = CommandLine.arguments
+guard args.count >= 3, let pid = Int32(args[2]) else {
+    print("usage: axctl <cmd> <pid> [args]"); exit(2)
+}
+let cmd = args[1]
+switch cmd {
+case "dump":
+    let max = args.count >= 4 ? Int(args[3]) ?? 40 : 40
+    var out: [String] = []
+    for w in windows(pid) { walk(w, 0, max, &out) }
+    print(out.joined(separator: "\n"))
+case "values":
+    for e in allElements(pid) {
+        let role = attr(e, kAXRoleAttribute)
+        let val = attr(e, kAXValueAttribute)
+        if !val.isEmpty { print("\(role) V=[\(esc(val))] H=[\(esc(attr(e, kAXHelpAttribute)))] T=[\(esc(attr(e, kAXTitleAttribute)))] D=[\(esc(attr(e, kAXDescriptionAttribute)))]") }
+    }
+case "find":
+    guard args.count >= 4 else { exit(2) }
+    let needle = args[3]
+    for e in allElements(pid) where matches(e, needle) {
+        print("\(attr(e, kAXRoleAttribute)) T=[\(attr(e, kAXTitleAttribute))] D=[\(attr(e, kAXDescriptionAttribute))] V=[\(attr(e, kAXValueAttribute))] H=[\(attr(e, kAXHelpAttribute))] A=[\(actions(e).joined(separator: ","))]")
+    }
+case "press", "pressdesc":
+    guard args.count >= 4 else { exit(2) }
+    let needle = args[3]
+    let attrName = cmd == "press" ? kAXTitleAttribute : kAXDescriptionAttribute
+    var found = 0, ok = 0
+    for e in allElements(pid) {
+        let v = attr(e, attrName)
+        guard v == needle else { continue }
+        found += 1
+        let r = AXUIElementPerformAction(e, kAXPressAction as CFString)
+        if r == .success { ok += 1 }
+        print("PRESS[\(needle)] result=\(r.rawValue)")
+    }
+    if found == 0 { print("ELEMENT_NOT_FOUND: \(needle)"); exit(3) }
+    exit(ok > 0 ? 0 : 1)
+case "actions":
+    guard args.count >= 4 else { exit(2) }
+    let needle = args[3]
+    for e in allElements(pid) where attr(e, kAXTitleAttribute) == needle {
+        print("T=[\(needle)] A=[\(actions(e).joined(separator: ","))]")
+    }
+case "setvalue":
+    guard args.count >= 5 else { exit(2) }
+    let needle = args[3], value = args[4]
+    var found = 0, ok = 0
+    for e in allElements(pid) where attr(e, kAXTitleAttribute) == needle || attr(e, kAXDescriptionAttribute) == needle {
+        found += 1
+        let r = AXUIElementSetAttributeValue(e, kAXValueAttribute as CFString, value as CFString)
+        if r == .success { ok += 1 }
+        print("SETVALUE[\(needle)]=\(value) result=\(r.rawValue)")
+    }
+    if found == 0 { print("ELEMENT_NOT_FOUND: \(needle)"); exit(3) }
+    exit(ok > 0 ? 0 : 1)
+case "front":
+    let r = AXUIElementSetAttributeValue(appElement(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    print("FRONT result=\(r.rawValue)")
+    exit(r == .success ? 0 : 1)
+default:
+    print("unknown cmd \(cmd)"); exit(2)
+}
+'''
+
+
+class ScenarioError(Exception):
+    """Malformed scenario file or CLI inputs (exit 2)."""
+
+
+class HarnessEnvError(Exception):
+    """Missing binary/AX driver, failed build, or failed real-client identity (exit 3)."""
+
+
+# --------------------------------------------------------------------------- #
+# scenario parsing / validation
+# --------------------------------------------------------------------------- #
+def validate_scenario(data: Any) -> list[str]:
+    """Return every scenario-schema violation (empty list means valid)."""
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["scenario root must be a mapping"]
+
+    scenario_id = data.get("scenario_id")
+    if not isinstance(scenario_id, str) or not scenario_id.strip():
+        errors.append("scenario_id must be a non-empty string")
+
+    task_id = data.get("task_id")
+    if task_id is not None and (not isinstance(task_id, str) or not task_id.strip()):
+        errors.append("task_id must be a non-empty string when present")
+
+    app_commit = data.get("app_commit")
+    if app_commit is not None and (not isinstance(app_commit, str) or not SHA_RE.fullmatch(app_commit)):
+        errors.append("app_commit must be a 7-64 char hex sha when present")
+
+    mode = data.get("mode")
+    if mode is not None and not isinstance(mode, str):
+        errors.append("mode must be a string when present")
+
+    steps = data.get("steps")
+    if not isinstance(steps, list) or not steps:
+        errors.append("steps must be a non-empty list")
+    else:
+        for index, step in enumerate(steps):
+            prefix = f"steps[{index}]"
+            if not isinstance(step, dict):
+                errors.append(f"{prefix} must be a mapping")
+                continue
+            action = step.get("action")
+            if action not in ALLOWED_ACTIONS:
+                errors.append(f"{prefix}.action must be one of {', '.join(ALLOWED_ACTIONS)}")
+            target = step.get("target", "")
+            if not isinstance(target, str):
+                errors.append(f"{prefix}.target must be a string")
+            elif action in ("press", "screenshot") and not target.strip():
+                errors.append(f"{prefix}.target must be non-empty for action={action!r}")
+            expect = step.get("expect_contains", [])
+            if not isinstance(expect, list) or any(
+                not isinstance(item, str) or not item for item in expect
+            ):
+                errors.append(f"{prefix}.expect_contains must be a list of non-empty strings")
+    return errors
+
+
+def load_scenario(path: str | Path) -> dict[str, Any]:
+    """Load and validate a JSON or YAML scenario. No new dependency: PyYAML is
+    the repo's existing pinned test dependency; JSON always works standalone."""
+    scenario_path = Path(path)
+    if not scenario_path.is_file():
+        raise ScenarioError(f"scenario file does not exist: {scenario_path}")
+    try:
+        text = scenario_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ScenarioError(f"cannot read scenario {scenario_path}: {exc}") from exc
+
+    suffix = scenario_path.suffix.lower()
+    if suffix == ".json":
+        try:
+            data: Any = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ScenarioError(f"invalid JSON scenario {scenario_path}: {exc}") from exc
+    elif suffix in (".yaml", ".yml"):
+        try:
+            import yaml  # existing pinned dependency (PyYAML 6.0.4)
+        except ImportError as exc:
+            raise ScenarioError(
+                "YAML scenarios need the repo's existing PyYAML dependency; "
+                "use a .json scenario instead"
+            ) from exc
+        try:
+            data = yaml.safe_load(text)
+        except Exception as exc:  # yaml.YAMLError and friends
+            raise ScenarioError(f"invalid YAML scenario {scenario_path}: {exc}") from exc
+    else:
+        raise ScenarioError(f"unsupported scenario extension {suffix!r}; use .json or .yaml")
+
+    problems = validate_scenario(data)
+    if problems:
+        raise ScenarioError("invalid scenario:\n  - " + "\n  - ".join(problems))
+    return data
+
+
+def sha_agree(left: str | None, right: str | None) -> bool:
+    """True when two (possibly short) commit ids refer to the same build."""
+    if not left or not right:
+        return True
+    a, b = left.lower(), right.lower()
+    return a.startswith(b) or b.startswith(a)
+
+
+# --------------------------------------------------------------------------- #
+# runner abstraction (real subprocess vs injected FakeRunner in tests)
+# --------------------------------------------------------------------------- #
+class Runner:
+    """Real filesystem/subprocess boundary. Every external effect goes through
+    this class so tests can inject a FakeRunner and assert exact call order."""
+
+    def run(self, cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess[str]:
+        try:
+            return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+        except OSError as exc:
+            raise HarnessEnvError(f"cannot execute {cmd[0]!r}: {exc}") from exc
+
+    def popen(
+        self,
+        cmd: list[str],
+        cwd: str | None = None,
+        stdout_path: str | None = None,
+        stderr_path: str | None = None,
+    ) -> subprocess.Popen[bytes]:
+        out = open(stdout_path, "ab") if stdout_path else subprocess.DEVNULL
+        err = open(stderr_path, "ab") if stderr_path else subprocess.DEVNULL
+        try:
+            return subprocess.Popen(cmd, cwd=cwd, stdout=out, stderr=err)
+        except OSError as exc:
+            raise HarnessEnvError(f"cannot launch {cmd[0]!r}: {exc}") from exc
+
+    def exists(self, path: str | Path) -> bool:
+        return Path(path).exists()
+
+    def is_executable(self, path: str | Path) -> bool:
+        return os.access(path, os.X_OK)
+
+    def which(self, name: str) -> str | None:
+        return shutil.which(name)
+
+    def makedirs(self, path: str | Path) -> None:
+        Path(path).mkdir(parents=True, exist_ok=True)
+
+    def write_text(self, path: str | Path, text: str) -> None:
+        Path(path).write_text(text, encoding="utf-8")
+
+    def size(self, path: str | Path) -> int:
+        try:
+            return Path(path).stat().st_size
+        except OSError:
+            return 0
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+
+_AUTO = object()  # sentinel: auto-load gate_record.py unless explicitly injected
+
+
+def load_gate_module() -> Any | None:
+    """Import scripts/gate_record.py in-process (no subprocess/network)."""
+    if not GATE_RECORD.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("client_harness_gate_record", GATE_RECORD)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# --------------------------------------------------------------------------- #
+# plan (used by --dry-run; must not touch filesystem or processes)
+# --------------------------------------------------------------------------- #
+def binary_path(root: Path) -> Path:
+    return root / "src-tauri" / "desktop" / "target" / "release" / "maestro-desktop"
+
+
+def build_commands(root: Path) -> list[dict[str, Any]]:
+    binary = binary_path(root)
+    return [
+        {
+            "name": "frontend-install",
+            "cmd": ["pnpm", "install", "--offline", "--frozen-lockfile"],
+            "cwd": str(root / "src"),
+        },
+        {"name": "frontend-build", "cmd": ["pnpm", "build"], "cwd": str(root / "src")},
+        {
+            "name": "desktop-build",
+            "cmd": [
+                "cargo", "build", "--release", "--manifest-path",
+                "src-tauri/desktop/Cargo.toml",
+            ],
+            "cwd": str(root),
+        },
+        {"name": "codesign", "cmd": ["codesign", "--force", "--deep", "--sign", "-", str(binary)], "cwd": str(root)},
+    ]
+
+
+def build_plan(scenario: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    """Describe exactly what a non-dry run would do. Pure function."""
+    root = Path(args.root)
+    evidence = Path(args.evidence_dir) if args.evidence_dir else root / "evidence" / "client_harness" / scenario["scenario_id"]
+    steps: list[dict[str, Any]] = []
+    for index, step in enumerate(scenario["steps"], 1):
+        action = step["action"]
+        target = step.get("target", "")
+        entry: dict[str, Any] = {"index": index, "action": action, "target": target}
+        if action == "press":
+            entry["command"] = ["axctl", "press", "<pid>", target]
+        elif action == "dump_read":
+            entry["command"] = ["axctl", "dump", "<pid>", "50"]
+        else:
+            entry["command"] = ["screencapture", "-x", str(evidence / "screenshots" / Path(target).name)]
+        entry["expect_contains"] = step.get("expect_contains", [])
+        steps.append(entry)
+    return {
+        "scenario_id": scenario["scenario_id"],
+        "task_id": scenario.get("task_id") or "TASK-P009-HARNESS",
+        "app_commit": scenario.get("app_commit"),
+        "mode": scenario.get("mode"),
+        "head": args.head or scenario.get("app_commit") or "<git rev-parse HEAD>",
+        "root": str(root),
+        "evidence_dir": str(evidence),
+        "build": {"enabled": bool(args.build), "commands": build_commands(root) if args.build else []},
+        "axctl": {"source": args.axctl or "embedded Swift compiled on site via swiftc"},
+        "launch": {"binary": str(binary_path(root)), "wait_for": WINDOW_TOKEN},
+        "runtime_checks": {
+            "tokens": list(RUNTIME_TOKENS),
+            "press": DIAGNOSTICS_BUTTON,
+            "commit_must_match_head": True,
+        },
+        "steps": steps,
+        "cleanup": {"terminate": True, "pgrep_residual_check": "maestro-desktop"},
+        "gate": {
+            "path": str(evidence / "gate.json"),
+            "method": "real_client_operation",
+            "fields": ["verdict", "scenarios", "screenshots"],
+            "validation": "gate_record.py when available",
+        },
+        "guarantee": "real GUI only; no mock / API-only / CLI-only fallback; missing tool => exit 3",
+    }
+
+
+def print_plan(plan: dict[str, Any]) -> None:
+    lines = [
+        "Tier B client harness plan (dry-run; no build, no process, no files written)",
+        f"  scenario: {plan['scenario_id']}  task={plan['task_id']}  mode={plan['mode']}",
+        f"  head: {plan['head']}  app_commit={plan['app_commit']}",
+        f"  root: {plan['root']}",
+        f"  evidence_dir: {plan['evidence_dir']}",
+        f"  build: {'enabled' if plan['build']['enabled'] else 'disabled'}",
+    ]
+    for command in plan["build"]["commands"]:
+        lines.append(f"    - {' '.join(command['cmd'])}  (cwd={command['cwd']})")
+    lines.append(f"  axctl: {plan['axctl']['source']}")
+    lines.append(f"  launch: {plan['launch']['binary']} (wait for {plan['launch']['wait_for']})")
+    lines.append(
+        f"  runtime checks: press '{plan['runtime_checks']['press']}', "
+        + ", ".join(plan["runtime_checks"]["tokens"])
+        + "; commit must match head"
+    )
+    lines.append("  steps:")
+    for step in plan["steps"]:
+        lines.append(
+            f"    {step['index']}. {step['action']} target={step['target']!r} "
+            f"expect={step['expect_contains']} via {' '.join(step['command'])}"
+        )
+    lines.append("  cleanup: terminate process + pgrep residual check")
+    lines.append(f"  gate: {plan['gate']['path']} ({plan['gate']['method']}: verdict/scenarios/screenshots)")
+    lines.append(f"  guarantee: {plan['guarantee']}")
+    print("\n".join(lines))
+
+
+# --------------------------------------------------------------------------- #
+# orchestration
+# --------------------------------------------------------------------------- #
+def prepare_axctl(runner: Runner, args: argparse.Namespace, evidence: Path) -> tuple[str, str]:
+    """Return (axctl path, source description). Refuse to invent a mock driver."""
+    if args.axctl:
+        if not runner.exists(args.axctl) or not runner.is_executable(args.axctl):
+            raise HarnessEnvError(
+                f"--axctl {args.axctl!r} is missing or not executable; "
+                "harness will not degrade to a mock/API-only driver"
+            )
+        return str(args.axctl), "external (--axctl)"
+
+    swiftc = runner.which("swiftc")
+    if not swiftc:
+        raise HarnessEnvError(
+            "swiftc not found; cannot compile the embedded AXUIElement driver; "
+            "harness will not degrade to a mock/API-only/CLI-only client"
+        )
+    tools = evidence / "tools"
+    runner.makedirs(tools)
+    source = tools / "axctl.swift"
+    target = tools / "axctl"
+    runner.write_text(source, AXCTL_SWIFT)
+    result = runner.run([swiftc, "-O", str(source), "-o", str(target)])
+    if result.returncode != 0:
+        raise HarnessEnvError(f"axctl compile failed (exit {result.returncode}): {result.stderr[-2000:]}")
+    if not runner.exists(target) or not runner.is_executable(target):
+        raise HarnessEnvError(f"compiled axctl is missing or not executable: {target}")
+    return str(target), "embedded Swift compiled on site via swiftc"
+
+
+def resolve_head(runner: Runner, scenario: dict[str, Any], args: argparse.Namespace) -> str:
+    head = args.head or scenario.get("app_commit")
+    if head:
+        return head
+    result = runner.run(["git", "rev-parse", "HEAD"], cwd=str(args.root))
+    resolved = result.stdout.strip()
+    if result.returncode != 0 or not SHA_RE.fullmatch(resolved):
+        raise HarnessEnvError("cannot resolve pr head sha; pass --head or scenario.app_commit")
+    return resolved
+
+
+def verify_embedded_commit(runner: Runner, binary: Path, head: str) -> None:
+    """The binary embeds its build commit via build.rs; it must match --head."""
+    result = runner.run(["strings", str(binary)])
+    if head.lower() not in result.stdout.lower():
+        raise HarnessEnvError(
+            f"binary {binary} does not embed commit {head}; refusing to test a mismatched build"
+        )
+
+
+def check_runtime_identity(dump_text: str, head: str) -> list[str]:
+    """Read back the real GUI's Dev/Diagnostics panel; no mock is acceptable."""
+    problems = [f"missing runtime token {token!r}" for token in RUNTIME_TOKENS if token not in dump_text]
+    if head.lower() not in dump_text.lower():
+        problems.append(f"GUI Commit does not match head {head}")
+    if "Mock Mode" in dump_text and "ENABLED" in dump_text and "DISABLED" not in dump_text:
+        problems.append("GUI reports Mock Mode=ENABLED (mock forbidden for Tier B gate)")
+    return problems
+
+
+def run_build(runner: Runner, root: Path, evidence: Path, report: dict[str, Any]) -> None:
+    logs = evidence / "logs"
+    runner.makedirs(logs)
+    for command in build_commands(root):
+        result = runner.run(command["cmd"], cwd=command["cwd"])
+        entry = {
+            "name": command["name"],
+            "cmd": command["cmd"],
+            "exit": result.returncode,
+            "stdout_tail": result.stdout[-4000:],
+            "stderr_tail": result.stderr[-4000:],
+        }
+        report["build"].append(entry)
+        runner.write_text(logs / f"{command['name']}.log", result.stdout + result.stderr)
+        if result.returncode != 0:
+            raise HarnessEnvError(
+                f"build step {command['name']} failed (exit {result.returncode})"
+            )
+
+
+def launch_client(
+    runner: Runner,
+    binary: Path,
+    axctl: str,
+    root: Path,
+    evidence: Path,
+    head: str,
+    report: dict[str, Any],
+) -> Any:
+    logs = evidence / "logs"
+    runner.makedirs(logs)
+    stdout_log = logs / "client-stdout.log"
+    stderr_log = logs / "client-stderr.log"
+    process = runner.popen(
+        [str(binary)],
+        cwd=str(root),
+        stdout_path=str(stdout_log),
+        stderr_path=str(stderr_log),
+    )
+    report["launch"] = {"pid": process.pid, "binary": str(binary), "stdout_log": str(stdout_log), "stderr_log": str(stderr_log)}
+    runner.write_text(logs / "client-pid.txt", f"{process.pid}\n")
+
+    window_dump = ""
+    for _ in range(90):  # 90 * 0.5s = 45s
+        result = runner.run([axctl, "dump", str(process.pid)])
+        if result.returncode == 0 and WINDOW_TOKEN in result.stdout:
+            window_dump = result.stdout
+            break
+        runner.sleep(0.5)
+    if not window_dump:
+        raise HarnessEnvError("real client window did not appear within 45s (axctl dump)")
+    report["launch"]["window_dump_head"] = window_dump[:2000]
+
+    # Bring to front and open Dev/Diagnostics via a real AXPress, then read back.
+    runner.run([axctl, "front", str(process.pid)])
+    runner.run([axctl, "press", str(process.pid), DIAGNOSTICS_BUTTON])
+    runtime = runner.run([axctl, "dump", str(process.pid), "50"])
+    report["runtime_readback"] = {
+        "exit": runtime.returncode,
+        "problems": [] if runtime.returncode == 0 else ["axctl dump failed"],
+        "dump_tail": runtime.stdout[-4000:],
+    }
+    problems = check_runtime_identity(runtime.stdout, head)
+    if problems:
+        report["runtime_readback"]["problems"] = problems
+        raise HarnessEnvError("real-client identity check failed: " + "; ".join(problems))
+    return process
+
+
+def execute_steps(
+    runner: Runner,
+    scenario: dict[str, Any],
+    axctl: str,
+    pid: int,
+    evidence: Path,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    screenshots_dir = evidence / "screenshots"
+    results: list[dict[str, Any]] = []
+    screenshots: list[str] = []
+    for index, step in enumerate(scenario["steps"], 1):
+        action = step["action"]
+        target = step.get("target", "")
+        expect = step.get("expect_contains", [])
+        record: dict[str, Any] = {
+            "index": index,
+            "action": action,
+            "target": target,
+            "expect_contains": expect,
+        }
+        if action == "press":
+            result = runner.run([axctl, "press", str(pid), target])
+            record["exit"] = result.returncode
+            record["stdout_tail"] = result.stdout[-2000:]
+            record["verdict"] = "PASS" if result.returncode == 0 else "FAIL"
+        elif action == "dump_read":
+            result = runner.run([axctl, "dump", str(pid), "50"])
+            missing = [token for token in expect if token not in result.stdout]
+            if target and target not in result.stdout:
+                missing.append(target)
+            record["exit"] = result.returncode
+            record["missing"] = missing
+            record["dump_tail"] = result.stdout[-2000:]
+            record["verdict"] = "PASS" if result.returncode == 0 and not missing else "FAIL"
+        else:  # screenshot — real screencapture of the live window/desktop
+            runner.makedirs(screenshots_dir)
+            name = Path(target).name
+            destination = screenshots_dir / name
+            result = runner.run(["screencapture", "-x", str(destination)])
+            relative = f"screenshots/{name}"
+            record["exit"] = result.returncode
+            record["screenshot"] = relative
+            record["bytes"] = runner.size(destination)
+            record["verdict"] = (
+                "PASS" if result.returncode == 0 and record["bytes"] > 0 else "FAIL"
+            )
+            if record["verdict"] == "PASS":
+                screenshots.append(relative)
+        results.append(record)
+    return results, screenshots
+
+
+def cleanup_process(runner: Runner, process: Any, binary: Path) -> dict[str, Any]:
+    info: dict[str, Any] = {"started": process is not None, "residual": False}
+    if process is not None:
+        if process.poll() is None:
+            process.terminate()
+            for _ in range(10):
+                if process.poll() is not None:
+                    break
+                runner.sleep(0.2)
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+        info["exit_code"] = process.poll()
+    check = runner.run(["pgrep", "-fl", "maestro-desktop"])
+    residue = [
+        line for line in check.stdout.splitlines()
+        if str(binary) in line or (process is not None and str(process.pid) in line)
+    ]
+    info["residual"] = bool(residue)
+    info["residual_lines"] = residue
+    return info
+
+
+def archive_gate(
+    runner: Runner,
+    scenario: dict[str, Any],
+    head: str,
+    fingerprint: str,
+    steps: list[dict[str, Any]],
+    screenshots: list[str],
+    verdict: str,
+    evidence: Path,
+    gate_module: Any | None,
+) -> tuple[dict[str, Any], list[str] | None]:
+    record: dict[str, Any] = {
+        "task_id": scenario.get("task_id") or "TASK-P009-HARNESS",
+        "pr_head_sha": head,
+        "fingerprint": fingerprint,
+        "gates": [
+            {
+                "method": "real_client_operation",
+                "verdict": verdict,
+                "scenarios": [scenario["scenario_id"]],
+                "screenshots": screenshots,
+            }
+        ],
+    }
+    validation: list[str] | None = None
+    if gate_module is not None:
+        try:
+            validation = gate_module.validate_record(
+                record,
+                current_fp=fingerprint,
+                required_methods=("real_client_operation",),
+                expected_head=head,
+            )
+        except Exception as exc:  # defensive: gate_record.py changed shape
+            validation = [f"gate_record validation raised {type(exc).__name__}: {exc}"]
+    runner.write_text(evidence / "gate.json", json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+    return record, validation
+
+
+def run_harness(
+    args: argparse.Namespace,
+    *,
+    runner: Runner | None = None,
+    scenario: dict[str, Any] | None = None,
+    gate_module: Any = _AUTO,
+    fingerprint: str | None = None,
+) -> dict[str, Any]:
+    """Execute the full pipeline and return a machine-readable report."""
+    active_runner = runner or Runner()
+    active_scenario = scenario if scenario is not None else load_scenario(args.scenario)
+    root = Path(args.root)
+    evidence = Path(args.evidence_dir)
+    report: dict[str, Any] = {
+        "scenario_id": active_scenario["scenario_id"],
+        "task_id": active_scenario.get("task_id") or "TASK-P009-HARNESS",
+        "head": None,
+        "build": [],
+        "launch": {},
+        "runtime_readback": {},
+        "steps": [],
+        "screenshots": [],
+        "cleanup": {},
+        "gate": {},
+        "gate_validation": None,
+        "environment_error": None,
+        "exit_code": EXIT_OK,
+    }
+    module = load_gate_module() if gate_module is _AUTO else gate_module
+    process: Any = None
+
+    try:
+        if module is None:
+            raise HarnessEnvError(
+                "scripts/gate_record.py is unavailable; cannot compute the PROC-001 input fingerprint"
+            )
+        head = resolve_head(active_runner, active_scenario, args)
+        report["head"] = head
+
+        if args.build:
+            run_build(active_runner, root, evidence, report)
+        binary = binary_path(root)
+        if not active_runner.exists(str(binary)):
+            raise HarnessEnvError(f"real client binary not found: {binary} (build may have failed)")
+        verify_embedded_commit(active_runner, binary, head)
+
+        axctl, axctl_source = prepare_axctl(active_runner, args, evidence)
+        report["axctl"] = axctl_source
+
+        process = launch_client(active_runner, binary, axctl, root, evidence, head, report)
+        steps, screenshots = execute_steps(active_runner, active_scenario, axctl, process.pid, evidence)
+        report["steps"] = steps
+        report["screenshots"] = screenshots
+    except HarnessEnvError as exc:
+        report["environment_error"] = str(exc)
+    finally:
+        try:
+            report["cleanup"] = cleanup_process(
+                active_runner, process, binary_path(root)
+            )
+            if report["cleanup"]["residual"] and report["exit_code"] == EXIT_OK:
+                report["environment_error"] = (
+                    "client process residue after cleanup: "
+                    + ", ".join(report["cleanup"]["residual_lines"])
+                )
+        except Exception as exc:  # cleanup must never mask the real result
+            report["cleanup"] = {"error": f"{type(exc).__name__}: {exc}"}
+
+    if report["environment_error"]:
+        report["exit_code"] = EXIT_ENV
+    elif any(step["verdict"] != "PASS" for step in report["steps"]):
+        report["exit_code"] = EXIT_SCENARIO_FAIL
+
+    # Gate archive is meaningful only after a real client operation was attempted.
+    if report["exit_code"] in (EXIT_OK, EXIT_SCENARIO_FAIL):
+        try:
+            fp = fingerprint or module.compute_fingerprint(root)
+            verdict = "PASS" if report["exit_code"] == EXIT_OK else "FAIL"
+            record, validation = archive_gate(
+                active_runner,
+                active_scenario,
+                report["head"],
+                fp,
+                report["steps"],
+                report["screenshots"],
+                verdict,
+                evidence,
+                module,
+            )
+            report["gate"] = record
+            report["gate_validation"] = validation
+            if validation:
+                report["environment_error"] = "gate_record validation failed: " + "; ".join(validation)
+                report["exit_code"] = EXIT_ENV
+            report["harness_report_path"] = str(evidence / "harness-report.json")
+            active_runner.write_text(
+                evidence / "harness-report.json",
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            )
+        except Exception as exc:
+            report["environment_error"] = f"gate archive failed: {type(exc).__name__}: {exc}"
+            report["exit_code"] = EXIT_ENV
+
+    return report
+
+
+def print_report(report: dict[str, Any]) -> None:
+    print(f"Tier B client harness: scenario={report['scenario_id']} head={report['head']}")
+    for step in report["steps"]:
+        print(f"  [{step['verdict']}] {step['index']}. {step['action']} target={step['target']!r}")
+        if step.get("missing"):
+            print(f"         missing={step['missing']}")
+    if report.get("gate"):
+        gate = report["gate"]["gates"][0]
+        print(f"  gate: {gate['method']}={gate['verdict']} scenarios={gate['scenarios']} screenshots={gate['screenshots']}")
+    if report.get("gate_validation"):
+        print(f"  gate_record validation: {report['gate_validation']}")
+    if report.get("environment_error"):
+        print(f"  ERROR: {report['environment_error']}", file=sys.stderr)
+    print(f"  exit_code={report['exit_code']}")
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="P-009 Tier B client harness: build, drive the real GUI via AXPress, "
+        "archive screenshots and write evidence/gate.json. No mock fallback."
+    )
+    parser.add_argument("--scenario", required=True, help="frozen scenario (.json or .yaml)")
+    parser.add_argument("--head", help="optional commit sha; must match binary and GUI Commit")
+    parser.add_argument("--evidence-dir", help="output directory for gate.json / screenshots / logs")
+    parser.add_argument(
+        "--build",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="run the real offline build chain (default: enabled); --no-build to skip",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="parse + validate scenario and print the plan; no build, no process, no files",
+    )
+    parser.add_argument("--json", dest="json_output", action="store_true", help="machine-readable output")
+    parser.add_argument("--root", default=str(ROOT), help="repo root (default: this worktree)")
+    parser.add_argument("--axctl", help="path to an existing executable axctl (otherwise compiled on site)")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.head and not SHA_RE.fullmatch(args.head):
+        print("ERROR: --head must be a 7-64 char hex sha", file=sys.stderr)
+        return EXIT_ARGUMENT
+    try:
+        scenario = load_scenario(args.scenario)
+    except ScenarioError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return EXIT_ARGUMENT
+    if not sha_agree(args.head, scenario.get("app_commit")):
+        print("ERROR: --head disagrees with scenario.app_commit", file=sys.stderr)
+        return EXIT_ARGUMENT
+
+    plan = build_plan(scenario, args)
+    if args.dry_run:
+        print(json.dumps(plan, ensure_ascii=False, indent=2) if args.json_output else "")
+        if not args.json_output:
+            print_plan(plan)
+        return EXIT_OK
+
+    if not args.evidence_dir:
+        print("ERROR: --evidence-dir is required unless --dry-run", file=sys.stderr)
+        return EXIT_ARGUMENT
+    try:
+        Path(args.evidence_dir).mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        print(f"ERROR: cannot create evidence dir: {exc}", file=sys.stderr)
+        return EXIT_ENV
+
+    report = run_harness(args, scenario=scenario)
+    if args.json_output:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print_report(report)
+    return report["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
