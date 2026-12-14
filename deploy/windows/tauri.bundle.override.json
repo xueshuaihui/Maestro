@@ -1,0 +1,11 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["msi"],
+    "windows": {
+      "wix": {
+        "template": "wix/main.per-user.wxs"
+      }
+    }
+  }
+}
