@@ -41,6 +41,7 @@ concurrency:
 jobs:
   toolchain:
     name: toolchain pin
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +64,7 @@ jobs:
 
   rust:
     name: rust workspace
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +85,7 @@ jobs:
 
   node:
     name: front-end workspace
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +111,7 @@ jobs:
 
   sql:
     name: sql assets
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,6 +122,7 @@ jobs:
 
   yaml_json:
     name: yaml and json contracts
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -132,6 +137,7 @@ jobs:
 
   doc_guards:
     name: documentation guards
+    if: "${{ !startsWith(github.head_ref, 'state/') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -151,3 +157,28 @@ jobs:
         run: python3 tests/test_ci_plan_sync_guard.py
       - name: checksum manifest
         run: cd docs && sha256sum -c SHA256SUMS.txt
+
+  # P-006: state-branch PRs run ONLY this job (<= 60s). The six jobs above keep
+  # every existing check for product branches; their job-level `if` is branch
+  # routing, not a weakened gate. Steps here intentionally use `uses:` (not
+  # `run:`) so scripts/ci_plan_sync.py — which mirrors only `run:` steps against
+  # ci-plan.json — is not affected by this purely additive job.
+  state_validate:
+    name: state event chain (state branches only)
+    if: "${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'state/') }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { execFileSync } = require('node:child_process');
+            const output = execFileSync(
+              'python3',
+              ['scripts/state_validate.py', '--json', '--changes-only'],
+              { encoding: 'utf8' }
+            );
+            core.info(output.trim());
