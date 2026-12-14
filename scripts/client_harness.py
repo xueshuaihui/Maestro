@@ -76,6 +76,25 @@ RUNTIME_POLL_TIMEOUT_S = 15.0
 RUNTIME_POLL_INTERVAL_S = 0.5
 RUNTIME_POLL_ATTEMPTS = int(RUNTIME_POLL_TIMEOUT_S / RUNTIME_POLL_INTERVAL_S)
 
+# The Dev/Diagnostics AXButton is inserted into the AX tree asynchronously.
+# AXPress before it becomes actionable returns rc=3 ELEMENT_NOT_FOUND and is
+# otherwise lost, so the panel never opens (BLOCKER-1). Poll for the real
+# AXButton (not the transient AXGroup with the same title) and retry AXPress
+# on any non-zero return code, all within a bounded timeout.
+BUTTON_READY_TIMEOUT_S = 10.0
+BUTTON_READY_INTERVAL_S = 0.5
+BUTTON_READY_ATTEMPTS = int(BUTTON_READY_TIMEOUT_S / BUTTON_READY_INTERVAL_S)
+
+
+def _button_visible(dump_text: str) -> bool:
+    """True only when the AX dump exposes an actionable AXButton titled
+    DIAGNOSTICS_BUTTON. A same-titled AXGroup is not pressable and must not be
+    mistaken for a ready button."""
+    return any(
+        "AXButton" in line and DIAGNOSTICS_BUTTON in line
+        for line in dump_text.splitlines()
+    )
+
 # Real AXUIElement driver (identical to /tmp/maestro-P-010-evidence/scripts/axctl.swift,
 # validated by prior verifiers). Embedded so the harness is self-contained.
 AXCTL_SWIFT = r'''import ApplicationServices
@@ -634,11 +653,45 @@ def launch_client(
         raise HarnessEnvError("real client window did not appear within 45s (axctl dump)")
     report["launch"]["window_dump_head"] = window_dump[:2000]
 
-    # Bring to front and open Dev/Diagnostics via a real AXPress. The panel
-    # renders asynchronously, so poll the dump (no fixed sleep) until the
-    # runtime labels are actually present before judging the readback.
+    # Bring the real window to front first.
     runner.run([axctl, "front", str(process.pid)])
-    runner.run([axctl, "press", str(process.pid), DIAGNOSTICS_BUTTON])
+
+    # BLOCKER-1: the Dev/Diagnostics AXButton appears in the AX tree late.
+    # Pressing it before it is actionable returns rc=3 ELEMENT_NOT_FOUND and is
+    # silently lost, so the panel never opens. Poll the AX dump (no fixed
+    # sleep) until the real AXButton is visible, then AXPress it; any non-zero
+    # press rc is retried after re-confirming the button is still visible, and
+    # continuous failure is raised instead of being ignored.
+    button_ready = False
+    last_button_dump = ""
+    last_press_rc: int | None = None
+    for attempt in range(BUTTON_READY_ATTEMPTS):
+        dump = runner.run([axctl, "dump", str(process.pid), "50"])
+        last_button_dump = dump.stdout
+        if dump.returncode == 0 and _button_visible(dump.stdout):
+            press = runner.run([axctl, "press", str(process.pid), DIAGNOSTICS_BUTTON])
+            if press.returncode == 0:
+                button_ready = True
+                break
+            last_press_rc = press.returncode
+        if attempt + 1 < BUTTON_READY_ATTEMPTS:
+            runner.sleep(BUTTON_READY_INTERVAL_S)
+    if not button_ready:
+        tail = last_button_dump[-2000:]
+        report["diagnostics_button"] = {
+            "title": DIAGNOSTICS_BUTTON,
+            "last_press_rc": last_press_rc,
+            "last_dump_tail": tail,
+        }
+        raise HarnessEnvError(
+            f"diagnostics button {DIAGNOSTICS_BUTTON!r} not pressable within "
+            f"{BUTTON_READY_TIMEOUT_S:g}s (last press rc={last_press_rc}); "
+            f"last dump: {tail!r}"
+        )
+
+    # The panel renders asynchronously after AXPress. Poll the dump (no fixed
+    # sleep) until the runtime labels are actually present before judging the
+    # readback.
     runtime: Any = None
     rendered = False
     for attempt in range(RUNTIME_POLL_ATTEMPTS):

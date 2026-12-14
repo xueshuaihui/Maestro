@@ -209,6 +209,15 @@ def window_dump() -> str:
     return "AXWindow T=[Maestro Desktop Client] D=[] V=[] H=[] ID=[] A=[]\n  AXGroup T=[]..."
 
 
+def button_dump() -> str:
+    """AX dump where the Dev/Diagnostics button is actionable but the panel
+    has not rendered the runtime tokens yet (the pre-press readiness state)."""
+    return (
+        window_dump()
+        + f"  AXButton T=[{ch.DIAGNOSTICS_BUTTON}] D=[] V=[] H=[] ID=[] A=[AXPress]\n"
+    )
+
+
 def runtime_dump(commit: str = HEAD, *, mock_enabled: bool = False) -> str:
     mock_value = "ENABLED" if mock_enabled else "DISABLED"
     return (
@@ -299,7 +308,7 @@ class HarnessTestBase(unittest.TestCase):
             existing=(str(self.binary), str(self.axctl_target)),
             executable=(str(self.axctl_target),),
         )
-        runner.dump_queue = [window_dump(), runtime_dump()]
+        runner.dump_queue = [window_dump(), button_dump(), runtime_dump()]
         runner.dump_text = step_dump()
         return runner
 
@@ -438,6 +447,7 @@ class OrchestrationTests(HarnessTestBase):
             [
                 "axctl:dump",     # window wait
                 "axctl:front",    # real GUI front
+                "axctl:dump",     # wait for Dev/Diagnostics AXButton
                 "axctl:press",    # open Dev/Diagnostics
                 "axctl:dump",     # runtime readback
                 "axctl:press",    # scenario step 1
@@ -526,7 +536,7 @@ class OrchestrationTests(HarnessTestBase):
 
     def test_mock_mode_enabled_in_real_gui_is_rejected(self) -> None:
         runner = self.runner()
-        runner.dump_queue = [window_dump(), runtime_dump(mock_enabled=True)]
+        runner.dump_queue = [window_dump(), button_dump(), runtime_dump(mock_enabled=True)]
         report = ch.run_harness(
             self.args(build=False),
             runner=runner,
@@ -536,7 +546,10 @@ class OrchestrationTests(HarnessTestBase):
         self.assertEqual(report["exit_code"], ch.EXIT_ENV)
         self.assertIn("real-client identity check failed", report["environment_error"])
         axcalls = [name for name in runner.action_names() if name.startswith("axctl:")]
-        self.assertEqual(axcalls, ["axctl:dump", "axctl:front", "axctl:press", "axctl:dump"])
+        self.assertEqual(
+            axcalls,
+            ["axctl:dump", "axctl:front", "axctl:dump", "axctl:press", "axctl:dump"],
+        )
         self.assertNotIn(str(self.evidence / "gate.json"), runner.files)
 
     def test_embedded_commit_mismatch_exit_3(self) -> None:
@@ -554,7 +567,7 @@ class OrchestrationTests(HarnessTestBase):
 
     def test_gui_commit_mismatch_exit_3(self) -> None:
         runner = self.runner()
-        runner.dump_queue = [window_dump(), runtime_dump(commit=OTHER_HEAD)]
+        runner.dump_queue = [window_dump(), button_dump(), runtime_dump(commit=OTHER_HEAD)]
         report = ch.run_harness(
             self.args(build=False),
             runner=runner,
@@ -640,16 +653,16 @@ class RegressionTests(HarnessTestBase):
         tokens, so the harness must keep polling instead of failing at once."""
         runner = self.runner()
         loading = window_dump() + "  AXStaticText T=[] V=[Loading…]\n"
-        # 1st dump = window wait; next two = still loading; 4th = rendered panel.
-        runner.dump_queue = [window_dump(), loading, loading, runtime_dump()]
+        # window wait; button-ready poll; two loading dumps; rendered panel.
+        runner.dump_queue = [window_dump(), button_dump(), loading, loading, runtime_dump()]
         report = ch.run_harness(
             self.args(build=False), runner=runner,
             scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
         )
         self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
         axcalls = [n for n in runner.action_names() if n.startswith("axctl:")]
-        # window wait + 3 runtime polls + scenario dump_read = 5 dumps.
-        self.assertEqual(axcalls.count("axctl:dump"), 5)
+        # window wait + button-ready poll + 3 runtime polls + scenario dump_read = 6 dumps.
+        self.assertEqual(axcalls.count("axctl:dump"), 6)
         self.assertEqual(runner.action_names().count("sleep"), 2)
         self.assertIn(HEAD, report["runtime_readback"]["dump_tail"])
         self.assertNotIn("timed out", str(report["environment_error"]))
@@ -659,7 +672,8 @@ class RegressionTests(HarnessTestBase):
         fail with exit 3 plus a last-dump summary (no gate archive)."""
         runner = self.runner()
         loading = window_dump() + "  AXStaticText T=[] V=[Loading…]\n"
-        runner.dump_queue = [window_dump()]  # window appears, panel never renders
+        # window appears, button is ready, but the panel never renders tokens.
+        runner.dump_queue = [window_dump(), button_dump()]
         runner.dump_text = loading
         report = ch.run_harness(
             self.args(build=False), runner=runner,
@@ -669,7 +683,73 @@ class RegressionTests(HarnessTestBase):
         self.assertIn("timed out", report["environment_error"])
         self.assertIn("Loading", report["runtime_readback"]["dump_tail"])
         axcalls = [n for n in runner.action_names() if n.startswith("axctl:")]
-        self.assertEqual(axcalls.count("axctl:dump"), ch.RUNTIME_POLL_ATTEMPTS + 1)
+        self.assertEqual(axcalls.count("axctl:dump"), ch.RUNTIME_POLL_ATTEMPTS + 2)
+        self.assertEqual(report["steps"], [])
+        self.assertNotIn(str(self.evidence / "gate.json"), runner.files)
+
+    def test_diagnostics_button_wait_and_press_retry_succeeds(self) -> None:
+        """BLOCKER-1 regression: the AXButton enters the tree late and the
+        first AXPress returns rc=3 ELEMENT_NOT_FOUND. The harness must poll for
+        the button, check the press return code, retry, then continue."""
+        runner = self.runner()
+        no_button = window_dump()  # button not yet present in the AX tree
+        button = button_dump()
+        dumps = iter([window_dump(), no_button, button, button, runtime_dump(), step_dump()])
+        press_rc = iter([3, 0])
+        press_seen: list[int] = []
+        original_run = runner.run
+
+        def scripted(cmd, cwd=None):
+            runner.calls.append(("run", list(cmd), cwd))
+            base = Path(cmd[0]).name
+            if base == "axctl" and cmd[1] == "dump":
+                return FakeResult(0, next(dumps, step_dump()))
+            if base == "axctl" and cmd[1] == "press":
+                rc = next(press_rc, 0)
+                press_seen.append(rc)
+                return FakeResult(rc, f"PRESS[{cmd[3]}] rc={rc}\n")
+            return original_run(cmd, cwd)
+
+        runner.run = scripted
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        # diagnostics press: rc=3 then retried with rc=0; scenario press stays rc=0
+        self.assertEqual(press_seen[:2], [3, 0])
+        self.assertNotIn("diagnostics button", str(report["environment_error"]))
+        self.assertTrue(all(s["verdict"] == "PASS" for s in report["steps"]))
+
+    def test_diagnostics_button_press_failure_times_out(self) -> None:
+        """Continuous AXPress rc=3 must raise HarnessEnvError with a last-dump
+        summary; press failures must never be silently ignored."""
+        runner = self.runner()
+        button = button_dump()
+        original_run = runner.run
+
+        def always_fail(cmd, cwd=None):
+            runner.calls.append(("run", list(cmd), cwd))
+            base = Path(cmd[0]).name
+            if base == "axctl" and cmd[1] == "dump":
+                return FakeResult(0, button)
+            if base == "axctl" and cmd[1] == "press":
+                return FakeResult(3, f"PRESS[{cmd[3]}] ELEMENT_NOT_FOUND\n")
+            return original_run(cmd, cwd)
+
+        runner.run = always_fail
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        err = report["environment_error"]
+        self.assertIn("diagnostics button", err)
+        self.assertIn("last press rc=3", err)
+        self.assertIn("Dev / Diagnostics", err)  # last-dump summary attached
+        self.assertEqual(
+            runner.action_names().count("axctl:press"), ch.BUTTON_READY_ATTEMPTS
+        )
         self.assertEqual(report["steps"], [])
         self.assertNotIn(str(self.evidence / "gate.json"), runner.files)
 
