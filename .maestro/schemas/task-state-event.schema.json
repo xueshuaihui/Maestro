@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/task-state-event.schema.json",
+  "title": "Maestro append-only task state event (PROC-001 section 4.2)",
+  "description": "One immutable file per state transition: docs/tasks/state/<TASK-ID>/<NNNN>-<op>.json. Field names follow the PROC-001 v1.2 section 4.2 claim example exactly. Ledger/style extra fields are tolerated (additionalProperties is intentionally left open); mandatory fields are not optional.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "op",
+    "seq",
+    "task_id",
+    "claim_id",
+    "claim_epoch",
+    "owner_machine",
+    "base_sha",
+    "tier",
+    "tier_reason",
+    "task_spec_sha256",
+    "plan",
+    "dor_selfcheck",
+    "claimed_at_utc"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "op": {
+      "$ref": "#/$defs/op"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "owner_machine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "worktree_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_sha": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Commit that was origin/main when the event was written. May be a short SHA; the writer verifies it is a known commit via git."
+    },
+    "tier": {
+      "enum": ["A", "B", "C"]
+    },
+    "tier_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_spec_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SHA-256 of the card spec body (PROC-001 section 3.3). The section 4.2 example shows a placeholder, so format is not restricted here."
+    },
+    "plan": {
+      "type": "object"
+    },
+    "dor_selfcheck": {
+      "type": "object"
+    },
+    "claimed_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "merge_commit_sha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verified_head_sha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gate_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string"
+    },
+    "diff_summary": {
+      "type": "string"
+    },
+    "superseded_by_claim_id": {
+      "type": ["string", "null"]
+    },
+    "takeover_approved_by": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": { "const": "complete" }
+        },
+        "required": ["op"]
+      },
+      "then": {
+        "required": ["merge_commit_sha", "verified_head_sha", "gate_ref"]
+      }
+    }
+  ],
+  "$defs": {
+    "op": {
+      "enum": ["claim", "pcr", "complete", "release", "takeover"]
+    }
+  }
+}
