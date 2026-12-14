@@ -106,11 +106,20 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 
 ## 6. 分支与 PR 生命周期
 
-分支命名：`feature/<TASK-ID>/<claim-id>`，且只能在远程 main 已确认该 Claim 后创建。任务流程必须是：
+**分支纪律（2026-12-14 起强制，违反即视为流程事故）：**
 
-`独立 Implementer → 本地自测 → push 远端 → PR → 独立 CR + QA + 每任务真实客户端 GUI 验证 + 适用 E2E/专项 → Finding → Fix → 新 SHA 全量必需验证重跑 → Integration Subagent 合并 → 验证 Merge SHA → main 更新并远程确认 `completed` → 删除远端分支 → 清理自有 Worktree → 才允许下一次 Claim`
+1. **开发一律在功能分支上**。main 只接受"已完成"的合并，任何人不得在 main 上直接提交产品代码或半成品。分支命名 `feature/<TASK-ID>/<claim-id>`，只能在远程 main 已确认该 Claim 后创建；每个任务同一时刻只有一个功能分支和一个 Worktree。
+2. **开发过程中随时提交、随时推送**。允许并鼓励小步提交（WIP 也行）、随时 `git push` 到自己的远端分支，用来防止丢工作、方便换手；"提交历史干净"不是要求，"工作不丢"才是。禁止的是把未完成的东西合进 main，不是中途提交。
+3. **完全实现才合入 main**。合并前必须六门全绿（CR、自动化、集成/契约/回归、真实客户端、适用 E2E/专项、安全/性能/可访问性），且满足下方合并门禁；半成品、"先合了再补"、"CI 绿了但客户端没跑"一律不得合并。合并动作由独立 Verifier 在 PASS 后执行，Implementer 不得自合。
+4. **合入后立即删除功能分支**（远端 + 本地 + 自有 Worktree）。GitHub 上未开启自动删除时由合并者手动删；删除失败要报 `cleanup_pending`，不得虚报完成。
+5. **main 永远是最新且完整的**：任意时刻 `main` 必须能构建、守卫测试全绿、客户端主流程可跑。红灯必须在当天修复或回滚，不允许带着红灯过夜；`main` 落后于已合并 PR 视为合并未完成。
+6. **分支存活期 = 任务存活期**。任务 `completed` 后分支必须消失；超过 7 天无提交的分支要在会话日志里写一次状态（在跑 / 等依赖 / 待接管 / 应废弃），超过 14 天无提交且无开放 PR 的按废弃处理并删除。
 
-合并门禁：Review/CI/QA/每任务真实客户端操作/适用 E2E 全部通过；同时检查当前 Claim ID/Epoch 有效、PR 未改任务状态文件与事件目录；Reviewer/QA 绑定当前 PR Head SHA；PR 基于最新默认分支；没有阻塞 Finding/Defect；Completion Evidence 齐全。**Head SHA 改变时按输入指纹判定失效**：`src/`、`src-tauri/`、`contracts/`、`migrations/`、`Cargo.lock` 变化才触发对应门的全量重跑；台账、session log、摘要类文件变化不使证据失效。远端分支删除失败要报告 `cleanup_pending`，不能虚报完成。禁止 force push、删除未合并分支或清理未知 Worktree。
+任务流程必须是：
+
+`独立 Implementer → 分支上随时 commit/push → 本地自测 → PR → 独立 CR + QA + 每任务真实客户端 GUI 验证 + 适用 E2E/专项 → Finding → Fix → 新 SHA 全量必需验证重跑 → Integration Subagent 合并 → 验证 Merge SHA → main 更新并远程确认 completed → 删除远端/本地分支与 Worktree → 才允许下一次 Claim`
+
+合并门禁：Review/CI/QA/每任务真实客户端操作/适用 E2E 全部通过；同时检查当前 Claim ID/Epoch 有效、PR 未改任务状态文件与事件目录；Reviewer/QA 绑定当前 PR Head SHA；PR 基于最新默认分支（落后即先 rebase，不吃旧 base 的绿灯）；没有阻塞 Finding/Defect；Completion Evidence 齐全。**Head SHA 改变时按输入指纹判定失效**：`src/`、`src-tauri/`、`contracts/`、`migrations/`、`Cargo.lock` 变化才触发对应门的全量重跑；台账、session log、摘要类文件变化不使证据失效。禁止 force push、禁止删除未合并且未记录原因的分支、禁止清理未知 Worktree。
 
 ## 7. 任务不够细 / 出现不确定性时怎么处理
 

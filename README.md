@@ -20,6 +20,8 @@
 3. 把 `AGENT_EXECUTION_GUIDE.md` 交给执行机的 Agent CLI。它按 §1.2 做启动自检（判定 `MODE=EVENT|LEGACY`），再执行文档基线检查、PROJECT_BOOTSTRAP 与迭代 Kickoff；初始化状态、首批任务状态及 assignment 提交 PR，由人类项目维护者审核合并。
 4. **默认单机拓扑**：一台 Orchestrator + `workstations` 个工位（默认 2），每任务 2 个子会话（Implementer + 独立 Verifier）。不保留第二台电脑（2026-12-14 退役）：故障按 Guide §14 同机冷启动恢复。
 5. 主 Agent 持续调度池内任务，工位级完成即可领下一项；每个具体角色由独立 Subagent 在独立 Worktree/分支执行，成果经 PR 合并进入默认分支。
+6. **分支纪律**：所有开发都在 `feature/<TASK-ID>/<claim-id>` 上进行，过程中随时 commit/push（WIP 允许）；六门全绿、完全实现后才合并进 `main`，合并后立刻删除功能分支与 Worktree。`main` 任意时刻都必须可构建、守卫全绿、客户端可跑，见 Guide §6。
+
 
 ## 代码构建与验证
 
