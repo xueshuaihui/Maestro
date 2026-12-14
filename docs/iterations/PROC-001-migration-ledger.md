@@ -38,8 +38,8 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 
 | 工位 | 任务 | claim_id | epoch | owner | base_sha | tier | 状态 |
 |---|---|---|---|---|---|---|---|
-| wt-a-1 | P-012 | claim-P-012-a-1 | 1 | dev-machine-a | bcfaad9 | B | claimed |
-| wt-a-2 | P-005 | claim-P-005-a-1 | 1 | dev-machine-a | bcfaad9 | C | claimed |
+| wt-a-1 | P-006 | claim-P-006-a-1 | 1 | dev-machine-a | 0908f269 | B | claimed |
+| wt-a-2 | P-008 | claim-P-008-a-1 | 1 | dev-machine-a | 0908f269 | C | claimed |
 
 ## 5. P 任务事务链
 
@@ -51,14 +51,14 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 | P-002 | state_project.py 投影 + --check | C | P-001 | claim-P-002-a-1 | 1 | deab06e | d8fb33c | CR(lite) 无 BLOCKER + 7 QA 全绿 + real_client_smoke PASS | completed |
 | P-003 | dor_precheck.py 五项检查 | B | P-002 | claim-P-003-a-1 | 1 | 1546ba7 | f2da148b | 四门 PASS；1 MAJOR follow-up（--replay 启发式统计质量弱，本迭代内关闭） | completed |
 | P-004 | gate_record.py + 输入指纹 | C | — | claim-P-004-a-1 | 1 | 8c77ed6 | 7c98558 | CR(lite) 无 BLOCKER + 6 QA + 独立双向指纹验证 + real_client_smoke PASS | completed |
-| P-005 | SHA256SUMS 收窄 + CI 调整 | C | — | claim-P-005-a-1 | 1 | — | — | — | claimed |
-| P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | — | — | — | — | — | pending（裁定：additive 新增 state_validate job，保留既有 6 job 不弱化；state 分支轻量路径） |
-| P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | 裁定：视为等价完成（≤workstations cabecdff + dor_precheck 相交检测 + state_append/project 事件链），跳过重复改守卫，待补账本说明 |
-| P-008 | DOC-029/041/044/045 + .maestro 配置修订 | C | P-007 | — | — | — | — | — | pending（裁定：不改 task_state_path，文档反映事件账本，契约 additive） |
+| P-005 | SHA256SUMS 收窄 + CI 调整 | C | — | claim-P-005-a-1 | 1 | — | — | — | 等价完成（裁定维持现状仅调 CI：`sha256sum -c` exit 0、新增 md 不在清单即不触发失效；无需改动，待补账本说明） |
+| P-006 | ci.yml state_validate + 按 tier 选 job | B | P-001 | claim-P-006-a-1 | 1 | — | — | — | claimed（裁定 additive：新增 state_validate job，保留既有 6 job；state 分支轻量路径） |
+| P-007 | 守卫改造：事件链 + ≤workstations claim + 写范围相交 | B | P-001/002 | — | — | — | — | — | 等价完成（≤workstations cabecdff + dor_precheck 相交检测 + state_append/project 事件链；skip 重复改守卫） |
+| P-008 | DOC-029/041/044/045 + .maestro 配置修订 | C | P-007 | claim-P-008-a-1 | 1 | — | — | — | claimed（裁定：不改 task_state_path，文档反映事件账本，契约 additive） |
 | P-009 | Tier B 客户端门接 harness 自动执行 | B | P-004/006 | — | — | — | — | — | 依赖 P-006，待其完成后推进 |
 | P-010 | velocity_report.py + 周报模板 | C | P-002 | claim-P-010-a-1 | 1 | c1c2b39 | bcfaad91 | CR(lite) 无 BLOCKER + 6 QA + real_client_smoke PASS | completed |
 | P-011 | 单机池切换 + build_env.sh + max_parallel=2 | C | P-007/008 | — | — | — | — | — | 部分完成（单机池 + max_parallel=2 已在位），仅 build_env.sh 缺；依赖 P-007/008 裁定 |
-| P-012 | resume.py + 单机恢复演练 | B | P-001/002 | claim-P-012-a-1 | 1 | — | — | — | claimed |
+| P-012 | resume.py + 单机恢复演练 | B | P-001/002 | claim-P-012-a-1 | 1 | 1492b83 | 0908f269 | 四门 PASS + 真机 smoke PASS + 冷启动恢复演练真实执行（12 claims/2 unfinished，分流 continue_pr/takeover 正确）；1 MAJOR follow-up（账本未记 P-005/P-012 claim 明细，write_scopes 解析空但不影响分流） | completed |
 
 ### P-001 claim 明细（本次写入）
 
@@ -82,3 +82,4 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 - 2026-12-14T15:40Z：P-003（PR #118 Head 1546ba7 / Merge f2da148b，四门 PASS，1 MAJOR follow-up：--replay 启发式统计质量弱，本迭代内关闭）、P-010（PR #119 Head c1c2b39 / Merge bcfaad91，CR(lite)+6 QA+真机 smoke PASS）完成。
 - 2026-12-14T16:00Z：Architect 只读复核剩余任务（P-005/006/007/008/009/011/012）。发现：①P-007 的 ≤workstations 已由维护者 cabecdff 落地、P-011 的单机池+max_parallel=2 已在位，继续实现会重复改守卫；②P-006「state 分支只跑 1 job ≤60s」与硬护栏「不弱化 CI」直接冲突，P-008 切 task_state_path 撞守卫硬断言且与契约 additive 冲突——二者需维护者裁定；③P-005/P-012 可自主推进（写范围不相交）；④P-009 依赖 P-006、P-011 依赖 P-007/008 裁定。回填 P-003/P-010 completed，P-005/P-012 claim 入账。待裁定：P-006、P-007（等价完成 vs 补齐）、P-008。
 - 2026-12-14T16:15Z：维护者裁定——P-006 按 additive 实现（新增 state_validate job，保留既有 6 job，state 分支走轻量路径）；P-008 不改 task_state_path（文档反映事件账本，契约 additive）；P-007 视为等价完成（跳过重复改守卫，补账本说明）；P-005 维持现状仅调 CI（新增 md 已不触发失效，倾向等价完成，由 Verifier 复核后定）。裁定均 PASS 未越护栏。
+- 2026-12-15T00:20Z：P-012 完成（PR #122 Head 1492b83 / Merge 0908f269，四门 PASS + 真机 GUI smoke PASS + 冷启动恢复演练真实执行，证据 /tmp/maestro-P-012-evidence/）。P-005 复核等价完成（sha256sum -c exit 0、新增 md 不触发失效、无需改动）。P-006/P-008 claim 入账（epoch 1，写范围不相交，双工位并行）。下一步：两工位功能分支 + Implementer。
