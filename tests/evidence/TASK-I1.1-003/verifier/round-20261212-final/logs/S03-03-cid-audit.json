@@ -1,0 +1,23 @@
+{
+  "cid": "cid-18f077b87f56c260-15b",
+  "result": "STOPPED",
+  "lines": [
+    "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f077b87f56c260-15b instance_id=inst-17d65-1b7d8ebf1056835a state=STOPPED",
+    "[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f077b87f56c260-15b daemon_state=STOPPED"
+  ],
+  "publication": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-17d65-1b7d8ebf1056835a",
+    "pid": 97637,
+    "parent_pid": 94117,
+    "session_id": "sess-94117-1a26997c3f6",
+    "port": 61530,
+    "token": "[REDACTED]",
+    "started_at": "2026-12-12T09:31:23Z",
+    "heartbeat_seq": 1,
+    "heartbeat_at": "2026-12-12T09:31:25Z",
+    "updated_at_ms": 1797067885615,
+    "last_idempotency_key": "cid-18f077b87f56c260-15b",
+    "stopped": true
+  }
+}

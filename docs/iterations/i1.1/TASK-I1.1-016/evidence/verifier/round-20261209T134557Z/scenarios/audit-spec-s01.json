@@ -1,0 +1,38 @@
+{
+ "raw_log": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\logs\\client-stdout.log",
+ "sanitized_log": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\logs\\client-stdout.sanitized.log",
+ "checks": [
+  {
+   "cid": "cid-18efebf5c3e35c80-63",
+   "method": "db.migrate",
+   "outcome": "ok"
+  },
+  {
+   "cid": "cid-18efebfe98909e2c-7f",
+   "method": "db.migrate",
+   "outcome": "ok"
+  },
+  {
+   "cid": "cid-18efec0720c514dc-9a",
+   "method": "db.migrate",
+   "outcome": "idempotent_replay",
+   "desktop_outcome": "ok"
+  },
+  {
+   "cid": "cid-18efec0f9ef36270-b4",
+   "method": "db.backup",
+   "outcome": "ok"
+  },
+  {
+   "cid": "cid-18efec1b48003504-d8",
+   "method": "db.backup",
+   "outcome": "idempotent_replay",
+   "desktop_outcome": "ok"
+  },
+  {
+   "cid": "cid-18efec286d1f2270-ff",
+   "method": "db.restore",
+   "outcome": "ok"
+  }
+ ]
+}

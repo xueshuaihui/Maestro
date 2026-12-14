@@ -1,0 +1,12 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/round-20261213-after-fix/run-20261213-after-fix/main/data/maestro.db
+SELECT cursor,event_type,json_extract(payload_json,'$.state'),json_extract(payload_json,'$.discovered_count'),json_extract(payload_json,'$.failed_count') FROM events WHERE aggregate_id='scan-6183301ff5dbc92c' ORDER BY cursor;
+--- rc=0
+64|cli.scan.started|||
+65|cli.scan.progress|provider.path=scanned||
+66|cli.scan.progress|provider.apps.macos=scanned||
+67|cli.scan.progress|provider.apps.windows=not_applicable||
+68|cli.scan.progress|provider.apps.linux=not_applicable||
+69|cli.scan.progress|provider.package_manager=scanned||
+70|cli.scan.progress|provider.ide_extensions=scanned||
+71|cli.scan.progress|provider.user_paths=scanned||
+72|cli.scan.completed||86|2

@@ -1,0 +1,15 @@
+{
+  "captured_at_utc": "2026-12-09T13:46:30Z",
+  "os": "Microsoft Windows 11 家庭版 中文版",
+  "version": "10.0.26200",
+  "build": "26200",
+  "architecture": "x86_64",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "ram_gb": 15.7,
+  "webview2_version": "158.0.4370.61",
+  "screen": "1920x1200",
+  "timezone": "China Standard Time",
+  "node": "v22.23.4",
+  "pnpm": "12.26.0",
+  "tester_session_id": "client-016c @ worktree w-client-016c, round-20261209T134557Z"
+}

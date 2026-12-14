@@ -1,0 +1,577 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-006
+task_spec_sha256: 29c8b1f4746b94d76a0beb5a741564f76a0bf853d66fb5d4ab72636fa15f9833
+base_commit: 77a1e1d0c2f602dbacf01f2a2e6f5e8c27174326
+work_packages:
+- work_package_id: WP-01
+  required_role: daemon_implementer
+  objective: 在 maestro-application 中实现纯规则层 Event/Outbox 域：append-only 事件模型、确定性 event_id
+    规范原像（canonical preimage）、同 event_id 幂等追加语义、Outbox 状态机（pending/processing/delivered/dispatch_unknown/retry_wait/dead_letter）、lease
+    与 reclaim 判定、attempts 记账、未知动作判定，全程零 IO、零第三方依赖（D-K7）。
+  scope:
+  - src-tauri/crates/maestro-application/src/events/ 新增事件领域模块（event、outbox、cursor、idempotency
+    四个子模块）
+  - src-tauri/crates/maestro-application/src/lib.rs 导出事件服务、稳定错误码与 canonical preimage
+    构造函数
+  - event_id 只由不可变输入派生：canonical 串固定为 event_type/aggregate_type/aggregate_id/previous_state/state
+    五元组的长度前缀拼接，摘要由 infrastructure 层用 sha2 计算后加 evt- 前缀（application 不引入 sha2，保持零依赖）
+  - src-tauri/crates/maestro-application/tests/ 覆盖固定测试向量、重复 append 不改状态、unknown action
+    只返回 dispatch_unknown 判定
+  non_goals:
+  - 不写 SQLite、不加 rusqlite/sha2 依赖到 application crate
+  - 不新增 contracts/commands.yaml 方法、不新增 events.yaml 事件类型、不 bump 1.6.0
+  - 不实现 event.subscribe、不做服务端推送
+  - 不实现 business 事件（executionLog.append 等不属于本任务，见 risks 与 DoR 阻断项）
+  write_scopes:
+  - src-tauri/crates/maestro-application/src/events/
+  - src-tauri/crates/maestro-application/src/lib.rs
+  - src-tauri/crates/maestro-application/tests/
+  depends_on:
+  - TASK-I1.1-005
+  - TASK-I1.1-017
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-006.md
+  - contracts/schema.sql
+  - contracts/events.yaml
+  - contracts/ipc.schema.json
+  - src-tauri/crates/maestro-application/src/lib.rs
+  output_contract:
+  - 同一 (event_type, aggregate_id, previous_state, state) 恒映射同一 canonical 原像与同一 event_id，测试含固定向量
+  - append 对已存在 event_id 返回 Duplicate（含既有 cursor），调用方不得产生第二行副作用
+  - Outbox 未知动作判定的唯一出口是 dispatch_unknown，绝不进入重试状态
+  - canonical 原像不含 correlation_id/timestamp 等易变字段，保证 AC-02 证据可复算
+  acceptance_criteria:
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - Rust workspace（src-tauri/Cargo.toml）；application crate 零依赖；离线可跑
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-02
+  required_role: daemon_implementer
+  objective: 在 005 已有 SQLite 层上实现 Events/Outbox/CommandIdempotency Repository：cursor
+    严格递增分页、event_id UNIQUE 幂等插入、outbox 的 idempotency_key 幂等入队、lease 与死主 reclaim、attempts/终态记账、有界分页；不改任何表结构。
+  scope:
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/ 新增 events.rs / outbox.rs /
+    idempotency.rs 并在 mod.rs 导出
+  - events 分页固定为 WHERE cursor > ?1 ORDER BY cursor ASC LIMIT ?2，复用 events 主键 AUTOINCREMENT
+    顺序，next_cursor 取末行 cursor（空页则回显 after_cursor）
+  - append 使用 INSERT ... ON CONFLICT(event_id) DO NOTHING，再读回既有 cursor，天然满足相同 event_id
+    去重
+  - outbox 入队按 idempotency_key UNIQUE 幂等；lease 写入 lease_owner/lease_expires_at；reclaim
+    条件为 (state='processing' AND (lease_expires_at < now OR lease_owner <> 当前 instance_id))
+  - 未知动作落 terminal 状态 dispatch_unknown，attempts 只加一次，后续 pass 不再触碰
+  - 单次读取实现级上限（min(limit, 50)）与单调 next_cursor，满足 800ms 客户端预算
+  - tests/ 增加真实临时 SQLite 文件的成功/冲突/恢复/分页边界测试（TC-024/TC-026/TC-041）
+  non_goals:
+  - 不修改 contracts/schema.sql 或 migrations/0001_initial.sql（events 650-664、outbox 698-714、command_idempotency
+    715-723 已存在）
+  - 不新增 migration（PUBLISHED_MIGRATIONS 仍为 1..4，schema version 仍 1.4.0）
+  - 不实现 execution_log_records 相关写入（该表 FK 与 trg_execution_log_scope_insert 约束见 contracts/schema.sql:1223-1255、1446-1462）
+  write_scopes:
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/
+  - tests/
+  depends_on:
+  - WP-01
+  input_refs:
+  - contracts/schema.sql
+  - migrations/0001_initial.sql
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/mod.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/connection.rs
+  - src-tauri/crates/maestro-infrastructure/src/sqlite/migrations.rs
+  output_contract:
+  - cursor 严格递增，next_cursor 单调前进，空页不回退
+  - 重复 event_id 与重复 outbox idempotency_key 各只保留一行
+  - daemon 重启后死主 lease 可 reclaim 且 delivered/unknown 行不被重复投递
+  - 所有读写路径带 correlation_id 审计字段，日志不含 token/密钥
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - Rust workspace；临时 SQLite 文件 + 真实 MigrationRunner；WAL 侧车文件
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-03
+  required_role: daemon_implementer
+  objective: 在 maestro-daemon 中接入事件与 outbox：新增 event.replay 分派臂（严格按 EventReplay 校验、有界页）、在真实生命周期跃迁上追加
+    daemon.health.changed、按 event 入队 outbox 行（入队即由当前 instance 持有 lease）、启动时回收死主 lease、请求
+    tick 推进 worker、未知动作发 outbox.dispatch.unknown，并以追加式只读投影在 system.getStatus 结果上暴露
+    event_cursor/outbox/last_append 供诊断页核对。
+  scope:
+  - src-tauri/desktop/src/daemon.rs 的 match method 增加 event.replay：params 仅允许 after_cursor/limit，after_cursor>=0，limit
+    1..=1000，服务端再收敛到实现级 50
+  - system.getStatus 分派臂在真实跃迁上追加 daemon.health.changed 事件（payload 仅 previous_state/state，contracts/ipc.schema.json#/$defs/EventPayload_daemon_health_changed）
+  - 事件追加成功即按 event_id 派生 outbox idempotency_key 入队，入队事务内写入 lease_owner=当前 instance_id、lease_expires_at；dispatch
+    在下一个请求 tick 执行
+  - daemon 启动时执行 recovery pass：回收 lease_owner 非本 instance 或已过期的 processing 行，reclaimed
+    计数写入启动日志与投影
+  - 未知动作（registry 为空即全部未知）一次性落 dispatch_unknown 并追加 outbox.dispatch.unknown 事件（payload
+    outbox_id/idempotency_key/reason）
+  - system.getStatus 结果追加未在 schema 中声明的只读诊断字段：event_cursor(integer)、last_append({event_id,outcome,cursor})、outbox(有界数组：outbox_id/action/state/attempts/lease_owner_present/delivered_at)；SystemStatus
+    为 additionalProperties=true（contracts/ipc.schema.json），故不改契约
+  - desktop 侧 Health/SystemStatus 透传新增字段，日志沿用 010 的 correlation_id/causation_id
+  non_goals:
+  - 不暴露 event.subscribe；不做任何服务端推送；轮询只由 GUI 点击触发
+  - 不新增 daemon 方法名（仍只有契约内方法），未声明方法继续 IPC_UNKNOWN_METHOD 失败关闭
+  - 不改 800ms 观测预算语义；event.replay 用只读预算且有界页
+  - 不实现 executionLog.append 或任何 execution_log_records 写入
+  - 不注册任何真实业务 action（不发明产品行为）；registry 在 006 保持显式注入 + 为空
+  write_scopes:
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/Cargo.toml
+  - src-tauri/desktop/Cargo.lock
+  depends_on:
+  - WP-02
+  input_refs:
+  - contracts/commands.yaml
+  - contracts/ipc.schema.json
+  - contracts/events.yaml
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/db.rs
+  - docs/05_系统总体架构.md
+  output_contract:
+  - event.replay 返回 EventPage { events, next_cursor }，事件项严格符合 EventEnvelope 必填字段
+  - 未知 method 仍返回 IPC_UNKNOWN_METHOD 且 retryable=false
+  - 重启后 processing 行被新 instance 回收，unknown 行 attempts 不再增长
+  - getStatus 新增字段全部只读、有界、无密钥；schema declared properties 不变（tests/test_document_contracts.py:220-273
+    仍绿）
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  test_environment:
+  - Rust workspace + desktop workspace；真实 loopback daemon 进程；真实 SQLite
+  parallel_group: sequential
+  decision_level: D2
+  human_approval_required: false
+- work_package_id: WP-04
+  required_role: desktop_implementer
+  objective: 把可达命令面从 7 条原子扩展到 8 条：仅新增已声明的 event.replay，五处放行（前端 facade+单测、Tauri handler/ACL
+    常量、build.rs AppManifest、capabilities、permissions+autogenerated）保持精确相等语义与负向探针，契约零改动。
+  scope:
+  - src/src/shared/api/ipc.ts 的 ALLOWED_COMMANDS 按同一顺序追加 event.replay，并在 IpcClient
+    增加 replayEvents 类型化封装与 asEventPage 校验
+  - src/src/ipc.test.ts 的精确 deepEqual 断言由 7 条改为 8 条，并补失败关闭用例
+  - 'src-tauri/desktop/src/lib.rs 的 COMMANDS/ALIASES 常量 7→8、新增 #[command(rename =
+    "event.replay", rename_all = "snake_case")]、generate_handler! 同步；三处精确相等断言与“第八条必须被拒”负向探针同步到
+    8/9'
+  - src-tauri/desktop/build.rs 的 AppManifest::commands 同序追加 event.replay
+  - src-tauri/desktop/capabilities/system-ipc.json 精确别名列表加 allow-event-replay
+  - src-tauri/desktop/permissions/system-ipc.toml 增加 [[permission]] allow-event-replay（commands.allow
+    = ["event.replay"]）
+  - src-tauri/desktop/permissions/autogenerated/event.replay.toml 新增逐命令 allow/deny
+    文件
+  non_goals:
+  - 不使用通配符、不授予 deny 权限、不把断言改子集判断或删除负向探针
+  - 不暴露 event.subscribe、executionLog.append 或任何未在契约声明的方法
+  - 不 bump contract_version（四载体仍 1.6.0）、不改 commands 143 / events 60 / $defs 240
+  write_scopes:
+  - src/src/shared/api/ipc.ts
+  - src/src/ipc.test.ts
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/build.rs
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/system-ipc.toml
+  - src-tauri/desktop/permissions/autogenerated/
+  depends_on:
+  - WP-03
+  input_refs:
+  - contracts/commands.yaml
+  - src/src/shared/api/ipc.ts
+  - src/src/ipc.test.ts
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/build.rs
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/system-ipc.toml
+  output_contract:
+  - 五处放行 + daemon 分派在同一提交内对齐到同一 8 条命令集合
+  - event.replay 为 additive-only：方法早已在 contracts/commands.yaml:194-198 与 ipc.schema.json:2146-2164
+    声明，契约零改动
+  - ACL 守卫仍为精确相等；任何第九条命令、通配符或 deny 权限都被拒
+  acceptance_criteria:
+  - AC-01
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  test_environment:
+  - Node/pnpm 前端 workspace；desktop workspace；Python 契约守卫
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-05
+  required_role: frontend_implementer
+  objective: 在真实 Maestro Desktop Client 的 Dev / Diagnostics 增加 Event / Outbox (diagnostics)
+    区块：after_cursor/limit 输入、Replay events 按钮、事件表、Next cursor 回显、Append outcome、Outbox
+    表，全部经 createIpcClient → Tauri invoke → desktop bridge → maestro-daemon → SQLite
+    真实路径，供三条冻结场景逐步核对。
+  scope:
+  - src/src/features/diagnostics/ 新增 EventOutboxSection（不改变 Database / Daemon Health
+    / Build & Runtime 既有控件语义）
+  - 控件：After cursor 输入、Limit 输入、Replay events 按钮、事件表（Cursor / Event ID / Event Type
+    / Correlation ID / Occurred At）、Next cursor 文本、Last append outcome 文本
+  - Outbox 表（Outbox ID / Action / State / Attempts / Lease owner / Delivered at），数据来自真实
+    getStatus 投影，不本地推算
+  - src/src/app/ 增加对应 state 与 handler（onReplayEvents 等），错误以稳定错误码 + correlation_id
+    回显
+  - 保留 role=status / aria-live / aria-label 语义与 010 脱敏（redactDiagnosticText）
+  non_goals:
+  - 不实现 Mock 服务或 API-only 页面；不做定时轮询，仅用户点击
+  - 不引入 event.subscribe 推送或新页面路由
+  - 不改 800ms 预算与既有按钮文案
+  write_scopes:
+  - src/src/features/diagnostics/
+  - src/src/app/
+  - src/src/shared/api/ipc.ts
+  - src/src/ipc.test.ts
+  depends_on:
+  - WP-04
+  input_refs:
+  - src/src/features/diagnostics/DiagnosticsPage.tsx
+  - src/src/app/App.tsx
+  - src/src/shared/api/ipc.ts
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  output_contract:
+  - 三条冻结场景的每一步都在 UI 上有可见控件与回显
+  - 事件表与 Outbox 表只显示真实 IPC 返回，mock_mode 恒为 DISABLED
+  - 失败路径显示稳定错误码与 correlation_id
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  test_environment:
+  - Windows 11 x64 + WebView2 真实桌面客户端
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-06
+  required_role: qa_verifier
+  objective: 在唯一 PR Head SHA 上跑完任务卡七条 test_commands、六类验证矩阵与三条冻结真实客户端场景，归档 TC-024/026/041/105/106/109
+    证据并写入迭代 session。
+  scope:
+  - 七条 test_commands 逐条记录 exit code
+  - TC-024/TC-026/TC-041 覆盖成功、失败/冲突、边界、恢复路径
+  - TC-105/TC-106/TC-109 契约、日志、不变量回归
+  - 独立 Client Operation Verifier 在真实 GUI 完成 01/02/03
+  - 任何修复产生新 Head SHA 后全矩阵重跑
+  non_goals:
+  - 不把 Mock/API-only/CLI-only/Implementer 自测算作客户端证据
+  - 不豁免 tested_commit_sha_equal_pr_head_sha
+  - 不弱化任何 AC、gate 或 CI
+  write_scopes:
+  - docs/
+  - tests/
+  - src-tauri/crates/maestro-application/tests/
+  depends_on:
+  - WP-05
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-006.md
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - tests/test_client_validation_contracts.py
+  output_contract:
+  - 七条命令全部 exit 0 且记录到迭代 session
+  - 六类 gate 在同一 Head SHA 上全部 PASS
+  - 三场景证据绑定 PR Head SHA 与客户端 build id
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  test_environment:
+  - Rust workspace；前端 workspace；Python 契约守卫；Windows 11 x64 WebView2 真实客户端与真实 daemon
+  parallel_group: sequential
+  decision_level: D0
+  human_approval_required: false
+risks:
+- BLOCKER-1（AC-02 触发面）：006 内唯一“带 idempotency_key 的真实追加命令”是已声明但未实现的 executionLog.append；该表的
+  FK 指向 projects/execution_streams 且 trg_execution_log_scope_insert（contracts/schema.sql:1446-1462）要求匹配
+  stream，而没有任何已声明命令能创建 project/stream —— 上一版计划以它作 fixture 载体不可执行。
+- BLOCKER-2（AC-03 读取面）：outbox 行状态（state/attempts/lease_owner/delivered_at）没有任何已声明方法可读；db.getStatus
+  为 additionalProperties=false（contracts/ipc.schema.json:5750 起），contracts/ 也不在 006
+  的 11 个 write scopes 内。
+- BLOCKER-3（AC-03 入队面）：没有任何已声明命令能按动作参数入队 outbox 行，也没有命令能触发 worker；上一版计划的 Fixture /
+  Run Worker / Outbox 表控件在本基线不存在（DiagnosticsPage.tsx 只有 State Matrix / Daemon Health
+  / Database / Failure Injection / Build & Runtime 五个区块）。
+- 本计划把 AC-03 的读取面冻结为 system.getStatus 的未声明追加字段（SystemStatus additionalProperties=true，先例：1.5.0
+  extras → 1.6.0 正式化，见 ipc.ts:64-68）；该语义决定为 D2，WP-03 human_approval_required=true，未获裁定前不得
+  claim。
+- 800ms 观测预算（runtime.rs:30 PROBE_TIMEOUT_MS=800、client.rs:386-403 绝对 deadline）：event.replay
+  必须服务端有界（min(limit,50)），不得依赖契约上限 1000。
+- 五处放行是精确相等守卫（lib.rs:900-1007）；漏改任一处、改成子集判断或删掉第八/第九条负向探针都会使 017 守卫变红。
+- event_id 必须由不可变输入确定性派生：canonical 原像放 application（零依赖），sha2 摘要放 infrastructure，否则
+  AC-02 的真实客户端证据不可复核。
+- daemon 重启时 processing 行必须由“死主 instance 拥有”判定回收，不能只靠 lease 过期，否则恢复窗口不确定。
+- 006 的 registry 保持为空（全部未知动作）是骨架的诚实形态；若 Architect 要求“已知动作恰好投递一次”的 GUI 证据，则必须新增契约方法或注册真实
+  action（见 decision_briefs R1/R3）。
+- desktop 若接 maestro-application，只能加本地 path 依赖（先例 017 的 maestro-daemon，Cargo.toml:37-40）；root
+  Cargo.lock 不变，desktop Cargo.lock 增加一个本地包。
+decision_briefs:
+- D-9 复算：git cat-file blob HEAD:docs/tasks/cards/TASK-I1.1-006.md | shasum -a 256
+  = de87b394636cbe26abcacd975898f9672b3bfe58482b2f0b41d75fa8929489d3（与上一版计划一致，卡片自
+  79c4f28b 起未变）。
+- '基线迁移：本计划 base_commit=5e884d9b（origin/main == HEAD）。相对上一版 79c4f28b，003（PR #83）与
+  010（PR #88）已合并，改变了 daemon.rs（InstanceLock、supervisor 委托、causation 字段）、client.rs、lib.rs、ipc.ts（causation_id/log_schema）、DiagnosticsPage.tsx（Causation
+  ID / Log Schema / Cross-process Trace）、App.tsx；命令面仍恰好 7 条，事件/outbox 仍零实现。'
+- D3（2026-12-09，I1.1-session.md:313-345）P2 原地扩容仍然有效：006 write_scopes 11 项、test_commands
+  7 条、depends_on += 017；契约零改动。本计划不新增任何命令名，只把已声明的 event.replay 接通到 GUI。
+- 契约零改动证明：event.replay 在 contracts/commands.yaml:194-198、EventReplay/EventPage 在 ipc.schema.json:2146-2176；daemon.health.changed
+  与 outbox.dispatch.unknown 在 events.yaml:75-77(含 payload def)/112-114；命令数 143、事件
+  60、$defs 240 均不变（tests/test_document_contracts.py:275-280）。
+- DECISION PCR-I1.1-006-001（2026-12-12，独立 Architect D2 裁定，用户已授权子 Agent 在护栏内代为行使）：采用
+  R2′ = R2（system.getStatus 未声明只读追加字段承载 event_cursor/last_append/有界 outbox）+ 已声明 event.replay；明确否决
+  R1（新增契约方法会撞 010 冻结日志身份 maestro.log/1.6.0 并破 D3 契约零改动）、R3（executionLog.append 落 execution_log_records，去重键
+  UNIQUE(stream_id,source_event_id) 不等于 events.event_id UNIQUE，证不到 AC-02）、R4（把证据迁到
+  013 违反 tested_commit_sha_equal_pr_head_sha 冻结证据项）与 R1+R3 混合。AC 三条与三条冻结场景逐字不变；契约/tasks.yaml/任务卡零改动；D-9
+  保持 de87b394。裁定文书：DECISION-BRIEF.md/RULING.md（/tmp/maestro-decision/TASK-I1.1-006-REMEDY-20261212/），审计版
+  docs/iterations/i1.1/TASK-I1.1-006/PCR-001-diagnostics-read-surface.md。
+- R2′ 落地硬约束（缺一即 DoR 不通过）：extras 有界只读脱敏（event_cursor:integer；last_append:{event_id,outcome,cursor}；outbox
+  ≤10 行且仅 outbox_id/action/state/attempts/lease_owner_present/delivered_at，禁 payload_json
+  与 last_error 原文）；形状按未来 $defs 冻结以便 1.7.0 原地正式化；canonical 原像固定五元组长度前缀 + sha256 + evt-
+  前缀且不含 correlation_id/heartbeat_seq/occurred_at；每次观测都尝试 append 并回报 outcome；dispatch
+  由请求 tick 驱动不加后台定时器且 shutdown 不排空 outbox；启动回收挂既有恢复 pass；未知动作唯一终态 dispatch_unknown
+  + 单条 outbox.dispatch.unknown；event.replay 服务端收敛 min(limit,50) 且严守 EventPage additionalProperties:false；五处放行原子
+  7→8 保留精确相等与第八/第九条负向探针；不改 maestro.log/1.6.0；不改 SystemStatus 12 个声明字段与 additionalProperties:true；正式化债登记进
+  docs/10 与 session backlog。
+- M2（本计划采用的读取面）：AC-03 的 outbox 投影走 system.getStatus 的未声明追加字段，依据 SystemStatus additionalProperties=true（lib.rs:140-145
+  注释、tests/test_document_contracts.py:243-244 断言其保持 true），属于 additive-only、只读、诊断专用；不新增声明字段，故
+  220-273 的字段集守卫仍绿。此为 D2，必须由 Architect/Owner 裁定后才可 claim。
+- R1（替代方案，需 PCR）：把 contracts/ 加入 006 write scopes，按 additive 原则新增一个只读方法（建议 diagnostics.reliability
+  或 outbox.list + outbox.runWorker），contract 1.7.0、commands 143→145、$defs 240→242、四载体同步，并在同一
+  PR 更新 tests/test_document_contracts.py 的计数；三条场景改用该方法读取。架构最干净，但改动冻结的 D3“契约零改动”。
+- R2（本计划）：零契约改动，靠 SystemStatus 追加字段 + event.replay；代价是 getStatus 载荷语义扩张，需要 D2 裁定与
+  CR/SEC 对载荷有界性、脱敏的专项核对。
+- R3（替代方案，需 PCR）：授权 006 在隔离测试 profile 内种入最小 project + execution_stream 行（仅诊断夹具、不进产品数据），使已声明的
+  executionLog.append 可成为 AC-02/AC-03 的真实 fixture 载体（动作字符串取 record.event_type）；零契约改动但需要显式数据写入授权。
+- R4（替代方案，需 Architect 改卡）：把 AC-02/AC-03 的 GUI 触发面迁到 013（013 拥有 cli.scan/agentClient.list
+  与同一批文件），006 只在 013 的 Head SHA 上回填客户端证据；此选项移动证据归属，必须在卡与 tasks.yaml 内显式修订，且不得削弱 client
+  门。
+- 被否决方案：把 mock/API-only/CLI 当客户端证据；把 real_client_operation 标 not_applicable；以 base_sha
+  或旧 SHA 证据替代 tested_commit_sha。
+- 本裁定替代原「human_approval_required=true 待维护者签认」：用户 2026-12-09 起已书面授权子 Agent 在目标需求不变前提下自主裁定
+  D2/D3 缺口，裁定理由与证据随本 state PR 写入 session 并经 state PR 合并审计；WP-03 human_approval_required
+  因此置 false，但 §5 全部约束仍为硬性验收条件。
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：左侧 Dev / Diagnostics → Event / Outbox (diagnostics)
+    与 Daemon Health（真实 GUI → Tauri IPC → desktop bridge → maestro-daemon → SQLite）
+  platform_scope:
+  - windows_11_x64_webview2_runtime
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-006-01
+    operation: 从真实客户端界面操作并验证：event cursor 单调
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: Event Store 是 Daemon/SQLite 后台能力，无正式产品页；按 DOC-044 §3.3 在真实客户端内
+      Dev / Diagnostics 发起真实 system.getStatus 与 event.replay，不 mock、不用 curl/API-only。
+    preconditions:
+    - PR Head SHA 构建的真实 Maestro Desktop Client 已安装并启动；Build & Runtime 显示 Commit=PR
+      Head、Contract Version=1.6.0、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED。
+    - 独立测试 profile 的 DB 已通过 Database (diagnostics) → Create / Migrate 初始化（Schema Version
+      显示 1.4.0，DB State=READY）。
+    - Dev / Diagnostics 已出现 Event / Outbox (diagnostics) 区块：After cursor 输入框、Limit
+      输入框、Replay events 按钮、事件表（Cursor / Event ID / Event Type / Correlation ID）、Next
+      cursor 文本。
+    ui_steps:
+    - 用鼠标在左侧点击 Dev / Diagnostics，确认 Build & Runtime 的 Commit 等于本轮 PR Head SHA。
+    - 滚动到 Daemon Health，点击 Refresh Health，记录 Instance ID=IA 与 Heartbeat Seq。
+    - 滚动到 Event / Outbox (diagnostics)，在 After cursor 输入 0、Limit 输入 50，点击 Replay events，记录事件表中
+      daemon.health.changed 行的 Cursor 值 c1 与 Next cursor=n1。
+    - 在 Daemon Health 点击 Shutdown Daemon（graceful），等待状态显示 STOPPED；回到 Event / Outbox
+      以 After cursor=n1 点击 Replay events，确认新增 RUNNING→STOPPED 事件的 Cursor c2>n1，Next
+      cursor=n2>n1。
+    - 在 Daemon Health 点击 Start / Reconnect Daemon，记录新 Instance ID=IB；以 After cursor=n2
+      点击 Replay events，确认新实例 STOPPED→RUNNING 事件 Cursor c3>n2 且无任何 cursor 回退或重复。
+    - 把 After cursor 改回 0、Limit 保持 50，重复点击 Replay events 直到 Next cursor 不再前进，确认整页序列严格递增且末页
+      next_cursor 等于末行 cursor。
+    - 在 After cursor 输入一个大于当前最大 cursor 的值（例如 999999）点击 Replay events，确认事件表为空但 Next
+      cursor 回显该输入值而不报错。
+    - 保存每次 Replay 的 UI 截图、Next cursor 与脱敏 client/daemon 日志。
+    expected_result: cursor 严格单调递增，next_cursor 单调前进，分页不重复不回退，空页不回退；每次 Replay 在 800ms
+      观测预算内返回；日志中每个 correlation_id 都能与 UI 回显的事件行对账。
+    failure_or_recovery: 任一 cursor 重复/回退/超时，或 Mock Mode 不是 DISABLED，即判 FAIL；停止操作并附截图、correlation_id
+      与脱敏日志回交 Fix Implementer；新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - 在 Daemon Health 点击 Shutdown Daemon（graceful），确认状态为 STOPPED 且 daemon 进程退出。
+    - 删除本场景测试 profile 的 DB、-wal/-shm 与临时截图外文件。
+    - 把脱敏日志与截图引用写入 Client Operation Report。
+  - scenario_id: CLIENT-TASK-I1.1-006-02
+    operation: 从真实客户端界面操作并验证：相同 event_id 去重
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 去重是 Repository/Service 语义，无正式产品页；用真实客户端 GUI 触发真实 system.getStatus
+      事件追加路径，再在同页 Replay 核对 event_id 只有一行，不 mock、不直连 DB 取数。
+    preconditions:
+    - PR Head SHA 真实客户端与 daemon 就绪，Build & Runtime 显示 TAURI_IPC_REAL / DISABLED。
+    - Event / Outbox (diagnostics) 区块含 Last append outcome 文本（取值 inserted|duplicate）与事件表
+      Event ID 列。
+    - 实现已固定 event_id 派生：canonical 原像仅由 (event_type, aggregate_type, aggregate_id,
+      previous_state, state) 构成，并有单元测试固定向量。
+    ui_steps:
+    - 用鼠标打开 Dev / Diagnostics → Daemon Health，点击 Refresh Health，记录 Instance ID=IA
+      与 Last append outcome=inserted。
+    - 在 Event / Outbox 以 After cursor=0、Limit=50 点击 Replay events，记录 daemon.health.changed
+      且 aggregate_id=IA、previous_state=RUNNING、state=RUNNING 那一行的 Event ID=EV1 与 Cursor=e1，并记下事件总行数
+      N1。
+    - 回到 Daemon Health 连续点击 Refresh Health 两次（状态保持 RUNNING 不变），每次记录 Last append outcome
+      应为 duplicate。
+    - 回到 Event / Outbox 以 After cursor=0、Limit=50 点击 Replay events，确认 Event ID=EV1
+      仍只出现一行，事件总行数仍为 N1（无第二行）。
+    - 以 After cursor=e1 点击 Replay events，确认该 event_id 不再出现在后续页中（不存在 e1 之后的同 id 行）。
+    - 在事件表中核对 EV1 的 Event Type、aggregate_id 与两次 Refresh 前后的 previous_state/state 完全一致。
+    - 保存两次 Refresh 的 outcome 截图、两次 Replay 截图、EV1 与 correlation_id 及脱敏日志。
+    expected_result: 相同 event_id 只保留一行；重复观测返回 outcome=duplicate 且不带第二行副作用；events.event_id
+      UNIQUE（contracts/schema.sql:650-653）与 Service 语义共同保证；outbox 侧因 idempotency_key
+      派生自 event_id 也只多一行，不产生第二次入队。
+    failure_or_recovery: 若出现第二行同 event_id、事件总行数增加或 outcome 不是 duplicate 即判 FAIL；附两次
+      Replay 截图、EV1、correlation_id 与脱敏日志回交 Fix Implementer；新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - Shutdown Daemon 并确认进程退出。
+    - 清理本场景测试 profile 的 DB 与 -wal/-shm。
+    - 归档两次 Refresh 与两次 Replay 的截图、correlation_id 与脱敏日志。
+  - scenario_id: CLIENT-TASK-I1.1-006-03
+    operation: 从真实客户端界面操作并验证：Outbox 重启后可恢复且未知动作不盲重发
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: Outbox worker/lease 是后台能力；用真实客户端 GUI 产生真实事件与 outbox 行，再用现有 Shutdown
+      Daemon + Start / Reconnect Daemon 制造真实进程重启，全程不 mock、不新增命令、不做服务端推送。
+    preconditions:
+    - PR Head SHA 真实客户端、daemon 与 DB 就绪；Event / Outbox (diagnostics) 区块含 Outbox 表（Outbox
+      ID / Action / State / Attempts / Lease owner / Delivered at）。
+    - 006 的 outbox 动作注册表为空，因此每条 outbox 动作都是未注册动作，唯一终态是 dispatch_unknown。
+    - 记录当前 Instance ID=IA 与 PID，确认可用 Daemon Health 的 Shutdown Daemon 与 Start / Reconnect
+      Daemon 完整重启 daemon。
+    ui_steps:
+    - 在 Daemon Health 点击 Refresh Health，记录 Instance ID=IA 与 PID；在 Event / Outbox 点击
+      Replay events（After cursor=0、Limit=50）确认新增 daemon.health.changed 事件。
+    - 在 Outbox 表记录该事件对应的 outbox 行：Outbox ID=OB1、State=processing、Lease owner=IA、Attempts=0、Delivered
+      at 为空（入队即由当前实例持有 lease，dispatch 在下一个请求 tick 执行）。
+    - 在 Daemon Health 点击 Shutdown Daemon（graceful），确认状态 STOPPED、旧 PID 已退出（任务管理器或进程表截图）。
+    - 在 Daemon Health 点击 Start / Reconnect Daemon，记录新 Instance ID=IB 与 PID；回到 Event
+      / Outbox 点击 Replay events，记录恢复后的 Last append outcome 与事件总数。
+    - 在 Outbox 表确认 OB1 的 State=dispatch_unknown、Attempts=1、Lease owner 已清空且 Delivered
+      at 仍为空（死主 lease 被 IB 回收并恰好投递一次）。
+    - 再次点击 Replay events 三次，确认 OB1 的 State 与 Attempts 不再变化，且不产生第二条 outbox 行。
+    - 在事件表中确认 outbox.dispatch.unknown 事件对该 Outbox ID 只出现一次，payload 含 outbox_id / idempotency_key
+      / reason。
+    - 保存重启前后进程信息、Outbox 表前后截图、Replay 截图、correlation_id 与脱敏日志。
+    expected_result: 重启后死主 lease 被新实例回收，被中断的 outbox 行恰好被处理一次并落 dispatch_unknown；未知动作在后续
+      pass 中 attempts 与状态均不再变化，不产生重复 outbox 行，也不产生第二条 outbox.dispatch.unknown 事件；全程无需
+      event.subscribe 或新命令。
+    failure_or_recovery: 若重启后行丢失、attempts 继续增长、unknown 动作被重发或 unknown 事件出现两次即判 FAIL；附进程表、Outbox
+      前后截图、correlation_id 与脱敏日志回交 Fix Implementer；新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - Shutdown Daemon 并确认没有残留 --daemon 进程。
+    - 清理本场景测试 profile 的 DB 与 -wal/-shm。
+    - 归档重启前后进程信息、Outbox 与 Replay 截图、correlation_id 与脱敏 client/daemon 日志。
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 每个任务必需；重点审查 11 个 write scope 是否全部落在任务卡内、五处放行是否仍精确相等、契约是否零改动、AC 是否被弱化、event_id
+    派生是否可复算。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - findings
+  - decision
+  - write_scope_diff
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: qa_verifier
+  rationale: Rust workspace + 前端 workspace + Python 守卫三栈均适用；运行任务卡七条命令并验证 TC-024/026/041
+    的成功、失败、边界与恢复路径。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_ids
+  - reports
+- gate_id: G-INTEGRATION
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 涉及 IPC 分派、事件契约与 SQLite 集成；需回归 143 commands / 60 events / 240 $defs /
+    四载体 1.6.0 不变，并回归 015/016/017 既有分派与幂等行为。
+  evidence_requirements:
+  - test_ids
+  - commands
+  - results
+  - contract_counts
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 规定永远 required；三条冻结 scenario 必须由独立 verifier 在真实 GUI 逐条执行，禁止 Mock/API-only/CLI-only/Implementer
+    自测替代。
+  evidence_requirements:
+  - tested_commit_sha
+  - client_build_id
+  - scenario_results
+  - screenshots_or_recording
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - sanitized_logs
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: AC-03 场景跨 Desktop↔daemon 真实进程边界并做真实进程重启与 lease 回收，必须在目标 OS 上用真实进程表与真实
+    SQLite 文件验证，不能以 mock 或同进程替身代替。
+  evidence_requirements:
+  - os_version_architecture
+  - process_table_before_after_restart
+  - daemon_restart_logs
+  - scenario_03_recording
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 扩展 Tauri 放行面与权限清单（7→8）、在 getStatus 上追加只读诊断载荷并新增有界读与诊断控件，须核对无通配/deny 权限、无密钥与私有推理日志、800ms
+    预算、payload 有界性与新增控件 a11y。
+  evidence_requirements:
+  - permission_diff
+  - bounded_read_budget_report
+  - payload_bound_review
+  - sanitized_log_scan
+  - a11y_check

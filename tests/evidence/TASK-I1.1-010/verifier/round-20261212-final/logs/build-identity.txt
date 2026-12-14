@@ -1,0 +1,14 @@
+tested_commit_sha=7b77d065072bee130e697e4e49b378cf4a2db9e2
+git rev-parse HEAD output:
+7b77d065072bee130e697e4e49b378cf4a2db9e2
+git log -1:
+7b77d065 fix(i1.1-010): tighten causation validation and redaction
+binary=src-tauri/desktop/target/release/maestro-desktop
+sha256=dd161413872f26088a12c25c40c82f4d0b28276a19440110d98961921ade0bc9
+bytes=14112624
+mtime=2026-12-12T18:54:41+0800
+embedded_commit=7b77d065072bee130e697e4e49b378cf4a2db9e2
+frontend_asset=index-CMgHMXzx.js
+frontend_build_rc=0 (logs/frontend-build.log)
+cargo_build_rc=0 (logs/build-exact-head.log)
+codesign=adhoc (required for local Gatekeeper)

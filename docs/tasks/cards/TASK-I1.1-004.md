@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-002、TASK-I1.1-003、TASK-I0.1-002 |
 | 测试 | TC-024、TC-036、TC-105、TC-106、TC-109 |
 
@@ -22,9 +22,9 @@
 IPC Server/Client library 和 handshake。
 
 ## 验收标准
-- [ ] AC-01：所有命令经过 Daemon
-- [ ] AC-02：非授权连接被拒
-- [ ] AC-03：协议 payload 与 transport 解耦
+- [x] AC-01：所有命令经过 Daemon
+- [x] AC-02：非授权连接被拒
+- [x] AC-03：协议 payload 与 transport 解耦
 
 ## 测试要求
 实现对应测试：TC-024, TC-036。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。

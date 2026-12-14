@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/tests/evidence/TASK-I1.1-006/e2e/run-20261212/db1/data/maestro.db
+SELECT count(*) FROM outbox o LEFT JOIN events e ON e.event_id=substr(o.outbox_id,5) WHERE e.event_id IS NULL;
+--- rc=0
+0

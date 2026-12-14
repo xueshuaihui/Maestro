@@ -1,0 +1,8 @@
+=== Set WebKitDeveloperExtras for candidate domains ===
+local.maestro.desktop exit=0
+com.maestro.desktop exit=0
+maestro-desktop exit=0
+=== Kill head app ===
+kill=0
+=== Verify no head process ===
+none

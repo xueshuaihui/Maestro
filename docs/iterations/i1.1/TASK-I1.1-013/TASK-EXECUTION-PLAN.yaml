@@ -1,0 +1,479 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-013
+task_spec_sha256: 5812d17a1aad4eeeb65785fee78710955b5900172f0fb7e87f9627edab32f093
+base_commit: 391fc6f520a5a0d103324ee57e5a5149d103db9c
+work_packages:
+- work_package_id: WP-01
+  required_role: daemon_implementer
+  objective: 在 maestro-application 中实现零依赖的发现域：DiscoveryProvider 端口、ClientSignature 签名目录、分类
+    /去重/证据规则与扫描边界策略（bounded roots、depth cap、forbidden-path denylist、per-provider timeout
+    budget），把 ARC-007 的 3 个平台 Provider 与 4 类资源收敛为可单测的纯规则。
+  scope:
+  - src-tauri/crates/maestro-application/src/discovery/ 新增 mod.rs、provider.rs（DiscoveryProvider trait、DiscoveryScope、DiscoveryCandidate、DiscoveryEvidence、ProviderOutcome）、catalog.rs（DSH / Claude Code / Codex / Cursor / Gemini CLI / Qwen Code / OpenCode / Cline / Roo Code / WorkBuddy / 豆包桌面端 / Doubao CLI / dbx 的签名规则与 ClientKind）、classify.rs（candidate → identified/unclassified/duplicate，resource_kind 与 adapter_state 初始判定）、policy.rs（三个平台 Provider 的声明根、depth cap、forbidden-path denylist、每 Provider 超时预算与 scan_id/state 词表）
+  - src-tauri/crates/maestro-application/src/lib.rs 导出 discovery 模块与稳定错误码（PROVIDER_NOT_APPLICABLE_ON_HOST / PROVIDER_TIMEOUT / PROVIDER_IO_ERROR / DISCOVERY_PATH_REFUSED / DISCOVERY_DEPTH_LIMIT）
+  - src-tauri/crates/maestro-application/tests/ 覆盖签名目录固定向量、doubao_desktop / doubao_cli / dbx 三分类互斥、未知候选保留为 unclassified、denylist 命中拒绝、depth cap 拒绝、同 fingerprint 去重
+  - 三个平台 Provider 一律编译进同一个二进制并以运行期 outcome 表达本机适用性（provider.apps.macos / provider.apps.windows / provider.apps.linux 在任何 host 上都被调用并各自返回 scanned / not_applicable / failed，据此 AC-01 可观测）
+  non_goals:
+  - 不做任何文件系统、进程或数据库 IO；不引入 rusqlite / sha2 / tokio 等任何第三方依赖（保持 crate 零依赖）
+  - 不新增 contracts/commands.yaml 方法、不新增 events.yaml 事件、不新增 ipc.schema.json $defs、不改 contracts/schema.sql、不 bump 1.6.0
+  - 不实现 cli.addPath / cli.enable / cli.healthCheck 的语义（本任务不需要），不改 system.getStatus 的 scan_state 取值
+  write_scopes:
+  - src-tauri/crates/maestro-application/
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-013.md
+  - docs/27_Agent客户端发现目录与兼容策略.md
+  - contracts/ipc.schema.json#/$defs/CliScanResult
+  - contracts/ipc.schema.json#/$defs/AgentClientInstallation
+  - contracts/schema.sql
+  output_contract:
+  - 同一候选在任意 host 上得到同一 client_kind / resource_kind / fingerprint 判定，doubao 三类资源永不互相合并
+  - 未知候选一律 discovery_state=unclassified 并保留原始路径与证据来源，绝不丢弃
+  - forbidden-path 命中时只返回 DISCOVERY_PATH_REFUSED，不产生任何读取动作与候选
+  - 每个 Provider 声明自己的根集合与超时预算，任一 Provider 的 not_applicable/failed 不影响其他 Provider 的结果
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - AC-04
+  - AC-05
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - Rust workspace（src-tauri/Cargo.toml），maestro-application 零依赖，离线可跑；macOS 与 CI ubuntu 均可执行
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-02
+  required_role: daemon_implementer
+  objective: 在 maestro-daemon 中实现无第三方依赖的平台 Provider 实现与扫描编排：PATH/PATHEXT、macOS .app/Bundle、Windows
+    安装注册表与快捷方式、Linux desktop entries、IDE 扩展目录、用户声明路径，并用 std::thread::scope 做 per-provider
+    超时隔离与 panic 隔离。
+  scope:
+  - src-tauri/crates/maestro-daemon/src/discovery/ 新增 providers/（path.rs、apps_macos.rs、apps_windows.rs、apps_linux.rs、package_manager.rs、ide_extensions.rs、user_paths.rs）与 runner.rs（按 policy 顺序调用每个 Provider、per-provider 预算、panic/超时收敛为 ProviderOutcome，汇总 DiscoveryReport）
+  - src-tauri/crates/maestro-daemon/src/lib.rs 导出 discovery 模块；Cargo.toml 增加对 maestro-application 的本地 path 依赖（零 crates.io 包）
+  - macOS：只读 /Applications 与 ~/Applications 下的 .app/Contents/Info.plist（CFBundleIdentifier、CFBundleShortVersionString）；Windows：只读注册表 Uninstall/App Paths 与开始菜单快捷方式，命令一律以参数数组调用、不经 shell；Linux：只读 /usr/share/applications 与 ~/.local/share/applications 的 .desktop
+  - 每个 Provider 的根集合固定且有限，depth cap 由 policy 冻结；只读元数据（bundle id、可执行路径、版本字符串），绝不打开用户文档、聊天库、浏览器 profile/Cookie/Token
+  - src-tauri/crates/maestro-daemon/tests/ 用真实临时目录树覆盖三平台 Provider 的 scanned / not_applicable / failed、超时与 panic 隔离、depth cap、denylist
+  non_goals:
+  - 不启动任何 Agent 任务或 ACP 会话；不做版本 help 探测与 healthCheck（属后续任务）
+  - 不写数据库、不发事件、不实现 IPC 分派（由 WP-03 承担）
+  - 不改 desktop crate 任何文件；不新增第三方依赖
+  write_scopes:
+  - src-tauri/crates/maestro-daemon/
+  depends_on:
+  - WP-01
+  input_refs:
+  - docs/27_Agent客户端发现目录与兼容策略.md
+  - src-tauri/crates/maestro-application/src/discovery/
+  - src-tauri/crates/maestro-daemon/Cargo.toml
+  output_contract:
+  - DiscoveryReport 逐 Provider 给出 provider_id 与 outcome（scanned / not_applicable / failed(error_code) / timeout），并给出该 Provider 的根与实际探测计数
+  - 任一 Provider 超时或 panic 不终止整次扫描，其余 Provider 的候选与计数照常产出
+  - 探测只发生在其声明根之内且不超过 depth cap；forbidden-path 命中直接返回 DISCOVERY_PATH_REFUSED
+  acceptance_criteria:
+  - AC-01
+  - AC-04
+  - AC-05
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - macOS 原生主机（真实 /Applications 与 PATH）；Windows 11 x64 主机（真实注册表）；Linux desktop entries 以临时目录树模拟
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-03
+  required_role: daemon_implementer
+  objective: 在 desktop crate 的 daemon 进程中接通发现能力：新增 DiscoveryRuntime（扫描编排 + cli_scan_runs/cli_scan_candidates/cli_installations/agent_client_apps 持久化 + command_idempotency 幂等 + 三个扫描事件），并新增 cli.scan / cli.list / agentClient.list 三条分派臂。
+  scope:
+  - src-tauri/desktop/src/daemon.rs：Node/NodeRef 增加 discovery 运行时；match method 增加三条分派臂（严格参数校验，禁止未声明字段）；NodeRef 结构保持 006 既有字段不变
+  - src-tauri/desktop/src/discovery.rs（新模块）：DiscoveryRuntime 以 Db+DbConfig 打开 <app data>/maestro.db（db.rs:377 同一路径），执行幂等（复用 db.rs:1790 begin_persistent / 1865 scoped_idempotency_key 的键派生形状）、upsert 四个既有表（contracts/schema.sql:10-85，零 DDL 变更）、append cli.scan.started / 每条 Provider 一条 cli.scan.progress / cli.scan.completed（events.yaml:49-57）
+  - cli.scan 结果严格映射 CliScanResult（contracts/ipc.schema.json:524-570）：scan_id、state、cli_discovered_count、agent_client_discovered_count、unclassified_candidate_count、provider_failures（非适用/失败/拒绝路径的 Provider 逐条 error_code）
+  - cli.list 严格映射 CliListResult/CliInstallation（ipc.schema.json:197-266、585-597），agentClient.list 严格映射 AgentClientListResult/AgentClientInstallation（ipc.schema.json:4801-4927，含 discovery_sources）
+  - cli.scan 的 MUTATION 预算沿用 MUTATION_TIMEOUT_MS（client.rs:36），read 命令沿用 PROBE_TIMEOUT_MS（runtime.rs:30），不得修改这两个常量
+  - 把 tc105_unknown_method_and_wrong_token_fail_closed（daemon.rs:1776-1798）的“未知方法”夹具从 agentClient.list 改为仍未实现的 event.subscribe，保持 fail-closed 语义不降级
+  non_goals:
+  - 不新增命令名、事件类型、$defs 或表；contracts/ 零改动
+  - 不实现 cli.addPath / cli.enable / cli.healthCheck / event.subscribe；不做服务端推送
+  - 不改 system.getStatus 现有字段与取值（scan_state 仍为文档化取值域，不在本任务动态化）
+  write_scopes:
+  - src-tauri/desktop/
+  depends_on:
+  - WP-02
+  input_refs:
+  - contracts/commands.yaml:69-98
+  - contracts/commands.yaml:9-13
+  - contracts/ipc.schema.json:499-570
+  - contracts/ipc.schema.json:4801-4927
+  - contracts/schema.sql:10-85
+  - contracts/events.yaml:49-57
+  - src-tauri/desktop/src/daemon.rs:1132-1606
+  - src-tauri/desktop/src/db.rs:377,1790,1865
+  output_contract:
+  - cli.scan 同 idempotency_key 重放返回同一 scan_id 与同一响应，不产生第二组 scan run / candidate / installation 行
+  - 每次扫描只产生一条 cli.scan.started、每 Provider 一条 cli.scan.progress（状态含 provider 与 outcome）、一条 cli.scan.completed
+  - cli.list / agentClient.list 返回与 $defs 逐字段相等的结果，未声明字段一律拒绝
+  - 任一 Provider 失败只影响 provider_failures 条目与 failed_count，不影响其余 Provider 的计数
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - AC-04
+  - AC-05
+  test_commands:
+  - cargo test --workspace
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - 真实 <app data>/maestro.db（Schema 1.4.0，db.migrate 后 READY）；macOS 原生主机
+  parallel_group: sequential
+  decision_level: D2
+  human_approval_required: false
+- work_package_id: WP-04
+  required_role: desktop_implementer
+  objective: 把三条命令放行到 Tauri 命令面（8→11），五处放行点同一次提交完成并保持“精确相等”语义，新增权限条目零通配。
+  scope:
+  - src-tauri/desktop/src/lib.rs：新增 cli_scan / cli_list / agent_client_list 三个 #[tauri::command]，invoke_handler 8→11；COMMANDS/ALIASES 常量（lib.rs:1220-1232）与守卫期望值同步为 11，负向探针改为“第 12 条”与“删掉一条”
+  - src-tauri/desktop/build.rs：AppManifest::new().commands([...])（build.rs:194-203）8→11
+  - src-tauri/desktop/capabilities/system-ipc.json：permissions 列表 8→11（allow-cli-scan / allow-cli-list / allow-agent-client-list）
+  - src-tauri/desktop/permissions/system-ipc.toml 新增三条单命令别名；permissions/autogenerated/ 新增 cli.scan.toml / cli.list.toml / agentClient.list.toml（allow/deny 成对）
+  - 文案与注释同步为“11 条命令、契约 1.6.0 不变”，不删任何既有 deny 条目
+  non_goals:
+  - 不授予任何文件系统、shell、插件或 core 权限；不允许通配符；不新增 capability 文件
+  - 不改 tauri.conf.json 的 CSP/bundle 目标；不改 PROBE_TIMEOUT_MS / MUTATION_TIMEOUT_MS
+  write_scopes:
+  - src-tauri/desktop/
+  depends_on:
+  - WP-03
+  input_refs:
+  - src-tauri/desktop/src/lib.rs:735-744
+  - src-tauri/desktop/src/lib.rs:1220-1232
+  - src-tauri/desktop/build.rs:194-203
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/system-ipc.toml
+  output_contract:
+  - 五处放行点与 CLAUDE 面一致为 11 条命令，逐条精确相等，且负向探针（第 12 条、删除一条）仍被拒
+  - 权限面不出现通配或 deny 缺失；每条新命令各有唯一 allow 别名与一对 autogenerated allow/deny
+  - 客户端 build 的 Build & Runtime 仍显示 Contract Version=1.6.0、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo test --workspace
+  test_environment:
+  - macOS 原生主机执行 cargo test；Windows 主机执行同一 desktop crate 测试（权限别名解析路径不同）
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-05
+  required_role: frontend_implementer
+  objective: 在真实客户端 Diagnostics 增加 Client Discovery (diagnostics) 区块并接通三条命令：扫描触发、Provider 结果、客户端与 CLI 三张表、原始响应；同步 ipc.ts 的严格解析器与 allowlist。
+  scope:
+  - src/src/shared/api/ipc.ts：ALLOWED_COMMANDS 8→11（新增 cli.scan / cli.list / agentClient.list）；新增 asCliScanResult / asAgentClientList / asCliList 严格解析器（additionalProperties=false 语义、枚举校验、计数一致性）与 scanCli / listClients / listClis 方法
+  - src/src/features/diagnostics/DiagnosticsPage.tsx：新增 Client Discovery (diagnostics) 区块（section aria-label），含 Scan mode 选择、Extra scan root 输入、Scan clients 按钮、Refresh clients / Refresh CLI list 按钮、Include missing 勾选、计数字段（Scan ID / Scan state / CLI discovered / Agent clients discovered / Unclassified candidates / Provider failures）、Provider outcomes 表（Provider / Error code / Message）、Agent clients 表（Display name / Client kind / Resource kind / Discovery state / Adapter state / Sources / Install path / Executable path / Version）、CLI installations 表（CLI kind / Executable / Health / Auth / Adapter / Enabled），以及 Last scan response 原始 JSON；全部文本经 redactDiagnosticText
+  - src/src/app/App.tsx：新增该区块所需 state 与三个 handler（真实 IPC 调用，复用 newCorrelationId / newIdempotencyKey），错误落 AppError
+  - src/src/ipc.test.ts：allowlist 精确相等 8→11；新增解析器正负用例（未声明字段拒绝、计数与数组长度不一致拒绝、枚举外值拒绝）
+  non_goals:
+  - 不新增第一级导航项（navigation.ts:19-31 的 14 项不变）、不改 DIAGNOSTICS_PATH
+  - 不在前端推断 assignable 或 adapter 能力（ARC-007 §4 规定只能由 Daemon 计算），只渲染响应
+  - 不引入新前端依赖；不改 design-system 页
+  write_scopes:
+  - src/src/shared/api/ipc.ts
+  - src/src/features/diagnostics/
+  - src/src/app/
+  - src/src/ipc.test.ts
+  depends_on:
+  - WP-04
+  input_refs:
+  - src/src/shared/api/ipc.ts:12-21
+  - src/src/features/diagnostics/DiagnosticsPage.tsx:200,418,584,598
+  - src/src/app/App.tsx:577-632
+  - contracts/ipc.schema.json:499-597
+  output_contract:
+  - Diagnostics 页面在真实客户端显示 7 个区块，新区块每列都来自真实 IPC 响应，无本地 mock 数据
+  - 前端 allowlist 恰为 11 条，event.subscribe 与任何未声明命令仍不可达
+  - 三条新解析器对契约违规一律抛 IpcContractError，不静默补默认值
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - AC-04
+  - AC-05
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  test_environment:
+  - Node 22.23.4 + pnpm 12.5.1（ci.yml node job）；macOS 与 CI ubuntu 均可执行
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-06
+  required_role: qa_verifier
+  objective: 补齐三平台 fixture、契约/文档守卫与证据归档，使 AC-01..AC-05 的可复现测试与真实客户端证据可审计。
+  scope:
+  - tests/fixtures/client_discovery/：三平台发现夹具（macOS .app/Info.plist 树、Windows 注册表导出/快捷方式清单、Linux .desktop 文件、PATH 目录、IDE 扩展目录、含未知客户端与豆包三形态、含 browser-profile 形状的拒绝样本、含超深目录的 depth 样本）以及 fingerprint 固定向量
+  - tests/test_client_discovery_contracts.py：断言 CliScanResult / AgentClientListResult / CliListResult 的 $defs 形状与夹具一一对应、契约计数 143/60/240 与 1.6.0 四载体不变
+  - tests/evidence/TASK-I1.1-013/：GATE-DECISIONS.md、IMPLEMENTATION-NOTES.md、qa/、verifier/、security/、e2e/、result.json，格式对齐 tests/evidence/TASK-I1.1-006/
+  - docs/27_Agent客户端发现目录与兼容策略.md（ARC-007）：补充 Provider registry、outcome 词表、bounded roots/depth/denylist、evidence 与 cli.scan.progress 的 per-provider 语义
+  - docs/19_需求追踪矩阵.md 与 contracts/traceability.csv 中 PRD-CLI-007/008/009/010 与 TC-049/050/105/106/109 的映射补齐；docs/FILE_INDEX.txt 与 docs/SHA256SUMS.txt 仅在新增文档时同步
+  non_goals:
+  - 不改任何 AC、不改 tasks.yaml 的 5 条冻结场景、不改 .maestro/schemas
+  - 不新增产品命令或事件；不改 contracts/commands.yaml、events.yaml、ipc.schema.json、schema.sql
+  write_scopes:
+  - tests/
+  - docs/
+  depends_on:
+  - WP-05
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-013.md
+  - docs/27_Agent客户端发现目录与兼容策略.md
+  - tests/test_document_contracts.py:275-281
+  - contracts/traceability.csv
+  output_contract:
+  - 三平台 fixture 可在无网络、无第三方依赖下重复执行，且与真实 Provider 的根集合一一对应
+  - 文档守卫 python tests/test_document_contracts.py 与 python tests/test_client_validation_contracts.py 全绿，任务数 132、命令 143、事件 60、$defs 240 不变
+  - 证据目录结构与 006 一致，每个 Gate 的结论与 SHA 绑定
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  - AC-04
+  - AC-05
+  test_commands:
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  - cargo test --workspace
+  test_environment:
+  - Python 3.12 + tests/requirements.txt（jsonschema）；离线可跑
+  parallel_group: sequential
+  decision_level: D0
+  human_approval_required: false
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 每个任务必需。重点审查 6 个 WP 是否全部落在卡内 9 个 write scope、五处放行使否仍为精确相等 11 条、contracts/ 是否零改动、AC 与 5 条冻结场景是否逐字未弱化、denylist 与 depth cap 是否真的拦住读取而非只拦日志、per-provider 超时隔离是否可复算。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - findings
+  - decision
+  - write_scope_diff
+  - contract_zero_diff_proof
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: qa_verifier
+  rationale: Rust workspace（application 零依赖 / daemon / desktop 独立 workspace）+ 前端 pnpm + Python 守卫三栈均适用；执行卡内 7 条 test_commands 并逐条记录 exit code，覆盖 TC-049、TC-050 的成功、失败、边界与恢复路径以及 TC-105/106/109 的既有回归。
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_ids
+  - reports
+- gate_id: G-INTEGRATION
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 三条已声明命令首次接通真实 SQLite 与真实分派，涉及命令面 8→11、四个既有表写入与三个事件类型；须回归 143 commands / 60 events / 240 $defs / 四载体 1.6.0 不变，以及 005/006/010/016/017 既有分派与幂等行为不回归。
+  evidence_requirements:
+  - test_ids
+  - commands
+  - results
+  - contract_counts
+  - idempotent_replay_proof
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 规定永远 required。卡内冻结的 5 条场景必须由独立 Client Operation Verifier 在 PR Head SHA 构建的真实 Maestro Desktop Client 上逐条执行，禁止 Mock / API-only / CLI-only / 截图审阅 / Implementer 自测替代。
+  evidence_requirements:
+  - tested_commit_sha
+  - client_build_id
+  - scenario_results
+  - screenshots_or_recording
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 本任务实现 OS 特定发现（macOS .app/Info.plist、Windows 注册表与快捷方式、Linux .desktop）与 PATH/PATHEXT/大小写敏感性差异，属 DOC-044 §3.4 的“修改了 OS 特定代码”情形；必须在 macOS 真实主机与 Windows 真实主机分别构建、启动同一 Head SHA 客户端并核对 Provider outcome，不能以其他 OS 的 CI runner 替代。
+  evidence_requirements:
+  - macos_host_matrix
+  - windows_host_matrix
+  - os_version_architecture
+  - provider_outcome_per_os
+  - not_tested_declaration_when_host_missing
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 本任务新增对用户主目录与系统目录的只读扫描、扩展 Tauri 放行面（8→11）与权限清单，并新增 GUI 控件；须核对零通配/deny 成对、无凭据或浏览器 profile 读取、命令行参数数组且不经 shell、per-provider 超时与有界读、日志脱敏与新增控件 a11y。
+  evidence_requirements:
+  - permission_diff
+  - denied_path_probe_report
+  - no_shell_execution_proof
+  - bounded_scan_report
+  - sanitized_log_scan
+  - a11y_check
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：左侧 Dev / Diagnostics → Client Discovery (diagnostics) 区块与既有 Event / Outbox (diagnostics)、Daemon Health 区块（真实 GUI → Tauri IPC → desktop 分派臂 → maestro-daemon → SQLite）
+  platform_scope:
+  - macos_native_gui_host
+  - windows_10_11_x64_webview2_runtime
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-013-01
+    operation: 从真实客户端界面操作并验证：三平台 Provider 可独立运行
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: Agent Client 发现是 Daemon 后台能力且无正式产品页；按 DOC-044 §3.3 在真实客户端内 Dev / Diagnostics 发起真实 cli.scan，并在 Event / Outbox 区块用真实 event.replay 核对逐 Provider 结果，不 mock、不用 curl/直连 SQLite。
+    preconditions:
+    - PR Head SHA 构建的真实 Maestro Desktop Client 已安装并启动；Build & Runtime 显示 Commit=PR Head、Contract Version=1.6.0、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED。
+    - 测试 profile 的 DB 已通过 Database (diagnostics) → Migrate 初始化为 Schema Version 1.4.0、DB State=READY。
+    - Dev / Diagnostics 已出现 Client Discovery (diagnostics) 区块：Scan mode 选择、Extra scan root 输入框、Scan clients 按钮、Provider outcomes 表（Provider / Error code / Message）、计数字段与 Last scan response 原始 JSON。
+    - Event / Outbox (diagnostics) 区块可用：After cursor、Replay limit 输入框与 Replay events 按钮。
+    ui_steps:
+    - 用鼠标点击左侧 Dev / Diagnostics，确认 Build & Runtime 的 Commit 等于本轮 PR Head SHA、Mock Mode=DISABLED。
+    - 滚动到 Client Discovery，把 Scan mode 选为 full，Extra scan root 留空，点击 Scan clients；记录 Scan ID=S1、Scan state 与 CLI discovered / Agent clients discovered / Unclassified candidates 三个计数。
+    - 在 Provider outcomes 表逐行记录：provider.apps.macos、provider.apps.windows、provider.apps.linux 三行各自的 Error code（本机不适用的行必须是 PROVIDER_NOT_APPLICABLE_ON_HOST），确认三行同时存在且互不覆盖。
+    - 滚动到 Event / Outbox，After cursor 输入 0、Replay limit 输入 50，点击 Replay events；在事件表中确认 Event Type=cli.scan.progress 的三行，其 payload 的 state 分别含 provider.apps.macos / provider.apps.windows / provider.apps.linux 与该 Provider 自己的 outcome，且扫描仍产生一行 cli.scan.started 与一行 cli.scan.completed。
+    - 在同一区块确认 cli.scan.completed 的 discovered_count 与 failed_count 分别等于上一步 UI 三个计数之和与 Provider outcomes 表的行数，三者可对账。
+    - 回到 Client Discovery，把 Scan mode 改为 incremental 再点击一次 Scan clients，记录新的 Scan ID=S2，确认 S2 的三个 Provider 行仍然独立给出 outcome，且 S1 的 Provider 行未被覆盖。
+    - 保存两次扫描前后 Provider outcomes 表、计数字段、Event / Outbox 事件表截图与 correlation_id、脱敏 client/daemon 日志。
+    expected_result: 一次 cli.scan 内三个平台 Provider 各自产出独立 outcome 并同屏可见（本机不适用者显式记为 PROVIDER_NOT_APPLICABLE_ON_HOST，而不是缺失或静默跳过），任一 Provider 的非适用/失败不阻断其余 Provider 的计数与事件落库；Event / Outbox 中每个 Provider 恰有一条 cli.scan.progress，discovered_count / failed_count 与 UI 计数可对账。
+    failure_or_recovery: 若 Provider outcomes 少于三行、某 Provider 缺失或不适用被静默吞掉、某 Provider 失败导致整次扫描 failed 或计数为零、cli.scan.progress 缺失/重复、Mock Mode 不是 DISABLED，即判 FAIL；保留截图、correlation_id 与脱敏日志回交 Fix Implementer，新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - 记录并留存 Scan ID 与对应 cli_scan_runs / agent_client_apps 行数作为证据，不手工删除产品行。
+    - 在 Daemon Health 点击 Shutdown Daemon（graceful），确认状态 STOPPED 且 --daemon 进程退出。
+    - 删除本场景测试 profile 的 DB、-wal/-shm 与仓库外临时截图文件；把脱敏日志与截图引用写入 Client Operation Report。
+  - scenario_id: CLIENT-TASK-I1.1-013-02
+    operation: 从真实客户端界面操作并验证：Doubao desktop/doubao CLI/dbx 分类分离
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 分类是发现域语义且无正式产品页；用真实客户端 Extra scan root 指向验证者预置的夹具目录，由真实 cli.scan / agentClient.list / cli.list 路径产出三行分类结果并在 GUI 核对，不 mock、不直连 SQLite 断言。
+    preconditions:
+    - PR Head SHA 真实客户端与 daemon 就绪，Mock Mode=DISABLED，DB State=READY。
+    - 验证者已创建夹具根目录（仓库外，例如 /tmp/maestro-013-fixture/）：Doubao.app/Contents/Info.plist（含 CFBundleIdentifier 与版本）、bin/doubao 可执行文件、bin/dbx 可执行文件，三者互不相同。
+    - Client Discovery 区块含 Agent clients 表（Display name / Client kind / Resource kind / Discovery state / Adapter state / Sources / Install path / Executable path / Version）与 CLI installations 表（CLI kind / Executable / Health / Auth / Adapter / Enabled）。
+    ui_steps:
+    - 打开 Dev / Diagnostics → Client Discovery，在 Extra scan root 输入夹具根目录绝对路径，Scan mode 选 full，点击 Scan clients。
+    - 在 Agent clients 表中定位 Doubao 桌面端行：Client kind 为豆包桌面端签名，Resource kind=desktop_app，Adapter state=unsupported，Install path 指向夹具内 Doubao.app。
+    - 在 CLI installations 表中定位 doubao 行：CLI kind 为 Doubao CLI，Executable 指向夹具内 bin/doubao，且该行不出现在 Agent clients 表的 desktop_app 行里。
+    - 在 Agent clients 表中定位 dbx 行：Resource kind=developer_tool，Client kind 为 dbx（开发者工具），与 Doubao CLI 行、豆包桌面端行三者互不合并、fingerprint 各不相同。
+    - 点击 Refresh clients 与 Refresh CLI list，确认三行的 kind / resource_kind / path 不变且行数不增加（再扫描不产生重复安装实例）。
+    - 再点击一次 Scan clients（Extra scan root 不变），确认三行仍各只有一条，Sources 列保留发现来源而不是被最后一次来源覆盖。
+    - 保存三行所在的两张表截图、Scan ID、Last scan response 原始 JSON 与脱敏日志。
+    expected_result: 豆包桌面端、Doubao CLI、dbx 在同一扫描结果中分离为三个互不合并的安装实例：桌面端为 desktop_app 且 adapter_state=unsupported（不可分配），Doubao CLI 只出现在 CLI installations，dbx 为 developer_tool；重复扫描不产生重复行，来源合并只发生在同一 fingerprint 内。
+    failure_or_recovery: 若三者中任意两个合并为一行、dbx 被标为可分配 Agent Runtime、豆包桌面端进入可分配列表、重复扫描产生重复行，即判 FAIL；保存两张表截图与原始 JSON 回交 Fix Implementer，新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - 记录两张表截图与行数作为证据。
+    - Shutdown Daemon 并确认 --daemon 进程退出。
+    - 删除 /tmp/maestro-013-fixture 夹具目录与测试 profile 的 DB、-wal/-shm；归档截图、原始 JSON 与脱敏日志。
+  - scenario_id: CLIENT-TASK-I1.1-013-03
+    operation: 从真实客户端界面操作并验证：未知客户端保留
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: 未知候选登记属发现域语义，无正式产品页；用真实客户端 Extra scan root 指向含未知客户端的夹具，由真实 cli.scan 产生 unclassified 行并在 GUI 表与原始 JSON 中核对保留，不 mock。
+    preconditions:
+    - PR Head SHA 真实客户端就绪，Mock Mode=DISABLED，DB State=READY。
+    - 夹具根目录内放置一个签名目录不认识的客户端：some-unknown-agent（可执行文件）与 SomeUnknownClient.app/Contents/Info.plist（未知 bundle id），二者都不在 ARC-007 §5 初始目录内。
+    - Client Discovery 区块含 Agent clients 表与 Unclassified candidates 计数字段。
+    ui_steps:
+    - 在 Client Discovery 的 Extra scan root 输入夹具根目录，Scan mode 选 full，点击 Scan clients，记录 Scan ID 与 Unclassified candidates 计数 N1（必须 ≥2）。
+    - 在 Agent clients 表中定位 some-unknown-agent 行：Discovery state=unclassified，Resource kind 按其形态（可执行文件或 desktop_app）给出，路径为夹具真实路径，Adapter state=unsupported。
+    - 在 Agent clients 表中定位 SomeUnknownClient.app 行：同 Discovery state=unclassified 且 fingerprint 与上一条不同。
+    - 打开 Last scan response 原始 JSON，确认 unclassified_candidate_count=N1 且与表中 unclassified 行数一致（不得出现“计数有、行没有”或“行有、计数没有”）。
+    - 再点击一次 Scan clients（同一 Extra scan root），确认两条 unclassified 行仍在（未被下一次扫描清理）、行数仍为两条且 Unclassified candidates 仍为 N1。
+    - 点击 Refresh clients，确认 unclassified 行仍在列表中（不被 include_missing=false 过滤掉）。
+    - 保存表截图、原始 JSON、Scan ID 与脱敏日志。
+    expected_result: 签名目录不认识的客户端以 discovery_state=unclassified 保留在 Agent clients 表并可重复读到，unclassified_candidate_count 与表内 unclassified 行数一致；重复扫描既不丢行也不产生重复行。
+    failure_or_recovery: 若未知客户端被丢弃（表中无行）、被误判为已知 kind、计数与行数不一致、或第二次扫描后行消失，即判 FAIL；保存两次扫描截图与原始 JSON 回交 Fix Implementer，新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - 记录两条 unclassified 行与计数作为证据。
+    - Shutdown Daemon 并确认进程退出。
+    - 删除夹具目录与测试 profile 的 DB、-wal/-shm；归档截图、原始 JSON 与脱敏日志。
+  - scenario_id: CLIENT-TASK-I1.1-013-04
+    operation: 从真实客户端界面操作并验证：不读取浏览器 profile/凭证/用户文档
+    acceptance_ref: AC-04
+    scenario_mode: diagnostics_path
+    mode_rationale: 读取边界是安全语义，无正式产品页；用真实客户端 Extra scan root 输入一个 profile/凭据形状的路径，由真实 cli.scan 的路径策略产出拒绝结果并在 GUI 与原始 JSON 中核对，同时用 Provider outcomes 与候选路径证明未发生读取，不 mock。
+    preconditions:
+    - PR Head SHA 真实客户端就绪，Mock Mode=DISABLED，DB State=READY。
+    - 验证者已创建被禁形状的目录树（仓库外，例如 /tmp/maestro-013-denied/Google/Chrome/Default/Cookies 与 /tmp/maestro-013-denied/.ssh/id_ed25519 与 /tmp/maestro-013-denied/Documents/note.txt），其中的文件均为验证者自建内容，不含任何真实凭据。
+    - Client Discovery 区块含 Extra scan root 输入、Provider outcomes 表与 Last scan response 原始 JSON。
+    ui_steps:
+    - 在 Client Discovery 的 Extra scan root 输入被禁形状路径（指向 .../Google/Chrome/Default），Scan mode 选 full，点击 Scan clients，记录 Scan ID 与 Provider outcomes 表中 provider.user_paths 行：Error code 必须为 DISCOVERY_PATH_REFUSED。
+    - 在同一响应中确认三个计数均未因该路径增加（CLI discovered / Agent clients discovered / Unclassified candidates 与上一次空白扫描的差值必须为 0）。
+    - 把 Extra scan root 改为 .../.ssh 目录，再点击 Scan clients，确认同样返回 DISCOVERY_PATH_REFUSED 且不新增候选行。
+    - 把 Extra scan root 改为 .../Documents 目录，再点击 Scan clients，确认同样返回 DISCOVERY_PATH_REFUSED 且不新增候选行。
+    - 打开 Last scan response 原始 JSON，确认 provider_failures 只含 provider.user_paths 的拒绝条目、无任何被禁目录下的 candidate 路径。
+    - 滚动到 Event / Outbox 点击 Replay events（After cursor=0，Replay limit=50），确认本场景的 cli.scan.started / cli.scan.progress / cli.scan.completed payload 中不出现被禁目录下的路径文本，脱敏日志中也不出现文件内容。
+    - 保存扫描响应、Provider outcomes 表、事件表截图与脱敏 client/daemon 日志。
+    expected_result: 任何浏览器 profile / 凭据 / 用户文档形状的根在被读取前即被拒绝，UI 与原始 JSON 只显示 DISCOVERY_PATH_REFUSED，三个发现计数保持不变，事件与日志中不出现被禁路径下的候选或文件内容。
+    failure_or_recovery: 若被禁路径被实际读取（出现其下 candidate 行、计数增加）、拒绝码不稳定、或事件/日志泄漏被禁路径内容，即判 FAIL 并按安全缺陷回交 Fix Implementer；修复后新 Head SHA 重跑完整必需矩阵与 G-SEC。
+    cleanup_steps:
+    - 记录三次拒绝的响应与截图作为证据。
+    - Shutdown Daemon 并确认进程退出。
+    - 删除 /tmp/maestro-013-denied 目录树与测试 profile 的 DB、-wal/-shm；归档截图与脱敏日志。
+  - scenario_id: CLIENT-TASK-I1.1-013-05
+    operation: 从真实客户端界面操作并验证：不递归全盘扫描
+    acceptance_ref: AC-05
+    scenario_mode: diagnostics_path
+    mode_rationale: 扫描边界是发现域语义，无正式产品页；用真实客户端触发真实 cli.scan，在 Event / Outbox 的逐 Provider 根证据与 depth cap 夹具上核对扫描面有界，不 mock、不以直连文件系统计时替代 GUI 操作。
+    preconditions:
+    - PR Head SHA 真实客户端就绪，Mock Mode=DISABLED，DB State=READY。
+    - 夹具根目录内构造超深链：/tmp/maestro-013-depth/level1/level2/level3/level4/deep-unknown-agent（层级超过冻结的 depth cap），并在同一根下放一个浅层可识别客户端作为对照。
+    - Client Discovery 区块含 Extra scan root 输入；Event / Outbox 区块含 After cursor / Replay limit / Replay events 与事件表（Event Type 列）。
+    ui_steps:
+    - 在 Client Discovery 的 Extra scan root 输入夹具根目录，Scan mode 选 full，点击 Scan clients，记录 Scan ID 与完成时刻的 Wall clock 时长（秒表或录屏时间轴）。
+    - 在 Agent clients 表中确认浅层对照客户端被发现，而 level4 下的 deep-unknown-agent 未被发现（表中不存在该路径）。
+    - 在 Provider outcomes 表记录本次扫描出现的全部 Provider 行，确认根集合固定、没有出现 /、/Users、C:\ 之类全盘根。
+    - 滚动到 Event / Outbox，点击 Replay events（After cursor=0，Replay limit=50），逐行记录 cli.scan.progress 的 payload candidate_path，确认每个 path 都位于该 Provider 声明的有限根或本次 Extra scan root 之内，且不存在任何为全盘根的 path。
+    - 确认本次 cli.scan.completed 的 discovered_count 等于 Agent clients + CLI installations 两张表的新增/更新行数，且不随 Extra scan root 下的目录深度增加而线性增长（把 level4 再嵌入一层后重扫，discovered_count 不因深层目录而增加）。
+    - 确认扫描在 UI 上以 completed 结束（Scan state=completed 或 partial），未出现超时或前端连接中断。
+    - 保存表截图、事件表 candidate_path 清单、两次扫描计数、时长与脱敏日志。
+    expected_result: 扫描面恰为冻结的有限根集合加显式 Extra scan root，depth cap 之外的候选一律不可见（深层夹具未被发现且计数不随深度增长），没有任何全盘根出现在 Provider outcomes 或 cli.scan.progress 的 candidate_path 中，扫描以 completed/partial 正常结束。
+    failure_or_recovery: 若深层夹具被发现、出现全盘根、discovered_count 随目录深度线性增长、或扫描超时失败，即判 FAIL；保存事件 candidate_path 清单与两次计数回交 Fix Implementer，新 Head SHA 后重跑完整必需矩阵。
+    cleanup_steps:
+    - 记录两次扫描计数与 candidate_path 清单作为证据。
+    - Shutdown Daemon 并确认进程退出。
+    - 删除 /tmp/maestro-013-depth 目录树与测试 profile 的 DB、-wal/-shm；归档截图与脱敏日志。
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+risks:
+- 平台残余（最大风险）：卡与 tasks.yaml 的 platform_scope 冻结为 primary_supported_os + every_additional_os_affected，而 AC-01 覆盖 macOS/Windows/Linux 三个 Provider。macOS 主机可执行全部 5 条场景；Windows 10/11 x64 主机（016/017 已在 dev-machine-b 实测）可执行 .app 之外的 Registry 路径；Linux 只有 Provider 代码与 .desktop 夹具，没有可安装的 Desktop Client。缺 Windows 主机时只能按 DOC-044 §3.4 记为 NOT_TESTED（不得记 PASS），并与 016/017 的“build-only 残余”同形处理。
+- per-provider 事件与 canonical 原像的冲突：006 的 event_id 由五元组 (event_type, aggregate_type, aggregate_id, previous_state, state) 确定性派生（events infrastructure NewEvent::event_id + application canonical_preimage），同一 scan_id 下若两条 cli.scan.progress 使用同一 state 会撞同 event_id 并被判 Duplicate 丢弃。因此每条 progress 的 state 必须携带 provider 身份（provider.apps.macos=scanned 等），否则 AC-01 的逐 Provider 证据会静默丢失。
+- depth cap 与“不递归全盘扫描”的口径：必须在 policy 里冻结具体数值（根数量上限、目录深度上限、候选上限、每 Provider 预算），并让 UI/事件可复核；若只写在文档而实现不设上限，AC-05 无法证伪。
+- denylist 必须前置：路径策略要在任何 read_dir/open 之前判定，拒绝码稳定为 DISCOVERY_PATH_REFUSED；若先读后判，AC-04 的“不读取”即被推翻。
+- 现状缺口（本基线真实存在，均落在 013 write scopes 内）：daemon 分派只有 7 条真实臂（system.getStatus / system.shutdown / db.getStatus / db.migrate / db.backup / db.restore / event.replay，daemon.rs:1132-1606），三条已声明命令零实现；Tauri 命令面恰为 8 条（lib.rs:735-744、build.rs:194-203、capabilities/system-ipc.json、permissions/*）；前端 allowlist 恰为 8 条（ipc.ts:12-21）；Diagnostics 恰为 6 个区块且无发现视图。
+- TC-105 夹具冲突：daemon.rs:1776 的 tc105_unknown_method_and_wrong_token_fail_closed 以 agentClient.list 作为“未声明方法”样本；接通该命令后该断言必然变红，必须同步改为仍未实现的 event.subscribe，属既有守卫的等价替换而非弱化。
+- 五处放行是精确相等守卫（lib.rs:1444-1490 的 COMMANDS/ALIASES 与负向探针），漏改任一处或改成子集判断都会让 017 的守卫变红；同时不得新增任何通配权限。
+- 800ms 观测预算不变：cli.list / agentClient.list 走 PROBE_TIMEOUT_MS（runtime.rs:30），必须是有界读；cli.scan 走 MUTATION_TIMEOUT_MS（client.rs:36），不得为提高成功率而修改任一常量或 client.rs 的超时语义。
+- 零契约改动的边界：commands.yaml 已声明三条命令与全部 $defs（143 命令 / 240 $defs / 60 事件），schema.sql 已有四张表，故本任务不需要 contracts/ 写权限；若实现过程中发现必须新增字段（例如逐 Provider 成功通道），即触发 D3 与 PCR，不得在功能 PR 内静默改契约。
+- 幂等必须复用既有机制：cli.scan 声明的 idempotency_required=true（commands.yaml:94-98），必须沿用 db.rs:1790/1865 的持久幂等形状；否则同键重放会产生第二组 scan run 与候选行，破坏“重复命令不重复产生副作用”的 failure_cases。
+decision_briefs:
+- D-9 复算（本计划 task_spec_sha256）：git -C /Users/xuesh/www/Maestro cat-file blob HEAD:docs/tasks/cards/TASK-I1.1-013.md | shasum -a 256 = 4255990fe9a67a6e57e8375252bcb6826a4fdacbfa27de8f3428b27e93a58380（HEAD=391fc6f5，工作树干净，卡片自 PR #76 扩容后未再变）。该值即本计划冻结的 task_spec_sha256。
+- 契约零改动证明：agentClient.list 在 contracts/commands.yaml:9-13、cli.addPath/cli.enable/cli.get/cli.healthCheck/cli.list/cli.scan 在 :69-98、event.replay/event.subscribe 在 :194-203；CliScanRequest/CliScanResult 在 ipc.schema.json:499-570、CliListRequest/CliListResult 在 :573-597、CliInstallation 在 :197-266、AgentClientInstallation/ListRequest/ListResult 在 :4801-4927；事件 cli.scan.started/progress/completed 与 agent_client_discovered 在 events.yaml:9,49-57；四张表在 schema.sql:10-85。命令数 143、事件 60、$defs 240、四载体 1.6.0 均不变（tests/test_document_contracts.py:275-281），因此不需要 contracts/ 写权限，也不需要 PCR。
+- D3 裁定沿用（docs/iterations/I1.1-session.md:313-345，P2 原地扩容）：013 已在 PR #76 扩容为 9 个 write scopes 并追加 depends_on 017/006；本计划 6 个 WP 的 write_scopes 全部落在该 9 项之内（maestro-application / maestro-daemon / desktop / ipc.ts / ipc.test.ts / features/diagnostics / app / tests / docs），无需再次扩容。013 与 006 的文件独占关系（desktop/、ipc.ts、DiagnosticsPage.tsx）已通过 006 completed 解开。
+- 基线迁移（相对 D3 裁定时点 1bb58d26）：003（daemon 实例锁 + supervisor 委托）、010（correlation/causation 与冻结日志身份 maestro.log/1.6.0）、006（event.replay 第 8 臂、Event / Outbox 区块、SystemStatus 只读 extras）均已合并，daemon.rs 的分派臂 7→8、DiagnosticsPage 区块 5→6、ipc.ts allowlist 7→8；本计划按 391fc6f5 的实际文件状态冻结 WP 与场景，不再引用旧行号。
+- 读取面复用而非新建：AC-01 的逐 Provider 证据复用 006 已交付的 event.replay + Event / Outbox 事件表（DiagnosticsPage.tsx:418-477）承载 cli.scan.progress，不新增命令、不做服务端推送；AC-02/AC-03 复用已声明 agentClient.list（discovery_sources/discovery_state/resource_kind）与 cli.list，无需新增“分类视图”命令。
+- 被否决方案：把 real_client_operation 标 not_applicable；以 Mock/API-only/CLI-only/截图审阅/Implementer 自测充当客户端证据；以 base_sha 或旧 SHA 证据替代 tested_commit_sha_equal_pr_head_sha；为让 GUI 拿到逐 Provider 成功行而新增 CliScanResult 字段（需改 contracts/ 且越界）；把 depth cap 或 denylist 只写进文档不写进实现；把 linux Provider 以“本机不适用”为由从 registry 删除（那会直接弱化 AC-01）。
+- 决策级别声明：WP-03 为 D2（首次把文件系统发现接入 daemon 分派与四个产品表、扩展 Tauri 命令面），WP-04/WP-05 为 D1（放行面与 UI 接线），WP-01/WP-02 为 D1（域与 Provider），WP-06 为 D0（文档与 fixture）。全部 human_approval_required=false，依据 2026-12-09 起维护者对子 Agent 在护栏内自主裁定 D2/D3 缺口的书面授权；护栏为不改 AC、不改冻结场景、契约零改动、不放宽任何 Gate。

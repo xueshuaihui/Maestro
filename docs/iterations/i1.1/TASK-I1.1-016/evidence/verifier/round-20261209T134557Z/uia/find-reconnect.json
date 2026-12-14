@@ -1,0 +1,19 @@
+{
+ "ok": true,
+ "needle": "Start / Reconnect Daemon",
+ "matches": [
+  {
+   "type": "ButtonControl",
+   "name": "Start / Reconnect Daemon",
+   "rect": [
+    454,
+    987,
+    649,
+    1020
+   ],
+   "toggle": null,
+   "enabled": true
+  }
+ ],
+ "controls_total": 23
+}

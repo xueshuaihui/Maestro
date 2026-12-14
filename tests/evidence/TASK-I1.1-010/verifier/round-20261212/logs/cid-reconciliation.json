@@ -1,0 +1,1154 @@
+{
+  "token_sha256": "98c7a7650a1d567fc9b09a732e26800c94c3077b631bbfdb56de6328822f9df7",
+  "token_length": 32,
+  "client_stdout_lines": 263,
+  "daemon_stdout_lines": 89,
+  "client_stderr_lines": 0,
+  "cids": [
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-01-build-runtime.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:36:30Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-01-build-runtime.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:36:30Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-01-build-runtime.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:36:30Z"
+        }
+      ],
+      "daemon_state": "STOPPED",
+      "causation_id": "cause-command-71ec36868ffe125e",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b41ef4856b0-1",
+      "client_stdout_hits": [
+        {
+          "line": 1,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b41ef4856b0-1 daemon_state=STOPPED active_runs=0 reason=shutdown_completed log_schema=maestro.log/1.6.0 causation_id=cause-command-71ec36868ffe125e"
+        }
+      ],
+      "daemon_stdout_hits": [],
+      "client_stdout_hit_count": 1,
+      "daemon_stdout_hit_count": 0,
+      "causation_ids_in_client_stdout": [
+        "cause-command-71ec36868ffe125e"
+      ],
+      "causation_ids_in_daemon_stdout": [],
+      "causation_stable_across_logs": false,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-00-precondition-poll.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:37:20Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-00-precondition-poll.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:37:20Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-00-precondition-poll.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:37:20Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-2387c6f0feb4fbcd",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b51323c6c40-25",
+      "client_stdout_hits": [
+        {
+          "line": 41,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        },
+        {
+          "line": 42,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        },
+        {
+          "line": 43,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        },
+        {
+          "line": 44,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b51323c6c40-25 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 5,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        },
+        {
+          "line": 6,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        },
+        {
+          "line": 7,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b51323c6c40-25 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-2387c6f0feb4fbcd"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-2387c6f0feb4fbcd"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-2387c6f0feb4fbcd"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-02-getstatus.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:37:22Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-02-getstatus.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:37:22Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-02-getstatus.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:37:22Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-01e5453ee9f24bee",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b518bddc028-27",
+      "client_stdout_hits": [
+        {
+          "line": 49,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        },
+        {
+          "line": 50,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        },
+        {
+          "line": 51,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        },
+        {
+          "line": 52,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b518bddc028-27 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 11,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        },
+        {
+          "line": 12,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        },
+        {
+          "line": 13,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b518bddc028-27 instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-01e5453ee9f24bee"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-01e5453ee9f24bee"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-01e5453ee9f24bee"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-03-refresh.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:37:24Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-03-refresh.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:37:24Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-03-refresh.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:37:24Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-fd0b2cb6cc4de59c",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b523f3e6f78-2a",
+      "client_stdout_hits": [
+        {
+          "line": 61,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        },
+        {
+          "line": 62,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        },
+        {
+          "line": 63,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        },
+        {
+          "line": 64,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b523f3e6f78-2a daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 20,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        },
+        {
+          "line": 21,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        },
+        {
+          "line": 22,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b523f3e6f78-2a instance_id=inst-6396-960cdfaea9b06ebd heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-fd0b2cb6cc4de59c"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-fd0b2cb6cc4de59c"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-fd0b2cb6cc4de59c"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-03-reconnect-poll.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:37:28Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-03-reconnect-poll.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:37:28Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-03-reconnect-poll.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:37:28Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-a417724dda80bd66",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b52f8794df0-2e",
+      "client_stdout_hits": [
+        {
+          "line": 73,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        },
+        {
+          "line": 74,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        },
+        {
+          "line": 75,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        },
+        {
+          "line": 76,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b52f8794df0-2e daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 28,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        },
+        {
+          "line": 29,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        },
+        {
+          "line": 30,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b52f8794df0-2e instance_id=inst-63db-a8428c4d37f0aa30 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-a417724dda80bd66"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-a417724dda80bd66"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-a417724dda80bd66"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-cleanup.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:37:32Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-cleanup.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:37:32Z"
+        },
+        {
+          "snapshot": "snapshot-S010-01-cleanup.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:37:32Z"
+        }
+      ],
+      "daemon_state": "STOPPED",
+      "causation_id": "cause-command-0cf82b7bf57d500f",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b53ff851650-33",
+      "client_stdout_hits": [
+        {
+          "line": 88,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b53ff851650-33 daemon_state=STOPPED active_runs=0 reason=shutdown_completed log_schema=maestro.log/1.6.0 causation_id=cause-command-0cf82b7bf57d500f"
+        }
+      ],
+      "daemon_stdout_hits": [],
+      "client_stdout_hit_count": 1,
+      "daemon_stdout_hit_count": 0,
+      "causation_ids_in_client_stdout": [
+        "cause-command-0cf82b7bf57d500f"
+      ],
+      "causation_ids_in_daemon_stdout": [],
+      "causation_stable_across_logs": false,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-01-cleanup.json",
+        "where": "daemon_health.shutdown_correlation_id",
+        "at": "2026-12-12T10:37:32Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-01-cleanup.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:37:32Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-01.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:38:59Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-02-armed.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:01Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-02-run-poll.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:03Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-03.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:05Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-04-secret-scan.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:07Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-05-poll.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:11Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-precondition-poll.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:38:56Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-0cf82b7bf57d500f",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b53c70678a0-31",
+      "client_stdout_hits": [
+        {
+          "line": 85,
+          "text": "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f07b53c70678a0-31 instance_id=inst-63db-a8428c4d37f0aa30 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-af572d7a74532a50"
+        },
+        {
+          "line": 86,
+          "text": "[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f07b53c70678a0-31 daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-af572d7a74532a50"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 37,
+          "text": "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f07b53c70678a0-31 instance_id=inst-63db-a8428c4d37f0aa30 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-af572d7a74532a50"
+        }
+      ],
+      "client_stdout_hit_count": 2,
+      "daemon_stdout_hit_count": 1,
+      "causation_ids_in_client_stdout": [
+        "cause-command-af572d7a74532a50"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-af572d7a74532a50"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": false,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-precondition-poll.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:38:56Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-precondition-poll.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:38:56Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-143cf6ff8316c491",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6762a3ae50-6c",
+      "client_stdout_hits": [
+        {
+          "line": 146,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        },
+        {
+          "line": 147,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        },
+        {
+          "line": 148,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        },
+        {
+          "line": 149,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b6762a3ae50-6c daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 39,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        },
+        {
+          "line": 40,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        },
+        {
+          "line": 41,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6762a3ae50-6c instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-143cf6ff8316c491"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-143cf6ff8316c491"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-143cf6ff8316c491"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-precondition-poll.json",
+        "where": "last_ipc_response.correlation_id",
+        "at": "2026-12-12T10:38:56Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-precondition-poll.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:38:56Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-143cf6ff8316c491",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b679b5b0770-6d",
+      "client_stdout_hits": [
+        {
+          "line": 150,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        },
+        {
+          "line": 151,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        },
+        {
+          "line": 152,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        },
+        {
+          "line": 153,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b679b5b0770-6d daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 42,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        },
+        {
+          "line": 43,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        },
+        {
+          "line": 44,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b679b5b0770-6d instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-6e35e0d75bfbc9e3"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-6e35e0d75bfbc9e3"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-6e35e0d75bfbc9e3"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": false,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-01.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:38:59Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-01.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:38:59Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-01.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:38:59Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-f445f51f84249b36",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b67fc215de8-70",
+      "client_stdout_hits": [
+        {
+          "line": 162,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        },
+        {
+          "line": 163,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        },
+        {
+          "line": 164,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        },
+        {
+          "line": 165,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b67fc215de8-70 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 51,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        },
+        {
+          "line": 52,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        },
+        {
+          "line": 53,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b67fc215de8-70 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=2 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-f445f51f84249b36"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-f445f51f84249b36"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-f445f51f84249b36"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-02-armed.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:01Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-02-armed.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:01Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-02-armed.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:01Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-58d7a734f7e07d40",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b68a84cde08-72",
+      "client_stdout_hits": [
+        {
+          "line": 170,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        },
+        {
+          "line": 171,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        },
+        {
+          "line": 172,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        },
+        {
+          "line": 173,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b68a84cde08-72 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 57,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        },
+        {
+          "line": 58,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        },
+        {
+          "line": 59,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b68a84cde08-72 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=5 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-58d7a734f7e07d40"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-58d7a734f7e07d40"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-58d7a734f7e07d40"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-02-run-poll.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:03Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-02-run-poll.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:03Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-02-run-poll.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:03Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-5c9c7ec507223593",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6902010258-75",
+      "client_stdout_hits": [
+        {
+          "line": 180,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        },
+        {
+          "line": 181,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        },
+        {
+          "line": 182,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        },
+        {
+          "line": 183,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b6902010258-75 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 64,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        },
+        {
+          "line": 65,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        },
+        {
+          "line": 66,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6902010258-75 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=6 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-5c9c7ec507223593"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-5c9c7ec507223593"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-5c9c7ec507223593"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-02-run-poll.json",
+        "where": "database.correlation_id",
+        "at": "2026-12-12T10:39:03Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-02-run-poll.json",
+          "where": "database.correlation_id",
+          "at": "2026-12-12T10:39:03Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-5c9c7ec507223593",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b68faa38e90-74",
+      "client_stdout_hits": [
+        {
+          "line": 177,
+          "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18f07b68faa38e90-74 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only"
+        },
+        {
+          "line": 178,
+          "text": "[maestro-daemon] attempt=db.getStatus outcome=ok code=OK correlation_id=cid-18f07b68faa38e90-74 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-c1e7fce912d3f06e"
+        },
+        {
+          "line": 179,
+          "text": "[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18f07b68faa38e90-74"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 62,
+          "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18f07b68faa38e90-74 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only"
+        },
+        {
+          "line": 63,
+          "text": "[maestro-daemon] attempt=db.getStatus outcome=ok code=OK correlation_id=cid-18f07b68faa38e90-74 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-c1e7fce912d3f06e"
+        }
+      ],
+      "client_stdout_hit_count": 3,
+      "daemon_stdout_hit_count": 2,
+      "causation_ids_in_client_stdout": [
+        "cause-attempt-c1e7fce912d3f06e"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-attempt-c1e7fce912d3f06e"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": false,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-03.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:05Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-03.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:05Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-03.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:05Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-98a45d7d6e620031",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b69b55cfaa0-78",
+      "client_stdout_hits": [
+        {
+          "line": 191,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        },
+        {
+          "line": 192,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        },
+        {
+          "line": 193,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        },
+        {
+          "line": 194,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b69b55cfaa0-78 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 72,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        },
+        {
+          "line": 73,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        },
+        {
+          "line": 74,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b69b55cfaa0-78 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=9 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-98a45d7d6e620031"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-98a45d7d6e620031"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-98a45d7d6e620031"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-03.json",
+        "where": "database.correlation_id",
+        "at": "2026-12-12T10:39:05Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-03.json",
+          "where": "database.correlation_id",
+          "at": "2026-12-12T10:39:05Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-04-secret-scan.json",
+          "where": "database.correlation_id",
+          "at": "2026-12-12T10:39:07Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-05-poll.json",
+          "where": "database.correlation_id",
+          "at": "2026-12-12T10:39:11Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-cleanup.json",
+          "where": "database.correlation_id",
+          "at": "2026-12-12T10:39:14Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-98a45d7d6e620031",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6982caf308-77",
+      "client_stdout_hits": [
+        {
+          "line": 188,
+          "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18f07b6982caf308-77 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only"
+        },
+        {
+          "line": 189,
+          "text": "[maestro-daemon] attempt=db.getStatus outcome=ok code=OK correlation_id=cid-18f07b6982caf308-77 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-bc7f6b5b929198d0"
+        },
+        {
+          "line": 190,
+          "text": "[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18f07b6982caf308-77"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 70,
+          "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18f07b6982caf308-77 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only"
+        },
+        {
+          "line": 71,
+          "text": "[maestro-daemon] attempt=db.getStatus outcome=ok code=OK correlation_id=cid-18f07b6982caf308-77 log_schema=maestro.log/1.6.0 causation_id=cause-attempt-bc7f6b5b929198d0"
+        }
+      ],
+      "client_stdout_hit_count": 3,
+      "daemon_stdout_hit_count": 2,
+      "causation_ids_in_client_stdout": [
+        "cause-attempt-bc7f6b5b929198d0"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-attempt-bc7f6b5b929198d0"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": false,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-04-secret-scan.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:07Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-04-secret-scan.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:07Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-04-secret-scan.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:07Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-c20b93b0da95082a",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6a0ef2b5c8-79",
+      "client_stdout_hits": [
+        {
+          "line": 195,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        },
+        {
+          "line": 196,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        },
+        {
+          "line": 197,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        },
+        {
+          "line": 198,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b6a0ef2b5c8-79 daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 75,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        },
+        {
+          "line": 76,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        },
+        {
+          "line": 77,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6a0ef2b5c8-79 instance_id=inst-66ec-4b2498bdfee0ada8 heartbeat_seq=11 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-c20b93b0da95082a"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-c20b93b0da95082a"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-c20b93b0da95082a"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-05-poll.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:11Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-05-poll.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:11Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-05-poll.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:11Z"
+        }
+      ],
+      "daemon_state": "RUNNING",
+      "causation_id": "cause-command-8b6db59e22296852",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6ac61b6d80-7d",
+      "client_stdout_hits": [
+        {
+          "line": 207,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        },
+        {
+          "line": 208,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        },
+        {
+          "line": 209,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        },
+        {
+          "line": 210,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b6ac61b6d80-7d daemon_state=RUNNING active_runs=0 reason=ok log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 83,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        },
+        {
+          "line": 84,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        },
+        {
+          "line": 85,
+          "text": "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f07b6ac61b6d80-7d instance_id=inst-6741-588a8460c13de7e2 heartbeat_seq=0 state=RUNNING log_schema=maestro.log/1.6.0 causation_id=cause-command-8b6db59e22296852"
+        }
+      ],
+      "client_stdout_hit_count": 4,
+      "daemon_stdout_hit_count": 3,
+      "causation_ids_in_client_stdout": [
+        "cause-command-8b6db59e22296852"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-8b6db59e22296852"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": true
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-cleanup.json",
+        "where": "daemon_health.correlation_id",
+        "at": "2026-12-12T10:39:14Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-cleanup.json",
+          "where": "daemon_health.correlation_id",
+          "at": "2026-12-12T10:39:14Z"
+        },
+        {
+          "snapshot": "snapshot-S010-02-cleanup.json",
+          "where": "last_ipc_response.correlation_id",
+          "at": "2026-12-12T10:39:14Z"
+        }
+      ],
+      "daemon_state": "STOPPED",
+      "causation_id": "cause-command-53b985d1ec86ca64",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6b76753da0-81",
+      "client_stdout_hits": [
+        {
+          "line": 218,
+          "text": "[maestro-desktop] command=system.getStatus correlation_id=cid-18f07b6b76753da0-81 daemon_state=STOPPED active_runs=0 reason=shutdown_completed log_schema=maestro.log/1.6.0 causation_id=cause-command-53b985d1ec86ca64"
+        }
+      ],
+      "daemon_stdout_hits": [],
+      "client_stdout_hit_count": 1,
+      "daemon_stdout_hit_count": 0,
+      "causation_ids_in_client_stdout": [
+        "cause-command-53b985d1ec86ca64"
+      ],
+      "causation_ids_in_daemon_stdout": [],
+      "causation_stable_across_logs": false,
+      "causation_in_client_stdout": true,
+      "causation_in_daemon_stdout": false
+    },
+    {
+      "first_seen": {
+        "snapshot": "snapshot-S010-02-cleanup.json",
+        "where": "daemon_health.shutdown_correlation_id",
+        "at": "2026-12-12T10:39:14Z"
+      },
+      "ui_observations": [
+        {
+          "snapshot": "snapshot-S010-02-cleanup.json",
+          "where": "daemon_health.shutdown_correlation_id",
+          "at": "2026-12-12T10:39:14Z"
+        }
+      ],
+      "daemon_state": "STOPPED",
+      "causation_id": "cause-command-53b985d1ec86ca64",
+      "log_schema": "maestro.log/1.6.0",
+      "cid": "cid-18f07b6b5ac25430-7f",
+      "client_stdout_hits": [
+        {
+          "line": 215,
+          "text": "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f07b6b5ac25430-7f instance_id=inst-6741-588a8460c13de7e2 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-69bec056957ab5ac"
+        },
+        {
+          "line": 216,
+          "text": "[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f07b6b5ac25430-7f daemon_state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-69bec056957ab5ac"
+        }
+      ],
+      "daemon_stdout_hits": [
+        {
+          "line": 89,
+          "text": "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f07b6b5ac25430-7f instance_id=inst-6741-588a8460c13de7e2 state=STOPPED log_schema=maestro.log/1.6.0 causation_id=cause-command-69bec056957ab5ac"
+        }
+      ],
+      "client_stdout_hit_count": 2,
+      "daemon_stdout_hit_count": 1,
+      "causation_ids_in_client_stdout": [
+        "cause-command-69bec056957ab5ac"
+      ],
+      "causation_ids_in_daemon_stdout": [
+        "cause-command-69bec056957ab5ac"
+      ],
+      "causation_stable_across_logs": true,
+      "causation_in_client_stdout": false,
+      "causation_in_daemon_stdout": false
+    }
+  ]
+}

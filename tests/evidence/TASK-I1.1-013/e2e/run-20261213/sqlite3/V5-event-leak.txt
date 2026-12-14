@@ -1,0 +1,4 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/run-20261213/main/data/maestro.db
+SELECT count(*) FROM events WHERE payload_json LIKE '%/private/tmp/e2e-013-denied%';
+--- rc=0
+0

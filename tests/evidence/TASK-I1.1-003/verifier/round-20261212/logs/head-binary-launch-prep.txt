@@ -1,0 +1,22 @@
+=== Kill old app via AX quit (works via direct PID signal as fallback) ===
+OLD_PID=71935
+kill_exit=0
+=== Remaining Maestro processes ===
+=== Check daemon state after old app quit ===
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-13610-369bc346ce90f85a",
+  "pid": 79376,
+  "parent_pid": 79344,
+  "session_id": "sess-79344-1a269722562",
+  "port": 58377,
+  "token": "[REDACTED]",
+  "started_at": "2026-12-12T08:50:18Z",
+  "heartbeat_seq": 3,
+  "heartbeat_at": "2026-12-12T08:50:21Z",
+  "updated_at_ms": 1797065421279,
+  "last_idempotency_key": null,
+  "stopped": false
+}=== Verify target release binary runs ===
+/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop: Mach-O 64-bit executable x86_64
+/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop: code object is not signed at all

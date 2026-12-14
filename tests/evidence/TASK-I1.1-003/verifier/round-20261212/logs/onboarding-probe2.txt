@@ -1,0 +1,85 @@
+=== Click HomeCube recent project ===
+PRESS HomeCube RESULT=0
+=== Then click 打开项目 ===
+BUTTON_NOT_FOUND: 打开项目
+=== AX tree ===
+            AXButton T=Maestro D=
+            AXButton T=▣ 运行 D=
+            AXButton T=◈ 团队 D=
+            AXButton T=⌗ 流程 D=
+            AXButton T=⚖ 治理 D=
+            AXButton T=⚙ 设置 D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+            AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXButton T=⌕ 搜索实例、节点、页面 ⌘K D=
+              AXButton T=通知 D=通知
+              AXStaticText T= D=
+              AXButton T=实例 D=
+              AXButton T=待处理 D=
+              AXButton T=通知 D=
+              AXButton T=占用 D=
+            AXHeading T=实例 D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+            AXButton T=+ 新建实例 D=
+              AXStaticText T= D=
+            AXButton T=扫描本机 CLI D=
+            AXButton T=全部 D=
+            AXButton T=待处理 D=
+            AXButton T=运行中 D=
+            AXButton T=已挂起 D=
+            AXButton T=已完成 D=
+            AXButton T=失败 D=
+            AXHeading T=从这里开始 D=
+              AXStaticText T= D=
+            AXHeading T=第一步 · 连接本机 Agent D=
+              AXStaticText T= D=
+            AXButton T=扫描并连接本机 Agent D=
+            AXHeading T=第二步 · 选工作流 D=
+              AXStaticText T= D=
+            AXButton T=单节点 D=
+            AXButton T=编码闭环 D=
+            AXButton T=通用任务闭环 D=
+            AXHeading T=第三步 · 写任务并启动 D=
+              AXStaticText T= D=
+                AXStaticText T= D=
+            AXButton T=开始运行 D=
+              AXStaticText T= D=
+            AXButton T=要搭自己的团队和工作流？去搭建台 D=
+            AXButton T=高级设置（宿主 / 组织 / 角色） D=
+            AXHeading T=工作流运行 D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+  AXButton T= D=
+  AXButton T= D=
+  AXButton T= D=
+  AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+              AXStaticText T= D=
+          AXButton T= D=
+          AXButton T= D=

@@ -1,0 +1,218 @@
+{
+ "audited_at_utc": "2026-12-08T18:14:55Z",
+ "raw_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.log",
+ "sanitized_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.sanitized.log",
+ "line_count": 327,
+ "redaction_count": 0,
+ "redactions": [],
+ "checks": [
+  {
+   "cid": "cid-18ef59cc78c3dc2c-26",
+   "method": "db.getStatus",
+   "expected_daemon_outcome": null,
+   "expected_desktop_outcome": null,
+   "daemon_lines": [
+    {
+     "line": 54,
+     "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59cc78c3dc2c-26 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 55,
+     "text": "[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59cc78c3dc2c-26"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59cfb9242f80-31",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 76,
+     "text": "[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef59cfb9242f80-31 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 77,
+     "text": "[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59cfb9242f80-31"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59d399a0ff90-3e",
+   "method": "db.getStatus",
+   "expected_daemon_outcome": null,
+   "expected_desktop_outcome": null,
+   "daemon_lines": [
+    {
+     "line": 102,
+     "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59d399a0ff90-3e db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 103,
+     "text": "[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59d399a0ff90-3e"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59d649e76e00-47",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 120,
+     "text": "[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef59d649e76e00-47 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 121,
+     "text": "[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59d649e76e00-47"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59d89221dadc-4f",
+   "method": "db.migrate",
+   "expected_daemon_outcome": "idempotent_replay",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 136,
+     "text": "[maestro-daemon] command=db.migrate outcome=idempotent_replay correlation_id=cid-18ef59d89221dadc-4f target=MAIN state=IDEMPOTENT_REPLAY schema_version=1.4.0"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 137,
+     "text": "[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59d89221dadc-4f"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59dba8c99754-5a",
+   "method": "db.backup",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 158,
+     "text": "[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18ef59dba8c99754-5a backup_id=backup-v1_4_0-1796753576319887600 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 159,
+     "text": "[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef59dba8c99754-5a"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59dddfce35dc-62",
+   "method": "db.backup",
+   "expected_daemon_outcome": "idempotent_replay",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 174,
+     "text": "[maestro-daemon] command=db.backup outcome=idempotent_replay correlation_id=cid-18ef59dddfce35dc-62 backup_id=backup-v1_4_0-1796753576319887600"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 175,
+     "text": "[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef59dddfce35dc-62"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59ee767c5328-94",
+   "method": "db.restore",
+   "expected_daemon_outcome": "ok",
+   "expected_desktop_outcome": "ok",
+   "daemon_lines": [
+    {
+     "line": 274,
+     "text": "[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-18ef59ee767c5328-94 backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753657087749500 schema_version=1.4.0"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 275,
+     "text": "[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef59ee767c5328-94"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  },
+  {
+   "cid": "cid-18ef59ee7a3a8fc0-95",
+   "method": "db.getStatus",
+   "expected_daemon_outcome": null,
+   "expected_desktop_outcome": null,
+   "daemon_lines": [
+    {
+     "line": 276,
+     "text": "[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59ee7a3a8fc0-95 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent"
+    }
+   ],
+   "desktop_lines": [
+    {
+     "line": 277,
+     "text": "[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59ee7a3a8fc0-95"
+    }
+   ],
+   "daemon_count": 1,
+   "desktop_count": 1,
+   "daemon_outcome_matches": true,
+   "desktop_outcome_matches": true,
+   "pass": true
+  }
+ ],
+ "all_pass": true
+}

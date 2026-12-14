@@ -1,0 +1,24 @@
+{
+  "counts": {
+    "cancelled": 0,
+    "dead_letter": 0,
+    "delivered": 0,
+    "dispatch_unknown": 1,
+    "events": 3,
+    "health_events": 2,
+    "outbox_rows": 2,
+    "pending": 0,
+    "processing": 1,
+    "retry_wait": 0,
+    "unknown_events": 1
+  },
+  "state": [
+    [
+      "dispatch_unknown",
+      "1",
+      "1",
+      "action_not_registered"
+    ]
+  ],
+  "unknown": 1
+}

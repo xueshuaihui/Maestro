@@ -1,0 +1,2 @@
+2fb79ff24ca4460a99cc7180a6cdc3e209e09668622c57e058a26c979189f7bf  /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop
+14644448 bytes

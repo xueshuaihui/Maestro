@@ -1,0 +1,899 @@
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59b7a4bd6cf4-1 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=db.getStatus outcome=error code=DAEMON_UNAVAILABLE correlation_id=cid-18ef59c043d447b0-2
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c09d566818-3 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c0f706b2dc-4 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c15031815c-5 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c1a9dccff4-6 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c20308b55c-7 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c25ced323c-8 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c2b67ab0cc-9 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c30f1e4b94-a daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c368b6b9c0-b daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c3c2a3b0f0-c daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c41c1d27c4-d daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c47504969c-e daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c4ce92e81c-f daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c527e9c9d0-10 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c580fcdfa8-11 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c5da9470bc-12 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c6348b917c-13 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c68ddc0d4c-14 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c6e72c07d0-15 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18ef59c70205daa4-16 daemon_state=ALREADY_STOPPED
+[maestro-daemon] event=started instance_id=inst-4390-99055bf0e9dcde4e pid=17296 parent_pid=26864 port=56357 correlation_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c747ff44a0-17 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c747ff44a0-17 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c799d51174-18 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=1 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c799d51174-18 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c7f3878a6c-19 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=2 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c7f3878a6c-19 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c84c8a6a44-1a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=4 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c84c8a6a44-1a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c8a58f4010-1b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=5 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c8a58f4010-1b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c8ffa42c8c-1c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=7 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c8ffa42c8c-1c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c958c479fc-1d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=8 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c958c479fc-1d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59c9b24dc460-1e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=10 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59c9b24dc460-1e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ca0b845508-1f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=11 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ca0b845508-1f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ca64a652e4-20 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=12 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ca64a652e4-20 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cabe8adb7c-21 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=14 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cabe8adb7c-21 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cb17fe2254-22 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=15 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cb17fe2254-22 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cb7137e044-23 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=17 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cb7137e044-23 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cbcad7fecc-24 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=18 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cbcad7fecc-24 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cc23f602b0-25 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=20 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cc23f602b0-25 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59cc78c3dc2c-26 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59cc78c3dc2c-26
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cc7d844a08-27 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=21 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cc7d844a08-27 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ccd679a3c4-28 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=23 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ccd679a3c4-28 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cd306b9400-29 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=24 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cd306b9400-29 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cd89c629c0-2a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=26 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cd89c629c0-2a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cde2b15410-2b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=27 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cde2b15410-2b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ce3c48fe24-2c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=29 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ce3c48fe24-2c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ce9632c35c-2d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=30 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ce9632c35c-2d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ceeed61004-2e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=32 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ceeed61004-2e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cf488b8318-2f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=33 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cf488b8318-2f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cfa1eca950-30 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=35 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cfa1eca950-30 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef59cfb9242f80-31 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent
+[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59cfb9242f80-31
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59cfbf17b7b8-32 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59cfbf17b7b8-32
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59cffb4067e4-33 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=36 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59cffb4067e4-33 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d0552fca9c-34 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=38 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d0552fca9c-34 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d0ade17244-35 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=39 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d0ade17244-35 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d107c1b0d0-36 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=41 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d107c1b0d0-36 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d161082ffc-37 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=42 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d161082ffc-37 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d1ba56f714-38 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=44 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d1ba56f714-38 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d214372bdc-39 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=45 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d214372bdc-39 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d26d0c0b24-3a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=47 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d26d0c0b24-3a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d2c6fe4e94-3b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=48 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d2c6fe4e94-3b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d320293164-3c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=50 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d320293164-3c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d37a0189ac-3d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=51 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d37a0189ac-3d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59d399a0ff90-3e db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59d399a0ff90-3e
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d3d2f2d8a4-3f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=53 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d3d2f2d8a4-3f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d42c3d6bf4-40 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=54 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d42c3d6bf4-40 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d485586c5c-41 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=56 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d485586c5c-41 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d4df07c680-42 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=57 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d4df07c680-42 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d5382eac9c-43 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=59 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d5382eac9c-43 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d591c61a88-44 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=60 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d591c61a88-44 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d5ebd95058-45 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=62 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d5ebd95058-45 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d645185510-46 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=63 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d645185510-46 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef59d649e76e00-47 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent
+[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59d649e76e00-47
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59d64d904d10-48 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59d64d904d10-48
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d69e1f1d4c-49 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=65 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d69e1f1d4c-49 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d6f75836c8-4a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=66 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d6f75836c8-4a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d7516bcfd0-4b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=68 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d7516bcfd0-4b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d7aa98f3f8-4c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=69 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d7aa98f3f8-4c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d80363f384-4d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=71 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d80363f384-4d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d85d73fae0-4e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=72 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d85d73fae0-4e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=idempotent_replay correlation_id=cid-18ef59d89221dadc-4f target=MAIN state=IDEMPOTENT_REPLAY schema_version=1.4.0
+[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef59d89221dadc-4f
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59d8931044d8-50 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59d8931044d8-50
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d8b7963efc-51 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=74 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d8b7963efc-51 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d90ffdea04-52 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=75 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d90ffdea04-52 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d969c3bc80-53 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=76 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d969c3bc80-53 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59d9c2f3e744-54 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=78 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59d9c2f3e744-54 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59da1c9d57bc-55 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=79 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59da1c9d57bc-55 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59da76270558-56 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=81 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59da76270558-56 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dacf2d6a5c-57 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=82 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dacf2d6a5c-57 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59db283a3224-58 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=84 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59db283a3224-58 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59db8211b1a0-59 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=85 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59db8211b1a0-59 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18ef59dba8c99754-5a backup_id=backup-v1_4_0-1796753576319887600 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98
+[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef59dba8c99754-5a
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59dbabf394c0-5b db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59dbabf394c0-5b
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dbdb4cc2a0-5c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=87 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dbdb4cc2a0-5c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dc3503c168-5d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=88 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dc3503c168-5d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dc8e64671c-5e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=90 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dc8e64671c-5e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dce7b876f0-5f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=91 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dce7b876f0-5f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dd4100a494-60 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=93 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dd4100a494-60 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dd9a96885c-61 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=94 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dd9a96885c-61 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.backup outcome=idempotent_replay correlation_id=cid-18ef59dddfce35dc-62 backup_id=backup-v1_4_0-1796753576319887600
+[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef59dddfce35dc-62
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59dde0e89fe8-63 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59dde0e89fe8-63
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ddf3c426c8-64 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=96 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ddf3c426c8-64 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59de4cf00bcc-65 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=97 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59de4cf00bcc-65 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dea7021858-66 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=99 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dea7021858-66 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59df0034ad78-67 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=100 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59df0034ad78-67 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59df599df040-68 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=102 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59df599df040-68 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59dfb28199dc-69 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=103 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59dfb28199dc-69 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e00bfb31e4-6a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=105 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e00bfb31e4-6a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e065805c6c-6b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=106 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e065805c6c-6b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e0bf03f690-6c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=108 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e0bf03f690-6c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e118263418-6d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=109 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e118263418-6d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e171aae330-6e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=111 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e171aae330-6e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e1cb0ccf74-6f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=112 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e1cb0ccf74-6f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e224741860-70 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=114 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e224741860-70 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e27def9f54-71 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=115 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e27def9f54-71 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e2d760e804-72 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=117 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e2d760e804-72 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e33076a848-73 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=118 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e33076a848-73 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e38a5b48b4-74 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=120 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e38a5b48b4-74 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e3e3fee948-75 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=121 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e3e3fee948-75 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e43dd67864-76 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=123 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e43dd67864-76 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e496edd3fc-77 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=124 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e496edd3fc-77 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e4efd5038c-78 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=125 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e4efd5038c-78 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e549121cdc-79 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=127 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e549121cdc-79 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e5a2548654-7a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=128 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e5a2548654-7a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e5fc13f79c-7b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=130 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e5fc13f79c-7b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e655a813ec-7c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=131 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e655a813ec-7c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e6af3170ac-7d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=133 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e6af3170ac-7d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e708266ca8-7e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=134 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e708266ca8-7e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e7613e7fd8-7f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=136 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e7613e7fd8-7f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e7bb64b234-80 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=137 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e7bb64b234-80 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e81458673c-81 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=139 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e81458673c-81 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e86ddb231c-82 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=140 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e86ddb231c-82 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e8c757d228-83 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=142 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e8c757d228-83 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e9205efec8-84 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=143 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e9205efec8-84 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e979fe0924-85 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=145 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e979fe0924-85 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59e9d3d8d910-86 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=146 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59e9d3d8d910-86 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ea2cdf3d4c-87 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=148 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ea2cdf3d4c-87 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ea867e9500-88 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=149 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ea867e9500-88 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59eadf9496e4-89 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=151 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59eadf9496e4-89 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59eb395e34dc-8a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=152 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59eb395e34dc-8a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59eb926975a0-8b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=154 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59eb926975a0-8b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ebec41e1d4-8c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=155 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ebec41e1d4-8c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ec45269510-8d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=157 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ec45269510-8d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ec9eecd3c0-8e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=158 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ec9eecd3c0-8e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ecf80b5ae4-8f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=160 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ecf80b5ae4-8f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ed513e8604-90 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=161 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ed513e8604-90 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59edaabc38d4-91 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=163 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59edaabc38d4-91 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ee046f4a24-92 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=164 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ee046f4a24-92 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ee5e04997c-93 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=166 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ee5e04997c-93 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-18ef59ee767c5328-94 backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753657087749500 schema_version=1.4.0
+[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef59ee767c5328-94
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59ee7a3a8fc0-95 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59ee7a3a8fc0-95
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59eeb7800af4-96 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=167 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59eeb7800af4-96 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ef103fff28-97 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=169 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ef103fff28-97 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ef6a870d3c-98 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=170 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ef6a870d3c-98 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59efc30655f8-99 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=172 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59efc30655f8-99 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f01d173238-9a instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=173 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f01d173238-9a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f077065990-9b instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=175 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f077065990-9b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f0cf47eefc-9c instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=176 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f0cf47eefc-9c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f128edaeec-9d instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=177 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f128edaeec-9d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f1829a146c-9e instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=179 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f1829a146c-9e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f1dbd42f54-9f instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=180 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f1dbd42f54-9f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f235d575bc-a0 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=182 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f235d575bc-a0 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f28f38ab4c-a1 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=183 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f28f38ab4c-a1 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f2e7c9a5b8-a2 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=185 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f2e7c9a5b8-a2 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f341925950-a3 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=186 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f341925950-a3 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f39b3da84c-a4 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=188 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f39b3da84c-a4 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f3f3ff1bb4-a5 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=189 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f3f3ff1bb4-a5 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f44db0f290-a6 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=191 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f44db0f290-a6 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f4a77cdec4-a7 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=192 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f4a77cdec4-a7 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f500aa529c-a8 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=194 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f500aa529c-a8 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f559cd7ae8-a9 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=195 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f559cd7ae8-a9 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f5b3d3100c-aa instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=197 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f5b3d3100c-aa daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f60cca3910-ab instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=198 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f60cca3910-ab daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f6660a5bb8-ac instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=200 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f6660a5bb8-ac daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f6bfae4f80-ad instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=201 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f6bfae4f80-ad daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f719648328-ae instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=203 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f719648328-ae daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f772737730-af instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=204 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f772737730-af daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f7cc3c3680-b0 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=206 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f7cc3c3680-b0 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f8254d171c-b1 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=207 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f8254d171c-b1 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f87e5802b8-b2 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=209 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f87e5802b8-b2 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f8d7c717bc-b3 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=210 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f8d7c717bc-b3 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f93195b244-b4 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=212 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f93195b244-b4 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f98a7fb2ec-b5 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=213 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f98a7fb2ec-b5 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59f9e4865e94-b6 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=215 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59f9e4865e94-b6 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fa3d5a4ff8-b7 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=216 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fa3d5a4ff8-b7 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fa978c7eb0-b8 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=218 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fa978c7eb0-b8 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59faf0c75e78-b9 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=219 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59faf0c75e78-b9 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fb49a7d9a0-ba instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=220 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fb49a7d9a0-ba daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fba2c6f1b0-bb instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=222 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fba2c6f1b0-bb daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18ef59fbdd8b1290-bc
+[maestro-desktop] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18ef59fbdd8b1290-bc
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef59fbe19ba3b8-bd db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef59fbe19ba3b8-bd
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fbfcb82540-be instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=223 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fbfcb82540-be daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fc55e23cf0-bf instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=225 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fc55e23cf0-bf daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fcaf3d28a0-c0 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=226 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fcaf3d28a0-c0 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fd093767d0-c1 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=228 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fd093767d0-c1 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fd624e8de4-c2 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=229 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fd624e8de4-c2 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fdbc10d9a4-c3 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=231 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fdbc10d9a4-c3 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fe155e8074-c4 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=232 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fe155e8074-c4 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fe6e5ecee0-c5 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=233 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fe6e5ecee0-c5 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59fec7c0885c-c6 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=235 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59fec7c0885c-c6 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ff2125e838-c7 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=236 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ff2125e838-c7 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ff7aae67e0-c8 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=238 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ff7aae67e0-c8 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef59ffd4730ad8-c9 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=239 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef59ffd4730ad8-c9 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a002d905e90-ca instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=241 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a002d905e90-ca daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a0086f736fc-cb instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=242 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0086f736fc-cb daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a00e06d4fb4-cc instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=244 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a00e06d4fb4-cc daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a01397df680-cd instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=245 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a01397df680-cd daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a019311348c-ce instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=247 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a019311348c-ce daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a01ec2e877c-cf instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=248 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a01ec2e877c-cf daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a0245c66e80-d0 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=250 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0245c66e80-d0 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a029027a28c-d1 db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a029027a28c-d1
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a029eff3f54-d2 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=251 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a029eff3f54-d2 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a02f9052a04-d3 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=253 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a02f9052a04-d3 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a035213aa6c-d4 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=254 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a035213aa6c-d4 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a03ab8e9714-d5 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=256 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a03ab8e9714-d5 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a040539c5a4-d6 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=257 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a040539c5a4-d6 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a045e42eb58-d7 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=258 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a045e42eb58-d7 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a04b793b2f0-d8 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=260 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a04b793b2f0-d8 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a05118f4850-d9 instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=261 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a05118f4850-d9 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a056b12a714-da instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=263 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a056b12a714-da daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a05c41877a8-db instance_id=inst-4390-99055bf0e9dcde4e heartbeat_seq=264 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a05c41877a8-db daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a091b5b4c54-1 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=db.getStatus outcome=error code=DAEMON_UNAVAILABLE correlation_id=cid-18ef5a0b49253940-2
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0ba2a993f8-3 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0bfc2c1928-4 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0c559a62a8-5 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0caed4acd4-6 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0d088a7060-7 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0d61e6e120-8 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0dbb4ffae4-9 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0e149067c4-a daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0e6e8bd3bc-b daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0ec7a7a8a4-c daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0f2143d2ac-d daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0f7a982d80-e daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18ef5a0fc246a314-f daemon_state=ALREADY_STOPPED
+[maestro-daemon] event=started instance_id=inst-384c-4e84f4d33c52fbba pid=14412 parent_pid=14508 port=52701 correlation_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a0fc8744bc4-10 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0fc8744bc4-10 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a0fd3ddaf8c-11 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a0fd3ddaf8c-11 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a102d202c8c-12 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=1 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a102d202c8c-12 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1086759a60-13 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=3 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1086759a60-13 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a10dfafd104-14 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=4 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a10dfafd104-14 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1139dbae28-15 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=6 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1139dbae28-15 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1192800538-16 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=7 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1192800538-16 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a11ebe937fc-17 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=9 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a11ebe937fc-17 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1245b50428-18 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=10 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1245b50428-18 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a129f152188-19 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=12 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a129f152188-19 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a12f9020c38-1a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=13 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a12f9020c38-1a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1351b42780-1b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=15 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1351b42780-1b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a13ab7b453c-1c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=16 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a13ab7b453c-1c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a140466a704-1d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=18 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a140466a704-1d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a140df7645c-1e db_state=READY schema_version=1.4.0 backup_count=2 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a140df7645c-1e
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a145e087210-1f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=19 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a145e087210-1f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a14b7581f3c-20 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=21 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a14b7581f3c-20 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1510b01648-21 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=22 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1510b01648-21 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a156a688e68-22 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=24 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a156a688e68-22 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a15c364a45c-23 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=25 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a15c364a45c-23 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a161dd7b1b8-24 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=27 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a161dd7b1b8-24 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1676a1deb8-25 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=28 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1676a1deb8-25 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a16d02c8e88-26 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=29 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a16d02c8e88-26 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1729a6f534-27 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=31 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1729a6f534-27 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1783430830-28 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=32 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1783430830-28 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a17dc051cec-29 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=34 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a17dc051cec-29 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1835eb4650-2a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=35 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1835eb4650-2a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a188e9cc5bc-2b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=37 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a188e9cc5bc-2b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a18e82a9910-2c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=38 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a18e82a9910-2c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1941f27184-2d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=40 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1941f27184-2d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a199b9bf64c-2e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=41 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a199b9bf64c-2e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a19f46fc4ec-2f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=43 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a19f46fc4ec-2f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1a4e1572e4-30 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=44 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1a4e1572e4-30 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1aa764c05c-31 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=46 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1aa764c05c-31 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1b0142bad4-32 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=47 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1b0142bad4-32 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1b5a3cf49c-33 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=49 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1b5a3cf49c-33 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1bb3393204-34 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=50 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1bb3393204-34 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1c0d24f438-35 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=52 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1c0d24f438-35 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1c669e2e1c-36 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=53 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1c669e2e1c-36 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1cbff5ca24-37 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=55 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1cbff5ca24-37 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1d18f1588c-38 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=56 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1d18f1588c-38 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1d72970c60-39 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=58 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1d72970c60-39 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1dcc601e1c-3a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=59 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1dcc601e1c-3a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1e25a87d5c-3b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=61 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1e25a87d5c-3b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1e7eebc2c0-3c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=62 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1e7eebc2c0-3c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1ed8603728-3d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=64 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1ed8603728-3d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1f31dd9278-3e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=65 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1f31dd9278-3e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1f8b4327d8-3f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=67 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1f8b4327d8-3f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.restore outcome=ok correlation_id=cid-18ef5a1fb52b0318-40 backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753868594261900 schema_version=1.4.0
+[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef5a1fb52b0318-40
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a1fb99a2154-41 db_state=READY schema_version=1.4.0 backup_count=3 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a1fb99a2154-41
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a1fe437b3b8-42 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=68 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a1fe437b3b8-42 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a203df694dc-43 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=70 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a203df694dc-43 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a20975cdd24-44 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=71 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a20975cdd24-44 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a20f06ab9e0-45 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=73 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a20f06ab9e0-45 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a214a348a3c-46 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=74 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a214a348a3c-46 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a21a3a4ab9c-47 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=76 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a21a3a4ab9c-47 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a21fd29508c-48 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=77 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a21fd29508c-48 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2256526b1c-49 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=79 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2256526b1c-49 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a22af9b7bb4-4a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=80 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a22af9b7bb4-4a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2308d777dc-4b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=82 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2308d777dc-4b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2362a24490-4c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=83 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2362a24490-4c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a23bc35748c-4d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=85 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a23bc35748c-4d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2415dbe958-4e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=86 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2415dbe958-4e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.restore outcome=idempotent_replay correlation_id=cid-18ef5a24323a3820-4f backup_id=backup-v1_4_0-1796753576319887600 expected_version=1.4.0 pre_restore_backup_id=backup-v1_4_0-1796753868594261900
+[maestro-desktop] command=db.restore outcome=ok correlation_id=cid-18ef5a24323a3820-4f
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a24333f5d40-50 db_state=READY schema_version=1.4.0 backup_count=3 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a24333f5d40-50
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a246e74a03c-51 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=88 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a246e74a03c-51 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a24c84df860-52 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=89 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a24c84df860-52 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2522031520-53 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=91 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2522031520-53 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a257a9d649c-54 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=92 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a257a9d649c-54 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a25d424bdbc-55 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=94 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a25d424bdbc-55 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a262e27e49c-56 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=95 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a262e27e49c-56 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a26881c8d54-57 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=97 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a26881c8d54-57 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a26e0c59dc4-58 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=98 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a26e0c59dc4-58 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a273a22bb2c-59 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=99 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a273a22bb2c-59 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2793fe023c-5a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=101 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2793fe023c-5a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a27ecc2f5bc-5b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=102 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a27ecc2f5bc-5b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18ef5a282f6cc3d4-5c backup_id=backup-v1_4_0-1796753904995852300 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=c2661a5945fa59854ba493a4295746f1c2f530f14c46f858bcad50761a79d567
+[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef5a282f6cc3d4-5c
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2831c19d94-5d db_state=READY schema_version=1.4.0 backup_count=4 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2831c19d94-5d
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a284617cf84-5e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=104 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a284617cf84-5e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a289f6a915c-5f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=105 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a289f6a915c-5f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a28f8cd2bd8-60 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=107 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a28f8cd2bd8-60 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2952dde748-61 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=108 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2952dde748-61 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a29ac2d87f4-62 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=110 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a29ac2d87f4-62 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a29c7a22a08-63 db_state=READY schema_version=1.4.0 backup_count=4 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a29c7a22a08-63
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2a050aa30c-64 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=111 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2a050aa30c-64 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2a5f2110b0-65 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=113 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2a5f2110b0-65 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2ab7ed4984-66 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=114 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2ab7ed4984-66 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2b115350f4-67 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=116 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2b115350f4-67 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2b6b1ed090-68 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=117 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2b6b1ed090-68 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2bc4866cb0-69 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=119 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2bc4866cb0-69 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2c1d856eb0-6a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=120 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2c1d856eb0-6a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2c76d646b0-6b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=122 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2c76d646b0-6b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2cd03fbc40-6c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=123 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2cd03fbc40-6c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2d29c7a96c-6d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=125 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2d29c7a96c-6d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2d83172948-6e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=126 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2d83172948-6e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2ddcea71dc-6f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=128 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2ddcea71dc-6f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.restore outcome=error code=DB_RESTORE_VERSION_MISMATCH correlation_id=cid-18ef5a2e168258ec-70
+[maestro-desktop] command=db.restore outcome=error code=DB_RESTORE_VERSION_MISMATCH correlation_id=cid-18ef5a2e168258ec-70
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2e17b97060-71 db_state=READY schema_version=1.4.0 backup_count=4 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2e17b97060-71
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2e368b5b84-72 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=129 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2e368b5b84-72 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2e8ff76474-73 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=131 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2e8ff76474-73 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2ee8afeb18-74 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=132 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2ee8afeb18-74 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2f420b71dc-75 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=134 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2f420b71dc-75 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2f9c1839f8-76 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=135 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2f9c1839f8-76 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2fcd8a4814-77 db_state=READY schema_version=1.4.0 backup_count=4 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a2fcd8a4814-77
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a2ff4fb07a8-78 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=137 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a2ff4fb07a8-78 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a304e3f0a1c-79 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=138 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a304e3f0a1c-79 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a30a842ec7c-7a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=140 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a30a842ec7c-7a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a310189e1a0-7b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=141 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a310189e1a0-7b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a315accbfe4-7c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=143 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a315accbfe4-7c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a31b4833ef0-7d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=144 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a31b4833ef0-7d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a320de33c48-7e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=146 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a320de33c48-7e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3266fae600-7f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=147 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3266fae600-7f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a32c018e660-80 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=149 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a32c018e660-80 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3319830898-81 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=150 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3319830898-81 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3373baf53c-82 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=152 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3373baf53c-82 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a33cd16e578-83 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=153 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a33cd16e578-83 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.restore outcome=error code=DB_BACKUP_NOT_FOUND correlation_id=cid-18ef5a33e844455c-84
+[maestro-desktop] command=db.restore outcome=error code=DB_BACKUP_NOT_FOUND correlation_id=cid-18ef5a33e844455c-84
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a33e971beb4-85 db_state=READY schema_version=1.4.0 backup_count=3 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a33e971beb4-85
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3426659cf0-86 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=155 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3426659cf0-86 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a347f8eadbc-87 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=156 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a347f8eadbc-87 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a34d8bb091c-88 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=158 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a34d8bb091c-88 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3531fcad50-89 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=159 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3531fcad50-89 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a358c260204-8a instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=161 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a358c260204-8a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a35e51faa7c-8b instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=162 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a35e51faa7c-8b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a363e4b56dc-8c instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=163 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a363e4b56dc-8c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3698470b7c-8d instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=165 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3698470b7c-8d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a36f1611c70-8e instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=166 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a36f1611c70-8e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a374ac12d50-8f instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=168 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a374ac12d50-8f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a37a4696e44-90 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=169 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a37a4696e44-90 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a37fd1be490-91 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=171 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a37fd1be490-91 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3856ed46d0-92 instance_id=inst-384c-4e84f4d33c52fbba heartbeat_seq=172 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3856ed46d0-92 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3ab2f26260-1 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=db.getStatus outcome=error code=DAEMON_UNAVAILABLE correlation_id=cid-18ef5a3cfa3b41bc-2
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3d54639cd4-3 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3dad72ef00-4 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3e071f0dcc-5 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3e60a4eb3c-6 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3eba05ab1c-7 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3f13491b14-8 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18ef5a3f49d30ce4-9 daemon_state=ALREADY_STOPPED
+[maestro-daemon] event=started instance_id=inst-5430-359509dcc8fbc3c3 pid=21552 parent_pid=25152 port=65399 correlation_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3f4e6028dc-a instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3f4e6028dc-a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3f6c1e21d0-b instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3f6c1e21d0-b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a3fc657d13c-c instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=2 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a3fc657d13c-c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a401fd25598-d instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=3 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a401fd25598-d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4078df1464-e instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=4 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4078df1464-e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a40d215fa98-f instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=6 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a40d215fa98-f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a412bf861e0-10 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=7 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a412bf861e0-10 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4144ba1da4-11 db_state=NOT_INITIALIZED schema_version=- backup_count=0 idempotency_scope=session_only
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4144ba1da4-11
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4184c384f8-12 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=9 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4184c384f8-12 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a41de7c61e0-13 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=10 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a41de7c61e0-13 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4237e39ac8-14 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=12 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4237e39ac8-14 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef5a427090e164-15 target=MAIN state=MIGRATED schema_version=1.4.0 applied=3 waived=1 idempotency_scope=persistent
+[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef5a427090e164-15
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4276063ae0-16 db_state=READY schema_version=1.4.0 backup_count=0 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4276063ae0-16
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4290de689c-17 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=13 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4290de689c-17 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a42ea7c9a90-18 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=15 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a42ea7c9a90-18 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4343d4c914-19 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=16 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4343d4c914-19 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a439d3c2204-1a instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=18 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a439d3c2204-1a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a43f717c990-1b instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=19 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a43f717c990-1b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4450c17568-1c instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=21 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4450c17568-1c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a44a9d5cf78-1d instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=22 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a44a9d5cf78-1d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a45032e651c-1e instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=24 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a45032e651c-1e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.backup outcome=ok correlation_id=cid-18ef5a453fa26d2c-1f backup_id=backup-v1_4_0-1796754029827246300 schema_version=1.4.0 snapshot_bytes=950272 snapshot_sha256=13580ec3fd707f8eb3f298dab535d663386d5d438a0102b980f15ef4620c802d
+[maestro-desktop] command=db.backup outcome=ok correlation_id=cid-18ef5a453fa26d2c-1f
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4543a27908-20 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4543a27908-20
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a455c243d68-21 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=25 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a455c243d68-21 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a45b5dccbcc-22 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=27 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a45b5dccbcc-22 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a460f8db014-23 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=28 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a460f8db014-23 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4668e90d0c-24 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=30 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4668e90d0c-24 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a46c1beec30-25 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=31 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a46c1beec30-25 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=ok correlation_id=cid-18ef5a4706c71028-26 target=MAIN state=NOOP schema_version=1.4.0 applied=0 waived=1 idempotency_scope=persistent
+[maestro-desktop] command=db.migrate outcome=ok correlation_id=cid-18ef5a4706c71028-26
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a470b2df99c-27 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a470b2df99c-27
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a471b665584-28 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=33 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a471b665584-28 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4774a0896c-29 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=34 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4774a0896c-29 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a47ce160fa8-2a instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=36 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a47ce160fa8-2a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4827ee52d8-2b instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=37 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4827ee52d8-2b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4880d17c54-2c instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=39 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4880d17c54-2c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a48da4c3ff8-2d instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=40 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a48da4c3ff8-2d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4933e55748-2e instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=42 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4933e55748-2e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a498dba442c-2f instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=43 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a498dba442c-2f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a49e65d6af0-30 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=45 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a49e65d6af0-30 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4a4072bfb8-31 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=46 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4a4072bfb8-31 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4a999c47a8-32 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=48 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4a999c47a8-32 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4af2ba0474-33 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=49 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4af2ba0474-33 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4b4c31bad8-34 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=50 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4b4c31bad8-34 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4ba5bf8b0c-35 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=52 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4ba5bf8b0c-35 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4bfeec0f70-36 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=53 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4bfeec0f70-36 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4c58c039cc-37 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=55 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4c58c039cc-37 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4cb21dd560-38 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=56 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4cb21dd560-38 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18ef5a4cc0dff8e4-39
+[maestro-desktop] command=db.migrate outcome=error code=DB_MIGRATION_FAILED correlation_id=cid-18ef5a4cc0dff8e4-39
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4cc3e73bb0-3a db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a4cc3e73bb0-3a
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4d0af37668-3b instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=58 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4d0af37668-3b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4d64ff62fc-3c instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=59 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4d64ff62fc-3c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4dbe69df70-3d instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=61 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4dbe69df70-3d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4e17798c3c-3e instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=62 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4e17798c3c-3e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4e70e90c48-3f instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=64 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4e70e90c48-3f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4eca3ed138-40 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=65 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4eca3ed138-40 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4f24119434-41 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=67 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4f24119434-41 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4f7d14e5b8-42 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=68 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4f7d14e5b8-42 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a4fd720d56c-43 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=70 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a4fd720d56c-43 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a502fd6757c-44 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=71 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a502fd6757c-44 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a5068c23380-45 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a5068c23380-45
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5089f78cd0-46 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=73 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5089f78cd0-46 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a50e2d64a44-47 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=74 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a50e2d64a44-47 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a513ca37218-48 instance_id=inst-5430-359509dcc8fbc3c3 heartbeat_seq=76 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a513ca37218-48 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5230d584d4-1 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=db.getStatus outcome=error code=DAEMON_UNAVAILABLE correlation_id=cid-18ef5a547a270a20-2
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a54d4b0c364-3 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a552d1294c4-4 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5586930330-5 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a55e06e0648-6 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a563986201c-7 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5692d6e9a8-8 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a56ec2cf420-9 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5745d3bce8-a daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a579f414700-b daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a57f90750f4-c daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=db.getStatus outcome=error code=DAEMON_UNAVAILABLE correlation_id=cid-18ef5a580886c618-d
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5851d930a8-e daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a58abf2bb90-f daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5904e051cc-10 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a595e172be4-11 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a59b81a54b8-12 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5a1125ea40-13 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5a6b1302a4-14 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5ac391e0bc-15 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5b1d8bfcc4-16 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5b76deeb24-17 daemon_state=STOPPED active_runs=0 reason=shutdown_completed
+[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18ef5a5bb42f4974-18 daemon_state=ALREADY_STOPPED
+[maestro-daemon] event=started instance_id=inst-1050-4b88a5fdda477f44 pid=4176 parent_pid=5700 port=58437 correlation_id=-
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5bba6e9d30-19 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5bba6e9d30-19 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5bcfbb6eac-1a instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=0 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5bcfbb6eac-1a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5c2959c42c-1b instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=1 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5c2959c42c-1b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5c83464050-1c instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=3 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5c83464050-1c daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5cdc893348-1d instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=4 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5cdc893348-1d daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5d35e770f8-1e instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=6 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5d35e770f8-1e daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5d8f58c4fc-1f instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=7 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5d8f58c4fc-1f daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5de84bb77c-20 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=9 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5de84bb77c-20 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=db.getStatus outcome=ok correlation_id=cid-18ef5a5e24c5e36c-21 db_state=READY schema_version=1.4.0 backup_count=1 idempotency_scope=persistent
+[maestro-desktop] command=db.getStatus outcome=ok correlation_id=cid-18ef5a5e24c5e36c-21
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5e41987324-22 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=10 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5e41987324-22 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5e9b474d8c-23 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=12 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5e9b474d8c-23 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5ef4a1b6c4-24 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=13 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5ef4a1b6c4-24 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5f4e2496f8-25 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=15 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5f4e2496f8-25 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a5fa7aab414-26 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=16 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a5fa7aab414-26 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a6000fa53f8-27 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=18 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a6000fa53f8-27 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a605abc28f8-28 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=19 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a605abc28f8-28 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a60b406e86c-29 instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=21 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a60b406e86c-29 daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a610cdaa12c-2a instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=22 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a610cdaa12c-2a daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a6166723308-2b instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=24 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a6166723308-2b daemon_state=RUNNING active_runs=0 reason=ok
+[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18ef5a61c085df34-2c instance_id=inst-1050-4b88a5fdda477f44 heartbeat_seq=25 state=RUNNING
+[maestro-desktop] command=system.getStatus correlation_id=cid-18ef5a61c085df34-2c daemon_state=RUNNING active_runs=0 reason=ok

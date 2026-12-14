@@ -1,0 +1,328 @@
+{
+  "schema": "maestro.verifier.round/1",
+  "task": "TASK-I1.1-016",
+  "gate": "G-CLIENT",
+  "role": "client_operation_verifier",
+  "round_id": "round-20261208T175838Z",
+  "round_dir": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z",
+  "started_at_utc": "2026-12-08T17:58:38Z",
+  "finished_at_utc": "2026-12-08T18:22:34Z",
+  "tested_commit_sha": "e99a76e7da604012959697d3a6122d843e81dc85",
+  "tested_commit_sha_equal_pr_head_sha": true,
+  "built_commit": "e99a76e7da604012959697d3a6122d843e81dc85",
+  "contract_version_ui": "1.5.0",
+  "installer_sha256": "ADFF40012D3A957A699E40089E6FA6FB5A29B6F2B082A9ABC01AD57F31F164BA",
+  "pr_number": 74,
+  "base_commit": "1bb58d2648b8027211aa09ad58378acea6a411df",
+  "ci_reference": {
+    "run_id": 48123739418,
+    "conclusion": "green",
+    "jobs": "6/6",
+    "note": "CI status on the verified SHA, supplied by the orchestrator; not re-run by this verifier."
+  },
+  "verdicts": {
+    "CLIENT-TASK-I1.1-016-01": "PASS",
+    "CLIENT-TASK-I1.1-016-02": "PASS",
+    "CLIENT-TASK-I1.1-016-03": "PASS",
+    "CLIENT-TASK-I1.1-005-01": "PASS",
+    "CLIENT-TASK-I1.1-005-02": "PASS"
+  },
+  "backfill": {
+    "backfill_for": "TASK-I1.1-005",
+    "backfill_head_sha": "e99a76e7da604012959697d3a6122d843e81dc85",
+    "gate_status": "EXECUTED_ON_TASK_I1.1-016_HEAD",
+    "scenarios": {
+      "CLIENT-TASK-I1.1-005-01": "PASS",
+      "CLIENT-TASK-I1.1-005-02": "PASS"
+    },
+    "profile_reset": {
+      "reason": "CLIENT-TASK-I1.1-005-01 requires a fresh profile: no maestro.db / backups / migrations",
+      "archived_to": "archive/after-016-20261208T1819Z",
+      "archive_manifest": "archive/after-016-20261208T1819Z/ARCHIVE-MANIFEST.json",
+      "archived_files": 16
+    }
+  },
+  "build": {
+    "toolchain": {
+      "node": "v26.13.0",
+      "pnpm": "11.28.5",
+      "cargo": "1.100.1",
+      "rustc": "1.100.1",
+      "python": "3.12.14"
+    },
+    "pnpm_install": {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "src/",
+      "exit_code": 0,
+      "seconds": 6.2
+    },
+    "tauri_build": {
+      "command": "$env:TAURI_APP_PATH='../src-tauri/desktop'; pnpm --dir src exec tauri build",
+      "cwd": "worktree root",
+      "started_at_utc": "2026-12-08T17:58:04Z",
+      "msi_created_at_utc": "2026-12-08T18:03:17Z",
+      "cargo_release_profile_seconds": 284,
+      "vite_build_seconds": 12.63,
+      "wall_approx_seconds": 313,
+      "exit_code": 0,
+      "log": "logs/tauri-build.log"
+    },
+    "msi": {
+      "path": "src-tauri/desktop/target/release/bundle/msi/Maestro Desktop Client_0.1.0_x64_en-US.msi",
+      "bytes": 7852032,
+      "sha256": "ADFF40012D3A957A699E40089E6FA6FB5A29B6F2B082A9ABC01AD57F31F164BA"
+    },
+    "raw_release_exe": {
+      "path": "src-tauri/desktop/target/release/maestro-desktop.exe",
+      "bytes": 25549364,
+      "sha256": "C48C1CF04914F235230484802E3CEF20DF41E59B9FDE2F752547444601D34F07",
+      "note": "Pre-bundle binary; Tauri patches bundle metadata into the MSI payload, so it differs from the installed exe (same size here only by coincidence of patching in place)."
+    },
+    "installed_exe": {
+      "path": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+      "bytes": 25549364,
+      "sha256": "13B4EBCE092CB7C202A74B9FBC3B7406C996A544B1D4D06133331D42837061E8",
+      "mtime_utc": "2026-12-08T18:03:08Z"
+    },
+    "installer_sha256": "ADFF40012D3A957A699E40089E6FA6FB5A29B6F2B082A9ABC01AD57F31F164BA",
+    "install": {
+      "command": "msiexec /i \"<msi>\" /qn ALLUSERS=2 MSIINSTALLPERUSER=1 /l*v <log>",
+      "exit_code": 0,
+      "completed_at_utc": "2026-12-08T18:10:05Z",
+      "log": "logs/msi-install.log",
+      "note": "Installed over the previously installed TASK-I1.1-015 build (same product/version 0.1.0) in a single transaction; the app was not uninstalled by the verifier."
+    }
+  },
+  "client": {
+    "exe": "C:/Users/xuesh/AppData/Local/Programs/Maestro Desktop Client/maestro-desktop.exe",
+    "exe_sha256": "13B4EBCE092CB7C202A74B9FBC3B7406C996A544B1D4D06133331D42837061E8",
+    "window_class": "Tauri Window",
+    "window_title": "Maestro Desktop Client",
+    "commit_ui": "e99a76e7da604012959697d3a6122d843e81dc85",
+    "built_commit": "e99a76e7da604012959697d3a6122d843e81dc85",
+    "build_id_ui": "6b1845de-e99a76e",
+    "contract_version_ui": "1.5.0",
+    "app_version_ui": "0.1.0",
+    "build_channel_ui": "stable",
+    "data_source_ui": "TAURI_IPC_REAL",
+    "mock_mode_ui": "DISABLED",
+    "uia_nodes_after_navigation": 304,
+    "uia_text_items_after_navigation": 198,
+    "uia_text_items_initial_hydration": 26,
+    "renderer_processes": [
+      {"pid": 13552, "type": "renderer", "parent": 9532, "session": "S01"},
+      {"pid": 18992, "type": "renderer", "parent": 21988, "session": "S02-restart/S03"},
+      {"pid": 15392, "type": "renderer", "parent": 7696, "session": "B01/B02"}
+    ],
+    "daemon_command_line": "\"...maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid <client-pid> --session-id sess-<client-pid>-..."
+  },
+  "environment": {
+    "os": "Microsoft Windows 11 家庭版 中文版",
+    "version": "10.0.26200",
+    "build": "26200",
+    "architecture": "x86_64",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "ram_gb": 15.7,
+    "webview2_version": "158.0.4370.61",
+    "screen": "1920x1200 (window 1296x839)",
+    "timezone": "China Standard Time",
+    "tester_session_id": "client-016 @ worktree w-client-016, round-20261208T175838Z",
+    "tester_os_timestamp_note": "All timestamps in this round are UTC."
+  },
+  "sessions": [
+    {
+      "label": "S01 + first S02 attempt",
+      "client_pid": 26864,
+      "daemon_pid": 17296,
+      "daemon_instance_id": "inst-4390-99055bf0e9dcde4e",
+      "client_started_at_utc": "2026-12-08T18:10:20Z",
+      "daemon_started_at_utc": "2026-12-08T18:11:28Z",
+      "closed_at_utc": "2026-12-08T18:15:57Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "S02 restart + S03",
+      "client_pid": 14508,
+      "daemon_pid": 14412,
+      "daemon_instance_id": "inst-384c-4e84f4d33c52fbba",
+      "client_started_at_utc": "2026-12-08T18:16:14Z",
+      "daemon_started_at_utc": "2026-12-08T18:16:40Z",
+      "closed_at_utc": "2026-12-08T18:19:36Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "005-01 + first 005-02 leg",
+      "client_pid": 25152,
+      "daemon_pid": 21552,
+      "daemon_instance_id": "inst-5430-359509dcc8fbc3c3",
+      "client_started_at_utc": "2026-12-08T18:19:44Z",
+      "daemon_started_at_utc": "2026-12-08T18:20:04Z",
+      "closed_at_utc": "2026-12-08T18:21:21Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    },
+    {
+      "label": "005-02 restart",
+      "client_pid": 5700,
+      "daemon_pid": 4176,
+      "daemon_instance_id": "inst-1050-4b88a5fdda477f44",
+      "client_started_at_utc": "2026-12-08T18:21:24Z",
+      "daemon_started_at_utc": "2026-12-08T18:22:06Z",
+      "closed_at_utc": "2026-12-08T18:22:34Z",
+      "close_method": "real title-bar close button click (close_client.py)",
+      "orphan_daemon": false
+    }
+  ],
+  "scenario_evidence": {
+    "CLIENT-TASK-I1.1-016-01": {
+      "verdict": "PASS",
+      "report": "SCENARIO-01-AC01.md",
+      "screenshots": [
+        "screenshots/S01-01-initial-db.png",
+        "screenshots/S01-02-after-migrate.png",
+        "screenshots/S01-02b-backup.png",
+        "screenshots/S01-03-restore-dialog.png",
+        "screenshots/S01-04-restored.png"
+      ],
+      "uia": ["uia/s01-initial.json", "uia/s01-pre-restore.json", "uia/s01-restore-dialog.json"],
+      "cdp": ["uia/cdp-s01-initial.json", "uia/cdp-s01-migrate-01.json", "uia/cdp-s01-migrate-noop.json", "uia/cdp-s01-migrate-replay.json", "uia/cdp-s01-backup-01.json", "uia/cdp-s01-backup-replay.json", "uia/cdp-s01-restore-dialog.json", "uia/cdp-s01-restored.json"],
+      "fs": ["scenarios/S01-after-migrate-fs.json", "scenarios/S01-after-backup1-fs.json", "scenarios/S01-after-backup-replay-fs.json", "scenarios/S01-after-restore-fs.json"],
+      "audit": "logs/log-audit-s01.json",
+      "correlation_ids": [
+        "cid-18ef59cfb9242f80-31",
+        "cid-18ef59d649e76e00-47",
+        "cid-18ef59d89221dadc-4f",
+        "cid-18ef59dba8c99754-5a",
+        "cid-18ef59dddfce35dc-62",
+        "cid-18ef59ee767c5328-94"
+      ]
+    },
+    "CLIENT-TASK-I1.1-016-02": {
+      "verdict": "PASS",
+      "report": "SCENARIO-02-AC02.md",
+      "screenshots": [
+        "screenshots/S02-01-baseline.png",
+        "screenshots/S02-02-injection-failed.png",
+        "screenshots/S02-02b-after-refresh.png",
+        "screenshots/S02-03-after-restart.png"
+      ],
+      "uia": ["uia/cdp-s02-baseline.json", "uia/cdp-s02-armed.json", "uia/cdp-s02-injection-run.json", "uia/cdp-s02-after-refresh.json", "uia/cdp-s02-after-restart.json"],
+      "fs": ["scenarios/S02-baseline-fs.json", "scenarios/S02-after-injection-fs.json", "scenarios/S02-after-refresh-fs.json", "scenarios/S02-after-restart-fs.json"],
+      "audit": "logs/log-audit-s02.json",
+      "correlation_ids": ["cid-18ef59fbdd8b1290-bc"]
+    },
+    "CLIENT-TASK-I1.1-016-03": {
+      "verdict": "PASS",
+      "report": "SCENARIO-03-AC03.md",
+      "screenshots": [
+        "screenshots/S03-00-baseline.png",
+        "screenshots/S03-01-restore-dialog.png",
+        "screenshots/S03-02-restore-checked.png",
+        "screenshots/S03-03-restored.png",
+        "screenshots/S03-03b-replay.png",
+        "screenshots/S03-04-wrong-version.png",
+        "screenshots/S03-05-missing-backup.png"
+      ],
+      "uia": ["uia/cdp-s03-baseline.json", "uia/cdp-s03-dialog-01.json", "uia/cdp-s03-restored.json", "uia/cdp-s03-replay.json", "uia/cdp-s03-wrongver-result.json", "uia/cdp-s03-missing-result.json"],
+      "fs": ["scenarios/S03-after-replay-fs.json", "scenarios/S03-after-missing-fs.json"],
+      "audit": "logs/log-audit-s03.json",
+      "correlation_ids": [
+        "cid-18ef5a1fb52b0318-40",
+        "cid-18ef5a24323a3820-4f",
+        "cid-18ef5a282f6cc3d4-5c",
+        "cid-18ef5a2e168258ec-70",
+        "cid-18ef5a33e844455c-84"
+      ]
+    },
+    "CLIENT-TASK-I1.1-005-01": {
+      "verdict": "PASS",
+      "report": "SCENARIO-005-01-AC01.md",
+      "screenshots": [
+        "screenshots/B01-00-fresh.png",
+        "screenshots/B01-01-migrated.png",
+        "screenshots/B01-02-backup.png",
+        "screenshots/B01-03-noop.png"
+      ],
+      "uia": ["uia/cdp-B01-initial.json", "uia/cdp-B01-migrate.json", "uia/cdp-B01-backup.json", "uia/cdp-B01-noop.json"],
+      "fs": ["scenarios/B01-before-migrate-fs.json", "scenarios/B01-after-migrate-fs.json", "scenarios/B01-after-backup-fs.json", "scenarios/B01-backup-probe.json"],
+      "audit": "logs/log-audit-005.json",
+      "correlation_ids": [
+        "cid-18ef5a427090e164-15",
+        "cid-18ef5a453fa26d2c-1f",
+        "cid-18ef5a4706c71028-26"
+      ]
+    },
+    "CLIENT-TASK-I1.1-005-02": {
+      "verdict": "PASS",
+      "report": "SCENARIO-005-02-AC02.md",
+      "screenshots": [
+        "screenshots/B02-01-injection-failed.png",
+        "screenshots/B02-02-after-restart.png",
+        "screenshots/B02-02b-after-restart-final.png"
+      ],
+      "uia": ["uia/cdp-B02-baseline.json", "uia/cdp-B02-armed.json", "uia/cdp-B02-injection-result.json", "uia/cdp-B02-final.json"],
+      "fs": ["scenarios/B02-baseline-fs.json", "scenarios/B02-after-injection-fs.json", "scenarios/B02-final2-fs.json"],
+      "audit": "logs/log-audit-005.json",
+      "correlation_ids": ["cid-18ef5a4cc0dff8e4-39"]
+    }
+  },
+  "correlation_id_reconciliation": {
+    "method": "Every correlation id observed in the rendered UI was searched verbatim in the sanitized stdout capture; each expected daemon line must appear exactly once with the expected outcome, and each desktop echo exactly once.",
+    "s01": {"checks": 9, "all_pass": true, "audit": "logs/log-audit-s01.json"},
+    "s02": {"checks": 1, "all_pass": true, "audit": "logs/log-audit-s02.json"},
+    "s03": {"checks": 5, "all_pass": true, "audit": "logs/log-audit-s03.json"},
+    "backfill_005": {"checks": 4, "all_pass": true, "audit": "logs/log-audit-005.json"},
+    "note": "Desktop always logs outcome=ok for a successfully delivered RPC, including daemon-side idempotent replays; the replay outcome=idempotent_replay is asserted on the [maestro-daemon] line (as frozen in the plan)."
+  },
+  "log": {
+    "raw": "logs/client-stdout.log",
+    "sanitized": "logs/client-stdout.sanitized.log",
+    "sanitized_lines": 899,
+    "redactions": 0,
+    "secret_scan": "no token/secret/api-key/password/authorization/bearer string in the sanitized capture",
+    "audits": [
+      "logs/log-audit-s01.json",
+      "logs/log-audit-s02.json",
+      "logs/log-audit-s03.json",
+      "logs/log-audit-005.json"
+    ]
+  },
+  "final_state": {
+    "client_processes_left": 0,
+    "daemon_processes_left": 0,
+    "webview2_children_of_app_left": 0,
+    "package_uninstalled": false,
+    "committed": false,
+    "source_diff_remaining": false,
+    "build_side_effect_reverted": "Tauri CLI rewrote src-tauri/desktop/permissions/autogenerated/*.toml during the build; the verifier restored those generated files with `git checkout -- src-tauri/desktop/permissions/autogenerated/`. Only the untracked evidence directory remains.",
+    "final_db": "C:/Users/xuesh/AppData/Local/local.maestro.desktop/maestro.db",
+    "final_db_sha256": "330dcdf5dd8b27ef5b43684860b5bb4c90691ce54221feac5bd0c846ba7dc1a3",
+    "final_db_schema_version": "1.4.0",
+    "final_db_table_count": 60,
+    "final_injection_db": "C:/Users/xuesh/AppData/Local/local.maestro.desktop/diagnostics/failure-injection.db",
+    "final_injection_marker": "C:/Users/xuesh/AppData/Local/local.maestro.desktop/diagnostics/failure-injection.db.unstartable",
+    "file_manifest": "logs/final-file-manifest.json",
+    "archives": [
+      "archive/after-016-20261208T1819Z",
+      "archive/after-005-backfill-20261208T1822Z"
+    ]
+  },
+  "verifier_deviations": [
+    "Round was executed from worktree C:/Users/xuesh/.maestro/worktrees/w-client-016 at detached HEAD e99a76e7da604012959697d3a6122d843e81dc85 (clean at start; only the untracked evidence directory remains).",
+    "The very first msiexec invocation used Start-Process with an unquoted array argument; the path with spaces was mis-parsed, the client process hung and was killed (PID 15976), and no transaction ran. The correct `& msiexec.exe /i \"<msi>\" ...` invocation then installed the package (exit 0, event 1033 success).",
+    "The machine had a stale daemon.json from a pre-round session (instance inst-6bb4-6614d957eea4e462, PID 27572, started 2026-12-08T16:46:26Z, stopped=false) and the first launch therefore reported DISCONNECTED/heartbeat_stale. The verifier used the real `Start / Reconnect Daemon` control, which started a new daemon; no stale process existed.",
+    "After every graceful client close the relaunched client keeps the daemon stopped (reason shutdown_completed) until `Start / Reconnect Daemon` is clicked; the DB block also stays at `—` until `Refresh DB Status` after that. This is observable client behaviour (consistent with the 015 `stopped=true` semantics; 016 explicitly does not implement supervisor semantics). The frozen restart steps were executed, and the sanctioned in-app controls were used to bring the daemon back before asserting the DB state. Recorded as a known limitation/observation, not silently skipped.",
+    "The first automation click on `Start / Reconnect Daemon` in the 005-02 restart leg missed after wheel scrolling (the control moved with the page); it was retried without scrolling and succeeded. No product behaviour is inferred from the miss.",
+    "Restore negative paths required deliberate external state manipulation through the real dialog: (a) the disposable backup's `.meta` schema_version was edited 1.4.0 -> 1.3.0 after the dialog opened so the bound expected_version no longer matched the server-side metadata; (b) the disposable backup's `.db`/`.meta` were deleted after the dialog opened to exercise a missing backup id. Both files' hashes were recorded before/after; the main database and B1 were never touched by these manipulations.",
+    "Another stale, unrelated msedgewebview2 process tree from 2026-12-08T22:22+08:00 (PIDs 3516 etc.) existed at round start and was left untouched; it belonged to no live maestro-desktop process.",
+    "The CDP DOM inspector initially reported the antd Modal while it was hidden (unmounted-wrap with display:none); the inspector was corrected mid-round to report a modal only when visible. Screenshots independently confirm the dialog is closed after restore/replay/errors.",
+    "macOS was not tested (no host/runner available); the client platform scope is Windows 10/11 x64 + WebView2 as frozen."
+  ],
+  "known_observations": [
+    "When no daemon is reachable, the Daemon Health block reports DB State = NOT_CONFIGURED (client-side synthetic status in src-tauri/desktop/src/client.rs). The daemon's own db_state is the real probe (READY / NOT_INITIALIZED / UNSTARTABLE were all observed correctly). This may matter to G-CR versus WP-B's requirement to delete the NOT_CONFIGURED hardcode; it is not a failure of any frozen DB scenario.",
+    "After the daemon is started following a restart, the DB block does not auto-refresh; `Refresh DB Status` is needed. The system.getStatus poll does not refresh DB status by design.",
+    "The Diagnostics page scrolls as a whole, so the left navigation list scrolls out of view while operating the DB block; controls remain reachable with real wheel scrolling."
+  ]
+}

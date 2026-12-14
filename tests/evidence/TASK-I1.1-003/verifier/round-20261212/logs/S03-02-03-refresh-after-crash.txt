@@ -1,0 +1,71 @@
+=== STEP: Refresh Health after abnormal exit ===
+PRESS[Refresh Health] result=0
+=== Daemon Health after refresh ===
+        AXStaticText T= VAL=Daemon Health HELP=
+        AXStaticText T= VAL=DISCONNECTED HELP=
+        AXStaticText T= VAL=( HELP=
+        AXStaticText T= VAL=disconnected HELP=
+        AXStaticText T= VAL=) HELP=
+        AXStaticText T= VAL= — reason:  HELP=
+        AXStaticText T= VAL=heartbeat_stale HELP=
+         AXStaticText T= VAL=Instance ID HELP=
+         AXStaticText T= VAL=inst-1452e-ae2efd2255935a09 HELP=
+         AXStaticText T= VAL=PID HELP=
+         AXStaticText T= VAL=83246 HELP=
+         AXStaticText T= VAL=Parent PID HELP=
+         AXStaticText T= VAL=81774 HELP=
+         AXStaticText T= VAL=State HELP=
+         AXStaticText T= VAL=DISCONNECTED HELP=
+         AXStaticText T= VAL=DB State HELP=
+         AXStaticText T= VAL=ERROR HELP=
+         AXStaticText T= VAL=Reason HELP=
+         AXStaticText T= VAL=heartbeat_stale HELP=
+         AXStaticText T= VAL=Heartbeat Seq HELP=
+         AXStaticText T= VAL=290 HELP=
+         AXStaticText T= VAL=Heartbeat At HELP=
+         AXStaticText T= VAL=2026-12-12T09:03:08Z HELP=
+         AXStaticText T= VAL=Started At HELP=
+         AXStaticText T= VAL=2026-12-12T08:58:04Z HELP=
+         AXStaticText T= VAL=Uptime (ms) HELP=
+         AXStaticText T= VAL=— HELP=
+         AXStaticText T= VAL=Correlation ID HELP=
+         AXStaticText T= VAL=cid-18f07630e5b34210-112 HELP=
+         AXStaticText T= VAL=Shutdown Result HELP=
+         AXStaticText T= VAL=— HELP=
+=== raw IPC JSON ===
+RAW_JSON_START
+{
+  "daemon_state": "DISCONNECTED",
+  "db_state": "ERROR",
+  "active_runs": 0,
+  "correlation_id": "cid-18f076313f559bb0-113",
+  "scan_state": "NOT_RUN",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-1452e-ae2efd2255935a09",
+  "pid": 83246,
+  "parent_pid": 81774,
+  "heartbeat_seq": 290,
+  "heartbeat_at": "2026-12-12T09:03:08Z",
+  "started_at": "2026-12-12T08:58:04Z",
+  "build": {
+    "app": "maestro-desktop",
+    "version": "0.1.0",
+    "build_channel": "stable",
+    "commit": "bea36c891332f2d82ed8714343da7941ebdec11d",
+    "build_id": "6b1d09be-bea36c8",
+    "contract_version": "1.6.0",
+    "data_source": "TAURI_IPC_REAL",
+    "mock_mode": "DISABLED"
+  }
+}
+RAW_JSON_END
+=== daemon process count (no respawn) ===
+=== Invoke system.getStatus then raw ===
+PRESS[Invoke system.getStatus] result=0
+  "daemon_state": "DISCONNECTED",
+  "reason": "heartbeat_stale",
+  "instance_id": "inst-1452e-ae2efd2255935a09",
+  "pid": 83246,
+  "parent_pid": 81774,
+  "heartbeat_seq": 290,
+  "heartbeat_at": "2026-12-12T09:03:08Z",

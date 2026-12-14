@@ -1,0 +1,2 @@
+45f79d423cb8beeb1480f74163a0936361e25d83e5aafb6291903a7d12f8e6de  /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop
+-rwxr-xr-x 1 xuesh staff 14508224 2026-12-13 01:57 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop

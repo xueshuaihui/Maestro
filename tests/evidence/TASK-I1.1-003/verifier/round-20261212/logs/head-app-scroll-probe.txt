@@ -1,0 +1,7 @@
+WINDOW_SIZE=Optional(<AXValue 0x7ff19f906820> {value = w:1280.000000 h:800.000000 type = kAXValueCGSizeType})
+SCROLL_ACTIONS=Optional(<__NSArrayM 0x7ff19fa355d0>(
+AXShowMenu,
+AXScrollToVisible
+)
+)
+FOUND_SCROLL_AREA

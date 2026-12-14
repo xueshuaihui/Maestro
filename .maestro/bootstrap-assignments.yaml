@@ -1,23 +1,35 @@
 schema_version: 1
+# 2026-12-14 单机拓扑（维护者决定，PROC-001 v1.2）：第二台机器退役，不再保留备机。
+# 两条 assignment 合并为一条，任务池取 A 池原序 + B 池原序（去重后无交集）。
+# 历史 claim 的 owner_machine 保留为事实记录，不回写；领取守卫的"owner 等于池持有者"
+# 等式在单池下已无判别力，改为"单机 claimed 数 ≤ 工位数"。
 assignments:
 - machine_alias: dev-machine-a
   task_id: TASK-I1.1-001
-  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-006, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008]
+  task_pool: [TASK-I1.1-001, TASK-I1.1-003, TASK-I1.1-004, TASK-I1.1-006, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-010, TASK-I1.1-011, TASK-I1.1-013, TASK-I0.1-001, TASK-I0.1-004, TASK-I0.1-005, TASK-I0.1-006, TASK-I0.1-008, TASK-I1.1-002, TASK-I1.1-005, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I1.1-017, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
   controller_role: project_orchestrator
   max_parallel_subagents: 4
   assigned_by: project-maintainer
   assigned_at_utc: "2026-12-06T10:20:00Z"
-- machine_alias: dev-machine-b
-  task_id: TASK-I1.1-002
-  task_pool: [TASK-I1.1-002, TASK-I1.1-004, TASK-I1.1-005, TASK-I1.1-007, TASK-I1.1-008, TASK-I1.1-009, TASK-I1.1-012, TASK-I1.1-014, TASK-I1.1-015, TASK-I1.1-016, TASK-I1.1-017, TASK-I0.1-002, TASK-I0.1-003, TASK-I0.1-007, TASK-I0.1-009]
-  controller_role: workstream_orchestrator
-  max_parallel_subagents: 3
-  assigned_by: project-maintainer
-  assigned_at_utc: "2026-12-06T10:20:00Z"
+# 2026-12-13（PCR-I1.1-008-001，用户授权 Orchestrator 在目标需求不变前提下自主裁定 D3）：
+# 将 TASK-I1.1-008 由 dev-machine-b 迁入 dev-machine-a 池，解锁 A 池最后的 011（依赖 008）。
+# 理由：B 机 012 claim lease 2026-12-12T22:08:46Z 已过期且无 PR 进展，按 DOC-045 每机仅 1 claimed
+# 的不变式 B 无法再合法领取 008；A 池 008/011 写范围（adapters/ports 与 daemon/application）
+# 串行无冲突，007 已在 A 机 completed 且已合并。AC/客户端场景/契约/tasks.yaml 状态字段零改动，
+# 池仍互斥且覆盖全部 claimed/completed；task_id 兼容字段不变（008 非 pool[0]）。
+# 同 PR 附带对账：004/007 的 claim.owner_machine=dev-machine-a 但历史遗留仍在 B 池，
+# 导致 test_main_branch_claim_protocol.py::check_no_silent_open 既有失败；一并迁入 A 池
+# （同文件同类修正，非无关夹带），不修改 tasks.yaml 的 claim 事实。
 # 2026-12-08（DB-I1.1-003-002，维护者批准 D2）：新增 TASK-I1.1-017（Desktop↔maestro-daemon supervisor 接线与契约正式化）加入 dev-machine-b 池。理由：003 的两个 crate 无消费者、desktop 独立 workspace 不依赖它们，003 supervisor 不可达真实客户端；017 以本地 path 依赖接线并把 daemon health 字段正式化、契约 bump 1.6.0，003 依赖追加 017。017 与 016 同为 Desktop 写范围，必须串行。
+# 2026-12-12（PCR-I1.1-006-001，用户授权子 Agent 在目标需求不变前提下自主裁定，D2）：006 执行级 DoR 在基线 5e884d9b 判 BLOCKED，阻断项不是依赖而是 AC-02/AC-03 的真实客户端可验证性（executionLog.append 被 projects/execution_streams 外键与 trg_execution_log_scope_insert 拦住；outbox 无已声明读面；db.getStatus 关闭追加字段，contracts/ 不在 006 写范围）。裁定采用 R2′：system.getStatus 未声明只读诊断 extras（event_cursor/last_append/有界 outbox≤10）+ 已声明 event.replay；否决 R1（新增方法撞 010 冻结日志身份 maestro.log/1.6.0 且破 D3 契约零改动）、R3（去重键 UNIQUE(stream_id,source_event_id) ≠ events.event_id UNIQUE，证不到 AC-02）、R4（迁移证据归属违反 tested_commit_sha_equal_pr_head_sha）。AC/三条场景/证据项/契约/tasks.yaml/任务卡零改动，D-9 保持 de87b394；池归属与执行序 A 不变（006 仍在 dev-machine-a）。
+# 2026-12-09（DB-I1.1-006-013-001，维护者授权范围内由 Architect 子 Agent 裁定，D3）：006/013 原地扩容 write_scopes 并追加依赖，不新建任务。理由：006 原写范围仅 `tests/`（零 src），EventService/Outbox 无处实现；013 原写范围仅两 crate，缺 desktop/frontend/tests/docs，两者的强制真实客户端门均不可达。裁定采用 P2（不新建前置任务、不豁免任何证据），因为 client_validation.evidence_required 含 `tested_commit_sha_equal_pr_head_sha`，把门推到第三方任务的 SHA 等于要求维护者豁免一条已冻结证据项。006 追加 017（017 是 desktop/frontend 系列文件的最后写者，文件独占决定串行，非语义依赖）；013 追加 017 与 006（同文件串行）。契约零改动：event.replay/event.subscribe/cli.scan/cli.list/agentClient.list 与全部 $defs 均已声明，故无第四次 bump。池归属不变（两者仍在 dev-machine-a）。执行序 A：003 → 010 → 006 → 013（011 待 008 落地后插入 013 前）。容量记账 A=55SP（余 29）/ B=78SP（余 37）。
 # 2026-12-08（PCR-I1.1-005-001，维护者批准 A′，D3）：TASK-I1.1-005 由 dev-machine-a 迁入 dev-machine-b 池，依赖由 [001, 016] 改为 [001]，016 改为依赖 [015, 005]。理由：016 的 AC-01/02/03 要求真实 SQLite 执行，而仓库无任何 SQLite 层（无 rusqlite/sqlx 依赖、无连接代码），DB 语义只能由 005 提供；005 的客户端门又依赖 016 的 GUI，二者互为前置。A′ 反转顺序：005 先交付 DB 核心与 cargo 级真实测试（其 G-CLIENT 暂缓），016 随后在 005 之上交付契约+通道+GUI，两条任务的客户端门在 016 的 Head SHA 上一次性跑通并分别回填。005 同时扩容四条构建清单写范围（infra Cargo.toml / infra lib.rs / src-tauri/Cargo.toml / src-tauri/Cargo.lock），否则无法引入 rusqlite 依赖。机 A 当前无活动会话，故由机 B 承接。容量记账 A=34SP / B=44SP。
 # 2026-12-07（DB-I1.1-005-001，维护者批准 D3）：新增 TASK-I1.1-016（Desktop/DB Diagnostics 接线与命令契约）加入 dev-machine-b 池。理由：005 的强制真实客户端门不可达（无 DB 命令契约、诊断页无 DB 控件、005 write_scopes 不含客户端），015 不新增命令故不能解决；016 以 additive-only 新增 4 个 DB 命令并 bump 1.5.0（db.restore 受控开放），005 依赖追加 016。
 # 2026-12-07（DB-I1.1-003-001，维护者批准 D2）：新增 TASK-I1.1-015（Desktop↔Daemon 接线与 Diagnostics 可观测）加入 dev-machine-b 池。理由：002 完成但诊断页为骨架，003 与其后继任务均无客户端写权限，003 的强制真实客户端门不可达；015 自带最小真实 Daemon 接线，003 依赖追加 015。
+# 【历史】以下至文件末尾为 2026-12-13 之前的分池设计与裁决记录，仅作审计保留。
+# 自 2026-12-14 起第二台机器退役、双池合并为上方单条 dev-machine-a 池，凡"机 A/机 B/跨池/
+# 每机一个 claim"的表述均描述历史事实，不再是当前约束；当前约束见上方文件头与本行之上。
+#
 # 2026-12-06（I1.1 Kickoff，维护者批准）：本文件由 I0.1 双池切换为 I1.1 双池（D-K4）。
 #   池是**累积式**的：活跃迭代任务排在前面，已 completed 的历史任务保留在池尾。原因不是偏好，
 #   而是 `tests/test_main_branch_claim_protocol.py::check_no_silent_open` 的硬不变式——
@@ -30,7 +42,7 @@ assignments:
 #   容量均衡（A=42SP / B=36SP）。按 SP 模拟：14/14 全部完成约 42 单位，B 仅在开头等 001 一次。
 #   A=daemon/数据链：001 → 003 → 005 → 006 → 010 → 011 → 013
 #   B=Desktop/Scanner 链：002 → 004 → 007 → 008 → 009 → 014 → 012
-# 机 A（dev-machine-a）= project_orchestrator；机 B（dev-machine-b）= workstream_orchestrator。
+# 【已失效】历史上机 A（dev-machine-a）= project_orchestrator；机 B（dev-machine-b）= workstream_orchestrator。
 # 注意（机 B 别名对账）：机 B 首次接触时必须用其本地 `.maestro/local-worker.yaml` 中的
 # machine_alias 与本文件的 `dev-machine-b` 对账。若机 B 选了不同别名，维护者须先通过
 # 一个 state PR 更新本文件，机 B 才能领取任何任务；不得由机 B 自行改写本文件。
@@ -40,7 +52,7 @@ assignments:
 # 必须先把 status=claimed 与 claim_id/epoch/owner 同步并确认到 origin/main，随后才可创建功能分支。
 # 任务代码合入 main 且 Merge SHA 可达后，须在 main 把 status 更新为 completed 并再次确认；否则当前 Controller 不得领取下一项。
 # 功能分支/PR 禁止修改 docs/tasks/tasks.yaml 的 status/claim/completion 字段。
-# 每个 Controller 同时最多一个未完成父任务；不同 Controller 可并行领取不同任务。
+# 【已失效·单机改为按工位】每个工位同时最多一个未完成父任务；单机并发上限 = 工位数。
 # I1.1 跨池依赖（tasks.yaml 为准，标注 ★ 的为跨池边）。2026-12-08 复核：
 # TASK-I1.1-005 迁入 dev-machine-b 后，005 的出边只有 006 / 013 仍是跨池；
 # 005→008 / 005→012 已转为同池。★ 标记由脚本按当前池归属重算，不是手写推断。

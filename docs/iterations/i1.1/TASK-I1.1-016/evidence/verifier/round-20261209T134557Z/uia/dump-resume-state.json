@@ -1,0 +1,333 @@
+{
+ "captured_at_utc": "2026-12-10T14:52:27.598Z",
+ "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-resume-state.json",
+ "scrollY": 1100,
+ "modal": null,
+ "idempotency_line": "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955",
+ "sections": {
+  "Daemon Health": {
+   "rows": [
+    [
+     "Instance ID",
+     "inst-3f9c-ce742e1ac77d0d20"
+    ],
+    [
+     "PID",
+     "16284"
+    ],
+    [
+     "Parent PID",
+     "12092"
+    ],
+    [
+     "State",
+     "RUNNING"
+    ],
+    [
+     "DB State",
+     "READY"
+    ],
+    [
+     "Reason",
+     "ok"
+    ],
+    [
+     "Heartbeat Seq",
+     "220"
+    ],
+    [
+     "Heartbeat At",
+     "2026-12-10T14:52:26Z"
+    ],
+    [
+     "Started At",
+     "2026-12-10T14:48:43Z"
+    ],
+    [
+     "Uptime (ms)",
+     "223456"
+    ],
+    [
+     "Correlation ID",
+     "cid-18efec13ed179c24-c2"
+    ],
+    [
+     "Shutdown Result",
+     "—"
+    ],
+    [
+     "Shutdown Message",
+     "—"
+    ],
+    [
+     "Shutdown Correlation ID",
+     "—"
+    ]
+   ],
+   "ps": [
+    "● RUNNING (running) — reason: ok"
+   ],
+   "buttons": [
+    {
+     "text": "Refresh Health",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Start / Reconnect Daemon",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Shutdown Daemon",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "table": [],
+   "pres": []
+  },
+  "Database (diagnostics)": {
+   "rows": [
+    [
+     "DB State",
+     "READY"
+    ],
+    [
+     "Schema Version",
+     "1.4.0"
+    ],
+    [
+     "Latest Schema Version",
+     "1.4.0"
+    ],
+    [
+     "Database File",
+     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db"
+    ],
+    [
+     "Unstartable",
+     "no"
+    ],
+    [
+     "Backup Dir",
+     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups"
+    ],
+    [
+     "Backup Count",
+     "1"
+    ],
+    [
+     "Applied Migrations",
+     "3"
+    ],
+    [
+     "Waived Migrations",
+     "1"
+    ],
+    [
+     "Correlation ID",
+     "cid-18efec0fa1f56edc-b5"
+    ],
+    [
+     "Result Kind",
+     "backup"
+    ],
+    [
+     "Result State",
+     "BACKED_UP"
+    ],
+    [
+     "Result Backup ID",
+     "backup-v1_4_0-1796914328192772700"
+    ],
+    [
+     "Result Snapshot Path",
+     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db"
+    ],
+    [
+     "Result Metadata Path",
+     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta"
+    ],
+    [
+     "Result Schema Version",
+     "1.4.0"
+    ],
+    [
+     "Result Pre-restore Backup ID",
+     "—"
+    ],
+    [
+     "Result Correlation ID",
+     "cid-18efec0f9ef36270-b4"
+    ]
+   ],
+   "ps": [
+    "● Last DB Result state=BACKED_UP backup_id=backup-v1_4_0-1796914328192772700 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta snapshot_bytes=950272 snapshot_sha256=840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76 correlation_id=cid-18efec0f9ef36270-b4",
+    "Idempotency Key: op-01c63348-f183-4851-8f52-f670ad40d955"
+   ],
+   "buttons": [
+    {
+     "text": "Refresh DB Status",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Create / Migrate",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Backup Now",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Restore…",
+     "disabled": true,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [
+    {
+     "checked": false,
+     "disabled": false,
+     "text": "Reuse last key (replay)",
+     "aria": ""
+    }
+   ],
+   "table": [
+    [
+     "backup-v1_4_0-1796914328192772700",
+     "1.4.0",
+     "2026-12-10T14:52:08Z",
+     "950272",
+     "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76",
+     ""
+    ]
+   ],
+   "pres": [
+    "{\n  \"state\": \"BACKED_UP\",\n  \"backup_id\": \"backup-v1_4_0-1796914328192772700\",\n  \"snapshot_path\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\\\\backup-v1_4_0-1796914328192772700.db\",\n  \"metadata_path\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\\\\backup-v1_4_0-1796914328192772700.meta\",\n  \"snapshot_bytes\": 950272,\n  \"snapshot_sha256\": \"840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76\",\n  \"schema_version\": \"1.4.0\",\n  \"created_at\": \"2026-12-10T14:52:08Z\",\n  \"replayed\": false,\n  \"correlation_id\": \"cid-18efec0f9ef36270-b4\"\n}",
+    "{\n  \"db_state\": \"READY\",\n  \"schema_version\": \"1.4.0\",\n  \"latest_schema_version\": \"1.4.0\",\n  \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n  \"unstartable\": false,\n  \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n  \"backup_count\": 1,\n  \"applied_migrations\": [\n    {\n      \"version\": 1,\n      \"file_name\": \"0001_initial.sql\",\n      \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n    },\n    {\n      \"version\": 3,\n      \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n      \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n    },\n    {\n      \"version\": 4,\n      \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n      \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n    }\n  ],\n  \"waived_migrations\": [\n    {\n      \"version\": 2,\n      \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n      \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n    }\n  ],\n  \"backups\": [\n    {\n      \"backup_id\": \"backup-v1_4_0-1796914328192772700\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-10T14:52:08Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76\"\n    }\n  ],\n  \"idempotency_scope\": \"persistent\",\n  \"injection\": {\n    \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n    \"migration_file\": \"0001_initial.sql\",\n    \"failure_kind\": \"syntax_error\",\n    \"db_state\": \"NOT_INITIALIZED\",\n    \"last_error_code\": null,\n    \"unstartable\": false,\n    \"unstartable_marker\": null\n  },\n  \"correlation_id\": \"cid-18efec0fa1f56edc-b5\"\n}"
+   ]
+  },
+  "Failure Injection (diagnostics only)": {
+   "rows": [
+    [
+     "Target Database",
+     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db"
+    ],
+    [
+     "Injection DB State",
+     "NOT_INITIALIZED"
+    ],
+    [
+     "Last Injection Code",
+     "—"
+    ],
+    [
+     "Unstartable Marker",
+     "—"
+    ],
+    [
+     "Injection Migration",
+     "0001_initial.sql"
+    ],
+    [
+     "Failure Kind",
+     "syntax_error"
+    ],
+    [
+     "Injection Armed",
+     "Not armed"
+    ]
+   ],
+   "ps": [
+    "The scratch database is recreated for each injected run; the main database file is never the injection target."
+   ],
+   "buttons": [
+    {
+     "text": "Inject Failing Migration",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Run Injected Migrate",
+     "disabled": true,
+     "aria": ""
+    },
+    {
+     "text": "Refresh Injection Status",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "table": [],
+   "pres": []
+  },
+  "Build & Runtime": {
+   "rows": [
+    [
+     "App",
+     "maestro-desktop"
+    ],
+    [
+     "Version",
+     "0.1.0"
+    ],
+    [
+     "Build Channel",
+     "stable"
+    ],
+    [
+     "Commit",
+     "36e7ea8709b672f01394f798d203f07ef3d4497c"
+    ],
+    [
+     "Build ID",
+     "6b1ab5d1-36e7ea8"
+    ],
+    [
+     "Contract Version",
+     "1.5.0"
+    ],
+    [
+     "Data Source",
+     "TAURI_IPC_REAL"
+    ],
+    [
+     "Mock Mode",
+     "DISABLED"
+    ],
+    [
+     "Product Version",
+     "pending"
+    ],
+    [
+     "Version Contract",
+     "pending"
+    ]
+   ],
+   "ps": [],
+   "buttons": [
+    {
+     "text": "Invoke system.getVersion",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Invoke system.getStatus",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "table": [],
+   "pres": [
+    "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"READY\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18efec13ed179c24-c2\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-3f9c-ce742e1ac77d0d20\",\n  \"pid\": 16284,\n  \"parent_pid\": 12092,\n  \"heartbeat_seq\": 220,\n  \"heartbeat_at\": \"2026-12-10T14:52:26Z\",\n  \"started_at\": \"2026-12-10T14:48:43Z\",\n  \"uptime_ms\": 223456,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"36e7ea8709b672f01394f798d203f07ef3d4497c\",\n    \"build_id\": \"6b1ab5d1-36e7ea8\",\n    \"contract_version\": \"1.5.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}"
+   ]
+  }
+ }
+}

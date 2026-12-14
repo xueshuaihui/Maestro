@@ -1,0 +1,19 @@
+AM_PID=96234 TARGET_PID=96159
+ROW_NOT_FOUND
+=== attempt 09:27:46Z ===
+AM_PID=96234 TARGET=96159
+SEARCH_FIELD value=[]
+AXSetValue(search,'96159') result=0
+ROW_NOT_FOUND_AFTER_SEARCH
+exit=4
+=== attempt3 09:28:18Z ===
+(eval):57: no such file or directory: ./amquit3
+exit=127
+=== attempt3b 09:28:24Z ===
+ELEMENTS=1419 TARGET=96159
+TARGET_TEXT_NOT_FOUND
+exit=3
+=== attempt3c 09:28:36Z ===
+ELEMENTS=3294 TARGET=96159
+TARGET_TEXT_NOT_FOUND
+exit=3

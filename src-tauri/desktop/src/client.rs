@@ -10,13 +10,17 @@
 //!    `DISCONNECTED` until the user asks for a restart. Auto-respawn inside the
 //!    1.5 s poll would make the flip unobservable.
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use maestro_application::events::OutboxState;
+use maestro_daemon::supervisor::{ShutdownMode, ShutdownOutcome, SupervisorApi, SupervisorError};
+use maestro_ipc::client as ipc_client;
+use maestro_ipc::json::Json as IpcJson;
+use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::runtime::{
@@ -27,11 +31,113 @@ use crate::runtime::{
 /// runtime file before calling it `spawn_no_response`.
 pub const SPAWN_WAIT_MS: u64 = 5_000;
 
+/// Budget for a `db.*` mutation. Migrations, snapshots and restores run against
+/// bundled SQLite and may legitimately exceed the 800 ms health-probe budget;
+/// using the probe budget here would report a healthy DB operation as a timeout.
+pub const MUTATION_TIMEOUT_MS: u64 = 30_000;
+
 const POLL_STEP: Duration = Duration::from_millis(40);
 
-/// What one observation concluded. Every field except `daemon_state`/`reason`
-/// is a value the daemon itself reported (over IPC when alive, from its last
-/// publication when not) — the desktop never invents one.
+/// Why a forward of a command failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallFailure {
+    /// The daemon answered with a well-formed `ErrorResponse`.
+    Rpc(RpcError),
+    /// No live daemon publication, or the channel did not answer.
+    Unavailable(String),
+}
+
+/// Upper bound of the `system.getStatus.outbox` projection (frozen by
+/// PCR-I1.1-006-001 constraint 1).
+pub const OUTBOX_PROJECTION_LIMIT: usize = 10;
+
+/// The additive `system.getStatus.last_append` projection.
+///
+/// `outcome` is one of the three tokens `maestro-application` defines
+/// (`inserted` / `duplicate` / `skipped`), so a value that is not one of them is
+/// withheld instead of being rendered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LastAppend {
+    pub event_id: String,
+    pub outcome: String,
+    pub cursor: u64,
+}
+
+impl LastAppend {
+    fn parse(value: Option<&Value>) -> Option<Self> {
+        let value = value?.as_object()?;
+        let event_id = value.get("event_id")?.as_str()?;
+        if event_id.is_empty() {
+            return None;
+        }
+        let outcome = value.get("outcome")?.as_str()?;
+        if !matches!(outcome, "inserted" | "duplicate" | "skipped") {
+            return None;
+        }
+        Some(Self {
+            event_id: event_id.to_string(),
+            outcome: outcome.to_string(),
+            cursor: value.get("cursor")?.as_u64()?,
+        })
+    }
+}
+
+/// One row of the additive `system.getStatus.outbox` projection: bounded fields
+/// only, no payload and no error text.
+///
+/// `delivered_at` is the one deliberate exception to "never serialise an absent
+/// optional field as `null`" (see `EventEnvelopeView`): the frozen client shape
+/// of this row declares six always-present fields and
+/// `asOutboxEntry` reads it with `readNullableString`, i.e. `string | null`.
+/// Emitting `null` here is the contract the frontend pins, not an invention.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OutboxEntry {
+    pub outbox_id: String,
+    pub action: String,
+    pub state: String,
+    pub attempts: u32,
+    pub lease_owner_present: bool,
+    pub delivered_at: Option<String>,
+}
+
+/// Parse the bounded outbox projection. A row with a state the frozen schema does
+/// not allow, a negative attempt count or more than ten entries makes the whole
+/// projection unavailable rather than partially trusted.
+fn parse_outbox(value: Option<&Value>) -> Option<Vec<OutboxEntry>> {
+    let rows = value?.as_array()?;
+    if rows.len() > OUTBOX_PROJECTION_LIMIT {
+        return None;
+    }
+    let mut entries = Vec::with_capacity(rows.len());
+    for row in rows {
+        let row = row.as_object()?;
+        let state = row.get("state")?.as_str()?;
+        OutboxState::parse(state)?;
+        entries.push(OutboxEntry {
+            outbox_id: row.get("outbox_id")?.as_str()?.to_string(),
+            action: row.get("action")?.as_str()?.to_string(),
+            state: state.to_string(),
+            attempts: u32::try_from(row.get("attempts")?.as_u64()?).ok()?,
+            lease_owner_present: row.get("lease_owner_present")?.as_bool()?,
+            delivered_at: match row.get("delivered_at")? {
+                Value::Null => None,
+                Value::String(value) => Some(value.clone()),
+                _ => return None,
+            },
+        });
+    }
+    Some(entries)
+}
+
+/// What one observation concluded. Every identity field is a value the daemon
+/// itself reported (over IPC when alive, from its last publication when not) —
+/// the desktop never invents one.
+///
+/// `db_state` is the daemon's real probe when a live round trip succeeded. When
+/// no probe can be made (no publication, stale/stopped publication, protocol
+/// error, or a result that omits the field) it is the contract's `ERROR`: a DB
+/// state that could not be observed is reported as an error, never disguised as
+/// a state that sounds valid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
     pub daemon_state: &'static str,
@@ -46,6 +152,11 @@ pub struct Health {
     pub heartbeat_at: Option<String>,
     pub started_at: Option<String>,
     pub uptime_ms: Option<u64>,
+    /// TASK-I1.1-006 additive diagnostics, straight from the daemon's own
+    /// `system.getStatus` reply. `None` means "the daemon did not report it".
+    pub event_cursor: Option<u64>,
+    pub last_append: Option<LastAppend>,
+    pub outbox: Option<Vec<OutboxEntry>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +215,11 @@ impl Supervisor {
         }
     }
 
+    /// Runtime directory shared with the supervisor seam.
+    pub fn runtime_dir(&self) -> &Path {
+        &self.runtime_dir
+    }
+
     /// Bring up a daemon **only** when there is no publication to attach to.
     ///
     /// Returns a stable reason token when the daemon could not be brought up.
@@ -131,7 +247,10 @@ impl Supervisor {
 
     /// Start the real daemon and wait (bounded) for its publication.
     pub fn spawn(&self) -> Result<(), &'static str> {
-        let mut guard = self.child.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut guard = self
+            .child
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         if let Some(handle) = guard.as_mut() {
             if matches!(handle.child.try_wait(), Ok(None)) {
                 return Ok(()); // an earlier child is still alive
@@ -183,11 +302,7 @@ impl Supervisor {
 
     /// Same, but a failed start attempt is reported instead of being hidden
     /// behind `no_runtime_file`.
-    pub fn status_with(
-        &self,
-        correlation_id: &str,
-        spawn_failure: Option<&'static str>,
-    ) -> Health {
+    pub fn status_with(&self, correlation_id: &str, spawn_failure: Option<&'static str>) -> Health {
         let runtime = match read_runtime(&self.runtime_dir) {
             Ok(runtime) => runtime,
             Err(error) => {
@@ -228,6 +343,10 @@ impl Supervisor {
     ///
     /// In both modes a second call is idempotent: it reports `ALREADY_STOPPED`
     /// and never produces a second exit.
+    ///
+    /// Retained for the 015 regression suite; production shutdown now goes
+    /// through `shutdown_via`, which delegates the real call to SupervisorApi.
+    #[cfg(test)]
     pub fn shutdown(
         &self,
         correlation_id: &str,
@@ -269,6 +388,43 @@ impl Supervisor {
         }
     }
 
+    /// Shutdown through the frozen 003 seam.
+    ///
+    /// The supervisor owns the real decision and the JSON-RPC frame; this
+    /// client keeps the 015 publication lifecycle in one place. In particular
+    /// `force_after_confirmation` clears the publication here (never in the
+    /// bridge), so the next getStatus can start a fresh daemon. No second exit
+    /// is sent: the supervisor has already stopped the process.
+    pub fn shutdown_via(
+        &self,
+        correlation_id: &str,
+        mode: &str,
+        idempotency_key: &str,
+        api: &dyn SupervisorApi,
+    ) -> Result<ShutdownOutcome, SupervisorError> {
+        let Some(parsed_mode) = ShutdownMode::from_wire(mode) else {
+            return Err(SupervisorError {
+                code: "IPC_INVALID_ARGUMENT".to_string(),
+                reason: "mode must be graceful or force_after_confirmation".to_string(),
+                retryable: false,
+                correlation_id: correlation_id.to_string(),
+            });
+        };
+        if idempotency_key.trim().is_empty() {
+            return Err(SupervisorError {
+                code: "IPC_INVALID_ARGUMENT".to_string(),
+                reason: "idempotency_key must not be empty".to_string(),
+                retryable: false,
+                correlation_id: correlation_id.to_string(),
+            });
+        }
+        let outcome = api.graceful_shutdown(correlation_id, parsed_mode)?;
+        if parsed_mode == ShutdownMode::ForceAfterConfirmation {
+            clear_publication(&self.runtime_dir);
+        }
+        Ok(outcome)
+    }
+
     /// One JSON-RPC round trip over the loopback channel, bounded by
     /// `PROBE_TIMEOUT_MS` end to end.
     pub fn call(
@@ -278,136 +434,137 @@ impl Supervisor {
         method: &str,
         params: Value,
     ) -> Result<Value, ProbeFailure> {
+        self.call_with_budget(
+            runtime,
+            correlation_id,
+            method,
+            params,
+            Duration::from_millis(PROBE_TIMEOUT_MS),
+        )
+    }
+
+    /// Forward a command only to a daemon that is fresh right now.
+    ///
+    /// Unlike the observation path this never spawns: a DB mutation is a user
+    /// action that must fail with `DAEMON_UNAVAILABLE` when there is no daemon,
+    /// rather than starting one behind the operator's back.
+    pub fn call_if_running(
+        &self,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, CallFailure> {
+        let runtime = match read_runtime(&self.runtime_dir) {
+            Ok(runtime) if runtime.stopped => {
+                return Err(CallFailure::Unavailable("shutdown_completed".to_string()))
+            }
+            Ok(runtime) if is_fresh(&runtime, now_ms()) => runtime,
+            Ok(_) => return Err(CallFailure::Unavailable("heartbeat_stale".to_string())),
+            Err(error) => return Err(CallFailure::Unavailable(error.reason().to_string())),
+        };
+        match self.call_with_budget(&runtime, correlation_id, method, params, budget) {
+            Ok(result) => Ok(result),
+            Err(ProbeFailure::Rpc(error)) => Err(CallFailure::Rpc(error)),
+            Err(failure) => Err(CallFailure::Unavailable(failure.reason().to_string())),
+        }
+    }
+
+    /// Same round trip but with an explicit budget. The 800 ms probe budget is
+    /// kept for health observation only; `db.migrate`/`db.backup`/`db.restore`
+    /// use [`MUTATION_TIMEOUT_MS`] instead.
+    ///
+    /// The frame encoding and the response-envelope validation are owned by
+    /// `maestro-ipc` (ADR-0020 收敛路径): this method only converts between the
+    /// desktop's `serde_json` values and the library's dependency-free `Json`,
+    /// then maps the library's failure classification onto [`ProbeFailure`].
+    /// There is exactly one protocol implementation in the tree.
+    pub fn call_with_budget(
+        &self,
+        runtime: &DaemonRuntime,
+        correlation_id: &str,
+        method: &str,
+        params: Value,
+        budget: Duration,
+    ) -> Result<Value, ProbeFailure> {
         let address = SocketAddr::from(([127, 0, 0, 1], runtime.port));
-        let budget = Duration::from_millis(PROBE_TIMEOUT_MS);
-        // One absolute deadline for the whole round trip, not three independent
-        // 800 ms socket timeouts: connect + write + read may never add up to
-        // 2.4 s while the contract still promises an 800 ms probe.
-        let deadline = Instant::now() + budget;
-        let remaining = || deadline.saturating_duration_since(Instant::now());
-        let stream = TcpStream::connect_timeout(&address, budget)
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let _ = stream.set_read_timeout(Some(budget));
-        let _ = stream.set_write_timeout(Some(budget));
-        let mut writer = stream
-            .try_clone()
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let mut reader = BufReader::new(stream);
-
-        let frame = json!({
-            "auth": runtime.token,
-            "request": {
-                "jsonrpc": "2.0",
-                "id": correlation_id,
-                "method": method,
-                "params": params,
-            },
-        });
-        let mut payload = frame.to_string();
-        payload.push('\n');
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
+        let request = IpcJson::Object(vec![
+            ("jsonrpc".to_string(), IpcJson::Str("2.0".to_string())),
+            ("id".to_string(), IpcJson::Str(correlation_id.to_string())),
+            ("method".to_string(), IpcJson::Str(method.to_string())),
+            ("params".to_string(), value_to_json(&params)),
+        ]);
+        match ipc_client::call_once(&address, &runtime.token, correlation_id, &request, budget) {
+            Ok(result) => Ok(json_to_value(&result)),
+            Err(failure) => Err(ProbeFailure::from(failure)),
         }
-        let _ = writer.set_write_timeout(Some(remaining()));
-        writer
-            .write_all(payload.as_bytes())
-            .map_err(|error| ProbeFailure::Connect(error.kind().to_string()))?;
-        let _ = writer.flush();
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
-        }
-        let _ = reader.get_mut().set_read_timeout(Some(remaining()));
-
-        let mut line = String::new();
-        match reader.read_line(&mut line) {
-            Ok(0) => {
-                return Err(ProbeFailure::Protocol(
-                    "channel closed without a response".into(),
-                ))
-            }
-            Ok(_) => {}
-            Err(error)
-                if error.kind() == std::io::ErrorKind::WouldBlock
-                    || error.kind() == std::io::ErrorKind::TimedOut =>
-            {
-                return Err(ProbeFailure::Timeout)
-            }
-            Err(error) => return Err(ProbeFailure::Connect(error.kind().to_string())),
-        }
-        if remaining().is_zero() {
-            return Err(ProbeFailure::Timeout);
-        }
-        let shell: Value = serde_json::from_str(line.trim())
-            .map_err(|error| ProbeFailure::Protocol(error.to_string()))?;
-        if !shell.is_object() {
-            return Err(ProbeFailure::Protocol("transport shell must be an object".into()));
-        }
-        let response = shell
-            .get("response")
-            .and_then(Value::as_object)
-            .ok_or_else(|| ProbeFailure::Protocol("transport shell carries no response object".into()))?;
-        // Validate the contract envelope on the way in as strictly as the
-        // daemon validates it on the way out. A future maestro-ipc transport
-        // must not be able to downgrade this channel silently.
-        let response_fields = ["jsonrpc", "id", "result", "error", "contract_version"];
-        if response.keys().any(|key| !response_fields.contains(&key.as_str())) {
-            return Err(ProbeFailure::Protocol("response has an undeclared field".into()));
-        }
-        if response.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-            return Err(ProbeFailure::Protocol("response jsonrpc must be \"2.0\"".into()));
-        }
-        if response.get("id").and_then(Value::as_str) != Some(correlation_id) {
-            return Err(ProbeFailure::Protocol("response id does not match the request".into()));
-        }
-        if let Some(version) = response.get("contract_version") {
-            if !version.is_string() {
-                return Err(ProbeFailure::Protocol("contract_version must be a string".into()));
-            }
-        }
-        let has_error = response.contains_key("error");
-        let has_result = response.contains_key("result");
-        if has_error == has_result {
-            return Err(ProbeFailure::Protocol(
-                "response must carry exactly one of result and error".into(),
-            ));
-        }
-        if has_error {
-            let error = response
-                .get("error")
-                .and_then(Value::as_object)
-                .ok_or_else(|| ProbeFailure::Protocol("error must be an object".into()))?;
-            let error_fields = ["code", "message", "retryable", "details", "correlation_id"];
-            if error.keys().any(|key| !error_fields.contains(&key.as_str())) {
-                return Err(ProbeFailure::Protocol("error has an undeclared field".into()));
-            }
-            return Err(ProbeFailure::Rpc(RpcError {
-                code: error
-                    .get("code")
-                    .and_then(Value::as_str)
-                    .unwrap_or("IPC_ERROR")
-                    .to_string(),
-                message: error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or("daemon rejected the call")
-                    .to_string(),
-                retryable: error
-                    .get("retryable")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                correlation_id: error
-                    .get("correlation_id")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-            }));
-        }
-        Ok(response
-            .get("result")
-            .cloned()
-            .expect("exactly one result was checked above"))
     }
 }
 
+/// Convert a `serde_json` value into the dependency-free `maestro-ipc` `Json`
+/// (the desktop side owns this glue: `maestro-ipc` has no `serde` dependency).
+pub(crate) fn value_to_json(value: &Value) -> IpcJson {
+    match value {
+        Value::Null => IpcJson::Null,
+        Value::Bool(flag) => IpcJson::Bool(*flag),
+        Value::Number(number) => {
+            if let Some(int) = number.as_i64() {
+                IpcJson::Int(int)
+            } else if let Some(uint) = number.as_u64() {
+                IpcJson::UInt(uint)
+            } else {
+                IpcJson::Float(number.as_f64().unwrap_or(0.0))
+            }
+        }
+        Value::String(text) => IpcJson::Str(text.clone()),
+        Value::Array(items) => IpcJson::Array(items.iter().map(value_to_json).collect()),
+        Value::Object(fields) => IpcJson::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), value_to_json(value)))
+                .collect(),
+        ),
+    }
+}
+
+/// The inverse conversion, for results coming back from the daemon.
+pub(crate) fn json_to_value(value: &IpcJson) -> Value {
+    match value {
+        IpcJson::Null => Value::Null,
+        IpcJson::Bool(flag) => Value::Bool(*flag),
+        IpcJson::Int(int) => Value::from(*int),
+        IpcJson::UInt(uint) => Value::from(*uint),
+        IpcJson::Float(float) => serde_json::Number::from_f64(*float)
+            .map(Value::Number)
+            .unwrap_or(Value::Null),
+        IpcJson::Str(text) => Value::String(text.clone()),
+        IpcJson::Array(items) => Value::Array(items.iter().map(json_to_value).collect()),
+        IpcJson::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), json_to_value(value)))
+                .collect(),
+        ),
+    }
+}
+
+impl From<ipc_client::Failure> for ProbeFailure {
+    fn from(failure: ipc_client::Failure) -> Self {
+        match failure {
+            ipc_client::Failure::Connect(kind) => ProbeFailure::Connect(kind),
+            ipc_client::Failure::Timeout => ProbeFailure::Timeout,
+            ipc_client::Failure::Protocol(detail) => ProbeFailure::Protocol(detail),
+            ipc_client::Failure::Rpc(error) => ProbeFailure::Rpc(RpcError {
+                code: error.code,
+                message: error.message,
+                retryable: error.retryable,
+                correlation_id: error.correlation_id,
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
 fn already_stopped(reason: &str) -> Value {
     json!({
         "state": "ALREADY_STOPPED",
@@ -421,13 +578,13 @@ fn clear_publication(dir: &Path) {
 }
 
 /// No publication at all: only the state and the reason are real information,
-/// so no identity field is filled in.
+/// so no identity field is filled in and the DB state is the error sentinel.
 fn absent(reason: &'static str) -> Health {
     Health {
         daemon_state: "DISCONNECTED",
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: None,
         pid: None,
@@ -436,11 +593,16 @@ fn absent(reason: &'static str) -> Health {
         heartbeat_at: None,
         started_at: None,
         uptime_ms: None,
+        event_cursor: None,
+        last_append: None,
+        outbox: None,
     }
 }
 
 /// Project the daemon's own last publication (it is not answering right now, so
-/// the identity and the frozen heartbeat are all we may claim).
+/// the identity and the frozen heartbeat are all we may claim). The last
+/// published `db_state` is not trusted as current: without a live probe the
+/// honest value is `ERROR`.
 fn from_publication(
     runtime: &DaemonRuntime,
     daemon_state: &'static str,
@@ -450,7 +612,7 @@ fn from_publication(
         daemon_state,
         reason,
         active_runs: 0,
-        db_state: "NOT_CONFIGURED".to_string(),
+        db_state: "ERROR".to_string(),
         scan_state: None,
         instance_id: Some(runtime.instance_id.clone()),
         pid: Some(runtime.pid),
@@ -459,6 +621,9 @@ fn from_publication(
         heartbeat_at: Some(runtime.heartbeat_at.clone()),
         started_at: Some(runtime.started_at.clone()),
         uptime_ms: None,
+        event_cursor: None,
+        last_append: None,
+        outbox: None,
     }
 }
 
@@ -473,7 +638,9 @@ fn from_ipc(result: &Value) -> Health {
         db_state: result
             .get("db_state")
             .and_then(Value::as_str)
-            .unwrap_or("NOT_CONFIGURED")
+            // A result that does not carry the probe state is malformed; report
+            // ERROR instead of inventing a plausible-looking state.
+            .unwrap_or("ERROR")
             .to_string(),
         scan_state: result
             .get("scan_state")
@@ -501,6 +668,9 @@ fn from_ipc(result: &Value) -> Health {
             .and_then(Value::as_str)
             .map(str::to_owned),
         uptime_ms: result.get("uptime_ms").and_then(Value::as_u64),
+        event_cursor: result.get("event_cursor").and_then(Value::as_u64),
+        last_append: LastAppend::parse(result.get("last_append")),
+        outbox: parse_outbox(result.get("outbox")),
     }
 }
 
@@ -550,6 +720,9 @@ mod tests {
         assert_eq!(health.reason, "no_runtime_file");
         assert_eq!(health.instance_id, None);
         assert_eq!(health.pid, None);
+        // No live probe was possible, so the DB state is the frozen `ERROR`
+        // sentinel, never a fabricated `NOT_CONFIGURED`.
+        assert_eq!(health.db_state, "ERROR");
         // Observation alone never spawns; the file is still absent afterwards.
         assert!(!runtime_path(&dir).exists());
         // A start that cannot produce a publication is reported as such, not
@@ -570,6 +743,7 @@ mod tests {
         assert!(health.reason == "connect_refused" || health.reason == "probe_timeout");
         // The dead pid stays visible so the operator can see what died.
         assert_eq!(health.pid, Some(99_999));
+        assert_eq!(health.db_state, "ERROR");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -581,6 +755,7 @@ mod tests {
         let health = supervisor.status("cid-00000003");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "heartbeat_stale");
+        assert_eq!(health.db_state, "ERROR");
         // Crash suppression: a stale publication must not be respawned by a poll.
         assert_eq!(supervisor.ensure_running(), None);
         let _ = std::fs::remove_dir_all(&dir);
@@ -594,6 +769,7 @@ mod tests {
         let health = supervisor.status("cid-00000004");
         assert_eq!(health.daemon_state, "STOPPED");
         assert_eq!(health.reason, "shutdown_completed");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
         assert!(runtime_path(&dir).exists(), "STOPPED evidence must survive");
         let _ = std::fs::remove_dir_all(&dir);
@@ -640,7 +816,91 @@ mod tests {
         let health = supervisor.status("cid-00000008");
         assert_eq!(health.daemon_state, "DISCONNECTED");
         assert_eq!(health.reason, "runtime_file_corrupt");
+        assert_eq!(health.db_state, "ERROR");
         assert_eq!(supervisor.ensure_running(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_a_status_result_without_a_probe_state_is_reported_as_error() {
+        // A malformed result must not be defaulted to a plausible-looking state.
+        let health = from_ipc(&json!({ "active_runs": 0 }));
+        assert_eq!(health.db_state, "ERROR");
+        assert_eq!(health.daemon_state, "RUNNING");
+        // A real daemon-reported state is passed through untouched.
+        let health = from_ipc(&json!({ "active_runs": 0, "db_state": "READY" }));
+        assert_eq!(health.db_state, "READY");
+    }
+
+    #[test]
+    fn tc043_call_if_running_reports_daemon_unavailable_without_spawning() {
+        let dir = temp_dir("unavailable");
+        let supervisor = Supervisor::new(dir.clone());
+        // No publication at all: a DB command must report DAEMON_UNAVAILABLE and
+        // must NOT start a daemon behind the operator's back.
+        let missing = supervisor
+            .call_if_running(
+                "cid-00000009",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("no daemon must be unavailable");
+        assert_eq!(
+            missing,
+            CallFailure::Unavailable("no_runtime_file".to_string())
+        );
+        assert!(
+            !runtime_path(&dir).exists(),
+            "call_if_running must never spawn"
+        );
+
+        // A stopped publication is unavailable with the frozen reason.
+        publication(&dir, true, true);
+        let stopped = supervisor
+            .call_if_running(
+                "cid-00000010",
+                "db.restore",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stopped daemon must be unavailable");
+        assert_eq!(
+            stopped,
+            CallFailure::Unavailable("shutdown_completed".to_string())
+        );
+
+        // A stale heartbeat is unavailable before any socket work.
+        publication(&dir, false, false);
+        let stale = supervisor
+            .call_if_running(
+                "cid-00000011",
+                "db.backup",
+                json!({}),
+                Duration::from_millis(100),
+            )
+            .expect_err("stale daemon must be unavailable");
+        assert_eq!(
+            stale,
+            CallFailure::Unavailable("heartbeat_stale".to_string())
+        );
+
+        // A fresh publication with no listener is a connect failure, not a hang.
+        publication(&dir, true, false);
+        let dead = supervisor
+            .call_if_running(
+                "cid-00000012",
+                "db.migrate",
+                json!({}),
+                Duration::from_millis(1_000),
+            )
+            .expect_err("dead socket must be unavailable");
+        match dead {
+            CallFailure::Unavailable(reason) => {
+                assert_eq!(reason, "connect_refused");
+            }
+            other => panic!("expected Unavailable, got {other:?}"),
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

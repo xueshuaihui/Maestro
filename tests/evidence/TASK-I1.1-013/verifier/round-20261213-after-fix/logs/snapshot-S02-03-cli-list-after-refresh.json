@@ -1,0 +1,734 @@
+{
+  "timestamp_utc": "2026-12-12T18:35:59Z",
+  "label": "S02-03-cli-list-after-refresh",
+  "client_pid": 23046,
+  "os_daemon_processes": [
+    {
+      "pid": 23516,
+      "cmd": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir $HOME/Library/Application Support/local.maestro.desktop/runtime --parent-pid 23046 --session-id sess-23046-1a26b8208da"
+    }
+  ],
+  "publication": {
+    "exists": true,
+    "sha256": "33967d20e289805a534338d88707f3dece3090ac5cf938557b3aa2c1b7d89c2c",
+    "redacted": {
+      "schema": "maestro.daemon.runtime/1",
+      "instance_id": "inst-5bdc-9db398811780595",
+      "pid": 23516,
+      "parent_pid": 23046,
+      "session_id": "sess-23046-1a26b8208da",
+      "port": 50391,
+      "token": "[REDACTED]",
+      "started_at": "2026-12-12T18:26:53Z",
+      "heartbeat_seq": 521,
+      "heartbeat_at": "2026-12-12T18:35:58Z",
+      "updated_at_ms": 1797100558999,
+      "last_idempotency_key": null,
+      "stopped": false
+    }
+  },
+  "daemon_health_present": true,
+  "daemon_health": {
+    "labels": {
+      "State": "RUNNING",
+      "DB State": "READY",
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "database_present": true,
+  "database": {
+    "labels": {
+      "State": null,
+      "DB State": "READY",
+      "Schema Version": "1.4.0",
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_outbox_present": true,
+  "event_outbox": {
+    "labels": {
+      "State": "Attempts",
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": "1110",
+      "Next Cursor": "150",
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_replay_raw": "{   \"events\": [     {       \"event_id\": \"evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7\",       \"cursor\": 1,       \"event_type\": \"daemon.health.changed\",       \"aggregate_type\": \"daemon\",       \"aggregate_id\": \"inst-5bdc-9db398811780595\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:26:56Z\",       \"payload\": {         \"previous_state\": \"RUNNING\",         \"state\": \"RUNNING\"       },       \"correlation_id\": \"cid-18f094f1a2488de8-9\",       \"causation_id\": \"cause-event-bc7ef17e9b3b48cd\"     },     {       \"event_id\": \"evt-b3e328b1625a015ff136e9f78d3eb6a0c36d595f8c8d4360ed60f8d2e907d37f\",       \"cursor\": 103,       \"event_type\": \"cli.scan.started\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"mode\": \"full\",         \"scan_id\": \"scan-926183b290d85cd6\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-318e646dab3fa313e513058d525931f0e48b3811e53344b0ed007a7b591e285c\",       \"cursor\": 104,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/brokered-bin\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.path=scanned\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-e5d0d49a8cf97c8a712c5c04ae7b126bedf54eebe7df498d0933922ae6128e36\",       \"cursor\": 105,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"/Applications\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.apps.macos=scanned\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-95ef4e972cf0bc673d47ead646f33201f86cbac5e2751c26b50cedf57ac79fb1\",       \"cursor\": 106,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"-\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.apps.windows=not_applicable\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-7f7e21fe89f2c87bff75c62b4264df7ec1094e5098fccb9e035f4adc91b139fe\",       \"cursor\": 107,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"/usr/share/applications\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.apps.linux=not_applicable\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-54692c9797807823154c72966eb35e98104aeac670ad7b2d43889c83d4559086\",       \"cursor\": 108,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"/opt/homebrew/Caskroom\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.package_manager=scanned\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-d6e64bb8d6ed49ef48bee83042e411c8796b80ba22b9fa6a2b97a7ac1a338a7b\",       \"cursor\": 109,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"$HOME/.vscode/extensions\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.ide_extensions=scanned\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-70d8625b037d46bb2873ec335ab23f92fcbe1327138e54a372615f064b89f9d3\",       \"cursor\": 110,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"candidate_path\": \"-\",         \"scan_id\": \"scan-926183b290d85cd6\",         \"state\": \"provider.user_paths=scanned\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-6f6b2cf1741f1e015467f447ccf4a0499980e639a8a8f69da425cecbdadeae00\",       \"cursor\": 111,       \"event_type\": \"cli.scan.completed\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d85cd6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:27:47Z\",       \"payload\": {         \"discovered_count\": 85,         \"failed_count\": 2,         \"scan_id\": \"scan-926183b290d85cd6\"       },       \"correlation_id\": \"cid-18f094fd7140f8a0-2b\",       \"causation_id\": \"cause-event-35d0b78f382dc7dc\"     },     {       \"event_id\": \"evt-b5d65e353f2c6df91fee9eb8158977d0701c2d78d95206c06fbd25a21c4f85e8\",       \"cursor\": 142,       \"event_type\": \"cli.scan.started\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"mode\": \"incremental\",         \"scan_id\": \"scan-926183b290d99db8\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-c4bad1fb9ff9bdd779011b93cbe093e4586f5ca2c020a9ef026e903a7000fd59\",       \"cursor\": 143,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/brokered-bin\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.path=scanned\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-48b93cdb52150e3caec339fb54dda20f6a0ecd46a058a51309fe93d2cc01cfb0\",       \"cursor\": 144,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"/Applications\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.apps.macos=scanned\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-176f4791b3596a00ab20894725bb6334acad9551a2e3cfe667a66ba7f31639ed\",       \"cursor\": 145,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"-\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.apps.windows=not_applicable\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-f6cce16b27e3b254790571481cb9c99df2860e8547c2dcdb36908281899b7625\",       \"cursor\": 146,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"/usr/share/applications\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.apps.linux=not_applicable\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-b49b233909e2443bfdebfd6d41e1fbe22bf6269af3f3c45039d3e1b48080c884\",       \"cursor\": 147,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"/opt/homebrew/Caskroom\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.package_manager=scanned\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-abec2c0b544b5bb5702b988a78550ab0b427fe153b31311c646eb72d775156ce\",       \"cursor\": 148,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"$HOME/.vscode/extensions\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.ide_extensions=scanned\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-b777b0a002dee1c8f8b2ba01e1b1bbcd8f66f17ac258f25ee16bcc7b796b445b\",       \"cursor\": 149,       \"event_type\": \"cli.scan.progress\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"candidate_path\": \"-\",         \"scan_id\": \"scan-926183b290d99db8\",         \"state\": \"provider.user_paths=scanned\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     },     {       \"event_id\": \"evt-fe3c3edecb52a3d4462e18984d8f94b8564e92e7b2c7bf2f3779d42052bb35fa\",       \"cursor\": 150,       \"event_type\": \"cli.scan.completed\",       \"aggregate_type\": \"cli_scan_run\",       \"aggregate_id\": \"scan-926183b290d99db8\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T18:28:04Z\",       \"payload\": {         \"discovered_count\": 85,         \"failed_count\": 2,         \"scan_id\": \"scan-926183b290d99db8\"       },       \"correlation_id\": \"cid-18f095014bbd0a70-37\",       \"causation_id\": \"cause-event-0946ce6d4160137d\"     }   ],   \"next_cursor\": 150 }",
+  "event_replay_json": {
+    "events": [
+      {
+        "event_id": "evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+        "cursor": 1,
+        "event_type": "daemon.health.changed",
+        "aggregate_type": "daemon",
+        "aggregate_id": "inst-5bdc-9db398811780595",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:26:56Z",
+        "payload": {
+          "previous_state": "RUNNING",
+          "state": "RUNNING"
+        },
+        "correlation_id": "cid-18f094f1a2488de8-9",
+        "causation_id": "cause-event-bc7ef17e9b3b48cd"
+      },
+      {
+        "event_id": "evt-b3e328b1625a015ff136e9f78d3eb6a0c36d595f8c8d4360ed60f8d2e907d37f",
+        "cursor": 103,
+        "event_type": "cli.scan.started",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "mode": "full",
+          "scan_id": "scan-926183b290d85cd6"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-318e646dab3fa313e513058d525931f0e48b3811e53344b0ed007a7b591e285c",
+        "cursor": 104,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/brokered-bin",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.path=scanned"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-e5d0d49a8cf97c8a712c5c04ae7b126bedf54eebe7df498d0933922ae6128e36",
+        "cursor": 105,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "/Applications",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.apps.macos=scanned"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-95ef4e972cf0bc673d47ead646f33201f86cbac5e2751c26b50cedf57ac79fb1",
+        "cursor": 106,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "-",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.apps.windows=not_applicable"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-7f7e21fe89f2c87bff75c62b4264df7ec1094e5098fccb9e035f4adc91b139fe",
+        "cursor": 107,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "/usr/share/applications",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.apps.linux=not_applicable"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-54692c9797807823154c72966eb35e98104aeac670ad7b2d43889c83d4559086",
+        "cursor": 108,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "/opt/homebrew/Caskroom",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.package_manager=scanned"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-d6e64bb8d6ed49ef48bee83042e411c8796b80ba22b9fa6a2b97a7ac1a338a7b",
+        "cursor": 109,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "$HOME/.vscode/extensions",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.ide_extensions=scanned"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-70d8625b037d46bb2873ec335ab23f92fcbe1327138e54a372615f064b89f9d3",
+        "cursor": 110,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "candidate_path": "-",
+          "scan_id": "scan-926183b290d85cd6",
+          "state": "provider.user_paths=scanned"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-6f6b2cf1741f1e015467f447ccf4a0499980e639a8a8f69da425cecbdadeae00",
+        "cursor": 111,
+        "event_type": "cli.scan.completed",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d85cd6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:27:47Z",
+        "payload": {
+          "discovered_count": 85,
+          "failed_count": 2,
+          "scan_id": "scan-926183b290d85cd6"
+        },
+        "correlation_id": "cid-18f094fd7140f8a0-2b",
+        "causation_id": "cause-event-35d0b78f382dc7dc"
+      },
+      {
+        "event_id": "evt-b5d65e353f2c6df91fee9eb8158977d0701c2d78d95206c06fbd25a21c4f85e8",
+        "cursor": 142,
+        "event_type": "cli.scan.started",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "mode": "incremental",
+          "scan_id": "scan-926183b290d99db8"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-c4bad1fb9ff9bdd779011b93cbe093e4586f5ca2c020a9ef026e903a7000fd59",
+        "cursor": 143,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/brokered-bin",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.path=scanned"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-48b93cdb52150e3caec339fb54dda20f6a0ecd46a058a51309fe93d2cc01cfb0",
+        "cursor": 144,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "/Applications",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.apps.macos=scanned"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-176f4791b3596a00ab20894725bb6334acad9551a2e3cfe667a66ba7f31639ed",
+        "cursor": 145,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "-",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.apps.windows=not_applicable"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-f6cce16b27e3b254790571481cb9c99df2860e8547c2dcdb36908281899b7625",
+        "cursor": 146,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "/usr/share/applications",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.apps.linux=not_applicable"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-b49b233909e2443bfdebfd6d41e1fbe22bf6269af3f3c45039d3e1b48080c884",
+        "cursor": 147,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "/opt/homebrew/Caskroom",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.package_manager=scanned"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-abec2c0b544b5bb5702b988a78550ab0b427fe153b31311c646eb72d775156ce",
+        "cursor": 148,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "$HOME/.vscode/extensions",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.ide_extensions=scanned"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-b777b0a002dee1c8f8b2ba01e1b1bbcd8f66f17ac258f25ee16bcc7b796b445b",
+        "cursor": 149,
+        "event_type": "cli.scan.progress",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "candidate_path": "-",
+          "scan_id": "scan-926183b290d99db8",
+          "state": "provider.user_paths=scanned"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      },
+      {
+        "event_id": "evt-fe3c3edecb52a3d4462e18984d8f94b8564e92e7b2c7bf2f3779d42052bb35fa",
+        "cursor": 150,
+        "event_type": "cli.scan.completed",
+        "aggregate_type": "cli_scan_run",
+        "aggregate_id": "scan-926183b290d99db8",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T18:28:04Z",
+        "payload": {
+          "discovered_count": 85,
+          "failed_count": 2,
+          "scan_id": "scan-926183b290d99db8"
+        },
+        "correlation_id": "cid-18f095014bbd0a70-37",
+        "causation_id": "cause-event-0946ce6d4160137d"
+      }
+    ],
+    "next_cursor": 150
+  },
+  "inputs": {
+    "After cursor": "0",
+    "Replay limit": "50"
+  },
+  "event_table_header": [
+    "Cursor",
+    "Event ID",
+    "Event Type",
+    "Correlation ID",
+    "Occurred At"
+  ],
+  "event_rows": [
+    {
+      "Cursor": "1",
+      "Event ID": "evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+      "Event Type": "daemon.health.changed",
+      "Correlation ID": "cid-18f094f1a2488de8-9",
+      "Occurred At": "2026-12-12T18:26:56Z"
+    },
+    {
+      "Cursor": "103",
+      "Event ID": "evt-b3e328b1625a015ff136e9f78d3eb6a0c36d595f8c8d4360ed60f8d2e907d37f",
+      "Event Type": "cli.scan.started",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "104",
+      "Event ID": "evt-318e646dab3fa313e513058d525931f0e48b3811e53344b0ed007a7b591e285c",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "105",
+      "Event ID": "evt-e5d0d49a8cf97c8a712c5c04ae7b126bedf54eebe7df498d0933922ae6128e36",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "106",
+      "Event ID": "evt-95ef4e972cf0bc673d47ead646f33201f86cbac5e2751c26b50cedf57ac79fb1",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "107",
+      "Event ID": "evt-7f7e21fe89f2c87bff75c62b4264df7ec1094e5098fccb9e035f4adc91b139fe",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "108",
+      "Event ID": "evt-54692c9797807823154c72966eb35e98104aeac670ad7b2d43889c83d4559086",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "109",
+      "Event ID": "evt-d6e64bb8d6ed49ef48bee83042e411c8796b80ba22b9fa6a2b97a7ac1a338a7b",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "110",
+      "Event ID": "evt-70d8625b037d46bb2873ec335ab23f92fcbe1327138e54a372615f064b89f9d3",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "111",
+      "Event ID": "evt-6f6b2cf1741f1e015467f447ccf4a0499980e639a8a8f69da425cecbdadeae00",
+      "Event Type": "cli.scan.completed",
+      "Correlation ID": "cid-18f094fd7140f8a0-2b",
+      "Occurred At": "2026-12-12T18:27:47Z"
+    },
+    {
+      "Cursor": "142",
+      "Event ID": "evt-b5d65e353f2c6df91fee9eb8158977d0701c2d78d95206c06fbd25a21c4f85e8",
+      "Event Type": "cli.scan.started",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "143",
+      "Event ID": "evt-c4bad1fb9ff9bdd779011b93cbe093e4586f5ca2c020a9ef026e903a7000fd59",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "144",
+      "Event ID": "evt-48b93cdb52150e3caec339fb54dda20f6a0ecd46a058a51309fe93d2cc01cfb0",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "145",
+      "Event ID": "evt-176f4791b3596a00ab20894725bb6334acad9551a2e3cfe667a66ba7f31639ed",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "146",
+      "Event ID": "evt-f6cce16b27e3b254790571481cb9c99df2860e8547c2dcdb36908281899b7625",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "147",
+      "Event ID": "evt-b49b233909e2443bfdebfd6d41e1fbe22bf6269af3f3c45039d3e1b48080c884",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "148",
+      "Event ID": "evt-abec2c0b544b5bb5702b988a78550ab0b427fe153b31311c646eb72d775156ce",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "149",
+      "Event ID": "evt-b777b0a002dee1c8f8b2ba01e1b1bbcd8f66f17ac258f25ee16bcc7b796b445b",
+      "Event Type": "cli.scan.progress",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    },
+    {
+      "Cursor": "150",
+      "Event ID": "evt-fe3c3edecb52a3d4462e18984d8f94b8564e92e7b2c7bf2f3779d42052bb35fa",
+      "Event Type": "cli.scan.completed",
+      "Correlation ID": "cid-18f095014bbd0a70-37",
+      "Occurred At": "2026-12-12T18:28:04Z"
+    }
+  ],
+  "discovery_present": true,
+  "discovery": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": "No agent clients listed yet"
+    }
+  },
+  "discovery_raw": "{   \"scan_id\": \"scan-926183b290d0be20\",   \"state\": \"partial\",   \"cli_discovered_count\": 1,   \"agent_client_discovered_count\": 87,   \"unclassified_candidate_count\": 83,   \"provider_failures\": [     {       \"provider_id\": \"provider.apps.windows\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos\"     },     {       \"provider_id\": \"provider.apps.linux\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos\"     }   ] }",
+  "discovery_json": {
+    "scan_id": "scan-926183b290d0be20",
+    "state": "partial",
+    "cli_discovered_count": 1,
+    "agent_client_discovered_count": 87,
+    "unclassified_candidate_count": 83,
+    "provider_failures": [
+      {
+        "provider_id": "provider.apps.windows",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+      },
+      {
+        "provider_id": "provider.apps.linux",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+      }
+    ]
+  },
+  "discovery_counters": {
+    "CLI Discovered Count": "1",
+    "Agent Clients Discovered Count": "87",
+    "Unclassified Candidates": "83",
+    "Failed Providers Count": "2",
+    "Agent Clients Listed": "—",
+    "CLI Installations Listed": "1"
+  },
+  "discovery_radios": {
+    "Scan mode incremental": {
+      "value": "0",
+      "help": "",
+      "actions": ""
+    },
+    "Scan mode full": {
+      "value": "1",
+      "help": "",
+      "actions": ""
+    }
+  },
+  "discovery_inputs": {
+    "Extra scan root (comma-separated, optional)": "/tmp/maestro-013-fixture"
+  },
+  "discovery_checkboxes": [
+    [
+      "Include missing clients  ",
+      "0"
+    ]
+  ],
+  "discovery_controls": [
+    "Extra scan root (comma-separated, optional)",
+    "Include missing clients  ",
+    "Refresh CLI list",
+    "Refresh clients",
+    "Scan clients",
+    "Scan mode full",
+    "Scan mode incremental"
+  ],
+  "provider_table_header": [
+    "Provider",
+    "Error Code",
+    "Message"
+  ],
+  "provider_table_rows": [
+    {
+      "Provider": "provider.apps.windows",
+      "Error Code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "Message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+    },
+    {
+      "Provider": "provider.apps.linux",
+      "Error Code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "Message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+    }
+  ],
+  "agent_client_table_header": [
+    "Display Name",
+    "Client Kind",
+    "Resource Kind",
+    "Discovery State",
+    "Adapter State",
+    "Sources",
+    "Install Path",
+    "Executable Path",
+    "Version"
+  ],
+  "agent_client_table_rows": [],
+  "cli_table_header": [
+    "CLI Kind",
+    "Executable",
+    "Health",
+    "Auth",
+    "Adapter",
+    "Enabled"
+  ],
+  "cli_table_rows": [
+    {
+      "CLI Kind": "doubao_cli",
+      "Executable": "/private/tmp/maestro-013-fixture/bin/doubao",
+      "Health": "unknown",
+      "Auth": "unknown",
+      "Adapter": "unsupported",
+      "Enabled": "yes"
+    }
+  ],
+  "failure_injection_present": true,
+  "failure_injection": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "build_runtime_present": true,
+  "build_runtime": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+      "Contract Version": "1.6.0",
+      "Data Source": "TAURI_IPC_REAL",
+      "Mock Mode": "DISABLED",
+      "Build ID": "6b1d906b-4ffb8bd",
+      "App": "maestro-desktop",
+      "Version": "0.1.0"
+    }
+  },
+  "last_ipc_response_raw": "{   \"daemon_state\": \"RUNNING\",   \"db_state\": \"READY\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f0956fa176d158-186\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"ok\",   \"instance_id\": \"inst-5bdc-9db398811780595\",   \"pid\": 23516,   \"parent_pid\": 23046,   \"heartbeat_seq\": 520,   \"causation_id\": \"cause-command-462616211d9e88b7\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T18:35:58Z\",   \"started_at\": \"2026-12-12T18:26:53Z\",   \"uptime_ms\": 544244,   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"4ffb8bd003f44572904de1879c8fffb7d55a9427\",     \"build_id\": \"6b1d906b-4ffb8bd\",     \"contract_version\": \"1.6.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   },   \"event_cursor\": 1110,   \"last_append\": {     \"event_id\": \"evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7\",     \"outcome\": \"duplicate\",     \"cursor\": 1   },   \"outbox\": [     {       \"outbox_id\": \"obx-evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7\",       \"action\": \"daemon.health.changed\",       \"state\": \"processing\",       \"attempts\": 0,       \"lease_owner_present\": true,       \"delivered_at\": null     }   ] }",
+  "last_ipc_response": {
+    "daemon_state": "RUNNING",
+    "db_state": "READY",
+    "active_runs": 0,
+    "correlation_id": "cid-18f0956fa176d158-186",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-5bdc-9db398811780595",
+    "pid": 23516,
+    "parent_pid": 23046,
+    "heartbeat_seq": 520,
+    "causation_id": "cause-command-462616211d9e88b7",
+    "log_schema": "maestro.log/1.6.0",
+    "heartbeat_at": "2026-12-12T18:35:58Z",
+    "started_at": "2026-12-12T18:26:53Z",
+    "uptime_ms": 544244,
+    "build": {
+      "app": "maestro-desktop",
+      "version": "0.1.0",
+      "build_channel": "stable",
+      "commit": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+      "build_id": "6b1d906b-4ffb8bd",
+      "contract_version": "1.6.0",
+      "data_source": "TAURI_IPC_REAL",
+      "mock_mode": "DISABLED"
+    },
+    "event_cursor": 1110,
+    "last_append": {
+      "event_id": "evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+      "outcome": "duplicate",
+      "cursor": 1
+    },
+    "outbox": [
+      {
+        "outbox_id": "obx-evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+        "action": "daemon.health.changed",
+        "state": "processing",
+        "attempts": 0,
+        "lease_owner_present": true,
+        "delivered_at": null
+      }
+    ]
+  }
+}

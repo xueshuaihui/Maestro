@@ -1,0 +1,26 @@
+{
+ "captured_at_utc": "2026-12-12T04:52:50.891Z",
+ "url": "http://tauri.localhost/",
+ "title": "Maestro Desktop Client",
+ "viewport": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 1
+ },
+ "scrollY": 0,
+ "sections": {
+  "Dev / Diagnostics": {
+   "rows": [],
+   "ps": [],
+   "pres": [],
+   "buttons": [],
+   "checkboxes": [],
+   "radios": [],
+   "table": []
+  }
+ },
+ "modal": null,
+ "idempotency_line": null,
+ "body_text": "Maestro\n启动与资源\n需求工作台\n执行中心\n团队库\n工作流库\n员工档案\n角色库\n产物与事件\n项目与仓库\n研发计划\n工作区与集成\n缺陷与返工\n运行队列\n系统设置\nDev / Diagnostics\nMaestro Desktop Client\nDev / Diagnostics\nReadyactive_runs=0",
+ "_cdp_ms": 19
+}

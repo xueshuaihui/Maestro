@@ -1,0 +1,6 @@
+path=/Users/xuesh/Library/Application Support/local.maestro.desktop/runtime/daemon.json
+sha256=293300fbf1dea507ba696b2af8ceb78f2ec592707e3fe0f5bfb42edaffc367ac
+token_field_exists=True
+token_sha256=98c7a7650a1d567fc9b09a732e26800c94c3077b631bbfdb56de6328822f9df7
+token_length=32
+redacted_json={"heartbeat_at": "2026-12-12T10:39:12Z", "heartbeat_seq": 2, "instance_id": "inst-6741-588a8460c13de7e2", "last_idempotency_key": "cid-18f07b6b5ac25430-7f", "parent_pid": 24787, "pid": 26433, "port": 64448, "schema": "maestro.daemon.runtime/1", "session_id": "sess-24787-1a269d5cfe1", "started_at": "2026-12-12T10:39:09Z", "stopped": true, "token": "[REDACTED]", "updated_at_ms": 1797071952335}

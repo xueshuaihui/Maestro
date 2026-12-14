@@ -1,0 +1,55 @@
+=== AM buttons/search fields ===
+          AXButton T=进程名称 V= H=
+          AXButton T=% CPU V= H=
+          AXButton T=CPU时间 V= H=
+          AXButton T=线程 V= H=
+          AXButton T=闲置唤醒 V= H=
+          AXButton T=% GPU V= H=
+          AXButton T=GPU时间 V= H=
+          AXButton T=PID V= H=
+          AXButton T=用户 V= H=
+        AXButton T= V= H=
+        AXButton T= V= H=
+        AXButton T= V= H=
+        AXButton T= V= H=
+  AXToolbar T= V= H=
+    AXButton T= V= H=停止
+    AXButton T= V= H=检查所选进程
+      AXRadioGroup T= V=<AXUIElement 0x7fa8a135b7a0> {pid=83745} H=显示指定类别中的进程
+      AXTextField T= V= H=
+        AXButton T= V= H=
+  AXButton T= V= H=
+  AXButton T= V= H=
+  AXButton T= V= H=
+=== full top of tree (buttons region) ===
+AXWindow T=活动监视器 – 我的进程 V= H=
+  AXGroup T= V= H=
+    AXScrollArea T= V= H=
+      AXOutline T= V= H=
+        AXRow T= V= H=
+          AXCell T= V= H=
+            AXImage T= V= H=
+            AXStaticText T= V= Electron H=
+          AXCell T= V= H=
+            AXStaticText T= V=30.9 H=
+          AXCell T= V= H=
+            AXStaticText T= V=53:00.44 H=
+          AXCell T= V= H=
+            AXStaticText T= V=29 H=
+          AXCell T= V= H=
+            AXStaticText T= V=115 H=
+          AXCell T= V= H=
+            AXStaticText T= V=0.0 H=
+          AXCell T= V= H=
+            AXStaticText T= V=0.00 H=
+          AXCell T= V= H=
+            AXStaticText T= V=1591 H=
+          AXCell T= V= H=
+            AXStaticText T= V=xuesh H=
+        AXRow T= V= H=
+          AXCell T= V= H=
+            AXImage T= V= H=
+            AXStaticText T= V= WorkBuddy Helper (Renderer) H=
+          AXCell T= V= H=
+            AXStaticText T= V=11.2 H=
+          AXCell T= V= H=

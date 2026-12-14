@@ -1,0 +1,1 @@
+﻿import json,sys;d=json.load(open(sys.argv[1],encoding="utf-8"));print(json.dumps({k:d.get(k) for k in ["tested_commit_sha","contract_version_ui","built_commit","installer_sha256"]}));print(json.dumps(d["verdicts"]));print(json.dumps(d["backfill"]))

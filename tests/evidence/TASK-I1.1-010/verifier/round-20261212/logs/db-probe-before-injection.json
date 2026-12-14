@@ -1,0 +1,24 @@
+{
+  "at_utc": "2026-12-12T10:38:56Z",
+  "label": "before-injection",
+  "root": "/Users/xuesh/Library/Application Support/local.maestro.desktop",
+  "main_db": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/maestro.db",
+    "exists": false,
+    "bytes": null,
+    "sha256": null
+  },
+  "scratch_db": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db",
+    "exists": false,
+    "bytes": null,
+    "sha256": null
+  },
+  "marker": {
+    "path": "/Users/xuesh/Library/Application Support/local.maestro.desktop/diagnostics/failure-injection.db.unstartable",
+    "exists": false,
+    "bytes": null,
+    "sha256": null
+  },
+  "marker_text": null
+}

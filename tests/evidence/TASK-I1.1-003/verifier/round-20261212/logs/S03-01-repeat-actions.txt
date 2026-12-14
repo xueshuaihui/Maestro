@@ -1,0 +1,46 @@
+--- BASELINE_after_start @ 08:57:47Z ---
+InstanceID=         AXStaticText T= VAL=inst-1439e-52e7e95616289ab0 HELP=
+HeartbeatSeq=         AXStaticText T= VAL=19 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e2ce8bff80-29 HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=1:port58606
+ACTION: Refresh Health #1
+PRESS[Refresh Health] result=0
+--- After_Refresh_1 @ 08:57:51Z ---
+InstanceID=         AXStaticText T= VAL=inst-1439e-52e7e95616289ab0 HELP=
+HeartbeatSeq=         AXStaticText T= VAL=22 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e380e03458-2c HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=1:port58606
+ACTION: Refresh Health #2
+PRESS[Refresh Health] result=0
+--- After_Refresh_2 @ 08:57:54Z ---
+InstanceID=         AXStaticText T= VAL=inst-1439e-52e7e95616289ab0 HELP=
+HeartbeatSeq=         AXStaticText T= VAL=25 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e434436060-2f HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=1:port58606
+ACTION: Refresh Health #3
+PRESS[Refresh Health] result=0
+--- After_Refresh_3 @ 08:57:58Z ---
+InstanceID=         AXStaticText T= VAL=inst-1439e-52e7e95616289ab0 HELP=
+HeartbeatSeq=         AXStaticText T= VAL=29 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e541280be0-33 HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=1:port58606
+ACTION: Start/Reconnect #1
+PRESS[Start / Reconnect Daemon] result=0
+--- After_Start_1 @ 08:58:02Z ---
+InstanceID=         AXStaticText T= VAL=inst-144ff-3a6302203e80d06a HELP=
+HeartbeatSeq=         AXStaticText T= VAL=2 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e64dfa3900-38 HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=0:port58606
+ACTION: Start/Reconnect #2
+PRESS[Start / Reconnect Daemon] result=0
+--- After_Start_2 @ 08:58:07Z ---
+InstanceID=         AXStaticText T= VAL=inst-1452e-ae2efd2255935a09 HELP=
+HeartbeatSeq=         AXStaticText T= VAL=2 HELP=
+CorrID=         AXStaticText T= VAL=cid-18f075e75b075410-3d HELP=
+CorrID=         AXStaticText T= VAL=— HELP=
+OS_daemons=0:port58606

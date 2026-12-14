@@ -1,0 +1,20 @@
+=== Dismiss Gatekeeper dialog ===
+NO_APP
+=== Ad-hoc codesign build artifact ===
+codesign_exit=0
+=== Verify ===
+Executable=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+Identifier=maestro-desktop-555549448626533522f038269ba5940402db804b
+Format=Mach-O thin (x86_64)
+CodeDirectory v=20400 size=109137 flags=0x2(adhoc) hashes=3404+2 location=embedded
+Signature=adhoc
+Info.plist entries=3
+TeamIdentifier=not set
+Sealed Resources=none
+=== Relaunch ===
+launched_pid=80744
+=== Process check ===
+80744 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+=== stdout ===
+[maestro-desktop] command=system.getStatus correlation_id=cid-18f0759867167a28-1 daemon_state=DISCONNECTED active_runs=0 reason=heartbeat_stale
+=== stderr ===

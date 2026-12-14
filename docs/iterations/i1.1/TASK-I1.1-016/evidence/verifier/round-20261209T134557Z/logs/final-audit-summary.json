@@ -1,0 +1,30 @@
+{
+ "s01": {
+  "returncode": 0,
+  "stdout": "{\"out\": \"C:\\\\Users\\\\xuesh\\\\.maestro\\\\worktrees\\\\w-client-016c\\\\docs\\\\iterations\\\\i1.1\\\\TASK-I1.1-016\\\\evidence\\\\verifier\\\\round-20261209T134557Z\\\\logs\\\\log-audit-s01.json\", \"line_count\": 1257, \"redaction_count\": 0, \"all_pass\": true, \"failed\": []}",
+  "stderr": "",
+  "checks": 6,
+  "all_pass": true
+ },
+ "s02": {
+  "returncode": 0,
+  "stdout": "{\"out\": \"C:\\\\Users\\\\xuesh\\\\.maestro\\\\worktrees\\\\w-client-016c\\\\docs\\\\iterations\\\\i1.1\\\\TASK-I1.1-016\\\\evidence\\\\verifier\\\\round-20261209T134557Z\\\\logs\\\\log-audit-s02.json\", \"line_count\": 1257, \"redaction_count\": 0, \"all_pass\": true, \"failed\": []}",
+  "stderr": "",
+  "checks": 1,
+  "all_pass": true
+ },
+ "s03": {
+  "returncode": 0,
+  "stdout": "{\"out\": \"C:\\\\Users\\\\xuesh\\\\.maestro\\\\worktrees\\\\w-client-016c\\\\docs\\\\iterations\\\\i1.1\\\\TASK-I1.1-016\\\\evidence\\\\verifier\\\\round-20261209T134557Z\\\\logs\\\\log-audit-s03.json\", \"line_count\": 1257, \"redaction_count\": 0, \"all_pass\": true, \"failed\": []}",
+  "stderr": "",
+  "checks": 2,
+  "all_pass": true
+ },
+ "backfill_005": {
+  "returncode": 0,
+  "stdout": "{\"out\": \"C:\\\\Users\\\\xuesh\\\\.maestro\\\\worktrees\\\\w-client-016c\\\\docs\\\\iterations\\\\i1.1\\\\TASK-I1.1-016\\\\evidence\\\\verifier\\\\round-20261209T134557Z\\\\logs\\\\log-audit-backfill_005.json\", \"line_count\": 1257, \"redaction_count\": 0, \"all_pass\": true, \"failed\": []}",
+  "stderr": "",
+  "checks": 4,
+  "all_pass": true
+ }
+}

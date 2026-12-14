@@ -1,0 +1,33 @@
+{
+ "scenario": "CLIENT-TASK-I1.1-017-03",
+ "note": "system.getStatus reaches the daemon twice per cid (supervisor probe_instance + status); a getStatus taken while the publication is STOPPED never reaches a daemon, so 0 daemon lines is the correct expectation there",
+ "ui_cids": 1,
+ "desktop_exactly_one_all": true,
+ "daemon_side_present_all": true,
+ "daemon_matches_expectation_all": true,
+ "rows": [
+  {
+   "cid": "cid-18f0692eeadd0c80-1d9",
+   "ui_fields": [
+    "raw system.getStatus correlation_id state=RUNNING"
+   ],
+   "desktop_lines": 1,
+   "desktop_outcomes": [],
+   "daemon_lines": 2,
+   "daemon_outcomes": [
+    "ok"
+   ],
+   "daemon_lines_expected": 2,
+   "desktop_exactly_one": true,
+   "daemon_side_present": true,
+   "daemon_matches_expectation": true,
+   "outcomes_agree": false,
+   "desktop_sample": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0692eeadd0c80-1d9 daemon_state=RUNNING active_runs=0 reason=ok"
+   ],
+   "daemon_sample": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0692eeadd0c80-1d9 instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=136 state=RUNNING"
+   ]
+  }
+ ]
+}

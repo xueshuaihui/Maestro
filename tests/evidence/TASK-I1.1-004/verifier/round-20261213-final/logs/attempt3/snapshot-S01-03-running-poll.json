@@ -1,0 +1,429 @@
+{
+  "timestamp_utc": "2026-12-12T21:01:10Z",
+  "label": "S01-03-running-poll",
+  "client_pid": 38518,
+  "os_daemon_processes": [
+    {
+      "pid": 47364,
+      "cmd": "$HOME/www/Maestro-worktrees/TASK-I1.1-004-feature/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir $HOME/Library/Application Support/local.maestro.desktop/runtime --parent-pid 38518 --session-id sess-38518-1a26c0f41e4"
+    }
+  ],
+  "publication": {
+    "exists": true,
+    "sha256": "7ed91e39d9b4cf544467d2d7417fd4001e9953b6b657631f1ba43c998c386ff4",
+    "redacted": {
+      "schema": "maestro.daemon.runtime/1",
+      "instance_id": "inst-b904-f4b82a70fc9933ef",
+      "pid": 47364,
+      "parent_pid": 38518,
+      "session_id": "sess-38518-1a26c0f41e4",
+      "port": 57065,
+      "token": "[REDACTED]",
+      "started_at": "2026-12-12T21:01:08Z",
+      "heartbeat_seq": 1,
+      "heartbeat_at": "2026-12-12T21:01:10Z",
+      "updated_at_ms": 1797109270054,
+      "last_idempotency_key": null,
+      "stopped": false
+    }
+  },
+  "daemon_health_present": true,
+  "daemon_health": {
+    "labels": {
+      "State": "RUNNING",
+      "DB State": "READY",
+      "Reason": "ok",
+      "Heartbeat Seq": "0",
+      "Instance ID": "inst-b904-f4b82a70fc9933ef",
+      "PID": "47364",
+      "Parent PID": "38518",
+      "Started At": "2026-12-12T21:01:08Z",
+      "Uptime (ms)": "120",
+      "Correlation ID": "cid-18f09d5bd44ed5c8-107",
+      "Causation ID": "cause-command-889c067343a0610e",
+      "Log Schema": "maestro.log/1.6.0",
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "health_line": "RUNNING",
+  "database_present": true,
+  "database": {
+    "labels": {
+      "State": null,
+      "DB State": "READY",
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "PID": null,
+      "Parent PID": null,
+      "Started At": null,
+      "Uptime (ms)": null,
+      "Correlation ID": "cid-18f09d45c58532c8-c2",
+      "Causation ID": null,
+      "Log Schema": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_outbox_present": true,
+  "event_outbox": {
+    "labels": {
+      "State": "Attempts",
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "PID": null,
+      "Parent PID": null,
+      "Started At": null,
+      "Uptime (ms)": null,
+      "Correlation ID": "Occurred At",
+      "Causation ID": null,
+      "Log Schema": null,
+      "Event Cursor": "199",
+      "Next Cursor": "41",
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_replay_raw": "{   \"events\": [     {       \"event_id\": \"evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",       \"cursor\": 1,       \"event_type\": \"daemon.health.changed\",       \"aggregate_type\": \"daemon\",       \"aggregate_id\": \"inst-b1b3-1d51ff4c7cc7d491\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:35Z\",       \"payload\": {         \"previous_state\": \"RUNNING\",         \"state\": \"RUNNING\"       },       \"correlation_id\": \"cid-18f09d46185d9a58-c3\",       \"causation_id\": \"cause-event-7c861cac12634fd6\"     },     {       \"event_id\": \"evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c\",       \"cursor\": 34,       \"event_type\": \"daemon.health.changed\",       \"aggregate_type\": \"daemon\",       \"aggregate_id\": \"inst-b1b3-1d51ff4c7cc7d491\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:52Z\",       \"payload\": {         \"previous_state\": \"RUNNING\",         \"state\": \"STOPPED\"       },       \"correlation_id\": \"cid-18f09d49f1f4e1d8-ce\",       \"causation_id\": \"cause-event-ca2a50ddc68cd859\"     },     {       \"event_id\": \"evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a\",       \"cursor\": 35,       \"event_type\": \"daemon.health.changed\",       \"aggregate_type\": \"daemon\",       \"aggregate_id\": \"inst-b1b3-1d51ff4c7cc7d491\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:52Z\",       \"payload\": {         \"previous_state\": \"STOPPED\",         \"state\": \"RUNNING\"       },       \"correlation_id\": \"cid-18f09d49f25e0fa0-cf\",       \"causation_id\": \"cause-event-8290819e670c1ce8\"     },     {       \"event_id\": \"evt-5b185e738094c389e87a2ff52e89586a3292bbdc7336860ce272d5ddb0362747\",       \"cursor\": 36,       \"event_type\": \"daemon.health.changed\",       \"aggregate_type\": \"daemon\",       \"aggregate_id\": \"inst-b532-d78e73c3f619af2c\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:53Z\",       \"payload\": {         \"previous_state\": \"RUNNING\",         \"state\": \"RUNNING\"       },       \"correlation_id\": \"cid-18f09d4a515a44d8-d0\",       \"causation_id\": \"cause-event-6d6245598ce836c6\"     },     {       \"event_id\": \"evt-d407048e56c6bca4132aa5522852cab42c30ec57c0b9f640931896e78f6f2d3f\",       \"cursor\": 37,       \"event_type\": \"outbox.dispatch.unknown\",       \"aggregate_type\": \"outbox\",       \"aggregate_id\": \"obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:53Z\",       \"payload\": {         \"idempotency_key\": \"idem-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",         \"outbox_id\": \"obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",         \"reason\": \"action_not_registered\"       },       \"correlation_id\": \"cid-18f09d4a515a44d8-d0\",       \"causation_id\": \"cause-event-6d6245598ce836c6\"     },     {       \"event_id\": \"evt-dff1eadf87a9d4af5b6cf8ba05288e8e81874bd1bdeafbe94835896cae0c3b84\",       \"cursor\": 39,       \"event_type\": \"outbox.dispatch.unknown\",       \"aggregate_type\": \"outbox\",       \"aggregate_id\": \"obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:53Z\",       \"payload\": {         \"idempotency_key\": \"idem-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a\",         \"outbox_id\": \"obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a\",         \"reason\": \"action_not_registered\"       },       \"correlation_id\": \"cid-18f09d4a515a44d8-d0\",       \"causation_id\": \"cause-event-6d6245598ce836c6\"     },     {       \"event_id\": \"evt-fffda894bf7c4755e09d1de45698e7920466c5008478455898fba74a328e5835\",       \"cursor\": 41,       \"event_type\": \"outbox.dispatch.unknown\",       \"aggregate_type\": \"outbox\",       \"aggregate_id\": \"obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c\",       \"source\": \"maestro-daemon\",       \"occurred_at\": \"2026-12-12T20:59:53Z\",       \"payload\": {         \"idempotency_key\": \"idem-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c\",         \"outbox_id\": \"obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c\",         \"reason\": \"action_not_registered\"       },       \"correlation_id\": \"cid-18f09d4a515a44d8-d0\",       \"causation_id\": \"cause-event-6d6245598ce836c6\"     }   ],   \"next_cursor\": 41 }",
+  "event_replay_json": {
+    "events": [
+      {
+        "event_id": "evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+        "cursor": 1,
+        "event_type": "daemon.health.changed",
+        "aggregate_type": "daemon",
+        "aggregate_id": "inst-b1b3-1d51ff4c7cc7d491",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:35Z",
+        "payload": {
+          "previous_state": "RUNNING",
+          "state": "RUNNING"
+        },
+        "correlation_id": "cid-18f09d46185d9a58-c3",
+        "causation_id": "cause-event-7c861cac12634fd6"
+      },
+      {
+        "event_id": "evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+        "cursor": 34,
+        "event_type": "daemon.health.changed",
+        "aggregate_type": "daemon",
+        "aggregate_id": "inst-b1b3-1d51ff4c7cc7d491",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:52Z",
+        "payload": {
+          "previous_state": "RUNNING",
+          "state": "STOPPED"
+        },
+        "correlation_id": "cid-18f09d49f1f4e1d8-ce",
+        "causation_id": "cause-event-ca2a50ddc68cd859"
+      },
+      {
+        "event_id": "evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+        "cursor": 35,
+        "event_type": "daemon.health.changed",
+        "aggregate_type": "daemon",
+        "aggregate_id": "inst-b1b3-1d51ff4c7cc7d491",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:52Z",
+        "payload": {
+          "previous_state": "STOPPED",
+          "state": "RUNNING"
+        },
+        "correlation_id": "cid-18f09d49f25e0fa0-cf",
+        "causation_id": "cause-event-8290819e670c1ce8"
+      },
+      {
+        "event_id": "evt-5b185e738094c389e87a2ff52e89586a3292bbdc7336860ce272d5ddb0362747",
+        "cursor": 36,
+        "event_type": "daemon.health.changed",
+        "aggregate_type": "daemon",
+        "aggregate_id": "inst-b532-d78e73c3f619af2c",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:53Z",
+        "payload": {
+          "previous_state": "RUNNING",
+          "state": "RUNNING"
+        },
+        "correlation_id": "cid-18f09d4a515a44d8-d0",
+        "causation_id": "cause-event-6d6245598ce836c6"
+      },
+      {
+        "event_id": "evt-d407048e56c6bca4132aa5522852cab42c30ec57c0b9f640931896e78f6f2d3f",
+        "cursor": 37,
+        "event_type": "outbox.dispatch.unknown",
+        "aggregate_type": "outbox",
+        "aggregate_id": "obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:53Z",
+        "payload": {
+          "idempotency_key": "idem-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+          "outbox_id": "obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+          "reason": "action_not_registered"
+        },
+        "correlation_id": "cid-18f09d4a515a44d8-d0",
+        "causation_id": "cause-event-6d6245598ce836c6"
+      },
+      {
+        "event_id": "evt-dff1eadf87a9d4af5b6cf8ba05288e8e81874bd1bdeafbe94835896cae0c3b84",
+        "cursor": 39,
+        "event_type": "outbox.dispatch.unknown",
+        "aggregate_type": "outbox",
+        "aggregate_id": "obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:53Z",
+        "payload": {
+          "idempotency_key": "idem-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+          "outbox_id": "obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+          "reason": "action_not_registered"
+        },
+        "correlation_id": "cid-18f09d4a515a44d8-d0",
+        "causation_id": "cause-event-6d6245598ce836c6"
+      },
+      {
+        "event_id": "evt-fffda894bf7c4755e09d1de45698e7920466c5008478455898fba74a328e5835",
+        "cursor": 41,
+        "event_type": "outbox.dispatch.unknown",
+        "aggregate_type": "outbox",
+        "aggregate_id": "obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+        "source": "maestro-daemon",
+        "occurred_at": "2026-12-12T20:59:53Z",
+        "payload": {
+          "idempotency_key": "idem-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+          "outbox_id": "obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+          "reason": "action_not_registered"
+        },
+        "correlation_id": "cid-18f09d4a515a44d8-d0",
+        "causation_id": "cause-event-6d6245598ce836c6"
+      }
+    ],
+    "next_cursor": 41
+  },
+  "inputs": {
+    "After cursor": "0",
+    "Replay limit": "50"
+  },
+  "event_table_header": [
+    "Cursor",
+    "Event ID",
+    "Event Type",
+    "Correlation ID",
+    "Occurred At"
+  ],
+  "event_rows": [
+    {
+      "Cursor": "1",
+      "Event ID": "evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+      "Event Type": "daemon.health.changed",
+      "Correlation ID": "cid-18f09d46185d9a58-c3",
+      "Occurred At": "2026-12-12T20:59:35Z"
+    },
+    {
+      "Cursor": "34",
+      "Event ID": "evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+      "Event Type": "daemon.health.changed",
+      "Correlation ID": "cid-18f09d49f1f4e1d8-ce",
+      "Occurred At": "2026-12-12T20:59:52Z"
+    },
+    {
+      "Cursor": "35",
+      "Event ID": "evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+      "Event Type": "daemon.health.changed",
+      "Correlation ID": "cid-18f09d49f25e0fa0-cf",
+      "Occurred At": "2026-12-12T20:59:52Z"
+    },
+    {
+      "Cursor": "36",
+      "Event ID": "evt-5b185e738094c389e87a2ff52e89586a3292bbdc7336860ce272d5ddb0362747",
+      "Event Type": "daemon.health.changed",
+      "Correlation ID": "cid-18f09d4a515a44d8-d0",
+      "Occurred At": "2026-12-12T20:59:53Z"
+    },
+    {
+      "Cursor": "37",
+      "Event ID": "evt-d407048e56c6bca4132aa5522852cab42c30ec57c0b9f640931896e78f6f2d3f",
+      "Event Type": "outbox.dispatch.unknown",
+      "Correlation ID": "cid-18f09d4a515a44d8-d0",
+      "Occurred At": "2026-12-12T20:59:53Z"
+    },
+    {
+      "Cursor": "39",
+      "Event ID": "evt-dff1eadf87a9d4af5b6cf8ba05288e8e81874bd1bdeafbe94835896cae0c3b84",
+      "Event Type": "outbox.dispatch.unknown",
+      "Correlation ID": "cid-18f09d4a515a44d8-d0",
+      "Occurred At": "2026-12-12T20:59:53Z"
+    },
+    {
+      "Cursor": "41",
+      "Event ID": "evt-fffda894bf7c4755e09d1de45698e7920466c5008478455898fba74a328e5835",
+      "Event Type": "outbox.dispatch.unknown",
+      "Correlation ID": "cid-18f09d4a515a44d8-d0",
+      "Occurred At": "2026-12-12T20:59:53Z"
+    }
+  ],
+  "discovery_present": true,
+  "discovery": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "PID": null,
+      "Parent PID": null,
+      "Started At": null,
+      "Uptime (ms)": null,
+      "Correlation ID": null,
+      "Causation ID": null,
+      "Log Schema": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": "No agent clients listed yet"
+    }
+  },
+  "build_runtime_present": true,
+  "build_runtime": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "PID": null,
+      "Parent PID": null,
+      "Started At": null,
+      "Uptime (ms)": null,
+      "Correlation ID": null,
+      "Causation ID": null,
+      "Log Schema": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": "a03c86f853950fbeb568126aac1f3eb81f950bee",
+      "Contract Version": "1.6.0",
+      "Data Source": "TAURI_IPC_REAL",
+      "Mock Mode": "DISABLED",
+      "Build ID": "6b1db277-a03c86f",
+      "App": "maestro-desktop",
+      "Version": "0.1.0"
+    }
+  },
+  "last_ipc_response_raw": "{   \"daemon_state\": \"RUNNING\",   \"db_state\": \"READY\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f09d5bd44ed5c8-107\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"ok\",   \"instance_id\": \"inst-b904-f4b82a70fc9933ef\",   \"pid\": 47364,   \"parent_pid\": 38518,   \"heartbeat_seq\": 0,   \"causation_id\": \"cause-command-889c067343a0610e\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T21:01:09Z\",   \"started_at\": \"2026-12-12T21:01:08Z\",   \"uptime_ms\": 120,   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"a03c86f853950fbeb568126aac1f3eb81f950bee\",     \"build_id\": \"6b1db277-a03c86f\",     \"contract_version\": \"1.6.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   },   \"event_cursor\": 199,   \"last_append\": {     \"event_id\": \"evt-92945fad1c0679c1a3ca6e6b1ebc53d73688208bfdeddfdcc91890b32f1c1a61\",     \"outcome\": \"duplicate\",     \"cursor\": 198   },   \"outbox\": [     {       \"outbox_id\": \"obx-evt-e4bc488c66e8107eb8cca8c904d72e773f6910cd8bb25a7601fba6923aa207d5\",       \"action\": \"daemon.health.changed\",       \"state\": \"processing\",       \"attempts\": 0,       \"lease_owner_present\": true,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-92945fad1c0679c1a3ca6e6b1ebc53d73688208bfdeddfdcc91890b32f1c1a61\",       \"action\": \"daemon.health.changed\",       \"state\": \"processing\",       \"attempts\": 0,       \"lease_owner_present\": true,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-45c184811083d96e4d8fd8d7582329795bb195acb9da5ca9d7bf61d4019cb833\",       \"action\": \"daemon.health.changed\",       \"state\": \"dispatch_unknown\",       \"attempts\": 1,       \"lease_owner_present\": false,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-5b185e738094c389e87a2ff52e89586a3292bbdc7336860ce272d5ddb0362747\",       \"action\": \"daemon.health.changed\",       \"state\": \"dispatch_unknown\",       \"attempts\": 1,       \"lease_owner_present\": false,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c\",       \"action\": \"daemon.health.changed\",       \"state\": \"dispatch_unknown\",       \"attempts\": 1,       \"lease_owner_present\": false,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a\",       \"action\": \"daemon.health.changed\",       \"state\": \"dispatch_unknown\",       \"attempts\": 1,       \"lease_owner_present\": false,       \"delivered_at\": null     },     {       \"outbox_id\": \"obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",       \"action\": \"daemon.health.changed\",       \"state\": \"dispatch_unknown\",       \"attempts\": 1,       \"lease_owner_present\": false,       \"delivered_at\": null     }   ] }",
+  "last_ipc_response": {
+    "daemon_state": "RUNNING",
+    "db_state": "READY",
+    "active_runs": 0,
+    "correlation_id": "cid-18f09d5bd44ed5c8-107",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-b904-f4b82a70fc9933ef",
+    "pid": 47364,
+    "parent_pid": 38518,
+    "heartbeat_seq": 0,
+    "causation_id": "cause-command-889c067343a0610e",
+    "log_schema": "maestro.log/1.6.0",
+    "heartbeat_at": "2026-12-12T21:01:09Z",
+    "started_at": "2026-12-12T21:01:08Z",
+    "uptime_ms": 120,
+    "build": {
+      "app": "maestro-desktop",
+      "version": "0.1.0",
+      "build_channel": "stable",
+      "commit": "a03c86f853950fbeb568126aac1f3eb81f950bee",
+      "build_id": "6b1db277-a03c86f",
+      "contract_version": "1.6.0",
+      "data_source": "TAURI_IPC_REAL",
+      "mock_mode": "DISABLED"
+    },
+    "event_cursor": 199,
+    "last_append": {
+      "event_id": "evt-92945fad1c0679c1a3ca6e6b1ebc53d73688208bfdeddfdcc91890b32f1c1a61",
+      "outcome": "duplicate",
+      "cursor": 198
+    },
+    "outbox": [
+      {
+        "outbox_id": "obx-evt-e4bc488c66e8107eb8cca8c904d72e773f6910cd8bb25a7601fba6923aa207d5",
+        "action": "daemon.health.changed",
+        "state": "processing",
+        "attempts": 0,
+        "lease_owner_present": true,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-92945fad1c0679c1a3ca6e6b1ebc53d73688208bfdeddfdcc91890b32f1c1a61",
+        "action": "daemon.health.changed",
+        "state": "processing",
+        "attempts": 0,
+        "lease_owner_present": true,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-45c184811083d96e4d8fd8d7582329795bb195acb9da5ca9d7bf61d4019cb833",
+        "action": "daemon.health.changed",
+        "state": "dispatch_unknown",
+        "attempts": 1,
+        "lease_owner_present": false,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-5b185e738094c389e87a2ff52e89586a3292bbdc7336860ce272d5ddb0362747",
+        "action": "daemon.health.changed",
+        "state": "dispatch_unknown",
+        "attempts": 1,
+        "lease_owner_present": false,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-d800e4088b4a917d76b0295b7134786d598b4d36187688ba18b42cd3239b804c",
+        "action": "daemon.health.changed",
+        "state": "dispatch_unknown",
+        "attempts": 1,
+        "lease_owner_present": false,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-b2fcc83a79a15d0ad763822c8db2132fccd09b37c0dcb429ff9478f55036ba7a",
+        "action": "daemon.health.changed",
+        "state": "dispatch_unknown",
+        "attempts": 1,
+        "lease_owner_present": false,
+        "delivered_at": null
+      },
+      {
+        "outbox_id": "obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+        "action": "daemon.health.changed",
+        "state": "dispatch_unknown",
+        "attempts": 1,
+        "lease_owner_present": false,
+        "delivered_at": null
+      }
+    ]
+  }
+}

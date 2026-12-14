@@ -19,11 +19,24 @@ import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
 import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import {
+  EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
+  newIdempotencyKey,
   toAppError,
+  type AgentClientListResultView,
   type AppError,
+  type CliListResultView,
+  type CliScanResultView,
+  type DbBackupInfoView,
+  type DbBackupResultView,
+  type DbMigrateResultView,
+  type DbMutationView,
+  type DbRestoreResultView,
+  type DbStatusView,
+  type EventPageView,
   type IpcClient,
   type OperationResultView,
+  type ScanMode,
   type VersionInfoView,
 } from "../shared/api/ipc.js";
 
@@ -39,6 +52,143 @@ type StatusMode = "success" | "empty" | "offline" | "none";
  */
 export const HEALTH_POLL_INTERVAL_MS = 1500;
 
+/** Human-readable one-line projection of the last DB response (never invented). */
+function migrateOutcome(result: {
+  readonly state: string;
+  readonly target: string;
+  readonly schema_version: string | null;
+  readonly applied_count: number;
+  readonly waived_count: number;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `target=${result.target}`,
+    `schema_version=${result.schema_version ?? "—"}`,
+    `applied_count=${result.applied_count}`,
+    `waived_count=${result.waived_count}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function backupOutcome(result: {
+  readonly state: string;
+  readonly backup_id: string;
+  readonly snapshot_path: string;
+  readonly metadata_path: string;
+  readonly snapshot_bytes: number;
+  readonly snapshot_sha256: string;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `backup_id=${result.backup_id}`,
+    `snapshot_path=${result.snapshot_path}`,
+    `metadata_path=${result.metadata_path}`,
+    `snapshot_bytes=${result.snapshot_bytes}`,
+    `snapshot_sha256=${result.snapshot_sha256}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function restoreOutcome(result: {
+  readonly state: string;
+  readonly restored_backup_id: string;
+  readonly pre_restore_backup_id: string;
+  readonly schema_version: string | null;
+  readonly restored_snapshot_sha256: string;
+  readonly correlation_id: string;
+}): string {
+  return [
+    `state=${result.state}`,
+    `restored_backup=${result.restored_backup_id}`,
+    `pre_restore_backup=${result.pre_restore_backup_id}`,
+    `schema_version=${result.schema_version ?? "—"}`,
+    `restored_snapshot_sha256=${result.restored_snapshot_sha256}`,
+    `correlation_id=${result.correlation_id}`,
+  ].join(" ");
+}
+
+function failureOutcome(error: AppError, target?: string): string {
+  return [
+    "state=FAILED",
+    ...(target === undefined ? [] : [`target=${target}`]),
+    `error_code=${error.code}`,
+    `message=${error.message}`,
+    `retryable=${String(error.retryable)}`,
+    `correlation_id=${error.correlation_id}`,
+  ].join(" ");
+}
+
+/**
+ * Display projections of the real IPC results. They are derived only from a
+ * resolved response and exist so the DB block can render the fields the frozen
+ * `ui_steps` require recording (including the backup snapshot/metadata paths)
+ * without the automatic status refresh overwriting the mutation result.
+ */
+function migrateView(result: DbMigrateResultView): DbMutationView {
+  return {
+    kind: "migrate",
+    state: result.state,
+    backup_id: result.pre_migration_backup_id,
+    snapshot_path: null,
+    metadata_path: null,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: null,
+    correlation_id: result.correlation_id,
+  };
+}
+
+function backupView(result: DbBackupResultView): DbMutationView {
+  return {
+    kind: "backup",
+    state: result.state,
+    backup_id: result.backup_id,
+    snapshot_path: result.snapshot_path,
+    metadata_path: result.metadata_path,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: null,
+    correlation_id: result.correlation_id,
+  };
+}
+
+function restoreView(result: DbRestoreResultView): DbMutationView {
+  return {
+    kind: "restore",
+    state: result.state,
+    backup_id: result.restored_backup_id,
+    snapshot_path: null,
+    metadata_path: null,
+    schema_version: result.schema_version,
+    pre_restore_backup_id: result.pre_restore_backup_id,
+    correlation_id: result.correlation_id,
+  };
+}
+
+/**
+ * One-line, redaction-safe projection of a real `event.replay` page. It states
+ * the cursor window and the next cursor, never a fabricated count.
+ */
+function replayOutcome(page: EventPageView): string {
+  const first = page.events.length === 0 ? "—" : String(page.events[0]?.cursor);
+  const last = page.events.length === 0 ? "—" : String(page.events[page.events.length - 1]?.cursor);
+  return [
+    `events=${page.events.length}`,
+    `first_cursor=${first}`,
+    `last_cursor=${last}`,
+    `next_cursor=${page.next_cursor}`,
+  ].join(" ");
+}
+
+/** Parse the two EventReplay inputs without ever guessing a default. */
+function parseReplayInput(afterCursor: string, limit: string): { after: number; limit: number } | null {
+  const after = Number(afterCursor.trim());
+  const pageSize = Number(limit.trim());
+  if (!Number.isInteger(after) || after < 0) return null;
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) return null;
+  return { after, limit: pageSize };
+}
+
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
@@ -52,8 +202,66 @@ export function App({ client }: AppProps): JSX.Element {
   const restartKey = useRef<string | null>(null);
   const polling = useRef(false);
 
+  // ---- DB diagnostics state (TASK-I1.1-016). Every value below is written
+  // only from a real IPC response; the component never computes DB state.
+  const [dbStatus, setDbStatus] = useState<DbStatusView | null>(null);
+  const [dbStatusJson, setDbStatusJson] = useState("");
+  const [dbError, setDbError] = useState<AppError | null>(null);
+  // The raw mutation result and its projection are kept in their own state so
+  // the automatic `db.getStatus` refresh can never overwrite them.
+  const [dbResult, setDbResult] = useState("");
+  const [dbLast, setDbLast] = useState<DbMutationView | null>(null);
+  const [dbOutcome, setDbOutcome] = useState("");
+  const [dbBusy, setDbBusy] = useState(false);
+  const [dbReplay, setDbReplay] = useState(false);
+  const [lastDbKey, setLastDbKey] = useState("");
+  const [injectionArmed, setInjectionArmed] = useState(false);
+  const dbKey = useRef<string | null>(null);
+
+  // ---- Event store / outbox diagnostics state (TASK-I1.1-006). The page only
+  // renders what a real `event.replay` / `system.getStatus` response returned.
+  const [eventAfterCursor, setEventAfterCursor] = useState("0");
+  const [eventLimit, setEventLimit] = useState(String(EVENT_PAGE_SERVER_LIMIT));
+  const [eventPage, setEventPage] = useState<EventPageView | null>(null);
+  const [eventError, setEventError] = useState<AppError | null>(null);
+  const [eventResult, setEventResult] = useState("");
+  const [eventOutcome, setEventOutcome] = useState("");
+  const [eventBusy, setEventBusy] = useState(false);
+
+  // ---- Discovery diagnostics state (TASK-I1.1-013). The outcome line reads
+  // Running / Done / Error and is written only from a real `cli.scan` response.
+  // The parsed scan result and the two list projections are held separately so
+  // the tables survive a re-render and the raw JSON stays for the panel.
+  const [scanOutcome, setScanOutcome] = useState("");
+  const [scanResult, setScanResult] = useState("");
+  const [scanError, setScanError] = useState<AppError | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanView, setScanView] = useState<CliScanResultView | null>(null);
+  const [cliList, setCliList] = useState<CliListResultView | null>(null);
+  const [cliListError, setCliListError] = useState<AppError | null>(null);
+  const [cliListBusy, setCliListBusy] = useState(false);
+  const [agentClients, setAgentClients] = useState<AgentClientListResultView | null>(null);
+  const [agentClientsError, setAgentClientsError] = useState<AppError | null>(null);
+  const [agentClientsBusy, setAgentClientsBusy] = useState(false);
+
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
+
+  /**
+   * One key per logical DB operation. When `Reuse last key (replay)` is
+   * checked the previous key is reused deliberately (that is what makes the
+   * second call a server-side replay); otherwise the click is a new operation.
+   */
+  const nextDbKey = useCallback((): string => {
+    if (dbReplay && dbKey.current !== null) {
+      setLastDbKey(dbKey.current);
+      return dbKey.current;
+    }
+    const key = newIdempotencyKey();
+    dbKey.current = key;
+    setLastDbKey(key);
+    return key;
+  }, [dbReplay]);
 
   const refreshStatus = useCallback(
     async (mode: StatusMode) => {
@@ -97,17 +305,263 @@ export function App({ client }: AppProps): JSX.Element {
     }
   }, [client]);
 
+  const refreshDbStatus = useCallback(async () => {
+    try {
+      const status = await client.getDbStatus();
+      setDbStatus(status);
+      // The status snapshot has its own panel. It must not overwrite the raw
+      // mutation result the operator is reading (M-2).
+      setDbStatusJson(JSON.stringify(status, null, 2));
+    } catch (reason: unknown) {
+      // Do not clear a mutation error here: this refresh runs automatically
+      // after every mutation and the operator must keep seeing the failure.
+      setDbError(toAppError(reason, newCorrelationId()));
+    }
+  }, [client]);
+
+  /**
+   * Record one DB mutation. The success/error projection is built from the
+   * response only; the status block is refreshed with a second real call.
+   */
+  const runDbMutation = useCallback(
+    async (
+      operation: () => Promise<void>,
+    ): Promise<void> => {
+      setDbBusy(true);
+      try {
+        await operation();
+      } finally {
+        setDbBusy(false);
+        await refreshDbStatus();
+      }
+    },
+    [refreshDbStatus],
+  );
+
+  const handleMigrate = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.migrateDb("none", key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(migrateView(result));
+        setDbOutcome(migrateOutcome(result));
+        setDbError(null);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbLast(null);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error, "MAIN"));
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleBackup = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.backupDb(key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(backupView(result));
+        setDbOutcome(backupOutcome(result));
+        setDbError(null);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbLast(null);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error));
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleRunInjectedMigrate = useCallback(async () => {
+    const key = nextDbKey();
+    await runDbMutation(async () => {
+      try {
+        const result = await client.migrateDb("broken_initial", key);
+        setDbResult(JSON.stringify(result, null, 2));
+        setDbLast(migrateView(result));
+        setDbOutcome(migrateOutcome(result));
+        setDbError(null);
+        setInjectionArmed(false);
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setDbError(error);
+        setDbLast(null);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error, "INJECTION_SCRATCH"));
+        // The run consumed the arm even when it failed: leaving "Injection
+        // Armed" on screen after the attempt is stale state (m-5).
+        setInjectionArmed(false);
+      }
+    });
+  }, [client, nextDbKey, runDbMutation]);
+
+  const handleRestoreBackup = useCallback(
+    async (backup: DbBackupInfoView) => {
+      if (backup.schema_version === null) {
+        const error: AppError = {
+          code: "IPC_INVALID_ARGUMENT",
+          message: "the selected backup has no schema version to bind",
+          retryable: false,
+          correlation_id: newCorrelationId(),
+        };
+        setDbError(error);
+        setDbLast(null);
+        setDbResult(JSON.stringify(error, null, 2));
+        setDbOutcome(failureOutcome(error));
+        return;
+      }
+      const key = nextDbKey();
+      await runDbMutation(async () => {
+        try {
+          const result = await client.restoreDb({
+            backupId: backup.backup_id,
+            expectedVersion: backup.schema_version ?? "",
+            idempotencyKey: key,
+            confirm: true,
+          });
+          setDbResult(JSON.stringify(result, null, 2));
+          setDbLast(restoreView(result));
+          setDbOutcome(restoreOutcome(result));
+          setDbError(null);
+        } catch (reason: unknown) {
+          const error = toAppError(reason, newCorrelationId());
+          setDbError(error);
+          setDbLast(null);
+          setDbResult(JSON.stringify(error, null, 2));
+          setDbOutcome(failureOutcome(error));
+        }
+      });
+    },
+    [client, nextDbKey, runDbMutation],
+  );
+
+  /**
+   * `event.replay` (TASK-I1.1-006). The cursor input is parsed locally so an
+   * out-of-contract value never reaches the transport; a real error keeps the
+   * daemon's own code and correlation id. After a successful page the health
+   * poll is refreshed so `event_cursor` / `last_append` / `outbox` on screen
+   * belong to the same daemon that answered the replay.
+   */
+  const handleReplayEvents = useCallback(async () => {
+    const params = parseReplayInput(eventAfterCursor, eventLimit);
+    if (params === null) {
+      const error: AppError = {
+        code: "IPC_INVALID_ARGUMENT",
+        message: "after_cursor must be an integer >= 0 and limit an integer in 1..=1000",
+        retryable: false,
+        correlation_id: newCorrelationId(),
+      };
+      setEventError(error);
+      setEventPage(null);
+      setEventResult(JSON.stringify(error, null, 2));
+      setEventOutcome(failureOutcome(error));
+      return;
+    }
+    setEventBusy(true);
+    try {
+      const page = await client.replayEvents({ afterCursor: params.after, limit: params.limit });
+      setEventPage(page);
+      setEventError(null);
+      setEventResult(JSON.stringify(page, null, 2));
+      setEventOutcome(replayOutcome(page));
+      await silentStatus();
+    } catch (reason: unknown) {
+      const error = toAppError(reason, newCorrelationId());
+      setEventError(error);
+      setEventPage(null);
+      setEventResult(JSON.stringify(error, null, 2));
+      setEventOutcome(failureOutcome(error));
+    } finally {
+      setEventBusy(false);
+    }
+  }, [client, eventAfterCursor, eventLimit, silentStatus]);
+
+  const handleArmInjection = useCallback(() => {
+    // Arming is a deliberate local operator action: it sends no IPC at all, so
+    // the audit log must show no db.migrate until "Run Injected Migrate".
+    setInjectionArmed(true);
+  }, []);
+
+  /**
+   * `cli.scan` (TASK-I1.1-013). One click is one scan with the mode and extra
+   * roots chosen on the page and a fresh idempotency key; the outcome is
+   * Running / Done / Error, the parsed result feeds the counters and provider
+   * table, and the raw JSON is kept for the diagnostics panel.
+   */
+  const handleScanCli = useCallback(
+    async (mode: ScanMode, includePaths: readonly string[]) => {
+      setScanBusy(true);
+      setScanOutcome("Running");
+      try {
+        const result = await client.scanCli({
+          mode,
+          idempotencyKey: newIdempotencyKey(),
+          includePaths,
+        });
+        setScanView(result);
+        setScanResult(JSON.stringify(result, null, 2));
+        setScanError(null);
+        setScanOutcome("Done");
+      } catch (reason: unknown) {
+        const error = toAppError(reason, newCorrelationId());
+        setScanError(error);
+        setScanResult(JSON.stringify(error, null, 2));
+        setScanOutcome("Error");
+      } finally {
+        setScanBusy(false);
+      }
+    },
+    [client],
+  );
+
+  /** `cli.list` refresh (TASK-I1.1-013): read-only, no filters. */
+  const handleRefreshCliList = useCallback(async () => {
+    setCliListBusy(true);
+    try {
+      const result = await client.listCli();
+      setCliList(result);
+      setCliListError(null);
+    } catch (reason: unknown) {
+      setCliListError(toAppError(reason, newCorrelationId()));
+    } finally {
+      setCliListBusy(false);
+    }
+  }, [client]);
+
+  /** `agentClient.list` refresh (TASK-I1.1-013): read-only, include_missing opt-in. */
+  const handleRefreshAgentClients = useCallback(
+    async (includeMissing: boolean) => {
+      setAgentClientsBusy(true);
+      try {
+        const result = await client.listAgentClients({ includeMissing });
+        setAgentClients(result);
+        setAgentClientsError(null);
+      } catch (reason: unknown) {
+        setAgentClientsError(toAppError(reason, newCorrelationId()));
+      } finally {
+        setAgentClientsBusy(false);
+      }
+    },
+    [client],
+  );
+
   useEffect(() => {
     void refreshStatus("success");
   }, [refreshStatus]);
 
   useEffect(() => {
     if (!isDiagnostics) return;
+    // Fetch the real DB status as soon as the Diagnostics screen is visible.
+    void refreshDbStatus();
     const timer = setInterval(() => {
       void silentStatus();
     }, HEALTH_POLL_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isDiagnostics, silentStatus]);
+  }, [isDiagnostics, refreshDbStatus, silentStatus]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -221,6 +675,47 @@ export function App({ client }: AppProps): JSX.Element {
                 versionInfo={versionInfo}
                 rawResponse={rawResponse}
                 shutdownResult={shutdownResult}
+                dbStatus={dbStatus}
+                dbStatusJson={dbStatusJson}
+                dbError={dbError}
+                dbResult={dbResult}
+                dbLast={dbLast}
+                dbOutcome={dbOutcome}
+                dbBusy={dbBusy}
+                dbReplay={dbReplay}
+                lastDbKey={lastDbKey}
+                injectionArmed={injectionArmed}
+                onDbReplayChange={setDbReplay}
+                onRefreshDb={() => void refreshDbStatus()}
+                onMigrate={() => void handleMigrate()}
+                onBackup={() => void handleBackup()}
+                onRestoreBackup={(backup) => void handleRestoreBackup(backup)}
+                eventAfterCursor={eventAfterCursor}
+                eventLimit={eventLimit}
+                eventPage={eventPage}
+                eventError={eventError}
+                eventResult={eventResult}
+                eventOutcome={eventOutcome}
+                eventBusy={eventBusy}
+                onEventAfterCursorChange={setEventAfterCursor}
+                onEventLimitChange={setEventLimit}
+                onReplayEvents={() => void handleReplayEvents()}
+                scanOutcome={scanOutcome}
+                scanResult={scanResult}
+                scanError={scanError}
+                scanBusy={scanBusy}
+                scanView={scanView}
+                cliList={cliList}
+                cliListError={cliListError}
+                cliListBusy={cliListBusy}
+                agentClients={agentClients}
+                agentClientsError={agentClientsError}
+                agentClientsBusy={agentClientsBusy}
+                onScanCli={(mode, includePaths) => void handleScanCli(mode, includePaths)}
+                onRefreshCliList={() => void handleRefreshCliList()}
+                onRefreshAgentClients={(includeMissing) => void handleRefreshAgentClients(includeMissing)}
+                onArmInjection={handleArmInjection}
+                onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
                 onShowLoading={() => void refreshStatus("none")}
                 onShowEmpty={() => void refreshStatus("empty")}
                 onShowError={() => void handleErrorProbe()}

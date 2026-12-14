@@ -1,0 +1,302 @@
+{
+ "steps": [
+  {
+   "step": "migrate",
+   "offset": 136233,
+   "click": {
+    "control": "Create / Migrate",
+    "type": "ButtonControl",
+    "rect": [
+     472,
+     596,
+     607,
+     629
+    ],
+    "point": [
+     539,
+     612
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T15:00:07Z",
+    "at_ms": 1796914807050
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "B01-migrate",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-B01-migrate.json",
+    "outcome": "state=MIGRATED target=MAIN schema_version=1.4.0 applied_count=3 waived_count=1 correlation_id=cid-18efec7f221afd4c-1f",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "0",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec7f2787fed8-20",
+     "Result Kind": "migrate",
+     "Result State": "MIGRATED",
+     "Result Backup ID": "—",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec7f221afd4c-1f"
+    },
+    "daemon_rows": {
+     "Instance ID": "inst-27cc-ec5fd9f8a8677fd",
+     "PID": "10188",
+     "Parent PID": "28300",
+     "State": "RUNNING",
+     "DB State": "READY",
+     "Reason": "ok",
+     "Heartbeat Seq": "56",
+     "Heartbeat At": "2026-12-10T15:00:38Z",
+     "Started At": "2026-12-10T14:59:41Z",
+     "Uptime (ms)": "57073",
+     "Correlation ID": "cid-18efec865d295454-35",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "table": [
+     [
+      "No backups yet"
+     ]
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\B01-01-migrated.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\B01-after-migrate-fs.json",
+     "returncode": 0
+    }
+   },
+   "tasklist": {
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\process\\B01-tasklist.json",
+    "pid": "10188",
+    "returncode": 0
+   }
+  },
+  {
+   "step": "backup",
+   "offset": 143708,
+   "click": {
+    "control": "Backup Now",
+    "type": "ButtonControl",
+    "rect": [
+     614,
+     560,
+     724,
+     593
+    ],
+    "point": [
+     669,
+     576
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T15:00:42Z",
+    "at_ms": 1796914842605
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "B01-backup",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-B01-backup.json",
+    "outcome": "state=BACKED_UP backup_id=backup-v1_4_0-1796914842698046500 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta snapshot_bytes=950272 snapshot_sha256=b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e correlation_id=cid-18efec8768f72008-39",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec876c54fe50-3a",
+     "Result Kind": "backup",
+     "Result State": "BACKED_UP",
+     "Result Backup ID": "backup-v1_4_0-1796914842698046500",
+     "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db",
+     "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec8768f72008-39"
+    },
+    "daemon_rows": {
+     "Instance ID": "inst-27cc-ec5fd9f8a8677fd",
+     "PID": "10188",
+     "Parent PID": "28300",
+     "State": "RUNNING",
+     "DB State": "READY",
+     "Reason": "ok",
+     "Heartbeat Seq": "91",
+     "Heartbeat At": "2026-12-10T15:01:14Z",
+     "Started At": "2026-12-10T14:59:41Z",
+     "Uptime (ms)": "93062",
+     "Correlation ID": "cid-18efec8ebe28dac4-4f",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "table": [
+     [
+      "backup-v1_4_0-1796914842698046500",
+      "1.4.0",
+      "2026-12-10T15:00:42Z",
+      "950272",
+      "b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e",
+      ""
+     ]
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\B01-02-backup.png",
+     "width": 1296,
+     "height": 839
+    },
+    "fs": {
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\B01-after-backup-fs.json",
+     "returncode": 0
+    },
+    "independent_probe": {
+     "tag": "B01-backup-probe",
+     "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-B01-backup-probe.json",
+     "outcome": "state=BACKED_UP backup_id=backup-v1_4_0-1796914842698046500 snapshot_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db metadata_path=C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta snapshot_bytes=950272 snapshot_sha256=b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e correlation_id=cid-18efec8768f72008-39",
+     "db_rows": {
+      "DB State": "READY",
+      "Schema Version": "1.4.0",
+      "Latest Schema Version": "1.4.0",
+      "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+      "Unstartable": "no",
+      "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+      "Backup Count": "1",
+      "Applied Migrations": "3",
+      "Waived Migrations": "1",
+      "Correlation ID": "cid-18efec876c54fe50-3a",
+      "Result Kind": "backup",
+      "Result State": "BACKED_UP",
+      "Result Backup ID": "backup-v1_4_0-1796914842698046500",
+      "Result Snapshot Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db",
+      "Result Metadata Path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta",
+      "Result Schema Version": "1.4.0",
+      "Result Pre-restore Backup ID": "—",
+      "Result Correlation ID": "cid-18efec8768f72008-39"
+     },
+     "daemon_rows": {
+      "Instance ID": "inst-27cc-ec5fd9f8a8677fd",
+      "PID": "10188",
+      "Parent PID": "28300",
+      "State": "RUNNING",
+      "DB State": "READY",
+      "Reason": "ok",
+      "Heartbeat Seq": "93",
+      "Heartbeat At": "2026-12-10T15:01:15Z",
+      "Started At": "2026-12-10T14:59:41Z",
+      "Uptime (ms)": "94587",
+      "Correlation ID": "cid-18efec8f18592e18-50",
+      "Shutdown Result": "—",
+      "Shutdown Message": "—",
+      "Shutdown Correlation ID": "—"
+     },
+     "table": [
+      [
+       "backup-v1_4_0-1796914842698046500",
+       "1.4.0",
+       "2026-12-10T15:00:42Z",
+       "950272",
+       "b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e",
+       ""
+      ]
+     ],
+     "fs": {
+      "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\scenarios\\B01-backup-probe.json",
+      "returncode": 0
+     }
+    }
+   }
+  },
+  {
+   "step": "noop-migrate",
+   "offset": 150928,
+   "click": {
+    "control": "Create / Migrate",
+    "type": "ButtonControl",
+    "rect": [
+     472,
+     626,
+     607,
+     659
+    ],
+    "point": [
+     539,
+     642
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-10T15:01:18Z",
+    "at_ms": 1796914878082
+   },
+   "wait_error": "timeout",
+   "obs": {
+    "tag": "B01-noop",
+    "out": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\uia\\cdp-B01-noop.json",
+    "outcome": "state=NOOP target=MAIN schema_version=1.4.0 applied_count=0 waived_count=1 correlation_id=cid-18efec8fab66cd00-52",
+    "db_rows": {
+     "DB State": "READY",
+     "Schema Version": "1.4.0",
+     "Latest Schema Version": "1.4.0",
+     "Database File": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "Unstartable": "no",
+     "Backup Dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+     "Backup Count": "1",
+     "Applied Migrations": "3",
+     "Waived Migrations": "1",
+     "Correlation ID": "cid-18efec8faeb0e8b0-53",
+     "Result Kind": "migrate",
+     "Result State": "NOOP",
+     "Result Backup ID": "—",
+     "Result Snapshot Path": "—",
+     "Result Metadata Path": "—",
+     "Result Schema Version": "1.4.0",
+     "Result Pre-restore Backup ID": "—",
+     "Result Correlation ID": "cid-18efec8fab66cd00-52"
+    },
+    "daemon_rows": {
+     "Instance ID": "inst-27cc-ec5fd9f8a8677fd",
+     "PID": "10188",
+     "Parent PID": "28300",
+     "State": "RUNNING",
+     "DB State": "READY",
+     "Reason": "ok",
+     "Heartbeat Seq": "127",
+     "Heartbeat At": "2026-12-10T15:01:50Z",
+     "Started At": "2026-12-10T14:59:41Z",
+     "Uptime (ms)": "129074",
+     "Correlation ID": "cid-18efec97209b9360-69",
+     "Shutdown Result": "—",
+     "Shutdown Message": "—",
+     "Shutdown Correlation ID": "—"
+    },
+    "table": [
+     [
+      "backup-v1_4_0-1796914842698046500",
+      "1.4.0",
+      "2026-12-10T15:00:42Z",
+      "950272",
+      "b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e",
+      ""
+     ]
+    ],
+    "shot": {
+     "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-016c\\docs\\iterations\\i1.1\\TASK-I1.1-016\\evidence\\verifier\\round-20261209T134557Z\\screenshots\\B01-03-noop.png",
+     "width": 1296,
+     "height": 839
+    }
+   }
+  }
+ ],
+ "end_offset": 158128
+}

@@ -24,15 +24,29 @@
 
 mod backup;
 mod connection;
+mod events;
+mod idempotency;
 mod migrations;
+mod outbox;
 #[cfg(test)]
 mod test_support;
 
 pub use backup::{BackupId, BackupMetadata, BackupRecord, BackupStore, RestoreOutcome};
 pub use connection::{Db, DbConfig};
+pub use events::{
+    AppendRecord, EventRepository, EventRowsPage, NewEvent, StoredEvent, EVENT_ID_PREFIX,
+    PAGE_LIMIT,
+};
+pub use idempotency::{
+    BeginOutcome, CommandIdempotencyRepository, CommandIdempotencyRow, CONFLICT_CODE,
+};
 pub use migrations::{
     latest_published_version, load_migrations, AppliedMigration, MigrationFile, MigrationReport,
     MigrationRunner, WaivedMigration, PUBLISHED_MIGRATIONS,
+};
+pub use outbox::{
+    EnqueueRecord, NewOutbox, OutboxRepository, OutboxRow, PROJECTION_LIMIT, STATE_DELIVERED,
+    STATE_DISPATCH_UNKNOWN, STATE_PENDING, STATE_PROCESSING,
 };
 
 use std::fmt;
@@ -75,6 +89,19 @@ pub enum DbErrorCode {
     /// [`Db::open`] refuses it and [`MigrationRunner::migrate`] refuses it; a
     /// verified [`BackupStore::restore`] clears the marker.
     Unstartable,
+    /// An append could not be committed. Nothing was written: the insert and the
+    /// outbox enqueue share one transaction.
+    EventAppendFailed,
+    /// Reading a bounded event page failed.
+    EventReadFailed,
+    /// An outbox transition failed (claim, reclaim, deliver or terminal).
+    OutboxFailed,
+    /// A `command_idempotency` read or write failed.
+    IdempotencyFailed,
+    /// The caller's request violates the implementation's own bounds (for
+    /// example a negative `after_cursor` or an empty identity field). Rejected
+    /// before any read or write.
+    InvalidRequest,
 }
 
 impl DbErrorCode {
@@ -94,6 +121,11 @@ impl DbErrorCode {
             Self::RestoreVersionMismatch => "DB_RESTORE_VERSION_MISMATCH",
             Self::RestoreFailed => "DB_RESTORE_FAILED",
             Self::Unstartable => "DB_UNSTARTABLE",
+            Self::EventAppendFailed => "DB_EVENT_APPEND_FAILED",
+            Self::EventReadFailed => "DB_EVENT_READ_FAILED",
+            Self::OutboxFailed => "DB_OUTBOX_FAILED",
+            Self::IdempotencyFailed => "DB_IDEMPOTENCY_FAILED",
+            Self::InvalidRequest => "DB_INVALID_REQUEST",
         }
     }
 }
@@ -170,6 +202,11 @@ mod tests {
             DbErrorCode::RestoreVersionMismatch,
             DbErrorCode::RestoreFailed,
             DbErrorCode::Unstartable,
+            DbErrorCode::EventAppendFailed,
+            DbErrorCode::EventReadFailed,
+            DbErrorCode::OutboxFailed,
+            DbErrorCode::IdempotencyFailed,
+            DbErrorCode::InvalidRequest,
         ];
         let mut seen = std::collections::BTreeSet::new();
         for code in codes {

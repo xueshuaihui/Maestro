@@ -1,5 +1,10 @@
 /**
- * Typed IPC facade for the three commands declared in contracts/commands.yaml.
+ * Typed IPC facade for the eleven commands declared in contracts/commands.yaml:
+ * the three TASK-I1.1-015 system commands, the four additive DB diagnostics
+ * commands from contract 1.5.0 (TASK-I1.1-016), the read-only `event.replay`
+ * implemented by TASK-I1.1-006 and the three discovery commands
+ * (`agentClient.list`, `cli.list`, `cli.scan`) implemented by TASK-I1.1-013.
+ * `event.subscribe` is declared but unimplemented, so it is deliberately absent.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -9,7 +14,43 @@ export const ALLOWED_COMMANDS = [
   "system.getStatus",
   "system.getVersion",
   "system.shutdown",
+  "db.getStatus",
+  "db.migrate",
+  "db.backup",
+  "db.restore",
+  "event.replay",
+  "agentClient.list",
+  "cli.list",
+  "cli.scan",
 ] as const;
+
+/** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
+export const EVENT_REPLAY_MIN_CURSOR = 0;
+export const EVENT_REPLAY_MIN_LIMIT = 1;
+export const EVENT_REPLAY_MAX_LIMIT = 1_000;
+/**
+ * The implementation clamps every page to 50 rows (contract max is 1000). The
+ * UI never asks for more: a huge `limit` would only make the bound invisible.
+ */
+export const EVENT_PAGE_SERVER_LIMIT = 50;
+/** The `outbox` projection on `SystemStatus` is bounded to ten rows. */
+export const OUTBOX_PROJECTION_LIMIT = 10;
+
+/** `AppendOutcome` values an `event_cursor` append can report. */
+export const APPEND_OUTCOMES = ["inserted", "duplicate", "skipped"] as const;
+export type AppendOutcome = (typeof APPEND_OUTCOMES)[number];
+
+/** The seven states of the outbox state machine in `contracts/schema.sql`. */
+export const OUTBOX_STATES = [
+  "pending",
+  "processing",
+  "delivered",
+  "dispatch_unknown",
+  "retry_wait",
+  "dead_letter",
+  "cancelled",
+] as const;
+export type OutboxState = (typeof OUTBOX_STATES)[number];
 
 /**
  * The two `mode` values of `contracts/ipc.schema.json#/$defs/ShutdownRequest`.
@@ -24,6 +65,17 @@ export type ShutdownMode = (typeof SHUTDOWN_MODES)[number];
 
 /** Out-of-contract argument used only by the diagnostics boundary probe. */
 export const CONTRACT_PROBE_ARGUMENT = "diagnostic_probe";
+
+/** Additive, frozen log identity (contract version stays 1.6.0). */
+export const DIAGNOSTIC_LOG_SCHEMA = "maestro.log/1.6.0";
+
+/** The only stages allowed to produce a causation token. */
+export const CAUSATION_STAGES = ["command", "event", "attempt", "host"] as const;
+export type CausationStage = (typeof CAUSATION_STAGES)[number];
+
+/** Absolute end-of-string: JS `$` would still accept a trailing line terminator. */
+const CAUSATION_ID_PATTERN =
+  /^cause-(?:command|event|attempt|host)-(?:[0-9a-f]{16}|unavailable)(?![\s\S])/;
 
 export type AllowedCommand = (typeof ALLOWED_COMMANDS)[number];
 
@@ -45,15 +97,19 @@ export interface VersionInfoView {
 }
 
 /**
- * `SystemStatus` from the contract plus the daemon health fields the contract
- * already allows (`additionalProperties: true`). Every extra field is optional
- * because a daemon that never answered cannot report them.
+ * `SystemStatus` from contract 1.6.0, where the daemon health fields are now
+ * formally declared (they were `additionalProperties: true` extras in 1.5.0).
+ * Every health field is still optional because a daemon that never answered
+ * cannot report one; `asSystemStatus` fails closed on a wrong type.
  */
 export interface SystemStatusView {
   readonly daemon_state: string;
   readonly db_state: string;
   readonly active_runs: number;
   readonly correlation_id: string;
+  /** Additive 1.6.0 diagnostics: derived from the same cid, never a substitute. */
+  readonly causation_id?: string;
+  readonly log_schema?: string;
   readonly scan_state?: string;
   readonly reason?: string;
   readonly instance_id?: string;
@@ -64,6 +120,63 @@ export interface SystemStatusView {
   readonly started_at?: string;
   readonly uptime_ms?: number;
   readonly build?: BuildIdentityView;
+  /**
+   * TASK-I1.1-006 read-only diagnostics. These three are still undeclared
+   * `additionalProperties` extras of `SystemStatus` (their formalisation is
+   * 1.7.0 debt), so every one of them is optional and fails closed on a
+   * wrong type rather than being defaulted.
+   */
+  readonly event_cursor?: number;
+  readonly last_append?: LastAppendView;
+  readonly outbox?: readonly OutboxEntryView[];
+}
+
+/** The outcome of the append that `system.getStatus` itself performed. */
+export interface LastAppendView {
+  readonly event_id: string;
+  readonly outcome: AppendOutcome;
+  readonly cursor: number;
+}
+
+/**
+ * One bounded row of the outbox projection. `lease_owner_present` never carries
+ * the owner string itself: the UI only needs to know that a lease is held.
+ */
+export interface OutboxEntryView {
+  readonly outbox_id: string;
+  readonly action: string;
+  readonly state: OutboxState;
+  readonly attempts: number;
+  readonly lease_owner_present: boolean;
+  readonly delivered_at: string | null;
+}
+
+/** `$defs/EventEnvelope` (all declared fields, `additionalProperties: false`). */
+export interface EventEnvelopeView {
+  readonly event_id: string;
+  readonly cursor: number;
+  readonly event_type: string;
+  readonly aggregate_type: string;
+  readonly aggregate_id: string;
+  readonly correlation_id?: string | null;
+  readonly causation_id?: string | null;
+  readonly source: string;
+  readonly occurred_at: string;
+  readonly payload: Record<string, unknown>;
+  readonly contract_version?: string;
+  readonly schema_version?: number;
+}
+
+/** `$defs/EventPage`: exactly `events` and `next_cursor`. */
+export interface EventPageView {
+  readonly events: readonly EventEnvelopeView[];
+  readonly next_cursor: number;
+}
+
+/** Wire arguments of `event.replay` (`$defs/EventReplay`). */
+export interface ReplayEventsParams {
+  readonly afterCursor: number;
+  readonly limit: number;
 }
 
 /** `$defs/OperationResult`: `state` is required, the rest are contract-allowed extras. */
@@ -72,6 +185,130 @@ export interface OperationResultView {
   readonly message?: string;
   /** The id the Desktop wrote to stdout and sent to the Daemon as JSON-RPC `id`. */
   readonly correlation_id?: string;
+}
+
+/** The `db_state` values from `contracts/ipc.schema.json#/$defs/DbGetStatusResult`. */
+export const DB_STATES = [
+  "NOT_INITIALIZED",
+  "READY",
+  "MIGRATION_REQUIRED",
+  "UNSTARTABLE",
+  "ERROR",
+] as const;
+
+export type DbState = (typeof DB_STATES)[number];
+
+/** The only two `failure_injection` values of `DbMigrateRequest`. */
+export const DB_FAILURE_INJECTIONS = ["none", "broken_initial"] as const;
+export type DbFailureInjection = (typeof DB_FAILURE_INJECTIONS)[number];
+
+export interface DbMigrationInfoView {
+  readonly version: number;
+  readonly file_name: string;
+  readonly checksum: string;
+}
+
+export interface DbWaivedInfoView {
+  readonly version: number;
+  readonly file_name: string;
+  readonly reason: string;
+}
+
+export interface DbBackupInfoView {
+  readonly backup_id: string;
+  readonly schema_version: string | null;
+  readonly created_at: string;
+  readonly bytes: number;
+  readonly sha256: string;
+}
+
+export interface DbInjectionStatusView {
+  readonly target_database: string;
+  readonly migration_file: string;
+  readonly failure_kind: "syntax_error";
+  readonly db_state: DbState;
+  readonly last_error_code: string | null;
+  readonly unstartable: boolean;
+  readonly unstartable_marker: string | null;
+}
+
+export interface DbStatusView {
+  readonly db_state: DbState;
+  readonly schema_version: string | null;
+  readonly latest_schema_version: string;
+  readonly database_file: string;
+  readonly unstartable: boolean;
+  readonly backup_dir: string;
+  readonly backup_count: number;
+  readonly applied_migrations: readonly DbMigrationInfoView[];
+  readonly waived_migrations: readonly DbWaivedInfoView[];
+  readonly backups: readonly DbBackupInfoView[];
+  readonly idempotency_scope: "persistent" | "session_only";
+  readonly injection: DbInjectionStatusView;
+  readonly correlation_id: string;
+}
+
+export interface DbMigrateResultView {
+  readonly state: "MIGRATED" | "NOOP" | "IDEMPOTENT_REPLAY";
+  readonly target: "MAIN" | "INJECTION_SCRATCH";
+  readonly schema_version: string | null;
+  readonly applied_count: number;
+  readonly waived_count: number;
+  readonly applied_migrations: readonly DbMigrationInfoView[];
+  readonly waived_migrations: readonly DbWaivedInfoView[];
+  readonly pre_migration_backup_id: string | null;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface DbBackupResultView {
+  readonly state: "BACKED_UP" | "IDEMPOTENT_REPLAY";
+  readonly backup_id: string;
+  readonly snapshot_path: string;
+  readonly metadata_path: string;
+  readonly snapshot_bytes: number;
+  readonly snapshot_sha256: string;
+  readonly schema_version: string | null;
+  readonly created_at: string;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface DbRestoreResultView {
+  readonly state: "RESTORED" | "IDEMPOTENT_REPLAY";
+  readonly restored_backup_id: string;
+  readonly pre_restore_backup_id: string;
+  readonly schema_version: string | null;
+  readonly restored_snapshot_sha256: string;
+  readonly restored_snapshot_bytes: number;
+  readonly replayed: boolean;
+  readonly correlation_id: string;
+}
+
+export interface RestoreDbParams {
+  readonly backupId: string;
+  readonly expectedVersion: string;
+  readonly idempotencyKey: string;
+  /** Must be the literal `true`; the daemon rejects anything else. */
+  readonly confirm: true;
+}
+
+/**
+ * Display-only projection of the last `db.*` mutation result.
+ *
+ * Every field is copied from the real IPC response by `App.tsx`; the page uses
+ * this only to render. It is deliberately kept away from the status snapshot so
+ * the automatic `db.getStatus` refresh cannot overwrite the mutation result.
+ */
+export interface DbMutationView {
+  readonly kind: "migrate" | "backup" | "restore";
+  readonly state: string;
+  readonly backup_id: string | null;
+  readonly snapshot_path: string | null;
+  readonly metadata_path: string | null;
+  readonly schema_version: string | null;
+  readonly pre_restore_backup_id: string | null;
+  readonly correlation_id: string;
 }
 
 export interface AppError {
@@ -92,6 +329,44 @@ export class IpcContractError extends Error {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+/**
+ * The contract's `#Id` bounds, reused by both generation-adjacent validation
+ * and the additive diagnostics metadata parser. No second length rule exists.
+ */
+export function isCorrelationId(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 8 && value.length <= 128;
+}
+
+/** Additive causation token shape: `cause-<stage>-<hash|unavailable>`. */
+export function isCausationId(value: unknown): value is string {
+  return isCorrelationId(value) && CAUSATION_ID_PATTERN.test(value);
+}
+
+/**
+ * Last-line defence for any diagnostic text rendered by the Diagnostics page.
+ * Credential-looking `key=value` / `"key": "value"` pairs and bearer tokens
+ * become `[REDACTED]`; stable tokens such as `reason=token_rejected` stay.
+ */
+export function redactDiagnosticText(value: string): string {
+  const keys = [
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "credential",
+    "private_reasoning",
+    "authorization",
+  ];
+  let redacted = value.replace(/[\r\n]/g, " ").replace(/bearer\s+\S+/gi, "bearer [REDACTED]");
+  for (const key of keys) {
+    redacted = redacted.replace(
+      new RegExp(`("?${key}"?\\s*[:=]\\s*)("[^"]*"|[^\\s,}\\]]*)`, "gi"),
+      (_match: string, prefix: string) => `${prefix}[REDACTED]`,
+    );
+  }
+  return redacted;
 }
 
 function readString(value: Record<string, unknown>, key: string): string {
@@ -130,6 +405,146 @@ function readOptionalCount(value: Record<string, unknown>, key: string): number 
   return field;
 }
 
+function asLastAppend(value: unknown): LastAppendView {
+  if (!isRecord(value)) throw new IpcContractError("last_append must be an object");
+  const eventId = readString(value, "event_id");
+  if (!isCorrelationId(eventId)) {
+    throw new IpcContractError("last_append.event_id violates contracts/ipc.schema.json#Id");
+  }
+  const outcome = readEnum(value, "outcome", APPEND_OUTCOMES);
+  const cursor = readCount(value, "cursor");
+  return { event_id: eventId, outcome, cursor };
+}
+
+function asOutboxEntry(value: unknown): OutboxEntryView {
+  if (!isRecord(value)) throw new IpcContractError("outbox entry must be an object");
+  return {
+    outbox_id: readString(value, "outbox_id"),
+    action: readString(value, "action"),
+    state: readEnum(value, "state", OUTBOX_STATES),
+    attempts: readCount(value, "attempts"),
+    lease_owner_present: readBoolean(value, "lease_owner_present"),
+    delivered_at: readNullableString(value, "delivered_at"),
+  };
+}
+
+function asOutboxProjection(value: unknown): readonly OutboxEntryView[] {
+  if (!Array.isArray(value)) throw new IpcContractError("outbox must be an array");
+  if (value.length > OUTBOX_PROJECTION_LIMIT) {
+    throw new IpcContractError(`outbox must hold at most ${OUTBOX_PROJECTION_LIMIT} rows`);
+  }
+  return value.map(asOutboxEntry);
+}
+
+/**
+ * Strict parser for `$defs/EventEnvelope`. `additionalProperties: false` means
+ * an undeclared field is a contract violation, not a forward-compatible extra.
+ */
+function asEventEnvelope(value: unknown): EventEnvelopeView {
+  if (!isRecord(value)) throw new IpcContractError("event envelope must be an object");
+  const declared = new Set([
+    "event_id",
+    "cursor",
+    "event_type",
+    "aggregate_type",
+    "aggregate_id",
+    "correlation_id",
+    "causation_id",
+    "source",
+    "occurred_at",
+    "payload",
+    "contract_version",
+    "schema_version",
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!declared.has(key)) {
+      throw new IpcContractError(`event envelope carries an undeclared field: ${key}`);
+    }
+  }
+  const eventId = readString(value, "event_id");
+  if (!isCorrelationId(eventId)) {
+    throw new IpcContractError("event_id violates contracts/ipc.schema.json#Id");
+  }
+  const cursor = value["cursor"];
+  if (typeof cursor !== "number" || !Number.isInteger(cursor) || cursor < 1) {
+    throw new IpcContractError("cursor must be an integer >= 1");
+  }
+  const aggregateId = readString(value, "aggregate_id");
+  if (!isCorrelationId(aggregateId)) {
+    throw new IpcContractError("aggregate_id violates contracts/ipc.schema.json#Id");
+  }
+  const payload = value["payload"];
+  // `typeof [] === "object"`, so an array would otherwise slip through as a
+  // payload; `EventEnvelope.payload` is `type: object` in the JSON Schema sense.
+  if (!isRecord(payload) || Array.isArray(payload)) {
+    throw new IpcContractError("payload must be an object");
+  }
+  const schemaVersion = value["schema_version"];
+  if (schemaVersion !== undefined) {
+    if (typeof schemaVersion !== "number" || !Number.isInteger(schemaVersion) || schemaVersion < 1) {
+      throw new IpcContractError("schema_version must be an integer >= 1");
+    }
+  }
+  const view: { -readonly [K in keyof EventEnvelopeView]: EventEnvelopeView[K] } = {
+    event_id: eventId,
+    cursor,
+    event_type: readString(value, "event_type"),
+    aggregate_type: readString(value, "aggregate_type"),
+    aggregate_id: aggregateId,
+    source: readString(value, "source"),
+    occurred_at: readString(value, "occurred_at"),
+    payload,
+  };
+  const correlationId = value["correlation_id"];
+  if (correlationId !== undefined) {
+    if (correlationId !== null && typeof correlationId !== "string") {
+      throw new IpcContractError("correlation_id must be a string or null");
+    }
+    view.correlation_id = correlationId as string | null;
+  }
+  const causationId = value["causation_id"];
+  if (causationId !== undefined) {
+    if (causationId !== null && typeof causationId !== "string") {
+      throw new IpcContractError("causation_id must be a string or null");
+    }
+    view.causation_id = causationId as string | null;
+  }
+  const contractVersion = readOptionalString(value, "contract_version");
+  if (contractVersion !== undefined) view.contract_version = contractVersion;
+  if (schemaVersion !== undefined) view.schema_version = schemaVersion as number;
+  return view;
+}
+
+/**
+ * Strict parser for `$defs/EventPage`: exactly `events` and `next_cursor`,
+ * strictly increasing positive cursors, and a backend that never exceeded the
+ * contract page bound.
+ */
+export function asEventPage(value: unknown): EventPageView {
+  if (!isRecord(value)) throw new IpcContractError("EventPage must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "events" && key !== "next_cursor") {
+      throw new IpcContractError(`EventPage carries an undeclared field: ${key}`);
+    }
+  }
+  const events = readArray(value, "events", asEventEnvelope);
+  if (events.length > EVENT_REPLAY_MAX_LIMIT) {
+    throw new IpcContractError(`EventPage must hold at most ${EVENT_REPLAY_MAX_LIMIT} events`);
+  }
+  let previous = 0;
+  for (const event of events) {
+    if (event.cursor <= previous) {
+      throw new IpcContractError("EventPage cursors must be strictly increasing");
+    }
+    previous = event.cursor;
+  }
+  const nextCursor = readCount(value, "next_cursor");
+  if (events.length > 0 && nextCursor < previous) {
+    throw new IpcContractError("EventPage.next_cursor must not fall behind the last cursor");
+  }
+  return { events, next_cursor: nextCursor };
+}
+
 export function asSystemStatus(value: unknown): SystemStatusView {
   if (!isRecord(value)) throw new IpcContractError("SystemStatus must be an object");
   const daemonState = readString(value, "daemon_state");
@@ -158,6 +573,20 @@ export function asSystemStatus(value: unknown): SystemStatusView {
   if (parentPid !== undefined) view.parent_pid = parentPid;
   const heartbeatSeq = readOptionalCount(value, "heartbeat_seq");
   if (heartbeatSeq !== undefined) view.heartbeat_seq = heartbeatSeq;
+  const causationId = readOptionalString(value, "causation_id");
+  if (causationId !== undefined) {
+    if (!isCausationId(causationId)) {
+      throw new IpcContractError("causation_id violates the additive diagnostic token format");
+    }
+    view.causation_id = causationId;
+  }
+  const logSchema = readOptionalString(value, "log_schema");
+  if (logSchema !== undefined) {
+    if (logSchema !== DIAGNOSTIC_LOG_SCHEMA) {
+      throw new IpcContractError("log_schema violates the frozen 1.6.0 diagnostic schema");
+    }
+    view.log_schema = logSchema;
+  }
   const heartbeatAt = readOptionalString(value, "heartbeat_at");
   if (heartbeatAt !== undefined) view.heartbeat_at = heartbeatAt;
   const startedAt = readOptionalString(value, "started_at");
@@ -167,6 +596,13 @@ export function asSystemStatus(value: unknown): SystemStatusView {
 
   const build = value["build"];
   if (build !== undefined) view.build = asBuildIdentity(build);
+
+  const eventCursor = readOptionalCount(value, "event_cursor");
+  if (eventCursor !== undefined) view.event_cursor = eventCursor;
+  const lastAppend = value["last_append"];
+  if (lastAppend !== undefined) view.last_append = asLastAppend(lastAppend);
+  const outbox = value["outbox"];
+  if (outbox !== undefined) view.outbox = asOutboxProjection(outbox);
   return view;
 }
 
@@ -216,6 +652,401 @@ export function newCorrelationId(): string {
   return `cid-${source.randomUUID()}`;
 }
 
+/**
+ * Fresh `idempotency_key` for one logical DB operation. Prefixing `op-` keeps it
+ * recognisable in `command_idempotency` and in the stdout audit line.
+ */
+export function newIdempotencyKey(): string {
+  const source = globalThis.crypto;
+  if (source === undefined || typeof source.randomUUID !== "function") {
+    throw new IpcContractError("secure random source is unavailable for idempotency_key");
+  }
+  return `op-${source.randomUUID()}`;
+}
+
+function readBoolean(value: Record<string, unknown>, key: string): boolean {
+  const field = value[key];
+  if (typeof field !== "boolean") throw new IpcContractError(`${key} must be a boolean`);
+  return field;
+}
+
+function readCount(value: Record<string, unknown>, key: string): number {
+  const field = value[key];
+  if (typeof field !== "number" || !Number.isInteger(field) || field < 0) {
+    throw new IpcContractError(`${key} must be a non-negative integer`);
+  }
+  return field;
+}
+
+function readPositiveInteger(value: Record<string, unknown>, key: string): number {
+  const field = value[key];
+  if (typeof field !== "number" || !Number.isInteger(field) || field < 1) {
+    throw new IpcContractError(`${key} must be a positive integer`);
+  }
+  return field;
+}
+
+function readNullableString(value: Record<string, unknown>, key: string): string | null {
+  const field = value[key];
+  if (field === null) return null;
+  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string or null`);
+  return field;
+}
+
+function readEnum<T extends string>(
+  value: Record<string, unknown>,
+  key: string,
+  allowed: readonly T[],
+): T {
+  const field = value[key];
+  if (typeof field !== "string" || !(allowed as readonly string[]).includes(field)) {
+    throw new IpcContractError(`${key} is not one of ${allowed.join(" | ")}`);
+  }
+  return field as T;
+}
+
+function readCorrelationId(value: Record<string, unknown>): string {
+  const correlationId = readString(value, "correlation_id");
+  if (!isCorrelationId(correlationId)) {
+    throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
+  }
+  return correlationId;
+}
+
+function readArray<T>(
+  value: Record<string, unknown>,
+  key: string,
+  item: (entry: unknown) => T,
+): readonly T[] {
+  const field = value[key];
+  if (!Array.isArray(field)) throw new IpcContractError(`${key} must be an array`);
+  return field.map(item);
+}
+
+function asDbMigrationInfo(value: unknown): DbMigrationInfoView {
+  if (!isRecord(value)) throw new IpcContractError("applied migration must be an object");
+  return {
+    version: readPositiveInteger(value, "version"),
+    file_name: readString(value, "file_name"),
+    checksum: readString(value, "checksum"),
+  };
+}
+
+function asDbWaivedInfo(value: unknown): DbWaivedInfoView {
+  if (!isRecord(value)) throw new IpcContractError("waived migration must be an object");
+  return {
+    version: readPositiveInteger(value, "version"),
+    file_name: readString(value, "file_name"),
+    reason: readString(value, "reason"),
+  };
+}
+
+function asDbBackupInfo(value: unknown): DbBackupInfoView {
+  if (!isRecord(value)) throw new IpcContractError("backup must be an object");
+  return {
+    backup_id: readString(value, "backup_id"),
+    schema_version: readNullableString(value, "schema_version"),
+    created_at: readString(value, "created_at"),
+    // `$defs/DbGetStatusResult.backups[].bytes` has `minimum: 0`; only the
+    // mutation results require a positive byte count.
+    bytes: readCount(value, "bytes"),
+    sha256: readString(value, "sha256"),
+  };
+}
+
+function asDbInjectionStatus(value: unknown): DbInjectionStatusView {
+  if (!isRecord(value)) throw new IpcContractError("injection must be an object");
+  return {
+    target_database: readString(value, "target_database"),
+    migration_file: readString(value, "migration_file"),
+    failure_kind: readEnum(value, "failure_kind", ["syntax_error"] as const),
+    db_state: readEnum(value, "db_state", DB_STATES),
+    last_error_code: readNullableString(value, "last_error_code"),
+    unstartable: readBoolean(value, "unstartable"),
+    unstartable_marker: readNullableString(value, "unstartable_marker"),
+  };
+}
+
+/** Strict parser for `$defs/DbGetStatusResult`; no field is defaulted. */
+export function asDbStatus(value: unknown): DbStatusView {
+  if (!isRecord(value)) throw new IpcContractError("DbGetStatusResult must be an object");
+  const applied = readArray(value, "applied_migrations", asDbMigrationInfo);
+  const waived = readArray(value, "waived_migrations", asDbWaivedInfo);
+  const backups = readArray(value, "backups", asDbBackupInfo);
+  const backupCount = readCount(value, "backup_count");
+  if (backupCount !== backups.length) {
+    throw new IpcContractError("backup_count must equal backups.length");
+  }
+  return {
+    db_state: readEnum(value, "db_state", DB_STATES),
+    schema_version: readNullableString(value, "schema_version"),
+    latest_schema_version: readString(value, "latest_schema_version"),
+    database_file: readString(value, "database_file"),
+    unstartable: readBoolean(value, "unstartable"),
+    backup_dir: readString(value, "backup_dir"),
+    backup_count: backupCount,
+    applied_migrations: applied,
+    waived_migrations: waived,
+    backups,
+    idempotency_scope: readEnum(value, "idempotency_scope", [
+      "persistent",
+      "session_only",
+    ] as const),
+    injection: asDbInjectionStatus(value["injection"]),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbMigrateResult`. */
+export function asDbMigrateResult(value: unknown): DbMigrateResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbMigrateResult must be an object");
+  return {
+    state: readEnum(value, "state", ["MIGRATED", "NOOP", "IDEMPOTENT_REPLAY"] as const),
+    target: readEnum(value, "target", ["MAIN", "INJECTION_SCRATCH"] as const),
+    schema_version: readNullableString(value, "schema_version"),
+    applied_count: readCount(value, "applied_count"),
+    waived_count: readCount(value, "waived_count"),
+    applied_migrations: readArray(value, "applied_migrations", asDbMigrationInfo),
+    waived_migrations: readArray(value, "waived_migrations", asDbWaivedInfo),
+    pre_migration_backup_id: readNullableString(value, "pre_migration_backup_id"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbBackupResult`. */
+export function asDbBackupResult(value: unknown): DbBackupResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbBackupResult must be an object");
+  return {
+    state: readEnum(value, "state", ["BACKED_UP", "IDEMPOTENT_REPLAY"] as const),
+    backup_id: readString(value, "backup_id"),
+    snapshot_path: readString(value, "snapshot_path"),
+    metadata_path: readString(value, "metadata_path"),
+    snapshot_bytes: readPositiveInteger(value, "snapshot_bytes"),
+    snapshot_sha256: readString(value, "snapshot_sha256"),
+    schema_version: readNullableString(value, "schema_version"),
+    created_at: readString(value, "created_at"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/** Strict parser for `$defs/DbRestoreResult`. */
+export function asDbRestoreResult(value: unknown): DbRestoreResultView {
+  if (!isRecord(value)) throw new IpcContractError("DbRestoreResult must be an object");
+  return {
+    state: readEnum(value, "state", ["RESTORED", "IDEMPOTENT_REPLAY"] as const),
+    restored_backup_id: readString(value, "restored_backup_id"),
+    pre_restore_backup_id: readString(value, "pre_restore_backup_id"),
+    schema_version: readNullableString(value, "schema_version"),
+    restored_snapshot_sha256: readString(value, "restored_snapshot_sha256"),
+    restored_snapshot_bytes: readPositiveInteger(value, "restored_snapshot_bytes"),
+    replayed: readBoolean(value, "replayed"),
+    correlation_id: readCorrelationId(value),
+  };
+}
+
+/**
+ * TASK-I1.1-013 discovery bounds, mirroring the strict validation in the
+ * daemon's `daemon.rs` dispatch arms. No second bound exists anywhere.
+ */
+export const SCAN_MODES = ["incremental", "full"] as const;
+export type ScanMode = (typeof SCAN_MODES)[number];
+/** `cli.scan` accepts at most 8 extra roots (`include_paths`). */
+export const SCAN_MAX_EXTRA_ROOTS = 8;
+/** The `health_state` filter values of `CliListRequest`. */
+export const CLI_HEALTH_STATES = ["unknown", "healthy", "degraded", "unhealthy"] as const;
+export type CliHealthState = (typeof CLI_HEALTH_STATES)[number];
+/** The `resource_kind` filter values of `AgentClientListRequest`. */
+export const RESOURCE_KINDS = [
+  "desktop_app",
+  "ide_extension",
+  "local_endpoint",
+  "developer_tool",
+] as const;
+export type ResourceKind = (typeof RESOURCE_KINDS)[number];
+/** The `adapter_state` filter values of `AgentClientListRequest`. */
+export const ADAPTER_STATES = [
+  "unsupported",
+  "pending_validation",
+  "available",
+  "error",
+] as const;
+export type AdapterState = (typeof ADAPTER_STATES)[number];
+/** Contract maximum of `AgentClientListRequest.limit` (1..=500). */
+export const AGENT_CLIENT_LIST_MAX_LIMIT = 500;
+
+export interface ScanCliParams {
+  readonly mode: ScanMode;
+  readonly includePaths?: readonly string[];
+  readonly idempotencyKey: string;
+}
+
+export interface ListCliParams {
+  readonly healthState?: CliHealthState;
+  readonly enabledOnly?: boolean;
+}
+
+export interface ListAgentClientsParams {
+  readonly resourceKind?: ResourceKind;
+  readonly adapterState?: AdapterState;
+  readonly includeMissing?: boolean;
+  readonly limit?: number;
+}
+
+/** One row of `CliScanResult.provider_failures`. */
+export interface ProviderFailureView {
+  readonly provider_id: string;
+  readonly error_code: string;
+  readonly message: string;
+}
+
+/** `$defs/CliScanResult` (`additionalProperties: false`). */
+export interface CliScanResultView {
+  readonly scan_id: string;
+  readonly state: string;
+  readonly cli_discovered_count: number;
+  readonly agent_client_discovered_count: number;
+  readonly unclassified_candidate_count: number;
+  readonly provider_failures: readonly ProviderFailureView[];
+}
+
+/** One row of `CliListResult.items` (`$defs/CliInstallation`). */
+export interface CliInstallationView {
+  readonly installation_id: string;
+  readonly cli_kind: string;
+  readonly display_name: string;
+  readonly executable_path: string;
+  readonly fingerprint: string;
+  readonly health_state: string;
+  readonly auth_state: string;
+  readonly adapter_state: string;
+  readonly protocol_versions: readonly string[];
+  readonly capabilities: Record<string, unknown>;
+  readonly enabled: boolean;
+}
+
+export interface CliListResultView {
+  readonly items: readonly CliInstallationView[];
+}
+
+/** One row of `AgentClientListResult.items` (`$defs/AgentClientInstallation`). */
+export interface AgentClientInstallationView {
+  readonly app_installation_id: string;
+  readonly client_kind: string;
+  readonly display_name: string;
+  readonly resource_kind: string;
+  readonly bundle_or_package_id: string | null;
+  readonly install_path: string | null;
+  readonly executable_path: string | null;
+  readonly version_raw: string | null;
+  readonly normalized_version: string | null;
+  readonly fingerprint: string;
+  readonly discovery_state: string;
+  readonly adapter_state: string;
+  readonly capability_snapshot: Record<string, unknown>;
+  readonly discovery_sources: readonly string[];
+}
+
+export interface AgentClientListResultView {
+  readonly items: readonly AgentClientInstallationView[];
+  readonly total: number;
+}
+
+/** Strict parser for `$defs/CliScanResult`. */
+export function asCliScanResult(value: unknown): CliScanResultView {
+  if (!isRecord(value)) throw new IpcContractError("CliScanResult must be an object");
+  return {
+    scan_id: readString(value, "scan_id"),
+    state: readString(value, "state"),
+    cli_discovered_count: readCount(value, "cli_discovered_count"),
+    agent_client_discovered_count: readCount(value, "agent_client_discovered_count"),
+    unclassified_candidate_count: readCount(value, "unclassified_candidate_count"),
+    provider_failures: readArray(value, "provider_failures", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("provider failure must be an object");
+      return {
+        provider_id: readString(entry, "provider_id"),
+        error_code: readString(entry, "error_code"),
+        message: readString(entry, "message"),
+      };
+    }),
+  };
+}
+
+function asStringArray(value: Record<string, unknown>, key: string): readonly string[] {
+  const field = value[key];
+  if (!Array.isArray(field)) throw new IpcContractError(`${key} must be an array of strings`);
+  return field.map((item) => {
+    if (typeof item !== "string") throw new IpcContractError(`${key} must be an array of strings`);
+    return item;
+  });
+}
+
+function asCapabilities(value: Record<string, unknown>, key: string): Record<string, unknown> {
+  const field = value[key];
+  if (!isRecord(field) || Array.isArray(field)) {
+    throw new IpcContractError(`${key} must be an object`);
+  }
+  return field;
+}
+
+function readNullableStringField(value: Record<string, unknown>, key: string): string | null {
+  const field = value[key];
+  if (field === null) return null;
+  if (typeof field !== "string") throw new IpcContractError(`${key} must be a string or null`);
+  return field;
+}
+
+/** Strict parser for `$defs/CliListResult`. */
+export function asCliListResult(value: unknown): CliListResultView {
+  if (!isRecord(value)) throw new IpcContractError("CliListResult must be an object");
+  return {
+    items: readArray(value, "items", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("cli installation must be an object");
+      return {
+        installation_id: readString(entry, "installation_id"),
+        cli_kind: readString(entry, "cli_kind"),
+        display_name: readString(entry, "display_name"),
+        executable_path: readString(entry, "executable_path"),
+        fingerprint: readString(entry, "fingerprint"),
+        health_state: readString(entry, "health_state"),
+        auth_state: readString(entry, "auth_state"),
+        adapter_state: readString(entry, "adapter_state"),
+        protocol_versions: asStringArray(entry, "protocol_versions"),
+        capabilities: asCapabilities(entry, "capabilities"),
+        enabled: readBoolean(entry, "enabled"),
+      };
+    }),
+  };
+}
+
+/** Strict parser for `$defs/AgentClientListResult`. */
+export function asAgentClientListResult(value: unknown): AgentClientListResultView {
+  if (!isRecord(value)) throw new IpcContractError("AgentClientListResult must be an object");
+  return {
+    items: readArray(value, "items", (entry) => {
+      if (!isRecord(entry)) throw new IpcContractError("agent client installation must be an object");
+      return {
+        app_installation_id: readString(entry, "app_installation_id"),
+        client_kind: readString(entry, "client_kind"),
+        display_name: readString(entry, "display_name"),
+        resource_kind: readString(entry, "resource_kind"),
+        bundle_or_package_id: readNullableStringField(entry, "bundle_or_package_id"),
+        install_path: readNullableStringField(entry, "install_path"),
+        executable_path: readNullableStringField(entry, "executable_path"),
+        version_raw: readNullableStringField(entry, "version_raw"),
+        normalized_version: readNullableStringField(entry, "normalized_version"),
+        fingerprint: readString(entry, "fingerprint"),
+        discovery_state: readString(entry, "discovery_state"),
+        adapter_state: readString(entry, "adapter_state"),
+        capability_snapshot: asCapabilities(entry, "capability_snapshot"),
+        discovery_sources: asStringArray(entry, "discovery_sources"),
+      };
+    }),
+    total: readCount(value, "total"),
+  };
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -241,6 +1072,26 @@ export interface IpcClient {
   readonly getVersion: () => Promise<VersionInfoView>;
   readonly checkContractBoundary: () => Promise<AppError>;
   readonly shutdown: (mode: ShutdownMode, idempotencyKey: string) => Promise<OperationResultView>;
+  readonly getDbStatus: () => Promise<DbStatusView>;
+  readonly migrateDb: (
+    failureInjection: DbFailureInjection,
+    idempotencyKey: string,
+  ) => Promise<DbMigrateResultView>;
+  readonly backupDb: (idempotencyKey: string) => Promise<DbBackupResultView>;
+  readonly restoreDb: (params: RestoreDbParams) => Promise<DbRestoreResultView>;
+  readonly replayEvents: (params: ReplayEventsParams) => Promise<EventPageView>;
+  readonly scanCli: (params: ScanCliParams) => Promise<CliScanResultView>;
+  readonly listCli: (params?: ListCliParams) => Promise<CliListResultView>;
+  readonly listAgentClients: (
+    params?: ListAgentClientsParams,
+  ) => Promise<AgentClientListResultView>;
+}
+
+function requireIdempotencyKey(idempotencyKey: string): string {
+  if (idempotencyKey.trim().length === 0) {
+    throw new IpcContractError("idempotency_key must not be empty");
+  }
+  return idempotencyKey;
 }
 
 export function createIpcClient(invoke: InvokeFn): IpcClient {
@@ -258,12 +1109,12 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       if (!(SHUTDOWN_MODES as readonly string[]).includes(mode)) {
         throw new IpcContractError(`mode is not declared in ShutdownRequest: ${mode}`);
       }
-      if (idempotencyKey.trim().length === 0) {
-        throw new IpcContractError("idempotency_key must not be empty");
-      }
       // Snake_case wire keys, matching the Rust command's rename_all="snake_case".
       return asOperationResult(
-        await call("system.shutdown", { mode, idempotency_key: idempotencyKey }),
+        await call("system.shutdown", {
+          mode,
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+        }),
       );
     },
     checkContractBoundary: async () => {
@@ -280,6 +1131,154 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       throw Object.assign(
         new IpcContractError(`contract boundary probe unexpectedly succeeded: ${correlationId}`),
         { correlation_id: correlationId },
+      );
+    },
+    getDbStatus: async () => asDbStatus(await call("db.getStatus", {})),
+    migrateDb: async (failureInjection, idempotencyKey) => {
+      if (!(DB_FAILURE_INJECTIONS as readonly string[]).includes(failureInjection)) {
+        throw new IpcContractError(
+          `failure_injection is not declared in DbMigrateRequest: ${failureInjection}`,
+        );
+      }
+      return asDbMigrateResult(
+        await call("db.migrate", {
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+          failure_injection: failureInjection,
+        }),
+      );
+    },
+    backupDb: async (idempotencyKey) =>
+      asDbBackupResult(
+        await call("db.backup", {
+          idempotency_key: requireIdempotencyKey(idempotencyKey),
+        }),
+      ),
+    restoreDb: async (params) => {
+      if (params.confirm !== true) {
+        throw new IpcContractError("db.restore requires confirm: true");
+      }
+      if (params.backupId.trim().length === 0) {
+        throw new IpcContractError("db.restore requires backup_id");
+      }
+      if (params.expectedVersion.trim().length === 0) {
+        throw new IpcContractError("db.restore requires expected_version");
+      }
+      return asDbRestoreResult(
+        await call("db.restore", {
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          backup_id: params.backupId,
+          expected_version: params.expectedVersion,
+          confirm: true,
+        }),
+      );
+    },
+    replayEvents: async (params) => {
+      if (
+        typeof params.afterCursor !== "number" ||
+        !Number.isInteger(params.afterCursor) ||
+        params.afterCursor < EVENT_REPLAY_MIN_CURSOR
+      ) {
+        throw new IpcContractError(
+          `after_cursor must be an integer >= ${EVENT_REPLAY_MIN_CURSOR}`,
+        );
+      }
+      if (
+        typeof params.limit !== "number" ||
+        !Number.isInteger(params.limit) ||
+        params.limit < EVENT_REPLAY_MIN_LIMIT ||
+        params.limit > EVENT_REPLAY_MAX_LIMIT
+      ) {
+        throw new IpcContractError(
+          `limit must be an integer in ${EVENT_REPLAY_MIN_LIMIT}..=${EVENT_REPLAY_MAX_LIMIT}`,
+        );
+      }
+      return asEventPage(
+        await call("event.replay", {
+          after_cursor: params.afterCursor,
+          limit: params.limit,
+        }),
+      );
+    },
+    scanCli: async (params) => {
+      if (!(SCAN_MODES as readonly string[]).includes(params.mode)) {
+        throw new IpcContractError(`mode is not declared in CliScanRequest: ${params.mode}`);
+      }
+      if (params.idempotencyKey.trim().length === 0) {
+        throw new IpcContractError("cli.scan requires a non-empty idempotency_key");
+      }
+      const includePaths = params.includePaths ?? [];
+      if (includePaths.length > SCAN_MAX_EXTRA_ROOTS) {
+        throw new IpcContractError(
+          `include_paths accepts at most ${SCAN_MAX_EXTRA_ROOTS} roots`,
+        );
+      }
+      if (includePaths.some((path) => typeof path !== "string" || path.trim().length === 0)) {
+        throw new IpcContractError("include_paths must be an array of non-empty strings");
+      }
+      return asCliScanResult(
+        await call("cli.scan", {
+          mode: params.mode,
+          idempotency_key: params.idempotencyKey,
+          ...(includePaths.length > 0 ? { include_paths: [...includePaths] } : {}),
+        }),
+      );
+    },
+    listCli: async (params = {}) => {
+      if (params.healthState !== undefined) {
+        if (!(CLI_HEALTH_STATES as readonly string[]).includes(params.healthState)) {
+          throw new IpcContractError(
+            `health_state is not one of ${CLI_HEALTH_STATES.join(" | ")}`,
+          );
+        }
+      }
+      if (params.enabledOnly !== undefined && typeof params.enabledOnly !== "boolean") {
+        throw new IpcContractError("enabled_only must be a boolean");
+      }
+      return asCliListResult(
+        await call("cli.list", {
+          ...(params.healthState !== undefined ? { health_state: params.healthState } : {}),
+          ...(params.enabledOnly !== undefined ? { enabled_only: params.enabledOnly } : {}),
+        }),
+      );
+    },
+    listAgentClients: async (params = {}) => {
+      if (params.resourceKind !== undefined) {
+        if (!(RESOURCE_KINDS as readonly string[]).includes(params.resourceKind)) {
+          throw new IpcContractError(
+            `resource_kind is not one of ${RESOURCE_KINDS.join(" | ")}`,
+          );
+        }
+      }
+      if (params.adapterState !== undefined) {
+        if (!(ADAPTER_STATES as readonly string[]).includes(params.adapterState)) {
+          throw new IpcContractError(
+            `adapter_state is not one of ${ADAPTER_STATES.join(" | ")}`,
+          );
+        }
+      }
+      if (params.includeMissing !== undefined && typeof params.includeMissing !== "boolean") {
+        throw new IpcContractError("include_missing must be a boolean");
+      }
+      if (
+        params.limit !== undefined &&
+        (typeof params.limit !== "number" ||
+          !Number.isInteger(params.limit) ||
+          params.limit < 1 ||
+          params.limit > AGENT_CLIENT_LIST_MAX_LIMIT)
+      ) {
+        throw new IpcContractError(
+          `limit must be an integer in 1..=${AGENT_CLIENT_LIST_MAX_LIMIT}`,
+        );
+      }
+      return asAgentClientListResult(
+        await call("agentClient.list", {
+          ...(params.resourceKind !== undefined ? { resource_kind: params.resourceKind } : {}),
+          ...(params.adapterState !== undefined ? { adapter_state: params.adapterState } : {}),
+          ...(params.includeMissing !== undefined
+            ? { include_missing: params.includeMissing }
+            : {}),
+          ...(params.limit !== undefined ? { limit: params.limit } : {}),
+        }),
       );
     },
   };

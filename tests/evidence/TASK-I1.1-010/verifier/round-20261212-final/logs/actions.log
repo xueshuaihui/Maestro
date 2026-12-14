@@ -1,0 +1,38 @@
+2026-12-12T10:55:11Z LAUNCH pid=33916 bin=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T10:55:37Z LAUNCH pid=34508 bin=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T10:56:00Z PRESS[Dev / Diagnostics] exit=0 stdout=PRESS[Dev / Diagnostics] result=0 stderr=
+2026-12-12T10:56:08Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:29Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:56:31Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T10:56:33Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:34Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T10:56:35Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:36Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:56:39Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:40Z NOTE sanitize_and_reconcile rc=0 out=sanitized client_lines=67 daemon_lines=33 cids=5 err=
+2026-12-12T10:56:40Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:41Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T10:56:43Z NOTE scenario 01 cleanup os_procs=[]
+2026-12-12T10:56:49Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:56:51Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212-final/logs/db-probe-before-injection.json", "main_exists": false, "main_sha256": null, "scratch_exists": true, "scratch_sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362", "marker_exists": true, "marker_has_code": true} err=
+2026-12-12T10:56:51Z NOTE runtime token read-only presence checked by secret_scan.py; only [REDACTED] copy archived
+2026-12-12T10:56:51Z PRESS[Invoke system.getStatus] exit=0 stdout=PRESS[Invoke system.getStatus] result=0 stderr=
+2026-12-12T10:56:52Z PRESS[Refresh Health] exit=0 stdout=PRESS[Refresh Health] result=0 stderr=
+2026-12-12T10:56:53Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:55Z PRESS[Inject Failing Migration] exit=0 stdout=PRESS[Inject Failing Migration] result=0 stderr=
+2026-12-12T10:56:56Z PRESS[Run Injected Migrate] exit=0 stdout=PRESS[Run Injected Migrate] result=0 stderr=
+2026-12-12T10:56:58Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:56:59Z PRESS[Refresh Injection Status] exit=0 stdout=PRESS[Refresh Injection Status] result=0 stderr=
+2026-12-12T10:57:00Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:57:01Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212-final/logs/db-probe-after-failure.json", "main_exists": false, "main_sha256": null, "scratch_exists": true, "scratch_sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362", "marker_exists": true, "marker_has_code": true} err=
+2026-12-12T10:57:02Z NOTE sanitize_and_reconcile.py rc=0 out=sanitized client_lines=134 daemon_lines=77 cids=14 err=
+2026-12-12T10:57:02Z NOTE export_ui_text.py rc=0 out=ipc_rows=11 ui_text_lines=1753 err=
+2026-12-12T10:57:02Z NOTE secret_scan.py rc=0 out=total_hits=0 verdict=PASS scope=5 rules=5 err=
+2026-12-12T10:57:02Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:57:03Z PRESS[Start / Reconnect Daemon] exit=0 stdout=PRESS[Start / Reconnect Daemon] result=0 stderr=
+2026-12-12T10:57:06Z FRONT exit=0 out=FRONT result=0
+2026-12-12T10:57:07Z PRESS[Shutdown Daemon] exit=0 stdout=PRESS[Shutdown Daemon] result=0 stderr=
+2026-12-12T10:57:09Z NOTE sanitize_and_reconcile.py rc=0 out=sanitized client_lines=154 daemon_lines=89 cids=18 err=
+2026-12-12T10:57:09Z NOTE export_ui_text.py rc=0 out=ipc_rows=14 ui_text_lines=2236 err=
+2026-12-12T10:57:09Z NOTE secret_scan.py rc=0 out=total_hits=0 verdict=PASS scope=5 rules=5 err=
+2026-12-12T10:57:09Z NOTE db_probe.py rc=0 out={"out": "/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010/tests/evidence/TASK-I1.1-010/verifier/round-20261212-final/logs/db-probe-final.json", "main_exists": false, "main_sha256": null, "scratch_exists": true, "scratch_sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362", "marker_exists": true, "marker_has_code": true} err=

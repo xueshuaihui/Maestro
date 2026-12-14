@@ -1,0 +1,9 @@
+FOUND_CONTINUE_BUTTONS=1
+ACTION_NAMES_RESULT=0 NAMES=Optional(<__NSArrayM 0x7fa9b3723630>(
+AXPress,
+AXShowMenu,
+AXScrollToVisible
+)
+)
+PRESS_RESULT=0 (0=success)
+PRESS 打开项目 RESULT=0

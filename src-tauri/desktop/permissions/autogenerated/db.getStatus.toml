@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-db.getStatus"
+description = "Enables the db.getStatus command without any pre-configured scope."
+commands.allow = ["db.getStatus"]
+
+[[permission]]
+identifier = "deny-db.getStatus"
+description = "Denies the db.getStatus command without any pre-configured scope."
+commands.deny = ["db.getStatus"]

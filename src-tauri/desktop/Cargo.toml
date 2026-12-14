@@ -23,3 +23,36 @@ serde = { version = "1", features = ["derive"] }
 # (D-K7) stays at zero third-party crates; this crate is its own workspace.
 serde_json = "1"
 tauri = { version = "2", features = [] }
+# TASK-I1.1-016: idempotency request hashes and target scopes use SHA-256, the
+# same digest 005 already pins. Declaring it directly adds NO new registry
+# package: the desktop lock already resolves sha2 0.10.9 through the path
+# dependency below, so the resolved graph is unchanged.
+sha2 = "0.10"
+# TASK-I1.1-016: the four db.* commands must call the real SQLite layer from
+# TASK-I1.1-005, never a stub. This is a local path into the root Rust
+# workspace; it adds no registry package (the crate graph is already resolved in
+# src-tauri/Cargo.lock), so the desktop crate's own lock only gains entries that
+# the root workspace already pins.
+maestro-infrastructure = { path = "../crates/maestro-infrastructure" }
+# TASK-I1.1-017: the supervisor seam lives in the root-workspace crate and is
+# dependency-free, so this local path adds exactly one local package and zero
+# crates.io packages. The root workspace Cargo.lock is unchanged.
+maestro-daemon = { path = "../crates/maestro-daemon" }
+# TASK-I1.1-013: `discovery.rs` writes the four discovery tables and reads the
+# idempotency row directly, so it needs the same driver 005 already pins. This
+# declares the package the path dependency above already resolves (features are
+# unified), so the desktop lock gains no new registry package.
+rusqlite = { version = "0.43", default-features = false, features = [
+    "bundled",
+    "backup",
+] }
+# TASK-I1.1-006: the daemon needs the dependency-free event/outbox rules (the
+# canonical preimage, the cursor policy, the lease predicate). One more local
+# path, still zero crates.io packages; the root workspace Cargo.lock is unchanged.
+maestro-application = { path = "../crates/maestro-application" }
+# TASK-I1.1-004 (ADR-0020 收敛路径): the transport shell, the frame codec, the
+# token comparison and the envelope validation move into maestro-ipc so that
+# exactly one protocol implementation exists. This is a local path into the
+# root workspace; the crate is already resolved in src-tauri/Cargo.lock, so the
+# root lock gains no package and this lock gains no registry package.
+maestro-ipc = { path = "../crates/maestro-ipc" }

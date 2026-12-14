@@ -110,7 +110,7 @@ test("TC-043 version contract: empty product/contract versions fail closed", () 
 function health(daemonState: string, heartbeatSeq: number): SystemStatusView {
   return {
     daemon_state: daemonState,
-    db_state: "NOT_CONFIGURED",
+    db_state: "ERROR",
     active_runs: 0,
     correlation_id: "cid-20261207-0010",
     reason: daemonState === "RUNNING" ? "ok" : "connect_refused",

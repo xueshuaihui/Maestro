@@ -1,0 +1,13 @@
+{
+  "cancelled": 0,
+  "dead_letter": 0,
+  "delivered": 0,
+  "dispatch_unknown": 2,
+  "events": 6,
+  "health_events": 4,
+  "outbox_rows": 4,
+  "pending": 0,
+  "processing": 2,
+  "retry_wait": 0,
+  "unknown_events": 2
+}

@@ -1,0 +1,28 @@
+{
+  "events": [
+    [
+      "cli.scan.completed",
+      "9"
+    ],
+    [
+      "cli.scan.progress",
+      "63"
+    ],
+    [
+      "cli.scan.started",
+      "9"
+    ]
+  ],
+  "runs": [
+    [
+      "partial",
+      "9"
+    ]
+  ],
+  "tables": {
+    "agent_client_apps": 90,
+    "cli_installations": 1,
+    "cli_scan_candidates": 780,
+    "cli_scan_runs": 9
+  }
+}

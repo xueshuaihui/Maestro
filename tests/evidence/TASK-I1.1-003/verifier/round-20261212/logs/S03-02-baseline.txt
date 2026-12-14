@@ -1,0 +1,20 @@
+=== S03-02 baseline Refresh Health ===
+PRESS[Refresh Health] result=0
+=== state ===
+=== daemon.json redacted baseline ===
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-1452e-ae2efd2255935a09",
+  "pid": 83246,
+  "parent_pid": 81774,
+  "session_id": "sess-81774-1a2697944a6",
+  "port": 58706,
+  "token": "[REDACTED]",
+  "started_at": "2026-12-12T08:58:04Z",
+  "heartbeat_seq": 47,
+  "heartbeat_at": "2026-12-12T08:58:54Z",
+  "updated_at_ms": 1797065934147,
+  "last_idempotency_key": null,
+  "stopped": false
+}=== stdout line count before ===
+291

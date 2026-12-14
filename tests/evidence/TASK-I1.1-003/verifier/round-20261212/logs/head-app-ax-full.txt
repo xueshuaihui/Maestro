@@ -1,0 +1,94 @@
+=== Wait and re-dump AX tree repeatedly ===
+--- attempt 1 ---
+AX_ROLE=Optional(AXApplication)
+WINDOWS=1
+AXWindow T=Maestro Desktop Client
+        AXWebArea T=
+              AXStaticText T=
+            AXButton T=Dev / Diagnostics
+            AXStaticText T=
+              AXHeading T=Dev / Diagnostics
+                AXStaticText T=
+                  AXStaticText T=
+                AXStaticText T=
+                AXStaticText T=
+  AXButton T=
+  AXButton T=
+  AXButton T=
+  AXStaticText T=
+--- attempt 2 ---
+AX_ROLE=Optional(AXApplication)
+WINDOWS=1
+AXWindow T=Maestro Desktop Client
+        AXWebArea T=
+              AXStaticText T=
+            AXButton T=Dev / Diagnostics
+            AXStaticText T=
+              AXHeading T=Dev / Diagnostics
+                AXStaticText T=
+                  AXStaticText T=
+                AXStaticText T=
+                AXStaticText T=
+  AXButton T=
+  AXButton T=
+  AXButton T=
+  AXStaticText T=
+--- attempt 3 ---
+AX_ROLE=Optional(AXApplication)
+WINDOWS=1
+AXWindow T=Maestro Desktop Client
+        AXWebArea T=
+              AXStaticText T=
+            AXButton T=Dev / Diagnostics
+            AXStaticText T=
+              AXHeading T=Dev / Diagnostics
+                AXStaticText T=
+                  AXStaticText T=
+                AXStaticText T=
+                AXStaticText T=
+  AXButton T=
+  AXButton T=
+  AXButton T=
+  AXStaticText T=
+=== AX full tree (all roles) ===
+AXWindow T=Maestro Desktop Client D=
+  AXGroup T= D=
+    AXGroup T= D=
+      AXScrollArea T= D=
+        AXWebArea T= D=Maestro Desktop Client
+          AXGroup T= D=
+            AXGroup T= D=
+              AXStaticText T= D=
+            AXMenu T= D=
+              AXMenuItem T=启动与资源 D=
+              AXMenuItem T=需求工作台 D=
+              AXMenuItem T=执行中心 D=
+              AXMenuItem T=团队库 D=
+              AXMenuItem T=工作流库 D=
+              AXMenuItem T=员工档案 D=
+              AXMenuItem T=角色库 D=
+              AXMenuItem T=产物与事件 D=
+              AXMenuItem T=项目与仓库 D=
+              AXMenuItem T=研发计划 D=
+              AXMenuItem T=工作区与集成 D=
+              AXMenuItem T=缺陷与返工 D=
+              AXMenuItem T=运行队列 D=
+              AXMenuItem T=系统设置 D=
+            AXButton T=Dev / Diagnostics D=
+          AXGroup T= D=
+            AXStaticText T= D=
+          AXGroup T= D=
+            AXGroup T=Dev / Diagnostics D=Dev / Diagnostics
+              AXHeading T=Dev / Diagnostics D=
+                AXStaticText T= D=
+              AXGroup T= D=
+                AXGroup T=Ready: operation succeeded D=Ready: operation succeeded
+                  AXStaticText T= D=
+                AXStaticText T= D=
+                AXStaticText T= D=
+  AXButton T= D=
+  AXButton T= D=
+    AXGroup T= D=
+      AXGroup T= D=
+  AXButton T= D=
+  AXStaticText T= D=

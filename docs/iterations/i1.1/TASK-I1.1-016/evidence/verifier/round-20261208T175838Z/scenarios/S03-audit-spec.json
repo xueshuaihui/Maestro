@@ -1,0 +1,11 @@
+{
+  "raw_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.log",
+  "sanitized_log": "C:/Users/xuesh/.maestro/worktrees/w-client-016/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/logs/client-stdout.sanitized.log",
+  "checks": [
+    {"cid": "cid-18ef5a1fb52b0318-40", "method": "db.restore", "outcome": "ok"},
+    {"cid": "cid-18ef5a24323a3820-4f", "method": "db.restore", "outcome": "idempotent_replay", "desktop_outcome": "ok"},
+    {"cid": "cid-18ef5a282f6cc3d4-5c", "method": "db.backup", "outcome": "ok"},
+    {"cid": "cid-18ef5a2e168258ec-70", "method": "db.restore", "outcome": "error"},
+    {"cid": "cid-18ef5a33e844455c-84", "method": "db.restore", "outcome": "error"}
+  ]
+}

@@ -1,0 +1,381 @@
+{
+ "captured_at_utc": "2026-12-12T05:02:34.765Z",
+ "url": "http://tauri.localhost/#/diagnostics",
+ "title": "Maestro Desktop Client",
+ "viewport": {
+  "w": 1280,
+  "h": 800,
+  "dpr": 1
+ },
+ "scrollY": 200,
+ "sections": {
+  "State Matrix": {
+   "rows": [],
+   "ps": [],
+   "pres": [],
+   "buttons": [
+    {
+     "text": "Show Loading",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Show Empty",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Show Error",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Show Offline",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Open Design System",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Retry",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "radios": [],
+   "table": []
+  },
+  "Daemon Health": {
+   "rows": [
+    [
+     "Instance ID",
+     "inst-edc-78e02daa241ca73"
+    ],
+    [
+     "PID",
+     "3804"
+    ],
+    [
+     "Parent PID",
+     "31516"
+    ],
+    [
+     "State",
+     "STOPPED"
+    ],
+    [
+     "DB State",
+     "ERROR"
+    ],
+    [
+     "Reason",
+     "shutdown_completed"
+    ],
+    [
+     "Heartbeat Seq",
+     "63"
+    ],
+    [
+     "Heartbeat At",
+     "2026-12-12T05:02:33Z"
+    ],
+    [
+     "Started At",
+     "2026-12-12T05:01:28Z"
+    ],
+    [
+     "Uptime (ms)",
+     "—"
+    ],
+    [
+     "Correlation ID",
+     "cid-18f0690cb165dddc-172"
+    ],
+    [
+     "Shutdown Result",
+     "STOPPED"
+    ],
+    [
+     "Shutdown Message",
+     "daemon stopped by system.shutdown"
+    ],
+    [
+     "Shutdown Correlation ID",
+     "cid-18f0690c651758c0-170"
+    ]
+   ],
+   "ps": [
+    "■ STOPPED (stopped) — reason: shutdown_completed"
+   ],
+   "pres": [],
+   "buttons": [
+    {
+     "text": "Refresh Health",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Start / Reconnect Daemon",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Shutdown Daemon",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "radios": [],
+   "table": []
+  },
+  "Database (diagnostics)": {
+   "rows": [
+    [
+     "DB State",
+     "—"
+    ],
+    [
+     "Schema Version",
+     "—"
+    ],
+    [
+     "Latest Schema Version",
+     "—"
+    ],
+    [
+     "Database File",
+     "—"
+    ],
+    [
+     "Unstartable",
+     "—"
+    ],
+    [
+     "Backup Dir",
+     "—"
+    ],
+    [
+     "Backup Count",
+     "—"
+    ],
+    [
+     "Applied Migrations",
+     "—"
+    ],
+    [
+     "Waived Migrations",
+     "—"
+    ],
+    [
+     "Correlation ID",
+     "—"
+    ],
+    [
+     "Result Kind",
+     "—"
+    ],
+    [
+     "Result State",
+     "—"
+    ],
+    [
+     "Result Backup ID",
+     "—"
+    ],
+    [
+     "Result Snapshot Path",
+     "—"
+    ],
+    [
+     "Result Metadata Path",
+     "—"
+    ],
+    [
+     "Result Schema Version",
+     "—"
+    ],
+    [
+     "Result Pre-restore Backup ID",
+     "—"
+    ],
+    [
+     "Result Correlation ID",
+     "—"
+    ]
+   ],
+   "ps": [
+    "○ Last DB Result —",
+    "▲ Last DB error: DAEMON_UNAVAILABLE — daemon is not reachable (shutdown_completed) (retryable: true) correlation_id: cid-18f068953ff444bc-2",
+    "Idempotency Key: —"
+   ],
+   "pres": [
+    "",
+    ""
+   ],
+   "buttons": [
+    {
+     "text": "Refresh DB Status",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Create / Migrate",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Backup Now",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Restore…",
+     "disabled": true,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [
+    {
+     "checked": false,
+     "disabled": false,
+     "text": "Reuse last key (replay)",
+     "aria": ""
+    }
+   ],
+   "radios": [],
+   "table": [
+    [
+     "No backups yet"
+    ]
+   ]
+  },
+  "Failure Injection (diagnostics only)": {
+   "rows": [
+    [
+     "Target Database",
+     "—"
+    ],
+    [
+     "Injection DB State",
+     "—"
+    ],
+    [
+     "Last Injection Code",
+     "—"
+    ],
+    [
+     "Unstartable Marker",
+     "—"
+    ],
+    [
+     "Injection Migration",
+     "—"
+    ],
+    [
+     "Failure Kind",
+     "—"
+    ],
+    [
+     "Injection Armed",
+     "Not armed"
+    ]
+   ],
+   "ps": [
+    "The scratch database is recreated for each injected run; the main database file is never the injection target."
+   ],
+   "pres": [],
+   "buttons": [
+    {
+     "text": "Inject Failing Migration",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Run Injected Migrate",
+     "disabled": true,
+     "aria": ""
+    },
+    {
+     "text": "Refresh Injection Status",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "radios": [],
+   "table": []
+  },
+  "Build & Runtime": {
+   "rows": [
+    [
+     "App",
+     "maestro-desktop"
+    ],
+    [
+     "Version",
+     "0.1.0"
+    ],
+    [
+     "Build Channel",
+     "stable"
+    ],
+    [
+     "Commit",
+     "318ef595857ea5f9ffab4cb72688716aa271a97c"
+    ],
+    [
+     "Build ID",
+     "6b1cce9f-318ef59"
+    ],
+    [
+     "Contract Version",
+     "1.6.0"
+    ],
+    [
+     "Data Source",
+     "TAURI_IPC_REAL"
+    ],
+    [
+     "Mock Mode",
+     "DISABLED"
+    ],
+    [
+     "Product Version",
+     "0.1.0"
+    ],
+    [
+     "Version Contract",
+     "1.6.0"
+    ]
+   ],
+   "ps": [],
+   "pres": [
+    "{\n  \"daemon_state\": \"STOPPED\",\n  \"db_state\": \"ERROR\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18f0690cb165dddc-172\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"shutdown_completed\",\n  \"instance_id\": \"inst-edc-78e02daa241ca73\",\n  \"pid\": 3804,\n  \"parent_pid\": 31516,\n  \"heartbeat_seq\": 63,\n  \"heartbeat_at\": \"2026-12-12T05:02:33Z\",\n  \"started_at\": \"2026-12-12T05:01:28Z\",\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"318ef595857ea5f9ffab4cb72688716aa271a97c\",\n    \"build_id\": \"6b1cce9f-318ef59\",\n    \"contract_version\": \"1.6.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}"
+   ],
+   "buttons": [
+    {
+     "text": "Invoke system.getVersion",
+     "disabled": false,
+     "aria": ""
+    },
+    {
+     "text": "Invoke system.getStatus",
+     "disabled": false,
+     "aria": ""
+    }
+   ],
+   "checkboxes": [],
+   "radios": [],
+   "table": []
+  }
+ },
+ "modal": null,
+ "idempotency_line": "Idempotency Key: —",
+ "body_text": "Maestro\n启动与资源\n需求工作台\n执行中心\n团队库\n工作流库\n员工档案\n角色库\n产物与事件\n项目与仓库\n研发计划\n工作区与集成\n缺陷与返工\n运行队列\n系统设置\nDev / Diagnostics\nMaestro Desktop Client\nDev / Diagnostics\nState Matrix\nShow Loading\nShow Empty\nShow Error\nShow Offline\nOpen Design System\nOffline / Daemon Disconnected\ndaemon_state=STOPPED\nRetry\nDaemon Health\n\n■ STOPPED (stopped) — reason: shutdown_completed\n\nInstance ID\ninst-edc-78e02daa241ca73\nPID\n3804\nParent PID\n31516\nState\nSTOPPED\nDB State\nERROR\nReason\nshutdown_completed\nHeartbeat Seq\n63\nHeartbeat At\n2026-12-12T05:02:33Z\nStarted At\n2026-12-12T05:01:28Z\nUptime (ms)\n—\nCorrelation ID\ncid-18f0690cb165dddc-172\nShutdown Result\nSTOPPED\nShutdown Message\ndaemon stopped by system.shutdown\nShutdown Correlation ID\ncid-18f0690c651758c0-170\nRefresh Health\nStart / Reconnect Daemon\nShutdown Daemon\nDatabase (diagnostics)\nDB State\n—\nSchema Version\n—\nLatest Schema Version\n—\nDatabase File\n—\nUnstartable\n—\nBackup Dir\n—\nBackup Count\n—\nApplied Migrations\n—\nWaived Migrations\n—\nCorrelation ID\n—\n\n○ Last DB Result —\n\nResult Kind\n—\nResult State\n—\nResult Backup ID\n—\nResult Snapshot Path\n—\nResult Metadata Path\n—\nResult Schema Version\n—\nResult Pre-restore Backup ID\n—\nResult Correlation ID\n—\n\n▲ Last DB error: DAEMON_UNAVAILABLE — daemon is not reachable (shutdown_completed) (retryable: true) correlation_id: cid-18f068953ff444bc-2\n\nIdempotency Key: —\n\nReuse last key (replay)\nRefresh DB Status\nCreate / Migrate\nBackup Now\nRestore…\nBackup ID Schema Version Created At Bytes SHA-256 Restore…\nNo backups yet\nFailure Injection (diagnostics only)\nTarget Database\n—\nInjection DB State\n—\nLast Injection Code\n—\nUnstartable Marker\n—\nInjection Migration\n—\nFailure Kind\n—\nInjection Armed\nNot armed\nInject Failing Migration\nRun Injected Migrate\nRefresh Injection Status\n\nThe scratch database is recreated for each injected run; the main database file is never the injection target.\n\nBuild & Runtime\nApp\nmaestro-desktop\nVersion\n0.1.0\nBuild Channel\nstable\nCommit\n318ef595857ea5f9ffab4cb72688716aa271a97c\nBuild ID\n6b1cce9f-318ef59\nContract Version\n1.6.0\nData Source\nTAURI_IPC_REAL\nMock Mode\nDISABLED\nProduct Version\n0.1.0\nVersion Contract\n1.6.0\nInvoke system.getVersion\nInvoke system.getStatus\n{\n \"daemon_state\": \"STOPPED\",\n \"db_state\": \"ERROR\",\n \"active_runs\": 0,\n \"correlation_id\": \"cid-18f0690cb165dddc-172\",\n \"scan_state\": \"NOT_RUN\",\n \"reason\": \"shutdown_completed\",\n \"instance_id\": \"inst-edc-78e02daa241ca73\",\n \"pid\": 3804,\n \"parent_pid\": 31516,\n \"heartbeat_seq\": 63,\n \"heartbeat_at\": \"2026-12-12T05:02:33Z\",\n \"started_at\": \"2026-12-12T05:01:28Z\",\n \"build\": {\n \"app\": \"maestro-desktop\",\n \"version\": \"0.1.0\",\n \"build_channel\": \"stable\",\n \"commit\": \"318ef595857ea5f9ffab4cb72688716aa271a97c\",\n \"build_id\": \"6b1cce9f-318ef59\",\n \"contract_version\": \"1.6.0\",\n \"data_source\": \"TAURI_IPC_REAL\",\n \"mock_mode\": \"DISABLED\"\n }\n}",
+ "_cdp_ms": 5
+}

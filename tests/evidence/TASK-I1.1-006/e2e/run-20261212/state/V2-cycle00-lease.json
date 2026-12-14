@@ -1,0 +1,18 @@
+{
+  "instance_id": "inst-7642-25a15861c5c47827",
+  "lease_delta_seconds": [
+    [
+      "600.0"
+    ]
+  ],
+  "rows": [
+    [
+      "obx-evt-0ce9d30f95b341502a9a47bdd7342c23ad301597cdb9c443d9bf10394feab7d9",
+      "processing",
+      "0",
+      "inst-7642-25a15861c5c47827",
+      "2026-12-12T15:30:29Z",
+      "2026-12-12T15:20:29Z"
+    ]
+  ]
+}

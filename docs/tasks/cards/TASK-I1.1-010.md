@@ -8,7 +8,7 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 3 SP（Kickoff 重新估算） |
-| 状态 | ready |
+| 状态 | completed |
 | 依赖 | TASK-I1.1-003 |
 | 测试 | TC-038、TC-105、TC-106、TC-109 |
 
@@ -22,8 +22,8 @@
 日志规范和诊断 helper。
 
 ## 验收标准
-- [ ] AC-01：一次 UI 操作可以跨 Desktop/Daemon 日志关联
-- [ ] AC-02：secret scan 无凭证泄漏
+- [x] AC-01：一次 UI 操作可以跨 Desktop/Daemon 日志关联
+- [x] AC-02：secret scan 无凭证泄漏
 
 ## 测试要求
 实现对应测试：TC-038。测试必须覆盖成功路径和至少一个关键失败/冲突路径；结果写入该迭代 session 记录。
@@ -84,11 +84,30 @@
 - `src-tauri/crates/maestro-domain/src/assets/`
 - `src-tauri/crates/maestro-application/src/use_cases/assets/`
 - `src-tauri/crates/maestro-infrastructure/src/sqlite/`
+- `src-tauri/crates/maestro-daemon/src/supervisor.rs`
+- `src-tauri/desktop/src/lib.rs`
+- `src-tauri/desktop/src/daemon.rs`
+- `src-tauri/desktop/tests/supervisor_live.rs`
+- `src/src/shared/api/ipc.ts`
+- `src/src/features/diagnostics/DiagnosticsPage.tsx`
+- `src/src/ipc.test.ts`
+- `docs/11_安全与本地权限设计.md`
+- `docs/23_运行手册与故障处理.md`
+- `docs/SHA256SUMS.txt`
+- `tests/evidence/TASK-I1.1-010/`
 
 ### Test Commands
 ```bash
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
+cargo test --manifest-path src-tauri/desktop/Cargo.toml
+pnpm --dir src test
+pnpm --dir src run typecheck
+python3 tests/test_document_contracts.py
+python3 tests/test_schema_invariants.py
+python3 tests/test_client_validation_contracts.py
+python3 tests/test_task_readiness.py
+python3 scripts/ci_plan_sync.py
 ```
 
 ### Implementation Steps

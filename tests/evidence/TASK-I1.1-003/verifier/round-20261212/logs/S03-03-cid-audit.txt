@@ -1,0 +1,4 @@
+=== CID audit first shutdown ===
+2
+[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f0763732084ec0-128 instance_id=inst-14d24-c8fa834dc6cd9269 state=STOPPED
+[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f0763732084ec0-128 daemon_state=STOPPED

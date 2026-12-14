@@ -1,0 +1,598 @@
+# TASK-I1.1-017 Task Execution Plan — Schema V2 (frozen, read-only planner output)
+# 任务：Desktop↔maestro-daemon Supervisor 接线与契约正式化（D2）
+# 权威输入：docs/tasks/cards/TASK-I1.1-017.md @ origin/main 2389b03b8c29c093f4959f974fcedb0854e9af82
+# 本文件只使用 .maestro/schemas/task-execution-plan.schema.json 允许的键；
+# 顶层 / client_validation / scenario / verification_gate 均为 additionalProperties:false，
+# 叙述与引用只写在 YAML 注释里（场景正文里的 verbatim 文本是 schema 允许的字段值）。
+#
+# task_spec_sha256 计算（D-9 / DOC-045 §2.3，post-claim 口径）：
+#   git cat-file blob origin/main:docs/tasks/cards/TASK-I1.1-017.md > _card-ready.md
+#   sha256(_card-ready.md) = 4741071e72156df4d11cec7cc0927844b111100dd47b0c76dc88bac7f0335e07（ready 现值）
+#   在 scratch 副本上仅替换唯一一行 `| 状态 | ready |` -> `| 状态 | claimed |`（只替换一次，字节 +2），
+#   sha256(结果字节) = c4276bcbf988730fe67d9fa82c79fe1507062fd5625c71c07a02b7b741f875bd
+#   未改 AC 复选框、未改其他行；该值即下方 task_spec_sha256。
+#
+# 契约现状实测（origin/main）：commands.yaml=1.5.0、events.yaml=1.5.0、ipc title=1.5.0、
+# desktop/src/lib.rs:568 断言 "1.5.0"。SystemStatus $defs/SystemStatus(实为 SystemStatus)
+# 只有 daemon_state/db_state/active_runs/scan_state 四个 property，additionalProperties:true。
+# 017 只加字段不改既有字段；commands=143/events=60/defs=240 计数不变，事件零新增。
+
+schema_version: 2
+parent_task_id: TASK-I1.1-017
+task_spec_sha256: c4276bcbf988730fe67d9fa82c79fe1507062fd5625c71c07a02b7b741f875bd
+base_commit: 2389b03b8c29c093f4959f974fcedb0854e9af82
+
+work_packages:
+- work_package_id: WP-A-CONTRACT-1.6.0
+  required_role: contract_implementer
+  objective: >-
+    以 additive-only 方式把 daemon health 字段正式写入 SystemStatus $defs，并把四个版本载体在同一提交对齐到 1.6.0；不新增 method/event/error code，不删除或改写任何既有字段。
+  scope:
+  - >-
+    contracts/ipc.schema.json：title "Maestro IPC Contract 1.5.0" -> "Maestro IPC Contract 1.6.0"；
+    $defs/SystemStatus 的 properties 新增 instance_id(string)、pid/parent_pid/heartbeat_seq/uptime_ms(non-negative integer)、
+    heartbeat_at/started_at/reason(string)；scan_state(string) 已存在，保持原样不删不改；
+    instance_id/pid/parent_pid/heartbeat_seq/heartbeat_at/started_at/uptime_ms/reason 为本次正式化字段。
+    required 仍为 [daemon_state, db_state]，additionalProperties 仍为 true，既有
+    daemon_state/db_state/active_runs/scan_state 零删除零改名零改类型；$defs 总数仍为 240。
+  - 'contracts/commands.yaml：contract_version 1.5.0 -> 1.6.0；143 条 method 零新增、零删除、零重排，system.getStatus/system.shutdown 的 params/result 引用不变。'
+  - 'contracts/events.yaml：contract_version 1.5.0 -> 1.6.0；60 条 event 零新增零删除。'
+  - 'src-tauri/desktop/src/lib.rs：build_identity 断言 assert_eq!(identity.contract_version, "1.5.0") -> "1.6.0"；build.rs 从 title 抽取版本的机制不变；五处放行仍恰为 7 条命令（system 3 + db 4），不新增命令。'
+  - 'tests/test_document_contracts.py 与 tests/test_schema_invariants.py：追加 additive-only 守卫——四个版本载体同为 1.6.0；SystemStatus 九字段齐全且类型正确；既有字段与 required 不变；commands=143/events=60/defs=240 不漂移；新增负向自检（删除任一既有字段时守卫失败）并记入 QA 日志。'
+  non_goals:
+  - 不新增 command / event / error code；不修改 015 的 spawn_gate 语义或 003 的单实例/崩溃核心。
+  - 不写 Rust 业务实现（lib.rs 仅改版本断言）；不写前端；不写 docs/（本卡 write_scopes 不含 docs/）。
+  - 不通过放宽 additionalProperties 或改 required 来容纳新字段（必须 additive-only）。
+  write_scopes:
+  - contracts/ipc.schema.json
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - src-tauri/desktop/src/lib.rs
+  - tests/test_document_contracts.py
+  - tests/test_schema_invariants.py
+  depends_on: []
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-017.md
+  - .maestro/schemas/task-execution-plan.schema.json
+  - contracts/ipc.schema.json
+  - contracts/commands.yaml
+  - contracts/events.yaml
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/build.rs
+  - docs/iterations/i1.1/TASK-I1.1-016/TASK-EXECUTION-PLAN.yaml
+  - docs/iterations/I1.1-session.md
+  output_contract:
+  - 四处版本载体逐字一致为 1.6.0：ipc title / commands.contract_version / events.contract_version / lib.rs 断言。
+  - ipc.schema.json Draft2020-12 自校验通过；SystemStatus 九字段齐全且既有字段零删除零改名；defs 仍为 240。
+  - 负向自检证明：删去 daemon_state 或把 pid 改成 string 会使新增守卫失败；结果记入 QA 日志。
+  - commands=143 / events=60 与 016 基线一致；system.getStatus 与 system.shutdown 的行为未变。
+  acceptance_criteria:
+  - AC-03
+  test_commands:
+  - python tests/test_document_contracts.py
+  - python tests/test_schema_invariants.py
+  - python tests/test_client_validation_contracts.py
+  - python3 -c "import json;json.load(open('contracts/ipc.schema.json',encoding='utf-8'))"
+  test_environment:
+  - 'cwd=<repo>；Python 3.12.14 + PyYAML 6.0.4 + jsonschema 4.26.0；只读校验、无网络；Windows 工作树 core.autocrlf=true，须用 LF 规范化字节或 git cat-file blob 比对，不能直接对 CRLF 工作树跑 sha256sum -c。'
+  parallel_group: P1-contract
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-B-DAEMON-SUPERVISOR-SEAM
+  required_role: daemon_implementer
+  objective: 在 maestro-daemon crate 定义并冻结最小 supervisor 对外 API seam，并提供委托给真实 --daemon 进程的真实基线实现；003 后续在冻结 write_scopes 内实现单实例锁/崩溃退避核心时无需改 desktop 调用点。
+  scope:
+  - 'maestro-daemon/src/supervisor.rs（新增）+ lib.rs pub mod supervisor：公开类型 SupervisorSnapshot{instance_id,pid,parent_pid,heartbeat_seq,heartbeat_at,started_at,uptime_ms,reason,scan_state,daemon_state,correlation_id}、InstanceDecision、CrashStatus、ShutdownMode{graceful,force_after_confirmation}、ShutdownOutcome{state,message,correlation_id}、SupervisorError{code,reason,retryable,correlation_id}。'
+  - >-
+    冻结 trait SupervisorApi: Send + Sync，恰好三个入口：probe_instance(&self, cid) -> Result<SupervisorSnapshot, SupervisorError>（单实例判定/健康快照）、
+    read_crash_status(&self, cid) -> Result<CrashStatus, SupervisorError>（崩溃状态读取）、
+    graceful_shutdown(&self, cid, mode) -> Result<ShutdownOutcome, SupervisorError>（优雅关闭入口）。
+    Start-Reconnect 不新增第四个核心入口：它由调用方按既有 force_after_confirmation 关闭 + 下一次 getStatus 重新连接的语义组合完成。
+  - >-
+    RealDaemonSupervisor 基线实现：从真实 runtime publication 读 instance_id/pid/parent_pid/heartbeat_seq/heartbeat_at/started_at，
+    向真实 --daemon loopback JSON-RPC 发 system.getStatus 取 uptime_ms/scan_state/reason，发 system.shutdown 取关闭回包；
+    所有值来自真实进程/真实帧，禁止常量、硬编码 pid、伪造 socket 或内存假健康。
+    不实现单实例锁、崩溃退避/restart、zombie reaping：这些由 003 在 trait 背后替换 internals 完成，trait 方法与类型保持稳定（可 additive 扩展，不改既有签名）。
+  - 'maestro-application/：仅当错误码/关闭模式需要跨 crate 共享时添加纯类型；保持 dependency-free（D-K7），不引入 registry 依赖。'
+  - 'crate 内 #[cfg(test)] + tests/：真实临时 runtime 目录、真实 publication、真实 JSON-RPC；成功路径与负向路径（无 publication、损坏 publication、heartbeat stale、daemon 不可达、重复 shutdown 幂等）。'
+  non_goals:
+  - 不实现 003 的单实例锁/崩溃退避核心；不改 desktop、contracts、前端；不新增 crates.io 包；不用桩或硬编码伪造调用链（DOC-44 §3.3）。
+  - 不重复 015 的 spawn_gate/stale-publication 不 respawn 语义。
+  write_scopes:
+  - src-tauri/crates/maestro-daemon/
+  - src-tauri/crates/maestro-application/
+  - tests/
+  depends_on:
+  - WP-A-CONTRACT-1.6.0
+  input_refs:
+  - docs/tasks/cards/TASK-I1.1-017.md
+  - docs/tasks/tasks.yaml
+  - docs/iterations/I1.1-session.md
+  - src-tauri/crates/maestro-daemon/src/lib.rs
+  - src-tauri/crates/maestro-application/src/lib.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/daemon.rs
+  - contracts/ipc.schema.json
+  output_contract:
+  - 'SupervisorApi 三入口与 SupervisorSnapshot 九字段在 crate 公共 API 中可见；RealDaemonSupervisor 对每个字段给出真实来源（publication 或 JSON-RPC 回包），CR 可逐字段追到代码行。'
+  - 'cargo test --workspace 与 cargo clippy --workspace -- -D warnings 在 src-tauri 下 exit 0；至少一条测试证明 stale publication 不被伪报为健康。'
+  - '003 可直接 impl SupervisorApi 替换 internals，desktop 无需改签名；该稳定性由 crate 文档与测试中的 trait 对象用法证明。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  - cargo fmt --check
+  test_environment:
+  - 'cwd=src-tauri（根 workspace）；rustc/cargo 1.100.1（CI pin 1.98.1）；本地临时目录；CARGO_TARGET_DIR 指向 D:/maestro-build/ 以规避 C: 空间不足；MSVC 工具链可用（015 已产 MSI），gnu 工具链缺 cl.exe。'
+  parallel_group: P2-seam
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-C-DESKTOP-BRIDGE
+  required_role: desktop_implementer
+  objective: desktop 以本地 path 依赖 maestro-daemon，把 system.getStatus/system.shutdown 的判定来源切到 bridge→SupervisorApi 的真实调用链；保留 015 spawn_gate 语义且零 crates.io 新增。
+  scope:
+  - 'src-tauri/desktop/Cargo.toml 增加 maestro-daemon = { path = "../crates/maestro-daemon" }；该 crate [dependencies] 为空且已是根 workspace 成员，零 registry 新增；desktop/Cargo.lock 增一个本地 [[package]]，根 src-tauri/Cargo.lock 不变；PR 记录 lock 与 release binary 字节变化。'
+  - '新增 src-tauri/desktop/src/bridge.rs：把 status_result / shutdown_result / Start-Reconnect 的判定改走 SupervisorApi::probe_instance / graceful_shutdown / read_crash_status；bridge 只委托，不重新实现单实例锁或崩溃退避。'
+  - 'client.rs 的 spawn_gate/stale-publication 不 respawn 仍是唯一实现：bridge 复用其既有路径（调用点迁移，不复制逻辑）；system.getStatus 的 Health→SystemStatus 投影保留真实回包来源，禁止常量。'
+  - 'lib.rs：注入 bridge 状态、build_identity 断言 1.6.0、日志保留 command/outcome/correlation_id 且无 token/密钥；五处放行（build.rs/capabilities/permissions/invoke_handler/ipc.ts ALLOWED_COMMANDS）仍恰为 7 条命令，未新增命令故无需改放行清单。'
+  - 'Rust 单测：断言 bridge 调用真实 SupervisorApi（用 trait 对象计数/真实临时 daemon 进程），断言 path 依赖解析成功；禁止把 API-only/mock 结果当接线完成。'
+  non_goals:
+  - 不新增 IPC command/event；不改 contracts；不改前端；不实现 003 核心；不引入任何 registry 依赖；不改 tauri.conf.json bundle inputs。
+  write_scopes:
+  - src-tauri/desktop/
+  depends_on:
+  - WP-B-DAEMON-SUPERVISOR-SEAM
+  input_refs:
+  - src-tauri/desktop/Cargo.toml
+  - src-tauri/desktop/Cargo.lock
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/daemon.rs
+  - src-tauri/desktop/build.rs
+  - src-tauri/desktop/capabilities/system-ipc.json
+  - src-tauri/desktop/permissions/system-ipc.toml
+  - src-tauri/crates/maestro-daemon/src/supervisor.rs
+  - docs/tasks/cards/TASK-I1.1-017.md
+  output_contract:
+  - 'cargo test --manifest-path src-tauri/desktop/Cargo.toml 全绿；至少一条测试证明 Refresh/Shutdown 路径经过 SupervisorApi 而非本地常量。'
+  - 'desktop Cargo.lock 仅新增 maestro-daemon 本地包；serde_json/sha2/maestro-infrastructure 等既有解析不变；零新增 registry 包由 cargo metadata 对比证明。'
+  - '五处放行仍恰七条命令（016 基线）；lib.rs 版本断言 1.6.0；日志可用 cid 与 daemon stdout 对账。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  test_commands:
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  - pnpm --dir src run typecheck
+  test_environment:
+  - 'cwd=<repo>；MSVC 工具链（vswhere 解析 cl.exe）；CARGO_TARGET_DIR=D:/maestro-build/；首次构建预算 ≥8 分钟；真实 loopback daemon 与临时 runtime 目录。'
+  parallel_group: P3-desktop
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-D-FRONTEND-DIAGNOSTICS
+  required_role: frontend_implementer
+  objective: Diagnostics 的 Daemon Health 区块从真实 1.6.0 SystemStatus 回包回显全部 daemon health 字段，Refresh/Start-Reconnect/Shutdown 继续经现有 IPC 命令调用新 bridge；不做 UI 自算状态。
+  scope:
+  - >-
+    src/src/shared/api/ipc.ts：asSystemStatus 已对 instance_id/pid/parent_pid/heartbeat_seq/heartbeat_at/started_at/uptime_ms/reason/scan_state 做 fail-closed 类型校验；
+    保持该行为并把契约注释从 1.5.0 更新为 1.6.0；ALLOWED_COMMANDS 仍恰为七条（system 3 + db 4），不新增命令。
+  - >-
+    src/src/features/diagnostics/DiagnosticsPage.tsx：Daemon Health 区块的字段标签逐字保留
+    Instance ID / PID / Parent PID / State / DB State / Reason / Heartbeat Seq / Heartbeat At / Started At / Uptime (ms) / Correlation ID /
+    Shutdown Result / Shutdown Message / Shutdown Correlation ID；按钮逐字保留 Refresh Health / Start / Reconnect Daemon / Shutdown Daemon；
+    所有值只来自 lastStatus / shutdownResult 的真实 IPC 回包，不在组件内推导 health。
+  - 'src/src/features/diagnostics/state-machine.ts：保留 RUNNING 才渲染 ready、STOPPED/DISCONNECTED 不得显示 stale-healthy 的既有规则；不引入本地单实例/崩溃推断。'
+  - '不写 src/src/app/ 与 src/src/ipc.test.ts（均不在本卡 write_scopes）；前端单测发现规则为 dist/*.test.js，仅顶层测试会被执行，故不新增不会被运行的前端测试文件。'
+  non_goals:
+  - 不实现 Rust/daemon 逻辑；不改 contracts；不新增依赖；不新增 IPC 命令；不以 UI 计算值代替回包值。
+  write_scopes:
+  - src/src/features/diagnostics/
+  - src/src/shared/api/ipc.ts
+  depends_on:
+  - WP-A-CONTRACT-1.6.0
+  - WP-C-DESKTOP-BRIDGE
+  input_refs:
+  - src/src/shared/api/ipc.ts
+  - src/src/features/diagnostics/DiagnosticsPage.tsx
+  - src/src/features/diagnostics/state-machine.ts
+  - src/src/app/App.tsx
+  - contracts/ipc.schema.json
+  - docs/24_前端技术架构与实现规范.md
+  output_contract:
+  - 'pnpm --dir src test / typecheck / lint 全绿；ALLOWED_COMMANDS 仍恰七条；越界命令在 facade 层抛 IpcContractError。'
+  - 'Diagnostics 的每个 daemon health 字段可追到一次真实 system.getStatus 回包；按钮触发的 IPC 与 bridge 委托路径由 G-CLIENT 证明。'
+  - 'asSystemStatus 对错误类型/越界整数字段 fail closed；不出现 UI 自算 instance_id/pid/heartbeat。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - pnpm --dir src run lint
+  test_environment:
+  - 'cwd=<repo>；Node 26.13.0 / pnpm 11.28.5（CI pin Node 22.23.4 / pnpm 12.5.1，CI 权威）；单测不需要 daemon；GUI 行为由 G-CLIENT 真机验证。'
+  parallel_group: P4-frontend
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-E-TESTS
+  required_role: implementer
+  objective: 为 TC-025/TC-043/TC-105/TC-106/TC-109 提供成功 + 至少一个关键失败/冲突路径的自动化覆盖，并证明真实调用链被触发（非 mock/API-only/CLI-only）。
+  scope:
+  - 'TC-025：真实临时 runtime 目录下 probe_instance 返回真实 instance_id/pid/parent_pid/heartbeat_seq/heartbeat_at/started_at；真实 daemon 进程存在且 PID 与 OS 进程表一致；字段不是常量。'
+  - 'TC-043：无 publication / 损坏 publication / heartbeat stale / daemon 不可达 / 非契约参数各自返回稳定错误码与 correlation_id；UI facade 对错误类型 fail closed。'
+  - 'TC-105：三条冻结场景逐条映射 AC-01/02/03，tested_commit_sha == PR head，证据字段齐全；由 G-CLIENT 证据证明，代码测试不代替。'
+  - 'TC-106：重复 shutdown 幂等（ALREADY_STOPPED 与新 cid）、force_after_confirmation 后 publication 清理；FIX-LOG 记录每次 finding -> 新 Head SHA -> 全量矩阵重跑。'
+  - 'TC-109：python tests/test_client_validation_contracts.py 与本计划 schema 校验 exit 0；六闸齐全、G-CLIENT required、G-E2E/G-SEC 按实测范围判定为 required。'
+  - '负向：bridge 未真正委托（直接读本地 Supervisor 常量）时测试失败；path 依赖加载失败时拒绝声称接线完成；契约 bump 删除既有字段时守卫失败。'
+  - 'Rust 测试放 crate/desktop 的 #[cfg(test)]；Python 守卫加在 tests/ 既有文件；不新增顶层 Python 测试文件，不写 src/src/ipc.test.ts。'
+  non_goals:
+  - 不把 mock/API-only/CLI-only 结果当接线证据；不改 003 核心语义；不新增 docs/ 文件（证据由编排侧在 main 归档）。
+  write_scopes:
+  - src-tauri/crates/maestro-daemon/
+  - src-tauri/desktop/
+  - tests/
+  depends_on:
+  - WP-C-DESKTOP-BRIDGE
+  - WP-D-FRONTEND-DIAGNOSTICS
+  input_refs:
+  - docs/15_测试策略与验收计划.md
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - src-tauri/desktop/src/lib.rs
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/crates/maestro-daemon/src/supervisor.rs
+  - tests/test_document_contracts.py
+  - tests/test_client_validation_contracts.py
+  output_contract:
+  - '每条 TC 在 QA 报告有一行 TC -> 测试名 -> 命令 -> exit code，成功与失败路径分列。'
+  - '至少一条测试以真实 daemon 进程与真实 publication 证明调用链被触发；至少四条负向用例（未委托/path 失败/字段被删/错误码漂移）各有断言。'
+  - '卡片六条 test_commands 逐条记录 exit code；额外 fmt/clippy/lint/ci_plan_sync 作为环境限制项单独记录。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo test --workspace
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  - cargo fmt --check --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo clippy --manifest-path src-tauri/desktop/Cargo.toml --all-targets -- -D warnings
+  test_environment:
+  - 'cwd=<repo>（cargo test --workspace 的 cwd=src-tauri）；Windows 10.0.26200 x64；真实临时目录每测试独立；Python 3.12.14；CARGO_TARGET_DIR=D:/maestro-build/。'
+  parallel_group: P5-tests
+  decision_level: D1
+  human_approval_required: false
+
+- work_package_id: WP-F-INDEPENDENT-VERIFICATION
+  required_role: independent_verification_lead
+  objective: 在最终 Head SHA 上由独立角色产出六闸证据；QA/安全/客户端证据写入 tests/ 下的任务证据目录，docs/ 会话记录与任务状态由编排侧按 DOC-045 在 main 单独提交（不在本卡 write_scopes）。
+  scope:
+  - '独立性：G-CR 由 code_reviewer、G-AUTO/G-INT 由 qa_verifier、G-E2E 由 e2e_device_tester、G-SEC 由 security_reviewer_or_specialist、G-CLIENT 由 client_operation_verifier 独立会话执行；Implementer 不得自评。'
+  - 'CR：diff ⊆ 本卡 write_scopes；契约 additive-only（既有字段零删零改）；四处版本载体 1.6.0；bridge 真委托且无桩；零新增 registry 包；五处放行仍恰七条。'
+  - 'QA：复跑六条卡片命令与 fmt/clippy/lint/ci_plan_sync；逐条 TC-025/043/105/106/109 成功与失败路径；记录 exit code 与 LF/CRLF 环境偏差。'
+  - 'G-E2E：在 Head SHA 上验证 Windows MSI 安装/启动/退出/卸载不回归、`pnpm --dir src exec tauri build --bundles app` 的 macOS 构建配置未被破坏；无 macOS host 时按 DOC-044 §3.4 记 NOT_TESTED，不得用 Windows 顶替。'
+  - 'G-SEC：pid/instance_id 等进程标识只来自真实回包且仅用于诊断；日志无 token/密钥；capabilities 无通配；registry 依赖零新增；Daemon Health 区块键盘可达、文本+图标+颜色三通道。'
+  - 'G-CLIENT：Windows 10/11 x64 + WebView2 安装 Head SHA 构建，shell/explorer 转发启动、renderer 子进程与 UIA 定位，逐条执行三条冻结场景并归档 expected/actual/PASS-FAIL、截图、脱敏日志与 cid 对账。'
+  - '修复闭环：任一 required Gate FAIL -> finding/FIX-LOG -> 新 Head SHA -> 旧证据失效 -> 全量重跑全部 required Gate。'
+  - '证据落盘仅写 tests/evidence/TASK-I1.1-017/（本卡 write_scopes 内）；docs/iterations 与 docs/tasks/tasks.yaml 的归档由编排侧在 main 状态 PR 完成。'
+  non_goals:
+  - 不修改产品代码/契约；不替 Implementer 修复；不用 API/CLI/截图审阅/Mock 代替真实客户端操作；不在功能分支改 docs/ 或 tasks.yaml 状态。
+  write_scopes:
+  - tests/
+  depends_on:
+  - WP-E-TESTS
+  input_refs:
+  - docs/44_每迭代真实客户端验证与开发修复全验证闭环规范.md
+  - docs/45_主分支任务领取与完成状态闭环规范.md
+  - docs/iterations/i1.1/TASK-I1.1-016/evidence/GATE-DECISIONS.md
+  - docs/tasks/cards/TASK-I1.1-017.md
+  - .maestro/schemas/task-execution-plan.schema.json
+  output_contract:
+  - 'tests/evidence/TASK-I1.1-017/result.json：task_id、work_package_ids、role、status、head_sha（== PR head == tested_commit_sha）、branch、pr_number、task_spec_sha256=c4276b…、gates 六闸 verdict/report/role/head、commands[{command,exit_code}]、known_limitations、verified_at_utc。'
+  - 'GATE-DECISIONS.md / FIX-LOG.md / reviews/*.md / qa/*.log / security/*.md / verifier/round-<UTC>/ 三场景报告、截图、脱敏日志与 cid 对账齐全。'
+  - '证据中的 tested_commit_sha 与本计划 base/claim 链一致；macOS 未实测作为已知限制显式声明。'
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - pnpm --dir src test
+  - pnpm --dir src run typecheck
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo test --workspace
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  test_environment:
+  - '独立 CR/QA/E2E/SEC/CLIENT 会话；Windows 10/11 x64 + WebView2；Head SHA 构建 installer 并记录 sha256；Python 3.12.14；macOS 无宿主/runner -> 仅构建配置与 --bundles app 证据，GUI 记 NOT_TESTED。'
+  parallel_group: P6-verification
+  decision_level: D1
+  human_approval_required: false
+
+risks:
+- >-
+  DoR 事实：016 在 origin/main 为 completed（claim/completion 块齐全，merge_commit_sha=6e4b8f7…，
+  verified_head_sha=60bfe836…），017 卡与 tasks.yaml 同为 ready 且无 claim/completion 块；
+  003 仍为 ready 且 depends_on 含 017。串行约束成立。
+- >-
+  003 尚未实现 supervisor 核心，而 017 必须先交付真实调用链。处置：017 在 maestro-daemon 内实现
+  RealDaemonSupervisor 基线（读真实 publication + 真实 JSON-RPC），只冻结 trait/types，不实现锁/退避；
+  003 后续在 trait 背后替换 internals。若 CR 认定基线实现越过 003 边界，按 PCR 处理，不擅自扩权。
+- >-
+  Windows 工作树 core.autocrlf=true：sha256sum -c docs/SHA256SUMS.txt 与 scripts/ci_plan_sync.py
+  在工作树上 FAIL（实测 Cargo.lock worktree sha=c5e3f85c… vs blob/recorded sha=099d7fe1…）；
+  blob 字节与 CI(LF) 一致。Verifier 必须用 LF 规范化副本或 git cat-file blob 取证，不得把环境偏差记为任务缺陷。
+- >-
+  C: 空间与工具链：CARGO_TARGET_DIR 指向 D:/maestro-build/；Tauri MSI 需 MSVC（cl.exe 由 vswhere 解析，
+  gnu 工具链不可用）；首次编译 bundled SQLite 预算 ≥8 分钟。
+- >-
+  macOS 覆盖不可得：本机 Windows，CI 仅 ubuntu-latest，无 macOS host/runner；按 DOC-044 §3.4 只能声明
+  构建配置未触碰并保留 `--bundles app` 证据，GUI/运行结果 NOT_TESTED，不得由 Windows 顶替。
+- >-
+  write_scopes 不含 docs/ 与 src/src/app/、src/src/ipc.test.ts：证据归档走 tests/ 与编排侧 main 状态 PR；
+  前端单测发现规则仅 dist/*.test.js，故不新增无法执行的前端测试文件。
+- >-
+  D-K7 措辞：root Cargo.toml 记录原始零第三方底线已由 005(PCR-I1.1-005-002) 抬升为 rusqlite/sha2；
+  017 只改独立 desktop workspace 的 path 依赖，root workspace 依赖清单零变化，零新增 crates.io 包成立。
+- >-
+  path 依赖会改 desktop/Cargo.lock 与 release binary 字节（Cargo.lock 增一条本地 maestro-daemon 包）；
+  PR 必须记录字节变化；不得因此修改根 Cargo.lock 或引入 registry 包。
+- >-
+  契约 formalize：SystemStatus 当前 additionalProperties=true 且 scan_state 已存在；1.6.0 只正式声明字段，
+  不得把 scan_state 当作新字段改写，也不得删除/改名 daemon_state/db_state/active_runs/correlation_id/build。
+- >-
+  003 G-CLIENT 复用：017 交付的是可达路径，不是 003 的场景 PASS；003 仍须在自己的 Head SHA 上独立执行
+  CLIENT-TASK-I1.1-003-01/02/03，不得借用 017 的结论。
+
+decision_briefs:
+- >-
+  D2（已批准，仅记录）：DB-I1.1-003-002（维护者 2026-12-08 会话批准）新增 017、冻结 003 写范围、
+  path 依赖 ../crates/maestro-daemon、契约 additive-only bump 1.6.0 并正式化 daemon health 字段。
+  该 D2 已由卡片与 I1.1-session 完整落地，无遗留待批 D2+。
+- >-
+  D1（已决，可逆）：supervisor seam 采用 trait + 三个入口（probe_instance/read_crash_status/graceful_shutdown），
+  Start-Reconnect 由既有 force_after_confirmation 关闭 + 下一次 getStatus 组合完成，不新增第四个核心入口。
+  理由：与卡片措辞一致、把 003 的核心边界留在 trait 背后、不改五处放行清单。
+- >-
+  D1（已决，可逆）：017 基线实现 RealDaemonSupervisor 只做真实读取与真实委托（publication + loopback JSON-RPC），
+  不实现单实例锁/崩溃退避；避免桩的同时不抢 003 的核心。可逆性：高——替换 internals 不动调用点。
+- >-
+  D1（已决，可逆）：1.6.0 不新增 command/event/error code，只扩充 SystemStatus $defs 并四处同步版本；
+  commands=143/events=60/defs=240 保持不变。理由：卡片只要求字段正式化；减少放行面与回归风险。
+- >-
+  D1（已决，可逆）：G-E2E 与 G-SEC 均判为 required。理由：本任务改进程生命周期/优雅关闭入口、正式化暴露
+  pid/instance_id 的契约、新增 daemon path 依赖并改变 release binary 字节，且明确要求 MSI 不回归与 macOS `--bundles app`
+  可构建；安全需复核进程标识来源、日志脱敏、放行清单零通配与零新增 registry 包。
+- >-
+  D1（已决，可逆）：平台口径采用 Windows 10/11 x64 + WebView2 真机执行三场景，macOS 仅构建目标并记 NOT_TESTED；
+  与 016 已批准的 dev-machine-b 串行实践一致（tasks.yaml 的 macos_x86_64 视为构建目标口径）。
+- >-
+  D0（内部）：证据落盘先用 tests/evidence/TASK-I1.1-017/，docs/ 会话/状态归档由编排侧在 main 按 DOC-045 完成，
+  不把 docs/ 写进本卡 write_scopes。可逆性：高——纯归档位置选择。
+
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: >-
+    本任务首次把 desktop 的 daemon 健康判定与关闭入口改走 maestro-daemon supervisor，并把 daemon health 正式写进对外契约；
+    必须独立核对 additive-only、五处放行仍恰七条、bridge 真委托无桩、零新增 registry 包与 003 边界未被侵占。
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - diff_vs_card_write_scopes
+  - contract_additive_only_review
+  - four_version_carriers_1_6_0_review
+  - supervisor_api_seam_stability_review
+  - bridge_real_delegation_no_stub_review
+  - path_dependency_zero_registry_packages_review
+  - 003_core_boundary_review
+  - correlation_id_and_log_redaction_review
+  - findings
+  - decision
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: implementer_and_qa_verifier
+  rationale: >-
+    卡片冻结了 Rust/TS/契约守卫命令；supervisor seam 与 bridge 必须由真实临时 runtime 目录与真实 daemon 进程验证，
+    不接受 mock 或内存断言；frontend facade 的类型校验必须 fail closed。
+  evidence_requirements:
+  - commands_with_exit_codes
+  - pnpm_test_and_typecheck_and_lint_exit_codes
+  - cargo_test_desktop_exit_code
+  - cargo_test_workspace_exit_code
+  - cargo_fmt_and_clippy_dash_D_warnings_exit_codes
+  - test_id_coverage_TC-025_TC-043_TC-105_TC-106_TC-109
+  - real_daemon_process_and_publication_results
+  - negative_paths_no_delegation_path_load_failure_field_deletion_rejected
+- gate_id: G-INT
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: >-
+    四处版本载体与 SystemStatus 字段同时变化；既有 143 命令/60 事件/240 defs、system 与 db 命令、五处放行与
+    docs/SHA256SUMS（LF 口径）必须零回归。
+  evidence_requirements:
+  - document_contracts_guard_exit
+  - schema_invariants_guard_exit
+  - client_validation_contracts_guard_exit
+  - cmd_events_ipc_title_lib_assertion_alignment_evidence
+  - systemstatus_nine_fields_present_existing_fields_unchanged
+  - five_registration_points_still_seven_commands
+  - existing_system_and_db_commands_regression_results
+  - ci_plan_sync_and_sha256sums_lf_normalized_evidence
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: >-
+    DOC-044 V1.9.2 硬门；017 三条 AC 全部要求从真实客户端 Diagnostics 操作并观察真实 bridge→supervisor 回包，
+    且回包需与真实 daemon 日志/进程按 correlation_id 对账。
+  evidence_requirements:
+  - tested_commit_sha
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id
+  - client_build_id_and_version
+  - installer_sha256
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_results
+  - screenshots_or_recording
+  - sanitized_client_daemon_host_logs
+  - correlation_id_reconciliation
+  - evidence_artifact_refs
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: >-
+    实测范围显示本任务改变 desktop 的 Cargo.lock/release binary 字节并新增 daemon path 依赖，且明确要求不破坏 002 Windows MSI
+    与 015/016 macOS 能力、以 `--bundles app` 验证 macOS 目标；Shutdown 委托又直接改变真实进程退出路径。
+    因此不能沿用 016 的 not_applicable，必须在 Head SHA 上给出 OS/Host 证据。
+  evidence_requirements:
+  - scope_review_process_lifecycle_and_bundle_inputs
+  - windows_msi_install_start_shutdown_exit_uninstall_results
+  - macos_bundle_app_build_command_exit_code_and_config_unchanged
+  - macos_gui_not_tested_declaration_per_doc044_3_4
+  - desktop_cargo_lock_and_release_binary_byte_delta_record
+  - renderer_subprocess_and_uia_launch_evidence_from_client_round
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: >-
+    本任务改进程生命周期与优雅关闭入口，正式化对外暴露 pid/instance_id/parent_pid 等进程标识的 SystemStatus 字段，
+    新增 daemon 本地 path 依赖，并要求 capability/permission/build.rs 清单原子一致；
+    需复核进程标识只来自真实回包、日志脱敏、放行零通配/零新增 registry 包与 Daemon Health 区块可访问性。
+  evidence_requirements:
+  - process_identity_provenance_report_publication_and_jsonrpc_only
+  - no_secret_or_private_reasoning_in_logs_report
+  - capability_allowlist_no_wildcard_report
+  - dependency_no_new_registry_packages_report
+  - correlation_id_audit_triad_reconciliation_report
+  - graceful_shutdown_idempotency_and_no_double_exit_report
+  - daemon_health_block_a11y_report_keyboard_icon_text_colour
+  - stale_publication_not_reported_healthy_report
+
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: 'Maestro Desktop Client：Dev/Diagnostics Screen（Daemon Health）'
+  platform_scope:
+  - windows_10_11_x64_webview2_runtime
+  - macos_x86_64_build_only_no_host_available
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id_and_version
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-017-01
+    operation: '从真实客户端界面操作并验证：Diagnostics Refresh Health/Start-Reconnect 经 desktop bridge 调用 maestro-daemon supervisor 并回显其真实 instance_id/pid/heartbeat'
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: >-
+      Daemon 生命周期与 supervisor 没有面向用户的正式页面；按 DOC-044 §3.3 使用真实客户端 Dev/Diagnostics 的 Daemon Health 区块，
+      经真实 Tauri 构建产物与真实 loopback JSON-RPC 触发改动代码路径，不用 curl/API/mock 替代。
+    preconditions:
+    - '被测 Head SHA=H 已由 MSVC 工具链构建为 Windows MSI 并安装；installer_sha256 与 client_build_id 记录；UI Build & Runtime 的 Commit=H、Contract Version=1.6.0、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED，否则直接 FAIL。'
+    - '独立 client_operation_verifier 会话，实现方不参与；OS=Windows 10/11 x64 + WebView2，记录 os_version_architecture_and_runtime_profile。'
+    - '采用 015 已验证的 explorer/shell 转发启动：cmd 转发 launch.cmd、stdout 重定向到 round 日志；断言存在 --type=renderer 的 msedgewebview2 子进程，窗口类为 Tauri Window，UIA 文本节点 >100；窗口名搜索超时时用 FindWindowW + ControlFromHandle 定位。'
+    - '准备可写的临时 runtime 目录与真实 daemon；记录启动前 runtime publication 是否存在及其哈希；不得用 mock daemon 或伪造 publication。'
+    ui_steps:
+    - '启动客户端、等待首页 Hydrate；点击 Dev / Diagnostics，滚动到 aria-label="Daemon Health" 区块；截图 S01-01。'
+    - '记录初始 State / Instance ID / PID / Heartbeat Seq / Heartbeat At / Correlation ID；HealthState 应为真实 daemon_state 文本且 role="status" aria-live="polite"。'
+    - '用鼠标点击按钮 Refresh Health；等待真实 system.getStatus 往返完成，逐字记录 Instance ID / PID / Heartbeat Seq / Heartbeat At / Correlation ID；截图 S01-02。'
+    - '用鼠标点击按钮 Start / Reconnect Daemon；等待往返完成，逐字记录新的 State / Instance ID / PID / Heartbeat Seq / Heartbeat At / Correlation ID；截图 S01-03。'
+    - '用 tasklist/CIM 读取 daemon 进程 PID，与 UI 的 PID 逐字相等；读取 runtime publication 的 instance_id/pid/heartbeat_seq，与 UI 相等；禁止出现常量 PID 或空 Instance ID 仍显示 running。'
+    - '滚动到 Build & Runtime，点击 Invoke system.getStatus，在 aria-label="Last IPC response" 的原始 JSON 中核对 instance_id/pid/heartbeat_seq/heartbeat_at 与 Daemon Health 区块逐字一致；截图 S01-04。'
+    - '把本场景出现的每个 cid 与 logs/client-stdout.log、daemon stdout 对照：每个 cid 恰好一行 [maestro-desktop] command=system.getStatus correlation_id=<cid> 与一行 daemon 侧同 cid；写入 logs/log-audit-01.json。'
+    expected_result: >-
+      Daemon Health 区块的 Instance ID / PID / Parent PID / Heartbeat Seq / Heartbeat At / Started At / Uptime (ms) / State / Reason / Correlation ID
+      全部来自真实 bridge→maestro-daemon supervisor→真实 --daemon 回包；Refresh Health 与 Start / Reconnect Daemon 各产生新 cid，
+      PID/instance_id 与 OS 进程表及 runtime publication 一致；原始 IPC JSON 与 UI 回显逐字一致；日志 cid 可对账。任一不符即 FAIL。
+    failure_or_recovery: >-
+      区块显示 Health pending/空白、Instance ID 或 PID 为常量/缺失、State 显示 running 但 daemon 不存在、heartbeat 不推进、
+      UI 与原始 JSON 不一致、cid 无法与两侧日志对账、日志出现 token/密钥 -> 立即 FAIL 并回交 Fix Implementer；
+      修复产生新 Head SHA 后旧证据全部失效，必须在新 SHA 上重跑完整六闸，不得只补跑本场景。
+    cleanup_steps:
+    - '保留截图、脱敏日志、runtime publication 哈希与进程快照，记录绝对路径后不删除现场。'
+    - '通过 UI 的 Shutdown Daemon 或 shell 退出客户端，确认无残留 --daemon 子进程；记录残留 PID 与 daemon.json 的 stopped 状态（token 用 [REDACTED]）。'
+    - '不卸载客户端、不清理 profile；把进程/文件清单写入 round 的 process/ 与 logs/。'
+  - scenario_id: CLIENT-TASK-I1.1-017-02
+    operation: '从真实客户端界面操作并验证：Shutdown 经 bridge 委托 003 supervisor 且回包与 correlation_id 可对账真实 daemon 日志'
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: >-
+      优雅关闭是进程生命周期操作，必须从真实 GUI 按钮触发并在真实 OS 进程表、runtime publication 与 daemon stdout 上对账；
+      API-only/CLI-only 不能证明 bridge 委托路径被触发。
+    preconditions:
+    - '承接场景 01 的同一客户端会话与同一 Head SHA=H；当前 daemon 为 RUNNING，UI 的 PID/Instance ID 已记录且与 OS 进程表一致。'
+    - '记录点击前 client-stdout.log 与 daemon stdout 的行数 L，以及 Shutdown Result / Shutdown Message / Shutdown Correlation ID 的初始值。'
+    - 'verifier 会话、OS/构建/安装证据沿用场景 01；若期间重启客户端，重新记录行数与 PID 并在报告注明，不得换未记录的构建。'
+    ui_steps:
+    - '在 Daemon Health 区块记录 State=RUNNING 与 PID；截图 S02-01。'
+    - '用鼠标点击 danger 按钮 Shutdown Daemon；等待真实 system.shutdown 往返，逐字记录 Shutdown Result / Shutdown Message / Shutdown Correlation ID；截图 S02-02。'
+    - '用 tasklist/CIM 确认 daemon 进程退出；读取 runtime publication 状态为 STOPPED（reason=shutdown_completed）；截图 S02-03。'
+    - '核对 logs/client-stdout.log 从 L 起有一行 [maestro-desktop] command=system.shutdown outcome=ok correlation_id=<cid> daemon_state=STOPPED，daemon stdout 有同 cid 且 outcome=ok 的一行；写入 logs/log-audit-02.json。'
+    - '再次点击 Shutdown Daemon；期望 Shutdown Result=ALREADY_STOPPED、出现新 cid、无第二次退出信号且无新的 daemon 被误杀；截图 S02-04。'
+    - '点击 Start / Reconnect Daemon 恢复运行，记录新 PID/Instance ID 与 cid，供场景 03 使用；截图 S02-05。'
+    expected_result: >-
+      第一次 Shutdown Daemon 经 bridge→maestro-daemon supervisor 发出真实 system.shutdown，Shutdown Result/Message/Correlation ID
+      来自真实回包；daemon 进程确实退出、publication 为 STOPPED；两侧日志按 cid 逐字对账且无 token/密钥。
+      重复关闭返回 ALREADY_STOPPED 且不产生第二次副作用；恢复后 PID/Instance ID 为新的真实值。任一不符即 FAIL。
+    failure_or_recovery: >-
+      点击后 daemon 仍存活、publication 非 STOPPED、Shutdown Result 为空/常量、cid 缺行或两侧不一致、重复关闭发出第二次真实退出、
+      日志出现 token/密钥 -> FAIL 并回交 Fix Implementer；新 Head SHA 后全量重跑六闸。
+    cleanup_steps:
+    - '保留 shutdown 前后进程快照、publication 哈希、cid 审计 JSON 与截图，不删除现场。'
+    - '确保最终 daemon 处于明确状态（运行或已停止）并记录 PID；不留下孤儿进程。'
+    - '不卸载客户端；把日志脱敏副本写入 round/logs/。'
+  - scenario_id: CLIENT-TASK-I1.1-017-03
+    operation: '从真实客户端界面操作并验证：契约 1.6.0 的 SystemStatus 正式包含 daemon health 字段且现有字段不删不改'
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: >-
+      契约正式化必须在真实客户端的 Build & Runtime 与 Last IPC response 中观察，才能证明 UI 自报版本、build.rs 注入版本与真实回包字段一致；
+      只用 python 读 schema 属辅助证据，不能替代 GUI 操作。
+    preconditions:
+    - '承接场景 02 的同一客户端与 Head SHA=H；daemon 已恢复为 RUNNING，UI 可见真实 Instance ID/PID。'
+    - 'UI Build & Runtime 面板可见 Contract Version 与 Version Contract；已知 016 基线为 1.5.0 且 SystemStatus 既有 daemon_state/db_state/active_runs/scan_state。'
+    - '准备只读辅助命令（在 PR Head SHA 检出上）用于交叉核对 schema 字节，不作为客户端操作证据。'
+    ui_steps:
+    - '滚动到 Build & Runtime，逐字记录 Contract Version=1.6.0、Version Contract=1.6.0、Commit=H、Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED；截图 S03-01。'
+    - '点击 Invoke system.getStatus，在 aria-label="Last IPC response" 原始 JSON 中逐字核对 1.6.0 SystemStatus 正式字段 instance_id / pid / parent_pid / heartbeat_seq / heartbeat_at / started_at / uptime_ms / reason / scan_state 全部存在且类型正确。'
+    - '确认既有字段 daemon_state / db_state / active_runs / scan_state / correlation_id / build 全部仍存在，scan_state 未被改名或改类型；记录为 before/after 对照表。'
+    - '回到 Daemon Health 区块，确认 Instance ID / PID / Parent PID / Heartbeat Seq / Heartbeat At / Started At / Uptime (ms) / Reason / State 与原始 JSON 逐字一致；截图 S03-02。'
+    - >-
+      用独立只读命令（在 PR Head SHA 检出上运行 python3，json.load 读取 contracts/ipc.schema.json，
+      打印 title 与 $defs/SystemStatus/properties 的排序键名）交叉核对 title=1.6.0 与九字段；
+      写入 logs/schema-audit-03.json 并标注 auxiliary_only（仅辅助证据，不替代 GUI 操作）。
+    expected_result: >-
+      Build & Runtime 显示 Contract Version=1.6.0 与 Version Contract=1.6.0；真实 system.getStatus 回包的 SystemStatus 正式包含
+      instance_id/pid/parent_pid/heartbeat_seq/heartbeat_at/started_at/uptime_ms/reason/scan_state 九个字段，
+      daemon_state/db_state/active_runs/scan_state/correlation_id/build 一个不删不改；UI 回显与原始 JSON 逐字一致。任一不符即 FAIL。
+    failure_or_recovery: >-
+      UI 仍显示 1.5.0、缺任一字段、既有字段被删/改名/改类型、scan_state 消失、UI 与原始 JSON 不一致、出现常量值 -> FAIL 并回交 Fix Implementer；
+      新 Head SHA 后全量重跑六闸，不得以 schema 文件检查替代真实客户端操作。
+    cleanup_steps:
+    - '保留 S03-01/S03-02 截图、原始回包副本、schema 辅助审计 JSON 与 before/after 字段对照表。'
+    - '通过 UI 正常退出客户端并确认 daemon 随退出结束；记录最终 PID 与 publication 状态。'
+    - '不卸载客户端、不删除 profile；把证据引用写入 evidence_artifact_refs。'

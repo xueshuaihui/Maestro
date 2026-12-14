@@ -1,0 +1,62 @@
+﻿[
+    {
+        "ProcessId":  11448,
+        "ParentProcessId":  32228,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-agent=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Cortana 1.18.9.23723; 10.0.0.0.26200.9974) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.26200 IsWebView2/True (WebView2Version 158.0.4370.61)\" --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\LocalState\\EBWebView\" --webview-exe-name=SearchHost.exe --webview-exe-version=2609.12000.100.0 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=252473659242 --metrics-shmem-handle=3792,i,16458741550645611805,17578335842899226844,1048576 --field-trial-handle=2032,i,10576157123169274652,261585958452841679,262144 --enable-features=msDelayLoadAuthenticationManager,msEdgeFluentOverlayScrollbar --disable-features=msSmartScreenProtection --variations-seed-version --pseudonymization-salt-handle=2016,i,10232853871154351807,9761479673916506850,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3808 /pfhostedapp:aef2aa787725ef605d4d602e7c5d7e58ed58393e /prefetch:1"
+    },
+    {
+        "ProcessId":  12116,
+        "ParentProcessId":  9768,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\io.github.clash-verge-rev.clash-verge-rev\\EBWebView\" --webview-exe-name=clash-verge.exe --webview-exe-version=2.5.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=252476069206 --metrics-shmem-handle=3936,i,9158542443107239971,1936932373484633376,1048576 --field-trial-handle=2004,i,3424785795834904441,4640802390514448838,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2008,i,15019134659765015180,8784518718528752916,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3952 /pfhostedapp:fb9ae0536a4efbdfde441d24c328159e7975892e /prefetch:1"
+    },
+    {
+        "ProcessId":  9136,
+        "ParentProcessId":  3412,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\MI\\XiaomiPCManager\\EBWebView\" --webview-exe-name=XiaomiPcManager.exe --webview-exe-version=5.8.1.140+3d5b90f2d5ac739824b7d1f9d7a38ffbdb4083e6 --embedded-browser-webview=1 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=252490932446 --metrics-shmem-handle=3876,i,145134477459517914,6040721989137923445,1048576 --field-trial-handle=2040,i,11167801753296080548,1739811637019367883,262144 --enable-features=msEdgeDevToolsWdpRemoteDebugging,msWebView2EnableDraggableRegions --variations-seed-version --pseudonymization-salt-handle=1960,i,13170252145647830365,4434203248027894388,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3892 /pfhostedapp:47cad706b67f02ee71a09cb1e0b3506bb16fe5df /prefetch:1"
+    },
+    {
+        "ProcessId":  31516,
+        "ParentProcessId":  16520,
+        "Name":  "maestro-desktop.exe",
+        "CommandLine":  "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\"  "
+    },
+    {
+        "ProcessId":  2668,
+        "ParentProcessId":  31516,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9339 --lang=zh-CN --mojo-named-platform-channel-pipe=31516.14036.3545036032124761760 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+    },
+    {
+        "ProcessId":  19980,
+        "ParentProcessId":  2668,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1824,i,2380307371167973951,11387162798044897066,262144 --field-trial-handle=1940,i,14838618357153012997,1834697783786056790,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1944,i,14258854551596654933,15016007240042123187,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1932 /prefetch:2 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+    },
+    {
+        "ProcessId":  9280,
+        "ParentProcessId":  2668,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2264,i,1024382621306151229,1432559455048044497,524288 --field-trial-handle=1940,i,14838618357153012997,1834697783786056790,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1944,i,14258854551596654933,15016007240042123187,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2236 /prefetch:11 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+    },
+    {
+        "ProcessId":  14156,
+        "ParentProcessId":  2668,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2592,i,3050996438059868017,2935342473271701813,524288 --field-trial-handle=1940,i,14838618357153012997,1834697783786056790,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1944,i,14258854551596654933,15016007240042123187,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2612 /prefetch:13 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd"
+    },
+    {
+        "ProcessId":  4188,
+        "ParentProcessId":  2668,
+        "Name":  "msedgewebview2.exe",
+        "CommandLine":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.61\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\EBWebView\" --webview-exe-name=maestro-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9339 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=314541114554 --metrics-shmem-handle=3768,i,5374705518767685124,6856226294708733060,1048576 --field-trial-handle=1940,i,14838618357153012997,1834697783786056790,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=1944,i,14258854551596654933,15016007240042123187,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3796 /pfhostedapp:f7d6c3d952bd7c2d9e14591af99242de1040becd /prefetch:1"
+    },
+    {
+        "ProcessId":  24088,
+        "ParentProcessId":  31516,
+        "Name":  "maestro-desktop.exe",
+        "CommandLine":  "\"C:\\Users\\xuesh\\AppData\\Local\\Programs\\Maestro Desktop Client\\maestro-desktop.exe\" --daemon --runtime-dir C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime --parent-pid 31516 --session-id sess-31516-1a2689a6520"
+    }
+]

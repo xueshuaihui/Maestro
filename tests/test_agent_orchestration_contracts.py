@@ -76,8 +76,6 @@ required_files = [
     "docs/templates/subagent-result.md",
     "docs/templates/task-execution-plan.yaml",
     "docs/templates/iteration-orchestration-ledger.md",
-    "START_AGENT_1_FIRST_AGENT.md",
-    "START_AGENT_2_SECOND_AGENT.md",
     "docs/43_标准研发工种角色模板与任务路由矩阵.md",
     "docs/templates/runtime-probe-report.md",
     "docs/templates/roles/client-operation-verifier.md",
@@ -93,16 +91,19 @@ for role_file in role_templates:
         assert token in body, (role_file.name, token)
 
 guide = (ROOT / "AGENT_EXECUTION_GUIDE.md").read_text(encoding="utf-8")
-agent1 = (ROOT / "START_AGENT_1_FIRST_AGENT.md").read_text(encoding="utf-8")
-agent2 = (ROOT / "START_AGENT_2_SECOND_AGENT.md").read_text(encoding="utf-8")
+proc = (ROOT / "docs/46_任务事务成本优化与快速推进方案.md").read_text(encoding="utf-8")
 doc41 = (ROOT / "docs/41_主Agent持续调度与Subagent编排规范.md").read_text(encoding="utf-8")
 doc42 = (ROOT / "docs/42_任务细化决策分级与人类审批边界.md").read_text(encoding="utf-8")
 for token in ["Subagent", "task_pool", "不得在第一个任务结束后退出", "Integration/Release", "Head SHA", "分支", "controller_continuation", "docs/templates/roles/"]:
     assert token in guide, token
-for prompt in [agent1, agent2]:
-    for token in ["Orchestrator", "Subagent", "CR", "QA", "E2E", "task_pool", "BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE", "controller_continuation", "runtime_probe"]:
+# PROC-001 retired the per-machine start prompts: their operating content (mode switch,
+# workstation model, takeover) is now carried by the guide plus the process spec.
+for prompt in [guide, proc]:
+    for token in ["Subagent", "CR", "QA", "BLOCKED_SUBAGENT_RUNTIME_UNAVAILABLE", "runtime_probe"]:
         assert token in prompt, token
-    assert any(term in prompt for term in ["持续执行", "持续调度", "连续任务"]), "prompt must require an ongoing task loop"
+    assert any(term in prompt for term in ["持续执行", "持续调度", "连续任务", "工位"]), "must require an ongoing task loop"
+for token in ["claim", "complete", "workstations", "dor_precheck", "gate.json"]:
+    assert token in proc, token
 assert "never_stop_only_because_one_task_is_done" in str(cfg["continuous_execution"])
 assert "Implementer、CR、QA、Client Operation Verifier、E2E 必须至少是不同的 Agent Session" in doc41
 assert "controller_continuation" in doc41

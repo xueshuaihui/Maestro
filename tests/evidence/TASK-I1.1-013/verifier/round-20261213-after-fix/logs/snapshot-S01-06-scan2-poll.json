@@ -1,0 +1,286 @@
+{
+  "timestamp_utc": "2026-12-12T18:28:06Z",
+  "label": "S01-06-scan2-poll",
+  "client_pid": 23046,
+  "os_daemon_processes": [
+    {
+      "pid": 23516,
+      "cmd": "$HOME/www/Maestro-worktrees/TASK-I1.1-013/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir $HOME/Library/Application Support/local.maestro.desktop/runtime --parent-pid 23046 --session-id sess-23046-1a26b8208da"
+    }
+  ],
+  "publication": {
+    "exists": true,
+    "sha256": "5e738fc853c093d89e7818e84c180eaab2fb5ac1eaee8e6f2c6e2cbde4a8e043",
+    "redacted": {
+      "schema": "maestro.daemon.runtime/1",
+      "instance_id": "inst-5bdc-9db398811780595",
+      "pid": 23516,
+      "parent_pid": 23046,
+      "session_id": "sess-23046-1a26b8208da",
+      "port": 50391,
+      "token": "[REDACTED]",
+      "started_at": "2026-12-12T18:26:53Z",
+      "heartbeat_seq": 69,
+      "heartbeat_at": "2026-12-12T18:28:06Z",
+      "updated_at_ms": 1797100086122,
+      "last_idempotency_key": null,
+      "stopped": false
+    }
+  },
+  "daemon_health_present": true,
+  "daemon_health": {
+    "labels": {
+      "State": "RUNNING",
+      "DB State": "READY",
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "database_present": true,
+  "database": {
+    "labels": {
+      "State": null,
+      "DB State": "READY",
+      "Schema Version": "1.4.0",
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_outbox_present": true,
+  "event_outbox": {
+    "labels": {
+      "State": "Attempts",
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": "150",
+      "Next Cursor": "—",
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_replay_raw": null,
+  "event_replay_json": null,
+  "inputs": {
+    "After cursor": "0",
+    "Replay limit": "50"
+  },
+  "event_table_header": [
+    "Cursor",
+    "Event ID",
+    "Event Type",
+    "Correlation ID",
+    "Occurred At"
+  ],
+  "event_rows": [],
+  "discovery_present": true,
+  "discovery": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": "No agent clients listed yet"
+    }
+  },
+  "discovery_raw": "{   \"scan_id\": \"scan-926183b290d99db8\",   \"state\": \"partial\",   \"cli_discovered_count\": 0,   \"agent_client_discovered_count\": 85,   \"unclassified_candidate_count\": 83,   \"provider_failures\": [     {       \"provider_id\": \"provider.apps.windows\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos\"     },     {       \"provider_id\": \"provider.apps.linux\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos\"     }   ] }",
+  "discovery_json": {
+    "scan_id": "scan-926183b290d99db8",
+    "state": "partial",
+    "cli_discovered_count": 0,
+    "agent_client_discovered_count": 85,
+    "unclassified_candidate_count": 83,
+    "provider_failures": [
+      {
+        "provider_id": "provider.apps.windows",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+      },
+      {
+        "provider_id": "provider.apps.linux",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+      }
+    ]
+  },
+  "discovery_counters": {
+    "CLI Discovered Count": "0",
+    "Agent Clients Discovered Count": "85",
+    "Unclassified Candidates": "83",
+    "Failed Providers Count": "2",
+    "Agent Clients Listed": "—",
+    "CLI Installations Listed": "—"
+  },
+  "discovery_radios": {
+    "Scan mode incremental": {
+      "value": "1",
+      "help": "",
+      "actions": ""
+    },
+    "Scan mode full": {
+      "value": "0",
+      "help": "",
+      "actions": ""
+    }
+  },
+  "discovery_inputs": {
+    "Extra scan root (comma-separated, optional)": ""
+  },
+  "discovery_checkboxes": [
+    [
+      "Include missing clients  ",
+      "0"
+    ]
+  ],
+  "discovery_controls": [
+    "Extra scan root (comma-separated, optional)",
+    "Include missing clients  ",
+    "Refresh CLI list",
+    "Refresh clients",
+    "Scan clients",
+    "Scan mode full",
+    "Scan mode incremental"
+  ],
+  "provider_table_header": [
+    "Provider",
+    "Error Code",
+    "Message"
+  ],
+  "provider_table_rows": [
+    {
+      "Provider": "provider.apps.windows",
+      "Error Code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "Message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+    },
+    {
+      "Provider": "provider.apps.linux",
+      "Error Code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      "Message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications $HOME/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+    }
+  ],
+  "agent_client_table_header": [
+    "Display Name",
+    "Client Kind",
+    "Resource Kind",
+    "Discovery State",
+    "Adapter State",
+    "Sources",
+    "Install Path",
+    "Executable Path",
+    "Version"
+  ],
+  "agent_client_table_rows": [],
+  "cli_table_header": [
+    "CLI Kind",
+    "Executable",
+    "Health",
+    "Auth",
+    "Adapter",
+    "Enabled"
+  ],
+  "cli_table_rows": [],
+  "failure_injection_present": true,
+  "failure_injection": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "build_runtime_present": true,
+  "build_runtime": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Schema Version": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+      "Contract Version": "1.6.0",
+      "Data Source": "TAURI_IPC_REAL",
+      "Mock Mode": "DISABLED",
+      "Build ID": "6b1d906b-4ffb8bd",
+      "App": "maestro-desktop",
+      "Version": "0.1.0"
+    }
+  },
+  "last_ipc_response_raw": "{   \"daemon_state\": \"RUNNING\",   \"db_state\": \"READY\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f09501abb41a68-3a\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"ok\",   \"instance_id\": \"inst-5bdc-9db398811780595\",   \"pid\": 23516,   \"parent_pid\": 23046,   \"heartbeat_seq\": 68,   \"causation_id\": \"cause-command-53a19d52e8faf829\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T18:28:05Z\",   \"started_at\": \"2026-12-12T18:26:53Z\",   \"uptime_ms\": 71970,   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"4ffb8bd003f44572904de1879c8fffb7d55a9427\",     \"build_id\": \"6b1d906b-4ffb8bd\",     \"contract_version\": \"1.6.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   },   \"event_cursor\": 150,   \"last_append\": {     \"event_id\": \"evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7\",     \"outcome\": \"duplicate\",     \"cursor\": 1   },   \"outbox\": [     {       \"outbox_id\": \"obx-evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7\",       \"action\": \"daemon.health.changed\",       \"state\": \"processing\",       \"attempts\": 0,       \"lease_owner_present\": true,       \"delivered_at\": null     }   ] }",
+  "last_ipc_response": {
+    "daemon_state": "RUNNING",
+    "db_state": "READY",
+    "active_runs": 0,
+    "correlation_id": "cid-18f09501abb41a68-3a",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-5bdc-9db398811780595",
+    "pid": 23516,
+    "parent_pid": 23046,
+    "heartbeat_seq": 68,
+    "causation_id": "cause-command-53a19d52e8faf829",
+    "log_schema": "maestro.log/1.6.0",
+    "heartbeat_at": "2026-12-12T18:28:05Z",
+    "started_at": "2026-12-12T18:26:53Z",
+    "uptime_ms": 71970,
+    "build": {
+      "app": "maestro-desktop",
+      "version": "0.1.0",
+      "build_channel": "stable",
+      "commit": "4ffb8bd003f44572904de1879c8fffb7d55a9427",
+      "build_id": "6b1d906b-4ffb8bd",
+      "contract_version": "1.6.0",
+      "data_source": "TAURI_IPC_REAL",
+      "mock_mode": "DISABLED"
+    },
+    "event_cursor": 150,
+    "last_append": {
+      "event_id": "evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+      "outcome": "duplicate",
+      "cursor": 1
+    },
+    "outbox": [
+      {
+        "outbox_id": "obx-evt-3666c47f20e37d5a59cf27061386c0d88fdcecef6bbdb3f6b6395ca3dd3dd2a7",
+        "action": "daemon.health.changed",
+        "state": "processing",
+        "attempts": 0,
+        "lease_owner_present": true,
+        "delivered_at": null
+      }
+    ]
+  }
+}

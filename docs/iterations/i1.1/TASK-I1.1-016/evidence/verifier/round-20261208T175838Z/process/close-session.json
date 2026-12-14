@@ -1,0 +1,96 @@
+{
+ "before_pids": [
+  5700,
+  4176
+ ],
+ "health_before_close": {
+  "ok": true,
+  "captured_at_utc": "2026-12-08T18:22:33Z",
+  "captured_at_epoch_ms": 1796754153462,
+  "hwnd": 19204948,
+  "window_rect": [
+   78,
+   78,
+   1374,
+   917
+  ],
+  "block_rect": [
+   350,
+   -492,
+   1327,
+   39
+  ],
+  "uia_node_count_in_block": 73,
+  "banner": "RUNNING ( running ) — reason: ok",
+  "banner_parts": [
+   "RUNNING",
+   "(",
+   "running",
+   ")",
+   "— reason:",
+   "ok"
+  ],
+  "state": "RUNNING",
+  "reason": "ok",
+  "fields": {
+   "Instance ID": "inst-1050-4b88a5fdda477f44",
+   "PID": "4176",
+   "Parent PID": "5700",
+   "State": "RUNNING",
+   "DB State": "READY",
+   "Reason": "ok",
+   "Heartbeat Seq": "25",
+   "Heartbeat At": "2026-12-08T18:22:32Z",
+   "Started At": "2026-12-08T18:22:06Z",
+   "Uptime (ms)": "25935",
+   "Correlation ID": "cid-18ef5a61c085df34-2c",
+   "Shutdown Result": "—",
+   "Shutdown Message": "—",
+   "Shutdown Correlation ID": "—"
+  },
+  "buttons": {
+   "Refresh Health": [
+    350,
+    6,
+    472,
+    39
+   ],
+   "Start / Reconnect Daemon": [
+    480,
+    6,
+    675,
+    39
+   ],
+   "Shutdown Daemon": [
+    682,
+    6,
+    833,
+    39
+   ]
+  }
+ },
+ "close_button": {
+  "name": "关闭",
+  "rect": [
+   1320,
+   79,
+   1367,
+   109
+  ],
+  "point": [
+   1343,
+   94
+  ]
+ },
+ "clicked_at_utc": "2026-12-08T18:22:34Z",
+ "clicked_at_ms": 1796754154289,
+ "all_processes_gone_at_utc": "2026-12-08T18:22:34Z",
+ "timeline": [
+  {
+   "at_utc": "2026-12-08T18:22:34Z",
+   "at_ms": 1796754154592,
+   "pids": []
+  }
+ ],
+ "orphan_daemon": false
+}

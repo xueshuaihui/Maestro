@@ -1,0 +1,401 @@
+{
+    "captured_at_utc":  "2026-12-08T18:17:02.817Z",
+    "url":  "http://tauri.localhost/#/diagnostics",
+    "title":  "Maestro Desktop Client",
+    "viewport":  {
+                     "w":  1280,
+                     "h":  800,
+                     "dpr":  1
+                 },
+    "scrollY":  800,
+    "sections":  {
+                     "State Matrix":  {
+                                          "rows":  [
+
+                                                   ],
+                                          "ps":  [
+
+                                                 ],
+                                          "pres":  [
+
+                                                   ],
+                                          "buttons":  [
+                                                          {
+                                                              "text":  "Show Loading",
+                                                              "disabled":  false,
+                                                              "aria":  ""
+                                                          },
+                                                          {
+                                                              "text":  "Show Empty",
+                                                              "disabled":  false,
+                                                              "aria":  ""
+                                                          },
+                                                          {
+                                                              "text":  "Show Error",
+                                                              "disabled":  false,
+                                                              "aria":  ""
+                                                          },
+                                                          {
+                                                              "text":  "Show Offline",
+                                                              "disabled":  false,
+                                                              "aria":  ""
+                                                          },
+                                                          {
+                                                              "text":  "Open Design System",
+                                                              "disabled":  false,
+                                                              "aria":  ""
+                                                          }
+                                                      ],
+                                          "checkboxes":  [
+
+                                                         ],
+                                          "radios":  [
+
+                                                     ],
+                                          "table":  [
+
+                                                    ]
+                                      },
+                     "Daemon Health":  {
+                                           "rows":  [
+                                                        [
+                                                            "Instance ID",
+                                                            "inst-384c-4e84f4d33c52fbba"
+                                                        ],
+                                                        [
+                                                            "PID",
+                                                            "14412"
+                                                        ],
+                                                        [
+                                                            "Parent PID",
+                                                            "14508"
+                                                        ],
+                                                        [
+                                                            "State",
+                                                            "RUNNING"
+                                                        ],
+                                                        [
+                                                            "DB State",
+                                                            "READY"
+                                                        ],
+                                                        [
+                                                            "Reason",
+                                                            "ok"
+                                                        ],
+                                                        [
+                                                            "Heartbeat Seq",
+                                                            "21"
+                                                        ],
+                                                        [
+                                                            "Heartbeat At",
+                                                            "2026-12-08T18:17:01Z"
+                                                        ],
+                                                        [
+                                                            "Started At",
+                                                            "2026-12-08T18:16:40Z"
+                                                        ],
+                                                        [
+                                                            "Uptime (ms)",
+                                                            "21236"
+                                                        ],
+                                                        [
+                                                            "Correlation ID",
+                                                            "cid-18ef5a14b7581f3c-20"
+                                                        ],
+                                                        [
+                                                            "Shutdown Result",
+                                                            "—"
+                                                        ],
+                                                        [
+                                                            "Shutdown Message",
+                                                            "—"
+                                                        ],
+                                                        [
+                                                            "Shutdown Correlation ID",
+                                                            "—"
+                                                        ]
+                                                    ],
+                                           "ps":  [
+                                                      "● RUNNING (running) — reason: ok"
+                                                  ],
+                                           "pres":  [
+
+                                                    ],
+                                           "buttons":  [
+                                                           {
+                                                               "text":  "Refresh Health",
+                                                               "disabled":  false,
+                                                               "aria":  ""
+                                                           },
+                                                           {
+                                                               "text":  "Start / Reconnect Daemon",
+                                                               "disabled":  false,
+                                                               "aria":  ""
+                                                           },
+                                                           {
+                                                               "text":  "Shutdown Daemon",
+                                                               "disabled":  false,
+                                                               "aria":  ""
+                                                           }
+                                                       ],
+                                           "checkboxes":  [
+
+                                                          ],
+                                           "radios":  [
+
+                                                      ],
+                                           "table":  [
+
+                                                     ]
+                                       },
+                     "Database (diagnostics)":  {
+                                                    "rows":  [
+                                                                 [
+                                                                     "DB State",
+                                                                     "READY"
+                                                                 ],
+                                                                 [
+                                                                     "Schema Version",
+                                                                     "1.4.0"
+                                                                 ],
+                                                                 [
+                                                                     "Latest Schema Version",
+                                                                     "1.4.0"
+                                                                 ],
+                                                                 [
+                                                                     "Database File",
+                                                                     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db"
+                                                                 ],
+                                                                 [
+                                                                     "Unstartable",
+                                                                     "no"
+                                                                 ],
+                                                                 [
+                                                                     "Backup Dir",
+                                                                     "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups"
+                                                                 ],
+                                                                 [
+                                                                     "Backup Count",
+                                                                     "2"
+                                                                 ],
+                                                                 [
+                                                                     "Applied Migrations",
+                                                                     "3"
+                                                                 ],
+                                                                 [
+                                                                     "Waived Migrations",
+                                                                     "1"
+                                                                 ],
+                                                                 [
+                                                                     "Correlation ID",
+                                                                     "cid-18ef5a140df7645c-1e"
+                                                                 ]
+                                                             ],
+                                                    "ps":  [
+                                                               "● Last DB Result —",
+                                                               "Idempotency Key: —"
+                                                           ],
+                                                    "pres":  [
+                                                                 "{\n  \"db_state\": \"READY\",\n  \"schema_version\": \"1.4.0\",\n  \"latest_schema_version\": \"1.4.0\",\n  \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n  \"unstartable\": false,\n  \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n  \"backup_count\": 2,\n  \"applied_migrations\": [\n    {\n      \"version\": 1,\n      \"file_name\": \"0001_initial.sql\",\n      \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n    },\n    {\n      \"version\": 3,\n      \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n      \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n    },\n    {\n      \"version\": 4,\n      \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n      \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n    }\n  ],\n  \"waived_migrations\": [\n    {\n      \"version\": 2,\n      \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n      \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n    }\n  ],\n  \"backups\": [\n    {\n      \"backup_id\": \"backup-v1_4_0-1796753576319887600\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-08T18:12:56Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98\"\n    },\n    {\n      \"backup_id\": \"backup-v1_4_0-1796753657087749500\",\n      \"schema_version\": \"1.4.0\",\n      \"created_at\": \"2026-12-08T18:14:17Z\",\n      \"bytes\": 950272,\n      \"sha256\": \"5da88093207b3017cb029eb53ce29c26633e3c714cec0b847a83e326b18673ba\"\n    }\n  ],\n  \"idempotency_scope\": \"persistent\",\n  \"injection\": {\n    \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n    \"migration_file\": \"0001_initial.sql\",\n    \"failure_kind\": \"syntax_error\",\n    \"db_state\": \"UNSTARTABLE\",\n    \"last_error_code\": \"DB_MIGRATION_FAILED\",\n    \"unstartable\": true,\n    \"unstartable_marker\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db.unstartable\"\n  },\n  \"correlation_id\": \"cid-18ef5a140df7645c-1e\"\n}"
+                                                             ],
+                                                    "buttons":  [
+                                                                    {
+                                                                        "text":  "Refresh DB Status",
+                                                                        "disabled":  false,
+                                                                        "aria":  ""
+                                                                    },
+                                                                    {
+                                                                        "text":  "Create / Migrate",
+                                                                        "disabled":  false,
+                                                                        "aria":  ""
+                                                                    },
+                                                                    {
+                                                                        "text":  "Backup Now",
+                                                                        "disabled":  false,
+                                                                        "aria":  ""
+                                                                    },
+                                                                    {
+                                                                        "text":  "Restore…",
+                                                                        "disabled":  true,
+                                                                        "aria":  ""
+                                                                    }
+                                                                ],
+                                                    "checkboxes":  [
+                                                                       {
+                                                                           "checked":  false,
+                                                                           "disabled":  false,
+                                                                           "text":  "Reuse last key (replay)",
+                                                                           "aria":  ""
+                                                                       }
+                                                                   ],
+                                                    "radios":  [
+                                                                   {
+                                                                       "checked":  false,
+                                                                       "disabled":  false,
+                                                                       "aria":  "Select backup backup-v1_4_0-1796753576319887600 for restore"
+                                                                   },
+                                                                   {
+                                                                       "checked":  false,
+                                                                       "disabled":  false,
+                                                                       "aria":  "Select backup backup-v1_4_0-1796753657087749500 for restore"
+                                                                   }
+                                                               ],
+                                                    "table":  [
+                                                                  [
+                                                                      "backup-v1_4_0-1796753576319887600",
+                                                                      "1.4.0",
+                                                                      "2026-12-08T18:12:56Z",
+                                                                      "950272",
+                                                                      "8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98",
+                                                                      ""
+                                                                  ],
+                                                                  [
+                                                                      "backup-v1_4_0-1796753657087749500",
+                                                                      "1.4.0",
+                                                                      "2026-12-08T18:14:17Z",
+                                                                      "950272",
+                                                                      "5da88093207b3017cb029eb53ce29c26633e3c714cec0b847a83e326b18673ba",
+                                                                      ""
+                                                                  ]
+                                                              ]
+                                                },
+                     "Failure Injection (diagnostics only)":  {
+                                                                  "rows":  [
+                                                                               [
+                                                                                   "Target Database",
+                                                                                   "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db"
+                                                                               ],
+                                                                               [
+                                                                                   "Injection DB State",
+                                                                                   "UNSTARTABLE"
+                                                                               ],
+                                                                               [
+                                                                                   "Last Injection Code",
+                                                                                   "DB_MIGRATION_FAILED"
+                                                                               ],
+                                                                               [
+                                                                                   "Unstartable Marker",
+                                                                                   "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable"
+                                                                               ],
+                                                                               [
+                                                                                   "Injection Migration",
+                                                                                   "0001_initial.sql"
+                                                                               ],
+                                                                               [
+                                                                                   "Failure Kind",
+                                                                                   "syntax_error"
+                                                                               ],
+                                                                               [
+                                                                                   "Injection Armed",
+                                                                                   "Not armed"
+                                                                               ]
+                                                                           ],
+                                                                  "ps":  [
+                                                                             "The scratch database is recreated for each injected run; the main database file is never the injection target."
+                                                                         ],
+                                                                  "pres":  [
+
+                                                                           ],
+                                                                  "buttons":  [
+                                                                                  {
+                                                                                      "text":  "Inject Failing Migration",
+                                                                                      "disabled":  false,
+                                                                                      "aria":  ""
+                                                                                  },
+                                                                                  {
+                                                                                      "text":  "Run Injected Migrate",
+                                                                                      "disabled":  true,
+                                                                                      "aria":  ""
+                                                                                  },
+                                                                                  {
+                                                                                      "text":  "Refresh Injection Status",
+                                                                                      "disabled":  false,
+                                                                                      "aria":  ""
+                                                                                  }
+                                                                              ],
+                                                                  "checkboxes":  [
+
+                                                                                 ],
+                                                                  "radios":  [
+
+                                                                             ],
+                                                                  "table":  [
+
+                                                                            ]
+                                                              },
+                     "Build \u0026 Runtime":  {
+                                                  "rows":  [
+                                                               [
+                                                                   "App",
+                                                                   "maestro-desktop"
+                                                               ],
+                                                               [
+                                                                   "Version",
+                                                                   "0.1.0"
+                                                               ],
+                                                               [
+                                                                   "Build Channel",
+                                                                   "stable"
+                                                               ],
+                                                               [
+                                                                   "Commit",
+                                                                   "e99a76e7da604012959697d3a6122d843e81dc85"
+                                                               ],
+                                                               [
+                                                                   "Build ID",
+                                                                   "6b1845de-e99a76e"
+                                                               ],
+                                                               [
+                                                                   "Contract Version",
+                                                                   "1.5.0"
+                                                               ],
+                                                               [
+                                                                   "Data Source",
+                                                                   "TAURI_IPC_REAL"
+                                                               ],
+                                                               [
+                                                                   "Mock Mode",
+                                                                   "DISABLED"
+                                                               ],
+                                                               [
+                                                                   "Product Version",
+                                                                   "pending"
+                                                               ],
+                                                               [
+                                                                   "Version Contract",
+                                                                   "pending"
+                                                               ]
+                                                           ],
+                                                  "ps":  [
+
+                                                         ],
+                                                  "pres":  [
+                                                               "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"READY\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18ef5a14b7581f3c-20\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-384c-4e84f4d33c52fbba\",\n  \"pid\": 14412,\n  \"parent_pid\": 14508,\n  \"heartbeat_seq\": 21,\n  \"heartbeat_at\": \"2026-12-08T18:17:01Z\",\n  \"started_at\": \"2026-12-08T18:16:40Z\",\n  \"uptime_ms\": 21236,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"e99a76e7da604012959697d3a6122d843e81dc85\",\n    \"build_id\": \"6b1845de-e99a76e\",\n    \"contract_version\": \"1.5.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}"
+                                                           ],
+                                                  "buttons":  [
+                                                                  {
+                                                                      "text":  "Invoke system.getVersion",
+                                                                      "disabled":  false,
+                                                                      "aria":  ""
+                                                                  },
+                                                                  {
+                                                                      "text":  "Invoke system.getStatus",
+                                                                      "disabled":  false,
+                                                                      "aria":  ""
+                                                                  }
+                                                              ],
+                                                  "checkboxes":  [
+
+                                                                 ],
+                                                  "radios":  [
+
+                                                             ],
+                                                  "table":  [
+
+                                                            ]
+                                              }
+                 },
+    "modal":  null,
+    "idempotency_line":  "Idempotency Key: —",
+    "body_text":  "Maestro\n启动与资源\n需求工作台\n执行中心\n团队库\n工作流库\n员工档案\n角色库\n产物与事件\n项目与仓库\n研发计划\n工作区与集成\n缺陷与返工\n运行队列\n系统设置\nDev / Diagnostics\nMaestro Desktop Client\nDev / Diagnostics\nState Matrix\nShow Loading\nShow Empty\nShow Error\nShow Offline\nOpen Design System\nReadyactive_runs=0\nDaemon Health\n\n● RUNNING (running) — reason: ok\n\nInstance ID\ninst-384c-4e84f4d33c52fbba\nPID\n14412\nParent PID\n14508\nState\nRUNNING\nDB State\nREADY\nReason\nok\nHeartbeat Seq\n21\nHeartbeat At\n2026-12-08T18:17:01Z\nStarted At\n2026-12-08T18:16:40Z\nUptime (ms)\n21236\nCorrelation ID\ncid-18ef5a14b7581f3c-20\nShutdown Result\n—\nShutdown Message\n—\nShutdown Correlation ID\n—\nRefresh Health\nStart / Reconnect Daemon\nShutdown Daemon\nDatabase (diagnostics)\nDB State\nREADY\nSchema Version\n1.4.0\nLatest Schema Version\n1.4.0\nDatabase File\nC:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db\nUnstartable\nno\nBackup Dir\nC:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\nBackup Count\n2\nApplied Migrations\n3\nWaived Migrations\n1\nCorrelation ID\ncid-18ef5a140df7645c-1e\n\n● Last DB Result —\n\nIdempotency Key: —\n\nReuse last key (replay)\nRefresh DB Status\nCreate / Migrate\nBackup Now\nRestore…\nBackup ID Schema Version Created At Bytes SHA-256 Restore…\nbackup-v1_4_0-1796753576319887600 1.4.0 2026-12-08T18:12:56Z 950272 8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98 \n\nbackup-v1_4_0-1796753657087749500 1.4.0 2026-12-08T18:14:17Z 950272 5da88093207b3017cb029eb53ce29c26633e3c714cec0b847a83e326b18673ba \n{\n \"db_state\": \"READY\",\n \"schema_version\": \"1.4.0\",\n \"latest_schema_version\": \"1.4.0\",\n \"database_file\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\maestro.db\",\n \"unstartable\": false,\n \"backup_dir\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\backups\",\n \"backup_count\": 2,\n \"applied_migrations\": [\n {\n \"version\": 1,\n \"file_name\": \"0001_initial.sql\",\n \"checksum\": \"4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1\"\n },\n {\n \"version\": 3,\n \"file_name\": \"0003_v1_2_to_v1_3.sql\",\n \"checksum\": \"6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a\"\n },\n {\n \"version\": 4,\n \"file_name\": \"0004_v1_3_to_v1_4.sql\",\n \"checksum\": \"91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785\"\n }\n ],\n \"waived_migrations\": [\n {\n \"version\": 2,\n \"file_name\": \"0002_v1_1_to_v1_2.sql\",\n \"reason\": \"upgrades from 1.1.0 but the database is at 1.4.0\"\n }\n ],\n \"backups\": [\n {\n \"backup_id\": \"backup-v1_4_0-1796753576319887600\",\n \"schema_version\": \"1.4.0\",\n \"created_at\": \"2026-12-08T18:12:56Z\",\n \"bytes\": 950272,\n \"sha256\": \"8055806483ebc4b3c5da1af4f7aa81c5850a903677826edfb7342e5ef22ebf98\"\n },\n {\n \"backup_id\": \"backup-v1_4_0-1796753657087749500\",\n \"schema_version\": \"1.4.0\",\n \"created_at\": \"2026-12-08T18:14:17Z\",\n \"bytes\": 950272,\n \"sha256\": \"5da88093207b3017cb029eb53ce29c26633e3c714cec0b847a83e326b18673ba\"\n }\n ],\n \"idempotency_scope\": \"persistent\",\n \"injection\": {\n \"target_database\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db\",\n \"migration_file\": \"0001_initial.sql\",\n \"failure_kind\": \"syntax_error\",\n \"db_state\": \"UNSTARTABLE\",\n \"last_error_code\": \"DB_MIGRATION_FAILED\",\n \"unstartable\": true,\n \"unstartable_marker\": \"C:\\\\Users\\\\xuesh\\\\AppData\\\\Local\\\\local.maestro.desktop\\\\diagnostics\\\\failure-injection.db.unstartable\"\n },\n \"correlation_id\": \"cid-18ef5a140df7645c-1e\"\n}\nFailure Injection (diagnostics only)\nTarget Database\nC:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db\nInjection DB State\nUNSTARTABLE\nLast Injection Code\nDB_MIGRATION_FAILED\nUnstartable Marker\nC:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable\nInjection Migration\n0001_initial.sql\nFailure Kind\nsyntax_error\nInjection Armed\nNot armed\nInject Failing Migration\nRun Injected Migrate\nRefresh Injection Status\n\nThe scratch database is recreated for each injected run; the main database file is never the injection target.\n\nBuild \u0026 Runtime\nApp\nmaestro-desktop\nVersion\n0.1.0\nBuild Channel\nstable\nCommit\ne99a76e7da604012959697d3a6122d843e81dc85\nBuild ID\n6b1845de-e99a76e\nContract Version\n1.5.0\nData Source\nTAURI_IPC_REAL\nMock Mode\nDISABLED\nProduct Version\npending\nVersion Contract\npending\nInvoke system.getVersion\nInvoke system.getStatus\n{\n \"daemon_state\": \"RUNNING\",\n \"db_state\": \"READY\",\n \"active_runs\": 0,\n \"correlation_id\": \"cid-18ef5a14b7581f3c-20\",\n \"scan_state\": \"NOT_RUN\",\n \"reason\": \"ok\",\n \"instance_id\": \"inst-384c-4e84f4d33c52fbba\",\n \"pid\": 14412,\n \"parent_pid\": 14508,\n \"heartbeat_seq\": 21,\n \"heartbeat_at\": \"2026-12-08T18:17:01Z\",\n \"started_at\": \"2026-12-08T18:16:40Z\",\n \"uptime_ms\": 21236,\n \"build\": {\n \"app\": \"maestro-desktop\",\n \"version\": \"0.1.0\",\n \"build_channel\": \"stable\",\n \"commit\": \"e99a76e7da604012959697d3a6122d843e81dc85\",\n \"build_id\": \"6b1845de-e99a76e\",\n \"contract_version\": \"1.5.0\",\n \"data_source\": \"TAURI_IPC_REAL\",\n \"mock_mode\": \"DISABLED\"\n }\n}"
+}

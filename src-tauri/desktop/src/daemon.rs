@@ -5,29 +5,44 @@
 //! frames taken from `contracts/ipc.schema.json`, and exits when its stdin pipe
 //! closes (its parent died). Nothing here is simulated.
 //!
-//! Scope boundary (PCR-I1.1-015-003, D1): single-instance locking, crash
-//! backoff/restart and zombie reaping belong to TASK-I1.1-003. This process
-//! only guarantees "at least one real daemon, observable from the client".
+//! Scope boundary (PCR-I1.1-015-003, D1; PCR-I1.1-003-002, D2): this process
+//! now owns the TASK-I1.1-003 cross-process `InstanceLock`, taken before any
+//! bind/publication and released only by its real owner. Crash backoff/restart
+//! and zombie reaping remain out of scope.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use maestro_application::discovery as rule_scan;
+use maestro_application::events as rule;
+use maestro_daemon::supervisor::{
+    causation_stage, correlation_fields, diagnostic_fields, sanitize_log_line, InstanceLock,
+};
+use maestro_infrastructure::sqlite::{
+    Db, DbConfig, EventRepository, NewEvent, NewOutbox, OutboxRepository, OutboxRow, StoredEvent,
+};
+// TASK-I1.1-004 (ADR-0020 收敛路径): the frame reader, the strict JSON subset,
+// the token comparison, the CommandEnvelope field-set validation and the
+// response-shell encoding are owned by `maestro-ipc`. Desktop keeps only the
+// 015 dispatch wiring; there is no second protocol implementation.
+use maestro_ipc::envelope::{self as ipc_envelope, EnvelopeError};
+use maestro_ipc::shell::{self as ipc_shell, FrameReadError};
 use serde_json::{json, Map, Value};
 
+use crate::client::{json_to_value, value_to_json};
+use crate::db::{DbCommandError, DbRuntime};
+use crate::discovery::DiscoveryRuntime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
 };
-
-/// One frame, one line, with a hard cap so a hostile/hung peer cannot grow the
-/// buffer without bound.
-const MAX_FRAME_BYTES: usize = 64 * 1024;
+use maestro_ipc::constant_time_eq;
 
 /// How long a client may take to send a frame before the socket is dropped.
 const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(5);
@@ -40,6 +55,9 @@ struct DaemonConfig {
     runtime_dir: PathBuf,
     parent_pid: u32,
     session_id: String,
+    /// Overrides the database root (tests only). Production derives it from the
+    /// parent of `--runtime-dir`, which is 015's per-user app data directory.
+    db_dir: Option<PathBuf>,
 }
 
 /// Identity of this daemon instance. Every value is produced by the process
@@ -63,6 +81,477 @@ struct Seq {
 
 type Shared = Arc<Mutex<Seq>>;
 
+// ---------------------------------------------------------------------------
+// Event store + outbox (TASK-I1.1-006)
+//
+// The daemon owns both: every real health transition appends one
+// `daemon.health.changed` fact and enqueues its outbox row in the same
+// transaction, every observation reports what happened, and the single dispatch
+// pass per observation tick turns an unregistered action into one terminal
+// `dispatch_unknown` row plus one `outbox.dispatch.unknown` event.
+//
+// Nothing here runs on a timer: a pass only happens inside a request. The
+// shutdown path deliberately does not drain the outbox, which is what makes the
+// interrupted-lease recovery in CLIENT-TASK-I1.1-006-03 a natural consequence
+// instead of a rehearsal.
+// ---------------------------------------------------------------------------
+
+const HEALTH_EVENT_TYPE: &str = "daemon.health.changed";
+const UNKNOWN_EVENT_TYPE: &str = "outbox.dispatch.unknown";
+const HEALTH_AGGREGATE_TYPE: &str = "daemon";
+const OUTBOX_AGGREGATE_TYPE: &str = "outbox";
+const EVENT_SOURCE: &str = "maestro-daemon";
+const STATE_RUNNING: &str = "RUNNING";
+const STATE_STOPPED: &str = "STOPPED";
+const OUTBOX_PROJECTION_LIMIT: u32 = 10;
+const EVENT_STORE_UNAVAILABLE: &str = "EVENT_STORE_UNAVAILABLE";
+
+/// The outbox action registry. TASK-I1.1-006 registers **no** product action, so
+/// every enqueued action is unknown and terminates in `dispatch_unknown`. The
+/// slice is the single place a later task adds a real action to.
+fn action_registry() -> &'static [&'static str] {
+    &[]
+}
+
+fn action_registered(action: &str) -> bool {
+    action_registry().contains(&action)
+}
+
+/// One append attempt, as projected onto `system.getStatus.last_append`.
+#[derive(Debug, Clone)]
+struct LastAppendProjection {
+    event_id: String,
+    outcome: &'static str,
+    cursor: i64,
+}
+
+/// One outbox row, as projected onto `system.getStatus.outbox`.
+///
+/// Bounded fields only: no `payload_json`, no `last_error` text and no free text.
+#[derive(Debug, Clone)]
+struct OutboxProjection {
+    outbox_id: String,
+    action: String,
+    state: String,
+    attempts: u32,
+    lease_owner_present: bool,
+    delivered_at: Option<String>,
+}
+
+/// What one observation produced: the cursor, the append outcome and the
+/// bounded outbox projection — all read *before* the dispatch pass, so the tick
+/// that enqueues a row still shows it as `processing` with `attempts = 0`.
+///
+/// That read order is the frozen one (plan `client_validation`, scenario
+/// `CLIENT-TASK-I1.1-006-03`, step 2), so a row this tick settles from
+/// `processing` to `dispatch_unknown` or `delivered` becomes visible on the next
+/// request's projection, one tick later. The lag is deliberate: no background
+/// timer may drive a dispatch (PCR constraint 5), and reading the projection
+/// twice would make `event_cursor` / `last_append` (read pre-dispatch) and the
+/// outbox one mixed snapshot. The client closes the gap by issuing one more real
+/// `system.getStatus` after `event.replay` succeeds.
+#[derive(Debug, Clone)]
+struct EventObservation {
+    event_cursor: i64,
+    last_append: LastAppendProjection,
+    outbox: Vec<OutboxProjection>,
+}
+
+/// Event store and outbox access for one daemon instance.
+struct EventStoreRuntime {
+    db_path: PathBuf,
+    instance_id: String,
+}
+
+impl EventStoreRuntime {
+    fn new(db_path: PathBuf, instance_id: String) -> Self {
+        Self {
+            db_path,
+            instance_id,
+        }
+    }
+
+    /// The live handle, or `None` when the database is missing, unstartable or
+    /// not openable. Never creates the file: the event store appears with the
+    /// first real migration.
+    fn open(&self) -> Option<Db> {
+        if !self.db_path.exists() {
+            return None;
+        }
+        Db::open(&DbConfig::new(self.db_path.clone())).ok()
+    }
+
+    /// The last health state this store committed, or `RUNNING` when the store
+    /// has no history at all (a first start is not a transition).
+    fn last_state(&self, db: &Db) -> String {
+        EventRepository::new(db)
+            .latest_by_type(HEALTH_EVENT_TYPE)
+            .ok()
+            .flatten()
+            .and_then(|event| serde_json::from_str::<Value>(&event.payload_json).ok())
+            .and_then(|payload| {
+                payload
+                    .get("state")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| STATE_RUNNING.to_string())
+    }
+
+    /// Append the transition `last committed state -> state` and enqueue its
+    /// outbox row in the same transaction.
+    fn append_state(&self, db: &Db, correlation_id: &str, state: &str) -> LastAppendProjection {
+        let previous = self.last_state(db);
+        self.append_transition(db, correlation_id, &previous, state)
+    }
+
+    fn append_transition(
+        &self,
+        db: &Db,
+        correlation_id: &str,
+        previous: &str,
+        state: &str,
+    ) -> LastAppendProjection {
+        let at = rfc3339_from_ms(now_ms());
+        let (event, outbox) = health_event(&self.instance_id, previous, state, correlation_id, &at);
+        match EventRepository::new(db).append_with_outbox(&event, Some(&outbox)) {
+            Ok(record) => {
+                let outcome = rule::AppendOutcome::from_inserted(record.inserted);
+                log(&format!(
+                    "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome={} event_id={} cursor={} aggregate_id={} correlation_id={} {}",
+                    outcome.as_str(),
+                    record.event_id,
+                    record.cursor,
+                    self.instance_id,
+                    correlation_id,
+                    causation_fields(correlation_id)
+                ));
+                LastAppendProjection {
+                    event_id: record.event_id,
+                    outcome: outcome.as_str(),
+                    cursor: record.cursor,
+                }
+            }
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome=error code={} correlation_id={} {}",
+                    error.code().as_str(),
+                    correlation_id,
+                    causation_fields(correlation_id)
+                ));
+                LastAppendProjection {
+                    event_id: event.event_id(),
+                    outcome: rule::AppendOutcome::Skipped.as_str(),
+                    cursor: 0,
+                }
+            }
+        }
+    }
+
+    /// One observation tick: try to append, project, then dispatch at most one
+    /// due row. Every observation attempts the append and reports the outcome
+    /// (`inserted` / `duplicate` / `skipped`).
+    fn observe(&self, correlation_id: &str) -> EventObservation {
+        let Some(db) = self.open() else {
+            let at = rfc3339_from_ms(now_ms());
+            let (event, _) = health_event(
+                &self.instance_id,
+                STATE_RUNNING,
+                STATE_RUNNING,
+                correlation_id,
+                &at,
+            );
+            log(&format!(
+                "[maestro-daemon] event={HEALTH_EVENT_TYPE} outcome=skipped reason=event_store_unavailable correlation_id={correlation_id} {}",
+                causation_fields(correlation_id)
+            ));
+            return EventObservation {
+                event_cursor: 0,
+                last_append: LastAppendProjection {
+                    event_id: event.event_id(),
+                    outcome: rule::AppendOutcome::Skipped.as_str(),
+                    cursor: 0,
+                },
+                outbox: Vec::new(),
+            };
+        };
+
+        let last_append = self.append_state(&db, correlation_id, STATE_RUNNING);
+        let event_cursor = EventRepository::new(&db).max_cursor().unwrap_or(0);
+        let outbox = OutboxRepository::new(&db)
+            .recent(OUTBOX_PROJECTION_LIMIT)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|row| OutboxProjection {
+                outbox_id: row.outbox_id,
+                action: row.action,
+                state: row.state,
+                attempts: row.attempts,
+                lease_owner_present: row.lease_owner.is_some(),
+                delivered_at: row.delivered_at,
+            })
+            .collect();
+        let dispatched = self.dispatch_pass(&db, correlation_id);
+        if dispatched > 0 {
+            log(&format!(
+                "[maestro-daemon] command=outbox.dispatch outcome=ok dispatched={dispatched} correlation_id={correlation_id} {}",
+                causation_fields(correlation_id)
+            ));
+        }
+        EventObservation {
+            event_cursor,
+            last_append,
+            outbox,
+        }
+    }
+
+    /// Append one real lifecycle transition outside the observation path (the
+    /// graceful stop). Never drains the outbox.
+    fn record_state(&self, correlation_id: &str, state: &str) -> Option<LastAppendProjection> {
+        let db = self.open()?;
+        Some(self.append_state(&db, correlation_id, state))
+    }
+
+    /// Startup recovery pass: hand every dead-owner or expired lease back so the
+    /// next request tick can attempt it. Returns the reclaimed count.
+    fn reclaim_dead_leases(&self, correlation_id: &str) -> u32 {
+        let Some(db) = self.open() else {
+            return 0;
+        };
+        let now = rfc3339_from_ms(now_ms());
+        match OutboxRepository::new(&db).reclaim_dead_leases(&self.instance_id, &now) {
+            Ok(count) => count,
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] command=outbox.recovery outcome=error code={} correlation_id={correlation_id}",
+                    error.code().as_str()
+                ));
+                0
+            }
+        }
+    }
+
+    /// `event.replay`: one bounded, strictly increasing page.
+    fn replay(&self, after_cursor: i64, limit: u32) -> Result<Value, &'static str> {
+        let db = self.open().ok_or(EVENT_STORE_UNAVAILABLE)?;
+        let page = EventRepository::new(&db)
+            .page(after_cursor, rule::page_limit(limit))
+            .map_err(|error| {
+                log(&format!(
+                    "[maestro-daemon] command=event.replay outcome=error code={}",
+                    error.code().as_str()
+                ));
+                EVENT_STORE_UNAVAILABLE
+            })?;
+        let events: Vec<Value> = page.events.iter().map(event_envelope).collect();
+        Ok(json!({ "events": events, "next_cursor": page.next_cursor }))
+    }
+
+    /// One dispatch pass: claim at most one due row and settle it.
+    fn dispatch_pass(&self, db: &Db, correlation_id: &str) -> usize {
+        let outbox = OutboxRepository::new(db);
+        let now = rfc3339_from_ms(now_ms());
+        let lease_expires_at = rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS));
+        let row = match outbox.claim_next(&self.instance_id, &now, &lease_expires_at) {
+            Ok(row) => row,
+            Err(error) => {
+                log(&format!(
+                    "[maestro-daemon] command=outbox.claim outcome=error code={} correlation_id={correlation_id}",
+                    error.code().as_str()
+                ));
+                return 0;
+            }
+        };
+        let Some(row) = row else {
+            return 0;
+        };
+
+        match rule::dispatch_decision(action_registered(&row.action)) {
+            // Unreachable while the registry is empty. Kept so "unknown" stays the
+            // only alternative, and so a later task can register an action without
+            // redesigning this pass.
+            rule::DispatchDecision::Deliver => {
+                match outbox.deliver(&row.outbox_id, &self.instance_id, &now) {
+                    Ok(true) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=delivered outbox_id={} attempts={} correlation_id={correlation_id} {}",
+                            row.outbox_id,
+                            row.attempts,
+                            causation_fields(correlation_id)
+                        ));
+                        1
+                    }
+                    Ok(false) => 0,
+                    Err(error) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=error code={} outbox_id={} correlation_id={correlation_id}",
+                            error.code().as_str(),
+                            row.outbox_id
+                        ));
+                        0
+                    }
+                }
+            }
+            rule::DispatchDecision::Unknown => {
+                let event = unknown_event(&row, correlation_id, &now);
+                match outbox.mark_dispatch_unknown_and_append(
+                    &row.outbox_id,
+                    &self.instance_id,
+                    rule::UNKNOWN_REASON,
+                    &event,
+                ) {
+                    Ok(Some(record)) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=dispatch_unknown outbox_id={} attempts={} event_id={} cursor={} correlation_id={correlation_id} {}",
+                            row.outbox_id,
+                            row.attempts,
+                            record.event.event_id,
+                            record.event.cursor,
+                            causation_fields(correlation_id)
+                        ));
+                        1
+                    }
+                    Ok(None) => 0,
+                    Err(error) => {
+                        log(&format!(
+                            "[maestro-daemon] command=outbox.dispatch outcome=error code={} outbox_id={} correlation_id={correlation_id}",
+                            error.code().as_str(),
+                            row.outbox_id
+                        ));
+                        0
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Additive event causation suffix for a log line that already carries the id.
+fn causation_fields(correlation_id: &str) -> String {
+    diagnostic_fields(correlation_id, causation_stage::EVENT)
+}
+
+/// One `daemon.health.changed` fact plus the outbox row that follows it.
+fn health_event(
+    instance_id: &str,
+    previous: &str,
+    state: &str,
+    correlation_id: &str,
+    at: &str,
+) -> (NewEvent, NewOutbox) {
+    let payload = json!({ "previous_state": previous, "state": state }).to_string();
+    let event = NewEvent {
+        event_type: HEALTH_EVENT_TYPE.to_string(),
+        aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+        aggregate_id: instance_id.to_string(),
+        source: EVENT_SOURCE.to_string(),
+        correlation_id: Some(correlation_id.to_string()),
+        causation_id: Some(maestro_daemon::supervisor::causation_id_or_placeholder(
+            correlation_id,
+            causation_stage::EVENT,
+        )),
+        payload_json: payload.clone(),
+        occurred_at: at.to_string(),
+        recorded_at: at.to_string(),
+        canonical_preimage: rule::canonical_preimage(
+            HEALTH_EVENT_TYPE,
+            HEALTH_AGGREGATE_TYPE,
+            instance_id,
+            Some(previous),
+            state,
+        ),
+    };
+    let outbox = outbox_row_for(&event, at, instance_id);
+    (event, outbox)
+}
+
+/// The outbox row of one event: derived ids, the enqueue-time lease held by the
+/// producing instance, and `attempts = 0` because the attempt happens later.
+fn outbox_row_for(event: &NewEvent, at: &str, instance_id: &str) -> NewOutbox {
+    let event_id = event.event_id();
+    NewOutbox {
+        outbox_id: rule::outbox_id_for_event(&event_id)
+            .unwrap_or_else(|| format!("obx-{event_id}")),
+        event_type: event.event_type.clone(),
+        aggregate_type: event.aggregate_type.clone(),
+        aggregate_id: event.aggregate_id.clone(),
+        idempotency_key: rule::outbox_idempotency_key_for_event(&event_id)
+            .unwrap_or_else(|| format!("idem-{event_id}")),
+        payload_json: event.payload_json.clone(),
+        state: maestro_infrastructure::sqlite::STATE_PROCESSING.to_string(),
+        lease_owner: Some(instance_id.to_string()),
+        lease_expires_at: Some(rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS))),
+        created_at: at.to_string(),
+    }
+}
+
+/// The single `outbox.dispatch.unknown` fact for one row. Its id derives from
+/// `(event_type, aggregate_id, processing, dispatch_unknown)`, so a second pass
+/// over the same row could only produce a duplicate — and never reaches that far.
+fn unknown_event(row: &OutboxRow, correlation_id: &str, at: &str) -> NewEvent {
+    let payload = json!({
+        "outbox_id": row.outbox_id,
+        "idempotency_key": row.idempotency_key,
+        "reason": rule::UNKNOWN_REASON,
+    })
+    .to_string();
+    NewEvent {
+        event_type: UNKNOWN_EVENT_TYPE.to_string(),
+        aggregate_type: OUTBOX_AGGREGATE_TYPE.to_string(),
+        aggregate_id: row.outbox_id.clone(),
+        source: EVENT_SOURCE.to_string(),
+        correlation_id: Some(correlation_id.to_string()),
+        causation_id: Some(maestro_daemon::supervisor::causation_id_or_placeholder(
+            correlation_id,
+            causation_stage::EVENT,
+        )),
+        payload_json: payload,
+        occurred_at: at.to_string(),
+        recorded_at: at.to_string(),
+        canonical_preimage: rule::canonical_preimage(
+            UNKNOWN_EVENT_TYPE,
+            OUTBOX_AGGREGATE_TYPE,
+            &row.outbox_id,
+            Some(maestro_infrastructure::sqlite::STATE_PROCESSING),
+            maestro_infrastructure::sqlite::STATE_DISPATCH_UNKNOWN,
+        ),
+    }
+}
+
+/// One `EventEnvelope`. Only declared properties are emitted, because
+/// `$defs/EventPage` is `additionalProperties: false`.
+fn event_envelope(stored: &StoredEvent) -> Value {
+    let payload = serde_json::from_str::<Value>(&stored.payload_json)
+        .ok()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    let mut map = Map::new();
+    map.insert("event_id".into(), Value::from(stored.event_id.clone()));
+    map.insert("cursor".into(), Value::from(stored.cursor));
+    map.insert("event_type".into(), Value::from(stored.event_type.clone()));
+    map.insert(
+        "aggregate_type".into(),
+        Value::from(stored.aggregate_type.clone()),
+    );
+    map.insert(
+        "aggregate_id".into(),
+        Value::from(stored.aggregate_id.clone()),
+    );
+    if let Some(correlation_id) = &stored.correlation_id {
+        map.insert("correlation_id".into(), Value::from(correlation_id.clone()));
+    }
+    if let Some(causation_id) = &stored.causation_id {
+        map.insert("causation_id".into(), Value::from(causation_id.clone()));
+    }
+    map.insert("source".into(), Value::from(stored.source.clone()));
+    map.insert(
+        "occurred_at".into(),
+        Value::from(stored.occurred_at.clone()),
+    );
+    map.insert("payload".into(), payload);
+    Value::Object(map)
+}
+
 fn random_u64() -> u64 {
     // `RandomState` is seeded from OS entropy by the standard library, which is
     // the only in-std randomness available without a third-party crate.
@@ -76,10 +565,27 @@ fn random_token() -> String {
 }
 
 fn log(line: &str) {
-    // A closed stdout must never panic the daemon.
+    // TASK-I1.1-010: one final desensitising pass; a closed stdout must never
+    // panic the daemon, and a future error string must never leak a credential.
+    let line = sanitize_log_line(line);
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
     let _ = stdout.flush();
+}
+
+/// Additive Attempt line for a real DB command. Only stable method/outcome/code
+/// tokens and the frozen metadata fields are written; no request value is.
+fn attempt_log_line(method: &str, outcome: &str, code: &str, correlation_id: &str) -> String {
+    format!(
+        "[maestro-daemon] attempt={method} outcome={outcome} code={code} correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::ATTEMPT)
+    )
+}
+
+/// Correlation id used for the daemon's own lock operations. It is derived
+/// only from the instance id this process generated; no token is involved.
+fn lock_correlation_id(instance_id: &str) -> String {
+    format!("cid-{instance_id}")
 }
 
 /// Returns `Some(exit_code)` when this process was started as a daemon.
@@ -91,47 +597,77 @@ pub fn maybe_run_from_args() -> Option<i32> {
     let mut runtime_dir: Option<PathBuf> = None;
     let mut parent_pid: Option<u32> = None;
     let mut session_id: Option<String> = None;
+    let mut db_dir: Option<PathBuf> = None;
     while let Some(flag) = rest.next() {
         match flag.as_str() {
             "--runtime-dir" => runtime_dir = rest.next().map(PathBuf::from),
             "--parent-pid" => parent_pid = rest.next().and_then(|value| value.parse().ok()),
             "--session-id" => session_id = rest.next(),
+            "--db-dir" => db_dir = rest.next().map(PathBuf::from),
             _ => {}
         }
     }
     let (Some(runtime_dir), Some(parent_pid), Some(session_id)) =
         (runtime_dir, parent_pid, session_id)
     else {
-        log("[maestro-daemon] outcome=error reason=daemon_arguments correlation_id=-");
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=daemon_arguments {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
         return Some(2);
     };
     Some(run(DaemonConfig {
         runtime_dir,
         parent_pid,
         session_id,
+        db_dir,
     }))
 }
 
 fn run(config: DaemonConfig) -> i32 {
+    let pid = std::process::id();
+    let started_at_ms = now_ms();
+    let instance_id = format!("inst-{pid:x}-{:x}", random_u64());
+    let lock_cid = lock_correlation_id(&instance_id);
+
+    // PCR-002: acquire the cross-process lock BEFORE binding or publishing.
+    // A loser never opens a socket and never touches daemon.json, so the
+    // publication and the running TCP port have exactly one real owner.
+    let lock = match InstanceLock::acquire(&config.runtime_dir, &instance_id, &lock_cid) {
+        Ok(lock) => Arc::new(lock),
+        Err(failure) => {
+            log(&format!(
+                "[maestro-daemon] outcome=error reason=instance_lock_acquire_failed code={} instance_id={} {}",
+                failure.code,
+                instance_id,
+                correlation_fields(&lock_cid, causation_stage::HOST)
+            ));
+            return 5;
+        }
+    };
+
     let listener = match TcpListener::bind(("127.0.0.1", 0)) {
         Ok(listener) => listener,
         Err(error) => {
             log(&format!(
-                "[maestro-daemon] outcome=error reason=bind_failed detail={} correlation_id=-",
-                error.kind()
+                "[maestro-daemon] outcome=error reason=bind_failed detail={} {}",
+                error.kind(),
+                correlation_fields("-", causation_stage::HOST)
             ));
+            let _ = lock.release(&lock_cid);
             return 3;
         }
     };
     // Loopback only: never bind a routable interface (PCR-002 §3.1).
     let port = match listener.local_addr() {
         Ok(address) => address.port(),
-        Err(_) => return 3,
+        Err(_) => {
+            let _ = lock.release(&lock_cid);
+            return 3;
+        }
     };
-    let pid = std::process::id();
-    let started_at_ms = now_ms();
     let node = Node {
-        instance_id: format!("inst-{pid:x}-{:x}", random_u64()),
+        instance_id,
         token: random_token(),
         pid,
         port,
@@ -141,16 +677,74 @@ fn run(config: DaemonConfig) -> i32 {
     };
     let shared: Shared = Arc::new(Mutex::new(Seq::default()));
 
+    // The database root is 015's per-user app data directory (the parent of
+    // `runtime/`), so maestro.db, backups/, migrations/ and diagnostics/ live
+    // next to the publication file. No new process/port/service is created.
+    let db_root = node
+        .config
+        .db_dir
+        .clone()
+        .or_else(|| node.config.runtime_dir.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| node.config.runtime_dir.clone());
+    let db = Arc::new(DbRuntime::new(db_root.clone()));
+    // A crash can leave a `processing` idempotency row behind; the contract says
+    // it becomes `unknown` at process start so a retry is allowed.
+    db.recover_stale_processing();
+    // TASK-I1.1-006 startup recovery pass, hooked beside the 005 recovery above:
+    // every `processing` outbox row whose lease owner is gone (or whose lease has
+    // expired) goes back to `pending` so the next request tick can attempt it.
+    let event_store = Arc::new(EventStoreRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
+    // TASK-I1.1-013: discovery shares the same database file (db.rs:377), so the
+    // four discovery tables and `command_idempotency` are the ones 005/006 own.
+    let discovery = Arc::new(crate::discovery::DiscoveryRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
+    let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
+    log(&format!(
+        "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
+        node.instance_id,
+        correlation_fields(&lock_cid, causation_stage::HOST)
+    ));
+
     if publish(&node, &shared, 0, false).is_err() {
-        log("[maestro-daemon] outcome=error reason=runtime_publish_failed correlation_id=-");
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=runtime_publish_failed {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
+        let _ = lock.release(&lock_cid);
+        return 4;
+    }
+    // Refresh only after a successful publication, so lock heartbeat and
+    // publication owner never disagree. A failed refresh stops this process
+    // instead of leaving a lock it can no longer prove it owns.
+    if let Err(failure) = lock.refresh(&lock_cid) {
+        log(&format!(
+            "[maestro-daemon] outcome=error reason=instance_lock_refresh_failed code={} {}",
+            failure.code,
+            correlation_fields(&lock_cid, causation_stage::HOST)
+        ));
+        {
+            let mut seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            seq.stopped = true;
+        }
+        let _ = publish(&node, &shared, 0, true);
+        let _ = lock.release(&lock_cid);
         return 4;
     }
     log(&format!(
-        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} correlation_id=-",
-        node.instance_id, node.pid, node.config.parent_pid, node.port
+        "[maestro-daemon] event=started instance_id={} pid={} parent_pid={} port={} {}",
+        node.instance_id,
+        node.pid,
+        node.config.parent_pid,
+        node.port,
+        correlation_fields(&lock_cid, causation_stage::HOST)
     ));
 
-    start_heartbeat(&node, &shared);
+    start_heartbeat(&node, &shared, Arc::clone(&lock));
     start_parent_watch(&node, &shared);
 
     for stream in listener.incoming() {
@@ -166,6 +760,9 @@ fn run(config: DaemonConfig) -> i32 {
                     started_at: node.started_at.clone(),
                     started_at_ms: node.started_at_ms,
                     runtime_dir: node.config.runtime_dir.clone(),
+                    db: Arc::clone(&db),
+                    events: Arc::clone(&event_store),
+                    discovery: Arc::clone(&discovery),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -187,6 +784,10 @@ struct NodeRef {
     started_at: String,
     started_at_ms: u64,
     runtime_dir: PathBuf,
+    db: Arc<DbRuntime>,
+    events: Arc<EventStoreRuntime>,
+    /// TASK-I1.1-013: discovery reads/writes the same `maestro.db` handle.
+    discovery: Arc<DiscoveryRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -212,10 +813,11 @@ fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::R
     write_runtime_atomic(&node.config.runtime_dir, &record)
 }
 
-fn start_heartbeat(node: &Node, shared: &Shared) {
+fn start_heartbeat(node: &Node, shared: &Shared, lock: Arc<InstanceLock>) {
     let dir = node.config.runtime_dir.clone();
     let shared = Arc::clone(shared);
     let instance_id = node.instance_id.clone();
+    let lock_cid = lock_correlation_id(&instance_id);
     let token = node.token.clone();
     let session_id = node.config.session_id.clone();
     let started_at = node.started_at.clone();
@@ -242,7 +844,17 @@ fn start_heartbeat(node: &Node, shared: &Shared) {
             last_idempotency_key: seq.last_idempotency_key.clone(),
             stopped: false,
         };
-        let _ = write_runtime_atomic(&dir, &record);
+        let published = write_runtime_atomic(&dir, &record).is_ok();
+        // Refresh only after a successful publication. If the lock is gone or
+        // owned by someone else, stop beating: the publication then goes stale
+        // naturally instead of reporting a health we cannot prove.
+        if !published || lock.refresh(&lock_cid).is_err() {
+            log(&format!(
+                "[maestro-daemon] event=heartbeat_stopped reason=instance_lock_lost {}",
+                correlation_fields("-", causation_stage::HOST)
+            ));
+            return;
+        }
     });
 }
 
@@ -291,7 +903,13 @@ fn start_parent_watch(node: &Node, shared: &Shared) {
             };
             let _ = write_runtime_atomic(&dir, &record);
         }
-        log("[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok correlation_id=-");
+        // Stopped publication first. The OS advisory lock remains held until
+        // the kernel tears this process down at exit, so no successor can
+        // acquire/publish during the shutdown window (SEC2-03).
+        log(&format!(
+            "[maestro-daemon] event=parent_exit reason=stdin_eof outcome=ok {}",
+            correlation_fields("-", causation_stage::HOST)
+        ));
         std::process::exit(0);
     });
 }
@@ -305,58 +923,102 @@ fn serve(stream: TcpStream, node: &NodeRef, shared: &Shared) {
     let mut reader = BufReader::new(reader_stream);
     let mut writer = stream;
     loop {
-        let mut line = Vec::new();
-        match reader.read_until(b'\n', &mut line) {
-            Ok(0) => return,
-            Ok(_) => {}
-            Err(_) => return,
-        }
-        let too_large = line.len() > MAX_FRAME_BYTES;
-        let text = String::from_utf8_lossy(&line);
-        let text = text.trim_end_matches(['\r', '\n']);
-        let response = if too_large {
-            error_envelope(
-                Value::from(0),
-                "IPC_FRAME_TOO_LARGE",
-                "frame exceeds 64 KiB",
-                false,
-                None,
-            )
-        } else {
-            dispatch(text, node, shared)
+        // maestro-ipc owns frame reading: the 64 KiB cap (measured on the line
+        // including its terminator, the frozen rule) and strict UTF-8. The cap
+        // also bounds the buffer, so a peer cannot grow it without limit.
+        let line = match ipc_shell::read_frame(&mut reader) {
+            Ok(line) => line,
+            Err(FrameReadError::TooLarge) => {
+                // PCR-002 §3.1: an oversized frame is answered once, then the
+                // connection is dropped. Never leave it open for another frame.
+                write_shell(
+                    &mut writer,
+                    &node.token,
+                    &error_envelope(
+                        Value::from(0),
+                        "IPC_FRAME_TOO_LARGE",
+                        "frame exceeds 64 KiB",
+                        false,
+                        None,
+                    ),
+                );
+                return;
+            }
+            Err(FrameReadError::InvalidUtf8) => {
+                // ADR-0008 freezes "one line of UTF-8 JSON" per frame: bytes
+                // that are not valid UTF-8 are not a frame. The fixed
+                // invalid-frame rejection carries no user data; the connection
+                // stays open for the next frame.
+                write_shell(
+                    &mut writer,
+                    &node.token,
+                    &error_envelope(
+                        Value::from(0),
+                        "IPC_INVALID_FRAME",
+                        "frame is not valid JSON",
+                        false,
+                        None,
+                    ),
+                );
+                continue;
+            }
+            Err(_) => return, // EOF or socket error: nothing to answer
         };
-        // PCR-002 §3.1: the contract envelope travels inside the private
-        // transport shell. A bare JSON-RPC response is rejected by the client's
-        // strict shell parser, which would make a healthy daemon look dead.
-        // The response `auth` is only echoed for a successful call: a rejected
-        // peer must never learn the real token from the rejection itself.
-        let mut shell = Map::new();
-        if response.get("error").is_none() {
-            shell.insert("auth".to_string(), Value::from(node.token.clone()));
-        }
-        shell.insert("response".to_string(), response);
-        let mut payload = Value::Object(shell).to_string();
-        payload.push('\n');
-        if writer.write_all(payload.as_bytes()).is_err() {
-            return;
-        }
-        let _ = writer.flush();
-        if too_large {
-            // PCR-002 §3.1: an oversized frame is answered once, then the
-            // connection is dropped. Never leave it open for another frame.
-            return;
-        }
-        if shared
-            .lock()
-            .map(|seq| seq.stopped)
-            .unwrap_or(false)
-        {
+        let text = line.trim_end_matches(['\r', '\n']);
+        let response = dispatch(text, node, shared);
+        write_shell(&mut writer, &node.token, &response);
+        if shared.lock().map(|seq| seq.stopped).unwrap_or(false) {
             // Graceful stop already published `stopped=true`; give the client a
             // moment to read the response, then terminate for real.
             thread::sleep(RESPONSE_FLUSH_DELAY);
             std::process::exit(0);
         }
     }
+}
+
+/// Write one response frame through the maestro-ipc response shell.
+///
+/// PCR-002 §3.1: the contract envelope travels inside the private transport
+/// shell. A bare JSON-RPC response is rejected by the client's strict shell
+/// parser, which would make a healthy daemon look dead. The response `auth` is
+/// only echoed for a successful call: a rejected peer must never learn the
+/// real token from the rejection itself (the rule lives in the library).
+fn write_shell(writer: &mut TcpStream, token: &str, response: &Value) {
+    let response = value_to_json(response);
+    // A shell we cannot encode is not a frame we can answer: drop silently.
+    let Ok(mut payload) = ipc_shell::encode_response_shell(token, &response) else {
+        return;
+    };
+    payload.push('\n');
+    if writer.write_all(payload.as_bytes()).is_err() {
+        return;
+    }
+    let _ = writer.flush();
+}
+
+/// Reject a malformed `db.*` request with a stable code and one audit line.
+fn invalid_argument(id: Value, method: &str, correlation_id: &str, message: &str) -> Value {
+    log(&format!(
+        "[maestro-daemon] command={method} outcome=error code=IPC_INVALID_ARGUMENT correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
+    ));
+    error_envelope(
+        id,
+        "IPC_INVALID_ARGUMENT",
+        message,
+        false,
+        Some(correlation_id),
+    )
+}
+
+fn db_error_envelope(id: Value, error: &DbCommandError) -> Value {
+    error_envelope(
+        id,
+        &error.code,
+        &error.message,
+        error.retryable,
+        Some(&error.correlation_id),
+    )
 }
 
 fn error_envelope(
@@ -390,52 +1052,24 @@ fn success_envelope(id: Value, result: Value) -> Value {
 }
 
 fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
-    let shell: Value = match serde_json::from_str(frame) {
-        Ok(value) => value,
-        Err(_) => {
+    // Transport shell parsing (JSON subset, object checks, auth/id extraction)
+    // comes from maestro-ipc and mirrors the frozen checks one-to-one.
+    let incoming = match ipc_shell::parse_incoming(frame) {
+        Ok(incoming) => incoming,
+        Err(rejection) => {
             return error_envelope(
                 Value::from(0),
                 "IPC_INVALID_FRAME",
-                "frame is not valid JSON",
+                rejection.message(),
                 false,
                 None,
             )
         }
     };
-    let Some(shell) = shell.as_object() else {
-        return error_envelope(
-            Value::from(0),
-            "IPC_INVALID_FRAME",
-            "transport shell must be an object",
-            false,
-            None,
-        );
-    };
-    let request = match shell.get("request") {
-        Some(value) => value,
-        None => {
-            return error_envelope(
-                Value::from(0),
-                "IPC_INVALID_FRAME",
-                "transport shell carries no request",
-                false,
-                None,
-            )
-        }
-    };
-    let request = match request.as_object() {
-        Some(value) => value,
-        None => {
-            return error_envelope(
-                Value::from(0),
-                "IPC_INVALID_FRAME",
-                "request must be an object",
-                false,
-                None,
-            )
-        }
-    };
-    let id = request.get("id").cloned().unwrap_or(Value::from(0));
+    let id = incoming
+        .id
+        .map(|id| json_to_value(&id))
+        .unwrap_or(Value::from(0));
     let audit_id = id
         .as_str()
         .map(str::to_owned)
@@ -443,9 +1077,10 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
 
     // The token lives only in the transport shell: the contract envelopes are
     // `additionalProperties: false`, so it can never be smuggled inside them.
-    let authorised = shell
-        .get("auth")
-        .and_then(Value::as_str)
+    // The comparison is maestro-ipc's constant-time byte-wise fold.
+    let authorised = incoming
+        .auth
+        .as_deref()
         .map(|value| constant_time_eq(value, &node.token))
         .unwrap_or(false);
     if !authorised {
@@ -458,28 +1093,42 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
         );
     }
 
-    let envelope_allowed = ["jsonrpc", "id", "method", "params", "contract_version"];
-    if request
-        .keys()
-        .any(|key| !envelope_allowed.contains(&key.as_str()))
-    {
-        return error_envelope(
-            id,
-            "IPC_INVALID_FRAME",
-            "CommandEnvelope has an undeclared field",
-            false,
-            audit_id.as_deref(),
-        );
+    // CommandEnvelope field-set exactness and the jsonrpc version are
+    // maestro-ipc's, with the frozen rejection wordings.
+    match ipc_envelope::validate_command_envelope(&incoming.request) {
+        Ok(()) => {}
+        Err(EnvelopeError::UndeclaredField) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "CommandEnvelope has an undeclared field",
+                false,
+                audit_id.as_deref(),
+            );
+        }
+        Err(EnvelopeError::JsonrpcVersion) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "jsonrpc must be \"2.0\"",
+                false,
+                audit_id.as_deref(),
+            );
+        }
+        Err(_) => {
+            return error_envelope(
+                id,
+                "IPC_INVALID_FRAME",
+                "CommandEnvelope has an undeclared field",
+                false,
+                audit_id.as_deref(),
+            );
+        }
     }
-    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
-        return error_envelope(
-            id,
-            "IPC_INVALID_FRAME",
-            "jsonrpc must be \"2.0\"",
-            false,
-            audit_id.as_deref(),
-        );
-    }
+    let request_value = json_to_value(&incoming.request);
+    let request = request_value
+        .as_object()
+        .expect("parse_incoming guarantees the request envelope is an object");
     let correlation_id = match audit_id {
         Some(value) if value.len() >= 8 && value.len() <= 128 => value,
         _ => {
@@ -527,10 +1176,19 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                     Some(&correlation_id),
                 );
             }
-            let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
-            let result = json!({
+            // The heartbeat fields are read and the lock released before any
+            // database work, so a slow event append can never stall the beat.
+            let heartbeat_seq = {
+                let seq = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+                seq.heartbeat_seq
+            };
+            // TASK-I1.1-006 observation tick: append the health fact (or report
+            // the duplicate), project the bounded diagnostics extras, then run at
+            // most one outbox dispatch pass. Every observation reports an outcome.
+            let observation = node.events.observe(&correlation_id);
+            let mut result = json!({
                 "daemon_state": "RUNNING",
-                "db_state": "NOT_CONFIGURED",
+                "db_state": node.db.probe_state(),
                 "active_runs": 0,
                 "scan_state": "NOT_RUN",
                 "reason": "ok",
@@ -540,12 +1198,43 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 "session_id": node.session_id,
                 "started_at": node.started_at,
                 "uptime_ms": now_ms().saturating_sub(node.started_at_ms),
-                "heartbeat_seq": seq.heartbeat_seq,
+                "heartbeat_seq": heartbeat_seq,
                 "heartbeat_at": rfc3339_from_ms(now_ms()),
             });
+            // Undeclared, additive, read-only, bounded and redacted diagnostics.
+            // `$defs/SystemStatus` is `additionalProperties: true`, so these stay
+            // inside the frozen contract and are registered for 1.7.0
+            // formalisation in docs/10.
+            result["event_cursor"] = Value::from(observation.event_cursor);
+            result["last_append"] = json!({
+                "event_id": observation.last_append.event_id,
+                "outcome": observation.last_append.outcome,
+                "cursor": observation.last_append.cursor,
+            });
+            result["outbox"] = Value::Array(
+                observation
+                    .outbox
+                    .iter()
+                    .map(|row| {
+                        json!({
+                            "outbox_id": row.outbox_id,
+                            "action": row.action,
+                            "state": row.state,
+                            "attempts": row.attempts,
+                            "lease_owner_present": row.lease_owner_present,
+                            "delivered_at": row.delivered_at,
+                        })
+                    })
+                    .collect(),
+            );
             log(&format!(
-                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING",
-                correlation_id, node.instance_id, seq.heartbeat_seq
+                "[maestro-daemon] command=system.getStatus outcome=ok correlation_id={} instance_id={} heartbeat_seq={} state=RUNNING event_cursor={} append_outcome={} {}",
+                correlation_id,
+                node.instance_id,
+                heartbeat_seq,
+                observation.event_cursor,
+                observation.last_append.outcome,
+                diagnostic_fields(&correlation_id, causation_stage::COMMAND)
             ));
             success_envelope(id, result)
         }
@@ -582,8 +1271,9 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             if seq.last_idempotency_key.as_deref() == Some(key) {
                 // Same key: same outcome, and deliberately no second exit path.
                 log(&format!(
-                    "[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id={} state=SHUTDOWN_ACCEPTED",
-                    correlation_id
+                    "[maestro-daemon] command=system.shutdown outcome=duplicate correlation_id={} state=SHUTDOWN_ACCEPTED {}",
+                    correlation_id,
+                    diagnostic_fields(&correlation_id, causation_stage::COMMAND)
                 ));
                 return success_envelope(
                     id,
@@ -611,9 +1301,22 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 stopped: true,
             };
             publish_record(&node.runtime_dir, record);
+            // TASK-I1.1-006: the graceful stop is a real health transition, so it
+            // appends RUNNING -> STOPPED (and enqueues that event's outbox row)
+            // before answering. The outbox is deliberately NOT drained here: the
+            // interrupted `processing` row is what the next instance reclaims.
+            let _ = node.events.record_state(&correlation_id, STATE_STOPPED);
+            // SEC2-03: the OS advisory lock stays held on this process's
+            // descriptor until the real `process::exit(0)` below (80 ms after
+            // the response flush). Do NOT call `release` here: doing so would
+            // let a force-restart acquire and publish while this process is
+            // still alive, creating a two-daemon window. The kernel releases
+            // the lock atomically at exit, so no contender can win early.
             log(&format!(
-                "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED",
-                correlation_id, node.instance_id
+                "[maestro-daemon] command=system.shutdown outcome=ok correlation_id={} instance_id={} state=STOPPED {}",
+                correlation_id,
+                node.instance_id,
+                diagnostic_fields(&correlation_id, causation_stage::COMMAND)
             ));
             success_envelope(
                 id,
@@ -622,6 +1325,598 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                     "message": "daemon stopped by system.shutdown",
                 }),
             )
+        }
+        "db.getStatus" => {
+            let params = params.as_object().expect("checked");
+            if !params.is_empty() {
+                return invalid_argument(
+                    id,
+                    "db.getStatus",
+                    &correlation_id,
+                    "db.getStatus takes no parameters",
+                );
+            }
+            match serde_json::to_value(node.db.get_status(&correlation_id)) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.getStatus",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.getStatus",
+                        "error",
+                        "IPC_ERROR",
+                        &correlation_id,
+                    ));
+                    error_envelope(
+                        id,
+                        "IPC_ERROR",
+                        &format!("cannot serialise db.getStatus: {error}"),
+                        true,
+                        Some(&correlation_id),
+                    )
+                }
+            }
+        }
+        "db.migrate" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["idempotency_key", "failure_injection"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    &format!("DbMigrateRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "db.migrate requires a non-empty idempotency_key",
+                );
+            };
+            let Some(injection) = params.get("failure_injection").and_then(Value::as_str) else {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "db.migrate requires failure_injection",
+                );
+            };
+            if !matches!(injection, "none" | "broken_initial") {
+                return invalid_argument(
+                    id,
+                    "db.migrate",
+                    &correlation_id,
+                    "failure_injection must be \"none\" or \"broken_initial\"",
+                );
+            }
+            match node.db.migrate(&correlation_id, key, injection) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.migrate",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.migrate: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.migrate",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "db.backup" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["idempotency_key"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "db.backup",
+                    &correlation_id,
+                    &format!("DbBackupRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "db.backup",
+                    &correlation_id,
+                    "db.backup requires a non-empty idempotency_key",
+                );
+            };
+            match node.db.backup(&correlation_id, key) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.backup",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.backup: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.backup",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "db.restore" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params.keys().find(|key| {
+                ![
+                    "idempotency_key",
+                    "backup_id",
+                    "expected_version",
+                    "confirm",
+                ]
+                .contains(&key.as_str())
+            }) {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    &format!("DbRestoreRequest has an undeclared field: {extra}"),
+                );
+            }
+            let key = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            let backup_id = params
+                .get("backup_id")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            let expected_version = params
+                .get("expected_version")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty());
+            // The destructive confirmation is enforced here, on the server side;
+            // the UI's disabled button is only the first line of defence.
+            let confirmed = params.get("confirm").and_then(Value::as_bool) == Some(true);
+            let (Some(key), Some(backup_id), Some(expected_version)) =
+                (key, backup_id, expected_version)
+            else {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    "db.restore requires idempotency_key, backup_id and expected_version",
+                );
+            };
+            if !confirmed {
+                return invalid_argument(
+                    id,
+                    "db.restore",
+                    &correlation_id,
+                    "db.restore requires confirm: true",
+                );
+            }
+            match node
+                .db
+                .restore(&correlation_id, key, backup_id, expected_version, true)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "db.restore",
+                        "ok",
+                        &result.state,
+                        &correlation_id,
+                    ));
+                    match serde_json::to_value(result) {
+                        Ok(result) => success_envelope(id, result),
+                        Err(error) => error_envelope(
+                            id,
+                            "IPC_ERROR",
+                            &format!("cannot serialise db.restore: {error}"),
+                            true,
+                            Some(&correlation_id),
+                        ),
+                    }
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "db.restore",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        // TASK-I1.1-006: the only new dispatch arm, for the method that was
+        // already declared in contracts/commands.yaml (194-198). Strict params,
+        // bounded page, `EventPage` additionalProperties:false.
+        "event.replay" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["after_cursor", "limit"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    &format!("EventReplay has an undeclared field: {extra}"),
+                );
+            }
+            let Some(after_cursor) = params.get("after_cursor").and_then(Value::as_i64) else {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    "event.replay requires an integer after_cursor",
+                );
+            };
+            let Some(limit) = params.get("limit").and_then(Value::as_i64) else {
+                return invalid_argument(
+                    id,
+                    "event.replay",
+                    &correlation_id,
+                    "event.replay requires an integer limit",
+                );
+            };
+            let limit = u32::try_from(limit).unwrap_or(0);
+            if let Err(error) = rule::validate_replay_request(after_cursor, limit) {
+                return invalid_argument(id, "event.replay", &correlation_id, &format!("{error}"));
+            }
+            // Server-side clamp: `min(limit, 50)`, never the contract's 1000.
+            match node.events.replay(after_cursor, limit) {
+                Ok(page) => {
+                    log(&attempt_log_line(
+                        "event.replay",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, page)
+                }
+                Err(code) => {
+                    log(&attempt_log_line(
+                        "event.replay",
+                        "error",
+                        code,
+                        &correlation_id,
+                    ));
+                    error_envelope(
+                        id,
+                        code,
+                        "the event store is not readable right now",
+                        true,
+                        Some(&correlation_id),
+                    )
+                }
+            }
+        }
+        // TASK-I1.1-013: the three discovery methods declared in
+        // contracts/commands.yaml (agentClient.list at :9-13, cli.list at
+        // :89-93, cli.scan at :94-98). Every arm validates strictly: a field
+        // that is not declared in the request `$defs` is rejected, never
+        // ignored.
+        "cli.scan" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["mode", "include_paths", "idempotency_key"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    &format!("CliScanRequest has an undeclared field: {extra}"),
+                );
+            }
+            let Some(mode) = params.get("mode").and_then(Value::as_str) else {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "cli.scan requires mode (incremental|full)",
+                );
+            };
+            if !matches!(mode, "incremental" | "full") {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "mode must be \"incremental\" or \"full\"",
+                );
+            }
+            let Some(idempotency_key) = params
+                .get("idempotency_key")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+            else {
+                return invalid_argument(
+                    id,
+                    "cli.scan",
+                    &correlation_id,
+                    "cli.scan requires a non-empty idempotency_key",
+                );
+            };
+            let mut include_paths: Vec<String> = Vec::new();
+            if let Some(value) = params.get("include_paths") {
+                let Some(items) = value.as_array() else {
+                    return invalid_argument(
+                        id,
+                        "cli.scan",
+                        &correlation_id,
+                        "include_paths must be an array of strings",
+                    );
+                };
+                if items.len() > rule_scan::MAX_EXTRA_ROOTS {
+                    return invalid_argument(
+                        id,
+                        "cli.scan",
+                        &correlation_id,
+                        "include_paths accepts at most 8 roots",
+                    );
+                }
+                for item in items {
+                    let Some(path) = item.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "cli.scan",
+                            &correlation_id,
+                            "include_paths must be an array of strings",
+                        );
+                    };
+                    include_paths.push(path.to_string());
+                }
+            }
+            match node
+                .discovery
+                .scan(&correlation_id, mode, &include_paths, idempotency_key)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line("cli.scan", "ok", "OK", &correlation_id));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "cli.scan",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "cli.list" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params
+                .keys()
+                .find(|key| !["health_state", "enabled_only"].contains(&key.as_str()))
+            {
+                return invalid_argument(
+                    id,
+                    "cli.list",
+                    &correlation_id,
+                    &format!("CliListRequest has an undeclared field: {extra}"),
+                );
+            }
+            let health_state = match params.get("health_state") {
+                None => None,
+                Some(value) => {
+                    let Some(state) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "health_state must be a string",
+                        );
+                    };
+                    if !matches!(state, "unknown" | "healthy" | "degraded" | "unhealthy") {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "health_state is not one of unknown|healthy|degraded|unhealthy",
+                        );
+                    }
+                    Some(state)
+                }
+            };
+            let enabled_only = match params.get("enabled_only") {
+                None => false,
+                Some(value) => match value.as_bool() {
+                    Some(flag) => flag,
+                    None => {
+                        return invalid_argument(
+                            id,
+                            "cli.list",
+                            &correlation_id,
+                            "enabled_only must be a boolean",
+                        )
+                    }
+                },
+            };
+            match node
+                .discovery
+                .list_cli(&correlation_id, health_state, enabled_only)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line("cli.list", "ok", "OK", &correlation_id));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "cli.list",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "agentClient.list" => {
+            let params = params.as_object().expect("checked");
+            if let Some(extra) = params.keys().find(|key| {
+                !["resource_kind", "adapter_state", "include_missing", "limit"]
+                    .contains(&key.as_str())
+            }) {
+                return invalid_argument(
+                    id,
+                    "agentClient.list",
+                    &correlation_id,
+                    &format!("AgentClientListRequest has an undeclared field: {extra}"),
+                );
+            }
+            let resource_kind = match params.get("resource_kind") {
+                None => None,
+                Some(value) => {
+                    let Some(kind) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "resource_kind must be a string",
+                        );
+                    };
+                    if !matches!(
+                        kind,
+                        "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool"
+                    ) {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "resource_kind is not one of desktop_app|ide_extension|local_endpoint|developer_tool",
+                        );
+                    }
+                    Some(kind)
+                }
+            };
+            let adapter_state = match params.get("adapter_state") {
+                None => None,
+                Some(value) => {
+                    let Some(state) = value.as_str() else {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "adapter_state must be a string",
+                        );
+                    };
+                    if !matches!(
+                        state,
+                        "unsupported" | "pending_validation" | "available" | "error"
+                    ) {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "adapter_state is not one of unsupported|pending_validation|available|error",
+                        );
+                    }
+                    Some(state)
+                }
+            };
+            let include_missing = match params.get("include_missing") {
+                None => false,
+                Some(value) => match value.as_bool() {
+                    Some(flag) => flag,
+                    None => {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "include_missing must be a boolean",
+                        )
+                    }
+                },
+            };
+            let limit = match params.get("limit") {
+                None => None,
+                Some(value) => match value.as_i64() {
+                    Some(limit) if (1..=500).contains(&limit) => Some(limit),
+                    _ => {
+                        return invalid_argument(
+                            id,
+                            "agentClient.list",
+                            &correlation_id,
+                            "limit must be an integer in 1..=500",
+                        )
+                    }
+                },
+            };
+            match node.discovery.list_agents(
+                &correlation_id,
+                resource_kind,
+                adapter_state,
+                include_missing,
+                limit,
+            ) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "agentClient.list",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "agentClient.list",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
         }
         other => error_envelope(
             id,
@@ -637,22 +1932,13 @@ fn publish_record(dir: &Path, record: DaemonRuntime) {
     let _ = write_runtime_atomic(dir, &record);
 }
 
-/// Length-independent, byte-wise comparison so a wrong token leaks no timing.
-fn constant_time_eq(left: &str, right: &str) -> bool {
-    let (left, right) = (left.as_bytes(), right.as_bytes());
-    if left.len() != right.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (a, b) in left.iter().zip(right.iter()) {
-        diff |= a ^ b;
-    }
-    diff == 0
-}
+// The transport token comparison moved to `maestro-ipc::auth::constant_time_eq`
+// (TASK-I1.1-004): one implementation, imported above, same truth table.
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::BufRead;
 
     fn node(dir: PathBuf) -> NodeRef {
         NodeRef {
@@ -664,6 +1950,15 @@ mod tests {
             port: 51_234,
             started_at: "2026-12-08T00:00:00Z".to_string(),
             started_at_ms: now_ms(),
+            db: Arc::new(DbRuntime::new(dir.join("db-root"))),
+            events: Arc::new(EventStoreRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            discovery: Arc::new(DiscoveryRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
             runtime_dir: dir,
         }
     }
@@ -720,7 +2015,12 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");
-        let request = frame("t0ken-value", "system.getStatus", "cid-shell-0001", json!({}));
+        let request = frame(
+            "t0ken-value",
+            "system.getStatus",
+            "cid-shell-0001",
+            json!({}),
+        );
         stream
             .write_all(format!("{request}\n").as_bytes())
             .expect("write frame");
@@ -759,7 +2059,12 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");
-        let request = frame("wrong-token", "system.getStatus", "cid-shell-0002", json!({}));
+        let request = frame(
+            "wrong-token",
+            "system.getStatus",
+            "cid-shell-0002",
+            json!({}),
+        );
         stream
             .write_all(format!("{request}\n").as_bytes())
             .expect("write frame");
@@ -773,7 +2078,10 @@ mod tests {
             "a rejected peer must not learn the real token"
         );
         let shell: Value = serde_json::from_str(line.trim()).expect("rejection is JSON");
-        assert!(shell.get("auth").is_none(), "error shells carry no auth echo");
+        assert!(
+            shell.get("auth").is_none(),
+            "error shells carry no auth echo"
+        );
         assert_eq!(shell["response"]["error"]["code"], "IPC_UNAUTHORIZED");
         server.join().expect("daemon serve thread");
         let _ = std::fs::remove_dir_all(&dir);
@@ -784,7 +2092,11 @@ mod tests {
         let dir = temp_dir("fail");
         let shared: Shared = Arc::new(Mutex::new(Seq::default()));
         let unknown = dispatch(
-            &frame("t0ken-value", "agentClient.list", "cid-00000002", json!({})),
+            // TASK-I1.1-013: `agentClient.list` is now implemented, so the
+            // "unknown method" fixture moves to `event.subscribe`, which stays
+            // declared but unimplemented. Equivalent replacement, not a
+            // weakening: the assertion still requires a fail-closed rejection.
+            &frame("t0ken-value", "event.subscribe", "cid-00000002", json!({})),
             &node(dir.clone()),
             &shared,
         );
@@ -920,5 +2232,693 @@ mod tests {
         assert!(!constant_time_eq("abc", "abd"));
         assert!(!constant_time_eq("abc", "ab"));
         assert!(!constant_time_eq("", "abc"));
+    }
+
+    #[test]
+    fn tc043_db_dispatch_rejects_undeclared_fields_and_missing_confirm() {
+        let dir = temp_dir("db-params");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+
+        // A field outside the contract must be rejected, not ignored: that is
+        // how a client is stopped from smuggling a path or SQL into the daemon.
+        let extra = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.migrate",
+                "cid-00000010",
+                json!({
+                    "idempotency_key": "k-1",
+                    "failure_injection": "none",
+                    "database_path": "C:\\tampered.db",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(extra["error"]["code"], "IPC_INVALID_ARGUMENT");
+        assert_eq!(extra["error"]["retryable"], false);
+
+        let missing_injection = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.migrate",
+                "cid-00000011",
+                json!({"idempotency_key": "k-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(missing_injection["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        // Restore without an explicit second confirmation is refused server side.
+        for (tag, params) in [
+            (
+                "missing",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                }),
+            ),
+            (
+                "false",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                    "confirm": false,
+                }),
+            ),
+        ] {
+            let response = dispatch(
+                &frame(
+                    "t0ken-value",
+                    "db.restore",
+                    &format!("cid-db-restore-{tag}"),
+                    params,
+                ),
+                &node,
+                &shared,
+            );
+            assert_eq!(
+                response["error"]["code"], "IPC_INVALID_ARGUMENT",
+                "restore {tag} confirmation must be refused"
+            );
+            assert_eq!(response["error"]["retryable"], false);
+        }
+
+        let extra_restore = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.restore",
+                "cid-00000012",
+                json!({
+                    "idempotency_key": "r-1",
+                    "backup_id": "b1",
+                    "expected_version": "1.4.0",
+                    "confirm": true,
+                    "source_path": "C:\\evil.db",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(extra_restore["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        let get_status_with_params = dispatch(
+            &frame(
+                "t0ken-value",
+                "db.getStatus",
+                "cid-00000013",
+                json!({"correlation_id": "cid-00000013"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(
+            get_status_with_params["error"]["code"],
+            "IPC_INVALID_ARGUMENT"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tc109_db_get_status_is_probe_derived_not_a_constant() {
+        let dir = temp_dir("db-status");
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let node = node(dir.clone());
+        let response = dispatch(
+            &frame("t0ken-value", "db.getStatus", "cid-db-status-01", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(response["result"]["db_state"], "NOT_INITIALIZED");
+        assert_eq!(response["result"]["latest_schema_version"], "1.4.0");
+        assert_eq!(response["result"]["backup_count"], 0);
+        assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
+        assert_eq!(response["result"]["idempotency_scope"], "session_only");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // TASK-I1.1-010 / TC-038: Attempt lines carry the UI cid plus a distinct
+    // causation token; stable codes only, never request values or credentials.
+    #[test]
+    fn tc038_attempt_line_reconciles_with_the_request_cid() {
+        let cid = "cid-010-attempt-00000001";
+        let line = attempt_log_line("db.migrate", "error", "DB_MIGRATION_FAILED", cid);
+        assert!(line.contains("attempt=db.migrate"));
+        assert!(line.contains("outcome=error"));
+        assert!(line.contains("code=DB_MIGRATION_FAILED"));
+        assert!(line.contains(&format!("correlation_id={cid}")));
+        assert!(line.contains("causation_id=cause-attempt-"));
+        assert!(line.contains("log_schema=maestro.log/1.6.0"));
+        assert!(
+            !line.contains("broken_initial"),
+            "injection value must not be logged"
+        );
+    }
+
+    #[test]
+    fn tc038_secret_scan_of_log_and_attempt_lines_has_zero_hits() {
+        let token = "DAEMON-TOKEN-VALUE-010";
+        let line = format!(
+            "{} token={token} secret=\"{token}\" password: bearer {token}",
+            attempt_log_line("db.restore", "ok", "RESTORED", "cid-010-secret-0000001")
+        );
+        let sanitized = sanitize_log_line(&line);
+        assert!(
+            !sanitized.contains(token),
+            "secret scan must find zero credential hits"
+        );
+        assert!(sanitized.contains("[REDACTED]"));
+        assert!(sanitized.contains("correlation_id=cid-010-secret-0000001"));
+        assert!(!sanitized.contains('\n'));
+    }
+
+    #[test]
+    fn tc038_failure_boundary_and_recovery_attempt_lines_keep_fresh_causation() {
+        let bad = attempt_log_line("db.backup", "error", "DAEMON_UNAVAILABLE", "short");
+        assert!(bad.contains("causation_id=cause-attempt-unavailable"));
+        let exact = "cid-0000";
+        assert_eq!(exact.len(), 8);
+        assert!(attempt_log_line("db.backup", "ok", "BACKED_UP", exact)
+            .contains("causation_id=cause-attempt-"));
+        let recovered =
+            attempt_log_line("db.backup", "ok", "BACKED_UP", "cid-010-recovery-0000001");
+        assert_ne!(bad, recovered);
+        assert!(recovered.contains("correlation_id=cid-010-recovery-0000001"));
+    }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-006: event store, cursor and outbox at the daemon boundary.
+    // ------------------------------------------------------------------
+
+    /// A node whose main database was really migrated, so the `events` /
+    /// `outbox` tables exist. Nothing here fabricates a schema.
+    fn migrated_node(dir: PathBuf) -> NodeRef {
+        let node = node(dir);
+        node.db
+            .migrate("cid-006-migrate-0001", "op-key-006-0001", "none")
+            .expect("the main database must migrate for the event store to exist");
+        node
+    }
+
+    fn status(node: &NodeRef, shared: &Shared, cid: &str) -> Value {
+        dispatch(
+            &frame("t0ken-value", "system.getStatus", cid, json!({})),
+            node,
+            shared,
+        )
+    }
+
+    fn replay(node: &NodeRef, shared: &Shared, cid: &str, params: Value) -> Value {
+        dispatch(
+            &frame("t0ken-value", "event.replay", cid, params),
+            node,
+            shared,
+        )
+    }
+
+    /// TC-041: one bounded, strictly increasing page; every envelope field is
+    /// declared; `next_cursor` is the last returned cursor, and a page that
+    /// starts after it is empty (no gap, no repeat).
+    #[test]
+    fn tc041_success_event_replay_pages_the_real_store_without_gaps_or_repeats() {
+        let dir = temp_dir("event-replay");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let first = status(&node, &shared, "cid-006-replay-0001");
+        assert_eq!(first["result"]["last_append"]["outcome"], "inserted");
+        let second = status(&node, &shared, "cid-006-replay-0002");
+        assert_eq!(
+            second["result"]["last_append"]["outcome"], "duplicate",
+            "a repeat observation of the same fact must report duplicate"
+        );
+        assert_eq!(
+            second["result"]["last_append"]["event_id"],
+            first["result"]["last_append"]["event_id"]
+        );
+        assert_eq!(
+            second["result"]["last_append"]["cursor"],
+            first["result"]["last_append"]["cursor"]
+        );
+        assert_eq!(
+            second["result"]["event_cursor"],
+            first["result"]["event_cursor"]
+        );
+
+        // The contract's own maximum is accepted and clamped server side to 50.
+        let page = replay(
+            &node,
+            &shared,
+            "cid-006-replay-0003",
+            json!({"after_cursor": 0, "limit": 1000}),
+        );
+        assert_eq!(page["jsonrpc"], "2.0");
+        let events = page["result"]["events"]
+            .as_array()
+            .expect("events must be an array");
+        assert!(
+            !events.is_empty(),
+            "the observation tick must have appended"
+        );
+        assert!(
+            events.len() <= 50,
+            "a 1000-row request must be clamped to the implementation page size"
+        );
+        assert_eq!(page["result"]["events"][0]["event_type"], HEALTH_EVENT_TYPE);
+
+        let declared = [
+            "event_id",
+            "cursor",
+            "event_type",
+            "aggregate_type",
+            "aggregate_id",
+            "correlation_id",
+            "causation_id",
+            "source",
+            "occurred_at",
+            "payload",
+            "contract_version",
+            "schema_version",
+        ];
+        let mut previous = 0i64;
+        for event in events {
+            let cursor = event["cursor"].as_i64().expect("cursor is an integer");
+            assert!(
+                cursor > previous,
+                "cursors must strictly increase: {cursor}"
+            );
+            previous = cursor;
+            assert!(
+                event["event_id"]
+                    .as_str()
+                    .is_some_and(|id| id.starts_with("evt-")),
+                "every event_id carries the deterministic evt- prefix"
+            );
+            for key in event.as_object().expect("envelope is an object").keys() {
+                assert!(
+                    declared.contains(&key.as_str()),
+                    "EventEnvelope must not carry the undeclared field {key}"
+                );
+            }
+            assert!(
+                event["payload"].is_object(),
+                "payload is a JSON object, never a string blob"
+            );
+        }
+        assert_eq!(page["result"]["next_cursor"].as_i64(), Some(previous));
+
+        let tail = replay(
+            &node,
+            &shared,
+            "cid-006-replay-0004",
+            json!({"after_cursor": previous, "limit": 50}),
+        );
+        assert_eq!(
+            tail["result"]["events"].as_array().map(Vec::len),
+            Some(0),
+            "a page after next_cursor repeats nothing"
+        );
+        assert_eq!(tail["result"]["next_cursor"].as_i64(), Some(previous));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-041 failure/conflict paths: every out-of-contract request is refused
+    /// before the store is read, with the same stable code.
+    #[test]
+    fn tc041_failure_event_replay_rejects_malformed_requests_before_any_read() {
+        let dir = temp_dir("event-replay-invalid");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let cases = [
+            ("negative cursor", json!({"after_cursor": -1, "limit": 10})),
+            ("zero limit", json!({"after_cursor": 0, "limit": 0})),
+            ("oversized limit", json!({"after_cursor": 0, "limit": 1001})),
+            ("missing cursor", json!({"limit": 10})),
+            ("missing limit", json!({"after_cursor": 0})),
+            ("string cursor", json!({"after_cursor": "0", "limit": 10})),
+            (
+                "undeclared field",
+                json!({"after_cursor": 0, "limit": 10, "database_path": "C:\\tampered.db"}),
+            ),
+        ];
+        for (tag, params) in cases {
+            let response = replay(
+                &node,
+                &shared,
+                &format!("cid-006-replay-bad-{}", tag.replace(' ', "-")),
+                params,
+            );
+            assert_eq!(
+                response["error"]["code"], "IPC_INVALID_ARGUMENT",
+                "{tag} must be refused"
+            );
+            assert_eq!(
+                response["error"]["retryable"], false,
+                "{tag} is not retryable"
+            );
+            assert!(
+                response.get("result").is_none(),
+                "{tag} must not return a page"
+            );
+        }
+
+        // The empty store is a legitimate, empty page — not an error.
+        let empty = replay(
+            &node,
+            &shared,
+            "cid-006-replay-empty-01",
+            json!({"after_cursor": 0, "limit": 50}),
+        );
+        assert_eq!(empty["result"]["events"].as_array().map(Vec::len), Some(0));
+        assert_eq!(empty["result"]["next_cursor"].as_i64(), Some(0));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-024: one logical fact has one deterministic `event_id`; observing it
+    /// again is a `duplicate` at the same cursor, and the outbox projection is
+    /// bounded and lease-free in its field set.
+    #[test]
+    fn tc024_success_a_repeat_observation_is_a_duplicate_at_the_same_cursor() {
+        let dir = temp_dir("event-duplicate");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let first = status(&node, &shared, "cid-006-dup-0000001");
+        let second = status(&node, &shared, "cid-006-dup-0000002");
+        let third = status(&node, &shared, "cid-006-dup-0000003");
+
+        assert_eq!(first["result"]["last_append"]["outcome"], "inserted");
+        assert_eq!(second["result"]["last_append"]["outcome"], "duplicate");
+        assert_eq!(third["result"]["last_append"]["outcome"], "duplicate");
+        assert_eq!(
+            first["result"]["last_append"]["event_id"],
+            third["result"]["last_append"]["event_id"]
+        );
+        assert_eq!(
+            first["result"]["event_cursor"], third["result"]["event_cursor"],
+            "a duplicate consumes no cursor"
+        );
+        assert_eq!(first["result"]["last_append"]["cursor"], 1);
+
+        // The outbox row created with the first event exists exactly once and
+        // its projection carries no payload, no error text and no owner string.
+        let outbox = first["result"]["outbox"]
+            .as_array()
+            .expect("outbox is an array");
+        assert_eq!(outbox.len(), 1, "one event, one dispatch record");
+        let row = outbox[0].as_object().expect("row is an object");
+        assert_eq!(
+            first["result"]["outbox"][0]["state"], "processing",
+            "the tick that enqueues the row still sees it before dispatch"
+        );
+        assert_eq!(first["result"]["outbox"][0]["attempts"], 0);
+        assert_eq!(
+            first["result"]["outbox"][0]["lease_owner_present"], true,
+            "the enqueue-time lease is held by this instance"
+        );
+        assert_eq!(first["result"]["outbox"][0]["delivered_at"], Value::Null);
+        for key in [
+            "outbox_id",
+            "action",
+            "state",
+            "attempts",
+            "lease_owner_present",
+            "delivered_at",
+        ] {
+            assert!(row.contains_key(key), "projection is missing {key}");
+        }
+        assert_eq!(row.len(), 6, "the projection is bounded to its six fields");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// TC-026 (CLIENT-TASK-I1.1-006-03): a row left `processing` by an
+    /// interrupted instance is reclaimed by the successor's startup pass, then
+    /// terminates as `dispatch_unknown` exactly once — a second pass adds no
+    /// second attempt and no second event.
+    #[test]
+    fn tc026_success_a_restart_reclaims_the_dead_lease_and_terminates_once() {
+        let dir = temp_dir("outbox-recovery");
+        let db_path = dir.join("db-root").join("maestro.db");
+
+        // Instance 1 appends the health fact and its dispatch record, then
+        // "dies" before any dispatch pass ran.
+        let crashed = {
+            let node = migrated_node(dir.clone());
+            let _ = node;
+            let events = EventStoreRuntime::new(db_path.clone(), "inst-1".to_string());
+            let db = events.open().expect("the migrated store opens");
+            let append = events.append_transition(
+                &db,
+                "cid-006-crash-0000001",
+                STATE_RUNNING,
+                STATE_RUNNING,
+            );
+            assert_eq!(append.outcome, "inserted");
+            let rows = OutboxRepository::new(&db)
+                .recent(OUTBOX_PROJECTION_LIMIT)
+                .expect("outbox is readable");
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].state, "processing");
+            assert_eq!(rows[0].attempts, 0);
+            assert_eq!(rows[0].lease_owner.as_deref(), Some("inst-1"));
+            rows[0].outbox_id.clone()
+        };
+
+        // Instance 2 starts: the startup recovery pass must reclaim the dead
+        // lease before the first request tick can claim it.
+        let successor = EventStoreRuntime::new(db_path.clone(), "inst-2".to_string());
+        assert_eq!(
+            successor.reclaim_dead_leases("cid-006-recovery-0001"),
+            1,
+            "the dead owner's processing row must be reclaimed"
+        );
+
+        // The first tick projects the reclaimed row (pending, lease-free) and
+        // then settles it as a single terminal unknown.
+        let observation = successor.observe("cid-006-recovery-0002");
+        let projected = observation
+            .outbox
+            .iter()
+            .find(|row| row.outbox_id == crashed)
+            .expect("the reclaimed row is still projected");
+        assert_eq!(projected.state, "pending");
+        assert_eq!(projected.attempts, 0);
+        assert!(!projected.lease_owner_present, "reclaim released the lease");
+
+        let db = successor.open().expect("store opens");
+        let outbox = OutboxRepository::new(&db);
+        assert_eq!(
+            outbox
+                .state_of(&crashed)
+                .expect("state is readable")
+                .as_deref(),
+            Some("dispatch_unknown"),
+            "an unregistered action terminates as dispatch_unknown"
+        );
+        let unknown_events = || {
+            EventRepository::new(&db)
+                .page(0, 50)
+                .expect("page is readable")
+                .events
+                .into_iter()
+                .filter(|event| event.event_type == UNKNOWN_EVENT_TYPE)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(unknown_events().len(), 1, "exactly one unknown event");
+        assert_eq!(
+            unknown_events()[0].correlation_id.as_deref(),
+            Some("cid-006-recovery-0002")
+        );
+
+        // A second tick must not attempt the terminal row again.
+        assert_eq!(successor.dispatch_pass(&db, "cid-006-recovery-0003"), 0);
+        let after = successor.observe("cid-006-recovery-0004");
+        let settled = after
+            .outbox
+            .iter()
+            .find(|row| row.outbox_id == crashed)
+            .expect("the terminal row stays projected");
+        assert_eq!(settled.state, "dispatch_unknown");
+        assert_eq!(settled.attempts, 1, "one attempt only, ever");
+        assert_eq!(unknown_events().len(), 1, "no second unknown event");
+        // Two rows: the crashed one (terminated) and the successor's own first
+        // observation, which is enqueued with its own fresh aggregate id.
+        assert_eq!(OutboxRepository::new(&db).count().expect("count"), 2);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Boundary: the `outbox` projection on `system.getStatus` never exceeds ten
+    /// rows, whatever the store holds.
+    #[test]
+    fn tc026_boundary_the_outbox_projection_is_bounded_to_ten_rows() {
+        let dir = temp_dir("outbox-bound");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let db_path = dir.join("db-root").join("maestro.db");
+        let db = Db::open(&DbConfig::new(db_path.clone())).expect("store opens");
+        let outbox = OutboxRepository::new(&db);
+        for index in 0u32..12 {
+            // Twelve distinct rows: the projection is what is bounded, so the
+            // rows are enqueued directly instead of being de-duplicated as
+            // identical health facts.
+            let outbox_id = format!("obx-evt-{index:064x}");
+            let inserted = outbox
+                .enqueue(&NewOutbox {
+                    outbox_id: outbox_id.clone(),
+                    event_type: HEALTH_EVENT_TYPE.to_string(),
+                    aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+                    aggregate_id: "inst-1".to_string(),
+                    idempotency_key: format!("idem-{outbox_id}"),
+                    payload_json: json!({
+                        "previous_state": STATE_RUNNING,
+                        "state": STATE_STOPPED,
+                    })
+                    .to_string(),
+                    state: maestro_infrastructure::sqlite::STATE_PROCESSING.to_string(),
+                    lease_owner: Some("inst-1".to_string()),
+                    lease_expires_at: Some(rfc3339_from_ms(
+                        now_ms().saturating_add(rule::LEASE_TTL_MS),
+                    )),
+                    created_at: rfc3339_from_ms(now_ms().saturating_add(u64::from(index))),
+                })
+                .expect("enqueue");
+            assert!(inserted.inserted, "row {index} must be new");
+        }
+        assert_eq!(outbox.count().expect("count"), 12);
+        drop(db);
+
+        let response = status(&node, &shared, "cid-006-bound-0000001");
+        let outbox = response["result"]["outbox"]
+            .as_array()
+            .expect("outbox is an array");
+        assert_eq!(outbox.len(), 10, "the projection is capped at ten rows");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// QA surviving mutant P5: the graceful stop must **not** drain the outbox.
+    ///
+    /// PCR constraint 6 / plan WP-03 hand the interrupted `processing` row to the
+    /// successor: only the next instance's startup reclaim and its first request
+    /// tick may settle it. A shutdown that claimed, delivered or
+    /// `dispatch_unknown`-ed a row would destroy the frozen restart scenario's
+    /// observable `processing` / `attempts = 0` state.
+    #[test]
+    fn tc106_shutdown_leaves_every_outbox_row_for_the_successor() {
+        let dir = temp_dir("shutdown-no-drain");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let db_path = dir.join("db-root").join("maestro.db");
+
+        // One row in each non-terminal state: an own live lease (which this
+        // instance must never claim) and a due `pending` row (which a drain would
+        // dispatch immediately).
+        let leased_id = format!("obx-evt-{:064x}", 0xaa);
+        let pending_id = format!("obx-evt-{:064x}", 0xbb);
+        {
+            let db = Db::open(&DbConfig::new(db_path.clone())).expect("store opens");
+            let outbox = OutboxRepository::new(&db);
+            for (outbox_id, state, lease_owner, lease_expires_at) in [
+                (
+                    leased_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PROCESSING,
+                    Some("inst-1".to_string()),
+                    Some(rfc3339_from_ms(now_ms().saturating_add(rule::LEASE_TTL_MS))),
+                ),
+                (
+                    pending_id.clone(),
+                    maestro_infrastructure::sqlite::STATE_PENDING,
+                    None,
+                    None,
+                ),
+            ] {
+                let inserted = outbox
+                    .enqueue(&NewOutbox {
+                        outbox_id: outbox_id.clone(),
+                        event_type: HEALTH_EVENT_TYPE.to_string(),
+                        aggregate_type: HEALTH_AGGREGATE_TYPE.to_string(),
+                        aggregate_id: "inst-1".to_string(),
+                        idempotency_key: format!("idem-{outbox_id}"),
+                        payload_json: json!({
+                            "previous_state": STATE_RUNNING,
+                            "state": STATE_STOPPED,
+                        })
+                        .to_string(),
+                        state: state.to_string(),
+                        lease_owner,
+                        lease_expires_at,
+                        created_at: rfc3339_from_ms(now_ms()),
+                    })
+                    .expect("enqueue");
+                assert!(inserted.inserted);
+            }
+            assert_eq!(outbox.count().expect("count"), 2);
+        }
+
+        let stopped = dispatch(
+            &frame(
+                "t0ken-value",
+                "system.shutdown",
+                "cid-006-nodrain-0001",
+                json!({"mode": "graceful", "idempotency_key": "k-no-drain"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(stopped["result"]["state"], "STOPPED");
+
+        let db = Db::open(&DbConfig::new(db_path.clone())).expect("store reopens");
+        let outbox = OutboxRepository::new(&db);
+        assert_eq!(
+            outbox
+                .state_of(&leased_id)
+                .expect("state readable")
+                .as_deref(),
+            Some("processing"),
+            "the graceful stop must not touch the interrupted lease"
+        );
+        assert_eq!(
+            outbox
+                .state_of(&pending_id)
+                .expect("state readable")
+                .as_deref(),
+            Some("pending"),
+            "the graceful stop must not dispatch a due row"
+        );
+        let rows = outbox
+            .recent(OUTBOX_PROJECTION_LIMIT)
+            .expect("rows readable");
+        for row in &rows {
+            assert!(
+                !["delivered", "dispatch_unknown", "dead_letter", "cancelled"]
+                    .contains(&row.state.as_str()),
+                "shutdown drained/terminated a row: {} is {}",
+                row.outbox_id,
+                row.state
+            );
+            assert_eq!(row.attempts, 0, "no attempt may be taken by the stop path");
+        }
+        // The stop appends one lifecycle event and its own row, never a dispatch
+        // record: exactly three rows, and no `outbox.dispatch.unknown` event.
+        assert_eq!(outbox.count().expect("count"), 3);
+        let unknown = EventRepository::new(&db)
+            .page(0, 50)
+            .expect("page readable")
+            .events
+            .into_iter()
+            .filter(|event| event.event_type == UNKNOWN_EVENT_TYPE)
+            .count();
+        assert_eq!(unknown, 0, "the stop path must not terminate a dispatch");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

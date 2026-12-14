@@ -1,0 +1,18 @@
+=== binary identity ===
+-rwxr-xr-x 1 xuesh staff 13940736 2026-12-12 17:22 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+96341adf30cd7fcb1de08bf9796cbf5e69e24b247da9c8ed5ad0eaac2ce1ee7f  /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+=== embedded commit strings ===
+Z%.2'sha256-tr1rEUaEY4ixBFvo0hZkH3i1mu9feXNVASALH4HiF9A='error while running Maestro Desktop Clientmaestro-desktopstablef029a979e5297e122f38015f02db63d71536e3beTAURI_IPC_REAL
+=== frontend asset ===
+index-CLXPB2W8.js
+=== ad-hoc codesign ===
+codesign_exit=0
+Executable=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-003/src-tauri/desktop/target/release/maestro-desktop
+Identifier=maestro-desktop-55554944180586be66a237a09ab4dd6b1b1835d8
+Format=Mach-O thin (x86_64)
+CodeDirectory v=20400 size=109137 flags=0x2(adhoc) hashes=3404+2 location=embedded
+Signature=adhoc
+Info.plist entries=3
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12

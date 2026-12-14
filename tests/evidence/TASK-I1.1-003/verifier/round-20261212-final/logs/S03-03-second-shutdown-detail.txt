@@ -1,0 +1,6 @@
+cid1=cid-18f077b87f56c260-15b
+result1=STOPPED
+cid2=cid-18f077bbeef0b128-167
+result2=ALREADY_STOPPED
+message2=daemon is not running (shutdown_completed)
+os_daemons=[]

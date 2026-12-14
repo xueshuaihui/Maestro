@@ -1,0 +1,27 @@
+RAW_JSON_START
+{
+  "daemon_state": "RUNNING",
+  "db_state": "NOT_INITIALIZED",
+  "active_runs": 0,
+  "correlation_id": "cid-18f075eeb6916cb0-53",
+  "scan_state": "NOT_RUN",
+  "reason": "ok",
+  "instance_id": "inst-1452e-ae2efd2255935a09",
+  "pid": 83246,
+  "parent_pid": 81774,
+  "heartbeat_seq": 32,
+  "heartbeat_at": "2026-12-12T08:58:39Z",
+  "started_at": "2026-12-12T08:58:04Z",
+  "uptime_ms": 34596,
+  "build": {
+    "app": "maestro-desktop",
+    "version": "0.1.0",
+    "build_channel": "stable",
+    "commit": "bea36c891332f2d82ed8714343da7941ebdec11d",
+    "build_id": "6b1d09be-bea36c8",
+    "contract_version": "1.6.0",
+    "data_source": "TAURI_IPC_REAL",
+    "mock_mode": "DISABLED"
+  }
+}
+RAW_JSON_END

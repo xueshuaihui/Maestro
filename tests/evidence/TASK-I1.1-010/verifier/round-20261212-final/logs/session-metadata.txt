@@ -1,0 +1,25 @@
+tester_session_id=GC-CLIENT-I11010-FINAL-20261212T185500Z-33554
+role=G-CLIENT independent client operation verifier
+round=round-20261212-final
+worktree=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-010
+pr=88
+tested_commit_sha=7b77d065072bee130e697e4e49b378cf4a2db9e2
+pr_head_sha=7b77d065072bee130e697e4e49b378cf4a2db9e2
+head_verified_by=git rev-parse HEAD
+session_start_utc=2026-12-12T10:54:47Z
+os=macOS 26.6.2 (25G83)
+arch=x86_64
+kernel=Darwin 25.6.0
+runtime=tauri v2 native macOS WKWebView
+python=Python 3.13.12
+cargo=cargo 1.98.1 (797e8a9bc 2026-08-05)
+frontend_asset=index-CMgHMXzx.js
+binary_path=src-tauri/desktop/target/release/maestro-desktop
+binary_sha256=dd161413872f26088a12c25c40c82f4d0b28276a19440110d98961921ade0bc9
+binary_bytes=14112624
+binary_mtime=2026-12-12T18:54:41+0800
+codesign=adhoc
+gui_method=AXUIElement read + AXUIElementPerformAction(kAXPressAction)
+screenshot=screencapture -x
+scenarios=CLIENT-TASK-I1.1-010-01,CLIENT-TASK-I1.1-010-02 (exactly two; no third)
+prior_round_evidence=INVALID (head 008ca114163b5dbe15d274f234ca5e067446c4be != this head)

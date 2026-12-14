@@ -1,0 +1,11 @@
+tester_session_id=GC-CLIENT-I11003-20261212T1656Z-5833
+timestamp_utc=2026-12-12T08:57:13Z
+tested_commit_sha=bea36c891332f2d82ed8714343da7941ebdec11d
+pr_head_sha=bea36c891332f2d82ed8714343da7941ebdec11d
+os=26.6.2 build=25G83 arch=x86_64
+client_binary=src-tauri/desktop/target/release/maestro-desktop
+client_build_id=6b1d09be-bea36c8
+client_version=0.1.0
+contract_version=1.6.0 data_source=TAURI_IPC_REAL mock_mode=DISABLED
+gui_interaction_method=AXUIElement AXPress (Accessibility read/press; System Events/CGEventPost blocked by TCC)
+note=Installed /Applications/Maestro.app is stale 0.0.1-beta.4 (2026-11-26); used worktree-built binary from exact PR head instead

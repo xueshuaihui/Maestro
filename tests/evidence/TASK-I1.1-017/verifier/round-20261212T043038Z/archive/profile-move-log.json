@@ -1,0 +1,21 @@
+{
+ "at_utc": "2026-12-12T04:32:09Z",
+ "moved": [
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+   "to": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\archive\\profile-pre\\moved-from-live\\maestro.db"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations",
+   "to": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\archive\\profile-pre\\moved-from-live\\migrations"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+   "to": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\archive\\profile-pre\\moved-from-live\\backups"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics",
+   "to": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\archive\\profile-pre\\moved-from-live\\diagnostics"
+  }
+ ]
+}

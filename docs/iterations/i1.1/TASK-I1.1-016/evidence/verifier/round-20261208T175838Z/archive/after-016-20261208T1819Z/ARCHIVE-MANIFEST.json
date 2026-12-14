@@ -1,0 +1,82 @@
+[
+    {
+        "rel":  "maestro.db",
+        "bytes":  950272,
+        "sha256":  "252BDF663A57BDDA2DFA36CDD84E72D4A4C614FAF6F20F5BAA298D0AC9D5980C"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753576319887600.db",
+        "bytes":  950272,
+        "sha256":  "8055806483EBC4B3C5DA1AF4F7AA81C5850A903677826EDFB7342E5EF22EBF98"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753576319887600.meta",
+        "bytes":  303,
+        "sha256":  "336C8C62DF3FB34182A7E28ABE47053382AD90F7E24D30480ECC2EFB82940252"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753657087749500.db",
+        "bytes":  950272,
+        "sha256":  "5DA88093207B3017CB029EB53CE29C26633E3C714CEC0B847A83E326B18673BA"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753657087749500.meta",
+        "bytes":  303,
+        "sha256":  "ADEF4C4848CE214CC05FC00E0BB4D24145F942A9C06D1658D3F5E726C0C47B65"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753868594261900.db",
+        "bytes":  950272,
+        "sha256":  "1294F77E43F66FFFFCCC6B76943EE7BF9AA8C33E8713161184373CE820D76E40"
+    },
+    {
+        "rel":  "backups\\backup-v1_4_0-1796753868594261900.meta",
+        "bytes":  303,
+        "sha256":  "F7A1292AB52A5AA60C1B6FFD37CBCD6F531D8D8469E9C2E54B2F60377C38D918"
+    },
+    {
+        "rel":  "migrations\\0001_initial.sql",
+        "bytes":  70317,
+        "sha256":  "4C6540EB3D38AF9F045D5D29AB5B2476B3B1AE14158D110C9C920440ACF514D1"
+    },
+    {
+        "rel":  "migrations\\0002_v1_1_to_v1_2.sql",
+        "bytes":  50824,
+        "sha256":  "9367DBC083EDD9D669D4A2E3130B8E2207E8167EF09DD9D54523DC9302ED3AAC"
+    },
+    {
+        "rel":  "migrations\\0003_v1_2_to_v1_3.sql",
+        "bytes":  1576,
+        "sha256":  "6907868DF63680B8EA7FB1E75D821CC3F182FD785F33BF2DD18FE45917B1DC4A"
+    },
+    {
+        "rel":  "migrations\\0004_v1_3_to_v1_4.sql",
+        "bytes":  22064,
+        "sha256":  "91D19C66FCA08BDA618B48FAE431717A79434EB9983986EDC020643A735A6785"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db",
+        "bytes":  4096,
+        "sha256":  "89A2318C76452BE80E1D743F163F3DD96623B2B05604AA06985C6B5501238362"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db-shm",
+        "bytes":  32768,
+        "sha256":  "FD4C9FDA9CD3F9AE7C962B0DDF37232294D55580E1AA165AA06129B8549389EB"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db-wal",
+        "bytes":  0,
+        "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "rel":  "diagnostics\\failure-injection.db.unstartable",
+        "bytes":  258,
+        "sha256":  "8C5BE519E1B5851B1CF00CC02364667822F2EAA1B2EA04F3F71EF7BE3E6E7DEF"
+    },
+    {
+        "rel":  "diagnostics\\migrations\\0001_initial.sql",
+        "bytes":  151,
+        "sha256":  "4F9068A368781C1C4EEEEFD9BADFE1A0F7DBFB6FA527D9A2F59C85961021C8B3"
+    }
+]

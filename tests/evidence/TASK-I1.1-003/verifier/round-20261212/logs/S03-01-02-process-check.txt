@@ -1,0 +1,9 @@
+=== OS daemon count check (read-only process table) ===
+PID 82846 details:
+(eval):4: no such file or directory: /sbin/ps
+All processes with --daemon arg:
+Port 58606 listener:
+COMMAND     PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+maestro-d 82846 xuesh    5u  IPv4 0x1d768f2f7a3180f7      0t0  TCP 127.0.0.1:58606 (LISTEN)
+daemon.lock now:
+{"schema":"maestro.daemon.lock/1","instance_id":"inst-1439e-52e7e95616289ab0","pid":82846,"heartbeat_at":"2026-12-12T08:57:42.433Z","heartbeat_ms":1797065862433}

@@ -96,7 +96,7 @@ for p in sessions:
     assert "六类验证矩阵记录（Schema V2）" in body, p.name
 
 # Mandatory workflow references and no conditional-only client gate.
-for rel in ["docs/41_主Agent持续调度与Subagent编排规范.md","docs/25_标准产品研发工作流与阶段门禁.md","AGENT_EXECUTION_GUIDE.md","START_AGENT_1_FIRST_AGENT.md","START_AGENT_2_SECOND_AGENT.md"]:
+for rel in ["docs/41_主Agent持续调度与Subagent编排规范.md","docs/25_标准产品研发工作流与阶段门禁.md","AGENT_EXECUTION_GUIDE.md","docs/46_任务事务成本优化与快速推进方案.md"]:
     body=(ROOT/rel).read_text(encoding="utf-8")
     assert "Client Operation Verifier" in body or "client_operation_verifier" in body, rel
     assert "完整必需验证矩阵" in body or "完整必需验证" in body or "全量必需验证" in body, rel

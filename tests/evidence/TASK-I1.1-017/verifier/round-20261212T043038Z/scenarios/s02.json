@@ -1,0 +1,409 @@
+{
+ "scenario": "CLIENT-TASK-I1.1-017-02",
+ "started_utc": "2026-12-12T05:02:30Z",
+ "steps": [
+  {
+   "step": "S02-01 record State=RUNNING and PID before shutdown",
+   "at_utc": "2026-12-12T05:02:30Z",
+   "health": {
+    "Instance ID": "inst-edc-78e02daa241ca73",
+    "PID": "3804",
+    "Parent PID": "31516",
+    "State": "RUNNING",
+    "DB State": "NOT_INITIALIZED",
+    "Reason": "ok",
+    "Heartbeat Seq": "60",
+    "Heartbeat At": "2026-12-12T05:02:30Z",
+    "Started At": "2026-12-12T05:01:28Z",
+    "Uptime (ms)": "61145",
+    "Correlation ID": "cid-18f0690ba527ccc0-16d",
+    "Shutdown Result": "ALREADY_STOPPED",
+    "Shutdown Message": "daemon is not running (shutdown_completed)",
+    "Shutdown Correlation ID": "cid-18f068fcadffd7d4-13f"
+   },
+   "health_line": "● RUNNING (running) — reason: ok",
+   "scroll_top_click": {
+    "top": 99,
+    "bottom": 629,
+    "vh": 800,
+    "scrollY": 200
+   },
+   "view": {
+    "top": 99,
+    "bottom": 629,
+    "vh": 800,
+    "scrollY": 200
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S02-01.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S02-02 click Shutdown Daemon and read back Shutdown Result/Message/cid",
+   "click": {
+    "control": "Shutdown Daemon",
+    "type": "ButtonControl",
+    "rect": [
+     812,
+     836,
+     963,
+     869
+    ],
+    "point": [
+     887,
+     852
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-12T05:02:33Z",
+    "at_ms": 1797051753219
+   },
+   "at_utc": "2026-12-12T05:02:34Z",
+   "shutdown_result": "STOPPED",
+   "shutdown_message": "daemon stopped by system.shutdown",
+   "shutdown_correlation_id": "cid-18f0690c651758c0-170",
+   "health_after": {
+    "Instance ID": "inst-edc-78e02daa241ca73",
+    "PID": "3804",
+    "Parent PID": "31516",
+    "State": "STOPPED",
+    "DB State": "ERROR",
+    "Reason": "shutdown_completed",
+    "Heartbeat Seq": "63",
+    "Heartbeat At": "2026-12-12T05:02:33Z",
+    "Started At": "2026-12-12T05:01:28Z",
+    "Uptime (ms)": "—",
+    "Correlation ID": "cid-18f0690cb165dddc-172",
+    "Shutdown Result": "STOPPED",
+    "Shutdown Message": "daemon stopped by system.shutdown",
+    "Shutdown Correlation ID": "cid-18f0690c651758c0-170"
+   },
+   "health_line_after": "■ STOPPED (stopped) — reason: shutdown_completed",
+   "view": {
+    "top": 106,
+    "bottom": 636,
+    "vh": 800,
+    "scrollY": 300
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S02-02.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S02-03 OS process table + runtime publication after shutdown",
+   "daemon_exited": true,
+   "procs": [
+    {
+     "pid": 31516,
+     "parent_pid": 16520,
+     "exe": "maestro-desktop.exe",
+     "threads": 20
+    }
+   ],
+   "tasklist": {
+    "maestro-desktop.exe": [
+     "\"maestro-desktop.exe\",\"31516\",\"Console\",\"4\",\"31,352 K\""
+    ],
+    "maestro-daemon.exe": [
+     "信息: 没有运行的任务匹配指定标准。"
+    ]
+   },
+   "publication": {
+    "exists": true,
+    "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+    "sha256": "593de45d1419bc7a6b64f04c92b7ceee39e0199999e40395dfb084f51289e059",
+    "bytes": 443,
+    "doc": {
+     "schema": "maestro.daemon.runtime/1",
+     "instance_id": "inst-edc-78e02daa241ca73",
+     "pid": 3804,
+     "parent_pid": 31516,
+     "session_id": "sess-31516-1a268a0a7b0",
+     "port": 57450,
+     "token": "143172750585159fd788e6d2b42a33a3",
+     "started_at": "2026-12-12T05:01:28Z",
+     "heartbeat_seq": 63,
+     "heartbeat_at": "2026-12-12T05:02:33Z",
+     "updated_at_ms": 1797051753278,
+     "last_idempotency_key": "cid-18f0690c651758c0-170",
+     "stopped": true
+    }
+   },
+   "publication_redacted": {
+    "schema": "maestro.daemon.runtime/1",
+    "instance_id": "inst-edc-78e02daa241ca73",
+    "pid": 3804,
+    "parent_pid": 31516,
+    "session_id": "sess-31516-1a268a0a7b0",
+    "port": 57450,
+    "token": "[REDACTED]",
+    "started_at": "2026-12-12T05:01:28Z",
+    "heartbeat_seq": 63,
+    "heartbeat_at": "2026-12-12T05:02:33Z",
+    "updated_at_ms": 1797051753278,
+    "last_idempotency_key": "cid-18f0690c651758c0-170",
+    "stopped": true
+   },
+   "health_after": {
+    "Instance ID": "inst-edc-78e02daa241ca73",
+    "PID": "3804",
+    "Parent PID": "31516",
+    "State": "STOPPED",
+    "DB State": "ERROR",
+    "Reason": "shutdown_completed",
+    "Heartbeat Seq": "63",
+    "Heartbeat At": "2026-12-12T05:02:33Z",
+    "Started At": "2026-12-12T05:01:28Z",
+    "Uptime (ms)": "—",
+    "Correlation ID": "cid-18f0690cb165dddc-172",
+    "Shutdown Result": "STOPPED",
+    "Shutdown Message": "daemon stopped by system.shutdown",
+    "Shutdown Correlation ID": "cid-18f0690c651758c0-170"
+   },
+   "health_line_after": "■ STOPPED (stopped) — reason: shutdown_completed",
+   "view": {
+    "top": 106,
+    "bottom": 636,
+    "vh": 800,
+    "scrollY": 300
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S02-03.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S02-04 click Shutdown Daemon again (expect ALREADY_STOPPED, new cid)",
+   "click": {
+    "control": "Shutdown Daemon",
+    "type": "ButtonControl",
+    "rect": [
+     812,
+     843,
+     963,
+     876
+    ],
+    "point": [
+     887,
+     859
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-12T05:02:40Z",
+    "at_ms": 1797051760596
+   },
+   "at_utc": "2026-12-12T05:02:41Z",
+   "shutdown_result": "ALREADY_STOPPED",
+   "shutdown_message": "daemon is not running (shutdown_completed)",
+   "shutdown_correlation_id": "cid-18f0690e1d49c404-177",
+   "previous_cid": "cid-18f0690c651758c0-170",
+   "new_cid": true,
+   "health_after": {
+    "Instance ID": "inst-edc-78e02daa241ca73",
+    "PID": "3804",
+    "Parent PID": "31516",
+    "State": "STOPPED",
+    "DB State": "ERROR",
+    "Reason": "shutdown_completed",
+    "Heartbeat Seq": "63",
+    "Heartbeat At": "2026-12-12T05:02:33Z",
+    "Started At": "2026-12-12T05:01:28Z",
+    "Uptime (ms)": "—",
+    "Correlation ID": "cid-18f0690e1e38cc34-178",
+    "Shutdown Result": "ALREADY_STOPPED",
+    "Shutdown Message": "daemon is not running (shutdown_completed)",
+    "Shutdown Correlation ID": "cid-18f0690e1d49c404-177"
+   },
+   "health_line_after": "■ STOPPED (stopped) — reason: shutdown_completed",
+   "procs": [
+    {
+     "pid": 31516,
+     "parent_pid": 16520,
+     "exe": "maestro-desktop.exe",
+     "threads": 22
+    }
+   ],
+   "publication": {
+    "exists": true,
+    "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+    "sha256": "593de45d1419bc7a6b64f04c92b7ceee39e0199999e40395dfb084f51289e059",
+    "bytes": 443,
+    "doc": {
+     "schema": "maestro.daemon.runtime/1",
+     "instance_id": "inst-edc-78e02daa241ca73",
+     "pid": 3804,
+     "parent_pid": 31516,
+     "session_id": "sess-31516-1a268a0a7b0",
+     "port": 57450,
+     "token": "143172750585159fd788e6d2b42a33a3",
+     "started_at": "2026-12-12T05:01:28Z",
+     "heartbeat_seq": 63,
+     "heartbeat_at": "2026-12-12T05:02:33Z",
+     "updated_at_ms": 1797051753278,
+     "last_idempotency_key": "cid-18f0690c651758c0-170",
+     "stopped": true
+    }
+   },
+   "log_lines": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690dbda8112c-175 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690e1709e40c-176 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0690e1d49c404-177 daemon_state=ALREADY_STOPPED",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690e1e38cc34-178 daemon_state=STOPPED active_runs=0 reason=shutdown_completed"
+   ],
+   "view": {
+    "top": 106,
+    "bottom": 636,
+    "vh": 800,
+    "scrollY": 300
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S02-04.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S02-05 click Start / Reconnect Daemon to restore for scenario 03",
+   "click": {
+    "control": "Start / Reconnect Daemon",
+    "type": "ButtonControl",
+    "rect": [
+     610,
+     843,
+     805,
+     876
+    ],
+    "point": [
+     707,
+     859
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-12T05:02:44Z",
+    "at_ms": 1797051764039
+   },
+   "at_utc": "2026-12-12T05:02:45Z",
+   "health": {
+    "Instance ID": "inst-75a8-d4bc4e46237167",
+    "PID": "30120",
+    "Parent PID": "31516",
+    "State": "RUNNING",
+    "DB State": "NOT_INITIALIZED",
+    "Reason": "ok",
+    "Heartbeat Seq": "0",
+    "Heartbeat At": "2026-12-12T05:02:45Z",
+    "Started At": "2026-12-12T05:02:44Z",
+    "Uptime (ms)": "876",
+    "Correlation ID": "cid-18f0690f2332e624-17d",
+    "Shutdown Result": "ALREADY_STOPPED",
+    "Shutdown Message": "daemon is not running (shutdown_completed)",
+    "Shutdown Correlation ID": "cid-18f0690e1d49c404-177"
+   },
+   "health_line": "● RUNNING (running) — reason: ok",
+   "procs": [
+    {
+     "pid": 31516,
+     "parent_pid": 16520,
+     "exe": "maestro-desktop.exe",
+     "threads": 22
+    },
+    {
+     "pid": 30120,
+     "parent_pid": 31516,
+     "exe": "maestro-desktop.exe",
+     "threads": 6
+    }
+   ],
+   "publication": {
+    "exists": true,
+    "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+    "sha256": "4ab7df2d40124ca9f6efd1b27e29d7866a2bbd160e9d2356a7961105bda9bf72",
+    "bytes": 422,
+    "doc": {
+     "schema": "maestro.daemon.runtime/1",
+     "instance_id": "inst-75a8-d4bc4e46237167",
+     "pid": 30120,
+     "parent_pid": 31516,
+     "session_id": "sess-31516-1a268a1cd9e",
+     "port": 63212,
+     "token": "d8bd2c92ad73e7264e822b8fdbca675c",
+     "started_at": "2026-12-12T05:02:44Z",
+     "heartbeat_seq": 1,
+     "heartbeat_at": "2026-12-12T05:02:45Z",
+     "updated_at_ms": 1797051765191,
+     "last_idempotency_key": null,
+     "stopped": false
+    }
+   },
+   "log_lines": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690ec9d274c8-17a daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0690eeac87420-17b daemon_state=ALREADY_STOPPED",
+    "[maestro-daemon] event=started instance_id=inst-75a8-d4bc4e46237167 pid=30120 parent_pid=31516 port=63212 correlation_id=-",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690ef0ef4860-17c instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=0 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690ef0ef4860-17c instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=0 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690ef0ef4860-17c daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690f2332e624-17d instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=0 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690f2332e624-17d instance_id=inst-75a8-d4bc4e46237167 heartbeat_seq=0 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690f2332e624-17d daemon_state=RUNNING active_runs=0 reason=ok"
+   ],
+   "view": {
+    "top": 99,
+    "bottom": 629,
+    "vh": 800,
+    "scrollY": 200
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S02-05.png",
+    "width": 1296,
+    "height": 839
+   }
+  }
+ ],
+ "daemon_process_before": [
+  {
+   "pid": 3804,
+   "parent_pid": 31516,
+   "exe": "maestro-desktop.exe",
+   "threads": 3
+  }
+ ],
+ "publication_before": {
+  "exists": true,
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+  "sha256": "a1916d551294f523a65a6ef1dd19acee6b576a3a034995cd72739275837c0eef",
+  "bytes": 422,
+  "doc": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-edc-78e02daa241ca73",
+   "pid": 3804,
+   "parent_pid": 31516,
+   "session_id": "sess-31516-1a268a0a7b0",
+   "port": 57450,
+   "token": "143172750585159fd788e6d2b42a33a3",
+   "started_at": "2026-12-12T05:01:28Z",
+   "heartbeat_seq": 62,
+   "heartbeat_at": "2026-12-12T05:02:31Z",
+   "updated_at_ms": 1797051751429,
+   "last_idempotency_key": null,
+   "stopped": false
+  }
+ },
+ "log_offset_L": 147526,
+ "shutdown_log_lines": [
+  "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690bfe8d9a60-16e instance_id=inst-edc-78e02daa241ca73 heartbeat_seq=62 state=RUNNING",
+  "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690bfe8d9a60-16e instance_id=inst-edc-78e02daa241ca73 heartbeat_seq=62 state=RUNNING",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690bfe8d9a60-16e daemon_state=RUNNING active_runs=0 reason=ok",
+  "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690c5808bee4-16f instance_id=inst-edc-78e02daa241ca73 heartbeat_seq=63 state=RUNNING",
+  "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0690c5808bee4-16f instance_id=inst-edc-78e02daa241ca73 heartbeat_seq=63 state=RUNNING",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690c5808bee4-16f daemon_state=RUNNING active_runs=0 reason=ok",
+  "[maestro-daemon] command=system.shutdown outcome=ok correlation_id=cid-18f0690c651758c0-170 instance_id=inst-edc-78e02daa241ca73 state=STOPPED",
+  "[maestro-desktop] command=system.shutdown outcome=ok correlation_id=cid-18f0690c651758c0-170 daemon_state=STOPPED",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690c660dadb0-171 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690cb165dddc-172 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690d0abfde64-173 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+  "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0690d6431a4dc-174 daemon_state=STOPPED active_runs=0 reason=shutdown_completed"
+ ],
+ "ended_utc": "2026-12-12T05:02:46Z"
+}

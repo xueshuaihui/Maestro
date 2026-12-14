@@ -1,0 +1,29 @@
+{
+  "instance_id": "inst-7687-7aefad314390ea4",
+  "lease_delta_seconds": [
+    [
+      "600.0"
+    ],
+    [
+      "600.0"
+    ]
+  ],
+  "rows": [
+    [
+      "obx-evt-48c3a960d1332b1db6e10d448501c286c4707f5aed36bf5f76fa22ebb0c92394",
+      "processing",
+      "0",
+      "inst-7687-7aefad314390ea4",
+      "2026-12-12T15:30:34Z",
+      "2026-12-12T15:20:34Z"
+    ],
+    [
+      "obx-evt-a6bb12addad7a53a0eede5522c8c85590c8df37c54739c5d85c0c40d7edebbc4",
+      "processing",
+      "0",
+      "inst-7687-7aefad314390ea4",
+      "2026-12-12T15:30:34Z",
+      "2026-12-12T15:20:34Z"
+    ]
+  ]
+}

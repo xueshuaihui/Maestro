@@ -2,21 +2,48 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  ADAPTER_STATES,
+  AGENT_CLIENT_LIST_MAX_LIMIT,
   ALLOWED_COMMANDS,
+  APPEND_OUTCOMES,
+  CAUSATION_STAGES,
+  CLI_HEALTH_STATES,
   CONTRACT_PROBE_ARGUMENT,
+  DB_FAILURE_INJECTIONS,
+  DB_STATES,
+  DIAGNOSTIC_LOG_SCHEMA,
+  EVENT_PAGE_SERVER_LIMIT,
+  EVENT_REPLAY_MAX_LIMIT,
   IpcContractError,
+  OUTBOX_PROJECTION_LIMIT,
+  OUTBOX_STATES,
+  RESOURCE_KINDS,
+  SCAN_MAX_EXTRA_ROOTS,
+  SCAN_MODES,
   SHUTDOWN_MODES,
+  asAgentClientListResult,
+  asCliListResult,
+  asCliScanResult,
+  asDbBackupResult,
+  asDbMigrateResult,
+  asDbRestoreResult,
+  asDbStatus,
+  asEventPage,
   asOperationResult,
   asSystemStatus,
   asVersionInfo,
   createIpcClient,
+  isCausationId,
+  isCorrelationId,
   newCorrelationId,
+  newIdempotencyKey,
+  redactDiagnosticText,
   type InvokeFn,
 } from "./shared/api/ipc.js";
 
 const REAL_SHAPE = {
   daemon_state: "DISCONNECTED",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   correlation_id: "cid-20261207-0101",
   build: {
@@ -31,10 +58,33 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains only the three declared system commands", () => {
+test("IPC allowlist contains exactly the eleven implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
-    ["system.getStatus", "system.getVersion", "system.shutdown"],
+    [
+      "system.getStatus",
+      "system.getVersion",
+      "system.shutdown",
+      "db.getStatus",
+      "db.migrate",
+      "db.backup",
+      "db.restore",
+      "event.replay",
+      "agentClient.list",
+      "cli.list",
+      "cli.scan",
+    ],
+  );
+});
+
+test("WP-04 negative: a twelfth command and event.subscribe stay unreachable", () => {
+  const widened = [...ALLOWED_COMMANDS, "db.extra"];
+  assert.notDeepEqual(widened, [...ALLOWED_COMMANDS]);
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("event.subscribe"), false);
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("db.extra"), false);
+  assert.equal(
+    [...ALLOWED_COMMANDS].filter((command) => command.includes("subscribe")).length,
+    0,
   );
 });
 
@@ -97,7 +147,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
 
 test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({
     daemon_state: "DISCONNECTED",
-    db_state: "NOT_CONFIGURED",
+    db_state: "ERROR",
     active_runs: 0,
     correlation_id: "cid-20261207-0303",
   });
@@ -130,7 +180,7 @@ test("TC-043 boundary: the Rust-reported correlation id wins over the locally ge
 
 const HEALTHY_STATUS = {
   daemon_state: "RUNNING",
-  db_state: "NOT_CONFIGURED",
+  db_state: "ERROR",
   active_runs: 0,
   scan_state: "NOT_RUN",
   reason: "ok",
@@ -216,4 +266,943 @@ test("TC-109 shutdown: the OperationResult correlation id survives to the UI con
     () => asOperationResult({ state: "STOPPED", correlation_id: "short" }),
     IpcContractError,
   );
+});
+
+const DB_STATUS = {
+  db_state: "READY",
+  schema_version: "1.4.0",
+  latest_schema_version: "1.4.0",
+  database_file: "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+  unstartable: false,
+  backup_dir: "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups",
+  backup_count: 1,
+  applied_migrations: [
+    { version: 1, file_name: "0001_initial.sql", checksum: "a".repeat(64) },
+    { version: 3, file_name: "0003_v1_2_to_v1_3.sql", checksum: "b".repeat(64) },
+    { version: 4, file_name: "0004_v1_3_to_v1_4.sql", checksum: "c".repeat(64) },
+  ],
+  waived_migrations: [
+    { version: 2, file_name: "0002_v1_1_to_v1_2.sql", reason: "upgrades from 1.1.0 but the database is at 1.2.0" },
+  ],
+  backups: [
+    {
+      backup_id: "backup-v1_4_0-1700000000000000000",
+      schema_version: "1.4.0",
+      created_at: "2026-12-09T00:00:00Z",
+      bytes: 4096,
+      sha256: "d".repeat(64),
+    },
+  ],
+  idempotency_scope: "persistent",
+  injection: {
+    target_database:
+      "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+    migration_file: "0001_initial.sql",
+    failure_kind: "syntax_error",
+    db_state: "NOT_INITIALIZED",
+    last_error_code: null,
+    unstartable: false,
+    unstartable_marker: null,
+  },
+  correlation_id: "cid-20261209-0001",
+};
+
+const DB_MIGRATE_RESULT = {
+  state: "IDEMPOTENT_REPLAY",
+  target: "MAIN",
+  schema_version: "1.4.0",
+  applied_count: 0,
+  waived_count: 1,
+  applied_migrations: [],
+  waived_migrations: DB_STATUS.waived_migrations,
+  pre_migration_backup_id: null,
+  replayed: true,
+  correlation_id: "cid-20261209-0002",
+};
+
+const DB_BACKUP_RESULT = {
+  state: "BACKED_UP",
+  backup_id: "backup-v1_4_0-1700000000000000001",
+  snapshot_path:
+    "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1700000000000000001.db",
+  metadata_path:
+    "C:\\Users\\tester\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1700000000000000001.meta",
+  snapshot_bytes: 4096,
+  snapshot_sha256: "e".repeat(64),
+  schema_version: "1.4.0",
+  created_at: "2026-12-09T00:00:01Z",
+  replayed: false,
+  correlation_id: "cid-20261209-0003",
+};
+
+const DB_RESTORE_RESULT = {
+  state: "RESTORED",
+  restored_backup_id: "backup-v1_4_0-1700000000000000001",
+  pre_restore_backup_id: "backup-v1_4_0-1700000000000000002",
+  schema_version: "1.4.0",
+  restored_snapshot_sha256: "e".repeat(64),
+  restored_snapshot_bytes: 4096,
+  replayed: false,
+  correlation_id: "cid-20261209-0004",
+};
+
+test("TC-043 db.getStatus: the real status shape passes strict validation", () => {
+  const view = asDbStatus(DB_STATUS);
+  assert.equal(view.db_state, "READY");
+  assert.equal(view.schema_version, "1.4.0");
+  assert.equal(view.backup_count, 1);
+  assert.equal(view.backups.length, 1);
+  assert.equal(view.applied_migrations.length, 3);
+  assert.equal(view.waived_migrations.length, 1);
+  assert.equal(view.injection.target_database.endsWith("failure-injection.db"), true);
+  assert.deepEqual([...DB_STATES], [
+    "NOT_INITIALIZED",
+    "READY",
+    "MIGRATION_REQUIRED",
+    "UNSTARTABLE",
+    "ERROR",
+  ]);
+});
+
+test("TC-043 db.getStatus: wrong types and inconsistent counts fail closed", () => {
+  assert.throws(() => asDbStatus({ ...DB_STATUS, db_state: "NOT_CONFIGURED" }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, schema_version: 7 }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, backup_count: 2 }), IpcContractError);
+  assert.throws(() => asDbStatus({ ...DB_STATUS, injection: {} }), IpcContractError);
+  assert.throws(
+    () => asDbStatus({ ...DB_STATUS, applied_migrations: [{ version: 0 }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbStatus({ ...DB_STATUS, correlation_id: "short" }),
+    IpcContractError,
+  );
+});
+
+test("TC-105 db facade: getDbStatus sends db.getStatus with empty params", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_STATUS;
+  };
+  const client = createIpcClient(transport);
+  const status = await client.getDbStatus();
+  assert.equal(status.db_state, "READY");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.command, "db.getStatus");
+  assert.deepEqual(seen[0]?.args, {});
+});
+
+test("TC-106 db.migrate: the wire payload is snake_case and replay parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_MIGRATE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.migrateDb("none", "op-key-0001");
+  assert.equal(result.state, "IDEMPOTENT_REPLAY");
+  assert.equal(result.applied_count, 0);
+  assert.equal(result.replayed, true);
+  assert.deepEqual(seen[0]?.args, {
+    idempotency_key: "op-key-0001",
+    failure_injection: "none",
+  });
+  assert.deepEqual([...DB_FAILURE_INJECTIONS], ["none", "broken_initial"]);
+
+  await assert.rejects(
+    client.migrateDb("broken_twice" as never, "op-key-0002"),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 1, "an out-of-contract injection never reaches the transport");
+});
+
+test("TC-106 db.migrate/backup: an empty idempotency key never reaches the transport", async () => {
+  let calls = 0;
+  const transport: InvokeFn = async () => {
+    calls += 1;
+    return DB_MIGRATE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  await assert.rejects(client.migrateDb("none", "   "), IpcContractError);
+  await assert.rejects(client.backupDb(""), IpcContractError);
+  assert.equal(calls, 0);
+});
+
+test("TC-106 db.backup: the wire payload is exactly the idempotency key", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_BACKUP_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.backupDb("op-key-0003");
+  assert.equal(result.backup_id, DB_BACKUP_RESULT.backup_id);
+  assert.equal(result.snapshot_sha256, DB_BACKUP_RESULT.snapshot_sha256);
+  assert.equal(seen[0]?.command, "db.backup");
+  assert.deepEqual(seen[0]?.args, { idempotency_key: "op-key-0003" });
+});
+
+test("TC-043 db.restore: confirmation and bindings are required before transport", async () => {
+  let calls = 0;
+  const transport: InvokeFn = async () => {
+    calls += 1;
+    return DB_RESTORE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "op-key-0004",
+      confirm: false as unknown as true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "   ",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "op-key-0005",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "",
+      idempotencyKey: "op-key-0006",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    client.restoreDb({
+      backupId: "backup-1",
+      expectedVersion: "1.4.0",
+      idempotencyKey: "  ",
+      confirm: true,
+    }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected restore may reach the transport");
+});
+
+test("TC-043 db.restore: the confirmed payload binds every field and parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const transport: InvokeFn = async (command, args) => {
+    seen.push({ command, args });
+    return DB_RESTORE_RESULT;
+  };
+  const client = createIpcClient(transport);
+  const result = await client.restoreDb({
+    backupId: DB_RESTORE_RESULT.restored_backup_id,
+    expectedVersion: "1.4.0",
+    idempotencyKey: "op-key-0007",
+    confirm: true,
+  });
+  assert.equal(result.pre_restore_backup_id, DB_RESTORE_RESULT.pre_restore_backup_id);
+  assert.equal(result.restored_snapshot_sha256, DB_RESTORE_RESULT.restored_snapshot_sha256);
+  assert.deepEqual(seen[0]?.args, {
+    idempotency_key: "op-key-0007",
+    backup_id: DB_RESTORE_RESULT.restored_backup_id,
+    expected_version: "1.4.0",
+    confirm: true,
+  });
+});
+
+test("TC-109 db: idempotency keys are op-prefixed uuid values", () => {
+  const first = newIdempotencyKey();
+  const second = newIdempotencyKey();
+  assert.match(first, /^op-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(first, second);
+});
+
+test("TC-109 db: every result parser rejects a contract-breaking payload", () => {
+  assert.throws(
+    () => asDbMigrateResult({ ...DB_MIGRATE_RESULT, state: "DONE" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbMigrateResult({ ...DB_MIGRATE_RESULT, applied_count: -1 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbBackupResult({ ...DB_BACKUP_RESULT, snapshot_bytes: 0 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbRestoreResult({ ...DB_RESTORE_RESULT, restored_snapshot_bytes: 0 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asDbRestoreResult({ ...DB_RESTORE_RESULT, correlation_id: 42 }),
+    IpcContractError,
+  );
+});
+
+// TASK-I1.1-010 / TC-038: additive diagnostics survive the real client parser
+// and are renderable from the same status object the Diagnostics page receives.
+test("TC-038 success: correlated status exposes cid, causation and log schema", async () => {
+  const payload = {
+    ...HEALTHY_STATUS,
+    causation_id: "cause-command-0123456789abcdef",
+    log_schema: DIAGNOSTIC_LOG_SCHEMA,
+  };
+  const client = createIpcClient(async (command) => {
+    assert.equal(command, "system.getStatus");
+    return payload;
+  });
+  const status = await client.getStatus();
+  assert.equal(status.causation_id, payload.causation_id);
+  assert.equal(status.log_schema, DIAGNOSTIC_LOG_SCHEMA);
+  const raw = JSON.stringify(status);
+  assert.match(raw, /"correlation_id":"cid-/);
+  assert.match(raw, /"causation_id":"cause-command-/);
+  assert.match(raw, /"log_schema":"maestro\.log\/1\.6\.0"/);
+});
+
+test("TC-038 failure: malformed diagnostic metadata fails closed", () => {
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, causation_id: "freeform-id" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, log_schema: "maestro.log/2.0.0" }),
+    IpcContractError,
+  );
+  assert.equal(isCausationId("cause-private_reasoning-0123456789abcdef"), false);
+});
+
+test("TC-038 failure: causation suffix must be the frozen bounded token", () => {
+  const rejected = [
+    "cause-command-any-free-text",
+    "cause-command-0123456789abcdef-extra",
+    "cause-command-0123456789ABCDEF",
+    "cause-command-0123456789abcde",
+    "cause-event-unavailable\n",
+    "cause-private_reasoning-0123456789abcdef",
+  ];
+  for (const value of rejected) {
+    assert.equal(isCausationId(value), false, value);
+    assert.throws(
+      () => asSystemStatus({ ...HEALTHY_STATUS, causation_id: value }),
+      IpcContractError,
+      value,
+    );
+  }
+  for (const stage of CAUSATION_STAGES) {
+    assert.equal(isCausationId(`cause-${stage}-0123456789abcdef`), true);
+    assert.equal(isCausationId(`cause-${stage}-unavailable`), true);
+  }
+});
+
+test("TC-038 boundary: #Id bounds are shared by cid and causation validation", () => {
+  const min = "cid-0000";
+  const max = `cid-${"0".repeat(124)}`;
+  assert.equal(min.length, 8);
+  assert.equal(max.length, 128);
+  assert.equal(isCorrelationId(min), true);
+  assert.equal(isCorrelationId(max), true);
+  assert.equal(isCorrelationId("cid-1"), false);
+  assert.equal(isCorrelationId(`cid-${"0".repeat(126)}`), false);
+  assert.equal(isCausationId("cause-host-unavailable"), true);
+});
+
+test("TC-038 recovery: a rejected payload does not poison the next real status", async () => {
+  const seen: string[] = [];
+  const client = createIpcClient(async () => {
+    seen.push("called");
+    return { ...HEALTHY_STATUS, causation_id: "cause-command-0123456789abcdef" };
+  });
+  assert.throws(() => asSystemStatus({ ...HEALTHY_STATUS, causation_id: "bad" }));
+  const recovered = await client.getStatus();
+  assert.equal(seen.length, 1);
+  assert.equal(recovered.causation_id, "cause-command-0123456789abcdef");
+  assert.equal(isCausationId(recovered.causation_id), true);
+});
+
+test("TC-038 AC-02: redaction has zero credential hits and keeps stable tokens", () => {
+  const secret = "UI-TOKEN-VALUE-010";
+  const text = [
+    `token=${secret}`,
+    `secret="${secret}"`,
+    `password: ${secret}`,
+    `api_key=${secret}`,
+    `private_reasoning=${secret}`,
+    `authorization: bearer ${secret}`,
+    "reason=token_rejected",
+  ].join(" ");
+  const redacted = redactDiagnosticText(text);
+  assert.equal(redacted.includes(secret), false, "secret scan must find zero hits");
+  assert.equal(redacted.includes("private reasoning"), false);
+  assert.match(redacted, /reason=token_rejected/);
+  assert.ok(redacted.includes("[REDACTED]"));
+});
+
+test("TC-105/106/109 mapping: frozen result parsers still carry real cids", () => {
+  assert.equal(asSystemStatus(HEALTHY_STATUS).correlation_id, HEALTHY_STATUS.correlation_id);
+  assert.deepEqual(asOperationResult({ state: "STOPPED", correlation_id: "cid-shutdown-map-01" }), {
+    state: "STOPPED",
+    correlation_id: "cid-shutdown-map-01",
+  });
+  assert.equal(asDbStatus(DB_STATUS).correlation_id, DB_STATUS.correlation_id);
+  assert.equal(newIdempotencyKey().startsWith("op-"), true);
+});
+
+// TASK-I1.1-006: `event.replay` + the bounded Event/Outbox diagnostics extras.
+const EVENT_ENVELOPE = {
+  event_id: "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168",
+  cursor: 1,
+  event_type: "daemon.health.changed",
+  aggregate_type: "daemon",
+  aggregate_id: "inst-2f3a-91bc",
+  correlation_id: "cid-20261212-0001",
+  causation_id: "cause-command-0123456789abcdef",
+  source: "daemon",
+  occurred_at: "2026-12-12T00:00:00Z",
+  payload: { previous_state: "RUNNING", state: "RUNNING" },
+};
+
+const EVENT_PAGE = {
+  events: [
+    EVENT_ENVELOPE,
+    { ...EVENT_ENVELOPE, cursor: 4, event_id: "evt-" + "a".repeat(64) },
+  ],
+  next_cursor: 4,
+};
+
+test("TC-041 success: a real EventPage passes strict validation in cursor order", () => {
+  const page = asEventPage(EVENT_PAGE);
+  assert.equal(page.events.length, 2);
+  assert.equal(page.events[0]?.cursor, 1);
+  assert.equal(page.events[1]?.cursor, 4);
+  assert.equal(page.next_cursor, 4);
+  assert.deepEqual(page.events[0]?.payload, { previous_state: "RUNNING", state: "RUNNING" });
+  assert.equal(EVENT_PAGE_SERVER_LIMIT, 50);
+  assert.equal(EVENT_REPLAY_MAX_LIMIT, 1_000);
+});
+
+test("TC-041 failure: duplicate/descending cursors and undeclared fields fail closed", () => {
+  assert.throws(
+    () =>
+      asEventPage({
+        events: [EVENT_ENVELOPE, { ...EVENT_ENVELOPE, event_id: "evt-" + "b".repeat(64) }],
+        next_cursor: 1,
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, cursor: 0 }] }),
+    IpcContractError,
+  );
+  // additionalProperties: false on both EventPage and EventEnvelope.
+  assert.throws(() => asEventPage({ ...EVENT_PAGE, total: 2 }), IpcContractError);
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, idempotency_key: "x" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asEventPage({ ...EVENT_PAGE, events: [{ ...EVENT_ENVELOPE, payload: [] }] }),
+    IpcContractError,
+  );
+  // next_cursor may never fall behind the last row it just returned.
+  assert.throws(() => asEventPage({ ...EVENT_PAGE, next_cursor: 2 }), IpcContractError);
+});
+
+// G-CLIENT round 20261212T root cause: the desktop used to serialise the
+// optional envelope keys as `null` even when the daemon omitted them, so every
+// replay failed with `schema_version must be an integer >= 1`. `EventEnvelope`
+// does not `require` those keys, so ABSENT must be accepted while a
+// present-but-null `schema_version` / `contract_version` must stay rejected —
+// exactly the pair the Rust view now pins with `skip_serializing_if`.
+test("TC-041 boundary: an absent optional version is accepted, an explicit null is not", () => {
+  const absentPage = {
+    events: [
+      { ...EVENT_ENVELOPE },
+      { ...EVENT_ENVELOPE, cursor: 4, event_id: "evt-" + "c".repeat(64) },
+    ],
+    next_cursor: 4,
+  };
+  const accepted = asEventPage(absentPage);
+  const first = accepted.events[0];
+  assert.equal(first?.schema_version, undefined);
+  assert.equal(first?.contract_version, undefined);
+  assert.equal(first !== undefined && "schema_version" in first, false);
+  assert.equal(first !== undefined && "contract_version" in first, false);
+
+  for (const key of ["schema_version", "contract_version"] as const) {
+    assert.throws(
+      () =>
+        asEventPage({
+          events: [{ ...EVENT_ENVELOPE, [key]: null }],
+          next_cursor: 1,
+        }),
+      IpcContractError,
+      `${key}: null is a contract violation, not an absent field`,
+    );
+  }
+  // A present and legal value is still accepted, and a bad integer still is not.
+  const withVersions = asEventPage({
+    events: [{ ...EVENT_ENVELOPE, schema_version: 1, contract_version: "1.6.0" }],
+    next_cursor: 1,
+  });
+  assert.equal(withVersions.events[0]?.schema_version, 1);
+  assert.equal(withVersions.events[0]?.contract_version, "1.6.0");
+  for (const bad of [0, 1.5, -1]) {
+    assert.throws(
+      () => asEventPage({ events: [{ ...EVENT_ENVELOPE, schema_version: bad }], next_cursor: 1 }),
+      IpcContractError,
+    );
+  }
+});
+
+test("TC-041 success: replayEvents sends only after_cursor/limit on the wire", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return EVENT_PAGE;
+  });
+  const page = await client.replayEvents({ afterCursor: 0, limit: EVENT_PAGE_SERVER_LIMIT });
+  assert.equal(page.next_cursor, 4);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.command, "event.replay");
+  assert.deepEqual(seen[0]?.args, { after_cursor: 0, limit: 50 });
+});
+
+test("TC-041 boundary: an out-of-contract cursor or limit never reaches the transport", async () => {
+  let calls = 0;
+  const client = createIpcClient(async () => {
+    calls += 1;
+    return EVENT_PAGE;
+  });
+  await assert.rejects(client.replayEvents({ afterCursor: -1, limit: 10 }), IpcContractError);
+  await assert.rejects(client.replayEvents({ afterCursor: 0, limit: 0 }), IpcContractError);
+  await assert.rejects(client.replayEvents({ afterCursor: 0, limit: 1_001 }), IpcContractError);
+  await assert.rejects(
+    client.replayEvents({ afterCursor: 1.5, limit: 10 }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected replay may reach the transport");
+});
+
+test("TC-024/TC-026 diagnostics: the bounded event_cursor/last_append/outbox extras parse", () => {
+  const payload = {
+    ...HEALTHY_STATUS,
+    event_cursor: 42,
+    last_append: {
+      event_id: EVENT_ENVELOPE.event_id,
+      outcome: "duplicate",
+      cursor: 42,
+    },
+    outbox: [
+      {
+        outbox_id: "obx-" + EVENT_ENVELOPE.event_id,
+        action: "daemon.health.changed",
+        state: "processing",
+        attempts: 0,
+        lease_owner_present: true,
+        delivered_at: null,
+      },
+      {
+        outbox_id: "obx-evt-" + "c".repeat(64),
+        action: "outbox.dispatch.unknown",
+        state: "dispatch_unknown",
+        attempts: 1,
+        lease_owner_present: false,
+        delivered_at: "2026-12-12T00:00:02Z",
+      },
+    ],
+  };
+  const view = asSystemStatus(payload);
+  assert.equal(view.event_cursor, 42);
+  assert.deepEqual(view.last_append, {
+    event_id: EVENT_ENVELOPE.event_id,
+    outcome: "duplicate",
+    cursor: 42,
+  });
+  assert.equal(view.outbox?.length, 2);
+  assert.equal(view.outbox?.[0]?.lease_owner_present, true);
+  assert.equal(view.outbox?.[1]?.state, "dispatch_unknown");
+  assert.deepEqual([...APPEND_OUTCOMES], ["inserted", "duplicate", "skipped"]);
+  assert.deepEqual(
+    [...OUTBOX_STATES],
+    [
+      "pending",
+      "processing",
+      "delivered",
+      "dispatch_unknown",
+      "retry_wait",
+      "dead_letter",
+      "cancelled",
+    ],
+  );
+  assert.equal(OUTBOX_PROJECTION_LIMIT, 10);
+});
+
+test("TC-024 diagnostics: a status without the extras still parses (none defaulted)", () => {
+  const view = asSystemStatus(HEALTHY_STATUS);
+  assert.equal(view.event_cursor, undefined);
+  assert.equal(view.last_append, undefined);
+  assert.equal(view.outbox, undefined);
+});
+
+test("TC-026 failure: a widened or malformed outbox projection fails closed", () => {
+  const row = {
+    outbox_id: "obx-evt-" + "d".repeat(64),
+    action: "daemon.health.changed",
+    state: "pending",
+    attempts: 0,
+    lease_owner_present: false,
+    delivered_at: null,
+  };
+  const overflow = Array.from({ length: OUTBOX_PROJECTION_LIMIT + 1 }, () => row);
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: overflow }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, state: "running" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, attempts: -1 }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, outbox: [{ ...row, lease_owner_present: "yes" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, event_cursor: -1 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asSystemStatus({
+        ...HEALTHY_STATUS,
+        last_append: { event_id: EVENT_ENVELOPE.event_id, outcome: "merged", cursor: 1 },
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asSystemStatus({ ...HEALTHY_STATUS, last_append: { outcome: "inserted", cursor: 1 } }),
+    IpcContractError,
+  );
+});
+
+test("TC-041 recovery: a replay error keeps the daemon's code and correlation id", async () => {
+  const client = createIpcClient(async () => {
+    throw Object.assign(new Error("after_cursor is outside the retained event window"), {
+      code: "EVENT_CURSOR_OUT_OF_RANGE",
+      retryable: false,
+      correlation_id: "cid-20261212-0009",
+    });
+  });
+  await assert.rejects(
+    client.replayEvents({ afterCursor: 0, limit: 50 }),
+    (reason: unknown) => {
+      assert.equal((reason as { code: string }).code, "EVENT_CURSOR_OUT_OF_RANGE");
+      assert.equal((reason as { correlation_id: string }).correlation_id, "cid-20261212-0009");
+      return true;
+    },
+  );
+});
+
+// TASK-I1.1-013: the three discovery commands (`agentClient.list`, `cli.list`,
+// `cli.scan`). The wire shapes mirror the strict validation in the daemon's
+// `daemon.rs` dispatch arms and the `$defs` result shapes it emits.
+const CLI_SCAN_RESULT = {
+  scan_id: "scan-0f1e2d3c4b5a6978",
+  state: "completed",
+  cli_discovered_count: 3,
+  agent_client_discovered_count: 2,
+  unclassified_candidate_count: 1,
+  provider_failures: [
+    {
+      provider_id: "provider.apps.linux",
+      error_code: "PROVIDER_NOT_APPLICABLE_ON_HOST",
+      message: "the provider does not apply to this host",
+    },
+  ],
+};
+
+const CLI_LIST_RESULT = {
+  items: [
+    {
+      installation_id: "cli-0123456789abcdef",
+      cli_kind: "developer_tool",
+      display_name: "maestro",
+      executable_path: "/usr/local/bin/maestro",
+      fingerprint: "fp-0123456789abcdef",
+      health_state: "unknown",
+      auth_state: "unknown",
+      adapter_state: "available",
+      protocol_versions: ["1.6.0"],
+      capabilities: { scan: true },
+      enabled: true,
+    },
+  ],
+};
+
+const AGENT_CLIENT_LIST_RESULT = {
+  items: [
+    {
+      app_installation_id: "app-fedcba9876543210",
+      client_kind: "desktop_app",
+      display_name: "Example Agent",
+      resource_kind: "desktop_app",
+      bundle_or_package_id: "com.example.agent",
+      install_path: "/Applications/Example Agent.app",
+      executable_path: null,
+      version_raw: "1.2.3",
+      normalized_version: null,
+      fingerprint: "fp-fedcba9876543210",
+      discovery_state: "discovered",
+      adapter_state: "pending_validation",
+      capability_snapshot: {},
+      discovery_sources: ["provider.apps.macos"],
+    },
+  ],
+  total: 1,
+};
+
+test("TC-049 cli.scan: the wire payload is snake_case and the result parses", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_SCAN_RESULT;
+  });
+  const result = await client.scanCli({ mode: "incremental", idempotencyKey: "op-key-0010" });
+  assert.equal(result.scan_id, CLI_SCAN_RESULT.scan_id);
+  assert.equal(result.state, "completed");
+  assert.equal(result.cli_discovered_count, 3);
+  assert.equal(result.provider_failures.length, 1);
+  assert.equal(seen[0]?.command, "cli.scan");
+  assert.deepEqual(seen[0]?.args, { mode: "incremental", idempotency_key: "op-key-0010" });
+  assert.deepEqual([...SCAN_MODES], ["incremental", "full"]);
+  assert.equal(SCAN_MAX_EXTRA_ROOTS, 8);
+});
+
+test("TC-049 cli.scan: include_paths ride on the wire and bounds fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_SCAN_RESULT;
+  });
+  await client.scanCli({
+    mode: "full",
+    idempotencyKey: "op-key-0011",
+    includePaths: ["/tmp/roots-a", "/tmp/roots-b"],
+  });
+  assert.deepEqual(seen[0]?.args, {
+    mode: "full",
+    idempotency_key: "op-key-0011",
+    include_paths: ["/tmp/roots-a", "/tmp/roots-b"],
+  });
+  let calls = 0;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return CLI_SCAN_RESULT;
+  });
+  await assert.rejects(
+    blocked.scanCli({ mode: "deep" as never, idempotencyKey: "op-key-0012" }),
+    IpcContractError,
+  );
+  await assert.rejects(blocked.scanCli({ mode: "full", idempotencyKey: "   " }), IpcContractError);
+  await assert.rejects(
+    blocked.scanCli({
+      mode: "full",
+      idempotencyKey: "op-key-0013",
+      includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS + 1 }, () => "/tmp/extra"),
+    }),
+    IpcContractError,
+  );
+  assert.equal(calls, 0, "no rejected scan may reach the transport");
+});
+
+test("TC-049 discovery: malformed scan/list payloads fail closed", () => {
+  assert.throws(() => asCliScanResult({ ...CLI_SCAN_RESULT, cli_discovered_count: -1 }), IpcContractError);
+  assert.throws(
+    () => asCliScanResult({ ...CLI_SCAN_RESULT, provider_failures: [{ provider_id: "p" }] }),
+    IpcContractError,
+  );
+  assert.throws(() => asCliListResult({ ...CLI_LIST_RESULT, items: [{ ...CLI_LIST_RESULT.items[0], enabled: "yes" }] }), IpcContractError);
+  assert.throws(
+    () =>
+      asCliListResult({
+        ...CLI_LIST_RESULT,
+        items: [{ ...CLI_LIST_RESULT.items[0], protocol_versions: [7] }],
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asAgentClientListResult({
+        ...AGENT_CLIENT_LIST_RESULT,
+        // `total` is the unbounded match count and may exceed items.length, but
+        // a non-number (or negative) total is a contract violation.
+        total: -1,
+      }),
+    IpcContractError,
+  );
+  assert.throws(
+    () =>
+      asAgentClientListResult({
+        ...AGENT_CLIENT_LIST_RESULT,
+        items: [{ ...AGENT_CLIENT_LIST_RESULT.items[0], capability_snapshot: [] }],
+      }),
+    IpcContractError,
+  );
+});
+
+test("TC-050 cli.list: the optional filters ride on the wire and enums fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return CLI_LIST_RESULT;
+  });
+  const result = await client.listCli();
+  assert.equal(result.items.length, 1);
+  assert.equal(seen[0]?.command, "cli.list");
+  assert.deepEqual(seen[0]?.args, {});
+  await client.listCli({ healthState: "healthy", enabledOnly: true });
+  assert.deepEqual(seen[1]?.args, { health_state: "healthy", enabled_only: true });
+  assert.deepEqual([...CLI_HEALTH_STATES], ["unknown", "healthy", "degraded", "unhealthy"]);
+  let calls = 1;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return CLI_LIST_RESULT;
+  });
+  await assert.rejects(
+    blocked.listCli({ healthState: "excellent" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listCli({ enabledOnly: "yes" as never }),
+    IpcContractError,
+  );
+  assert.equal(calls, 1, "no rejected filter may reach the transport");
+});
+
+test("TC-050 agentClient.list: the optional filters ride on the wire and bounds fail closed", async () => {
+  const seen: Array<{ command: string; args: Record<string, unknown> }> = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  const result = await client.listAgentClients();
+  assert.equal(result.items.length, 1);
+  assert.equal(result.total, 1);
+  assert.equal(seen[0]?.command, "agentClient.list");
+  assert.deepEqual(seen[0]?.args, {});
+  await client.listAgentClients({
+    resourceKind: "desktop_app",
+    adapterState: "available",
+    includeMissing: true,
+    limit: 10,
+  });
+  assert.deepEqual(seen[1]?.args, {
+    resource_kind: "desktop_app",
+    adapter_state: "available",
+    include_missing: true,
+    limit: 10,
+  });
+  assert.deepEqual([...RESOURCE_KINDS], [
+    "desktop_app",
+    "ide_extension",
+    "local_endpoint",
+    "developer_tool",
+  ]);
+  assert.deepEqual([...ADAPTER_STATES], [
+    "unsupported",
+    "pending_validation",
+    "available",
+    "error",
+  ]);
+  assert.equal(AGENT_CLIENT_LIST_MAX_LIMIT, 500);
+  let calls = 1;
+  const blocked = createIpcClient(async () => {
+    calls += 1;
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  await assert.rejects(
+    blocked.listAgentClients({ resourceKind: "saas_service" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ adapterState: "perfect" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ limit: AGENT_CLIENT_LIST_MAX_LIMIT + 1 }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ limit: 0 }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    blocked.listAgentClients({ includeMissing: "yes" as never }),
+    IpcContractError,
+  );
+  assert.equal(calls, 1, "no rejected filter may reach the transport");
+});
+
+// TASK-I1.1-013 client-validation fix: the three discovery methods must invoke
+// exactly the commands registered in ALLOWED_COMMANDS (and hence granted by the
+// Tauri ACL `capabilities/system-ipc.json`), never an unregistered alias.
+test("TC-049/050 discovery: the three facade methods ride on the ACL-registered commands", async () => {
+  for (const command of ["agentClient.list", "cli.list", "cli.scan"] as const) {
+    assert.equal(
+      (ALLOWED_COMMANDS as readonly string[]).includes(command),
+      true,
+      `${command} must be registered in ALLOWED_COMMANDS`,
+    );
+  }
+  const seen: string[] = [];
+  const client = createIpcClient(async (command) => {
+    seen.push(command);
+    if (command === "cli.scan") return CLI_SCAN_RESULT;
+    if (command === "cli.list") return CLI_LIST_RESULT;
+    return AGENT_CLIENT_LIST_RESULT;
+  });
+  const results = await Promise.all([
+    client.scanCli({ mode: "incremental", idempotencyKey: "op-key-0020" }),
+    client.listCli(),
+    client.listAgentClients(),
+  ]);
+  assert.equal(results[0]?.scan_id, CLI_SCAN_RESULT.scan_id);
+  assert.equal(results[1]?.items.length, 1);
+  assert.equal(results[2]?.total, 1);
+  assert.deepEqual(seen.sort(), ["agentClient.list", "cli.list", "cli.scan"]);
+});
+
+test("TC-049 boundary: more than 8 include_paths fail closed before the transport", async () => {
+  let calls = 0;
+  const client = createIpcClient(async () => {
+    calls += 1;
+    return CLI_SCAN_RESULT;
+  });
+  await assert.rejects(
+    client.scanCli({
+      mode: "full",
+      idempotencyKey: "op-key-0021",
+      includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS + 1 }, () => "/tmp/root"),
+    }),
+    (reason: unknown) => {
+      assert.ok(reason instanceof IpcContractError);
+      assert.match(reason.message, /at most 8 roots/);
+      return true;
+    },
+  );
+  assert.equal(calls, 0, "an over-bound include_paths never reaches the transport");
+  // Exactly 8 roots are accepted.
+  await client.scanCli({
+    mode: "full",
+    idempotencyKey: "op-key-0022",
+    includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS }, () => "/tmp/root"),
+  });
+  assert.equal(calls, 1);
 });

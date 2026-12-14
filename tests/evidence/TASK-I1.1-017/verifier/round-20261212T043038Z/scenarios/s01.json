@@ -1,0 +1,525 @@
+{
+ "scenario": "CLIENT-TASK-I1.1-017-01",
+ "started_utc": "2026-12-12T04:54:28Z",
+ "steps": [
+  {
+   "step": "S01-01 record initial Daemon Health",
+   "tag": "s01-01-initial",
+   "at_utc": "2026-12-12T04:54:28Z",
+   "health": {
+    "Instance ID": "inst-4370-d8d8d3eb7323714e",
+    "PID": "17264",
+    "Parent PID": "18748",
+    "State": "STOPPED",
+    "DB State": "ERROR",
+    "Reason": "shutdown_completed",
+    "Heartbeat Seq": "4",
+    "Heartbeat At": "2026-12-12T03:21:47Z",
+    "Started At": "2026-12-12T03:21:42Z",
+    "Uptime (ms)": "—",
+    "Correlation ID": "cid-18f0689b301736c0-13",
+    "Shutdown Result": "—",
+    "Shutdown Message": "—",
+    "Shutdown Correlation ID": "—"
+   },
+   "health_line": "■ STOPPED (stopped) — reason: shutdown_completed",
+   "cdp_ms": 40,
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S01-01.png",
+    "width": 1296,
+    "height": 839
+   }
+  },
+  {
+   "step": "S01-02 click Refresh Health (real mouse) and read back",
+   "click": {
+    "control": "Refresh Health",
+    "type": "ButtonControl",
+    "rect": [
+     480,
+     848,
+     602,
+     881
+    ],
+    "point": [
+     541,
+     864
+    ],
+    "scrolls": [
+     {
+      "dir": "down",
+      "steps": 3
+     }
+    ],
+    "at_utc": "2026-12-12T04:54:33Z",
+    "at_ms": 1797051273532
+   },
+   "cid_timeline": [
+    {
+     "t": 0.006,
+     "cid": "cid-18f0689cb58f2e60-18",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 0.2,
+     "cid": "cid-18f0689cb58f2e60-18",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 0.366,
+     "cid": "cid-18f0689cb58f2e60-18",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 0.533,
+     "cid": "cid-18f0689cb58f2e60-18",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 0.689,
+     "cid": "cid-18f0689cb58f2e60-18",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 0.869,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.036,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.193,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.35,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.516,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.685,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 1.851,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 2.033,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 2.201,
+     "cid": "cid-18f0689ceef77d74-19",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 2.371,
+     "cid": "cid-18f0689d486bcf18-1a",
+     "pid": "17264",
+     "state": "STOPPED"
+    },
+    {
+     "t": 2.551,
+     "cid": "cid-18f0689d486bcf18-1a",
+     "pid": "17264",
+     "state": "STOPPED"
+    }
+   ],
+   "health": {
+    "Instance ID": "inst-4370-d8d8d3eb7323714e",
+    "PID": "17264",
+    "Parent PID": "18748",
+    "State": "STOPPED",
+    "DB State": "ERROR",
+    "Reason": "shutdown_completed",
+    "Heartbeat Seq": "4",
+    "Heartbeat At": "2026-12-12T03:21:47Z",
+    "Started At": "2026-12-12T03:21:42Z",
+    "Uptime (ms)": "—",
+    "Correlation ID": "cid-18f0689d486bcf18-1a",
+    "Shutdown Result": "—",
+    "Shutdown Message": "—",
+    "Shutdown Correlation ID": "—"
+   },
+   "health_line": "■ STOPPED (stopped) — reason: shutdown_completed",
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S01-02.png",
+    "width": 1296,
+    "height": 839
+   },
+   "log_offset_before": 2992,
+   "log_lines_since_ms": 7616,
+   "log_lines": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689be2cd5ab0-15 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689c3c8d6e78-16 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689c95a23fac-17 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689cb58f2e60-18 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689ceef77d74-19 daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689d486bcf18-1a daemon_state=STOPPED active_runs=0 reason=shutdown_completed"
+   ]
+  },
+  {
+   "step": "S01-03 click Start / Reconnect Daemon (real mouse) and read back",
+   "click": {
+    "control": "Start / Reconnect Daemon",
+    "type": "ButtonControl",
+    "rect": [
+     610,
+     843,
+     805,
+     876
+    ],
+    "point": [
+     707,
+     859
+    ],
+    "scrolls": [],
+    "at_utc": "2026-12-12T04:54:38Z",
+    "at_ms": 1797051278550
+   },
+   "elapsed_s": 0.02,
+   "health": {
+    "Instance ID": "inst-5e18-884a1d29c85b0201",
+    "PID": "24088",
+    "Parent PID": "31516",
+    "State": "RUNNING",
+    "DB State": "NOT_INITIALIZED",
+    "Reason": "ok",
+    "Heartbeat Seq": "0",
+    "Heartbeat At": "2026-12-12T04:54:38Z",
+    "Started At": "2026-12-12T04:54:38Z",
+    "Uptime (ms)": "21",
+    "Correlation ID": "cid-18f0689de48c5480-1d",
+    "Shutdown Result": "—",
+    "Shutdown Message": "—",
+    "Shutdown Correlation ID": "—"
+   },
+   "health_line": "● RUNNING (running) — reason: ok",
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S01-03.png",
+    "width": 1296,
+    "height": 839
+   },
+   "log_offset_before": 3850,
+   "log_lines": [
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689da1c9772c-1b daemon_state=STOPPED active_runs=0 reason=shutdown_completed",
+    "[maestro-desktop] command=system.shutdown outcome=already_stopped correlation_id=cid-18f0689de0a14eac-1c daemon_state=ALREADY_STOPPED",
+    "[maestro-daemon] event=started instance_id=inst-5e18-884a1d29c85b0201 pid=24088 parent_pid=31516 port=51757 correlation_id=-",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689de48c5480-1d instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=0 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689de48c5480-1d instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=0 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689de48c5480-1d daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689dfb380058-1e instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=0 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689dfb380058-1e instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=0 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689dfb380058-1e daemon_state=RUNNING active_runs=0 reason=ok"
+   ],
+   "prev_pid": "17264"
+  },
+  {
+   "step": "S01-04 click Invoke system.getStatus and compare raw JSON to Daemon Health",
+   "click": {
+    "control": "Invoke system.getStatus",
+    "type": "ButtonControl",
+    "rect": [
+     676,
+     883,
+     857,
+     916
+    ],
+    "point": [
+     766,
+     899
+    ],
+    "scrolls": [
+     {
+      "dir": "down",
+      "steps": 8
+     },
+     {
+      "dir": "down",
+      "steps": 8
+     }
+    ],
+    "at_utc": "2026-12-12T04:54:49Z",
+    "at_ms": 1797051289988
+   },
+   "screenshot": {
+    "path": "C:\\Users\\xuesh\\.maestro\\worktrees\\w-client-017\\docs\\iterations\\i1.1\\TASK-I1.1-017\\evidence\\verifier\\round-20261212T043038Z\\screenshots\\S01-04.png",
+    "width": 1296,
+    "height": 839
+   },
+   "build_rows": {
+    "App": "maestro-desktop",
+    "Version": "0.1.0",
+    "Build Channel": "stable",
+    "Commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+    "Build ID": "6b1cce9f-318ef59",
+    "Contract Version": "1.6.0",
+    "Data Source": "TAURI_IPC_REAL",
+    "Mock Mode": "DISABLED",
+    "Product Version": "pending",
+    "Version Contract": "pending"
+   },
+   "raw_response_text": "{\n  \"daemon_state\": \"RUNNING\",\n  \"db_state\": \"NOT_INITIALIZED\",\n  \"active_runs\": 0,\n  \"correlation_id\": \"cid-18f068a08b02f380-26\",\n  \"scan_state\": \"NOT_RUN\",\n  \"reason\": \"ok\",\n  \"instance_id\": \"inst-5e18-884a1d29c85b0201\",\n  \"pid\": 24088,\n  \"parent_pid\": 31516,\n  \"heartbeat_seq\": 11,\n  \"heartbeat_at\": \"2026-12-12T04:54:50Z\",\n  \"started_at\": \"2026-12-12T04:54:38Z\",\n  \"uptime_ms\": 11402,\n  \"build\": {\n    \"app\": \"maestro-desktop\",\n    \"version\": \"0.1.0\",\n    \"build_channel\": \"stable\",\n    \"commit\": \"318ef595857ea5f9ffab4cb72688716aa271a97c\",\n    \"build_id\": \"6b1cce9f-318ef59\",\n    \"contract_version\": \"1.6.0\",\n    \"data_source\": \"TAURI_IPC_REAL\",\n    \"mock_mode\": \"DISABLED\"\n  }\n}",
+   "raw_json": {
+    "daemon_state": "RUNNING",
+    "db_state": "NOT_INITIALIZED",
+    "active_runs": 0,
+    "correlation_id": "cid-18f068a08b02f380-26",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-5e18-884a1d29c85b0201",
+    "pid": 24088,
+    "parent_pid": 31516,
+    "heartbeat_seq": 11,
+    "heartbeat_at": "2026-12-12T04:54:50Z",
+    "started_at": "2026-12-12T04:54:38Z",
+    "uptime_ms": 11402,
+    "build": {
+     "app": "maestro-desktop",
+     "version": "0.1.0",
+     "build_channel": "stable",
+     "commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+     "build_id": "6b1cce9f-318ef59",
+     "contract_version": "1.6.0",
+     "data_source": "TAURI_IPC_REAL",
+     "mock_mode": "DISABLED"
+    }
+   },
+   "log_lines": [
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689e549f7ba8-1f instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=1 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689e549f7ba8-1f instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=1 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689e549f7ba8-1f daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689eae345b48-20 instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=3 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689eae345b48-20 instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=3 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689eae345b48-20 daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689f076550c8-21 instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=4 state=RUNNING",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689f076550c8-21 instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=4 state=RUNNING",
+    "[maestro-desktop] command=system.getStatus correlation_id=cid-18f0689f076550c8-21 daemon_state=RUNNING active_runs=0 reason=ok",
+    "[maestro-daemon] command=system.getStatus outcome=ok correlation_id=cid-18f0689f60d627cc-22 instance_id=inst-5e18-884a1d29c85b0201 heartbeat_seq=6 state=RUNNING"
+   ]
+  }
+ ],
+ "initial_build_rows": {
+  "App": "maestro-desktop",
+  "Version": "0.1.0",
+  "Build Channel": "stable",
+  "Commit": "318ef595857ea5f9ffab4cb72688716aa271a97c",
+  "Build ID": "6b1cce9f-318ef59",
+  "Contract Version": "1.6.0",
+  "Data Source": "TAURI_IPC_REAL",
+  "Mock Mode": "DISABLED",
+  "Product Version": "pending",
+  "Version Contract": "pending"
+ },
+ "procs_before": [
+  {
+   "pid": 31516,
+   "parent_pid": 16520,
+   "exe": "maestro-desktop.exe",
+   "threads": 22
+  }
+ ],
+ "tasklist_before": {
+  "maestro-desktop.exe": [
+   "\"maestro-desktop.exe\",\"31516\",\"Console\",\"4\",\"30,468 K\""
+  ],
+  "maestro-daemon.exe": [
+   "信息: 没有运行的任务匹配指定标准。"
+  ]
+ },
+ "publication_before": {
+  "exists": true,
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+  "sha256": "400e92ba6e84e045d4c7266d1d82f2989d423eb8a080c8881ad7dfccc8dea3a4",
+  "bytes": 444,
+  "doc": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-4370-d8d8d3eb7323714e",
+   "pid": 17264,
+   "parent_pid": 18748,
+   "session_id": "sess-18748-1a2684550cc",
+   "port": 62671,
+   "token": "946a2e7e80c7bca66cf3fcf44bd48d0a",
+   "started_at": "2026-12-12T03:21:42Z",
+   "heartbeat_seq": 4,
+   "heartbeat_at": "2026-12-12T03:21:47Z",
+   "updated_at_ms": 1797045707204,
+   "last_idempotency_key": "cid-18f0638caeff5ae4-18",
+   "stopped": true
+  }
+ },
+ "procs_after_start": [
+  {
+   "pid": 31516,
+   "parent_pid": 16520,
+   "exe": "maestro-desktop.exe",
+   "threads": 23
+  },
+  {
+   "pid": 24088,
+   "parent_pid": 31516,
+   "exe": "maestro-desktop.exe",
+   "threads": 6
+  }
+ ],
+ "tasklist_after_start": {
+  "maestro-desktop.exe": [
+   "\"maestro-desktop.exe\",\"31516\",\"Console\",\"4\",\"30,908 K\"",
+   "\"maestro-desktop.exe\",\"24088\",\"Console\",\"4\",\"11,840 K\""
+  ],
+  "maestro-daemon.exe": [
+   "信息: 没有运行的任务匹配指定标准。"
+  ]
+ },
+ "publication_after_start": {
+  "exists": true,
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime\\daemon.json",
+  "sha256": "1c6839f3db5a130d91ff07408f646032be1e9b2b96ccdb80b6b45dc62fbf07dd",
+  "bytes": 424,
+  "doc": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-5e18-884a1d29c85b0201",
+   "pid": 24088,
+   "parent_pid": 31516,
+   "session_id": "sess-31516-1a2689a6520",
+   "port": 51757,
+   "token": "6db29013759209051387534aff3dfcd6",
+   "started_at": "2026-12-12T04:54:38Z",
+   "heartbeat_seq": 1,
+   "heartbeat_at": "2026-12-12T04:54:39Z",
+   "updated_at_ms": 1797051279665,
+   "last_idempotency_key": null,
+   "stopped": false
+  }
+ },
+ "publication_after_start_redacted": {
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-5e18-884a1d29c85b0201",
+  "pid": 24088,
+  "parent_pid": 31516,
+  "session_id": "sess-31516-1a2689a6520",
+  "port": 51757,
+  "token": "[REDACTED]",
+  "started_at": "2026-12-12T04:54:38Z",
+  "heartbeat_seq": 1,
+  "heartbeat_at": "2026-12-12T04:54:39Z",
+  "updated_at_ms": 1797051279665,
+  "last_idempotency_key": null,
+  "stopped": false
+ },
+ "ui_vs_raw": [
+  {
+   "field": "Instance ID",
+   "ui": "inst-5e18-884a1d29c85b0201",
+   "raw_key": "instance_id",
+   "raw": "inst-5e18-884a1d29c85b0201",
+   "equal": true
+  },
+  {
+   "field": "PID",
+   "ui": "24088",
+   "raw_key": "pid",
+   "raw": 24088,
+   "equal": true
+  },
+  {
+   "field": "Parent PID",
+   "ui": "31516",
+   "raw_key": "parent_pid",
+   "raw": 31516,
+   "equal": true
+  },
+  {
+   "field": "State",
+   "ui": "RUNNING",
+   "raw_key": "daemon_state",
+   "raw": "RUNNING",
+   "equal": true
+  },
+  {
+   "field": "Reason",
+   "ui": "ok",
+   "raw_key": "reason",
+   "raw": "ok",
+   "equal": true
+  },
+  {
+   "field": "Heartbeat Seq",
+   "ui": "11",
+   "raw_key": "heartbeat_seq",
+   "raw": 11,
+   "equal": true
+  },
+  {
+   "field": "Heartbeat At",
+   "ui": "2026-12-12T04:54:50Z",
+   "raw_key": "heartbeat_at",
+   "raw": "2026-12-12T04:54:50Z",
+   "equal": true
+  },
+  {
+   "field": "Started At",
+   "ui": "2026-12-12T04:54:38Z",
+   "raw_key": "started_at",
+   "raw": "2026-12-12T04:54:38Z",
+   "equal": true
+  },
+  {
+   "field": "Uptime (ms)",
+   "ui": "11402",
+   "raw_key": "uptime_ms",
+   "raw": 11402,
+   "equal": true
+  },
+  {
+   "field": "Correlation ID",
+   "ui": "cid-18f068a08b02f380-26",
+   "raw_key": "correlation_id",
+   "raw": "cid-18f068a08b02f380-26",
+   "equal": true
+  }
+ ],
+ "os_publication_check": {
+  "ui_pid": "24088",
+  "ui_instance_id": "inst-5e18-884a1d29c85b0201",
+  "ui_parent_pid": "31516",
+  "os_pids": [
+   31516,
+   24088
+  ],
+  "pub_pid": 24088,
+  "pub_instance_id": "inst-5e18-884a1d29c85b0201",
+  "pub_heartbeat_seq": 1,
+  "pid_matches_os": true,
+  "ui_pid_equals_pub_pid": true,
+  "ui_instance_equals_pub_instance": true
+ },
+ "ended_utc": "2026-12-12T04:54:51Z"
+}

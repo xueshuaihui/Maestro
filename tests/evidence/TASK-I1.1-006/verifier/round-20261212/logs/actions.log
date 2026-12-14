@@ -1,0 +1,103 @@
+2026-12-12T14:09:17Z LAUNCH pid=3436 bin=/Users/xuesh/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T14:15:26Z SHOT P00-build-runtime.png bytes=343966
+2026-12-12T14:15:26Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:15:30Z SHOT P01-daemon-running.png bytes=428628
+2026-12-12T14:15:30Z PRESS[Refresh DB Status] exit=0 out=PRESS[Refresh DB Status] role=AXButton result=0 err=
+2026-12-12T14:15:31Z PRESS[Create / Migrate] exit=0 out=PRESS[Create / Migrate] role=AXButton result=0 err=
+2026-12-12T14:16:50Z SHOT P02-db-ready.png bytes=418961
+2026-12-12T14:16:52Z SHOT P03-event-section.png bytes=418961
+2026-12-12T14:17:04Z SHOT test-focus.png bytes=418961
+2026-12-12T14:17:23Z SHOT test-focus2.png bytes=419098
+2026-12-12T14:18:50Z SHOT probe-p0.png bytes=462098
+2026-12-12T14:18:54Z SHOT probe-p1.png bytes=461375
+2026-12-12T14:18:58Z SHOT probe-p2.png bytes=462816
+2026-12-12T14:19:02Z SHOT probe-p3.png bytes=460171
+2026-12-12T14:19:50Z SETVALUE[After cursor]=0 exit=0 out=SETVALUE[After cursor] role=AXTextField result=0 readback=[0]
+2026-12-12T14:19:51Z SETVALUE[Replay limit]=50 exit=0 out=SETVALUE[Replay limit] role=AXTextField result=0 readback=[50]
+2026-12-12T14:19:51Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:21:31Z SETVALUE[After cursor]=999999 exit=0 out=SETVALUE[After cursor] role=AXTextField result=0 readback=[0]
+2026-12-12T14:21:32Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:21:34Z SETVALUE[After cursor]=0 exit=0 out=SETVALUE[After cursor] role=AXTextField result=0 readback=[0]
+2026-12-12T14:21:35Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:21:38Z SETVALUE[After cursor]=0 exit=0 out=SETVALUE[After cursor] role=AXTextField result=0 readback=[0]
+2026-12-12T14:21:39Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:23:55Z PRESS[Dev / Diagnostics] exit=0 out=PRESS[Dev / Diagnostics] role=AXButton result=0
+PRESS[Dev / Diagnostics] role=AXHeading result=0 err=
+2026-12-12T14:23:59Z SHOT S01-01-build-runtime.png bytes=429548
+2026-12-12T14:23:59Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:24:03Z SHOT S01-02-daemon-health.png bytes=447504
+2026-12-12T14:24:03Z SETTEXT[After cursor]=0 exit=0 out=SETTEXT[After cursor]=0 len=1 result=0 readback=[0] err=
+2026-12-12T14:24:04Z SETTEXT[Replay limit]=50 exit=0 out=SETTEXT[Replay limit]=50 len=2 result=0 readback=[50] err=
+2026-12-12T14:24:04Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:24:08Z SHOT S01-03-replay-first.png bytes=455023
+2026-12-12T14:24:08Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:24:10Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:24:14Z SHOT S01-04-after-shutdown.png bytes=484507
+2026-12-12T14:24:14Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:24:18Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:24:22Z SHOT S01-05-after-restart.png bytes=531788
+2026-12-12T14:24:22Z SETTEXT[After cursor]=0 exit=0 out=SETTEXT[After cursor]=0 len=1 result=0 readback=[0] err=
+2026-12-12T14:24:23Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:24:26Z SHOT S01-06-sweep.png bytes=533517
+2026-12-12T14:24:27Z SETTEXT[After cursor]=999999 exit=0 out=SETTEXT[After cursor]=999999 len=1 result=0 readback=[0] err=
+2026-12-12T14:24:27Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:24:31Z SHOT S01-07-empty-page.png bytes=532598
+2026-12-12T14:24:31Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:25:50Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:26:08Z SHOT S02-01-inserted.png bytes=437974
+2026-12-12T14:26:09Z SETTEXT[After cursor]=0 exit=0 out=SETTEXT[After cursor]=0 len=1 result=0 readback=[0] err=
+2026-12-12T14:26:09Z SETTEXT[Replay limit]=50 exit=0 out=SETTEXT[Replay limit]=50 len=2 result=0 readback=[50] err=
+2026-12-12T14:26:09Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:26:13Z SHOT S02-02-replay.png bytes=531563
+2026-12-12T14:26:14Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:26:18Z SHOT S02-03-refresh-1.png bytes=436613
+2026-12-12T14:26:18Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:26:22Z SHOT S02-03-refresh-2.png bytes=529662
+2026-12-12T14:26:22Z SETTEXT[After cursor]=0 exit=0 out=SETTEXT[After cursor]=0 len=1 result=0 readback=[0] err=
+2026-12-12T14:26:22Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:26:26Z SHOT S02-04-replay-again.png bytes=530234
+2026-12-12T14:26:27Z SETTEXT[After cursor]=1088 exit=0 out=SETTEXT[After cursor]=1088 len=1 result=0 readback=[0] err=
+2026-12-12T14:26:27Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:26:31Z SHOT S02-05-after-e1.png bytes=532430
+2026-12-12T14:26:34Z SHOT S02-06-identity.png bytes=532430
+2026-12-12T14:26:34Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:27:00Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:27:02Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:05Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:27:09Z SHOT S03-01-replay.png bytes=529508
+2026-12-12T14:27:10Z SHOT S03-02-outbox-enqueued.png bytes=529508
+2026-12-12T14:27:11Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:27:16Z SHOT S03-03-stopped.png bytes=441994
+2026-12-12T14:27:17Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:27:20Z SHOT S03-04-restarted.png bytes=465113
+2026-12-12T14:27:21Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:22Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:24Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:28Z SHOT S03-05-outbox-recovered.png bytes=536332
+2026-12-12T14:27:28Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:29Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:31Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:27:34Z SHOT S03-06-stable.png bytes=437396
+2026-12-12T14:27:36Z SHOT S03-07-unknown-events.png bytes=536332
+2026-12-12T14:27:36Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:29:13Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:29:15Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:18Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T14:29:22Z SHOT S03-01-replay.png bytes=535145
+2026-12-12T14:29:25Z SHOT S03-02-outbox-enqueued.png bytes=535145
+2026-12-12T14:29:25Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:29:30Z SHOT S03-03-stopped.png bytes=438924
+2026-12-12T14:29:31Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:29:36Z SHOT S03-04-restarted.png bytes=468096
+2026-12-12T14:29:36Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:38Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:39Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:43Z SHOT S03-05-outbox-recovered.png bytes=535503
+2026-12-12T14:29:43Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:45Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:46Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T14:29:50Z SHOT S03-06-stable.png bytes=436702
+2026-12-12T14:29:51Z SHOT S03-07-unknown-events.png bytes=535503
+2026-12-12T14:29:52Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T14:30:07Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T14:32:20Z EXIT pid=3436 code=-15

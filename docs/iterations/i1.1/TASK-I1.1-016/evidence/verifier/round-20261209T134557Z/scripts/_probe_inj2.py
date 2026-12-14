@@ -1,0 +1,1 @@
+import json,sys,fscheck;d=json.load(open(sys.argv[1],encoding="utf-8"));p=[e["path"] for e in d["injection"]["entries"] if e["path"].endswith(".db")][0];print(json.dumps(fscheck.sqlite_probe(p),ensure_ascii=False,indent=1))

@@ -1,0 +1,35 @@
+✓ Lockfile passes supply-chain policies (verified 1h ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +194
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: C:\Users\xuesh\AppData\Local\pnpm\store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 194, reused 194, downloaded 0, added 26
+Progress: resolved 194, reused 194, downloaded 0, added 103
+Progress: resolved 194, reused 194, downloaded 0, added 184
+Progress: resolved 194, reused 194, downloaded 0, added 192
+Progress: resolved 194, reused 194, downloaded 0, added 194, done
+.../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+
+dependencies:
++ @ant-design/icons 6.3.4
++ @tauri-apps/api 2.13.0
++ antd 6.7.2
++ react 19.3.1
++ react-dom 19.3.1
+
+devDependencies:
++ @eslint/js 9.39.5
++ @tauri-apps/cli 2.13.0
++ @types/node 22.20.7
++ @types/react 19.3.3
++ @types/react-dom 19.3.0
++ eslint 9.39.5
++ typescript 5.9.3
++ typescript-eslint 8.48.0
++ vite 7.3.8
+
+Done in 6.2s using pnpm v11.28.5

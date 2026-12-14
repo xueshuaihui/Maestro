@@ -1,0 +1,111 @@
+{
+ "captured_at_utc": "2026-12-10T14:59:22Z",
+ "root": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop",
+ "archive_dir": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z\\archive\\after-016-20261210T1459Z",
+ "reason": "fresh profile for CLIENT-TASK-I1.1-005-01 backfill",
+ "files": [
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+   "relative": "maestro.db",
+   "bytes": 950272,
+   "sha256": "605c173b964b1afbb05938179f6089c9d9e080cc3d1c784c3f2993d7b68d800c"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.db",
+   "relative": "backups\\backup-v1_4_0-1796914328192772700.db",
+   "bytes": 950272,
+   "sha256": "840eec21db4e91d3de56fa30304e8dd98a15853984cb3dd1ab1bcb747233cb76"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914328192772700.meta",
+   "relative": "backups\\backup-v1_4_0-1796914328192772700.meta",
+   "bytes": 303,
+   "sha256": "e12fd8377b5580bc3dd49ffb1457b8d0889c54034c53896f97f30986c92ad698"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914434744631200.db",
+   "relative": "backups\\backup-v1_4_0-1796914434744631200.db",
+   "bytes": 950272,
+   "sha256": "f3bc0107cb19464066f5632dbe9197b626ff6b202f55862e1987b8c0af07f269"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914434744631200.meta",
+   "relative": "backups\\backup-v1_4_0-1796914434744631200.meta",
+   "bytes": 303,
+   "sha256": "4466a0380ca94e816ec35e115ba207226422de47aac1cc60793f3c71d900471b"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914656841307200.db",
+   "relative": "backups\\backup-v1_4_0-1796914656841307200.db",
+   "bytes": 950272,
+   "sha256": "8ad398c602927f5658e298a8dcd69e3182d4aaf5a34c03d59a52ed5ff9c5b3ed"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914656841307200.meta",
+   "relative": "backups\\backup-v1_4_0-1796914656841307200.meta",
+   "bytes": 303,
+   "sha256": "2b41c1a0a9b042516ddafe6b951294a821dbd3972b6c2c08d052f9f4918beb00"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0001_initial.sql",
+   "relative": "migrations\\0001_initial.sql",
+   "bytes": 70317,
+   "sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0002_v1_1_to_v1_2.sql",
+   "relative": "migrations\\0002_v1_1_to_v1_2.sql",
+   "bytes": 50824,
+   "sha256": "9367dbc083edd9d669d4a2e3130b8e2207e8167ef09dd9d54523dc9302ed3aac"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0003_v1_2_to_v1_3.sql",
+   "relative": "migrations\\0003_v1_2_to_v1_3.sql",
+   "bytes": 1576,
+   "sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0004_v1_3_to_v1_4.sql",
+   "relative": "migrations\\0004_v1_3_to_v1_4.sql",
+   "bytes": 22064,
+   "sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+   "relative": "diagnostics\\failure-injection.db",
+   "bytes": 4096,
+   "sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+   "relative": "diagnostics\\failure-injection.db.unstartable",
+   "bytes": 258,
+   "sha256": "8c5be519e1b5851b1cf00cc02364667822f2eaa1b2ea04f3f71ef7be3e6e7def"
+  },
+  {
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\migrations\\0001_initial.sql",
+   "relative": "diagnostics\\migrations\\0001_initial.sql",
+   "bytes": 151,
+   "sha256": "4f9068a368781c1c4eeeefd9badfe1a0f7dbfb6fa527d9a2f59c85961021c8b3"
+  }
+ ],
+ "moved": [
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+   "to": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z\\archive\\after-016-20261210T1459Z\\maestro.db"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+   "to": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z\\archive\\after-016-20261210T1459Z\\backups"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations",
+   "to": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z\\archive\\after-016-20261210T1459Z\\migrations"
+  },
+  {
+   "from": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics",
+   "to": "C:/Users/xuesh/.maestro/worktrees/w-client-016c/docs/iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z\\archive\\after-016-20261210T1459Z\\diagnostics"
+  }
+ ],
+ "remaining": []
+}

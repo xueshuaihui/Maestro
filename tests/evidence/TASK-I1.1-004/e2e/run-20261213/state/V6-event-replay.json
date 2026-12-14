@@ -1,0 +1,20 @@
+{
+  "events": [
+    {
+      "aggregate_id": "inst-9b4f-ec29ff55e396b0ff",
+      "aggregate_type": "daemon",
+      "causation_id": "cause-event-67128a99ae7b7e15",
+      "correlation_id": "cid-004-status-01",
+      "cursor": 1,
+      "event_id": "evt-dc5f7b34c133406c8c9b434c86daa749dcf65e95f20d041442f2da34b554e391",
+      "event_type": "daemon.health.changed",
+      "occurred_at": "2026-12-12T20:52:03Z",
+      "payload": {
+        "previous_state": "RUNNING",
+        "state": "RUNNING"
+      },
+      "source": "maestro-daemon"
+    }
+  ],
+  "next_cursor": 1
+}

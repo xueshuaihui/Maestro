@@ -1,0 +1,79 @@
+{
+ "captured_at_utc": "2026-12-10T15:05:36Z",
+ "profile_root": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop",
+ "file_count": 12,
+ "files": [
+  {
+   "relative": "maestro.db",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+   "bytes": 950272,
+   "sha256": "2b0ae85b8dd8c3019eb8f73902483c04c1b4587ec1783126a4168204e5960e3e"
+  },
+  {
+   "relative": "backups\\backup-v1_4_0-1796914842698046500.db",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db",
+   "bytes": 950272,
+   "sha256": "b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e"
+  },
+  {
+   "relative": "backups\\backup-v1_4_0-1796914842698046500.db-shm",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db-shm",
+   "bytes": 32768,
+   "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+  },
+  {
+   "relative": "backups\\backup-v1_4_0-1796914842698046500.db-wal",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db-wal",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "relative": "backups\\backup-v1_4_0-1796914842698046500.meta",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta",
+   "bytes": 303,
+   "sha256": "48bd8f977e3fbc36e8976410733bf69dccc4b0e17228263f68caf964387ca600"
+  },
+  {
+   "relative": "migrations\\0001_initial.sql",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0001_initial.sql",
+   "bytes": 70317,
+   "sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1"
+  },
+  {
+   "relative": "migrations\\0002_v1_1_to_v1_2.sql",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0002_v1_1_to_v1_2.sql",
+   "bytes": 50824,
+   "sha256": "9367dbc083edd9d669d4a2e3130b8e2207e8167ef09dd9d54523dc9302ed3aac"
+  },
+  {
+   "relative": "migrations\\0003_v1_2_to_v1_3.sql",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0003_v1_2_to_v1_3.sql",
+   "bytes": 1576,
+   "sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a"
+  },
+  {
+   "relative": "migrations\\0004_v1_3_to_v1_4.sql",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0004_v1_3_to_v1_4.sql",
+   "bytes": 22064,
+   "sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785"
+  },
+  {
+   "relative": "diagnostics\\failure-injection.db",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+   "bytes": 4096,
+   "sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362"
+  },
+  {
+   "relative": "diagnostics\\failure-injection.db.unstartable",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+   "bytes": 258,
+   "sha256": "8c5be519e1b5851b1cf00cc02364667822f2eaa1b2ea04f3f71ef7be3e6e7def"
+  },
+  {
+   "relative": "diagnostics\\migrations\\0001_initial.sql",
+   "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\migrations\\0001_initial.sql",
+   "bytes": 151,
+   "sha256": "4f9068a368781c1c4eeeefd9badfe1a0f7dbfb6fa527d9a2f59c85961021c8b3"
+  }
+ ]
+}

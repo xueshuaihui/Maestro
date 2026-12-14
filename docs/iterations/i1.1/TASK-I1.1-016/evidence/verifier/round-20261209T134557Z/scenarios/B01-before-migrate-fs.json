@@ -1,0 +1,24 @@
+{
+ "captured_at_utc": "2026-12-10T14:59:54Z",
+ "root": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop",
+ "db": {
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+  "exists": false
+ },
+ "db_sqlite": {
+  "exists": false
+ },
+ "migrations_dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations",
+ "migrations_dir_exists": false,
+ "migrations": [],
+ "backups": {
+  "dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups",
+  "exists": false,
+  "files": []
+ },
+ "injection": {
+  "dir": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics",
+  "exists": false,
+  "entries": []
+ }
+}

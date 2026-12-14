@@ -1,16 +1,24 @@
 //! Real Tauri v2 desktop shell for Maestro.
 //!
-//! Only the three commands declared in contracts/commands.yaml are registered
-//! (`system.getStatus`, `system.getVersion`, `system.shutdown`). Build identity
-//! comes from build.rs (git HEAD, contract file, migrations, build clock); no
-//! value is hardcoded in the UI.
+//! Only commands declared in contracts/commands.yaml are registered: the three
+//! TASK-I1.1-015 system commands, the four additive DB diagnostics commands of
+//! TASK-I1.1-016, the read-only `event.replay` (TASK-I1.1-006) and — since
+//! TASK-I1.1-013 — the three discovery commands `cli.scan`, `cli.list` and
+//! `agentClient.list`. Build identity comes from build.rs (git HEAD, contract
+//! file, migrations, build clock); no value is hardcoded in the UI.
 //!
 //! `system.getStatus` projects the real Daemon: it is a projection of a real
 //! JSON-RPC round trip (or a real failure to reach the daemon), never a
 //! constant. See `client::Supervisor` for the liveness rules.
 
+pub mod bridge;
 mod client;
 mod daemon;
+mod db;
+// TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
+// discovery tables + the three cli.scan.* events). No new command surface lives
+// here; the three arms are dispatched in `daemon.rs` and proxied below.
+mod discovery;
 mod runtime;
 
 use std::io::Write;
@@ -18,14 +26,18 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::{command, Manager};
 
-use client::{Health, Supervisor};
+use bridge::DaemonBridge;
+use client::{CallFailure, Health, LastAppend, OutboxEntry, Supervisor, MUTATION_TIMEOUT_MS};
+use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
+use maestro_daemon::supervisor::{causation_stage, diagnostic_fields, log_schema, sanitize_log_line};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
-fn correlation_id() -> String {
+pub(crate) fn correlation_id() -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -35,40 +47,54 @@ fn correlation_id() -> String {
 }
 
 /// One-directional stdout log writer: a closed pipe must never panic the app.
-fn emit_log(line: &str) {
+/// TASK-I1.1-010 adds a final redaction pass; the existing one-line format is
+/// otherwise unchanged.
+pub(crate) fn emit_log(line: &str) {
+    let line = sanitize_log_line(line);
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{line}");
     let _ = stdout.flush();
 }
 
-fn success_log_line(status: &SystemStatus) -> String {
+/// Additive diagnostic text sanitiser, shared by log and UI-copy paths.
+pub fn redact_diagnostic_text(value: &str) -> String {
+    sanitize_log_line(value)
+}
+
+pub(crate) fn success_log_line(status: &SystemStatus) -> String {
     format!(
-        "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={}",
-        status.correlation_id, status.daemon_state, status.active_runs, status.reason
+        "[maestro-desktop] command=system.getStatus correlation_id={} daemon_state={} active_runs={} reason={} {}",
+        status.correlation_id,
+        status.daemon_state,
+        status.active_runs,
+        status.reason,
+        diagnostic_fields(&status.correlation_id, causation_stage::COMMAND)
     )
 }
 
-fn probe_error_log_line(correlation_id: &str) -> String {
+pub(crate) fn probe_error_log_line(correlation_id: &str) -> String {
     format!(
-        "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id}"
+        "[maestro-desktop] command=system.getStatus outcome=error reason=contract_probe_argument correlation_id={correlation_id} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
     )
 }
 
-fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
+pub(crate) fn shutdown_log_line(outcome: &str, correlation_id: &str, state: &str) -> String {
     format!(
-        "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state}"
+        "[maestro-desktop] command=system.shutdown outcome={outcome} correlation_id={correlation_id} daemon_state={state} {}",
+        diagnostic_fields(correlation_id, causation_stage::COMMAND)
     )
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-struct CommandError {
-    code: String,
-    message: String,
-    retryable: bool,
-    correlation_id: String,
+pub struct CommandError {
+    pub code: String,
+    pub message: String,
+    pub retryable: bool,
+    pub correlation_id: String,
 }
 
-fn contract_probe_error(correlation_id: &str) -> CommandError {
+pub(crate) fn contract_probe_error(correlation_id: &str) -> CommandError {
     CommandError {
         code: "IPC_INVALID_ARGUMENT".to_string(),
         message: "unexpected argument diagnostic_probe for system.getStatus".to_string(),
@@ -78,18 +104,18 @@ fn contract_probe_error(correlation_id: &str) -> CommandError {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct BuildIdentity {
-    app: &'static str,
-    version: &'static str,
-    build_channel: &'static str,
-    commit: &'static str,
-    build_id: &'static str,
-    contract_version: &'static str,
-    data_source: &'static str,
-    mock_mode: &'static str,
+pub struct BuildIdentity {
+    pub app: &'static str,
+    pub version: &'static str,
+    pub build_channel: &'static str,
+    pub commit: &'static str,
+    pub build_id: &'static str,
+    pub contract_version: &'static str,
+    pub data_source: &'static str,
+    pub mock_mode: &'static str,
 }
 
-fn build_identity() -> BuildIdentity {
+pub(crate) fn build_identity() -> BuildIdentity {
     BuildIdentity {
         app: "maestro-desktop",
         version: env!("CARGO_PKG_VERSION"),
@@ -124,38 +150,56 @@ fn version_info() -> VersionInfo {
 /// them is copied from the daemon's `system.getStatus` result; the desktop only
 /// adds the correlation id and the build identity it owns.
 #[derive(Debug, Clone, Serialize)]
-struct SystemStatus {
-    daemon_state: &'static str,
-    db_state: String,
-    active_runs: u32,
-    scan_state: String,
-    reason: &'static str,
-    correlation_id: String,
-    build: BuildIdentity,
+pub struct SystemStatus {
+    pub daemon_state: &'static str,
+    pub db_state: String,
+    pub active_runs: u32,
+    pub scan_state: String,
+    pub reason: &'static str,
+    pub correlation_id: String,
+    /// Additive 1.6.0 diagnostic metadata; the original cid is still present.
+    pub causation_id: String,
+    pub log_schema: &'static str,
+    pub build: BuildIdentity,
     #[serde(skip_serializing_if = "Option::is_none")]
-    instance_id: Option<String>,
+    pub instance_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pid: Option<u32>,
+    pub pid: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    parent_pid: Option<u32>,
+    pub parent_pid: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    heartbeat_seq: Option<u64>,
+    pub heartbeat_seq: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    heartbeat_at: Option<String>,
+    pub heartbeat_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    started_at: Option<String>,
+    pub started_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    uptime_ms: Option<u64>,
+    pub uptime_ms: Option<u64>,
+    /// TASK-I1.1-006 additive, undeclared, read-only diagnostics. Bounded and
+    /// redacted by construction: an integer cursor, the last append outcome and
+    /// at most ten outbox rows without any payload or error text. Registered for
+    /// in-place formalisation in 1.7.0 (docs/10_IPC_API与事件契约.md).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_cursor: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_append: Option<LastAppend>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outbox: Option<Vec<OutboxEntry>>,
 }
 
 impl SystemStatus {
-    fn from_health(health: Health, correlation_id: String) -> Self {
+    pub(crate) fn from_health(health: Health, correlation_id: String) -> Self {
         Self {
             daemon_state: health.daemon_state,
             db_state: health.db_state,
             active_runs: health.active_runs,
             scan_state: health.scan_state.unwrap_or_else(|| "NOT_RUN".to_string()),
             reason: health.reason,
+            causation_id: maestro_daemon::supervisor::causation_id_or_placeholder(
+                &correlation_id,
+                causation_stage::COMMAND,
+            ),
+            log_schema: log_schema::VERSION,
             correlation_id,
             build: build_identity(),
             instance_id: health.instance_id,
@@ -165,100 +209,35 @@ impl SystemStatus {
             heartbeat_at: health.heartbeat_at,
             started_at: health.started_at,
             uptime_ms: health.uptime_ms,
+            event_cursor: health.event_cursor,
+            last_append: health.last_append,
+            outbox: health.outbox,
         }
     }
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct OperationResult {
-    state: String,
+pub struct OperationResult {
+    pub state: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    message: Option<String>,
+    pub message: Option<String>,
     /// The very same id this command wrote to stdout and sent to the daemon
     /// as the JSON-RPC `id`. `OperationResult` allows extra properties in the
     /// contract, so the UI can reconcile three logs without a new command.
     #[serde(skip_serializing_if = "Option::is_none")]
-    correlation_id: Option<String>,
-}
-
-/// Observation only: this never spawns, so it is safe to call from tests and
-/// from every poll.
-fn status_result(
-    supervisor: &Supervisor,
-    diagnostic_probe: Option<String>,
-    spawn_failure: Option<&'static str>,
-) -> Result<SystemStatus, CommandError> {
-    if let Some(correlation_id) = diagnostic_probe {
-        let error = contract_probe_error(&correlation_id);
-        emit_log(&probe_error_log_line(&error.correlation_id));
-        return Err(error);
-    }
-
-    let correlation_id = correlation_id();
-    let health = match spawn_failure {
-        Some(reason) => supervisor.status_with(&correlation_id, Some(reason)),
-        None => supervisor.status(&correlation_id),
-    };
-    let status = SystemStatus::from_health(health, correlation_id);
-    let line = success_log_line(&status);
-    emit_log(&line);
-    Ok(status)
-}
-
-fn shutdown_result(
-    supervisor: &Supervisor,
-    mode: &str,
-    idempotency_key: &str,
-) -> Result<OperationResult, CommandError> {
-    let correlation_id = correlation_id();
-    match supervisor.shutdown(&correlation_id, mode, idempotency_key) {
-        Ok(result) => {
-            let state = result
-                .get("state")
-                .and_then(|value| value.as_str())
-                .unwrap_or("UNKNOWN")
-                .to_string();
-            let message = result
-                .get("message")
-                .and_then(|value| value.as_str())
-                .map(str::to_owned);
-            let outcome = if state == "ALREADY_STOPPED" {
-                "already_stopped"
-            } else {
-                "ok"
-            };
-            emit_log(&shutdown_log_line(outcome, &correlation_id, &state));
-            Ok(OperationResult {
-                state,
-                message,
-                correlation_id: Some(correlation_id),
-            })
-        }
-        Err(error) => {
-            emit_log(&format!(
-                "[maestro-desktop] command=system.shutdown outcome=error reason={} correlation_id={correlation_id}",
-                error.code
-            ));
-            Err(CommandError {
-                code: error.code,
-                message: error.message,
-                retryable: error.retryable,
-                correlation_id: error.correlation_id.unwrap_or(correlation_id),
-            })
-        }
-    }
+    pub correlation_id: Option<String>,
 }
 
 async fn status_on_blocking_thread(
-    supervisor: Arc<Supervisor>,
+    bridge: Arc<DaemonBridge>,
     diagnostic_probe: Option<String>,
 ) -> Result<SystemStatus, CommandError> {
     tauri::async_runtime::spawn_blocking(move || {
-        // Attach when a real daemon is already there, start one only when there
-        // is no publication to attach to. A daemon this app saw die is left
-        // dead on purpose: AC-02 must stay observable.
-        let spawn_failure = supervisor.ensure_running();
-        status_result(&supervisor, diagnostic_probe, spawn_failure)
+        // Attach/start decisions stay in 015's single spawn_gate implementation
+        // on the shared Supervisor; the health decision itself is delegated to
+        // SupervisorApi by the bridge.
+        let spawn_failure = bridge.supervisor().ensure_running();
+        bridge.status(diagnostic_probe, spawn_failure)
     })
     .await
     .map_err(|_| CommandError {
@@ -276,10 +255,10 @@ async fn status_on_blocking_thread(
 // succeed — the client-gate round 20261207T133942Z caught exactly that.
 #[command(rename = "system.getStatus", rename_all = "snake_case")]
 async fn system_get_status(
-    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    bridge: tauri::State<'_, Arc<DaemonBridge>>,
     diagnostic_probe: Option<String>,
 ) -> Result<SystemStatus, CommandError> {
-    status_on_blocking_thread(Arc::clone(&supervisor), diagnostic_probe).await
+    status_on_blocking_thread(Arc::clone(&bridge), diagnostic_probe).await
 }
 
 #[command(rename = "system.getVersion")]
@@ -293,21 +272,664 @@ fn system_get_version() -> VersionInfo {
 
 #[command(rename = "system.shutdown", rename_all = "snake_case")]
 async fn system_shutdown(
-    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    bridge: tauri::State<'_, Arc<DaemonBridge>>,
     mode: String,
     idempotency_key: String,
 ) -> Result<OperationResult, CommandError> {
-    let supervisor = Arc::clone(&supervisor);
+    let bridge = Arc::clone(&bridge);
+    tauri::async_runtime::spawn_blocking(move || bridge.shutdown(&mode, &idempotency_key))
+        .await
+        .map_err(|_| CommandError {
+            code: "IPC_ERROR".to_string(),
+            message: "shutdown task failed".to_string(),
+            retryable: true,
+            correlation_id: correlation_id(),
+        })?
+}
+
+fn invalid_argument(message: impl Into<String>, correlation_id: &str) -> CommandError {
+    CommandError {
+        code: "IPC_INVALID_ARGUMENT".to_string(),
+        message: message.into(),
+        retryable: false,
+        correlation_id: correlation_id.to_string(),
+    }
+}
+
+/// The stable error returned when a `db.*` command finds no live daemon.
+///
+/// This is a pure mapping so a test can pin the code without starting Tauri.
+fn daemon_unavailable_error(reason: &str, correlation_id: &str) -> CommandError {
+    CommandError {
+        code: "DAEMON_UNAVAILABLE".to_string(),
+        message: format!("daemon is not reachable ({reason})"),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    }
+}
+
+/// The desensitised stdout line for a `db.*` command with no live daemon.
+fn daemon_unavailable_log_line(method: &str, correlation_id: &str) -> String {
+    format!(
+        "[maestro-desktop] command={method} outcome=error code=DAEMON_UNAVAILABLE correlation_id={correlation_id}"
+    )
+}
+
+/// The desensitised stdout line for a `db.restore` rejected in the Tauri layer
+/// (before it can reach the daemon). A missing/false `confirm` must be auditable
+/// exactly like the daemon-layer rejection.
+fn restore_confirm_rejection_log_line(correlation_id: &str) -> String {
+    format!(
+        "[maestro-desktop] command=db.restore outcome=error code=IPC_INVALID_ARGUMENT correlation_id={correlation_id}"
+    )
+}
+
+fn required_argument(
+    value: Option<String>,
+    name: &str,
+    correlation_id: &str,
+) -> Result<String, CommandError> {
+    match value {
+        Some(value) if !value.trim().is_empty() => Ok(value),
+        _ => Err(invalid_argument(
+            format!("{name} is required and must not be empty"),
+            correlation_id,
+        )),
+    }
+}
+
+/// Forward one `db.*` command to the real daemon, then parse the daemon result
+/// into the strict contract type. A result that violates the schema is rejected
+/// instead of being handed to the UI as a partially-typed object.
+async fn run_db_command(
+    supervisor: Arc<Supervisor>,
+    method: &'static str,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        shutdown_result(&supervisor, &mode, &idempotency_key)
+        let budget = std::time::Duration::from_millis(MUTATION_TIMEOUT_MS);
+        match supervisor.call_if_running(&correlation_id, method, params, budget) {
+            Ok(value) => {
+                emit_log(&format!(
+                    "[maestro-desktop] command={method} outcome=ok correlation_id={correlation_id}"
+                ));
+                Ok(value)
+            }
+            Err(CallFailure::Rpc(error)) => {
+                let effective = error.correlation_id.unwrap_or(correlation_id);
+                emit_log(&format!(
+                    "[maestro-desktop] command={method} outcome=error code={} correlation_id={effective}",
+                    error.code
+                ));
+                Err(CommandError {
+                    code: error.code,
+                    message: error.message,
+                    retryable: error.retryable,
+                    correlation_id: effective,
+                })
+            }
+            Err(CallFailure::Unavailable(reason)) => {
+                emit_log(&daemon_unavailable_log_line(method, &correlation_id));
+                Err(daemon_unavailable_error(&reason, &correlation_id))
+            }
+        }
     })
     .await
     .map_err(|_| CommandError {
         code: "IPC_ERROR".to_string(),
-        message: "shutdown task failed".to_string(),
+        message: format!("{method} task failed"),
         retryable: true,
-        correlation_id: correlation_id(),
+        correlation_id: cid,
     })?
+}
+
+fn parse_db_result<T: serde::de::DeserializeOwned>(
+    value: Value,
+    method: &str,
+    correlation_id: &str,
+) -> Result<T, CommandError> {
+    serde_json::from_value(value).map_err(|error| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: format!(
+            "{method} returned a result that violates contracts/ipc.schema.json: {error}"
+        ),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    })
+}
+
+// The DB commands are the four additive methods from contract 1.5.0. They are
+// proxies onto the real daemon; this shell never opens a database itself.
+#[command(rename = "db.getStatus", rename_all = "snake_case")]
+async fn db_get_status(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+) -> Result<DbStatusResult, CommandError> {
+    let cid = correlation_id();
+    let value = run_db_command(
+        Arc::clone(&supervisor),
+        "db.getStatus",
+        serde_json::json!({}),
+        cid.clone(),
+    )
+    .await?;
+    parse_db_result(value, "db.getStatus", &cid)
+}
+
+#[command(rename = "db.migrate", rename_all = "snake_case")]
+async fn db_migrate(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+    failure_injection: Option<String>,
+) -> Result<DbMigrateResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let injection = required_argument(failure_injection, "failure_injection", &cid)?;
+    if !matches!(injection.as_str(), "none" | "broken_initial") {
+        return Err(invalid_argument(
+            "failure_injection must be \"none\" or \"broken_initial\"",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({
+        "idempotency_key": key,
+        "failure_injection": injection,
+    });
+    let value = run_db_command(Arc::clone(&supervisor), "db.migrate", params, cid.clone()).await?;
+    parse_db_result(value, "db.migrate", &cid)
+}
+
+#[command(rename = "db.backup", rename_all = "snake_case")]
+async fn db_backup(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+) -> Result<DbBackupResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let params = serde_json::json!({ "idempotency_key": key });
+    let value = run_db_command(Arc::clone(&supervisor), "db.backup", params, cid.clone()).await?;
+    parse_db_result(value, "db.backup", &cid)
+}
+
+#[command(rename = "db.restore", rename_all = "snake_case")]
+async fn db_restore(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    idempotency_key: Option<String>,
+    backup_id: Option<String>,
+    expected_version: Option<String>,
+    confirm: Option<bool>,
+) -> Result<DbRestoreResult, CommandError> {
+    let cid = correlation_id();
+    let key = required_argument(idempotency_key, "idempotency_key", &cid)?;
+    let backup_id = required_argument(backup_id, "backup_id", &cid)?;
+    let expected_version = required_argument(expected_version, "expected_version", &cid)?;
+    // Server-side second confirmation: a missing/false `confirm` never reaches
+    // the daemon, so a disabled UI button is not the only protection.
+    if confirm != Some(true) {
+        emit_log(&restore_confirm_rejection_log_line(&cid));
+        return Err(invalid_argument(
+            "db.restore requires confirm: true; no side effect was performed",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({
+        "idempotency_key": key,
+        "backup_id": backup_id,
+        "expected_version": expected_version,
+        "confirm": true,
+    });
+    let value = run_db_command(Arc::clone(&supervisor), "db.restore", params, cid.clone()).await?;
+    parse_db_result(value, "db.restore", &cid)
+}
+
+// ---------------------------------------------------------------------------
+// event.replay (TASK-I1.1-006)
+// ---------------------------------------------------------------------------
+
+/// `contracts/ipc.schema.json#/$defs/EventReplay.limit` bounds.
+const EVENT_REPLAY_MIN_LIMIT: i64 = 1;
+const EVENT_REPLAY_MAX_LIMIT: i64 = 1_000;
+
+/// `$defs/EventEnvelope`. `deny_unknown_fields` mirrors the schema's
+/// `additionalProperties: false`, so a daemon that grew a field is rejected here
+/// instead of leaking an undeclared property into the UI.
+///
+/// Every optional field is both `default` (the daemon may omit it on the wire)
+/// **and** `skip_serializing_if = "Option::is_none"`. `default` alone only
+/// governs *deserialisation*: without the skip the desktop would serialise an
+/// omitted key back to the frontend as `null`, and `src/src/shared/api/ipc.ts`
+/// (correctly) rejects a present-but-null `schema_version` /
+/// `contract_version` against `contracts/ipc.schema.json`, which types those two
+/// as a plain `integer` / `string`. The view must not invent nulls the daemon
+/// never sent (G-CLIENT round 20261212T — every replay failed with
+/// `IPC_ERROR — schema_version must be an integer >= 1`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EventEnvelopeView {
+    pub event_id: String,
+    pub cursor: i64,
+    pub event_type: String,
+    pub aggregate_type: String,
+    pub aggregate_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correlation_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub causation_id: Option<String>,
+    pub source: String,
+    pub occurred_at: String,
+    pub payload: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_version: Option<i64>,
+}
+
+/// `$defs/EventPage`: exactly `events` and `next_cursor`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EventPageView {
+    pub events: Vec<EventEnvelopeView>,
+    pub next_cursor: i64,
+}
+
+/// Validate one page against what `EventEnvelope`/`EventPage` require, beyond
+/// what `serde` can express: a positive cursor per row, strictly increasing
+/// cursors, an object payload and a bounded next_cursor.
+fn validate_event_page(page: EventPageView, correlation_id: &str) -> Result<EventPageView, CommandError> {
+    let invalid = |message: String| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: format!("event.replay returned a result that violates contracts/ipc.schema.json: {message}"),
+        retryable: true,
+        correlation_id: correlation_id.to_string(),
+    };
+    if page.next_cursor < 0 {
+        return Err(invalid("next_cursor must be >= 0".to_string()));
+    }
+    let mut previous = 0i64;
+    for event in &page.events {
+        if event.cursor < 1 {
+            return Err(invalid("cursor must be >= 1".to_string()));
+        }
+        if event.cursor <= previous {
+            return Err(invalid("cursors must be strictly increasing".to_string()));
+        }
+        previous = event.cursor;
+        if event.event_id.trim().is_empty() {
+            return Err(invalid("event_id must not be empty".to_string()));
+        }
+        if !event.payload.is_object() {
+            return Err(invalid("payload must be an object".to_string()));
+        }
+        if event.schema_version.is_some_and(|version| version < 1) {
+            return Err(invalid("schema_version must be >= 1".to_string()));
+        }
+    }
+    if !page.events.is_empty() && page.next_cursor < previous {
+        return Err(invalid(
+            "next_cursor must not be behind the last row".to_string(),
+        ));
+    }
+    Ok(page)
+}
+
+/// A stopped or absent daemon may be started by an explicit replay request.
+///
+/// The observation path (`system.getStatus`) keeps 015's crash-suppression rule
+/// unchanged: it never resurrects a daemon it saw die. `event.replay` is not an
+/// observation — the operator clicked a button that reads the persisted event
+/// log, and the only reader of that log is the daemon, so this one command may
+/// start a real `--daemon` process (the same start Start/Reconnect performs).
+fn replay_may_start_daemon(reason: &str) -> bool {
+    matches!(
+        reason,
+        "no_runtime_file" | "shutdown_completed" | "heartbeat_stale"
+    )
+}
+
+fn replay_log_line(outcome: &str, correlation_id: &str, extra: &str) -> String {
+    format!(
+        "[maestro-desktop] command=event.replay outcome={outcome} correlation_id={correlation_id}{extra}"
+    )
+}
+
+/// Forward one bounded `event.replay` read, attaching or (for this explicit
+/// request only) starting the daemon, within the 800 ms observation budget.
+fn run_event_replay(
+    supervisor: Arc<Supervisor>,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    let budget = std::time::Duration::from_millis(crate::runtime::PROBE_TIMEOUT_MS);
+    match supervisor.call_if_running(&correlation_id, "event.replay", params.clone(), budget) {
+        Ok(value) => {
+            emit_log(&replay_log_line("ok", &correlation_id, ""));
+            Ok(value)
+        }
+        Err(CallFailure::Rpc(error)) => {
+            let effective = error.correlation_id.unwrap_or(correlation_id);
+            emit_log(&replay_log_line(
+                "error",
+                &effective,
+                &format!(" code={}", error.code),
+            ));
+            Err(CommandError {
+                code: error.code,
+                message: error.message,
+                retryable: error.retryable,
+                correlation_id: effective,
+            })
+        }
+        Err(CallFailure::Unavailable(reason)) => {
+            if !replay_may_start_daemon(&reason) {
+                emit_log(&replay_log_line(
+                    "error",
+                    &correlation_id,
+                    &format!(" code=DAEMON_UNAVAILABLE reason={reason}"),
+                ));
+                return Err(daemon_unavailable_error(&reason, &correlation_id));
+            }
+            emit_log(&replay_log_line(
+                "starting_daemon",
+                &correlation_id,
+                &format!(" reason={reason}"),
+            ));
+            if let Err(failure) = supervisor.spawn() {
+                emit_log(&replay_log_line(
+                    "error",
+                    &correlation_id,
+                    &format!(" code=DAEMON_UNAVAILABLE reason={failure}"),
+                ));
+                return Err(daemon_unavailable_error(failure, &correlation_id));
+            }
+            match supervisor.call_if_running(&correlation_id, "event.replay", params, budget) {
+                Ok(value) => {
+                    emit_log(&replay_log_line("ok_after_start", &correlation_id, ""));
+                    Ok(value)
+                }
+                Err(CallFailure::Rpc(error)) => {
+                    let effective = error.correlation_id.unwrap_or(correlation_id);
+                    emit_log(&replay_log_line(
+                        "error",
+                        &effective,
+                        &format!(" code={}", error.code),
+                    ));
+                    Err(CommandError {
+                        code: error.code,
+                        message: error.message,
+                        retryable: error.retryable,
+                        correlation_id: effective,
+                    })
+                }
+                Err(CallFailure::Unavailable(reason)) => {
+                    emit_log(&replay_log_line(
+                        "error",
+                        &correlation_id,
+                        &format!(" code=DAEMON_UNAVAILABLE reason={reason}"),
+                    ));
+                    Err(daemon_unavailable_error(&reason, &correlation_id))
+                }
+            }
+        }
+    }
+}
+
+#[command(rename = "event.replay", rename_all = "snake_case")]
+async fn event_replay(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    after_cursor: Option<i64>,
+    limit: Option<i64>,
+) -> Result<EventPageView, CommandError> {
+    let cid = correlation_id();
+    let Some(after_cursor) = after_cursor else {
+        return Err(invalid_argument("after_cursor is required", &cid));
+    };
+    if after_cursor < 0 {
+        return Err(invalid_argument("after_cursor must be >= 0", &cid));
+    }
+    let Some(limit) = limit else {
+        return Err(invalid_argument("limit is required", &cid));
+    };
+    if !(EVENT_REPLAY_MIN_LIMIT..=EVENT_REPLAY_MAX_LIMIT).contains(&limit) {
+        return Err(invalid_argument(
+            "limit must be 1..=1000 (the server clamps it to 50)",
+            &cid,
+        ));
+    }
+    let params = serde_json::json!({ "after_cursor": after_cursor, "limit": limit });
+    let supervisor = Arc::clone(&supervisor);
+    let cid_for_task = cid.clone();
+    let value = tauri::async_runtime::spawn_blocking(move || {
+        run_event_replay(supervisor, params, cid_for_task)
+    })
+    .await
+    .map_err(|_| CommandError {
+        code: "IPC_ERROR".to_string(),
+        message: "event.replay task failed".to_string(),
+        retryable: true,
+        correlation_id: cid.clone(),
+    })??;
+    let page: EventPageView = parse_db_result(value, "event.replay", &cid)?;
+    validate_event_page(page, &cid)
+}
+
+// ---------------------------------------------------------------------------
+// cli.scan / cli.list / agentClient.list (TASK-I1.1-013)
+// ---------------------------------------------------------------------------
+
+/// `contracts/ipc.schema.json#/$defs/CliScanRequest.include_paths` bound,
+/// identical to `maestro_application::discovery::MAX_EXTRA_ROOTS`.
+const CLI_SCAN_MAX_INCLUDE_PATHS: usize = 8;
+
+/// Contract bound of `AgentClientListRequest.limit`.
+const AGENT_CLIENT_LIST_MIN_LIMIT: i64 = 1;
+const AGENT_CLIENT_LIST_MAX_LIMIT: i64 = 500;
+
+/// The `mode` values of `$defs/CliScanRequest`.
+fn is_scan_mode(mode: &str) -> bool {
+    matches!(mode, "incremental" | "full")
+}
+
+/// The `health_state` filter values of `$defs/CliListRequest`.
+fn is_cli_health_state(state: &str) -> bool {
+    matches!(state, "unknown" | "healthy" | "degraded" | "unhealthy")
+}
+
+/// The `resource_kind` filter values of `$defs/AgentClientListRequest`.
+fn is_resource_kind(kind: &str) -> bool {
+    matches!(kind, "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool")
+}
+
+/// The `adapter_state` filter values of `$defs/AgentClientListRequest`.
+fn is_adapter_state(state: &str) -> bool {
+    matches!(state, "unsupported" | "pending_validation" | "available" | "error")
+}
+
+/// Tauri-layer pre-validation of `cli.scan`, mirroring the strict daemon arm.
+/// A rejected argument never reaches the daemon, exactly like `db.restore`'s
+/// server-side `confirm` check in this file.
+fn validate_cli_scan_arguments(
+    mode: Option<String>,
+    idempotency_key: Option<String>,
+    include_paths: Option<Vec<String>>,
+) -> Result<(String, String, Vec<String>), CommandError> {
+    let cid = &correlation_id();
+    let mode = required_argument(mode, "mode", cid)?;
+    if !is_scan_mode(&mode) {
+        return Err(invalid_argument(
+            "mode must be \"incremental\" or \"full\"",
+            cid,
+        ));
+    }
+    let key = required_argument(idempotency_key, "idempotency_key", cid)?;
+    let paths = match include_paths {
+        None => Vec::new(),
+        Some(paths) => {
+            if paths.len() > CLI_SCAN_MAX_INCLUDE_PATHS {
+                return Err(invalid_argument(
+                    "include_paths accepts at most 8 roots",
+                    cid,
+                ));
+            }
+            if paths.iter().any(|path| path.trim().is_empty()) {
+                return Err(invalid_argument(
+                    "include_paths must be an array of non-empty strings",
+                    cid,
+                ));
+            }
+            paths
+        }
+    };
+    Ok((mode, key, paths))
+}
+
+/// Tauri-layer pre-validation of `cli.list`.
+fn validate_cli_list_arguments(
+    health_state: Option<String>,
+    enabled_only: Option<bool>,
+) -> Result<(Option<String>, bool), CommandError> {
+    let cid = &correlation_id();
+    let health_state = match health_state {
+        None => None,
+        Some(state) => {
+            if !is_cli_health_state(&state) {
+                return Err(invalid_argument(
+                    "health_state is not one of unknown|healthy|degraded|unhealthy",
+                    cid,
+                ));
+            }
+            Some(state)
+        }
+    };
+    Ok((health_state, enabled_only.unwrap_or(false)))
+}
+
+/// Tauri-layer pre-validation of `agentClient.list`.
+fn validate_agent_client_list_arguments(
+    resource_kind: Option<String>,
+    adapter_state: Option<String>,
+    include_missing: Option<bool>,
+    limit: Option<i64>,
+) -> Result<(Option<String>, Option<String>, bool, Option<i64>), CommandError> {
+    let cid = &correlation_id();
+    let resource_kind = match resource_kind {
+        None => None,
+        Some(kind) => {
+            if !is_resource_kind(&kind) {
+                return Err(invalid_argument(
+                    "resource_kind is not one of desktop_app|ide_extension|local_endpoint|developer_tool",
+                    cid,
+                ));
+            }
+            Some(kind)
+        }
+    };
+    let adapter_state = match adapter_state {
+        None => None,
+        Some(state) => {
+            if !is_adapter_state(&state) {
+                return Err(invalid_argument(
+                    "adapter_state is not one of unsupported|pending_validation|available|error",
+                    cid,
+                ));
+            }
+            Some(state)
+        }
+    };
+    let limit = match limit {
+        None => None,
+        Some(limit) => {
+            if !(AGENT_CLIENT_LIST_MIN_LIMIT..=AGENT_CLIENT_LIST_MAX_LIMIT).contains(&limit) {
+                return Err(invalid_argument(
+                    "limit must be an integer in 1..=500",
+                    cid,
+                ));
+            }
+            Some(limit)
+        }
+    };
+    Ok((resource_kind, adapter_state, include_missing.unwrap_or(false), limit))
+}
+
+/// Forward one discovery command to the real daemon.
+///
+/// The daemon's `cli.scan` writes into SQLite and may legitimately exceed the
+/// 800 ms health-probe budget, so the same 30 s mutation budget as `db.*`
+/// applies. The result is returned as the raw JSON value: the frontend's
+/// `asCliScanResult` / `asCliListResult` / `asAgentClientListResult` strict
+/// parsers (`src/src/shared/api/ipc.ts`) are the single validation point, so
+/// no second type projection is maintained here.
+async fn run_discovery_command(
+    supervisor: Arc<Supervisor>,
+    method: &'static str,
+    params: Value,
+    correlation_id: String,
+) -> Result<Value, CommandError> {
+    run_db_command(supervisor, method, params, correlation_id).await
+}
+
+#[command(rename = "cli.scan", rename_all = "snake_case")]
+async fn cli_scan(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    mode: Option<String>,
+    idempotency_key: Option<String>,
+    include_paths: Option<Vec<String>>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (mode, key, include_paths) = validate_cli_scan_arguments(mode, idempotency_key, include_paths)?;
+    let params = serde_json::json!({
+        "mode": mode,
+        "idempotency_key": key,
+        "include_paths": include_paths,
+    });
+    run_discovery_command(Arc::clone(&supervisor), "cli.scan", params, cid).await
+}
+
+#[command(rename = "cli.list", rename_all = "snake_case")]
+async fn cli_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    health_state: Option<String>,
+    enabled_only: Option<bool>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (health_state, enabled_only) = validate_cli_list_arguments(health_state, enabled_only)?;
+    let mut params = serde_json::Map::new();
+    if let Some(state) = health_state {
+        params.insert("health_state".to_string(), Value::from(state));
+    }
+    params.insert("enabled_only".to_string(), Value::from(enabled_only));
+    run_discovery_command(Arc::clone(&supervisor), "cli.list", Value::Object(params), cid).await
+}
+
+#[command(rename = "agentClient.list", rename_all = "snake_case")]
+async fn agent_client_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    resource_kind: Option<String>,
+    adapter_state: Option<String>,
+    include_missing: Option<bool>,
+    limit: Option<i64>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let (resource_kind, adapter_state, include_missing, limit) =
+        validate_agent_client_list_arguments(resource_kind, adapter_state, include_missing, limit)?;
+    let mut params = serde_json::Map::new();
+    if let Some(kind) = resource_kind {
+        params.insert("resource_kind".to_string(), Value::from(kind));
+    }
+    if let Some(state) = adapter_state {
+        params.insert("adapter_state".to_string(), Value::from(state));
+    }
+    params.insert("include_missing".to_string(), Value::from(include_missing));
+    if let Some(limit) = limit {
+        params.insert("limit".to_string(), Value::from(limit));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "agentClient.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
 }
 
 /// Runtime directory for the daemon publication.
@@ -327,13 +949,25 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let dir = runtime_dir(app.handle())?;
-            app.manage(Arc::new(Supervisor::new(dir)));
+            // One Supervisor instance is shared by the system bridge and the
+            // db.* commands: exactly one 015 spawn gate for the whole app.
+            let supervisor = Arc::new(Supervisor::new(dir));
+            app.manage(Arc::clone(&supervisor));
+            app.manage(Arc::new(DaemonBridge::new(supervisor)));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             system_get_status,
             system_get_version,
-            system_shutdown
+            system_shutdown,
+            db_get_status,
+            db_migrate,
+            db_backup,
+            db_restore,
+            event_replay,
+            cli_scan,
+            cli_list,
+            agent_client_list
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -342,6 +976,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use std::path::PathBuf;
 
     fn empty_runtime_dir(tag: &str) -> PathBuf {
@@ -362,7 +997,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.2.0");
+        assert_eq!(identity.contract_version, "1.6.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }
@@ -406,16 +1041,20 @@ mod tests {
     #[test]
     fn contract_probe_error_and_stdout_log_share_the_same_correlation_id() {
         let id = correlation_id();
-        let supervisor = Supervisor::new(empty_runtime_dir("probe"));
-        let error =
-            status_result(&supervisor, Some(id.clone()), None).expect_err("probe must be rejected");
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("probe"))));
+        let error = bridge
+            .status(Some(id.clone()), None)
+            .expect_err("probe must be rejected");
         assert_eq!(error.code, "IPC_INVALID_ARGUMENT");
         assert_eq!(error.correlation_id, id);
         assert!(error.retryable);
         assert!(error.message.contains("diagnostic_probe"));
 
         let line = probe_error_log_line(&error.correlation_id);
-        assert!(line.contains(&id), "stdout log must carry the UI correlation id");
+        assert!(
+            line.contains(&id),
+            "stdout log must carry the UI correlation id"
+        );
         assert!(line.contains("command=system.getStatus"));
         assert!(line.contains("outcome=error"));
         assert!(!line.to_ascii_lowercase().contains("secret"));
@@ -424,9 +1063,10 @@ mod tests {
 
     #[test]
     fn normal_status_keeps_the_verified_success_log_format() {
-        let supervisor = Supervisor::new(empty_runtime_dir("status"));
-        let status =
-            status_result(&supervisor, None, None).expect("normal getStatus must succeed");
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("status"))));
+        let status = bridge
+            .status(None, None)
+            .expect("normal getStatus must succeed");
         let line = success_log_line(&status);
         assert!(line.contains(&status.correlation_id));
         assert!(line.contains("command=system.getStatus"));
@@ -442,10 +1082,12 @@ mod tests {
 
     #[test]
     fn tc106_shutdown_result_carries_the_id_used_in_both_logs() {
-        let supervisor = Supervisor::new(empty_runtime_dir("shutdown-cid"));
+        let bridge =
+            DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("shutdown-cid"))));
         // No publication: the idempotent ALREADY_STOPPED path still has to be
         // reconcilable from the UI against the desktop log line.
-        let result = shutdown_result(&supervisor, "graceful", "cid-key")
+        let result = bridge
+            .shutdown("graceful", "cid-key")
             .expect("shutdown without a daemon is idempotent");
         assert_eq!(result.state, "ALREADY_STOPPED");
         let cid = result
@@ -456,9 +1098,37 @@ mod tests {
         let wire = serde_json::to_value(&result).expect("serialise OperationResult");
         assert_eq!(wire["correlation_id"], serde_json::Value::from(cid.clone()));
         let line = shutdown_log_line("already_stopped", &cid, &result.state);
-        assert!(line.contains(&cid), "stdout log and result must share the id");
+        assert!(
+            line.contains(&cid),
+            "stdout log and result must share the id"
+        );
         assert!(line.contains("command=system.shutdown"));
         assert!(!line.to_ascii_lowercase().contains("token"));
+    }
+
+    #[test]
+    fn tc043_daemon_unavailable_mapping_is_stable_and_retryable() {
+        let error = daemon_unavailable_error("shutdown_completed", "cid-016-unavailable-00000001");
+        assert_eq!(error.code, "DAEMON_UNAVAILABLE");
+        assert!(error.retryable);
+        assert_eq!(error.correlation_id, "cid-016-unavailable-00000001");
+        assert!(error.message.contains("shutdown_completed"));
+        let line = daemon_unavailable_log_line("db.restore", &error.correlation_id);
+        assert!(line.contains("command=db.restore"));
+        assert!(line.contains("outcome=error"));
+        assert!(line.contains("code=DAEMON_UNAVAILABLE"));
+        assert!(line.contains(&error.correlation_id));
+    }
+
+    #[test]
+    fn tc043_tauri_confirm_rejection_is_logged_with_the_same_correlation_id() {
+        let line = restore_confirm_rejection_log_line("cid-016-confirm-reject-00000001");
+        assert!(line.contains("command=db.restore"));
+        assert!(line.contains("outcome=error"));
+        assert!(line.contains("code=IPC_INVALID_ARGUMENT"));
+        assert!(line.contains("correlation_id=cid-016-confirm-reject-00000001"));
+        assert!(!line.to_ascii_lowercase().contains("token"));
+        assert!(!line.to_ascii_lowercase().contains("secret"));
     }
 
     #[test]
@@ -481,15 +1151,375 @@ mod tests {
             stopped: false,
         };
         runtime::write_runtime_atomic(&dir, &runtime).expect("publish");
-        let supervisor = Supervisor::new(dir.clone());
+        let supervisor = Arc::new(Supervisor::new(dir.clone()));
         assert_eq!(supervisor.ensure_running(), None);
-        let status = status_result(&supervisor, None, None).expect("status");
+        let bridge = DaemonBridge::new(Arc::clone(&supervisor));
+        let status = bridge.status(None, None).expect("status");
         assert_eq!(status.daemon_state, "DISCONNECTED");
         assert_eq!(status.reason, "heartbeat_stale");
         // The dead identity is still reported: nothing is invented, nothing hidden.
         assert_eq!(status.instance_id.as_deref(), Some("inst-dead"));
         assert_eq!(status.heartbeat_seq, Some(3));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // TASK-I1.1-010 / TC-038: one UI operation reconciles across Desktop
+    // response, desktop stdout and the daemon log (the latter is covered by
+    // supervisor_live.rs). The additive metadata never replaces the cid.
+    #[test]
+    fn tc038_status_result_and_desktop_log_share_cid_and_causation() {
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("tc038-ok"))));
+        let status = bridge.status(None, None).expect("status");
+        let line = success_log_line(&status);
+        assert_eq!(status.log_schema, log_schema::VERSION);
+        assert!(status.causation_id.starts_with("cause-command-"));
+        assert!(line.contains(&format!("correlation_id={}", status.correlation_id)));
+        assert!(line.contains(&format!("causation_id={}", status.causation_id)));
+        assert!(line.contains(&format!("log_schema={}", log_schema::VERSION)));
+        assert_eq!(
+            line.matches("correlation_id=").count(),
+            1,
+            "one log line must carry exactly one correlation_id field"
+        );
+        let wire = serde_json::to_value(&status).expect("serialise SystemStatus");
+        assert_eq!(wire["correlation_id"], serde_json::Value::from(status.correlation_id.clone()));
+        assert_eq!(wire["causation_id"], serde_json::Value::from(status.causation_id.clone()));
+        assert_eq!(wire["log_schema"], serde_json::Value::from(log_schema::VERSION));
+    }
+
+    #[test]
+    fn tc038_probe_failure_and_recovery_keep_distinct_fresh_ids() {
+        let bridge = DaemonBridge::new(Arc::new(Supervisor::new(empty_runtime_dir("tc038-fail"))));
+        let failed = bridge
+            .status(Some("cid-010-probe-00000001".to_string()), None)
+            .expect_err("probe must fail");
+        let failed_line = probe_error_log_line(&failed.correlation_id);
+        assert!(failed_line.contains("correlation_id=cid-010-probe-00000001"));
+        assert!(failed_line.contains("cause-command-"));
+        let recovered = bridge.status(None, None).expect("recovery status");
+        assert_ne!(recovered.correlation_id, failed.correlation_id);
+        assert_ne!(recovered.causation_id, failed.correlation_id);
+        let recovered_line = success_log_line(&recovered);
+        assert!(recovered_line.contains(&recovered.causation_id));
+        assert!(!recovered_line.to_ascii_lowercase().contains("token"));
+    }
+
+    #[test]
+    fn tc038_boundary_invalid_cid_becomes_a_placeholder_not_a_leaked_value() {
+        let line = probe_error_log_line("short");
+        assert!(line.contains("causation_id=cause-command-unavailable"));
+        assert!(line.contains("log_schema=maestro.log/1.6.0"));
+        assert!(line.contains("correlation_id=short"));
+        assert_eq!(
+            redact_diagnostic_text("token=SENSITIVE-010 secret=\"SENSITIVE-010\"").matches("[REDACTED]").count(),
+            2,
+            "both credential markers must be redacted"
+        );
+        assert!(!redact_diagnostic_text("token=SENSITIVE-010").contains("SENSITIVE-010"));
+    }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-006: `event.replay` page validation and the additive
+    // `event_cursor` / `last_append` / `outbox` status extras.
+    // ------------------------------------------------------------------
+
+    fn event_page(cursors: &[i64]) -> Value {
+        json!({
+            "events": cursors
+                .iter()
+                .map(|cursor| json!({
+                    "event_id": format!("evt-{cursor:064x}"),
+                    "cursor": cursor,
+                    "event_type": "daemon.health.changed",
+                    "aggregate_type": "daemon",
+                    "aggregate_id": "inst-2f3a-91bc",
+                    "correlation_id": "cid-006-lib-0000001",
+                    "causation_id": "cause-event-0123456789abcdef",
+                    "source": "maestro-daemon",
+                    "occurred_at": "2026-12-12T00:00:00Z",
+                    "payload": {"previous_state": "RUNNING", "state": "RUNNING"},
+                }))
+                .collect::<Vec<_>>(),
+            "next_cursor": cursors.last().copied().unwrap_or(0),
+        })
+    }
+
+    #[test]
+    fn tc041_success_a_page_is_accepted_only_when_its_cursors_advance() {
+        let cid = "cid-006-lib-0000001";
+        let parsed: EventPageView =
+            serde_json::from_value(event_page(&[1, 2, 4])).expect("the declared shape parses");
+        let accepted = validate_event_page(parsed, cid).expect("an advancing page is valid");
+        assert_eq!(accepted.next_cursor, 4);
+        assert_eq!(accepted.events.len(), 3);
+
+        let repeated: EventPageView =
+            serde_json::from_value(event_page(&[1, 1])).expect("fields are declared");
+        assert!(
+            validate_event_page(repeated, cid).is_err(),
+            "a repeated cursor must be rejected"
+        );
+        let descending: EventPageView =
+            serde_json::from_value(event_page(&[3, 2])).expect("fields are declared");
+        assert!(validate_event_page(descending, cid).is_err());
+
+        let mut behind = event_page(&[1, 4]);
+        behind["next_cursor"] = json!(2);
+        let behind: EventPageView = serde_json::from_value(behind).expect("fields are declared");
+        assert!(
+            validate_event_page(behind, cid).is_err(),
+            "next_cursor may not fall behind the last returned cursor"
+        );
+    }
+
+    #[test]
+    fn tc041_failure_an_undeclared_envelope_field_cannot_reach_the_ui() {
+        let mut page = event_page(&[1]);
+        page["events"][0]["idempotency_key"] = json!("idem-x");
+        assert!(
+            serde_json::from_value::<EventPageView>(page).is_err(),
+            "additionalProperties:false on EventEnvelope must be enforced"
+        );
+        let mut page = event_page(&[1]);
+        page["total"] = json!(1);
+        assert!(
+            serde_json::from_value::<EventPageView>(page).is_err(),
+            "additionalProperties:false on EventPage must be enforced"
+        );
+        // `payload` is a JSON value for serde; the semantic object check is
+        // part of `validate_event_page`, so it is asserted there.
+        let mut page = event_page(&[1]);
+        page["events"][0]["payload"] = json!("not-an-object");
+        let parsed: EventPageView =
+            serde_json::from_value(page).expect("payload type is checked semantically");
+        assert!(validate_event_page(parsed, "cid-006-lib-0000004").is_err());
+    }
+
+    /// G-CLIENT round 20261212T root cause, pinned at the Rust boundary: a daemon
+    /// page that *omits* the optional envelope keys must reach the UI with those
+    /// keys absent, never with an invented `null`. `#[serde(default)]` alone only
+    /// helps deserialisation, so the view must also skip serialising `None`;
+    /// otherwise `src/src/shared/api/ipc.ts` fails every replay with
+    /// `schema_version must be an integer >= 1`.
+    #[test]
+    fn tc041_success_an_omitted_optional_envelope_field_is_not_emitted_as_null() {
+        let cid = "cid-006-lib-0000005";
+        // Exactly what the daemon emits when contract_version / schema_version /
+        // causation_id are absent: the required keys plus one nullable id.
+        let daemon_page = json!({
+            "events": [{
+                "event_id": format!("evt-{:064x}", 1),
+                "cursor": 1,
+                "event_type": "daemon.health.changed",
+                "aggregate_type": "daemon",
+                "aggregate_id": "inst-2f3a-91bc",
+                "correlation_id": cid,
+                "source": "maestro-daemon",
+                "occurred_at": "2026-12-12T00:00:00Z",
+                "payload": {"previous_state": "RUNNING", "state": "RUNNING"},
+            }],
+            "next_cursor": 1,
+        });
+        let page: EventPageView = serde_json::from_value(daemon_page).expect("declared shape");
+        let validated =
+            validate_event_page(page, cid).expect("an omitted optional field is a valid page");
+        let wire = serde_json::to_string(&validated).expect("the page serialises for the UI");
+
+        // No omitted optional is invented as null — not by name, and not at all.
+        for key in ["schema_version", "contract_version", "causation_id", "correlation_id"] {
+            assert!(
+                !wire.contains(&format!("\"{key}\":null")),
+                "{key} must be omitted, never serialised as null: {wire}"
+            );
+        }
+        assert!(
+            !wire.contains(":null"),
+            "a page whose optionals are all absent must carry no null value: {wire}"
+        );
+
+        // Round-trip through the same JSON shape the frontend validates: absent
+        // stays absent and reparses to None for every optional field.
+        let reparsed: EventPageView =
+            serde_json::from_str(&wire).expect("the emitted wire form is the declared shape");
+        assert_eq!(reparsed, validated, "the wire form round-trips unchanged");
+        let envelope = &reparsed.events[0];
+        assert_eq!(envelope.schema_version, None);
+        assert_eq!(envelope.contract_version, None);
+        assert_eq!(envelope.causation_id, None);
+
+        // No over-skipping: a present optional is still serialised.
+        let mut with_optionals = reparsed;
+        with_optionals.events[0].schema_version = Some(1);
+        with_optionals.events[0].contract_version = Some("1.6.0".to_string());
+        let wire_with =
+            serde_json::to_string(&with_optionals).expect("the page serialises for the UI");
+        assert!(wire_with.contains("\"schema_version\":1"), "{wire_with}");
+        assert!(wire_with.contains("\"contract_version\":\"1.6.0\""), "{wire_with}");
+    }
+
+    #[test]
+    fn tc026_boundary_replay_may_start_only_a_daemon_that_is_not_working() {
+        for reason in ["no_runtime_file", "shutdown_completed", "heartbeat_stale"] {
+            assert!(replay_may_start_daemon(reason), "{reason} may start a daemon");
+        }
+        for reason in [
+            "crash_suppressed",
+            "connect_refused",
+            "probe_timeout",
+            "lock_held",
+            "spawn_failed",
+        ] {
+            assert!(
+                !replay_may_start_daemon(reason),
+                "{reason} must never spawn a second daemon"
+            );
+        }
+    }
+
+    #[test]
+    fn tc024_status_extras_are_omitted_when_absent_and_serialised_when_present() {
+        let health = Health {
+            daemon_state: "RUNNING",
+            reason: "ok",
+            active_runs: 0,
+            db_state: "READY".to_string(),
+            scan_state: None,
+            instance_id: Some("inst-2f3a-91bc".to_string()),
+            pid: Some(42),
+            parent_pid: Some(7),
+            heartbeat_seq: Some(17),
+            heartbeat_at: Some("2026-12-12T00:00:17Z".to_string()),
+            started_at: Some("2026-12-12T00:00:00Z".to_string()),
+            uptime_ms: Some(17_000),
+            event_cursor: None,
+            last_append: None,
+            outbox: None,
+        };
+        let bare = serde_json::to_value(SystemStatus::from_health(
+            health.clone(),
+            "cid-006-lib-0000002".to_string(),
+        ))
+        .expect("status serialises");
+        assert!(bare.get("event_cursor").is_none());
+        assert!(bare.get("last_append").is_none());
+        assert!(bare.get("outbox").is_none());
+
+        let with_extras = serde_json::to_value(SystemStatus::from_health(
+            Health {
+                event_cursor: Some(42),
+                last_append: Some(LastAppend {
+                    event_id: "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                        .to_string(),
+                    outcome: "duplicate".to_string(),
+                    cursor: 42,
+                }),
+                outbox: Some(vec![OutboxEntry {
+                    outbox_id: "obx-evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                        .to_string(),
+                    action: "daemon.health.changed".to_string(),
+                    state: "processing".to_string(),
+                    attempts: 0,
+                    lease_owner_present: true,
+                    delivered_at: None,
+                }]),
+                ..health
+            },
+            "cid-006-lib-0000003".to_string(),
+        ))
+        .expect("status serialises");
+        assert_eq!(with_extras["event_cursor"], 42);
+        assert_eq!(with_extras["last_append"]["outcome"], "duplicate");
+        assert_eq!(with_extras["outbox"][0]["lease_owner_present"], true);
+        assert!(with_extras["outbox"][0].get("payload_json").is_none());
+    }
+
+    // ------------------------------------------------------------------
+    // TASK-I1.1-013: the Tauri-layer argument pre-validation of the three
+    // discovery commands. A rejected argument never reaches the daemon.
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn tc052_cli_scan_arguments_are_bounded_like_the_daemon_arm() {
+        let ok =
+            validate_cli_scan_arguments(Some("incremental".to_string()), Some("op-key".to_string()), None)
+                .expect("a minimal scan is valid");
+        assert_eq!(ok, ("incremental".to_string(), "op-key".to_string(), Vec::<String>::new()));
+
+        let (_, _, paths) = validate_cli_scan_arguments(
+            Some("full".to_string()),
+            Some("op-key".to_string()),
+            Some(vec!["/tmp/a".to_string(), "/tmp/b".to_string()]),
+        )
+        .expect("extra roots are valid");
+        assert_eq!(paths, vec!["/tmp/a".to_string(), "/tmp/b".to_string()]);
+
+        for (mode, key, paths) in [
+            (Some("deep".to_string()), Some("op-key".to_string()), None),
+            (Some("incremental".to_string()), Some("  ".to_string()), None),
+            (None, Some("op-key".to_string()), None),
+            (
+                Some("full".to_string()),
+                Some("op-key".to_string()),
+                Some(vec!["".to_string()]),
+            ),
+        ] {
+            assert!(
+                validate_cli_scan_arguments(mode, key, paths).is_err(),
+                "an out-of-contract scan argument must be rejected"
+            );
+        }
+        let overflow: Vec<String> = (0..=CLI_SCAN_MAX_INCLUDE_PATHS)
+            .map(|index| format!("/tmp/root-{index}"))
+            .collect();
+        assert!(
+            validate_cli_scan_arguments(Some("full".to_string()), Some("op-key".to_string()), Some(overflow))
+                .is_err(),
+            "include_paths accepts at most 8 roots"
+        );
+    }
+
+    #[test]
+    fn tc052_cli_list_arguments_map_to_the_daemon_filters() {
+        let (state, enabled) = validate_cli_list_arguments(None, None).expect("no filter is valid");
+        assert_eq!(state, None);
+        assert!(!enabled);
+        let (state, enabled) = validate_cli_list_arguments(Some("healthy".to_string()), Some(true))
+            .expect("declared filters are valid");
+        assert_eq!(state.as_deref(), Some("healthy"));
+        assert!(enabled);
+        assert!(validate_cli_list_arguments(Some("excellent".to_string()), None).is_err());
+    }
+
+    #[test]
+    fn tc052_agent_client_list_arguments_map_to_the_daemon_filters() {
+        let (kind, state, missing, limit) =
+            validate_agent_client_list_arguments(None, None, None, None).expect("no filter is valid");
+        assert_eq!(kind, None);
+        assert_eq!(state, None);
+        assert!(!missing);
+        assert_eq!(limit, None);
+        let (kind, state, missing, limit) = validate_agent_client_list_arguments(
+            Some("desktop_app".to_string()),
+            Some("available".to_string()),
+            Some(true),
+            Some(10),
+        )
+        .expect("declared filters are valid");
+        assert_eq!(kind.as_deref(), Some("desktop_app"));
+        assert_eq!(state.as_deref(), Some("available"));
+        assert!(missing);
+        assert_eq!(limit, Some(10));
+        for (kind, state, missing, limit) in [
+            (Some("saas_service".to_string()), None, None, None),
+            (None, Some("perfect".to_string()), None, None),
+            (None, None, None, Some(0)),
+            (None, None, None, Some(AGENT_CLIENT_LIST_MAX_LIMIT + 1)),
+        ] {
+            assert!(
+                validate_agent_client_list_arguments(kind, state, missing, limit).is_err(),
+                "an out-of-contract list argument must be rejected"
+            );
+        }
     }
 }
 
@@ -498,14 +1528,44 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    const COMMANDS: [&str; 3] = ["system.getStatus", "system.getVersion", "system.shutdown"];
+    // The exact command surface of contract 1.6.0: the three TASK-I1.1-015
+    // system commands, the four additive DB diagnostics commands of
+    // TASK-I1.1-016, the read-only `event.replay` (TASK-I1.1-006) and the
+    // three discovery commands `cli.scan` / `cli.list` / `agentClient.list`
+    // of TASK-I1.1-013. `event.subscribe` is deliberately NOT here: it is
+    // declared in the contract but unimplemented, so it stays unreachable.
+    const COMMANDS: [&str; 11] = [
+        "system.getStatus",
+        "system.getVersion",
+        "system.shutdown",
+        "db.getStatus",
+        "db.migrate",
+        "db.backup",
+        "db.restore",
+        "event.replay",
+        "cli.scan",
+        "cli.list",
+        "agentClient.list",
+    ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 3] = [
+    const ALIASES: [&str; 11] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
+        "allow-db-get-status",
+        "allow-db-migrate",
+        "allow-db-backup",
+        "allow-db-restore",
+        "allow-event-replay",
+        "allow-cli-scan",
+        "allow-cli-list",
+        "allow-agent-client-list",
     ];
+
+    fn acl_allows(permissions: &[String], alias: &str) -> bool {
+        permissions.iter().any(|permission| permission == alias)
+    }
 
     fn all_bracketed_strings(text: &str, marker: &str, label: &str) -> Vec<Vec<String>> {
         let mut result = Vec::new();
@@ -544,8 +1604,89 @@ mod acl_tests {
         result
     }
 
+    /// The functions registered by `tauri::generate_handler![...]`, in order.
+    fn generate_handler_identifiers(text: &str) -> Vec<String> {
+        let marker = "tauri::generate_handler![";
+        let start = text
+            .find(marker)
+            .unwrap_or_else(|| panic!("generate_handler! is missing"))
+            + marker.len();
+        let rest = &text[start..];
+        let end = rest
+            .find(']')
+            .unwrap_or_else(|| panic!("generate_handler! is unterminated"));
+        rest[..end]
+            .split(',')
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// `(function name, command name)` for every `#[command(rename = <name>)]`
+    /// attribute. The function is the first `fn` that follows the attribute.
+    fn command_renames(text: &str) -> Vec<(String, String)> {
+        let marker = "#[command(rename = \"";
+        let mut result = Vec::new();
+        let mut rest = text;
+        while let Some(position) = rest.find(marker) {
+            let after = &rest[position + marker.len()..];
+            let end = after
+                .find('"')
+                .unwrap_or_else(|| panic!("unterminated command rename"));
+            let command = after[..end].to_owned();
+            let tail = &after[end..];
+            let fn_position = tail
+                .find("fn ")
+                .unwrap_or_else(|| panic!("command {command} has no fn"));
+            let after_fn = &tail[fn_position + 3..];
+            let name_end = after_fn
+                .find(|character: char| !(character.is_alphanumeric() || character == '_'))
+                .unwrap_or(after_fn.len());
+            result.push((after_fn[..name_end].to_owned(), command));
+            rest = &after_fn[name_end..];
+        }
+        assert!(
+            !result.is_empty(),
+            "no #[command(rename = ...)] attributes found in lib.rs"
+        );
+        result
+    }
+
+    /// The command surface actually registered by `generate_handler!`.
+    ///
+    /// Every handler must be a function decorated with `#[command(rename=...)]`,
+    /// the two lists must have the same length, and the resulting command names
+    /// must be exactly the frozen eleven (never a subset).
+    fn registered_command_names(lib_rs: &str) -> Result<Vec<String>, String> {
+        let handlers = generate_handler_identifiers(lib_rs);
+        let renames = command_renames(lib_rs);
+        if handlers.len() != renames.len() {
+            return Err(format!(
+                "{} handlers are registered but {} commands are declared",
+                handlers.len(),
+                renames.len()
+            ));
+        }
+        let mut registered = Vec::new();
+        for handler in &handlers {
+            let Some((_, command)) = renames.iter().find(|(name, _)| name == handler) else {
+                return Err(format!(
+                    "handler {handler} has no #[command(rename = ...)] attribute"
+                ));
+            };
+            registered.push(command.clone());
+        }
+        if registered != COMMANDS {
+            return Err(format!(
+                "generate_handler! registers {registered:?}, expected exactly {COMMANDS:?}"
+            ));
+        }
+        Ok(registered)
+    }
+
     #[test]
-    fn capabilities_allow_only_the_three_registered_system_commands() {
+    fn capabilities_allow_only_the_eleven_registered_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -559,7 +1700,7 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the three command aliases"
+            "capabilities must grant exactly the eleven command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
@@ -567,6 +1708,24 @@ mod acl_tests {
             }),
             "capabilities must not grant wildcard or deny permissions"
         );
+        // Genuine negatives: a twelfth alias must not compare equal to the
+        // frozen allowlist, and a declared-but-unimplemented command must stay
+        // ungranted.
+        let mut widened_permissions = permissions.clone();
+        widened_permissions.push("allow-db-extra".to_string());
+        assert_ne!(
+            widened_permissions, expected_permissions,
+            "a twelfth command alias must be rejected by the capability allowlist"
+        );
+        assert!(
+            !acl_allows(&permissions, "allow-db-extra"),
+            "a twelfth command alias must not be granted by the capability"
+        );
+        assert!(
+            !acl_allows(&permissions, "allow-event-subscribe"),
+            "event.subscribe is declared but not implemented; it must stay ungranted"
+        );
+        assert!(!permissions.iter().any(|alias| alias.contains("subscribe")));
 
         let build_rs = fs::read_to_string(root.join("build.rs")).expect("build.rs is missing");
         let manifest_commands =
@@ -606,5 +1765,50 @@ mod acl_tests {
                 vec![command.to_owned()]
             );
         }
+
+        // The fifth registration point is `invoke_handler`: parse the real
+        // `generate_handler![...]` list out of `src/lib.rs` and require exactly
+        // the same eleven commands (each handler must carry its `#[command]`).
+        // Normalise CRLF to LF before any fixture mutation: a Windows checkout
+        // with `core.autocrlf=true` stores this file with CRLF endings, so the
+        // `\n`-based patterns below must not depend on the checkout's line
+        // endings (CI is LF, the default Windows worktree is CRLF).
+        let lib_rs = fs::read_to_string(root.join("src/lib.rs")).expect("src/lib.rs is missing");
+        let lib_rs = lib_rs.replace("\r\n", "\n");
+        assert_eq!(
+            registered_command_names(&lib_rs)
+                .expect("generate_handler! must register exactly the eleven contract commands"),
+            COMMANDS,
+            "the Tauri invoke_handler drifted from the frozen command surface"
+        );
+
+        // Genuine negative: registering a twelfth handler *and* its command
+        // attribute must be rejected, not silently accepted as a subset.
+        let mut widened_handlers = lib_rs.replace(
+            "            agent_client_list\n        ]",
+            "            agent_client_list,\n            db_extra\n        ]",
+        );
+        assert_ne!(
+            widened_handlers, lib_rs,
+            "the negative test must actually add the twelfth handler"
+        );
+        widened_handlers.push_str(
+            "\n#[command(rename = \"db.extra\", rename_all = \"snake_case\")]\nasync fn db_extra() {}\n",
+        );
+        assert!(
+            registered_command_names(&widened_handlers).is_err(),
+            "a twelfth registered command must be rejected by the invoke_handler guard"
+        );
+        // And a declared-but-unimplemented command can never be registered by
+        // dropping one of the eleven: the exact list is compared, not a subset.
+        let narrowed = lib_rs.replace(
+            "            cli_list,\n            agent_client_list\n        ]",
+            "            cli_list\n        ]",
+        );
+        assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
+        assert!(
+            registered_command_names(&narrowed).is_err(),
+            "removing a command must be rejected by the invoke_handler guard"
+        );
     }
 }

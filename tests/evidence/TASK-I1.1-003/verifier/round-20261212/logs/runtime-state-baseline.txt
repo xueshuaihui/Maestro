@@ -1,0 +1,30 @@
+=== daemon.json ===
+{
+  "schema": "maestro.daemon.runtime/1",
+  "instance_id": "inst-13610-369bc346ce90f85a",
+  "pid": 79376,
+  "parent_pid": 79344,
+  "session_id": "sess-79344-1a269722562",
+  "port": 58377,
+  "token": "[REDACTED]",
+  "started_at": "2026-12-12T08:50:18Z",
+  "heartbeat_seq": 3,
+  "heartbeat_at": "2026-12-12T08:50:21Z",
+  "updated_at_ms": 1797065421279,
+  "last_idempotency_key": null,
+  "stopped": false
+}=== daemon.lock ===
+{"schema":"maestro.daemon.lock/1","instance_id":"inst-13610-369bc346ce90f85a","pid":79376,"heartbeat_at":"2026-12-12T08:50:21.299Z","heartbeat_ms":1797065421299}=== daemon processes ===
+=== app support tree ===
+/Users/xuesh/Library/Application Support/local.maestro.desktop:
+total 0
+drwxr-xr-x  3 xuesh staff   96 2026-12-12 16:50 .
+drwx------ 79 xuesh staff 2528 2026-12-12 16:48 ..
+drwxr-xr-x  4 xuesh staff  128 2026-12-12 16:50 runtime
+
+/Users/xuesh/Library/Application Support/local.maestro.desktop/runtime:
+total 8
+drwxr-xr-x 4 xuesh staff 128 2026-12-12 16:50 .
+drwxr-xr-x 3 xuesh staff  96 2026-12-12 16:50 ..
+-rw-r--r-- 1 xuesh staff 425 2026-12-12 16:50 daemon.json
+-rw-r--r-- 1 xuesh staff 161 2026-12-12 16:50 daemon.lock

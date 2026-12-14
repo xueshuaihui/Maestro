@@ -1,0 +1,56 @@
+=== Restart app with WebKitDeveloperExtras ===
+30:34: execution error: “Maestro”遇到一个错误：发生权限违例。 (-10004)
+=== AX tree after restart (looking for AXWebArea) ===
+=== AX TREE for Maestro pid=71935 ===
+ROLE=AXWindow TITLE=Maestro DESC= ID= VAL=nil
+  ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+    ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+      ROLE=AXScrollArea TITLE= DESC= ID= VAL=Optional()
+        ROLE=AXWebArea TITLE= DESC=Maestro ID= VAL=Optional()
+          ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+            ROLE=AXGroup TITLE=Maestro DESC=Maestro ID= VAL=Optional()
+              ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                ROLE=AXHeading TITLE=Maestro DESC= ID= VAL=Optional(1)
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(Maestro)
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(一个目录就是一个项目：团队、工作流和运行记录都存在其中)
+              ROLE=AXGroup TITLE=Agent CLI DESC=Agent CLI ID= VAL=Optional()
+                ROLE=AXHeading TITLE=Agent CLI DESC= ID= VAL=Optional(2)
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(Agent CLI)
+                ROLE=AXButton TITLE=重新扫描 DESC= ID= VAL=Optional()
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(0 个可用 · 3 个有痕迹 · 12 个已知)
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(已安装但不可用 · 3)
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(OpenCode)
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(只找到配置痕迹，没有可执行文件)
+                ROLE=AXButton TITLE=指定路径 DESC= ID= VAL=Optional()
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(GitHub Copilot CLI)
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(只找到配置痕迹，没有可执行文件)
+                ROLE=AXButton TITLE=指定路径 DESC= ID= VAL=Optional()
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(WorkBuddy)
+                ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(只找到配置痕迹，没有可执行文件)
+                ROLE=AXButton TITLE=指定路径 DESC= ID= VAL=Optional()
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXDisclosureTriangle TITLE=▸ 未安装 · 9 DESC= ID= VAL=Optional(0)
+                    ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(▸ )
+                    ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(未安装 · 9)
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(Maestro 的员工绑定具体 CLI：没有可用的 CLI，团队里就没有能干活的人。)
+                ROLE=AXButton TITLE=添加其他 CLI DESC= ID= VAL=Optional()
+                ROLE=AXButton TITLE=继续 DESC= ID= VAL=Optional()
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+                  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(还没有可用的 CLI。可以先继续，之后在设置里补。)
+                ROLE=AXGroup TITLE= DESC= ID= VAL=Optional()
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+    ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+      ROLE=AXGroup TITLE= DESC= ID= VAL=nil
+  ROLE=AXButton TITLE= DESC= ID= VAL=nil
+  ROLE=AXStaticText TITLE= DESC= ID= VAL=Optional(Maestro)
+=== AX ACTIONS on app ===
+ACTION_NAMES_RESULT=0 ACTIONS=Optional(<__NSArray0 0x7ff847b06f60>(
+
+)
+)
+=== Re-check inspector ports ===

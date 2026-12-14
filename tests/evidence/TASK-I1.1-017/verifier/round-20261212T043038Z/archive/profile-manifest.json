@@ -1,0 +1,118 @@
+{
+ "captured_at_utc": "2026-12-12T04:32:09Z",
+ "profile_root": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop",
+ "note": "hashes of every pre-run DB artefact and of runtime/daemon.json; runtime/daemon.json is left in place (recorded only)",
+ "artefacts": {
+  "maestro.db": {
+   "exists": true,
+   "entries": [
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\maestro.db",
+     "bytes": 950272,
+     "sha256": "2b0ae85b8dd8c3019eb8f73902483c04c1b4587ec1783126a4168204e5960e3e"
+    }
+   ]
+  },
+  "migrations": {
+   "exists": true,
+   "entries": [
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0001_initial.sql",
+     "bytes": 70317,
+     "sha256": "4c6540eb3d38af9f045d5d29ab5b2476b3b1ae14158d110c9c920440acf514d1"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0002_v1_1_to_v1_2.sql",
+     "bytes": 50824,
+     "sha256": "9367dbc083edd9d669d4a2e3130b8e2207e8167ef09dd9d54523dc9302ed3aac"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0003_v1_2_to_v1_3.sql",
+     "bytes": 1576,
+     "sha256": "6907868df63680b8ea7fb1e75d821cc3f182fd785f33bf2dd18fe45917b1dc4a"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\migrations\\0004_v1_3_to_v1_4.sql",
+     "bytes": 22064,
+     "sha256": "91d19c66fca08bda618b48fae431717a79434eb9983986edc020643a735a6785"
+    }
+   ]
+  },
+  "backups": {
+   "exists": true,
+   "entries": [
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db",
+     "bytes": 950272,
+     "sha256": "b98e683d90e67ca3fd6ecfb8d96a4946762066715782e334acda37548327431e"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db-shm",
+     "bytes": 32768,
+     "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.db-wal",
+     "bytes": 0,
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\backups\\backup-v1_4_0-1796914842698046500.meta",
+     "bytes": 303,
+     "sha256": "48bd8f977e3fbc36e8976410733bf69dccc4b0e17228263f68caf964387ca600"
+    }
+   ]
+  },
+  "diagnostics": {
+   "exists": true,
+   "entries": [
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db",
+     "bytes": 4096,
+     "sha256": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\failure-injection.db.unstartable",
+     "bytes": 258,
+     "sha256": "8c5be519e1b5851b1cf00cc02364667822f2eaa1b2ea04f3f71ef7be3e6e7def"
+    },
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\diagnostics\\migrations\\0001_initial.sql",
+     "bytes": 151,
+     "sha256": "4f9068a368781c1c4eeeefd9badfe1a0f7dbfb6fa527d9a2f59c85961021c8b3"
+    }
+   ]
+  },
+  "runtime/daemon.json": {
+   "exists": true,
+   "entries": [
+    {
+     "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime/daemon.json",
+     "bytes": 444,
+     "sha256": "400e92ba6e84e045d4c7266d1d82f2989d423eb8a080c8881ad7dfccc8dea3a4"
+    }
+   ]
+  }
+ },
+ "runtime_publication": {
+  "exists": true,
+  "path": "C:\\Users\\xuesh\\AppData\\Local\\local.maestro.desktop\\runtime/daemon.json",
+  "sha256": "400e92ba6e84e045d4c7266d1d82f2989d423eb8a080c8881ad7dfccc8dea3a4",
+  "bytes": 444,
+  "content": {
+   "schema": "maestro.daemon.runtime/1",
+   "instance_id": "inst-4370-d8d8d3eb7323714e",
+   "pid": 17264,
+   "parent_pid": 18748,
+   "session_id": "sess-18748-1a2684550cc",
+   "port": 62671,
+   "token": "946a2e7e80c7bca66cf3fcf44bd48d0a",
+   "started_at": "2026-12-12T03:21:42Z",
+   "heartbeat_seq": 4,
+   "heartbeat_at": "2026-12-12T03:21:47Z",
+   "updated_at_ms": 1797045707204,
+   "last_idempotency_key": "cid-18f0638caeff5ae4-18",
+   "stopped": true
+  }
+ }
+}

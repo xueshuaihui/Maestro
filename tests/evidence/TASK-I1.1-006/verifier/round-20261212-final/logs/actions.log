@@ -1,0 +1,675 @@
+2026-12-12T15:27:23Z LAUNCH pid=32799 bin=$HOME/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T15:29:09Z EXIT pid=32799 code=-15
+2026-12-12T15:29:14Z LAUNCH pid=33445 bin=$HOME/www/Maestro-worktrees/TASK-I1.1-006/src-tauri/desktop/target/release/maestro-desktop
+2026-12-12T15:32:30Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:32:30Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:32:30Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:32:31Z SETINPUT[After cursor]=1100 readback=1100
+2026-12-12T15:32:32Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:33:45Z SHOT S01-01-identity.png bytes=416698
+2026-12-12T15:33:45Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:33:48Z SHOT S01-02-health.png bytes=329044
+2026-12-12T15:33:48Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:33:48Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:33:49Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:33:49Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:33:50Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:33:53Z SHOT S01-03-replay-first.png bytes=380140
+2026-12-12T15:33:54Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:34:03Z SHOT S01-04a-stopped.png bytes=352494
+2026-12-12T15:34:03Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:04Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:04Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:05Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:34:05Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:34:08Z SHOT S01-04b-replay-after-stop.png bytes=416417
+2026-12-12T15:34:08Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:34:10Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:10Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:11Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:11Z SETINPUT[After cursor]=1949 readback=1949
+2026-12-12T15:34:12Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:34:15Z SHOT S01-05-replay-after-restart.png bytes=393174
+2026-12-12T15:34:15Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:15Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:16Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:17Z SETINPUT[After cursor]=1967 readback=1967
+2026-12-12T15:34:17Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:34:20Z SHOT S01-06-replay-page3.png bytes=346497
+2026-12-12T15:34:20Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:20Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:21Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:21Z SETINPUT[After cursor]=999999 readback=999999
+2026-12-12T15:34:22Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:34:25Z SHOT S01-07-empty-page.png bytes=345434
+2026-12-12T15:34:50Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:50Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:51Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:51Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:34:52Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:34:55Z SHOT S01-06b-page1.png bytes=382751
+2026-12-12T15:34:55Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:34:56Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:34:56Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:34:57Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:34:57Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:00Z SHOT S01-06b-page2.png bytes=392148
+2026-12-12T15:35:01Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:01Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:01Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:02Z SETINPUT[After cursor]=1967 readback=1967
+2026-12-12T15:35:02Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:10Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:11Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:11Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:12Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:35:12Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:15Z SHOT S01-06b-page1.png bytes=382751
+2026-12-12T15:35:16Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:16Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:16Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:17Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:35:18Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:21Z SHOT S01-06b-page2.png bytes=392148
+2026-12-12T15:35:21Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:21Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:22Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:22Z SETINPUT[After cursor]=1967 readback=1967
+2026-12-12T15:35:23Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:31Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:31Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:31Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:32Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:35:32Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:36Z SHOT S01-06b-page1.png bytes=382751
+2026-12-12T15:35:36Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:36Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:37Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:38Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:35:38Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:41Z SHOT S01-06b-page2.png bytes=392148
+2026-12-12T15:35:41Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:35:42Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:35:42Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:35:43Z SETINPUT[After cursor]=1967 readback=1967
+2026-12-12T15:35:43Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:35:46Z SHOT S01-06b-final.png bytes=346497
+2026-12-12T15:36:06Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:36:07Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:36:09Z SHOT S02-01-two-observations.png bytes=348725
+2026-12-12T15:36:09Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:36:10Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:36:10Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:36:11Z SETINPUT[After cursor]=1963 readback=1963
+2026-12-12T15:36:11Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:36:14Z SHOT S02-02-replay.png bytes=369274
+2026-12-12T15:36:14Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:36:16Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:36:18Z SHOT S02-03-refresh-again.png bytes=349213
+2026-12-12T15:36:18Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:36:19Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:36:19Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:36:20Z SETINPUT[After cursor]=1963 readback=1963
+2026-12-12T15:36:20Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:36:23Z SHOT S02-04-replay-again.png bytes=369274
+2026-12-12T15:36:23Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:36:24Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:36:24Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:36:25Z SETINPUT[After cursor]=1964 readback=1964
+2026-12-12T15:36:25Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:36:28Z SHOT S02-05-after-e1.png bytes=361467
+2026-12-12T15:36:29Z SHOT S02-06-row-identity.png bytes=361666
+2026-12-12T15:37:36Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:37:38Z SHOT S03-01-health.png bytes=350061
+2026-12-12T15:37:38Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:37:39Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:37:39Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:37:40Z SETINPUT[After cursor]=1967 readback=1967
+2026-12-12T15:37:40Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:37:43Z SHOT S03-02-tail.png bytes=346497
+2026-12-12T15:37:43Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:37:47Z SHOT S03-03-stopped.png bytes=357005
+2026-12-12T15:37:47Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:37:49Z SHOT S03-04-restarted.png bytes=348670
+2026-12-12T15:37:50Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:37:52Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:37:54Z SHOT S03-05-recovered.png bytes=349830
+2026-12-12T15:39:08Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:10Z SHOT S03-01-enqueued.png bytes=346688
+2026-12-12T15:39:10Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:39:11Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:39:11Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:39:12Z SETINPUT[After cursor]=2460 readback=2460
+2026-12-12T15:39:12Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:39:15Z SHOT S03-02-tail.png bytes=345792
+2026-12-12T15:39:15Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:39:19Z SHOT S03-03-stopped.png bytes=350894
+2026-12-12T15:39:19Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:39:23Z SHOT S03-04-recovered.png bytes=348974
+2026-12-12T15:39:23Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:24Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:26Z SHOT S03-05-stable.png bytes=348221
+2026-12-12T15:39:27Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:39:27Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:39:27Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:39:28Z SETINPUT[After cursor]=2460 readback=2460
+2026-12-12T15:39:28Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:39:31Z SHOT S03-06-unknown-events.png bytes=387183
+2026-12-12T15:39:32Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:33Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:35Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:39:37Z SHOT S03-07-unchanged.png bytes=348474
+2026-12-12T15:39:37Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:39:38Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:39:38Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:39:39Z SETINPUT[After cursor]=2652 readback=2652
+2026-12-12T15:39:39Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:39:42Z SHOT S03-08-after-unknown.png bytes=366179
+2026-12-12T15:39:42Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:39:46Z SHOT S03-09-killed.png bytes=352824
+2026-12-12T15:39:46Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:40:09Z SHOT S03-10-crash-recovered.png bytes=348675
+2026-12-12T15:40:09Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:40:10Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:40:10Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:40:11Z SETINPUT[After cursor]=2460 readback=2460
+2026-12-12T15:40:11Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:40:14Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:41:41Z SHOT S01-01-identity.png bytes=348895
+2026-12-12T15:41:41Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:41:43Z SHOT S01-02-health.png bytes=346856
+2026-12-12T15:41:44Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:41:44Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:41:44Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:41:45Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:41:46Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:41:49Z SHOT S01-03-replay-first.png bytes=382304
+2026-12-12T15:41:49Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:41:59Z SHOT S01-04a-stopped.png bytes=353127
+2026-12-12T15:41:59Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:41:59Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:00Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:00Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:42:01Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:04Z SHOT S01-04b-replay-after-stop.png bytes=434052
+2026-12-12T15:42:04Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:42:06Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:07Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:07Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:08Z SETINPUT[After cursor]=2988 readback=2988
+2026-12-12T15:42:08Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:11Z SHOT S01-05-replay-after-restart.png bytes=392081
+2026-12-12T15:42:12Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:12Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:12Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:13Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:42:13Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:16Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:17Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:17Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:18Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:42:18Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:22Z SHOT S01-06-sweep-page2.png bytes=395315
+2026-12-12T15:42:22Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:22Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:23Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:23Z SETINPUT[After cursor]=3007 readback=3007
+2026-12-12T15:42:24Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:27Z SHOT S01-06-sweep-final.png bytes=346242
+2026-12-12T15:42:27Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:27Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:28Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:28Z SETINPUT[After cursor]=999999 readback=999999
+2026-12-12T15:42:29Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:32Z SHOT S01-07-empty-page.png bytes=344302
+2026-12-12T15:42:41Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:42:43Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:42:45Z SHOT S02-01-two-observations.png bytes=352368
+2026-12-12T15:42:45Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:45Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:46Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:46Z SETINPUT[After cursor]=3003 readback=3003
+2026-12-12T15:42:47Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:50Z SHOT S02-02-replay.png bytes=373916
+2026-12-12T15:42:50Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:42:51Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:42:53Z SHOT S02-03-refresh-again.png bytes=349453
+2026-12-12T15:42:54Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:54Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:54Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:42:55Z SETINPUT[After cursor]=3003 readback=3003
+2026-12-12T15:42:55Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:42:58Z SHOT S02-04-replay-again.png bytes=373916
+2026-12-12T15:42:59Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:42:59Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:42:59Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:43:00Z SETINPUT[After cursor]=3004 readback=3004
+2026-12-12T15:43:00Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:43:03Z SHOT S02-05-after-e1.png bytes=365123
+2026-12-12T15:43:04Z SHOT S02-06-row-identity.png bytes=365302
+2026-12-12T15:43:09Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:11Z SHOT S03-01-enqueued.png bytes=347654
+2026-12-12T15:43:11Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:43:11Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:43:12Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:43:12Z SETINPUT[After cursor]=3007 readback=3007
+2026-12-12T15:43:13Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:43:16Z SHOT S03-02-tail.png bytes=345997
+2026-12-12T15:43:16Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:43:20Z SHOT S03-03-stopped.png bytes=352945
+2026-12-12T15:43:20Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:43:23Z SHOT S03-04-recovered.png bytes=351356
+2026-12-12T15:43:24Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:25Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:27Z SHOT S03-05-stable.png bytes=349066
+2026-12-12T15:43:27Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:43:28Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:43:28Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:43:29Z SETINPUT[After cursor]=3007 readback=3007
+2026-12-12T15:43:29Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:43:32Z SHOT S03-06-unknown-events.png bytes=387398
+2026-12-12T15:43:32Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:34Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:36Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:43:38Z SHOT S03-07-unchanged.png bytes=348234
+2026-12-12T15:43:38Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:43:38Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:43:39Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:43:39Z SETINPUT[After cursor]=3195 readback=3195
+2026-12-12T15:43:40Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:43:43Z SHOT S03-08-after-unknown.png bytes=372500
+2026-12-12T15:43:43Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:43:46Z SHOT S03-09-killed.png bytes=333545
+2026-12-12T15:43:46Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:43:51Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:43:51Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:43:51Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:43:52Z SETINPUT[After cursor]=3007 readback=3007
+2026-12-12T15:43:52Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:44:16Z SHOT S03-10-crash-recovered.png bytes=390037
+2026-12-12T15:44:16Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:44:18Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:44:20Z SHOT S03-11-crash-stable.png bytes=351818
+2026-12-12T15:45:01Z SHOT S01-01-identity.png bytes=352289
+2026-12-12T15:45:01Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:45:04Z SHOT S01-02-health.png bytes=350765
+2026-12-12T15:45:04Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:04Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:05Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:05Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:45:06Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:09Z SHOT S01-03-replay-first.png bytes=382684
+2026-12-12T15:45:10Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:45:19Z SHOT S01-04a-stopped.png bytes=352629
+2026-12-12T15:45:19Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:20Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:20Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:21Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:45:21Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:25Z SHOT S01-04b-replay-after-stop.png bytes=434956
+2026-12-12T15:45:25Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:45:29Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:29Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:30Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:31Z SETINPUT[After cursor]=3265 readback=3265
+2026-12-12T15:45:31Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:34Z SHOT S01-05-replay-after-restart.png bytes=388969
+2026-12-12T15:45:34Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:35Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:35Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:36Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:45:36Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:39Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:40Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:40Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:41Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:45:41Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:44Z SHOT S01-06-sweep-page2.png bytes=392629
+2026-12-12T15:45:45Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:45Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:46Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:46Z SETINPUT[After cursor]=3265 readback=3265
+2026-12-12T15:45:47Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:49Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:50Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:50Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:51Z SETINPUT[After cursor]=3464 readback=3464
+2026-12-12T15:45:51Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:54Z SHOT S01-06-sweep-final.png bytes=346600
+2026-12-12T15:45:54Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:45:55Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:45:55Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:45:56Z SETINPUT[After cursor]=999999 readback=999999
+2026-12-12T15:45:56Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:45:59Z SHOT S01-07-empty-page.png bytes=344780
+2026-12-12T15:46:08Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:10Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:12Z SHOT S02-01-two-observations.png bytes=347359
+2026-12-12T15:46:12Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:46:13Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:46:13Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:46:14Z SETINPUT[After cursor]=3460 readback=3460
+2026-12-12T15:46:14Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:46:17Z SHOT S02-02-replay.png bytes=370578
+2026-12-12T15:46:17Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:19Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:21Z SHOT S02-03-refresh-again.png bytes=348071
+2026-12-12T15:46:21Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:46:21Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:46:22Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:46:22Z SETINPUT[After cursor]=3460 readback=3460
+2026-12-12T15:46:23Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:46:26Z SHOT S02-04-replay-again.png bytes=370578
+2026-12-12T15:46:26Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:46:26Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:46:27Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:46:27Z SETINPUT[After cursor]=3461 readback=3461
+2026-12-12T15:46:28Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:46:31Z SHOT S02-05-after-e1.png bytes=360921
+2026-12-12T15:46:31Z SHOT S02-06-row-identity.png bytes=361137
+2026-12-12T15:46:36Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:38Z SHOT S03-01-enqueued.png bytes=349101
+2026-12-12T15:46:38Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:46:39Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:46:39Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:46:40Z SETINPUT[After cursor]=3464 readback=3464
+2026-12-12T15:46:40Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:46:43Z SHOT S03-02-tail.png bytes=346600
+2026-12-12T15:46:43Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:46:47Z SHOT S03-03-stopped.png bytes=353698
+2026-12-12T15:46:48Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:46:51Z SHOT S03-04-recovered.png bytes=349240
+2026-12-12T15:46:51Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:53Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:46:55Z SHOT S03-05-stable.png bytes=349939
+2026-12-12T15:46:55Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:46:55Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:46:56Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:46:57Z SETINPUT[After cursor]=3464 readback=3464
+2026-12-12T15:46:57Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:47:00Z SHOT S03-06-unknown-events.png bytes=378915
+2026-12-12T15:47:00Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:47:02Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:47:03Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:47:05Z SHOT S03-07-unchanged.png bytes=348106
+2026-12-12T15:47:06Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:47:06Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:47:06Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:47:07Z SETINPUT[After cursor]=3667 readback=3667
+2026-12-12T15:47:07Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:47:10Z SHOT S03-08-after-unknown.png bytes=373459
+2026-12-12T15:47:10Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:47:14Z SHOT S03-09-killed.png bytes=350632
+2026-12-12T15:47:14Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:47:16Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:47:16Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:47:16Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:47:17Z SETINPUT[After cursor]=3464 readback=3464
+2026-12-12T15:47:17Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:47:22Z SHOT S03-10-crash-recovered.png bytes=380197
+2026-12-12T15:47:22Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:47:24Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:47:26Z SHOT S03-11-crash-stable.png bytes=348003
+2026-12-12T15:48:27Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:48:28Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:48:29Z SHOT probe-outbox.png bytes=474512
+2026-12-12T15:48:29Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:48:31Z SHOT probe-event.png bytes=352479
+2026-12-12T15:48:51Z INTO[Build & Runtime] rc=0 INTO[Build & Runtime] role=AXGroup actions=[] result=0
+INTO[Build & Runtime] role=AXHeading actions=[] result=0
+2026-12-12T15:48:52Z SHOT S01-01-identity.png bytes=310751
+2026-12-12T15:48:53Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:48:54Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:48:56Z SHOT S01-02-health.png bytes=390353
+2026-12-12T15:48:56Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:48:56Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:48:57Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:48:57Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:48:58Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:01Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:02Z SHOT S01-03-replay-first.png bytes=434894
+2026-12-12T15:49:02Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:49:11Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:49:12Z SHOT S01-04a-stopped.png bytes=376094
+2026-12-12T15:49:13Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:13Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:13Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:14Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:49:15Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:18Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:19Z SHOT S01-04b-replay-after-stop.png bytes=451880
+2026-12-12T15:49:19Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:49:23Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:24Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:24Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:25Z SETINPUT[After cursor]=3265 readback=3265
+2026-12-12T15:49:25Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:28Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:29Z SHOT S01-05-replay-after-restart.png bytes=442840
+2026-12-12T15:49:30Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:30Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:31Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:31Z SETINPUT[After cursor]=0 readback=0
+2026-12-12T15:49:32Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:35Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:35Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:35Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:36Z SETINPUT[After cursor]=1645 readback=1645
+2026-12-12T15:49:37Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:40Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:41Z SHOT S01-06-sweep-page2.png bytes=451610
+2026-12-12T15:49:41Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:42Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:42Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:43Z SETINPUT[After cursor]=3265 readback=3265
+2026-12-12T15:49:43Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:46Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:47Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:47Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:48Z SETINPUT[After cursor]=4003 readback=4003
+2026-12-12T15:49:48Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:51Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:52Z SHOT S01-06-sweep-final.png bytes=411796
+2026-12-12T15:49:52Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:49:53Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:49:53Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:49:54Z SETINPUT[After cursor]=999999 readback=999999
+2026-12-12T15:49:54Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:49:56Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:49:57Z SHOT S01-07-empty-page.png bytes=410226
+2026-12-12T15:49:58Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:00Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:02Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:03Z SHOT S02-01-two-observations.png bytes=318025
+2026-12-12T15:50:03Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:50:03Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:50:04Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:50:04Z SETINPUT[After cursor]=3999 readback=3999
+2026-12-12T15:50:05Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:50:07Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:08Z SHOT S02-02-replay.png bytes=426594
+2026-12-12T15:50:09Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:10Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:12Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:13Z SHOT S02-03-refresh-again.png bytes=350592
+2026-12-12T15:50:13Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:50:14Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:50:14Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:50:15Z SETINPUT[After cursor]=3999 readback=3999
+2026-12-12T15:50:15Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:50:18Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:19Z SHOT S02-04-replay-again.png bytes=426594
+2026-12-12T15:50:19Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:50:19Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:50:20Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:50:20Z SETINPUT[After cursor]=4000 readback=4000
+2026-12-12T15:50:21Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:50:23Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:24Z SHOT S02-05-after-e1.png bytes=421044
+2026-12-12T15:50:25Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:26Z SHOT S02-06-row-identity.png bytes=420705
+2026-12-12T15:50:27Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:28Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:50:29Z SHOT S03-01-enqueued.png bytes=449816
+2026-12-12T15:50:30Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:50:30Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:50:30Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:50:31Z SETINPUT[After cursor]=4003 readback=4003
+2026-12-12T15:50:31Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:50:34Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:50:35Z SHOT S03-02-tail.png bytes=320943
+2026-12-12T15:50:35Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:50:39Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:50:40Z SHOT S03-03-stopped.png bytes=376163
+2026-12-12T15:50:40Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:50:43Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:50:44Z SHOT S03-04-recovered.png bytes=426706
+2026-12-12T15:50:44Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:46Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:47Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:50:49Z SHOT S03-05-stable.png bytes=426706
+2026-12-12T15:50:49Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:50:49Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:50:50Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:50:50Z SETINPUT[After cursor]=4003 readback=4003
+2026-12-12T15:50:51Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:50:53Z INTOVAL[Cursor] rc=0 INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+2026-12-12T15:50:54Z SHOT S03-06-unknown-events.png bytes=464919
+2026-12-12T15:50:55Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:56Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:58Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:50:59Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:51:01Z SHOT S03-07-unchanged.png bytes=492449
+2026-12-12T15:51:01Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:51:01Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:51:02Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:51:02Z SETINPUT[After cursor]=4191 readback=4191
+2026-12-12T15:51:03Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:51:05Z INTOVAL[Cursor] rc=0 INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+2026-12-12T15:51:06Z SHOT S03-08-after-unknown.png bytes=372509
+2026-12-12T15:51:06Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:51:10Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:51:11Z SHOT S03-09-killed.png bytes=347587
+2026-12-12T15:51:11Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:51:15Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:51:15Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:51:16Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:51:16Z SETINPUT[After cursor]=4003 readback=4003
+2026-12-12T15:51:17Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:51:40Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:51:41Z SHOT S03-10-crash-recovered.png bytes=475639
+2026-12-12T15:51:42Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:51:43Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:51:45Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:51:46Z SHOT S03-11-crash-stable.png bytes=475639
+2026-12-12T15:52:23Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:25Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:52:26Z SHOT S03-01-enqueued.png bytes=475639
+2026-12-12T15:52:27Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:52:27Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:52:27Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:52:28Z SETINPUT[After cursor]=4275 readback=4275
+2026-12-12T15:52:28Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:52:31Z INTO[Event / Outbox (diagnostics)] rc=0 INTO[Event / Outbox (diagnostics)] role=AXGroup actions=[] result=0
+INTO[Event / Outbox (diagnostics)] role=AXHeading actions=[] result=0
+2026-12-12T15:52:32Z SHOT S03-02-tail.png bytes=414445
+2026-12-12T15:52:32Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:52:36Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:52:37Z SHOT S03-03-stopped.png bytes=375321
+2026-12-12T15:52:37Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:52:40Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:52:41Z SHOT S03-04-recovered.png bytes=420393
+2026-12-12T15:52:41Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:43Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:44Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:52:46Z SHOT S03-05-stable.png bytes=420393
+2026-12-12T15:52:46Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:52:46Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:52:47Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:52:47Z SETINPUT[After cursor]=4275 readback=4275
+2026-12-12T15:52:48Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:52:50Z INTOVAL[Cursor] rc=0 INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+2026-12-12T15:52:51Z SHOT S03-06-unknown-events.png bytes=442054
+2026-12-12T15:52:52Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:53Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:55Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:52:56Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:52:58Z SHOT S03-07-unchanged.png bytes=477298
+2026-12-12T15:52:58Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:52:58Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:52:59Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:52:59Z SETINPUT[After cursor]=4448 readback=4448
+2026-12-12T15:53:00Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:53:02Z INTOVAL[Cursor] rc=0 INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+INTOVAL[Cursor] role=AXStaticText result=0
+2026-12-12T15:53:03Z SHOT S03-08-after-unknown.png bytes=367140
+2026-12-12T15:53:03Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:53:07Z INTO[Daemon Health] rc=0 INTO[Daemon Health] role=AXGroup actions=[] result=0
+INTO[Daemon Health] role=AXHeading actions=[] result=0
+2026-12-12T15:53:08Z SHOT S03-09-killed.png bytes=374531
+2026-12-12T15:53:08Z PRESS[Start / Reconnect Daemon] exit=0 out=PRESS[Start / Reconnect Daemon] role=AXButton result=0 err=
+2026-12-12T15:53:10Z FOCUS[After cursor] exit=0 out=FOCUS[After cursor] result=0
+2026-12-12T15:53:10Z MENU[Select All] exit=0 out=MENU[Select All] role=AXMenuItem result=0 err=
+2026-12-12T15:53:11Z MENU[Paste] exit=0 out=MENU[Paste] role=AXMenuItem result=0 err=
+2026-12-12T15:53:11Z SETINPUT[After cursor]=4275 readback=4275
+2026-12-12T15:53:12Z PRESS[Replay events] exit=0 out=PRESS[Replay events] role=AXButton result=0 err=
+2026-12-12T15:53:16Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:53:17Z SHOT S03-10-crash-recovered.png bytes=465825
+2026-12-12T15:53:17Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:53:19Z PRESS[Refresh Health] exit=0 out=PRESS[Refresh Health] role=AXButton result=0 err=
+2026-12-12T15:53:21Z INTOVAL[Outbox ID] rc=0 INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+INTOVAL[Outbox ID] role=AXStaticText result=0
+2026-12-12T15:53:22Z SHOT S03-11-crash-stable.png bytes=465825
+2026-12-12T15:54:27Z PRESS[Shutdown Daemon] exit=0 out=PRESS[Shutdown Daemon] role=AXButton result=0 err=
+2026-12-12T15:56:56Z EXIT pid=33445 code=-15

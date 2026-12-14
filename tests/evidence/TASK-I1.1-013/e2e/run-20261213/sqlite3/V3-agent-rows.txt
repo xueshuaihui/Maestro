@@ -1,0 +1,5 @@
+$ sqlite3 /Users/xuesh/www/Maestro-worktrees/TASK-I1.1-013/tests/evidence/TASK-I1.1-013/e2e/run-20261213/main/data/maestro.db
+SELECT client_kind,resource_kind,discovery_state,adapter_state,install_path,fingerprint,bundle_or_package_id,version_raw FROM agent_client_apps WHERE install_path LIKE '/private/tmp/e2e-013-fixture%';
+--- rc=0
+doubao_desktop|desktop_app|discovered|unsupported|/private/tmp/e2e-013-fixture/Doubao.app|fp-5b4213f6f97a3559||
+dbx|developer_tool|discovered|unsupported|/private/tmp/e2e-013-fixture/bin/dbx|fp-2f235d6ea0ad72d7||

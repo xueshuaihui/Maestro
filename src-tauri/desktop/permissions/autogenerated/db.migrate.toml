@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-db.migrate"
+description = "Enables the db.migrate command without any pre-configured scope."
+commands.allow = ["db.migrate"]
+
+[[permission]]
+identifier = "deny-db.migrate"
+description = "Denies the db.migrate command without any pre-configured scope."
+commands.deny = ["db.migrate"]

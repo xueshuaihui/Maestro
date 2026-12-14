@@ -8,8 +8,8 @@
 | 负责角色 | Daemon |
 | 验收角色 | Security |
 | 建议估点 | 8 SP（Kickoff 重新估算） |
-| 状态 | ready |
-| 依赖 | TASK-I1.1-005 |
+| 状态 | completed |
+| 依赖 | TASK-I1.1-005、TASK-I1.1-017、TASK-I1.1-006 |
 | 测试 | TC-049、TC-050、TC-105、TC-106、TC-109 |
 
 ## 目标
@@ -22,11 +22,11 @@
 Provider 接口、平台实现、客户端签名规则、fixture、发现证据和错误分类。
 
 ## 验收标准
-- [ ] AC-01：三平台 Provider 可独立运行
-- [ ] AC-02：Doubao desktop/doubao CLI/dbx 分类分离
-- [ ] AC-03：未知客户端保留
-- [ ] AC-04：不读取浏览器 profile/凭证/用户文档
-- [ ] AC-05：不递归全盘扫描
+- [x] AC-01：三平台 Provider 可独立运行
+- [x] AC-02：Doubao desktop/doubao CLI/dbx 分类分离
+- [x] AC-03：未知客户端保留
+- [x] AC-04：不读取浏览器 profile/凭证/用户文档
+- [x] AC-05：不递归全盘扫描
 
 ## 强制真实客户端操作验证（V1.9.2）
 - **必须执行：** `required=true`；验证角色：`client_operation_verifier`；客户端类型：`maestro_desktop_client`。
@@ -56,11 +56,23 @@ Provider 接口、平台实现、客户端签名规则、fixture、发现证据�
 ### Write Scopes
 - `src-tauri/crates/maestro-daemon/`
 - `src-tauri/crates/maestro-application/`
+- `src-tauri/desktop/`
+- `src/src/features/diagnostics/`
+- `src/src/shared/api/ipc.ts`
+- `src/src/ipc.test.ts`
+- `src/src/app/`
+- `tests/`
+- `docs/`
 
 ### Test Commands
 ```bash
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
+pnpm --dir src test
+pnpm --dir src run typecheck
+cargo test --manifest-path src-tauri/desktop/Cargo.toml
+python tests/test_document_contracts.py
+python tests/test_client_validation_contracts.py
 ```
 
 ### Implementation Steps
