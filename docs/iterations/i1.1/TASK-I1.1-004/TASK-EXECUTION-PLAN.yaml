@@ -1,0 +1,325 @@
+schema_version: 2
+parent_task_id: TASK-I1.1-004
+task_spec_sha256: 9ef20228a6b3b42971ed44aed5d55d4fbb9d79da69b16af3aef61b36f0a91522
+base_commit: 9f76809bff48194cd7fca12419e6f48eedbfaf01
+work_packages:
+- work_package_id: WP-01
+  required_role: daemon_implementer
+  objective: 把 ADR-0008 通道语义收编为正式类型：在 maestro-ipc 实现 transport 外壳帧编解码（{"auth":…,"request":CommandEnvelope}
+    / {"auth":…,"response":SuccessResponse|ErrorResponse}）、64 KiB 行上限、UTF-8 严格校验与错误分类（Unauthorized
+    / MalformedFrame / FrameTooLarge），保持 crate 级零第三方依赖。
+  scope:
+  - src-tauri/crates/maestro-ipc/src/：新增 shell.rs（帧编解码 + 上限 + UTF-8）、envelope.rs（JSON-RPC
+    2.0 信封校验，字段集与 contracts/ipc.schema.json 的 CommandEnvelope/SuccessResponse/ErrorResponse
+    对齐）
+  - src-tauri/crates/maestro-ipc/src/lib.rs：将现有 IpcMethod 允许清单并入新模块（parse 保持 fail-closed，只增允许清单来源说明）
+  - src-tauri/crates/maestro-ipc/tests/：帧编解码成功/失败/边界（64 KiB 溢出、非 UTF-8、空 auth、缺 request/response、信封未声明字段）测试
+  non_goals:
+  - 不实现多连接并发调度（每个进程同期只有一条通道），不引入 tokio
+  - 不修改 contracts/commands.yaml / events.yaml / ipc.schema.json（信封本身不变，只是类型化收编）
+  - 不改变 ADR-0008 的通道决策（loopback TCP / 行分帧 / 外壳鉴权）
+  write_scopes:
+  - src-tauri/crates/maestro-ipc/
+  depends_on: []
+  input_refs:
+  - src-tauri/desktop/src/client.rs:472-660
+  - docs/10_IPC_API与事件契约.md
+  - docs/17_ADR架构决策与待决事项.md（ADR-0008 通道语义）
+  output_contract:
+  - 帧编解码的外壳形状与 ADR-0008 逐字一致，64 KiB 上限不可被调用方放宽
+  - 信封校验拒绝任何未声明字段（与 client.rs 现行严格校验等强）
+  - crate 保持零第三方依赖（D-K7）
+  acceptance_criteria:
+  - AC-01
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - Rust workspace（src-tauri/Cargo.toml），离线可跑；macOS 与 CI ubuntu 均可执行
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-02
+  required_role: daemon_implementer
+  objective: 在 maestro-ipc 实现 IPC Server（gateway）：loopback TcpListener、一次性 token 鉴权（定长时间比较、错误一律
+    IPC_UNAUTHORIZED 且不回显正确值）、外壳内 JSON-RPC request/response 往返、整体 deadline、连接断开恢复（EOF
+    不 panic、无子进程唤醒泄漏）。
+  scope:
+  - src-tauri/crates/maestro-ipc/src/server.rs：listen(loopback, ephemeral port)、accept_connection(token)、serve_request(处理一条外壳帧并回写响应)
+  - src-tauri/crates/maestro-ipc/tests/：未授权 token 定长拒绝（含计时恒定断言）、错误 token 不回显正确值、EOF/半开连接、60
+    KiB/64 KiB/65 KiB 帧、重复 ID 透传
+  non_goals:
+  - 不做进程级 supervisor（既有 003 职责），不管理心跳文件与父亡（015 已实现）
+  - 不注册更多命令；server 只承载已有信封
+  write_scopes:
+  - src-tauri/crates/maestro-ipc/
+  depends_on:
+  - WP-01
+  input_refs:
+  - src-tauri/crates/maestro-ipc/src/lib.rs
+  - docs/17_ADR架构决策与待决事项.md
+  output_contract:
+  - token 错误一律稳定错误码 IPC_UNAUTHORIZED，比较耗时与 token 长度线性（定长时间）
+  - 单条连接的全部 IO 都受同一绝对 deadline 约束，超时分类不吞错误
+  - 拒绝路径不读取任何用户数据
+  acceptance_criteria:
+  - AC-02
+  test_commands:
+  - cargo test --workspace
+  - cargo clippy --workspace -- -D warnings
+  test_environment:
+  - Rust workspace；macOS 与 CI ubuntu 均可执行（loopback TCP std 跨平台）
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-03
+  required_role: daemon_implementer
+  objective: 在 maestro-ipc 实现 IPC Client 与 handshake：connect + 外壳握手（发出请求并校验响应的 contract_version
+    与信封完整性）、请求往返（绝对 deadline、Timeout/Connect/Protocol 分类）、响应信封严格校验迁移（与 client.rs 现行校验逐条对应）。
+  scope:
+  - src-tauri/crates/maestro-ipc/src/client.rs：connect(alloc port)、handshake(runtime
+    token, contract version)、call_with_budget 的可复用实现（返回标准分类错误）
+  - src-tauri/crates/maestro-ipc/tests/：connect 失败分类（ refused vs timeout vs reset）、错误响应与结果响应互斥、contract_version
+    类型校验
+  non_goals:
+  - 不实现自动重试（重试属调用方），不做 DNS（只允许 loopback）
+  write_scopes:
+  - src-tauri/crates/maestro-ipc/
+  depends_on:
+  - WP-01
+  input_refs:
+  - src-tauri/desktop/src/client.rs:472-560
+  output_contract:
+  - 客户端校验与服务器校验对称（同一外壳，同一信封，同一错误分类）
+  - handshake 成功的响应必须含 contract_version 字段（可空，类型必须为 string）
+  acceptance_criteria:
+  - AC-03
+  test_commands:
+  - cargo test --workspace
+  test_environment:
+  - Rust workspace
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-04
+  required_role: desktop_implementer
+  objective: 执行 ADR 收敛路径：把 desktop 的两处重复协议收编为对 maestro-ipc 的复用，确保"两套协议并列存在"被排除。desktop
+    独立 workspace 以 path 依赖引入 maestro-ipc（仅一条依赖边，锁文件零新增包），frame 编解码与响应信封校验迁移调用后保持行为零变化。
+  scope:
+  - src-tauri/desktop/src/client.rs：探活/call_with_budget 的帧编码与响应信封校验改调 maestro-ipc
+    类型，既有 26+ 项测试保持全绿
+  - src-tauri/desktop/src/daemon.rs：dispatch 侧的帧读取与响应写出改调 maestro-ipc 类型，行为零变化
+  - src-tauri/desktop/Cargo.toml：新增 maestro-ipc path 依赖
+  - src-tauri/desktop/capabilities/ 与 permissions/ 零改动
+  non_goals:
+  - 不改变五面放行面（11 命令）与任何命令语义
+  write_scopes:
+  - src-tauri/desktop/
+  depends_on:
+  - WP-01
+  - WP-02
+  - WP-03
+  input_refs:
+  - src-tauri/desktop/src/client.rs
+  - src-tauri/desktop/src/daemon.rs
+  output_contract:
+  - desktop 的测试与行为全部与迁移前一致（逐个测试记录 PASS）
+  - 仅一条依赖边（maestro-ipc path），锁文件零新增包零版本变化（Cargo.lock digest 重算）
+  - 重复的帧编解码代码从 desktop 中删除（没有第二套协议）
+  acceptance_criteria:
+  - AC-01
+  test_commands:
+  - cargo test --manifest-path src-tauri/desktop/Cargo.toml
+  - cargo test --workspace
+  test_environment:
+  - Rust workspace；macOS 与 CI ubuntu
+  parallel_group: sequential
+  decision_level: D1
+  human_approval_required: false
+- work_package_id: WP-05
+  required_role: qa_verifier
+  objective: 守卫、session 记录与证据归档：文档契约守卫确认 143 commands / 60 events / 240 $defs / 1.6.0
+    不变，Cargo.lock digest 更新，六门证据对齐 tests/evidence/TASK-I1.1-006/ 的格式。
+  scope:
+  - tests/test_document_contracts.py、tests/test_client_validation_contracts.py 通过性回归
+  - docs/iterations/i1.1/TASK-I1.1-004/：TASK-EXECUTION-PLAN.yaml 本文件、PCR-001 裁定、证据目录
+  - docs/iterations/I1.1-session.md 增量记录
+  non_goals:
+  - 不改动 contracts 计数（143/60/240）或 schema 方面
+  write_scopes:
+  - tests/
+  - docs/
+  depends_on:
+  - WP-04
+  input_refs:
+  - tests/test_document_contracts.py
+  output_contract:
+  - 文档守卫全绿；Cargo.lock digest 与 SHA256SUMS/FILE_INDEX 同步更新
+  acceptance_criteria:
+  - AC-01
+  - AC-02
+  - AC-03
+  test_commands:
+  - python tests/test_document_contracts.py
+  - python tests/test_client_validation_contracts.py
+  test_environment:
+  - Python 3.12 + tests/requirements.txt
+  parallel_group: sequential
+  decision_level: D0
+  human_approval_required: false
+risks:
+- 服务器/客户端校验迁移时误放宽某个字段判断，需要负例测试逐字段覆盖
+- desktop 独立工作区引入 path 依赖会改变 Cargo.lock digest，需同步刷新
+decision_briefs:
+- PCR-001-004（写范围扩大）：批准把 src-tauri/desktop/Cargo.toml、src-tauri/desktop/src/client.rs、src-tauri/desktop/src/daemon.rs
+  加入允许写入面，仅限 ADR-0008 收敛路径要求的迁移性质改动（帧编解码迁入 maestro-ipc、desktop 改调其类型）；行为零变化、AC 与五面放行面零变化；对照理据与影响矩阵见
+  docs/iterations/i1.1/TASK-I1.1-004/PCR-001-004.md。
+client_validation:
+  required: true
+  verifier_role: client_operation_verifier
+  client_kind: maestro_desktop_client
+  entrypoint: Maestro Desktop Client：Dev / Diagnostics 页的 Daemon Health、Event / Outbox
+    (diagnostics)、DB Diagnostics 区块（真实 GUI → Tauri IPC → maestro-ipc 外壳通道 → maestro-daemon）
+  platform_scope:
+  - macos_native_gui_host
+  - windows_10_11_x64_webview2_runtime
+  scenarios:
+  - scenario_id: CLIENT-TASK-I1.1-004-01
+    operation: 从真实客户端界面操作并验证：所有命令经过 Daemon
+    acceptance_ref: AC-01
+    scenario_mode: diagnostics_path
+    mode_rationale: IPC 网关是无产品页的本地基础设施能力；按 DOC-044 §3.3 在真实客户端 Diagnostics 区块触发真实命令（system.getStatus
+      / event.replay），核对响应显示且 Data Source=TAURI_IPC_REAL、Mock Mode=DISABLED，并以 daemon
+      侧日志的 correlation_id 对账（E2E 子代理核实外壳传输，客户端核实信封）。
+    preconditions:
+    - PR Head SHA 构建的真实客户端启动并显示 Build & Runtime 区块：Commit=PR Head、Contract Version=1.6.0、Data
+      Source=TAURI_IPC_REAL
+    - daemon 通过 GUI 启动且心跳健康
+    ui_steps:
+    - 打开 Dev / Diagnostics 页
+    - 读取 Daemon Health 区块的 State（预期 RUNNING）
+    - 触发 Event / Outbox 区块的 event.replay 操作
+    - 触发 system.getStatus 刷新
+    - 核对原始响应区块中 JSON-RPC 信封字段与 id 回显
+    - 对照 daemon 脱敏日志的 correlation_id
+    expected_result: 每个命令显示正常数据，Data Source=TAURI_IPC_REAL，信封符合 JSON-RPC 2.0 且 id
+      回显
+    failure_or_recovery: 任意步骤失败按 DOC-045 记录并回交 Fix Implementer，产生新 Head SHA 后重跑整个矩阵
+    cleanup_steps:
+    - GUI Shutdown Daemon
+    - 删除测试 profile DB
+  - scenario_id: CLIENT-TASK-I1.1-004-02
+    operation: 从真实客户端界面操作并验证：非授权连接被拒
+    acceptance_ref: AC-02
+    scenario_mode: diagnostics_path
+    mode_rationale: 鉴权是通道能力，按 DOC-044 §3.3 通过真实客户端的"断线恢复"界面路径观察未授权结果：用手工准备的失效 token
+      状态下让客户端重新连接，界面显示 DAEMON_UNAVAILABLE/AUTH 类错误而绝不回显正确 token；正确的 token 恢复流程由 admin
+      通过 GUI 恢复。
+    preconditions:
+    - 既有 S01 的启动与运行状态已确认
+    - 准备一个错误 token 的 daemon.json 状态，并备份真实 daemon.json
+    ui_steps:
+    - 将 daemon.json 的 token 改为错误值（备份原文件）
+    - 重启客户端使其读取该状态
+    - 读取 Daemon Health 区块的 State 和错误码
+    - 核对日志中 IPC_UNAUTHORIZED 出现且未回显正确值
+    - 恢复原 daemon.json 并通过 GUI 恢复 daemon 连接
+    expected_result: 未授权连接被拒，错误不回显正确 token，恢复流程后再次可正常使用 IPC
+    failure_or_recovery: 若 GUI 始终只显示无错误码的失败，按失败记录并回交，不得改动 AC
+    cleanup_steps:
+    - 删除备份 daemon.json，通过 GUI Shutdown Daemon 与删除测试 profile DB
+  - scenario_id: CLIENT-TASK-I1.1-004-03
+    operation: 从真实客户端界面操作并验证：协议 payload 与 transport 解耦
+    acceptance_ref: AC-03
+    scenario_mode: diagnostics_path
+    mode_rationale: 解耦的可观测证据是：在传输外壳（auth 外壳分帧）与信封（JSON-RPC）均严格校验后，通信不受传收帧边界的附加字段影响。客户端核实信封保真（JSON-RPC
+      envelope 严格、无 undeclared 字段），传输外壳由 E2E 子代理逐一核对（response 与外壳字段集精确相等）。
+    preconditions:
+    - 客户端按正常方式启动，daemon 运行中
+    ui_steps:
+    - 在 Event / Outbox 区块触发一次真实 event.replay
+    - 读取原始响应区块：核对外壳 response 内字段只含 "jsonrpc","id","result","error","contract_version"
+      集合
+    - 核对 result 内容是完整契约内容（没有外壳字段泄漏到 result）
+    - 对比原始响应与实际渲染数据一致（没有被编码变形）
+    expected_result: 信封内容与渲染数据一致，外壳字段不出现在信封 result 内
+    failure_or_recovery: 任何泄漏或不一致都判定 FAIL 并回交
+    cleanup_steps:
+    - 删除测试 profile DB
+  evidence_required:
+  - tested_commit_sha_equal_pr_head_sha
+  - client_build_id
+  - os_version_architecture_and_runtime_profile
+  - tester_session_id_and_timestamp
+  - scenario_steps_expected_actual_and_pass_fail
+  - screenshots_or_screen_recording
+  - sanitized_client_daemon_host_logs
+  - evidence_artifact_refs
+  verification_loop: after_each_fix_new_sha_rerun_every_required_verification_method_until_all_pass
+verification_matrix:
+- gate_id: G-CR
+  method: code_review
+  applicability: required
+  required_role: code_reviewer
+  rationale: 核查 5 个 WP 全部落在允许写范围
+  evidence_requirements:
+  - review_id
+  - reviewed_head_sha
+  - findings
+  - decision
+  - write_scope_diff
+  - contract_zero_diff_proof（含 PCR-001 扩准的三个 desktop 文件）、frame 编解码与 ADR-0008 语义一致、信封校验和
+    client.rs 原校验等强、锁文件只多一条依赖边。
+- gate_id: G-AUTO
+  method: automated_unit_lint_typecheck
+  applicability: required
+  required_role: qa_verifier
+  rationale: 三栈 Rust workspace
+  evidence_requirements:
+  - commands
+  - exit_codes
+  - test_ids
+  - reports + desktop 独立 workspace + Python 文档守卫都要通过卡内 test_commands，覆盖 TC-024 和 TC-036
+    的成功与失败路径。
+- gate_id: G-INTEGRATION
+  method: integration_contract_regression
+  applicability: required
+  required_role: qa_verifier
+  rationale: 真实服务器与客户端进程间的握手与鉴权要跨进程运行，不只做单测；还要回归 005/006/010/013/015/016 的分派与幂等行为不因迁移而变化。
+  evidence_requirements:
+  - test_ids
+  - commands
+  - results
+  - contract_counts与幂等行为不因迁移而变化。
+- gate_id: G-CLIENT
+  method: real_client_operation
+  applicability: required
+  required_role: client_operation_verifier
+  rationale: DOC-044 规定永远 required，必须由独立 Client Operation Verifier 在 PR Head SHA 构建的真实
+    Maestro Desktop Client 上逐条执行 3 条冻结场景。
+  evidence_requirements:
+  - tested_commit_sha
+  - client_build_id
+  - scenario_results
+  - screenshots_or_recording
+- gate_id: G-E2E
+  method: e2e_os_host
+  applicability: required
+  required_role: e2e_device_tester
+  rationale: 传输层涉及 TCP 外壳分帧
+  evidence_requirements:
+  - macos_host_matrix
+  - os_version_architecture
+  - shell_field_set_proof
+  - not_tested_declaration_when_host_missing，E2E 依赖真实主机进程而非单测；核对传输外壳字段集、64 KiB 上限与鉴权不回显。
+- gate_id: G-SEC
+  method: security_performance_accessibility
+  applicability: required
+  required_role: security_reviewer_or_specialist
+  rationale: 核查鉴权比较为定长时间
+  evidence_requirements:
+  - unauthorized_rejection_report
+  - constant_time_comparison_proof
+  - sanitized_log_scan
+  - frame_cap_probe_report、错误不回显正确 token、帧上限不可放宽、日志脱敏与拒绝路径不读取用户数据。

@@ -25,10 +25,15 @@ if bootstrap["bootstrap_status"] == "not_initialized":
 assert "I0.1" in (ROOT / "docs/12_迭代路线图与里程碑.md").read_text(encoding="utf-8")
 assert "PROJECT_BOOTSTRAP → I0.1" in (ROOT / "AGENT_EXECUTION_GUIDE.md").read_text(encoding="utf-8")
 assert "I2.0 是 V1.0 之后增强阶段" in (ROOT / "AGENT_EXECUTION_GUIDE.md").read_text(encoding="utf-8")
-assert (ROOT / "START_AGENT_1_FIRST_AGENT.md").exists()
-assert (ROOT / "START_AGENT_2_SECOND_AGENT.md").exists()
-assert "local-worker.yaml" in (ROOT / "START_AGENT_1_FIRST_AGENT.md").read_text(encoding="utf-8")
-assert "local-worker.yaml" in (ROOT / "START_AGENT_2_SECOND_AGENT.md").read_text(encoding="utf-8")
+# PROC-001 retired the two per-machine start prompts (2026-12-14). Machine bootstrap,
+# mode switch and takeover now live in the single execution guide, so this gate asserts
+# the surviving carriers instead of the removed files.
+assert not (ROOT / "START_AGENT_1_FIRST_AGENT.md").exists(), "retired start prompt is back"
+assert not (ROOT / "START_AGENT_2_SECOND_AGENT.md").exists(), "retired start prompt is back"
+assert (ROOT / "docs/46_任务事务成本优化与快速推进方案.md").exists()
+_guide = (ROOT / "AGENT_EXECUTION_GUIDE.md").read_text(encoding="utf-8")
+assert "local-worker.yaml" in _guide
+assert "MODE=LEGACY" in _guide and "resume.py" in _guide
 assert (ROOT / "docs/40_I0.1_技术Spike执行与证据规范.md").exists()
 
 # Every I0.1 task is a Spike, isolated to its own directory; no task may write production code.

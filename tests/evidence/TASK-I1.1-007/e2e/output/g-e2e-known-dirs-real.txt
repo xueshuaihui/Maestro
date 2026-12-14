@@ -1,0 +1,18 @@
+== /usr/local/bin ==
+drwxr-xr-x 7 root wheel 224 2026-08-13 23:54 /usr/local/bin
+corepack
+node
+npm
+npx
+nrm
+executable entries (files+symlinks): 5
+
+== /opt/homebrew/bin ==
+ls: /opt/homebrew/bin: No such file or directoryNOT PRESENT on this host (Intel x86_64 Mac: Homebrew prefix is /usr/local, not /opt/homebrew)
+
+== fixture script ==
+-rwxr-xr-x 1 xuesh wheel 27 2026-12-13 06:46 /tmp/m1-e2e-dir/a-style-saved-cli
+-- run: a-style-saved-cli 'hello world' --
+hello world
+-- run: a-style-saved-cli "it's a quoted arg" --
+it's a quoted arg

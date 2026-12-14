@@ -1,0 +1,189 @@
+{
+  "timestamp_utc": "2026-12-12T20:59:38Z",
+  "label": "P00-migrate",
+  "client_pid": 38518,
+  "os_daemon_processes": [
+    {
+      "pid": 45491,
+      "cmd": "$HOME/www/Maestro-worktrees/TASK-I1.1-004-feature/src-tauri/desktop/target/release/maestro-desktop --daemon --runtime-dir $HOME/Library/Application Support/local.maestro.desktop/runtime --parent-pid 38518 --session-id sess-38518-1a26c0d214a"
+    }
+  ],
+  "publication": {
+    "exists": true,
+    "sha256": "0d57475f76388b71607438b87c2ca1df44f1f5ff4f767adcbd26aa8ad197cbb1",
+    "redacted": {
+      "schema": "maestro.daemon.runtime/1",
+      "instance_id": "inst-b1b3-1d51ff4c7cc7d491",
+      "pid": 45491,
+      "parent_pid": 38518,
+      "session_id": "sess-38518-1a26c0d214a",
+      "port": 56727,
+      "token": "[REDACTED]",
+      "started_at": "2026-12-12T20:58:49Z",
+      "heartbeat_seq": 46,
+      "heartbeat_at": "2026-12-12T20:59:37Z",
+      "updated_at_ms": 1797109177788,
+      "last_idempotency_key": null,
+      "stopped": false
+    }
+  },
+  "daemon_health_present": true,
+  "daemon_health": {
+    "labels": {
+      "State": "RUNNING",
+      "DB State": "READY",
+      "Reason": "ok",
+      "Heartbeat Seq": "45",
+      "Instance ID": "inst-b1b3-1d51ff4c7cc7d491",
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "health_line": "RUNNING",
+  "database_present": true,
+  "database": {
+    "labels": {
+      "State": null,
+      "DB State": "READY",
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_outbox_present": true,
+  "event_outbox": {
+    "labels": {
+      "State": "Attempts",
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "Event Cursor": "1",
+      "Next Cursor": "—",
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": null
+    }
+  },
+  "event_replay_raw": "{   \"code\": \"EVENT_STORE_UNAVAILABLE\",   \"message\": \"the event store is not readable right now\",   \"retryable\": true,   \"correlation_id\": \"cid-18f09d3d234b2cb8-a6\" }",
+  "event_replay_json": {
+    "code": "EVENT_STORE_UNAVAILABLE",
+    "message": "the event store is not readable right now",
+    "retryable": true,
+    "correlation_id": "cid-18f09d3d234b2cb8-a6"
+  },
+  "inputs": {
+    "After cursor": "0",
+    "Replay limit": "50"
+  },
+  "event_table_header": [
+    "Cursor",
+    "Event ID",
+    "Event Type",
+    "Correlation ID",
+    "Occurred At"
+  ],
+  "event_rows": [],
+  "discovery_present": true,
+  "discovery": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": null,
+      "Contract Version": null,
+      "Data Source": null,
+      "Mock Mode": null,
+      "Build ID": null,
+      "App": null,
+      "Version": "No agent clients listed yet"
+    }
+  },
+  "build_runtime_present": true,
+  "build_runtime": {
+    "labels": {
+      "State": null,
+      "DB State": null,
+      "Reason": null,
+      "Heartbeat Seq": null,
+      "Instance ID": null,
+      "Event Cursor": null,
+      "Next Cursor": null,
+      "Commit": "a03c86f853950fbeb568126aac1f3eb81f950bee",
+      "Contract Version": "1.6.0",
+      "Data Source": "TAURI_IPC_REAL",
+      "Mock Mode": "DISABLED",
+      "Build ID": "6b1db277-a03c86f",
+      "App": "maestro-desktop",
+      "Version": "0.1.0"
+    }
+  },
+  "last_ipc_response_raw": "{   \"daemon_state\": \"RUNNING\",   \"db_state\": \"READY\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f09d4672031c90-c4\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"ok\",   \"instance_id\": \"inst-b1b3-1d51ff4c7cc7d491\",   \"pid\": 45491,   \"parent_pid\": 38518,   \"heartbeat_seq\": 45,   \"causation_id\": \"cause-command-175a25f05bc128c8\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T20:59:37Z\",   \"started_at\": \"2026-12-12T20:58:49Z\",   \"uptime_ms\": 47690,   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"a03c86f853950fbeb568126aac1f3eb81f950bee\",     \"build_id\": \"6b1db277-a03c86f\",     \"contract_version\": \"1.6.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   },   \"event_cursor\": 1,   \"last_append\": {     \"event_id\": \"evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",     \"outcome\": \"duplicate\",     \"cursor\": 1   },   \"outbox\": [     {       \"outbox_id\": \"obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6\",       \"action\": \"daemon.health.changed\",       \"state\": \"processing\",       \"attempts\": 0,       \"lease_owner_present\": true,       \"delivered_at\": null     }   ] }",
+  "last_ipc_response": {
+    "daemon_state": "RUNNING",
+    "db_state": "READY",
+    "active_runs": 0,
+    "correlation_id": "cid-18f09d4672031c90-c4",
+    "scan_state": "NOT_RUN",
+    "reason": "ok",
+    "instance_id": "inst-b1b3-1d51ff4c7cc7d491",
+    "pid": 45491,
+    "parent_pid": 38518,
+    "heartbeat_seq": 45,
+    "causation_id": "cause-command-175a25f05bc128c8",
+    "log_schema": "maestro.log/1.6.0",
+    "heartbeat_at": "2026-12-12T20:59:37Z",
+    "started_at": "2026-12-12T20:58:49Z",
+    "uptime_ms": 47690,
+    "build": {
+      "app": "maestro-desktop",
+      "version": "0.1.0",
+      "build_channel": "stable",
+      "commit": "a03c86f853950fbeb568126aac1f3eb81f950bee",
+      "build_id": "6b1db277-a03c86f",
+      "contract_version": "1.6.0",
+      "data_source": "TAURI_IPC_REAL",
+      "mock_mode": "DISABLED"
+    },
+    "event_cursor": 1,
+    "last_append": {
+      "event_id": "evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+      "outcome": "duplicate",
+      "cursor": 1
+    },
+    "outbox": [
+      {
+        "outbox_id": "obx-evt-a96e61209f96106da4fa836e9509c574cea31a6ec9d62bdfc33d9278351a56e6",
+        "action": "daemon.health.changed",
+        "state": "processing",
+        "attempts": 0,
+        "lease_owner_present": true,
+        "delivered_at": null
+      }
+    ]
+  }
+}

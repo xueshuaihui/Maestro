@@ -1,0 +1,2 @@
+2026-12-13 22:33:23.038 maestro-desktop[66513:3446344] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit
+2026-12-13 22:34:39.294 maestro-desktop[66513:3446344] error messaging the mach port for IMKCFRunLoopWakeUpReliable

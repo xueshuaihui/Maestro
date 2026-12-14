@@ -12,3 +12,7 @@ publish.workspace = true
 # classification and the frozen scan-boundary policy) is the first real path
 # dependency of this crate. Local path only: no crates.io package is added.
 maestro-application = { path = "../maestro-application" }
+# TASK-I1.1-007: the probe stage calls the Scanner library. Local path only:
+# no crates.io package is added (D-K7).
+maestro-adapters = { path = "../maestro-adapters" }
+maestro-ports = { path = "../maestro-ports" }

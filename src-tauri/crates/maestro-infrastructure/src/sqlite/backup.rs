@@ -370,11 +370,13 @@ impl BackupStore {
     ///
     /// Order matters: the snapshot and its version are verified first, then a
     /// safety snapshot of the current state is taken, and only then is anything
-    /// written. The post-check then proves the live database really is the
-    /// snapshot's version; if it is not, the safety snapshot is copied back so a
-    /// failed restore cannot leave the database silently at an unexpected
-    /// version. If even that rollback cannot be proven, the database is marked
-    /// unstartable instead.
+    /// written. **From the moment the copy starts the live database may already
+    /// hold pages of the requested snapshot**, so every failure after that point
+    /// fails closed: the safety snapshot is copied back and its version proven,
+    /// and if that cannot be proven the database is explicitly marked
+    /// unstartable. A restore therefore either succeeds or leaves the
+    /// pre-restore state; it never returns an error with a silently replaced live
+    /// database.
     ///
     /// A verified restore clears the `.unstartable` marker: that is the
     /// documented way out of the fail-closed state.
@@ -398,6 +400,10 @@ impl BackupStore {
         }
 
         let pre_restore = self.create(db)?;
+        // Everything below can modify the live database, so a plain `?` is not
+        // allowed here: a failed copy or a failed post-copy read must roll back to
+        // the safety snapshot, or mark the database unstartable (`fail_closed`).
+        //
         // A snapshot is sidecar-free by construction, so a `-wal`/`-shm` next to
         // it is residue from an earlier read-only open; SQLite must not be given
         // a chance to read it as snapshot data.
@@ -407,64 +413,94 @@ impl BackupStore {
         // can itself create empty sidecars; remove them rather than leave them in
         // the backup store.
         remove_snapshot_sidecars(&record.snapshot_path);
-        copied?;
+        if let Err(error) = copied {
+            let detail =
+                format!("copying snapshot {id} into the live database failed part-way: {error}");
+            return Err(fail_closed(db, &pre_restore, &detail));
+        }
 
-        let observed = db.schema_version()?;
+        let observed = match db.schema_version() {
+            Ok(observed) => observed,
+            Err(error) => {
+                let detail =
+                    format!("after restoring {id} the schema version could not be read: {error}");
+                return Err(fail_closed(db, &pre_restore, &detail));
+            }
+        };
         if observed != record.metadata.schema_version {
-            let mismatch = format!(
+            let detail = format!(
                 "after restoring {id} the schema version is {observed:?}, \
                  expected {:?}",
                 record.metadata.schema_version
             );
-            // The copy already overwrote the live database. A post-check failure
-            // must restore the safety snapshot, not merely report the problem.
-            remove_snapshot_sidecars(&pre_restore.snapshot_path);
-            match copy_snapshot_into(db, &pre_restore.snapshot_path) {
-                Ok(()) => {
-                    remove_snapshot_sidecars(&pre_restore.snapshot_path);
-                    if db.schema_version()? == pre_restore.metadata.schema_version {
-                        return Err(DbError::new(
-                            DbErrorCode::RestoreFailed,
-                            format!(
-                                "{mismatch}; the live database was rolled back to the safety \
-                                 snapshot {} and is unchanged",
-                                pre_restore.id
-                            ),
-                        ));
-                    }
-                }
-                Err(rollback_error) => {
-                    let detail = format!(
-                        "{mismatch}; rolling back to the safety snapshot {} failed: \
-                         {rollback_error}",
-                        pre_restore.id
-                    );
-                    let state = mark_unstartable_or_report(db, &detail);
-                    return Err(DbError::new(
-                        DbErrorCode::RestoreFailed,
-                        format!("{detail}; {state}"),
-                    ));
-                }
-            }
-            let detail = format!(
-                "{mismatch}; the live database could not be proven to be back at the \
-                 safety snapshot {}",
-                pre_restore.id
-            );
-            let state = mark_unstartable_or_report(db, &detail);
-            return Err(DbError::new(
-                DbErrorCode::RestoreFailed,
-                format!("{detail}; {state}"),
-            ));
+            return Err(fail_closed(db, &pre_restore, &detail));
         }
-        db.set_foreign_keys(true)?;
-        db.clear_unstartable()?;
+
+        // The copy is complete and verified, so re-enable enforcement and clear
+        // the fail-closed marker. Those steps can still fail, and the live
+        // database already holds the requested snapshot by then; returning that
+        // error directly would again report a failure with a replaced live
+        // database, so it goes through the same fail-closed handling.
+        if let Err(error) = db
+            .set_foreign_keys(true)
+            .and_then(|_| db.clear_unstartable())
+        {
+            let detail = format!(
+                "snapshot {id} was copied but the restored database could not be finalised: \
+                 {error}"
+            );
+            return Err(fail_closed(db, &pre_restore, &detail));
+        }
 
         Ok(RestoreOutcome {
             restored: record,
             pre_restore,
         })
     }
+}
+
+/// Undo a restore failure after the live database may have been overwritten.
+///
+/// Re-applies the automatic pre-restore safety snapshot and proves the schema
+/// version is back. If that cannot be proven — the rollback copy failed or the
+/// version does not match — the database is marked unstartable with
+/// `DB_RESTORE_FAILED` instead of being returned to the caller in an undefined
+/// state. Always returns an error: it only runs on a failure path.
+fn fail_closed(db: &Db, pre_restore: &BackupRecord, detail: &str) -> DbError {
+    remove_snapshot_sidecars(&pre_restore.snapshot_path);
+    let rollback = copy_snapshot_into(db, &pre_restore.snapshot_path);
+    remove_snapshot_sidecars(&pre_restore.snapshot_path);
+
+    if rollback.is_ok() {
+        if let Ok(observed) = db.schema_version() {
+            if observed == pre_restore.metadata.schema_version {
+                return DbError::new(
+                    DbErrorCode::RestoreFailed,
+                    format!(
+                        "{detail}; the live database was rolled back to the safety snapshot {} \
+                         and is unchanged",
+                        pre_restore.id
+                    ),
+                );
+            }
+        }
+    }
+
+    let rollback_detail = match rollback {
+        Ok(()) => format!(
+            "the safety snapshot {} was re-applied but its schema version could not be proven",
+            pre_restore.id
+        ),
+        Err(error) => format!(
+            "rolling back to the safety snapshot {} failed: {error}",
+            pre_restore.id
+        ),
+    };
+    let state = mark_unstartable_or_report(db, &format!("{detail}; {rollback_detail}"));
+    DbError::new(
+        DbErrorCode::RestoreFailed,
+        format!("{detail}; {rollback_detail}; {state}"),
+    )
 }
 
 /// Mark the live database unstartable, reporting rather than hiding a failure.
@@ -852,5 +888,172 @@ mod tests {
             .restore(&db, &record.id, Some("1.4.0"))
             .expect_err("must refuse");
         assert_eq!(err.code(), DbErrorCode::RestoreVersionMismatch);
+    }
+
+    /// Point the metadata's checksum at the snapshot bytes currently on disk.
+    ///
+    /// Used by the fail-closed tests to make a deliberately bad snapshot pass
+    /// `load` (which verifies the recorded checksum) so that the injected fault
+    /// is only detectable after the copy.
+    fn rewrite_recorded_snapshot_checksum(record: &BackupRecord) {
+        let checksum =
+            sha256_hex(&std::fs::read(&record.snapshot_path).expect("read forged snapshot"));
+        let text = std::fs::read_to_string(&record.metadata_path).expect("read metadata");
+        let mut rewritten = String::with_capacity(text.len());
+        let mut replaced = false;
+        for line in text.lines() {
+            if line.starts_with("snapshot_sha256=") {
+                rewritten.push_str(&format!("snapshot_sha256={checksum}\n"));
+                replaced = true;
+            } else {
+                rewritten.push_str(line);
+                rewritten.push('\n');
+            }
+        }
+        assert!(replaced, "metadata must carry a snapshot_sha256 line");
+        std::fs::write(&record.metadata_path, rewritten).expect("rewrite metadata");
+    }
+
+    #[test]
+    fn a_restore_that_fails_after_replacing_the_live_database_rolls_back() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let db_path = db.path().to_path_buf();
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+                     INSERT INTO schema_meta (key, value) VALUES ('schema_version', '1.4.0');\
+                     CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\
+                     INSERT INTO t (name) VALUES ('kept');",
+                )
+                .expect("seed the live database");
+            Ok(())
+        })
+        .expect("seed");
+        let record = store.create(&db).expect("snapshot");
+
+        // Diverge the live database from the snapshot after the snapshot was
+        // taken, so a real rollback is distinguishable from a no-op.
+        db.with(|connection| {
+            connection
+                .execute("INSERT INTO t (name) VALUES ('live-only')", [])
+                .expect("diverge the live database");
+            Ok(())
+        })
+        .expect("diverge");
+        assert_eq!(count_rows(db.path(), "t"), 2);
+
+        // Replace the snapshot bytes with a *readable* SQLite database whose
+        // `schema_meta.value` has the wrong type. `load` still accepts it because
+        // the metadata checksum is rewritten to match, so the fault can only be
+        // detected by the post-copy `schema_version()` read — after the copy has
+        // replaced the live database. That is the exact window the defect is
+        // about: the old code returned that read error with the live database
+        // already replaced and no unstartable marker.
+        std::fs::remove_file(&record.snapshot_path).expect("remove the original snapshot bytes");
+        {
+            let forged = Connection::open(&record.snapshot_path).expect("create forged snapshot");
+            forged
+                .execute_batch(
+                    "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);\
+                     INSERT INTO schema_meta (key, value) VALUES ('schema_version', 42);\
+                     CREATE TABLE sentinel (id INTEGER PRIMARY KEY);",
+                )
+                .expect("forge snapshot content");
+        }
+        rewrite_recorded_snapshot_checksum(&record);
+
+        let err = store
+            .restore(&db, &record.id, Some("1.4.0"))
+            .expect_err("a post-copy version read failure must not be reported as success");
+
+        // Observable end state: the pre-restore database, not the forged snapshot
+        // and not an unmarked, half-replaced live database.
+        let tables = db.table_names().expect("tables after the failed restore");
+        assert!(
+            tables.contains(&"t".to_string()),
+            "the pre-restore table must be back, got {tables:?}"
+        );
+        assert!(
+            !tables.contains(&"sentinel".to_string()),
+            "the forged snapshot must not remain in the live database, got {tables:?}"
+        );
+        assert_eq!(
+            db.schema_version()
+                .expect("the rolled-back database must be readable"),
+            Some("1.4.0".to_string())
+        );
+        assert_eq!(
+            count_rows(db.path(), "t"),
+            2,
+            "the pre-restore rows must be back"
+        );
+        assert!(
+            !db.is_marked_unstartable(),
+            "the rollback was proven, so the database must not be marked unstartable"
+        );
+        assert_eq!(err.code(), DbErrorCode::RestoreFailed);
+        assert!(
+            err.message().contains("rolled back"),
+            "the failure must say the safety snapshot was re-applied: {}",
+            err.message()
+        );
+
+        // A subsequent normal open must behave like the pre-restore database.
+        drop(db);
+        let reopened =
+            Db::open(&DbConfig::new(&db_path)).expect("a rolled-back database must start");
+        assert_eq!(
+            reopened.schema_version().expect("version"),
+            Some("1.4.0".to_string())
+        );
+        assert_eq!(count_rows(reopened.path(), "t"), 2);
+    }
+
+    #[test]
+    fn a_restore_that_cannot_read_the_snapshot_leaves_the_live_database_alone() {
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let db_path = db.path().to_path_buf();
+        db.with(|connection| {
+            connection
+                .execute_batch(
+                    "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+                     INSERT INTO schema_meta (key, value) VALUES ('schema_version', '1.4.0');\
+                     CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\
+                     INSERT INTO t (name) VALUES ('kept');",
+                )
+                .expect("seed the live database");
+            Ok(())
+        })
+        .expect("seed");
+        let record = store.create(&db).expect("snapshot");
+
+        // A checksum-consistent snapshot that SQLite cannot read: `load` accepts
+        // it, the copy fails, and the fail-closed path must still leave the
+        // pre-restore database and no marker behind.
+        std::fs::write(&record.snapshot_path, b"this is not a sqlite database").expect("corrupt");
+        rewrite_recorded_snapshot_checksum(&record);
+
+        let err = store
+            .restore(&db, &record.id, Some("1.4.0"))
+            .expect_err("an unreadable snapshot must not restore");
+        assert_eq!(err.code(), DbErrorCode::RestoreFailed);
+
+        assert_eq!(
+            db.schema_version()
+                .expect("the database must stay readable"),
+            Some("1.4.0".to_string())
+        );
+        assert_eq!(count_rows(db.path(), "t"), 1);
+        assert!(!db.is_marked_unstartable());
+
+        drop(db);
+        let reopened = Db::open(&DbConfig::new(&db_path)).expect("the database must still start");
+        assert_eq!(
+            reopened.schema_version().expect("version"),
+            Some("1.4.0".to_string())
+        );
     }
 }

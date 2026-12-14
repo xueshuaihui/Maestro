@@ -1,0 +1,30 @@
+{
+  "timestamp_utc": "2026-12-13T14:35:15Z",
+  "label": "S02-cli-scan-r2",
+  "scenario": "CLIENT-TASK-I1.1-007-02 / AC-02 不运行 shell 拼接",
+  "source": "GUI: extra root=/tmp/maestro 007/spa'ced (spaces + single quote), pressed Scan clients then Refresh CLI list",
+  "extra_root_input": "/tmp/maestro 007/spa'ced",
+  "cli_scan_response": {
+    "scan_id": "scan-1947b9b0fd149e5b",
+    "state": "partial",
+    "cli_discovered_count": 1,
+    "agent_client_discovered_count": 85,
+    "unclassified_candidate_count": 83,
+    "provider_failures": [
+      {
+        "provider_id": "provider.apps.windows",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos"
+      },
+      {
+        "provider_id": "provider.apps.linux",
+        "error_code": "PROVIDER_NOT_APPLICABLE_ON_HOST",
+        "message": "status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos"
+      }
+    ]
+  },
+  "cli_scan_response_raw": "{   \"scan_id\": \"scan-1947b9b0fd149e5b\",   \"state\": \"partial\",   \"cli_discovered_count\": 1,   \"agent_client_discovered_count\": 85,   \"unclassified_candidate_count\": 83,   \"provider_failures\": [     {       \"provider_id\": \"provider.apps.windows\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=- entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.windows is not applicable on host platform macos\"     },     {       \"provider_id\": \"provider.apps.linux\",       \"error_code\": \"PROVIDER_NOT_APPLICABLE_ON_HOST\",       \"message\": \"status=not_applicable roots=/usr/share/applications /usr/local/share/applications /tmp/maestro-007-home-r2/.local/share/applications entries=0 candidates=0 depth_truncated=0 refused_paths=0 detail=provider.apps.linux is not applicable on host platform macos\"     }   ] }",
+  "intact_path_row_present": true,
+  "intact_path": "/private/tmp/maestro 007/spa'ced/claude",
+  "interpretation": "path with spaces and single quote discovered as ONE candidate with byte-exact path; no shell word-splitting or quote interpretation (no shell concatenation)"
+}

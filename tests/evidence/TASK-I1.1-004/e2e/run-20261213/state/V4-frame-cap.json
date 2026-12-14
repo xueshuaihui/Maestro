@@ -1,0 +1,6 @@
+{
+  "after_over_eof_bytes": 0,
+  "boundary_code": "IPC_INVALID_FRAME",
+  "over_code": "IPC_FRAME_TOO_LARGE",
+  "over_wire": "{\"response\":{\"error\":{\"code\":\"IPC_FRAME_TOO_LARGE\",\"message\":\"frame exceeds 64 KiB\",\"retryable\":false},\"id\":0,\"jsonrpc\":\"2.0\"}}"
+}

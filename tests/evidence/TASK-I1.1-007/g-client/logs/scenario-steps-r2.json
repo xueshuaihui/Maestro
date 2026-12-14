@@ -1,0 +1,66 @@
+[
+  {
+    "ts": "2026-12-13T14:31:14Z",
+    "scenario": "P0",
+    "step": "launch real client (fresh HOME)",
+    "expected": "daemon RUNNING, GUI Build&Runtime commit=dbf73df9",
+    "actual": "commit=dbf73df93c0635d364ca98f6100c9c5183809414 build_id=6b1eaba3-dbf73df mock_mode=DISABLED data_source=TAURI_IPC_REAL",
+    "result": "PASS",
+    "evidence": [
+      "logs/snapshot-P0-identity-r2.json",
+      "screenshots/P0-01-identity-r2.png"
+    ]
+  },
+  {
+    "ts": "2026-12-13T14:32:40Z",
+    "scenario": "P0",
+    "step": "db.migrate via GUI Create / Migrate",
+    "expected": "DB READY schema 1.4.0",
+    "actual": "state=MIGRATED schema_version=1.4.0 applied_count=3 waived_count=1",
+    "result": "PASS",
+    "evidence": [
+      "logs/axdump-P0-after-migrate-r2.txt"
+    ]
+  },
+  {
+    "ts": "2026-12-13T14:34:10Z",
+    "scenario": "CLIENT-TASK-I1.1-007-01",
+    "step": "set extra root=/tmp/maestro-007-fixture, press Scan clients + Refresh CLI list",
+    "expected": "claude(exit0)+dsh(exit2)+qwen(timeout) all discovered; one failure does not suppress others",
+    "actual": "cli_discovered_count=3; claude=healthy, dsh=degraded, qwen=unhealthy; all 3 rows present",
+    "result": "PASS",
+    "evidence": [
+      "logs/snapshot-S01-cli-scan-r2.json",
+      "logs/axdump-S01-cli-table-r2.txt",
+      "screenshots/S01-01-cli-table-r2.png",
+      "screenshots/S01-02-cli-table-qwen-r2.png"
+    ]
+  },
+  {
+    "ts": "2026-12-13T14:35:11Z",
+    "scenario": "CLIENT-TASK-I1.1-007-02",
+    "step": "set extra root=/tmp/maestro 007/spa'ced (spaces+quote), press Scan clients + Refresh CLI list",
+    "expected": "path treated as single argv, no shell interpretation; path intact in table",
+    "actual": "/private/tmp/maestro 007/spa'ced/claude discovered intact, healthy; cli_discovered_count=1",
+    "result": "PASS",
+    "evidence": [
+      "logs/snapshot-S02-cli-scan-r2.json",
+      "logs/axdump-S02-tables-r2.txt",
+      "screenshots/S02-01-intact-path-r2.png"
+    ]
+  },
+  {
+    "ts": "2026-12-13T14:36:13Z",
+    "scenario": "CLIENT-TASK-I1.1-007-03",
+    "step": "set slow fixture (qwen=sleep 30), press Scan clients, immediately click Invoke system.getStatus during scan",
+    "expected": "UI responsive during in-flight scan; scan shows Running then Done; independent control returns promptly",
+    "actual": "at T+0.27s scan_state=Running (button disabled), getStatus press returned in ~0.31s; scan completed (cli_discovered_count=3)",
+    "result": "PASS",
+    "evidence": [
+      "logs/snapshot-S03-async-nonblocking-r2.json",
+      "logs/axdump-S03-final-r2.txt",
+      "screenshots/S03-02-immediate-responsiveness-r2.png",
+      "screenshots/S03-01-during-scan-r2.png"
+    ]
+  }
+]

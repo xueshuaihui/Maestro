@@ -23,13 +23,9 @@
 
 use std::path::PathBuf;
 
-use maestro_application::discovery::{
-    policy, Classification, DiscoveryScope, InstallationTable,
-};
-use maestro_infrastructure::sqlite::{
-    Db, DbConfig, EventRepository, NewEvent,
-};
+use maestro_application::discovery::{policy, Classification, DiscoveryScope, InstallationTable};
 use maestro_application::events as rule;
+use maestro_infrastructure::sqlite::{Db, DbConfig, EventRepository, NewEvent};
 use serde_json::{json, Value};
 
 use crate::db::{
@@ -169,7 +165,13 @@ impl DiscoveryRuntime {
         let scan_id = format!("scan-{:016x}", now_ms() ^ random_salt(&self.instance_id));
         let started_at = rfc3339_from_ms(now_ms());
         let scope = DiscoveryScope::with_extra_roots(roots.clone());
-        let report = maestro_daemon::discovery::scan(&scope);
+        // TASK-I1.1-007: the 013 pipeline plus the additive probe stage. The
+        // 013 counters are untouched by the probe stage; only the existing
+        // `health_state` column of `cli_installations` gets real values now.
+        let report = maestro_daemon::discovery::scan_with_probe(
+            &scope,
+            maestro_daemon::discovery::DEFAULT_PROBE_TIMEOUT,
+        );
 
         if let Err(error) = self.insert_run(&db, &scan_id, mode, &started_at) {
             return Err(self.fail(
@@ -531,7 +533,10 @@ fn log(line: &str) {
     println!("{line}");
 }
 
-fn db_error(context: &'static str, error: rusqlite::Error) -> maestro_infrastructure::sqlite::DbError {
+fn db_error(
+    context: &'static str,
+    error: rusqlite::Error,
+) -> maestro_infrastructure::sqlite::DbError {
     maestro_infrastructure::sqlite::DbError::sqlite(
         maestro_infrastructure::sqlite::DbErrorCode::EventAppendFailed,
         context,
@@ -598,7 +603,9 @@ impl DiscoveryRuntime {
     }
 
     /// Write every classification into the two installation tables plus one
-    /// `cli_scan_candidates` row per candidate.
+    /// `cli_scan_candidates` row per candidate. The probe stage's health rows
+    /// (TASK-I1.1-007) fill the existing `health_state` column of
+    /// `cli_installations`; unprobed candidates keep `'unknown'`.
     fn persist_report(
         &self,
         db: &Db,
@@ -607,6 +614,29 @@ impl DiscoveryRuntime {
         report: &maestro_daemon::discovery::DiscoveryReport,
     ) -> Result<PersistedCounts, maestro_infrastructure::sqlite::DbError> {
         let mut counts = PersistedCounts::default();
+        let health: std::collections::HashMap<&str, &str> = report
+            .probe_health
+            .iter()
+            .map(|row| (row.fingerprint.as_str(), row.health.token()))
+            .collect();
+        let probed = health.len();
+        let (healthy, degraded, unhealthy) = report.probe_health.iter().fold(
+            (0usize, 0usize, 0usize),
+            |(healthy, degraded, unhealthy), row| match row.health {
+                maestro_daemon::discovery::HealthState::Healthy => {
+                    (healthy + 1, degraded, unhealthy)
+                }
+                maestro_daemon::discovery::HealthState::Degraded => {
+                    (healthy, degraded + 1, unhealthy)
+                }
+                maestro_daemon::discovery::HealthState::Unhealthy => {
+                    (healthy, degraded, unhealthy + 1)
+                }
+            },
+        );
+        log(&format!(
+            "[maestro-daemon] command=cli.scan probe_stage=ok probed={probed} healthy={healthy} degraded={degraded} unhealthy={unhealthy}"
+        ));
         db.with_mut(|connection| {
             let transaction = connection
                 .transaction()
@@ -619,7 +649,11 @@ impl DiscoveryRuntime {
                 match entry.installation_table() {
                     InstallationTable::Cli => {
                         let id = installation_id(entry);
-                        upsert_cli(&transaction, &id, scan_id, at, entry)?;
+                        let health_state = health
+                            .get(entry.fingerprint.as_str())
+                            .copied()
+                            .unwrap_or("unknown");
+                        upsert_cli(&transaction, &id, scan_id, at, entry, health_state)?;
                         counts.cli_discovered += 1;
                         candidate_installation = Some(id);
                     }
@@ -745,6 +779,7 @@ fn upsert_cli(
     scan_id: &str,
     at: &str,
     entry: &Classification,
+    health_state: &str,
 ) -> Result<(), maestro_infrastructure::sqlite::DbError> {
     connection
         .execute(
@@ -753,13 +788,14 @@ fn upsert_cli(
                version_raw, fingerprint, protocol_versions_json, capability_snapshot_json, \
                discovery_state, health_state, auth_state, adapter_state, source, last_scan_id, \
                last_checked_at, enabled, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, '[]', '{}', ?7, 'unknown', 'unknown', ?8, \
+             VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, '[]', '{}', ?7, ?11, 'unknown', ?8, \
                'scan', ?9, ?10, 1, ?10, ?10) \
              ON CONFLICT(installation_id) DO UPDATE SET \
                display_name = excluded.display_name, \
                executable_path = excluded.executable_path, \
                version_raw = excluded.version_raw, \
                fingerprint = excluded.fingerprint, \
+               health_state = excluded.health_state, \
                adapter_state = excluded.adapter_state, \
                source = excluded.source, \
                last_scan_id = excluded.last_scan_id, \
@@ -775,7 +811,8 @@ fn upsert_cli(
                 "discovered",
                 entry.adapter_state.token(),
                 scan_id,
-                at
+                at,
+                health_state
             ],
         )
         .map_err(|error| db_error("upsert cli_installations", error))?;
@@ -852,9 +889,7 @@ fn merge_sources(
         .ok();
     let mut sources: Vec<String> = existing
         .as_deref()
-        .map(|text| {
-            serde_json::from_str::<Vec<String>>(text).unwrap_or_default()
-        })
+        .map(|text| serde_json::from_str::<Vec<String>>(text).unwrap_or_default())
         .unwrap_or_default();
     for source in entry.sources() {
         if !sources.contains(&source) {
@@ -899,4 +934,3 @@ fn insert_candidate(
         .map_err(|error| db_error("insert cli_scan_candidates", error))?;
     Ok(())
 }
-

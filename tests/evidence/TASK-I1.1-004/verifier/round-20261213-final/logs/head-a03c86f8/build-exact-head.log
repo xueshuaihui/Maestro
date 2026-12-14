@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling maestro-ipc v0.1.0 ($HOME/www/Maestro-worktrees/TASK-I1.1-004-feature/src-tauri/crates/maestro-ipc)
+   Compiling maestro-desktop v0.1.0 ($HOME/www/Maestro-worktrees/TASK-I1.1-004-feature/src-tauri/desktop)
+    Finished `release` profile [optimized] target(s) in 1m 12s

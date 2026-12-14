@@ -1,0 +1,6 @@
+{
+  "shell_keys": [
+    "response"
+  ],
+  "wire": "{\"response\":{\"error\":{\"code\":\"IPC_UNAUTHORIZED\",\"message\":\"transport token rejected\",\"retryable\":false},\"id\":\"cid-004-unauth-01\",\"jsonrpc\":\"2.0\"}}"
+}
