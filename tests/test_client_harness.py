@@ -632,6 +632,94 @@ class OrchestrationTests(HarnessTestBase):
 
 
 # --------------------------------------------------------------------------- #
+# regressions: async GUI readback + guaranteed process cleanup
+# --------------------------------------------------------------------------- #
+class RegressionTests(HarnessTestBase):
+    def test_runtime_readback_polls_until_panel_renders(self) -> None:
+        """The panel renders asynchronously: early dumps lack the runtime
+        tokens, so the harness must keep polling instead of failing at once."""
+        runner = self.runner()
+        loading = window_dump() + "  AXStaticText T=[] V=[Loading…]\n"
+        # 1st dump = window wait; next two = still loading; 4th = rendered panel.
+        runner.dump_queue = [window_dump(), loading, loading, runtime_dump()]
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        axcalls = [n for n in runner.action_names() if n.startswith("axctl:")]
+        # window wait + 3 runtime polls + scenario dump_read = 5 dumps.
+        self.assertEqual(axcalls.count("axctl:dump"), 5)
+        self.assertEqual(runner.action_names().count("sleep"), 2)
+        self.assertIn(HEAD, report["runtime_readback"]["dump_tail"])
+        self.assertNotIn("timed out", str(report["environment_error"]))
+
+    def test_runtime_readback_timeout_when_panel_never_renders(self) -> None:
+        """If the panel never renders, polling must stop at the timeout and
+        fail with exit 3 plus a last-dump summary (no gate archive)."""
+        runner = self.runner()
+        loading = window_dump() + "  AXStaticText T=[] V=[Loading…]\n"
+        runner.dump_queue = [window_dump()]  # window appears, panel never renders
+        runner.dump_text = loading
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        self.assertIn("timed out", report["environment_error"])
+        self.assertIn("Loading", report["runtime_readback"]["dump_tail"])
+        axcalls = [n for n in runner.action_names() if n.startswith("axctl:")]
+        self.assertEqual(axcalls.count("axctl:dump"), ch.RUNTIME_POLL_ATTEMPTS + 1)
+        self.assertEqual(report["steps"], [])
+        self.assertNotIn(str(self.evidence / "gate.json"), runner.files)
+
+    def test_process_reaped_when_launch_raises_after_popen(self) -> None:
+        """The exact Verifier failure: launch_client raises after popen (here
+        AXPress crashes). The process handle must still reach finally and be
+        killed instead of being left as a residual process."""
+        runner = self.runner()
+        original_run = runner.run
+
+        def boom(cmd, cwd=None):
+            if Path(cmd[0]).name == "axctl" and cmd[1] == "press":
+                raise RuntimeError("AXPress crashed")
+            return original_run(cmd, cwd)
+
+        runner.run = boom
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        self.assertIn("RuntimeError", report["environment_error"])
+        self.assertTrue(report["cleanup"]["started"])
+        self.assertTrue(runner.proc.terminated or runner.proc.killed)
+        self.assertIn("pgrep", runner.action_names())
+
+    def test_process_reaped_when_execute_steps_raises(self) -> None:
+        """An unexpected exception mid-scenario must also reach finally and
+        reap the process (no residual client on any path)."""
+        runner = self.runner()
+        original_run = runner.run
+
+        def boom(cmd, cwd=None):
+            if Path(cmd[0]).name == "screencapture":
+                raise ValueError("screenshot driver crashed")
+            return original_run(cmd, cwd)
+
+        runner.run = boom
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        self.assertIn("ValueError", report["environment_error"])
+        self.assertTrue(report["cleanup"]["started"])
+        self.assertTrue(runner.proc.terminated or runner.proc.killed)
+        self.assertFalse(report["cleanup"]["residual"])
+
+
+# --------------------------------------------------------------------------- #
 # CLI-level JSON output and offline assertion
 # --------------------------------------------------------------------------- #
 class CliTests(HarnessTestBase):

@@ -65,6 +65,17 @@ WINDOW_TOKEN = "AXWindow"
 RUNTIME_TOKENS = ("Commit", "Data Source", "TAURI_IPC_REAL", "Mock Mode", "DISABLED")
 DIAGNOSTICS_BUTTON = "Dev / Diagnostics"
 
+# The Dev/Diagnostics panel renders asynchronously after AXPress. Poll the AX
+# dump until these structural labels appear before reading the runtime state.
+# Value checks (commit match, Mock Mode=DISABLED) deliberately stay outside the
+# readiness predicate in check_runtime_identity so a rendered-but-bad panel
+# fails fast instead of being mistaken for "still loading" and polled to
+# timeout.
+RUNTIME_READY_TOKENS = ("Commit", "Data Source", "Mock Mode")
+RUNTIME_POLL_TIMEOUT_S = 15.0
+RUNTIME_POLL_INTERVAL_S = 0.5
+RUNTIME_POLL_ATTEMPTS = int(RUNTIME_POLL_TIMEOUT_S / RUNTIME_POLL_INTERVAL_S)
+
 # Real AXUIElement driver (identical to /tmp/maestro-P-010-evidence/scripts/axctl.swift,
 # validated by prior verifiers). Embedded so the harness is self-contained.
 AXCTL_SWIFT = r'''import ApplicationServices
@@ -592,6 +603,7 @@ def launch_client(
     evidence: Path,
     head: str,
     report: dict[str, Any],
+    process_holder: dict[str, Any] | None = None,
 ) -> Any:
     logs = evidence / "logs"
     runner.makedirs(logs)
@@ -603,6 +615,11 @@ def launch_client(
         stdout_path=str(stdout_log),
         stderr_path=str(stderr_log),
     )
+    # Register the live process with the caller *before* any later failure
+    # (window wait / runtime readback) can raise, so run_harness's finally can
+    # always reap it. Without this the handle is lost on the exception path.
+    if process_holder is not None:
+        process_holder["process"] = process
     report["launch"] = {"pid": process.pid, "binary": str(binary), "stdout_log": str(stdout_log), "stderr_log": str(stderr_log)}
     runner.write_text(logs / "client-pid.txt", f"{process.pid}\n")
 
@@ -617,13 +634,37 @@ def launch_client(
         raise HarnessEnvError("real client window did not appear within 45s (axctl dump)")
     report["launch"]["window_dump_head"] = window_dump[:2000]
 
-    # Bring to front and open Dev/Diagnostics via a real AXPress, then read back.
+    # Bring to front and open Dev/Diagnostics via a real AXPress. The panel
+    # renders asynchronously, so poll the dump (no fixed sleep) until the
+    # runtime labels are actually present before judging the readback.
     runner.run([axctl, "front", str(process.pid)])
     runner.run([axctl, "press", str(process.pid), DIAGNOSTICS_BUTTON])
-    runtime = runner.run([axctl, "dump", str(process.pid), "50"])
+    runtime: Any = None
+    rendered = False
+    for attempt in range(RUNTIME_POLL_ATTEMPTS):
+        runtime = runner.run([axctl, "dump", str(process.pid), "50"])
+        rendered = (
+            runtime.returncode == 0
+            and all(token in runtime.stdout for token in RUNTIME_READY_TOKENS)
+        )
+        if rendered:
+            break
+        if attempt + 1 < RUNTIME_POLL_ATTEMPTS:
+            runner.sleep(RUNTIME_POLL_INTERVAL_S)
+    if not rendered:
+        last = runtime.stdout[-2000:] if runtime is not None else ""
+        report["runtime_readback"] = {
+            "exit": runtime.returncode if runtime is not None else None,
+            "problems": ["runtime readback timed out waiting for Dev/Diagnostics panel"],
+            "dump_tail": last,
+        }
+        raise HarnessEnvError(
+            f"runtime readback timed out after {RUNTIME_POLL_TIMEOUT_S:g}s waiting for "
+            f"tokens {', '.join(RUNTIME_READY_TOKENS)}; last dump: {last!r}"
+        )
     report["runtime_readback"] = {
         "exit": runtime.returncode,
-        "problems": [] if runtime.returncode == 0 else ["axctl dump failed"],
+        "problems": [],
         "dump_tail": runtime.stdout[-4000:],
     }
     problems = check_runtime_identity(runtime.stdout, head)
@@ -776,7 +817,9 @@ def run_harness(
         "exit_code": EXIT_OK,
     }
     module = load_gate_module() if gate_module is _AUTO else gate_module
-    process: Any = None
+    # launch_client registers the Popen here *immediately* after popen, so the
+    # finally block can reap it even when launch/identity checks raise.
+    process_holder: dict[str, Any] = {"process": None}
 
     try:
         if module is None:
@@ -796,22 +839,32 @@ def run_harness(
         axctl, axctl_source = prepare_axctl(active_runner, args, evidence)
         report["axctl"] = axctl_source
 
-        process = launch_client(active_runner, binary, axctl, root, evidence, head, report)
+        launch_client(
+            active_runner, binary, axctl, root, evidence, head, report,
+            process_holder=process_holder,
+        )
+        process = process_holder["process"]
         steps, screenshots = execute_steps(active_runner, active_scenario, axctl, process.pid, evidence)
         report["steps"] = steps
         report["screenshots"] = screenshots
     except HarnessEnvError as exc:
         report["environment_error"] = str(exc)
+    except Exception as exc:  # any unexpected failure still reaches finally and reaps the process
+        report["environment_error"] = f"{type(exc).__name__}: {exc}"
     finally:
         try:
             report["cleanup"] = cleanup_process(
-                active_runner, process, binary_path(root)
+                active_runner, process_holder["process"], binary_path(root)
             )
-            if report["cleanup"]["residual"] and report["exit_code"] == EXIT_OK:
-                report["environment_error"] = (
+            if report["cleanup"]["residual"]:
+                residual_error = (
                     "client process residue after cleanup: "
                     + ", ".join(report["cleanup"]["residual_lines"])
                 )
+                if report["environment_error"]:
+                    report["environment_error"] += "; " + residual_error
+                else:
+                    report["environment_error"] = residual_error
         except Exception as exc:  # cleanup must never mask the real result
             report["cleanup"] = {"error": f"{type(exc).__name__}: {exc}"}
 
