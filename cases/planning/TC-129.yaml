@@ -1,0 +1,126 @@
+cluster: TC-129
+title: 资产失效与跨 Work Item 并发
+domain: planning
+page: P22
+tier: A
+requirement_ids:
+  - PRD-EMP-001
+  - PRD-ASG-001
+  - PRD-DSP-001
+notes: >-
+  docs/03 §14 的第 3、6、8 条边界此前没有正面断言：成员停用后未启动节点怎么办、
+  CLI 启动前失效时 Assignment 是否还能改、员工被别的 Work Item 占着怎么排队。
+  这三条都是「配置已经做完、现实变了」的场景，最容易实现成静默兜底。
+scenarios:
+  - id: TC-129.S01
+    title: 团队成员停用后，未启动重映射、运行中走恢复
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 团队 T 的成员 E 同时承担一个未启动节点 N1 与一个运行中节点 N2
+    steps:
+      - action: 停用员工 E
+        expect: N1 回到待映射状态并要求重新指定成员；N2 不中断
+      - action: 查看 N2
+        expect: 按中断与恢复策略处理，保留原 Attempt 与 Host Session 引用
+      - action: 在 N1 上直接复用 E
+        expect: 拒绝，停用员工不可被新分配
+    assertions:
+      - 未启动与运行中两种情形处理路径不同，不混为一谈
+      - 停用不删除历史归属，N1 的旧映射保留为历史
+    failure_paths:
+      - trigger: 团队无其他合格成员
+        expect: N1 停在待映射并提示补人或改团队版本
+    evidence:
+      - 三个节点的状态前后
+    status: red
+
+  - id: TC-129.S02
+    title: CLI 启动前失效，Assignment 保持可编辑且不建会话
+    kind: error
+    automation: integration
+    preconditions:
+      - 一个 prepared 的 Assignment，选定的 CLI 随后变为 unhealthy
+    steps:
+      - action: 在失效后尝试保存并启动
+        expect: 阻止启动并指出 CLI 不可用，Assignment 仍为 prepared
+      - action: 改选另一个 assignable CLI
+        expect: 允许原地修改，会话数仍为 0
+      - action: 检查是否已创建会话
+        expect: 全程未创建 Employee Session 与 Host Session
+    assertions:
+      - CLI 失效不导致 Assignment 丢失或自动降级
+      - 失效发生在启动前，就不应产生任何会话资源
+    failure_paths:
+      - trigger: 失效发生在 preflight 之后、start 之前
+        expect: preflight 结果作废，回到 prepared 重新校验
+    evidence:
+      - 三次操作后的 Assignment 状态与会话数
+    status: red
+
+  - id: TC-129.S03
+    title: 员工在其他 Work Item 执行时的三种处置
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 员工 E 正在 Work Item A 中执行，Work Item B 的节点也需要 E
+    steps:
+      - action: 选择排队
+        expect: B 的节点进入排队态，指出被 A 占用及预计可释放条件
+      - action: 选择改派
+        expect: 从 B 的团队中另选合格成员，不触达 A 的任何记录
+      - action: 选择等待
+        expect: 节点停在等待态，不占用任何租约
+    assertions:
+      - 三种处置都可选且互斥，结果可辨
+      - 任何处置都不修改 A 的 Claim、Attempt 或租约
+    failure_paths:
+      - trigger: 强行在两个 Work Item 并发送同一员工
+        expect: 租约层拒绝第二个，冲突可定位到具体租约
+    evidence:
+      - 三次处置结果 + A 的租约不变
+    status: red
+
+  - id: TC-129.S04
+    title: 三种失效情形都出现在运行队列而非静默等待
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造成员停用、CLI 失效、跨 Work Item 占用三种情形
+    steps:
+      - action: 打开 P22
+        expect: 三种情形分别落在 Waiting Input、Disabled 与 Employee Busy 队列
+      - action: 逐项查看阻塞原因
+        expect: 每条原因指出具体对象与解除条件
+    assertions:
+      - 三种失效不被合并成一条笼统的「不可执行」
+      - 每项都可在队列页直接发起对应动作
+    failure_paths:
+      - trigger: 失效对象已不存在
+        expect: 标注「对象已删除」并提供清理入口
+    evidence:
+      - 三队列截图
+    status: red
+
+  - id: TC-129.S05
+    title: 三种失效都能被修复并把节点推回可执行
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已分别触发成员停用、CLI 失效、跨 Work Item 占用，且节点均处于不可执行
+    steps:
+      - action: 为停用成员负责的节点重新指定合格成员
+        expect: 节点回到 ready，映射记录新增一条而非覆盖旧记录
+      - action: 为 CLI 失效的 Assignment 改选可用 CLI 并启动
+        expect: 通过 preflight 后 locked，会话按计划创建
+      - action: 等 A 释放员工后让 B 的排队节点出队
+        expect: 自动进入 ready，不需人工再次触发
+    assertions:
+      - 三种修复路径都能把节点推回可执行，无死锁
+      - 修复动作全部留痕，历史映射与会话不被覆盖
+    failure_paths:
+      - trigger: 修复后又触发同类失效
+        expect: 可重复进入失效态并再次修复，不进入错误终态
+    evidence:
+      - 三次修复后的节点状态与事件记录
+    status: red

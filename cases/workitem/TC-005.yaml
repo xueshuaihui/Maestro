@@ -55,6 +55,7 @@ scenarios:
     assertions:
       - 回退与前进不触发数据丢失
       - 更换 Team 后不静默沿用失效映射
+      - 第二步（工作流）与第三步（团队）是两个独立屏，不合并为同一屏
     failure_paths:
       - trigger: 更换 Team 后直接点完成
         expect: 阻止提交，要求先重新确认映射
@@ -107,22 +108,47 @@ scenarios:
     status: red
 
   - id: TC-005.S05
-    title: P02 五态齐备（含步骤级错误态）
+    title: P02 页面状态按规格九态实现
     kind: state
     automation: client
     preconditions:
-      - 构造：加载资产目录中 / 无可选工作流 / 预检失败 / 无权限发布到库 / 并发编辑同一 Team
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
     steps:
-      - action: 依次进入五种状态
-        expect: 每种状态有专属文案与动作；"无权限发布到库"时仅隐藏发布选项，仍可"仅本次使用"
+      - action: 依次进入九种状态
+        expect: 每种状态有专属文案与动作；无权限发布到库时仅隐藏发布选项，仍可选「仅本次使用」
       - action: 在预检失败态查看明细
-        expect: 列出具体未通过项与修复建议
+        expect: 列出具体未通过项与修复建议，可一键跳到对应步骤
+      - action: 在 Conflict 态查看
+        expect: 指出他人同时修改了所选 Team 或 Workflow 的版本
     assertions:
-      - 五态标记稳定可断言
+      - 九态逐一可触发且文案可区分
       - 任何一步的失败都不清空前面已填内容
     failure_paths:
       - trigger: 他人同时修改了所选 Team 版本
         expect: 提示版本已变并允许重新选择，不静默用旧版本
     evidence:
       - 五态截图
+    status: red
+
+  - id: TC-005.S06
+    title: 第二步与第三步分屏，角色缺口在选完团队时立即可见
+    kind: happy
+    automation: integration
+    preconditions:
+      - 选定一个含 3 个 Agent 节点、要求角色 R1/R2/R3 的工作流；备选团队只覆盖 R1、R2
+    steps:
+      - action: 走第二步（只选工作流）
+        expect: 页面只出现工作流选择，不出现团队成员或角色覆盖提示
+      - action: 进入第三步（只选团队）
+        expect: 选定团队后立即标出 R3 无合格成员，并可当场更换团队或补人
+      - action: 不做修复直接进入第四步
+        expect: 允许进入映射页，但 R3 对应节点标记为未映射且不能确认
+    assertions:
+      - 两步分屏是硬约束，合并成一屏即失败
+      - 角色缺口在第三步出现，不等预检
+    failure_paths:
+      - trigger: 第三步已提示缺口但预检仍放行
+        expect: 视为缺陷，预检必须与第三步判定一致
+    evidence:
+      - 三张截图（第二步 / 第三步含缺口 / 第四步未映射节点）
     status: red

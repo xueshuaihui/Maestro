@@ -2,12 +2,12 @@
 
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
-- 用例簇：57
-- 场景：231
+- 用例簇：59
+- 场景：243
 - 需求覆盖：91/91（未覆盖 0）
-- 自动化分层：{'integration': 135, 'contract': 44, 'client': 33, 'manual': 19}
-- 场景类型：{'happy': 86, 'error': 13, 'boundary': 57, 'recovery': 20, 'state': 25, 'concurrency': 13, 'permission': 13, 'nfr': 4}
-- 状态：{'red': 231}
+- 自动化分层：{'integration': 145, 'contract': 45, 'client': 33, 'manual': 20}
+- 场景类型：{'happy': 89, 'error': 15, 'boundary': 59, 'recovery': 21, 'state': 27, 'concurrency': 15, 'permission': 13, 'nfr': 4}
+- 状态：{'red': 243}
 
 ## 用例簇
 
@@ -53,6 +53,7 @@
 | TC-010 | 同一员工被并行节点占用时的提示与租约 | planning | P02 | B | 4 | PRD-PLAN-002, PRD-ASG-001 |
 | TC-116 | 研发迭代看板与退出条件 | planning | P18 | B | 4 | PRD-PLAN-001, PRD-PLAN-002 |
 | TC-117 | 开发任务看板状态机与 Claim 语义 | planning | P19 | B | 5 | PRD-DEV-001, PRD-DEV-004 |
+| TC-129 | 资产失效与跨 Work Item 并发 | planning | P22 | A | 5 | PRD-EMP-001, PRD-ASG-001, PRD-DSP-001 |
 | TC-035 | 数据库迁移：备份、原子升级与引用回填 | release | none | A | 4 | NFR-REL-001, NFR-REL-002, NFR-DATA-001 |
 | TC-045 | 开源合规交付物：SBOM、许可证与 NOTICE | release | none | B | 3 | NFR-MAINT-001 |
 | TC-087 | 导出清单校验与保留策略安全 | release | none | A | 3 | NFR-PRIVACY-001, FR-EXPORT-001 |
@@ -67,7 +68,8 @@
 | TC-112 | 工作流库卡片与发布状态 | workflow | P06 | B | 4 | PRD-WF-001, PRD-WF-003 |
 | TC-113 | 工作流编辑器画布与节点约束 | workflow | P07 | A | 4 | PRD-WF-002, PRD-WF-003 |
 | TC-115 | 角色库定义与三方引用一致性 | workflow | P09 | A | 4 | PRD-ROLE-001, PRD-TEAM-002 |
-| TC-005 | 新建需求五步向导与四种 Team/Workflow 组合 | workitem | P02 | B | 5 | PRD-WI-003, PRD-WF-001, PRD-TEAM-001 |
+| TC-005 | 新建需求五步向导与四种 Team/Workflow 组合 | workitem | P02 | B | 6 | PRD-WI-003, PRD-WF-001, PRD-TEAM-001 |
+| TC-128 | Work Item 生命周期九态与非法迁移 | workitem | P03 | A | 6 | PRD-WI-001, PRD-WI-002, PRD-WI-003 |
 | TC-017 | 并行开发任务的 Worktree、租约与依赖 | workspace | P20 | A | 5 | PRD-DEV-001, PRD-DEV-002, PRD-DEV-003, PRD-DEV-004, PRD-DEV-005, PRD-DEV-006, PRD-DEV-007 |
 | TC-118 | 代码工作区面板与集成前置确认 | workspace | P20 | A | 5 | PRD-DEV-006, PRD-DEV-007 |
 
@@ -77,8 +79,8 @@
 | --- | --- | --- | --- | --- |
 | P00 | 24 | 1 | 8 | 5 |
 | P01 | 5 | 1 | 3 | 0 |
-| P02 | 13 | 1 | 5 | 3 |
-| P03 | 4 | 1 | 2 | 0 |
+| P02 | 14 | 1 | 6 | 3 |
+| P03 | 10 | 2 | 3 | 1 |
 | P04 | 4 | 0 | 2 | 0 |
 | P05 | 5 | 1 | 2 | 0 |
 | P06 | 4 | 1 | 2 | 0 |
@@ -97,7 +99,7 @@
 | P19 | 5 | 1 | 3 | 0 |
 | P20 | 10 | 1 | 4 | 1 |
 | P21 | 14 | 1 | 7 | 1 |
-| P22 | 9 | 1 | 3 | 1 |
+| P22 | 14 | 2 | 4 | 3 |
 | P23 | 10 | 1 | 3 | 1 |
 | P24 | 8 | 1 | 3 | 1 |
 | P25 | 6 | 0 | 3 | 2 |
