@@ -1,6 +1,6 @@
 # AGENT_EXECUTION_GUIDE.md — Maestro 唯一研发执行入口
 
-**文档版本：** V2.3.0-proc2（2026-12-15，用例驱动 PROC-002：用例先行、场景级 test_ids、gate.json 场景结论）  
+**文档版本：** V2.4.0-proc2（2026-12-15，用例库机械化：页面九态、命令/事件归属、契约缺口登记；根目录待办并入迭代目录）  
 **适用对象：** 单机主 Agent Orchestrator、所有 Subagent、人工 Reviewer  
 **权威原则：** 远程默认分支最新已合并 Commit 是公共研发基线；主 Agent 只负责协调，具体工作必须委派给 Subagent。
 
@@ -135,10 +135,13 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 4. `gate.json` 写入场景级结论：`{"cases": {"TC-001.S01": "PASS", ...}}`，缺项或 FAIL 不算完成。
 5. `case_map.py --write` 刷新缺口账，`cases/gap-report.md` 是下一轮选题的唯一依据。
 
-**两条硬规则：**
+**五条硬规则：**
 
 - 任务的 `test_ids` 必须精确到场景（`TC-001.S01`），簇级编号不再被接受为完成依据。
 - 用例文件变更不得与实现出现在同一个 PR。放宽验收标准必须单独走一次评审。
+- **页面九态必须齐全**。`docs/03` §12.2 的九个通用状态（初始加载 / 刷新中 / 空 / 错误可重试 / 无权限 / 冲突 / 守护断连 / 部分数据 / 禁用），每一页的 `state` 场景合并后必须全部命中。少一个就是"这个状态没有设计、也没有人验收"，`case_lint` 直接报 error。**不要用「五态」这个词**——它曾经是脚本里的死常量，不是规格。
+- **命令与事件必须有人管**。簇级 `commands` / `events` 声明的每一项，必须在 `contracts/commands.yaml` / `events.yaml` 里存在，且出现在该簇 `page` 的 §12.3（P00–P23）或 §20（P24–P29）映射行内；反过来，映射行里的每一条也必须至少被一个簇认领。两边都不许漏。
+- **规格写了但契约没有的，先立用例再补契约**。本轮就遇到三处：`published → deprecated` 没有 `team.deprecate` / `workflow.deprecate`，Node Task 的 `skipped` 没有 `task.skip`。正确处理是用例先行（`status: red`，`notes` 写明缺口）+ 缺口登记到规格，再由契约轮补齐；**不得由实现方自行发明方法名，也不得因为"命令没有"就不写用例**。
 
 ## 7. 任务不够细 / 出现不确定性时怎么处理
 
@@ -167,6 +170,8 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 
 主 Agent 重启时必须由 Git/PR/CI/Run Ledger 重建状态；不得依赖旧聊天会话。
 
+**异机/人工待办的唯一归档位置是迭代目录**：`docs/iterations/<ITER>/<TASK-ID>/`（如 `WINDOWS-REVERIFY.md`）。仓库根目录不再有 `todo.md` 这类游离待办文件——它曾让"当前环境做不了"的事项脱离任务与迭代上下文，也没人负责关掉。待办条目必须写清：为什么在本机做不了、在哪做、做完的判定、结果回填到哪个文件；流程内能自动完成的活一律不进这里。
+
 ## 10. 文档/代码开工检查
 
 以下基线校验也必须由独立 `Baseline Validation Subagent` 执行；主 Agent 只收集报告，不把自己充当独立验证者。
@@ -174,13 +179,23 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 开始前执行：
 
 ```bash
-python tests/test_task_readiness.py
-python tests/test_document_contracts.py
-python tests/test_doc_encoding.py
-python tests/test_i2_contracts.py
-python tests/test_project_launch_gates.py
-python tests/test_agent_orchestration_contracts.py
+# 用例库：结构、覆盖、九态、命令/事件归属（0 error 才允许开工与合并）
+.venv/bin/python3 scripts/case_lint.py --strict
+.venv/bin/python3 scripts/case_map.py --write
+
+# 文档与契约
+python3 tests/test_document_contracts.py
+python3 tests/test_doc_encoding.py
+python3 tests/test_schema_invariants.py
+python3 tests/test_i2_contracts.py
+python3 tests/test_task_readiness.py
+python3 tests/test_project_launch_gates.py
+python3 tests/test_agent_orchestration_contracts.py
+python3 tests/test_ci_plan_sync_guard.py
+python3 tests/test_client_validation_contracts.py
 ```
+
+`scripts/case_lint.py` 与 `scripts/case_map.py` 只有在仓库 `.venv` 里能跑（系统 `python3` 缺 pyyaml），用 `.venv/bin/python3` 显式调用。`pytest` 未安装，守卫脚本一律直接 `python3 tests/test_xxx.py` 执行，退出码为准。
 
 任务变更还必须执行任务卡自身 `test_commands`、相关 migration/schema、集成和 E2E 测试。每条命令必须记录退出码，未执行不填 PASS。
 

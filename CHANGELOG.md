@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.11.0 — 2026-12-15 用例驱动机制落地与用例库机械化
+
+- 新增 `docs/47_用例驱动开发机制.md`（PROC-002）：用例是可执行单元，任务只是把用例变绿的容器；`docs/46`（PROC-001）相应收窄为任务事务层规范。`AGENT_EXECUTION_GUIDE.md` 升到 V2.4.0-proc2，§6.1 定义五条硬规则，§10 开工检查补上用例守卫。
+- 用例库从 13 簇 57 场景扩到 **61 簇 261 场景**，需求 91/91、页面 30/30；新增强制 schema、`scripts/case_lint.py`（结构 + 覆盖 + 九态 + 命令归属）与 `scripts/case_map.py`（四象限缺口），并以 `tests/test_case_library.py` 进 CI。
+- 页面状态从「五态」纠正为规格 §12.2 的**九态**并要求全页覆盖。根因是 `case_lint.py` 里一个从未被引用的 `TARGET_PAGE_STATES` 死常量——「五态」出自脚本而非规格，导致 24 页里 17 页与规格不符。CLI 侧五个维度改称「五层状态分离」，与页面九态彻底分开。
+- 簇级新增 `commands` / `events` 字段并做双向校验：声明项必须在契约里存在且在该页映射行内，映射行里的每一项也必须至少被一个簇认领。此前契约 143 个命令、60 个事件在用例中提及数均为 0，前端改本地 store 就能让界面断言全部通过。
+- 新建需求向导定为**五步**（需求信息 → 工作流 → 团队 → 节点映射 → 预检），工作流与团队必须分屏；补齐 P24–P29 六页原型。
+- 新增 TC-128（Work Item 九态）、TC-129（资产失效与跨 Work Item 并发）、TC-130（资产版本 deprecated 与替代链）、TC-131（Node Task 的 skipped 分支）。补用例时发现三处**规格有状态机边、契约无命令**：`team.deprecate` / `workflow.deprecate` / `task.skip`，已按「用例先行 + 缺口登记」处理，记入 `docs/03` §13.4 与 `cases/AUDIT.md`，契约单独一轮补齐。
+- 删除仓库根 `todo.md`，异机/人工待办并入 `docs/iterations/<ITER>/<TASK-ID>/`（本次为 `WINDOWS-REVERIFY.md`）；`docs/tasks/tasks.yaml` 的 evidence 引用同步改为迭代目录路径。
+
 ## V1.10.1 — 2026-12-06 仓库根即项目根（布局迁移）
 
 - 把 `src/`、`src-tauri/`、`contracts/`、`migrations/`、`scripts/`、`tests/`、`.maestro/` 从 `docs/` 下移到仓库根；根级入口文档（`README`、`BUILD`、`CHANGELOG`、`NOTICE`、`AGENT_EXECUTION_GUIDE`、两个 `START_AGENT`）上移。cargo / pnpm / tauri-cli / rust-analyzer 不再需要 `--manifest-path` 或 `working-directory` 覆盖。
