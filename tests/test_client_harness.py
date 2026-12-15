@@ -940,6 +940,59 @@ class BuildReuseTests(HarnessTestBase):
         self.assertEqual(len(self.build_names(runner)), 4)
         self.assertTrue(any("uncommitted" in r for r in report["build_decision"]["reasons"]))
 
+    def test_auto_ignores_its_own_evidence_output(self) -> None:
+        """The harness writes gate.json / screenshots / logs into the evidence
+        dir, which is *inside* the repo in normal use. Counting that as a dirty
+        worktree would rebuild on every single round — the cost this switch
+        exists to remove."""
+        runner = self.runner()
+        self.seed_stamp(runner)
+        evidence = self.root / "evidence" / "client_harness" / "CLIENT-P009-01"
+        evidence.mkdir(parents=True)
+        runner.git_status_text = "?? evidence/\n"
+        report = ch.run_harness(
+            self.args(build=None, evidence_dir=str(evidence), axctl=str(self.axctl_target)), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(self.build_names(runner), [])
+        self.assertTrue(report["build_decision"]["fresh"])
+        self.assertEqual(report["build_decision"]["reasons"], [])
+
+    def test_auto_still_rebuilds_for_edits_outside_evidence(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner)
+        evidence = self.root / "evidence" / "client_harness" / "CLIENT-P009-01"
+        evidence.mkdir(parents=True)
+        runner.git_status_text = "?? evidence/\n M docs/46_plan.md\n"
+        report = ch.run_harness(
+            self.args(build=None, evidence_dir=str(evidence), axctl=str(self.axctl_target)), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        reason = " ".join(report["build_decision"]["reasons"])
+        self.assertIn("docs/46_plan.md", reason)
+        self.assertNotIn("evidence/", reason)
+
+    def test_dirty_paths_filters_evidence_and_keeps_sources(self) -> None:
+        root = self.root
+        status = (
+            "?? evidence/\n"
+            " M src/main.ts\n"
+            'R  old/name.ts -> new/name.ts\n'
+            "?? evidence-tmp/\n"
+        )
+        self.assertEqual(
+            ch.dirty_paths(status, root, ignore_paths=(root / "evidence",)),
+            ["src/main.ts", "new/name.ts", "evidence-tmp"],
+        )
+
+    def test_dirty_paths_ignores_output_outside_the_repo(self) -> None:
+        outside = self.base / "elsewhere" / "round1"
+        self.assertEqual(ch.dirty_paths("?? evidence/\n", self.root, (outside,)), ["evidence"])
+        self.assertEqual(ch.dirty_paths("", self.root, (outside,)), [])
+
     def test_auto_rebuilds_when_stamp_commit_differs(self) -> None:
         runner = self.runner()
         self.seed_stamp(runner, commit=OTHER_HEAD)

@@ -1,4 +1,4 @@
-# Maestro Engineering Docs V1.11.2 File Index
+# Maestro Engineering Docs V1.11.3 File Index
 # Scope: docs/ text assets (specs, task registry and cards, iteration records,
 #        templates, references, prototype). Excludes spikes/ (evidence payloads),
 #        iterations/**/evidence/runs/ (run outputs) and generated ci-run.json.

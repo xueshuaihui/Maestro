@@ -1,0 +1,21 @@
+{
+  "scenario_id": "CLIENT-SMOKE-01",
+  "task_id": "TASK-SMOKE",
+  "mode": "diagnostics_path",
+  "operation": "打开 Dev / Diagnostics，读回 Build 行并截图：证明被测二进制是当前 commit 的产物，且数据源是真实 Tauri IPC、Mock 关闭。",
+  "steps": [
+    {
+      "action": "dump_read",
+      "target": "Dev / Diagnostics",
+      "expect_contains": ["Commit", "Data Source", "TAURI_IPC_REAL", "Mock Mode", "DISABLED"]
+    },
+    {
+      "action": "screenshot",
+      "target": "screenshots/diagnostics.png"
+    },
+    {
+      "action": "press",
+      "target": "Dev / Diagnostics"
+    }
+  ]
+}

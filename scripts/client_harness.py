@@ -511,11 +511,57 @@ def toolchain_fingerprint(runner: Runner) -> dict[str, str]:
     return fingerprint
 
 
+def _status_path(line: str) -> str:
+    """Path portion of one ``git status --porcelain`` line."""
+    body = line[3:] if len(line) > 3 else ""
+    if " -> " in body:  # renames read "R  old -> new"
+        body = body.split(" -> ", 1)[1]
+    return body.strip().strip('"')
+
+
+def dirty_paths(
+    status_stdout: str,
+    root: Path,
+    ignore_paths: Any = (),
+) -> list[str]:
+    """Dirty paths that are *not* this round's own output.
+
+    The harness writes gate.json / screenshots / logs into its evidence dir, so a
+    plain "is the worktree clean?" test would make ``--build auto`` rebuild on
+    every round forever — the exact cost this switch exists to remove. Paths
+    under ``ignore_paths`` are outputs of the run, not edits to the source.
+    """
+    ignored: list[str] = []
+    for entry in ignore_paths:
+        candidate = Path(entry)
+        try:
+            relative = candidate.resolve().relative_to(root.resolve())
+        except (ValueError, OSError):
+            continue  # output outside the repo cannot dirty it
+        text = relative.as_posix()
+        if text not in ("", "."):
+            ignored.append(text)
+
+    dirty: list[str] = []
+    for line in (status_stdout or "").splitlines():
+        if not line.strip():
+            continue
+        path = _status_path(line).rstrip("/")
+        if any(
+            path == entry or path.startswith(entry + "/") or entry.startswith(path + "/")
+            for entry in ignored
+        ):
+            continue
+        dirty.append(path)
+    return dirty
+
+
 def build_freshness(
     runner: Runner,
     root: Path,
     head: str,
     target_dir: Path | str | None = None,
+    ignore_paths: Any = (),
 ) -> tuple[bool, list[str], dict[str, Any] | None]:
     """Can the cached binary be proven to be the build of ``head``?
 
@@ -547,11 +593,14 @@ def build_freshness(
         if stamp.get("toolchain") != toolchain_fingerprint(runner):
             reasons.append("rustc/node changed since the cached build")
 
-    status = runner.run(["git", "status", "--porcelain"], cwd=str(root))
+    status = runner.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=str(root))
     if status.returncode != 0:
         reasons.append("cannot read git status; refusing to trust the cached binary")
-    elif (status.stdout or "").strip():
-        reasons.append("worktree has uncommitted changes")
+    else:
+        dirty = dirty_paths(status.stdout, root, ignore_paths)
+        if dirty:
+            shown = ", ".join(dirty[:5]) + (f" (+{len(dirty) - 5})" if len(dirty) > 5 else "")
+            reasons.append(f"worktree has uncommitted changes: {shown}")
 
     return (not reasons, reasons, stamp)
 
@@ -1065,7 +1114,9 @@ def run_harness(
         if mode == "never":
             decision["reasons"] = ["--no-build: cached binary used as-is"]
         else:
-            fresh, reasons, stamp = build_freshness(active_runner, root, head, target_dir)
+            fresh, reasons, stamp = build_freshness(
+                active_runner, root, head, target_dir, ignore_paths=(evidence,)
+            )
             decision["fresh"] = fresh
             decision["reasons"] = reasons
             decision["stamp"] = stamp
