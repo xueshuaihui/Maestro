@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "op": "takeover",
+  "seq": 2,
+  "task_id": "TASK-I1.1-008",
+  "claim_id": "claim-i1.1-008-takeover-2-490c0e8",
+  "claim_epoch": 2,
+  "owner_machine": "dev-machine-a",
+  "base_sha": "490c0e8a30297c5be976bed6f05a67c12e1b53b2",
+  "tier": "B",
+  "tier_reason": "write_scopes limited to maestro-adapters/maestro-ports/desktop + Cargo.lock; no contracts/ or migrations/ touched",
+  "task_spec_sha256": "0a60583634bce1b1d75e3f3cc67b0af77df3b0651503ffd2bec03bf3d4cffbbc",
+  "plan": {
+    "source_implementation_commit": "80c7c388d9d6f0112f4657c2559b78d3f6fcad00",
+    "implementation_files": [
+      "src-tauri/crates/maestro-adapters/src/registry/mod.rs",
+      "src-tauri/crates/maestro-adapters/src/registry/model.rs",
+      "src-tauri/crates/maestro-adapters/src/registry/repository.rs",
+      "src-tauri/crates/maestro-adapters/src/registry/schema.rs",
+      "src-tauri/crates/maestro-ports/src/lib.rs",
+      "src-tauri/desktop/src/discovery.rs"
+    ],
+    "verification_matrix": [
+      "code_review",
+      "automated_unit_lint_typecheck",
+      "integration_contract_regression",
+      "real_client_operation"
+    ],
+    "client_validation": {
+      "scenarios": [
+        "CLIENT-TASK-I1.1-008-01",
+        "CLIENT-TASK-I1.1-008-02"
+      ]
+    }
+  },
+  "dor_selfcheck": {
+    "verdict": "PASS",
+    "digest": "rebase-existing-implementation-minus-dor-2026-12-15",
+    "conflicts": []
+  },
+  "claimed_at_utc": "2026-12-15T15:30:00Z",
+  "worktree_id": "wt-a-008-recovery",
+  "superseded_by_claim_id": "claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684",
+  "takeover_approved_by": "project-maintainer (D3 authorization 2026-12-15, user selected option A)",
+  "reason": "lease expired 2026-12-13T18:20:00Z; no open PR; no progress 2 days; resume from existing implementation commit 80c7c38"
+}

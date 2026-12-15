@@ -101,3 +101,11 @@ MODE=LEGACY @ cf42e209 2026-12-14T14:04:06Z | machine=dev-machine-a | workstatio
 - 双工位并行自证成功、写范围两两不相交、无 force/rebase/reset-hard、main 全程可构建守卫绿。
 - 硬护栏 6 条全程 PASS：AC/场景零改、真机证据真实、无跳过验证、守卫/CI 未弱化（P-006 additive）、契约 additive（P-008）、无破坏性/权限/UI 变更。
 - **下一步**：恢复 I1.1 产品队列（PROC-001 §9：`008 → 011 → 009 → 012`）。当前 TASK-I1.1-008 为遗留 claimed（有功能分支，无 PR、无进展），按 Guide §14 需 takeover epoch+1（维护者批准）或从分支继续——留待产品队列调度时处理。
+
+## 9. I1.1 产品队列恢复（EVENT 模式事件链）
+
+本节登记 132 个产品任务的 EVENT 模式状态事件（非 P-* 迁移任务）。产品任务权威状态为 `docs/tasks/state/<TASK>/` 事件链 + `docs/tasks/tasks.yaml` 投影；本表供 `state_validate.py --changes-only` 的账本一致性审计。首条：TASK-I1.1-008 遗留 claim 过期（2026-12-13T18:20:00Z、无 PR、停滞 2 天），2026-12-15 维护者批准 takeover epoch+1（用户选方案 A），epoch 1 由 `0001-claim.json`（legacy import）投影，epoch 2 由 `0002-takeover.json` 登记；旧 claim `claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684` 标记 superseded，旧功能分支 `feature/TASK-I1.1-008/claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684`（80c7c38）保留为恢复基线、rebase 后继续。
+
+| 工位 | 任务 | claim_id | epoch | owner | base_sha | tier | 状态 | 审批 |
+|---|---|---|---|---|---|---|---|---|
+| wt-a-008-recovery | TASK-I1.1-008 | claim-i1.1-008-takeover-2-490c0e8 | 2 | dev-machine-a | 490c0e8a30297c5be976bed6f05a67c12e1b53b2 | B | claimed | D3 维护者批准（用户选方案 A，2026-12-15）|

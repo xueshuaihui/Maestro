@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "op": "claim",
+  "seq": 1,
+  "task_id": "TASK-I1.1-008",
+  "claim_id": "claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684",
+  "claim_epoch": 1,
+  "owner_machine": "dev-machine-a",
+  "base_sha": "bf1842500e83e51e81e89061fc74fa70688325eb",
+  "tier": "C",
+  "tier_reason": "legacy import from tasks.yaml; tier not re-evaluated",
+  "task_spec_sha256": "0a60583634bce1b1d75e3f3cc67b0af77df3b0651503ffd2bec03bf3d4cffbbc",
+  "plan": {
+    "client_validation": {
+      "scenarios": [
+        "CLIENT-TASK-I1.1-008-01",
+        "CLIENT-TASK-I1.1-008-02"
+      ]
+    }
+  },
+  "dor_selfcheck": {
+    "verdict": "PASS (legacy import)",
+    "digest": "legacy-import-from-tasks.yaml",
+    "conflicts": []
+  },
+  "claimed_at_utc": "2026-12-13T15:20:00Z"
+}

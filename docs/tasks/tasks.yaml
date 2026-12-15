@@ -2027,15 +2027,18 @@ tasks:
   - contracts/events.yaml
   - contracts/ipc.schema.json
   claim:
-    claim_id: claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684
-    claim_epoch: 1
+    claim_id: claim-i1.1-008-takeover-2-490c0e8
+    claim_epoch: 2
     owner_machine: dev-machine-a
     owner_controller: project_orchestrator
     agent_runtime: native_subagent
-    claimed_at_utc: "2026-12-13T15:20:00Z"
-    heartbeat_at_utc: "2026-12-13T15:20:00Z"
-    lease_expires_at_utc: "2026-12-13T18:20:00Z"
-    base_sha: bf1842500e83e51e81e89061fc74fa70688325eb
+    claimed_at_utc: "2026-12-15T15:30:00Z"
+    heartbeat_at_utc: "2026-12-15T15:30:00Z"
+    lease_expires_at_utc: "2026-12-15T18:30:00Z"
+    base_sha: 490c0e8a30297c5be976bed6f05a67c12e1b53b2
+    # takeover epoch 1 -> 2 (DOC-045 §14): old claim superseded by maintainer-approved takeover 2026-12-15 (user option A).
+    # superseded_claim_id: claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684 (base_sha bf184250..., claimed 2026-12-13T15:20:00Z, no PR, no progress).
+    # recovery baseline: remote branch feature/TASK-I1.1-008/claim-i1.1-008-6f2a9c14e8304bb7a1d5c0f39e72b684 @ 80c7c388d9d6f0112f4657c2559b78d3f6fcad00 (12 files, all within write_scopes, includes registry_integration.rs).
     # task_spec_sha256 = sha256 of the current task card bytes (D-9), recomputed
     # after the state mirror ready -> claimed.
     task_spec_sha256: 0a60583634bce1b1d75e3f3cc67b0af77df3b0651503ffd2bec03bf3d4cffbbc
