@@ -10,6 +10,8 @@ requirement_ids:
 notes: >-
   一个员工可以出现在多个并行节点上，但不能同时前台写。规划期必须提示"会被队列化"，
   运行期必须由调度租约真正串行——提示与租约是两件事，缺一个就会出现两个会话抢同一份工作区。
+commands:
+  - execution.createPlan
 scenarios:
   - id: TC-010.S01
     title: 并行节点复用同一员工时给队列化提示

@@ -10,6 +10,14 @@ notes: >-
   资产的价值在于"能不能被信任地引用"。为此需要两件事同时成立：
   已批准版本不可覆盖，以及 Blob 与 DB 在崩溃时不会彼此错位。
   本簇为 A 级：触碰文件存储与元数据一致性。
+commands:
+  - projectArtifact.create
+  - projectArtifact.revise
+  - projectArtifact.review
+  - projectArtifact.get
+events:
+  - artifact.revision_created
+  - artifact.reviewed
 scenarios:
   - id: TC-076.S01
     title: 已批准 Revision 不可覆盖且可追溯审批
@@ -72,4 +80,41 @@ scenarios:
         expect: 提供从备份恢复的显式操作，不自动覆盖
     evidence:
       - 损坏读取的错误 + 下游拒绝记录
+    status: red
+  - id: TC-076.S06
+    title: P25 页面九态齐备
+    kind: state
+    automation: integration
+    preconditions:
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：无产物
+      - 构造 Error-Retry：产物列表加载失败
+      - 构造 Permission Denied：无权限审核产物
+      - 构造 Conflict：两个产物同 hash（冲突）
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：审核记录缺失
+      - 构造 Disabled：产物已批准并冻结，不可原地编辑
+    steps:
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
+    assertions:
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
+    failure_paths:
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
+    evidence:
+      - 九态截图各一张
     status: red

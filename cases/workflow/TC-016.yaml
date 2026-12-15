@@ -12,6 +12,16 @@ requirement_ids:
 notes: >-
   依赖只有两种合法结局：上游成功后解锁，或上游失败后阻断。
   "失败也解锁"和"上游未完成就提前解锁"是两个方向相反的错误，都要验。
+commands:
+  - task.list
+  - task.get
+  - event.subscribe
+  - event.replay
+events:
+  - task.state.changed
+  - artifact.created
+  - approval.requested
+  - approval.decided
 scenarios:
   - id: TC-016.S01
     title: 上游成功才解锁下游
@@ -101,22 +111,22 @@ scenarios:
     status: red
 
   - id: TC-016.S05
-    title: Run 视图的五态与进度计算
+    title: Run 内节点五种业务状态与进度计算
     kind: state
     automation: client
     preconditions:
       - 构造：未开始 / 执行中 / 受阻 / 部分失败 / 全部完成
     steps:
-      - action: 依次进入五种状态查看 P11
+      - action: 构造节点的未开始/执行中/受阻/部分失败/全部完成五种业务状态
         expect: 顶栏状态与节点着色一致；完成率为"已成功节点 / 总节点"，不把 skipped 计入分母歧义
       - action: 在"受阻"态查看 Ready 与中断节点数
         expect: 与节点实际状态逐项对得上
     assertions:
-      - 五态标记稳定可断言
+      - 五种业务状态标记稳定，且与页面九态互不混用
       - 完成率计算口径在界面上可解释（悬停可见分母定义）
     failure_paths:
       - trigger: 节点状态与 Run 聚合不一致
         expect: 以节点为准并标红提示数据不一致，不掩盖
     evidence:
-      - 五态截图 + 进度口径说明
+      - 五种业务状态截图 + 进度口径说明
     status: red

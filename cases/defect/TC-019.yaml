@@ -10,6 +10,13 @@ requirement_ids:
 notes: >-
   缺陷的价值不在"被记录"，而在"绑定了可复现的基线与目标"。
   没有基线就说不清在什么版本上发现，没有目标就没人认领修复。
+commands:
+  - defect.create
+  - defect.get
+  - defect.list
+events:
+  - defect.created
+  - defect.state.changed
 scenarios:
   - id: TC-019.S01
     title: 缺陷必须绑定 QA 基线、目标开发任务与证据

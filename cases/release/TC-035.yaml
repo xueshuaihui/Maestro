@@ -12,6 +12,9 @@ notes: >-
   迁移是唯一"做错了无法重来"的操作。判据只有一条：
   升级后业务数据一条不丢、引用一条不断，失败了能退回去。
   本簇为 A 级：触碰持久化与 schema。
+commands:
+  - db.migrate
+  - db.getStatus
 scenarios:
   - id: TC-035.S01
     title: 升级前自动备份且可回滚

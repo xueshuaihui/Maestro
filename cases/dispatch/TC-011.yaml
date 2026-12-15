@@ -10,6 +10,15 @@ requirement_ids:
 notes: >-
   规划阶段的一切操作（建档案、建团队、建 Work Item、出 Plan、建 Prepared）都不该产生会话。
   会话只在 Agent Attempt 真正启动时创建或唤醒——这条守住，"准备"才敢随便改。
+commands:
+  - assignment.get
+  - task.preflight
+  - task.start
+  - cli.list
+events:
+  - assignment.prepared
+  - assignment.locked
+  - attempt.started
 scenarios:
   - id: TC-011.S01
     title: 完整走完规划链路后会话数为零
@@ -47,7 +56,7 @@ scenarios:
       - 变更留痕（谁、何时、从什么改到什么）
       - 不因修改而创建任何会话
     failure_paths:
-      - trigger: 更换为不可执行（五态不全）的 CLI
+      - trigger: 更换为不可执行（五层状态不全）的 CLI
         expect: 阻止保存并说明原因
     evidence:
       - 变更历史 + session 计数

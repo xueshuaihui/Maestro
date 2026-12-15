@@ -12,6 +12,13 @@ requirement_ids:
 notes: >-
   对应 PRD-CLI-001（首次启动自动扫描、扫描不阻塞主窗口）与 PRD-CLI-008（扫描不创建任何业务实体）。
   这是 P00 的入口用例簇：客户端启动后必须先给可交互界面，再在后台完成发现。
+commands:
+  - cli.scan
+  - system.getStatus
+events:
+  - cli.scan.started
+  - cli.scan.progress
+  - cli.scan.completed
 scenarios:
   - id: TC-001.S01
     title: 冷启动 3 秒内呈现可交互主窗口，扫描在后台推进
@@ -112,24 +119,39 @@ scenarios:
     status: red
 
   - id: TC-001.S05
-    title: P00 五态齐备（loading/empty/error/disabled/conflict）
+    title: P00 页面九态齐备
     kind: state
-    automation: client
+    automation: integration
     preconditions:
-      - 分别构造五种数据状态：扫描进行中 / 零发现 / 扫描器不可用 / 客户端不支持扫描 / 同名实例冲突
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：扫描完成但一个客户端都没发现
+      - 构造 Error-Retry：扫描器不可用或扫描中途失败
+      - 构造 Permission Denied：受限环境下无权限执行扫描
+      - 构造 Conflict：同名实例在两条路径上被同时发现（同名冲突）
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：部分 CLI 探测成功、部分探测失败（部分数据）
+      - 构造 Disabled：该客户端被禁用或适配器不支持
     steps:
-      - action: 依次进入每种状态并截图
-        expect: 每种状态都有专属文案与可用操作，不出现空白页或裸错误码
-      - action: 在 empty 态点击"重新扫描"
-        expect: 触发一次扫描并回到 loading 态
-      - action: 在 error 态点击"查看诊断"
-        expect: 跳转诊断页并定位到本次扫描失败条目
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态各自有稳定可识别的 UI 标记（可被自动化断言）
-      - 每种状态至少有一个可执行动作，disabled 态说明不可用原因
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 数据加载失败且无缓存
-        expect: 呈现 error 态而非空白，且保留重试入口
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图与对应 UI 标记断言
+      - 九态截图各一张
     status: red

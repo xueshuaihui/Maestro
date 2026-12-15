@@ -12,6 +12,17 @@ notes: >-
   P02 的五步是 需求信息 → 工作流 → 团队 → 节点执行人映射 → 预检确认。
   Workflow 与 Team 独立选择，因此有四种组合（已有/已有、已有/新建、新建/已有、新建/新建），
   四种都必须能建立快照；新建资产可选择"仅本次使用"或"发布到库"。
+commands:
+  - project.list
+  - repository.list
+  - role.list
+  - team.list
+  - workflow.list
+  - workItem.create
+  - execution.createRun
+events:
+  - work_item.created
+  - workflow.run.created
 scenarios:
   - id: TC-005.S01
     title: 四种组合都能走到预检并生成快照
@@ -127,7 +138,7 @@ scenarios:
       - trigger: 他人同时修改了所选 Team 版本
         expect: 提示版本已变并允许重新选择，不静默用旧版本
     evidence:
-      - 五态截图
+      - 九态截图
     status: red
 
   - id: TC-005.S06

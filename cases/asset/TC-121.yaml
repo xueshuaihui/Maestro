@@ -10,6 +10,14 @@ requirement_ids:
 notes: >-
   P05 只回答「这批人怎么组成一个可复用的团队」。它不选工作流、不选 CLI、不建会话——
   这三样一旦出现在这里，团队就会和某次执行绑死，复用性当场消失。
+commands:
+  - employee.list
+  - role.list
+  - team.get
+  - team.publish
+  - team.updateDraft
+events:
+  - asset.version.published
 scenarios:
   - id: TC-121.S01
     title: 三步编辑各自字段齐备且可保存

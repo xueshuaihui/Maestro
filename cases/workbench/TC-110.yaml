@@ -10,6 +10,15 @@ requirement_ids:
 notes: >-
   P01 是用户每次进入产品的第一个业务页面，必须在一屏内回答三个问题：
   有多少活、哪些卡住了、从哪开新的。数据来自 Work Item 与 Project，不来自 Execution。
+commands:
+  - project.list
+  - workItem.list
+  - workflowRun.list
+events:
+  - work_item.created
+  - work_item.revision.created
+  - workflow.run.created
+  - workflow.run.state.changed
 scenarios:
   - id: TC-110.S01
     title: 四个计数卡与列表数据一致
@@ -99,24 +108,39 @@ scenarios:
     status: red
 
   - id: TC-110.S05
-    title: P01 五态齐备
+    title: P01 页面九态齐备
     kind: state
-    automation: client
+    automation: integration
     preconditions:
-      - 分别构造：加载中 / 零需求 / 查询失败 / 无 Project 权限 / 同名需求冲突
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：项目下零需求，各项计数均为 0
+      - 构造 Error-Retry：需求列表查询失败
+      - 构造 Permission Denied：当前用户无该项目读取权限
+      - 构造 Conflict：同名需求被两人同时创建（冲突）
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：计数与列表条目数不一致，说明部分计数失败
+      - 构造 Disabled：项目已归档，工作台整页只读
     steps:
-      - action: 依次进入五种状态
-        expect: 每种状态有专属文案与可用动作，不出现空白页或裸错误码
-      - action: 在 empty 态点击"新建需求"
-        expect: 正确进入 P02
-      - action: 在 error 态点击"重试"
-        expect: 重新加载并回到 loading 态
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态各有稳定 UI 标记可被自动化断言
-      - 无 Project 权限时列表与新建入口同时禁用，并说明原因
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 加载失败且无缓存
-        expect: 呈现 error 态，保留重试入口
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图
+      - 九态截图各一张
     status: red

@@ -9,6 +9,8 @@ requirement_ids:
 notes: >-
   合规不是"发布前补一份文档"，而是随构建产物一起生成、可被签名校验的交付物。
   判据是"取了某个 commit 能否独立复现同一份 SBOM"。
+commands:
+  - diagnostics.export
 scenarios:
   - id: TC-045.S01
     title: 构建产出 SBOM、许可证清单与 NOTICE

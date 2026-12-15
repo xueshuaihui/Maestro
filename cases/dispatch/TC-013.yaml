@@ -11,6 +11,9 @@ notes: >-
   Employee Session 是稳定逻辑身份，Host Session 是某次 CLI 执行的具体对话。
   两者一对多、且 Host ID 绝不跨 CLI 复用——这是"同一个员工换机器不丢身份、换 CLI 不串话"的地基。
   本簇为 A 级：触碰会话隔离与跨 CLI 边界，一旦错就把两个执行环境的历史混在一起。
+commands:
+  - employeeSession.get
+  - artifact.list
 scenarios:
   - id: TC-013.S01
     title: Session 在 Attempt 启动时才创建
@@ -99,22 +102,39 @@ scenarios:
     status: red
 
   - id: TC-013.S05
-    title: 会话状态只在创建后出现在执行视图
+    title: P14 页面九态齐备
     kind: state
-    automation: manual
+    automation: integration
     preconditions:
-      - 构造：未创建会话 / 会话已创建 / 会话中断 / 会话恢复中 / 会话不可恢复
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：任务存在但尚无任何 Attempt
+      - 构造 Error-Retry：任务或会话详情加载失败
+      - 构造 Permission Denied：无权限查看会话原始输出
+      - 构造 Conflict：会话已被另一个宿主接管
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：handoff 记录缺失
+      - 构造 Disabled：会话已结束，详情只读
     steps:
-      - action: 依次进入五种状态并查看 P11/P14
-        expect: P11 的"员工会话状态"列在未创建时显示"—"并说明原因；创建后显示 ID 与状态
-      - action: 在"不可恢复"态查看 P15
-        expect: 明确区分"恢复原宿主会话"与"用检查点重建"，并给出可用动作
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五种会话状态各有稳定标记
-      - 未创建会话时不得伪造 ID 或留空无说明
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 会话存在但 Host 已下线
-        expect: 标记为 stale 并可选择重建，不显示为"执行中"
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图 + 对应 session 行
+      - 九态截图各一张
     status: red

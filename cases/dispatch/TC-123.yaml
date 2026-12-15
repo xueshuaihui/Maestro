@@ -11,6 +11,9 @@ requirement_ids:
 notes: >-
   P12 是「把节点交给谁、用哪个 CLI、会话怎么办」的唯一决策点。它的核心不是表单，
   而是五个结论：合格候选人、默认选中、CLI 可分配性、会话四种模式、保存与启动的分界。
+commands:
+  - task.get
+  - task.prepareAssignment
 scenarios:
   - id: TC-123.S01
     title: 面板五块信息齐备

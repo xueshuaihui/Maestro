@@ -10,6 +10,18 @@ requirement_ids:
 notes: >-
   P23 的价值只在「不漏」和「不吵」两件事上：七类需要人干预的事件一条都不能漏，
   而同一条事件不能因为重放或重启变成三条。持久化与幂等由 TC-046 守，本簇守界面。
+commands:
+  - notification.list
+  - notification.get
+  - notification.unreadCount
+  - notification.markRead
+  - notification.dismiss
+  - notification.updatePreferences
+  - approval.list
+events:
+  - notification.created
+  - notification.state.changed
+  - notification.preferences.changed
 scenarios:
   - id: TC-127.S01
     title: 七类业务事件都能进收件箱

@@ -10,6 +10,8 @@ notes: >-
   脱敏的判据是"落盘的东西里有没有"，不是"界面上看不看得到"。
   所以本簇的断言全部在文件与数据库层面检查，不依赖截图。
   本簇为 A 级：一次泄漏就是永久泄漏，无法回溯撤销。
+commands:
+  - permission.resolve
 scenarios:
   - id: TC-038.S01
     title: 已知秘密模式在 logs/events/diagnostics 中均不出现

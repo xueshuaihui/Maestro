@@ -12,6 +12,9 @@ requirement_ids:
 notes: >-
   通知是"把人拉回来"的唯一手段，它必须比 UI 更可靠：
   提交后可查、重启不丢、重复不刷屏、系统通知被拒时收件箱仍可用。
+commands:
+  - notification.list
+  - scheduler.queue
 scenarios:
   - id: TC-046.S01
     title: 关注级事件提交后 1 秒内可查询

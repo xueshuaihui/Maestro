@@ -10,6 +10,14 @@ requirement_ids:
 notes: >-
   角色是三处引用的交汇点：工作流节点说要什么角色、员工档案说能承担什么角色、
   团队说在团队内实际用什么角色。三者错位就会出现"派了个不合格的人"。
+commands:
+  - role.list
+  - role.get
+  - role.create
+  - role.updateDraft
+  - role.publish
+events:
+  - asset.version.published
 scenarios:
   - id: TC-115.S01
     title: 角色六要素齐备且被工作流正确引用
@@ -54,26 +62,42 @@ scenarios:
     status: red
 
   - id: TC-115.S03
-    title: P09 五态与契约不完整
+    title: P09 页面九态齐备
     kind: state
-    automation: manual
+    automation: integration
     preconditions:
-      - 构造：加载中 / 无角色 / 契约缺失 / 被引用锁定 / 角色不存在
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：库中零角色
+      - 构造 Error-Retry：角色契约缺失或损坏
+      - 构造 Permission Denied：无权限发布角色
+      - 构造 Conflict：同名角色被同时发布
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：角色引用方列表加载失败
+      - 构造 Disabled：角色被团队或工作流引用，不可删改
     steps:
-      - action: 依次进入五种状态
-        expect: 被引用锁定态禁用删除并给出引用清单入口；契约缺失态精确指出缺哪一项
-      - action: 在无角色态点击新建
-        expect: 进入编辑态，六项均可填
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态标记稳定可断言
-      - 被引用锁定不是错误而是一种状态
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 并发两次编辑同一角色
-        expect: 后提交者收到版本冲突提示
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图
+      - 九态截图各一张
     status: red
-
   - id: TC-115.S04
     title: 契约变更后的引用兼容性
     kind: boundary

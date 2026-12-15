@@ -10,6 +10,20 @@ requirement_ids:
 notes: >-
   P20 是唯一能碰到"真实代码"的页面。两条红线：Worktree 创建失败必须显式报错，
   不许回退到共享目录；Push/部署必须单独确认，不能被"任务完成"按钮顺带触发。
+commands:
+  - workspace.list
+  - workspace.get
+  - workspace.create
+  - workspace.capture
+  - workspace.remove
+  - integration.preview
+  - integration.execute
+  - integration.get
+events:
+  - workspace.created
+  - workspace.state.changed
+  - workspace.operation.changed
+  - integration.completed
 scenarios:
   - id: TC-118.S01
     title: 六项工作区信息与 Git 状态真实
@@ -96,20 +110,39 @@ scenarios:
     status: red
 
   - id: TC-118.S05
-    title: P20 五态
+    title: P20 页面九态齐备
     kind: state
-    automation: manual
+    automation: integration
     preconditions:
-      - 构造：加载中 / 未创建工作区 / 路径已失效 / 租约冲突 / 无权限
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：未创建任何工作区
+      - 构造 Error-Retry：工作区路径已失效
+      - 构造 Permission Denied：无权限创建工作区
+      - 构造 Conflict：同一 Worktree 被两个任务租用（租约冲突）
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：集成部分步骤失败
+      - 构造 Disabled：无 Git 授权，集成动作禁用
     steps:
-      - action: 依次进入五种状态
-        expect: 路径失效态提供"重新创建工作区"与"仅查看记录"两条路径
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态标记稳定可断言
-      - 失效态不静默把任务改回 Ready
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 无权限查看目录
-        expect: 显示权限提示与授权入口
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图
+      - 九态截图各一张
     status: red

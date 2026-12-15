@@ -10,6 +10,18 @@ requirement_ids:
 notes: >-
   P19 是开发任务的主看板。两条硬约束：七列状态不可跳、领取只产生 Claim；
   历史 Claim/Assignment/Attempt 一旦产生就不可改写。
+commands:
+  - developmentTask.list
+  - developmentTask.get
+  - developmentTask.createBatch
+  - developmentTask.update
+  - developmentTask.claim
+  - developmentTask.releaseClaim
+  - developmentTask.transition
+events:
+  - development_task.created
+  - development_task.state.changed
+  - development_task.claim.changed
 scenarios:
   - id: TC-117.S01
     title: 七列状态与过滤视图一致
@@ -96,22 +108,39 @@ scenarios:
     status: red
 
   - id: TC-117.S05
-    title: P19 五态与非法状态跳转
+    title: P19 页面九态齐备
     kind: state
-    automation: manual
+    automation: integration
     preconditions:
-      - 构造：加载中 / 空看板 / 任务不存在 / 无权限列 / 依赖阻塞
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：看板为零任务
+      - 构造 Error-Retry：看板加载失败
+      - 构造 Permission Denied：无权限操作该列
+      - 构造 Conflict：两人同时 Claim 同一任务
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：依赖未就绪导致部分卡片不可拖动
+      - 构造 Disabled：列被锁定（迭代已结束）
     steps:
-      - action: 依次进入五种状态
-        expect: 依赖阻塞态在卡片上标出被哪个前置任务阻塞
-      - action: 直接从 Draft 拖到 Done
-        expect: 拒绝并提示允许的下一步
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态标记稳定可断言
-      - 非法跳转被阻止而非静默修改状态
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 拖动到不允许的列
-        expect: 卡片回弹且不产生状态事件
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图 + 一次拖拽拒绝
+      - 九态截图各一张
     status: red

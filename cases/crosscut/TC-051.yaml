@@ -13,6 +13,8 @@ requirement_ids:
 notes: >-
   五个 UI 需求合并成一簇：它们都是"同一套组件与令牌"在不同页面上的表现，
   拆开会产生五组互相复制的断言。判据是"跨页面是否一致"，而不是"某页面是否好看"。
+commands:
+  - cli.list
 scenarios:
   - id: TC-051.S01
     title: 组件与设计令牌跨页面一致
@@ -40,20 +42,20 @@ scenarios:
     kind: boundary
     automation: client
     preconditions:
-      - 构造 loading/empty/error/disabled/conflict 五态
+      - 构造 docs/03 §12.2 的九个状态：Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
     steps:
       - action: 在三个不同页面触发同一状态
         expect: 文案结构一致（标题 + 说明 + 动作），图标与色彩一致
       - action: 触发错误态
         expect: 不暴露裸错误码；技术细节收在"详情"里
     assertions:
-      - 五态在跨页面使用同一组件与同一文案语法
+      - 九个状态在跨页面使用同一组件与同一文案语法
       - 错误态一定能给出下一步动作
     failure_paths:
       - trigger: 某页面自造了错误提示样式
         expect: 一致性检查报出该页面
     evidence:
-      - 三页 × 五态的截图矩阵
+      - 三页 × 九态的截图矩阵
     status: red
 
   - id: TC-051.S03

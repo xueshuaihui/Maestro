@@ -11,6 +11,8 @@ notes: >-
   Journal 是审计与复盘的底稿。它的三个性质必须由数据库与触发器保证，
   而不是靠"代码里记得不更新"：不可改、序号不重、篡改可检出。
   本簇为 A 级：存证被改写即失去全部证明力。
+commands:
+  - executionLog.list
 scenarios:
   - id: TC-070.S01
     title: UPDATE/DELETE 被数据库触发器拒绝
