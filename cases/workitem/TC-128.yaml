@@ -1,0 +1,145 @@
+cluster: TC-128
+title: Work Item 生命周期九态与非法迁移
+domain: workitem
+page: P03
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitem
+requirement_ids:
+  - PRD-WI-001
+  - PRD-WI-002
+  - PRD-WI-003
+notes: >-
+  需求的状态机串起整个产品主线：提出来 → 配好 → 跑 → 等人 → 验收 → 交付。
+  docs/03 §13.1 定义的九个状态此前没有任何用例断言，等于主线的骨架没人看。
+scenarios:
+  - id: TC-128.S01
+    title: draft 到 ready_to_run 必须配置齐备
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个刚创建的 Work Item，状态 draft
+    steps:
+      - action: 只填标题就尝试置为 ready_to_run
+        expect: 拒绝，指出缺少工作流快照、团队快照或执行人映射
+      - action: 完成五步向导后置为 ready_to_run
+        expect: 允许，且快照与映射同时冻结
+    assertions:
+      - 迁移前置校验逐项可定位，不用笼统「配置不完整」
+      - draft 与 configured 的区别在于是否已有可用快照
+    failure_paths:
+      - trigger: 快照已生成但映射为空
+        expect: 停在 configured，不进入 ready_to_run
+    evidence:
+      - 两次迁移结果 + 缺失项清单
+    status: red
+
+  - id: TC-128.S02
+    title: running 与 waiting_human、blocked 的往返
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 一个 running 的 Work Item，含人工审批节点与一个依赖阻塞节点
+    steps:
+      - action: 人工节点进入待处理
+        expect: Work Item 转 waiting_human，并指出等待哪个审批
+      - action: 审批通过后
+        expect: 回到 running，不需重跑已完成节点
+      - action: 上游失败导致下游不可执行
+        expect: 转 blocked，指出阻塞节点与原因
+    assertions:
+      - waiting_human 与 blocked 是两个不同状态，不可互用
+      - 回到 running 时已完成节点的 Attempt 不被重置
+    failure_paths:
+      - trigger: 同时存在等待人工与阻塞
+        expect: 按显式优先级呈现，不出现两个状态并存
+    evidence:
+      - 三次状态迁移记录
+    status: red
+
+  - id: TC-128.S03
+    title: ready_for_acceptance 的三项前置
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个 running 的 Work Item，全部节点已完成
+    steps:
+      - action: 尝试直接置为 accepted
+        expect: 拒绝，必须先经 ready_for_acceptance
+      - action: 检查三项前置
+        expect: 产物齐备、测试通过、人工验收记录三项逐项判定，缺一不可
+    assertions:
+      - 不可跳过 ready_for_acceptance 直达 accepted
+      - 三项前置各自可定位，不合并成一个布尔
+    failure_paths:
+      - trigger: 产物齐备但测试报告缺失
+        expect: 停在 ready_for_acceptance 并指出缺测试证据
+    evidence:
+      - 一次跳步拒绝 + 三项前置判定
+    status: red
+
+  - id: TC-128.S04
+    title: accepted 与 delivered 的区别与不可回退
+    kind: state
+    automation: integration
+    preconditions:
+      - 一个 ready_for_acceptance 的 Work Item
+    steps:
+      - action: 验收通过置为 accepted
+        expect: accepted 表示业务验收完成，但交付动作尚未执行
+      - action: 执行交付置为 delivered
+        expect: 记录交付时间与交付对象
+      - action: 从 delivered 回退到 accepted
+        expect: 拒绝，终态不可回退
+    assertions:
+      - accepted 与 delivered 语义不同，不可合为一个
+      - delivered 为终态，任何回退请求被拒
+    failure_paths:
+      - trigger: 交付后发现缺陷需返工
+        expect: 通过新 Work Item 或缺陷回流处理，不回退原 Work Item
+    evidence:
+      - 两次迁移 + 一次回退拒绝
+    status: red
+
+  - id: TC-128.S05
+    title: cancelled 的合法时机与不可逆
+    kind: error
+    automation: integration
+    preconditions:
+      - 分别准备 draft、running、ready_for_acceptance 三个 Work Item
+    steps:
+      - action: 取消 running 的 Work Item
+        expect: 允许，且对在途节点发出取消，不直接假定已停止
+      - action: 取消 delivered 的 Work Item
+        expect: 拒绝
+      - action: 从 cancelled 恢复
+        expect: 拒绝，需新建 Work Item 并引用原需求
+    assertions:
+      - 取消对在途资源走正常取消流程，不跳过确认
+      - cancelled 与 delivered 均为终态
+    failure_paths:
+      - trigger: 取消时仍有未释放租约
+        expect: 保留租约直至确认停止，不因 Work Item 取消而强删
+    evidence:
+      - 三次取消结果
+    status: red
+
+  - id: TC-128.S06
+    title: 非法跳转被拒绝且不留状态事件
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个 draft 的 Work Item
+    steps:
+      - action: 尝试 draft 直接置 delivered
+        expect: 拒绝并列出允许的下一状态
+      - action: 检查事件流
+        expect: 不产生任何状态变更事件，只有一条拒绝审计
+    assertions:
+      - 非法迁移不写状态事件，避免投影被污染
+      - 允许的下一状态由状态机定义给出，不由前端自由构造
+    failure_paths:
+      - trigger: 并发两个请求同时迁移
+        expect: 仅一个成功，另一个收到版本冲突
+    evidence:
+      - 一次拒绝 + 事件流为空
+    status: red
