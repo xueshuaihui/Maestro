@@ -198,7 +198,7 @@ for html in (ROOT / "docs/prototype").glob("*.html"):
 # TASK-I1.1-017 (WP-A): additive-only contract 1.6.0 guards. These are
 # deliberately explicit: a deleted or retyped SystemStatus field must fail the
 # guard even though `additionalProperties: true` would let JSON Schema pass.
-EXPECTED_CONTRACT_VERSION = "1.6.0"
+EXPECTED_CONTRACT_VERSION = "1.7.0"
 lib_source = (ROOT / "src-tauri/desktop/src/lib.rs").read_text(encoding="utf-8")
 lib_version_match = re.search(
     r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', lib_source
@@ -212,7 +212,7 @@ if not (
     == EXPECTED_CONTRACT_VERSION
 ):
     fail(
-        "TASK-I1.1-017 four version carriers must agree on 1.6.0: "
+        "TASK-I1.1-017 four version carriers must agree on 1.7.0: "
         f"commands={command_version!r} events={event_version!r} "
         f"ipc_title={title_version!r} lib_assertion={lib_version!r}"
     )
@@ -272,12 +272,12 @@ if not system_status_errors(mutated_pid, "negative-retype-pid"):
     fail("TASK-I1.1-017 guard is vacuous: retyping pid as string was not rejected")
 print("PASS: TASK-I1.1-017 additive-only SystemStatus guard rejects deletions and pid retype")
 
-if len(defs) != 240:
-    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 240")
-if len(commands) != 143:
-    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 143")
-if len(events) != 60:
-    fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 60")
+if len(defs) != 243:
+    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 243")
+if len(commands) != 146:
+    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 146")
+if len(events) != 61:
+    fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 61")
 
 print(f"commands={len(commands)} events={len(events)} schema_defs={len(defs)} tasks={len(tasks)} cards={len(card_files)} requirements={len(trace_rows)} tests={len(test_ids)} pages={len(page_headers)}")
 if errors:

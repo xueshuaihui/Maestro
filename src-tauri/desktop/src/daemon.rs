@@ -1203,7 +1203,7 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             });
             // Undeclared, additive, read-only, bounded and redacted diagnostics.
             // `$defs/SystemStatus` is `additionalProperties: true`, so these stay
-            // inside the frozen contract and are registered for 1.7.0
+            // inside the frozen contract and are registered for 1.7.1
             // formalisation in docs/10.
             result["event_cursor"] = Value::from(observation.event_cursor);
             result["last_append"] = json!({

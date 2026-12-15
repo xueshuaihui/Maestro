@@ -7,10 +7,16 @@ requirement_ids:
   - PRD-TEAM-001
   - PRD-WF-001
 notes: >-
-  docs/03 §13.2 与 §13.3 都写了 `draft → published → deprecated`，但
-  contracts/commands.yaml 里没有 team.deprecate / workflow.deprecate，
-  这条边目前既无命令可调、也无用例验收。本簇按规格先行立断言，等契约补齐后转绿。
+  docs/03 §13.2 与 §13.3 都写了 `draft → published → deprecated`。契约 1.7.0 已补
+  team.deprecate / workflow.deprecate（$defs/DeprecateAsset → $defs/Asset）与
+  asset.version.deprecated 事件，本簇因此从「命令都不存在」变成「有契约、无实现」，
+  status 仍为 red，转绿条件是服务端真正实现这条边。
   另需注意：deprecated 只影响「新建是否还能选它」，不影响已生成快照的历史 Work Item。
+  工作流侧的同构断言在 TC-112.S05，避免同一页面重复立簇。
+commands:
+  - team.deprecate
+events:
+  - asset.version.deprecated
 scenarios:
   - id: TC-130.S01
     title: 发布版本可被废弃，已建需求快照不受影响
@@ -137,6 +143,7 @@ scenarios:
     assertions:
       - 并发下状态迁移只有一个生效，另一个收到版本冲突
       - 版本号与替代关系不会出现两个 v2
+      - 并发失败的一方返回 VERSION_CONFLICT，而不是静默改状态
     failure_paths:
       - trigger: 两个发布请求同时带上同一 expected_version
         expect: 后者被拒绝并提示重新加载

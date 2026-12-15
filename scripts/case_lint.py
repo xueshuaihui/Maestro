@@ -62,6 +62,7 @@ NO_PAGE_COMMANDS = {
     "diagnostics.export", "executionLog.append",
     "handoff.accept", "handoff.consume",
     "system.getVersion", "system.shutdown",
+    "task.skip",
 }
 NO_PAGE_EVENTS = {
     "agent_client.changed", "agent_client.discovered",
@@ -192,6 +193,12 @@ def main() -> int:
         for c in declared_cmds:
             if c not in contract_cmds:
                 errors.append(f"{rel}: command {c} not defined in contracts/commands.yaml")
+            elif c in NO_PAGE_COMMANDS:
+                # System-level command: it has no page button by design, so the
+                # cluster may claim it from any page (it asserts scheduling
+                # behaviour, not a click). Requiring a mapping row here would
+                # force a fake button onto the spec.
+                continue
             elif has_page and page_map and c not in allowed_cmds:
                 errors.append(f"{rel}: command {c} is not in the {page} mapping row of docs/03")
         for e in declared_evs:

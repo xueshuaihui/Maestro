@@ -123,7 +123,7 @@ export interface SystemStatusView {
   /**
    * TASK-I1.1-006 read-only diagnostics. These three are still undeclared
    * `additionalProperties` extras of `SystemStatus` (their formalisation is
-   * 1.7.0 debt), so every one of them is optional and fails closed on a
+   * 1.7.1 debt), so every one of them is optional and fails closed on a
    * wrong type rather than being defaulted.
    */
   readonly event_cursor?: number;

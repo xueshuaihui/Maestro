@@ -7,10 +7,13 @@ requirement_ids:
   - PRD-DSP-001
   - PRD-WF-001
 notes: >-
-  docs/03 §13.4 把 skipped 列为 Node Task 的异常分支之一，但
-  contracts/commands.yaml 里没有 task.skip，这条分支同样无命令可调。
-  本簇先按规格立断言：skipped 是「条件不满足自动跳过」，与人工 cancel 语义不同，
-  且它必须是终态、不发 Assignment、不计入成功。
+  docs/03 §13.4 把 skipped 列为 Node Task 的异常分支之一。契约 1.7.0 已补 task.skip
+  （$defs/TaskSkip → OperationResult，skipped_by 取 dependency_failed / condition_not_met），
+  本簇因此从「命令都不存在」变成「有契约、无实现」，status 仍为 red。
+  它由调度器推导、不是页面按钮，所以不挂页面映射行；skipped 是终态、不发 Assignment、
+  不计入成功，与人工 cancel 语义不同。
+commands:
+  - task.skip
 scenarios:
   - id: TC-131.S01
     title: 上游失败导致下游 skipped 且不消耗执行资源

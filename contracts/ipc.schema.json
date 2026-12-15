@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://maestro.local/contracts/ipc.schema.json",
-  "title": "Maestro IPC Contract 1.6.0",
+  "title": "Maestro IPC Contract 1.7.0",
   "type": "object",
   "$defs": {
     "Id": {
@@ -762,6 +762,24 @@
         },
         "status": {
           "type": "string"
+        },
+        "deprecated_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deprecated_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "superseded_by_version_id": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": true
@@ -6235,6 +6253,127 @@
         }
       },
       "additionalProperties": false
+    },
+    "DeprecateAsset": {
+      "type": "object",
+      "description": "Deprecate one published asset version. Only `published` may be deprecated; `deprecated` is terminal (no edge back to `published`). `superseded_by_version_id` records the replacement explicitly and is null while no successor exists. `expected_version` is the optimistic-concurrency guard: a concurrent publish of the same asset must make one of the two fail with VERSION_CONFLICT rather than leave the version both published and deprecated.",
+      "required": [
+        "asset_id",
+        "version_id",
+        "reason",
+        "expected_version",
+        "superseded_by_version_id",
+        "idempotency_key"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "superseded_by_version_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "TaskSkip": {
+      "type": "object",
+      "description": "Mark a node task `skipped` because a dependency can no longer reach a successful state. Derived by the scheduler, never a user action, and distinct from `task.cancel` (human intent). `skipped` is terminal: it produces no Assignment, no Attempt and no employee session, and emits exactly one task.state.changed.",
+      "required": [
+        "node_task_id",
+        "reason",
+        "skipped_by",
+        "blocked_by_node_task_id",
+        "idempotency_key"
+      ],
+      "properties": {
+        "node_task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skipped_by": {
+          "enum": [
+            "dependency_failed",
+            "condition_not_met"
+          ]
+        },
+        "blocked_by_node_task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "EventPayload_asset_version_deprecated": {
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "previous_status": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "superseded_by_version_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "asset_type",
+        "asset_id",
+        "version_id",
+        "previous_status",
+        "status",
+        "reason",
+        "superseded_by_version_id"
+      ]
     }
   }
 }

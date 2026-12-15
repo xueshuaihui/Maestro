@@ -1,4 +1,4 @@
-contract_version: 1.6.0
+contract_version: 1.7.0
 transport: transport-neutral-json-rpc
 envelope_schema: ipc.schema.json#/$defs/CommandEnvelope
 success_schema: ipc.schema.json#/$defs/SuccessResponse
@@ -466,6 +466,11 @@ commands:
   idempotency_required: true
   params_schema: ipc.schema.json#/$defs/TaskRetry
   result_schema: ipc.schema.json#/$defs/Attempt
+- method: task.skip
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/TaskSkip
+  result_schema: ipc.schema.json#/$defs/OperationResult
 - method: task.start
   mutating: true
   idempotency_required: true
@@ -475,6 +480,11 @@ commands:
   mutating: true
   idempotency_required: true
   params_schema: ipc.schema.json#/$defs/TeamCreate
+  result_schema: ipc.schema.json#/$defs/Asset
+- method: team.deprecate
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/DeprecateAsset
   result_schema: ipc.schema.json#/$defs/Asset
 - method: team.get
   mutating: false
@@ -525,6 +535,11 @@ commands:
   mutating: true
   idempotency_required: true
   params_schema: ipc.schema.json#/$defs/WorkflowCreate
+  result_schema: ipc.schema.json#/$defs/Asset
+- method: workflow.deprecate
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/DeprecateAsset
   result_schema: ipc.schema.json#/$defs/Asset
 - method: workflow.get
   mutating: false

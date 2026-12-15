@@ -163,7 +163,7 @@ Work Item 九态是最该补的一块：它串起整个产品主线（提需求 
 
 补的过程中发现一件比「用例没写」更根本的事：这三条边**在契约里没有命令**。规格 §13.2/§13.3 写了 `published → deprecated`，但 `commands.yaml` 只有 `team.publish` / `workflow.publish`，没有 `deprecate`；§13.4 列了 `skipped`，但没有 `task.skip`。也就是说状态机画得出来、命令调不出来，用例写多少都只能是红的。
 
-这三条按用例驱动流程处理：用例先立（TC-130/131，status 全 red，notes 写明契约缺口），契约随后按用例补。补契约要动五个版本载体（`commands.yaml`、`events.yaml`、`ipc.schema.json` 标题、Rust lib 断言、`EXPECTED_CONTRACT_VERSION`）并重跑编译，所以单独一轮做，不混进本轮。
+这三条按用例驱动流程处理：用例先立（TC-130/131，status 全 red，notes 写明契约缺口），契约随后按用例补——**已完成（契约 1.7.0）**：`team.deprecate` / `workflow.deprecate` 走 `$defs/DeprecateAsset`，`task.skip` 走 `$defs/TaskSkip`，另加 `asset.version.deprecated` 事件。补齐时动的是六处载体：`commands.yaml`、`events.yaml`、`ipc.schema.json`（标题 + 3 个 `$defs`）、Rust `lib.rs` 与 `supervisor_live.rs` 的版本断言、`EXPECTED_CONTRACT_VERSION`，外加两个守卫里的命令/事件/`$defs` 计数。用例仍为 red——**契约先行只解决「有没有这个方法名」，不解决「实现了没有」**。
 
 ## 6. §14 十条异常边界：7 条真覆盖，3 条不足
 
@@ -208,7 +208,9 @@ Work Item 九态是最该补的一块：它串起整个产品主线（提需求 
 | ~~P1~~ | ~~页面九态全覆盖~~ | ✓ 30/30 页，lint 硬校验 | 已完成 |
 | ~~P2~~ | ~~Team/Workflow `deprecated`、Node Task `skipped` 补断言~~ | ✓ TC-130 / TC-131 | 已完成 |
 | ~~P2~~ | ~~「五态」重命名~~ | ✓ CLI 侧改称「五层状态分离」 | 已完成 |
-| **P0** | 补 `team.deprecate` / `workflow.deprecate` / `task.skip` 三个命令 | 1 天 | 工程 |
+| ~~P0~~ | ~~补 `team.deprecate` / `workflow.deprecate` / `task.skip` 三个命令~~ | ✓ 契约 1.7.0（146 命令 / 61 事件 / 243 `$defs`） | 已完成 |
+| **P0** | 实现上一条的三个命令并让 TC-130 / TC-131 / TC-112.S05 转绿 | 3 天 | 工程 |
+| P1 | 1.7.1 就地正式化 `SystemStatus` 三个诊断字段（`event_cursor` / `last_append` / `outbox`），同步放宽两处 `SystemStatus` 字段集守卫 | 0.5 天 | 工程 |
 | P1 | 场景级 `steps[].command`，落幂等键与 `expected_version` 验收 | 3 天 | 工程 |
 | P2 | 12 个系统级命令、5 个事件在契约里显式标注不挂页面 | 0.2 天 | 工程 |
 

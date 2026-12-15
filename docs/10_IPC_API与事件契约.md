@@ -3,11 +3,11 @@
 | 属性 | 值 |
 |---|---|
 | 文档 ID | API-001 |
-| 文档版本 | 1.3.0 |
+| 文档版本 | 1.4.0 |
 | 状态 | Engineering Baseline |
 | 责任角色 | 技术负责人 / Daemon 负责人 |
 | 适用产品版本 | Maestro V1.0 |
-| 最后更新 | 2026-12-02 |
+| 最后更新 | 2026-12-15 |
 | 权威机器契约 | `contracts/commands.yaml`、`contracts/events.yaml`、`contracts/ipc.schema.json` |
 
 ## 1. 契约权威与生成规则
@@ -72,7 +72,20 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 - `system.getStatus` 的**只读诊断扩展**（三个字段，均 `Option`，缺省即不序列化）：`event_cursor`（整数，当前最大 cursor）、`last_append`（`{event_id, outcome, cursor}`，`outcome ∈ inserted | duplicate | skipped`）、`outbox`（最多 10 行，每行仅 `{outbox_id, action, state, attempts, lease_owner_present, delivered_at}`，不含 payload、错误文本或租约持有者字符串）。
 - Outbox 沿用 `contracts/schema.sql` 的七态机（`pending` / `processing` / `delivered` / `dispatch_unknown` / `retry_wait` / `dead_letter` / `cancelled`）与"健康尝试每行至多一次"规则：入队即由产出实例持租（`attempts = 0`），仅当 `lease_owner <> 当前实例` 或租约过期时后继实例才可认领（判据本身不含 `attempts`：认领者在认领与结算之间崩溃留下的 `processing/attempts > 0` 行同样被后继实例回收，不得永久滞留）；未注册 action 只落一个 `dispatch_unknown` 终态并在同一事务内写**恰好一个** `outbox.dispatch.unknown` 事件。启动期回收在首个请求 tick 前完成，shutdown 不排空 outbox，因此"重启后回收 + unknown 只出现一次"是真实可观察行为，而非演练。
 
-**正式化欠账（需在 1.7.0 就地补齐）**：上面三个 `SystemStatus` 扩展字段目前仅靠 `additionalProperties: true` 合法，`ipc.schema.json` 里没有它们的显式 `properties` 定义。1.7.0 应在 `$defs/SystemStatus`（或新的 `$defs/StatusDiagnostics`）中把它们**原样**声明为可选只读字段，形状与刻度不得变化：`event_cursor: integer ≥ 0`、`last_append: {event_id: Id, outcome: enum[inserted, duplicate, skipped], cursor: integer ≥ 0}`、`outbox: array ≤ 10 of {outbox_id: string, action: string, state: enum[七态], attempts: integer ≥ 0, lease_owner_present: boolean, delivered_at: string|null}`。在补齐之前，Rust `SystemStatus` / `client::Health` 与前端 `SystemStatusView` 是这三者的唯一类型化描述，双方解析器都必须对错误类型 fail closed，不得默认填充。补齐属于纯 additive 的 schema 声明，不构成 method/event/migration 变更。
+**正式化欠账（1.7.0 未做，计划 1.7.1 就地补齐）**：上面三个 `SystemStatus` 扩展字段目前仅靠 `additionalProperties: true` 合法，`ipc.schema.json` 里没有它们的显式 `properties` 定义。1.7.1 应在 `$defs/SystemStatus`（或新的 `$defs/StatusDiagnostics`）中把它们**原样**声明为可选只读字段，形状与刻度不得变化：`event_cursor: integer ≥ 0`、`last_append: {event_id: Id, outcome: enum[inserted, duplicate, skipped], cursor: integer ≥ 0}`、`outbox: array ≤ 10 of {outbox_id: string, action: string, state: enum[七态], attempts: integer ≥ 0, lease_owner_present: boolean, delivered_at: string|null}`。在补齐之前，Rust `SystemStatus` / `client::Health` 与前端 `SystemStatusView` 是这三者的唯一类型化描述，双方解析器都必须对错误类型 fail closed，不得默认填充。补齐属于纯 additive 的 schema 声明，不构成 method/event/migration 变更。
 
-## V1.4.0 / V1.5.0 契约规模
-当前契约包含 143 个 IPC Commands、60 个 Event Types、240 个 JSON Schema `$defs`。其中 V1.4.0 新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`；V1.5.0 新增 `db.getStatus` / `db.migrate` / `db.backup` / `db.restore` 四个命令及 8 个 request/result `$defs`（232 → 240）。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。
+## V1.7.0 资产废弃与节点跳过（PROC-002 用例驱动补契约）
+
+契约版本 additive-only 升至 **1.7.0**：新增 3 个命令、1 个事件、3 个 `$defs`，既有 method / 字段 / 事件零删除、零改名、零重排。这一轮的依据不是新需求，而是**用例库反向暴露的契约空洞**：`docs/03` §13.2 / §13.3 / §13.4 把 `deprecated` 与 `skipped` 画进了状态机，但 `commands.yaml` 里没有任何命令能走到那两个状态（TC-130 / TC-131 因此只能全红）。按「用例先行、契约后补」，这次补的是那三条边本身。
+
+- `team.deprecate` / `workflow.deprecate`（mutating，`$defs/DeprecateAsset` → `$defs/Asset`）：`draft → published → deprecated` 的出口。`superseded_by_version_id` 显式记录替代版本（无替代时为 `null`，不靠「最新版就是替代」这种推断）；`expected_version` 是乐观并发闸门，与「基于同版本发布 v2」并发时必有一方收到 `VERSION_CONFLICT`，不允许出现同一版本既 `published` 又 `deprecated`。`deprecated` 是终态，没有回到 `published` 的边，也不允许原地编辑；废弃只改变「新建需求时还能不能选它」，不改写任何已生成的 Work Item 快照、不打断在跑的 Run、不级联取消。
+- `task.skip`（mutating，`$defs/TaskSkip` → `$defs/OperationResult`）：Node Task 的 `skipped` 分支，`skipped_by ∈ {dependency_failed, condition_not_met}` 把「为什么跳过」变成机器可判的枚举而不是自由文本。它与 `task.cancel` 的分工是硬的：`skip` 由调度器在上游失败后推导，`cancel` 只表达人工意图；两者是两个终态，对已 `skipped` 的节点执行取消必须被拒绝而不是静默成功。被跳过的节点不产生 Assignment、不产生 Attempt、不建员工会话，汇总里与失败分开计数。
+- `asset.version.deprecated`（`aggregate_type: asset_version`，payload 7 字段全 required）：`previous_status` / `status` / `reason` / `superseded_by_version_id` 都在 payload 内，库列表因此可以只靠事件刷新，不需要回读整张资产表。
+
+`task.skip` **不进任何页面映射行**：它没有按钮，和 `executionLog.append` 同属系统级命令，`scripts/case_lint.py` 的 `NO_PAGE_COMMANDS` 显式登记。这条决定本身也是这次的一项修正——把系统级命令硬塞一个页面按钮，会让规格看起来完整、实际上多出一个没人会点的控件。
+
+三个命令都**尚未实现**（Tauri 能力表里没有它们，`event.subscribe` 同此先例）。契约先行的意义是让 TC-130 / TC-131 有明确的方法名可断言，实现轮不需要再发明命名。
+
+## V1.4.0 / V1.5.0 / V1.7.0 契约规模
+
+当前契约包含 146 个 IPC Commands、61 个 Event Types、243 个 JSON Schema `$defs`。其中 V1.4.0 新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`；V1.5.0 新增 `db.getStatus` / `db.migrate` / `db.backup` / `db.restore` 四个命令及 8 个 request/result `$defs`（232 → 240）；V1.7.0 新增 `team.deprecate` / `workflow.deprecate` / `task.skip` 三个命令、`asset.version.deprecated` 一个事件及 3 个 `$defs`（240 → 243）。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。
