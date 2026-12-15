@@ -1,0 +1,117 @@
+cluster: TC-117
+title: 开发任务看板状态机与 Claim 语义
+domain: planning
+page: P19
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#dev-tasks
+requirement_ids:
+  - PRD-DEV-001
+  - PRD-DEV-004
+notes: >-
+  P19 是开发任务的主看板。两条硬约束：七列状态不可跳、领取只产生 Claim；
+  历史 Claim/Assignment/Attempt 一旦产生就不可改写。
+scenarios:
+  - id: TC-117.S01
+    title: 七列状态与过滤视图一致
+    kind: happy
+    automation: client
+    preconditions:
+      - 构造覆盖全部状态的 10 个开发任务，其中含 Failed/Cancelled/Superseded
+    steps:
+      - action: 打开 P19
+        expect: 默认显示七列 Draft/Ready/Claimed/In Progress/Review/Done/Blocked
+      - action: 打开"已终结"过滤器
+        expect: Failed/Cancelled/Superseded 只在此视图出现，不出现在七列中
+    assertions:
+      - 七个主列固定存在
+      - 三种终结态默认隐藏且可通过过滤器查到
+    failure_paths:
+      - trigger: 任务处于 Superseded
+        expect: 其前驱任务链上显示被替代关系
+    evidence:
+      - 看板截图 + 过滤器前后对比
+    status: red
+
+  - id: TC-117.S02
+    title: 任务卡与详情字段齐备，依赖图可读
+    kind: happy
+    automation: client
+    preconditions:
+      - 一个处于 In Progress、有依赖且有 Attempt 的任务
+    steps:
+      - action: 查看任务卡
+        expect: 显示 ID、标题、Iteration、优先级、Role、依赖、Claim Owner、Workspace、当前 Attempt
+      - action: 打开任务详情
+        expect: 显示描述、Scope、Non-goals、验收条件、依赖图、输入/输出 Artifact、分配历史、Attempt、Commit、测试结果、阻塞原因
+    assertions:
+      - 卡片九项、详情十二项逐项非空或明确标注"无"
+      - 依赖图可看出前置未完成
+    failure_paths:
+      - trigger: 任务无 Commit（未提交）
+        expect: 显示"尚无提交"而非空白
+    evidence:
+      - 卡片与详情截图
+    status: red
+
+  - id: TC-117.S03
+    title: 领取只产生 Claim，执行时才准备 Assignment
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Ready 任务
+    steps:
+      - action: 点击领取
+        expect: 状态变为 Claimed，产生 Claim 记录（owner + 时间）；不创建 Session，不选 CLI
+      - action: 点击开始执行
+        expect: 此时才选择 CLI 并生成 Assignment，随后进入 In Progress
+    assertions:
+      - Claimed 阶段无 Assignment、无 Session
+      - Claim 与 Assignment 是两条独立记录，时间可分辨
+    failure_paths:
+      - trigger: 领取后未开始就取消
+        expect: 状态回 Ready，Claim 记录保留为历史
+    evidence:
+      - 两阶段的状态与记录
+    status: red
+
+  - id: TC-117.S04
+    title: 重新分配不改写历史
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 任务已被 A 领取并执行过一次 Attempt 后失败
+    steps:
+      - action: 重新分配给 B
+        expect: 新增 Claim/Assignment 记录，A 的 Claim 与 Attempt 原样保留
+      - action: 查看分配历史
+        expect: 按时间列出 A→失败→B，Attempt 序号递增不复用
+    assertions:
+      - 历史记录 append-only，不可编辑删除
+      - Attempt 编号单调递增
+    failure_paths:
+      - trigger: A 的 Claim 仍在有效期内就分配给 B
+        expect: 要求先显式释放或等待过期，不静默抢占
+    evidence:
+      - 分配历史三条记录
+    status: red
+
+  - id: TC-117.S05
+    title: P19 五态与非法状态跳转
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 空看板 / 任务不存在 / 无权限列 / 依赖阻塞
+    steps:
+      - action: 依次进入五种状态
+        expect: 依赖阻塞态在卡片上标出被哪个前置任务阻塞
+      - action: 直接从 Draft 拖到 Done
+        expect: 拒绝并提示允许的下一步
+    assertions:
+      - 五态标记稳定可断言
+      - 非法跳转被阻止而非静默修改状态
+    failure_paths:
+      - trigger: 拖动到不允许的列
+        expect: 卡片回弹且不产生状态事件
+    evidence:
+      - 五态截图 + 一次拖拽拒绝
+    status: red

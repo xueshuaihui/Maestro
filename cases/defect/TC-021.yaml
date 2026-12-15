@@ -1,0 +1,75 @@
+cluster: TC-021
+title: 返工多轮、超限与升级
+domain: defect
+page: P15
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-REWORK-002
+  - PRD-REWORK-003
+notes: >-
+  返工必须有限。没有上限，团队会在同一处反复打转；有上限但没有升级动作，
+  超限就只是"停止"，问题仍然挂着——超限必须有人接手。
+scenarios:
+  - id: TC-021.S01
+    title: 每轮在新 commit 上重测
+    kind: happy
+    automation: integration
+    preconditions:
+      - 节点已返工 2 轮，max_rounds=3
+    steps:
+      - action: 第 3 轮返工
+        expect: 复测基线指向第 3 轮产出的新 commit，不复用第 2 轮的测试结果
+      - action: 查看复测记录
+        expect: 三次复测各自绑定不同 commit
+    assertions:
+      - 复测基线 commit 随轮次变化
+      - 旧轮次的通过/失败结论不被新轮次覆盖
+    failure_paths:
+      - trigger: 新轮次未产生新 commit
+        expect: 阻止复测并提示"无可测变更"
+    evidence:
+      - 三轮复测的 commit 与结论
+    status: red
+
+  - id: TC-021.S02
+    title: 超过 max_rounds 转为 Escalated
+    kind: error
+    automation: integration
+    preconditions:
+      - max_rounds=3，已失败 3 轮
+    steps:
+      - action: 请求第 4 轮返工
+        expect: 拒绝自动返工，Run 转为 escalated
+      - action: 查看升级详情
+        expect: 列出三轮失败摘要、每轮证据链接、建议介入角色
+    assertions:
+      - 超限后不再自动生成新 generation
+      - escalated 状态需人工决策（放行/改需求/终止）
+    failure_paths:
+      - trigger: 人工批准第 4 轮
+        expect: 记录批准人、原因，并允许一次额外轮次
+    evidence:
+      - 超限时的 Run 状态与三次失败摘要
+    status: red
+
+  - id: TC-021.S03
+    title: 每轮失败原因分类可比对
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 三轮失败原因分别为：断言失败、环境超时、断言失败
+    steps:
+      - action: 查看轮次对比
+        expect: 可按原因分类汇总，标出重复出现的同一原因
+      - action: 在报告中标记"重复原因"
+        expect: 同一原因连出现两轮时高亮，提示不是偶发
+    assertions:
+      - 失败原因有稳定分类枚举
+      - 重复原因可被自动识别
+    failure_paths:
+      - trigger: 失败原因未分类
+        expect: 归入 unknown 并在界面提示需人工标注
+    evidence:
+      - 三轮原因分类与重复标记
+    status: red

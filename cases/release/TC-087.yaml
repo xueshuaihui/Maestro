@@ -1,0 +1,76 @@
+cluster: TC-087
+title: 导出清单校验与保留策略安全
+domain: release
+page: P22
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+requirement_ids:
+  - NFR-PRIVACY-001
+  - FR-EXPORT-001
+notes: >-
+  导出是数据离开系统的唯一口子，删除是数据离开系统的另一半风险。
+  两者共用一个判据：清单先行、可校验、正式资产永不因清理而消失。
+  本簇为 A 级：导出泄漏与误删都不可撤销。
+scenarios:
+  - id: TC-087.S01
+    title: 导出必须携带清单且逐文件可校验
+    kind: happy
+    automation: contract
+    preconditions:
+      - 一个含附件、产物与事件的项目
+    steps:
+      - action: 执行导出
+        expect: 生成导出包 + manifest，manifest 列出每个文件的路径、大小、Hash
+      - action: 用 manifest 校验
+        expect: 逐文件校验通过；改动任一字节即失败
+    assertions:
+      - manifest 覆盖导出包内全部文件，无遗漏
+      - 校验工具不依赖网络，可在任意机器上用 manifest 复核
+    failure_paths:
+      - trigger: 导出过程中某文件读取失败
+        expect: 整体失败并说明具体文件，不产出"缺文件的成功包"
+    evidence:
+      - 导出包 + manifest + 校验结果
+    status: red
+
+  - id: TC-087.S02
+    title: 导出内容不含秘密与私有推理
+    kind: nfr
+    automation: contract
+    preconditions:
+      - 项目内存在被脱敏的日志与含秘密的 env
+    steps:
+      - action: 导出并扫描
+        expect: 导出包内零命中原始秘密与推理文本
+      - action: 检查 manifest 是否泄漏路径中的敏感串
+        expect: manifest 同样脱敏
+    assertions:
+      - 导出走与日志相同的脱敏规则
+      - 导出包本身可被独立扫描复核
+    failure_paths:
+      - trigger: 用户选择"包含原始日志"
+        expect: 需显式二次确认并记录操作人，默认不包含
+    evidence:
+      - 导出包扫描结果
+    status: red
+
+  - id: TC-087.S03
+    title: 清理不删除正式资产、决策与知识历史
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 项目含正式 Artifact、accepted ADR、approved Knowledge、临时日志
+    steps:
+      - action: 执行保留策略清理
+        expect: 临时日志按策略清理；正式资产、决策、知识历史全部保留
+      - action: 查看清理报告
+        expect: 列出被清理对象与保留对象，保留项含"受保护"理由
+    assertions:
+      - 受保护类型永不被清理
+      - 清理可审计、可解释
+    failure_paths:
+      - trigger: 清理后存在仍被引用的对象
+        expect: 引用完整性检查报错并回滚该批清理
+    evidence:
+      - 清理前后对象清单 + 报告
+    status: red

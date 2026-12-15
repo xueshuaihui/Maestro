@@ -1,0 +1,75 @@
+cluster: TC-076
+title: Artifact Revision 生命周期与 Blob 崩溃一致性
+domain: artifact
+page: P25
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#artifacts
+requirement_ids:
+  - FR-ASSET-001
+notes: >-
+  资产的价值在于"能不能被信任地引用"。为此需要两件事同时成立：
+  已批准版本不可覆盖，以及 Blob 与 DB 在崩溃时不会彼此错位。
+  本簇为 A 级：触碰文件存储与元数据一致性。
+scenarios:
+  - id: TC-076.S01
+    title: 已批准 Revision 不可覆盖且可追溯审批
+    kind: happy
+    automation: contract
+    preconditions:
+      - Artifact 的 r1 已通过审批
+    steps:
+      - action: 尝试写入覆盖 r1 的 Blob
+        expect: 拒绝，返回 REVISION_APPROVED
+      - action: 发布 r2 并审批
+        expect: r1、r2 各自独立可读，审批链完整
+    assertions:
+      - 已批准 Revision 的内容哈希不变
+      - 审批记录随 Revision 绑定，不随最新版本漂移
+    failure_paths:
+      - trigger: 审批被撤销
+        expect: 追加撤销记录，r1 内容仍保留
+    evidence:
+      - 两个 Revision 的哈希与审批链
+    status: red
+
+  - id: TC-076.S02
+    title: Blob 写入失败时 DB 不留下悬空元数据
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 在 Blob 落盘与 DB 提交之间注入失败
+    steps:
+      - action: 模拟 rename 失败
+        expect: DB 无该 Revision 记录，或记录标记为 pending_blob 且不可被引用
+      - action: 模拟 DB 提交失败
+        expect: 临时 Blob 被标记为孤儿并可由清理任务回收，不静默残留
+    assertions:
+      - 不存在"元数据存在、Blob 缺失"的可引用状态
+      - 孤儿 Blob 可被识别与回收
+    failure_paths:
+      - trigger: 崩溃发生在两步之间
+        expect: 启动时对账，把半成品标记为损坏并排除出可引用集合
+    evidence:
+      - 两种注入下的表与文件状态
+    status: red
+
+  - id: TC-076.S03
+    title: 损坏 Blob 被检出而非静默返回
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 人为截断一个已登记 Blob
+    steps:
+      - action: 读取该 Revision
+        expect: 哈希校验失败，返回明确的损坏错误
+      - action: 尝试用其做 Handoff
+        expect: 拒绝交接，并在下游标记来源损坏
+    assertions:
+      - 读取路径必经哈希校验
+      - 损坏不降级为"尽力返回部分内容"
+    failure_paths:
+      - trigger: 存在备份
+        expect: 提供从备份恢复的显式操作，不自动覆盖
+    evidence:
+      - 损坏读取的错误 + 下游拒绝记录
+    status: red

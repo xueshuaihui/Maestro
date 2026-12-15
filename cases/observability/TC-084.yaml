@@ -1,0 +1,96 @@
+cluster: TC-084
+title: 执行时间线与资产审核界面
+domain: observability
+page: P24
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#timeline
+requirement_ids:
+  - FR-UI-ASSET-001
+  - FR-UI-LOG-001
+notes: >-
+  时间线页面最容易出的错是"翻页重复或跳条"，因为它面对的是一条持续增长的流。
+  判据很硬：以游标分页，翻完不重不漏；资产页则要能看清"这一版审批过没有"。
+scenarios:
+  - id: TC-084.S01
+    title: 按 stream 游标分页稳定不重不漏
+    kind: happy
+    automation: client
+    preconditions:
+      - 一个 Stream 有 250 条事件，每页 50 条
+    steps:
+      - action: 连续翻 5 页
+        expect: 覆盖全部 250 条，无重复无缺失
+      - action: 翻页过程中新事件到达
+        expect: 已加载页不被打乱，新事件只在最新端出现
+    assertions:
+      - 五页并集 = 全量且不重
+      - 分页锚点是游标而非 offset
+    failure_paths:
+      - trigger: 使用 offset 分页
+        expect: 该用例失败（新事件插入会导致跳条）
+    evidence:
+      - 五页条目的 id 集合
+    status: red
+
+  - id: TC-084.S02
+    title: 资产版本与审核状态可查看可操作
+    kind: happy
+    automation: client
+    preconditions:
+      - 一个 Artifact 有 r1 已批准、r2 待审
+    steps:
+      - action: 打开资产页
+        expect: 两版并列，各自标明版本、状态、审批人、时间
+      - action: 对 r2 执行批准
+        expect: 状态更新并可回溯到审批事件
+    assertions:
+      - 版本与状态的对应关系清晰，不合并展示
+      - 审批操作产生可查的事件
+    failure_paths:
+      - trigger: 对 r1 执行再次批准
+        expect: 幂等，不产生重复审批记录
+    evidence:
+      - 资产页截图 + 审批事件
+    status: red
+
+  - id: TC-084.S03
+    title: 仅批准知识显示为可复用
+    kind: boundary
+    automation: client
+    preconditions:
+      - 知识库含 approved、candidate、superseded 三种状态
+    steps:
+      - action: 查看"可复用"视图
+        expect: 只列出 approved，candidate 与 superseded 不出现在该视图
+      - action: 切到"全部"视图
+        expect: 三类都在，且状态标签明确
+    assertions:
+      - 可复用集合 = approved 集合
+      - 状态标签不被颜色单独承载
+    failure_paths:
+      - trigger: candidate 被误标为可复用
+        expect: 用例失败
+    evidence:
+      - 两个视图的条目对比
+    status: red
+
+  - id: TC-084.S04
+    title: 时间线五态（加载/空/错/无权限/流中断）
+    kind: state
+    automation: client
+    preconditions:
+      - 构造五种情况
+    steps:
+      - action: 依次进入
+        expect: 每种状态有专属文案与动作；"流中断"时显示最后已知游标与重连入口
+      - action: 在流中断态点击重连
+        expect: 从最后游标继续补拉，不重头加载
+    assertions:
+      - 五态标记稳定可断言
+      - 重连基于游标，不丢中间事件
+    failure_paths:
+      - trigger: 重连后仍失败
+        expect: 保持中断态并提供导出当前可见内容的入口
+    evidence:
+      - 五态截图 + 重连前后游标
+    status: red

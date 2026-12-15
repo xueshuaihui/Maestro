@@ -1,0 +1,122 @@
+cluster: TC-016
+title: DAG 依赖、就绪解锁与失败阻断
+domain: workflow
+page: P11
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+requirement_ids:
+  - PRD-RUN-001
+  - PRD-RUN-002
+  - PRD-WF-002
+  - PRD-WF-003
+notes: >-
+  依赖只有两种合法结局：上游成功后解锁，或上游失败后阻断。
+  "失败也解锁"和"上游未完成就提前解锁"是两个方向相反的错误，都要验。
+scenarios:
+  - id: TC-016.S01
+    title: 上游成功才解锁下游
+    kind: happy
+    automation: integration
+    preconditions:
+      - 工作流 A → B → C 线性依赖，A 已就绪
+    steps:
+      - action: 启动 Run
+        expect: A 进入 executing，B 与 C 均为 blocked/pending
+      - action: A 成功完成
+        expect: B 在 10 秒内转为 ready 并可派发；C 仍不可派发
+      - action: B 成功完成
+        expect: C 转为 ready
+    assertions:
+      - 任意时刻 ready 集合等于"全部前驱 succeeded"的节点集合
+      - 解锁事件带触发者（上游节点 + Attempt）
+    failure_paths:
+      - trigger: 上游 succeeded 但下游未解锁
+        expect: 视为缺陷；本条以"解锁时间 ≤10s"界定
+    evidence:
+      - 节点状态时间线 + 解锁事件
+    status: red
+
+  - id: TC-016.S02
+    title: 上游失败不误解锁下游
+    kind: boundary
+    automation: integration
+    preconditions:
+      - A → B，A 将失败
+    steps:
+      - action: A 失败
+        expect: B 保持 blocked，不解锁；Run 标记为"受阻"
+      - action: 查看 B 的阻塞原因
+        expect: 明确指出"A 失败导致 B 不可就绪"，可跳转到 A 的失败证据
+    assertions:
+      - 失败不传播为"成功解锁"
+      - 阻塞原因可定位到具体上游节点
+    failure_paths:
+      - trigger: 上游被取消而非失败
+        expect: 下游同样不解锁，原因标注为"上游已取消"
+    evidence:
+      - 两节点状态 + 阻塞原因文本
+    status: red
+
+  - id: TC-016.S03
+    title: 环形依赖在发布时被拒绝
+    kind: error
+    automation: contract
+    preconditions:
+      - 构造 A→B→C→A 的工作流定义
+    steps:
+      - action: 尝试发布该 Workflow Version
+        expect: 校验失败，指出参与的环路径
+      - action: 构造不可达节点（D 无任何入边且非起点）
+        expect: 同样拒绝并指出不可达节点
+    assertions:
+      - 发布校验覆盖起点、终点、不可达、循环、未定义条件、契约 Schema
+      - V1.0 五种节点类型（Agent Task / Human Task / Approval / Condition / Integration Task）均可被校验识别
+      - 错误信息列出节点名而非仅报错码
+    failure_paths:
+      - trigger: 通过直接改库绕过发布校验
+        expect: 运行时加载拒绝启动并报 DAG_INVALID
+    evidence:
+      - 两次发布失败的明细
+    status: red
+
+  - id: TC-016.S04
+    title: 多前驱节点要求全部满足
+    kind: boundary
+    automation: integration
+    preconditions:
+      - D 有两个前驱 B、C
+    steps:
+      - action: 只有 B 成功
+        expect: D 仍 blocked，原因列出"C 未完成"
+      - action: C 也成功
+        expect: D 只在此时转为 ready
+    assertions:
+      - 多前驱取"全部与"，不是"任一或"
+      - 阻塞原因随前驱完成动态更新
+    failure_paths:
+      - trigger: 其中一个前驱被跳过（skip）
+        expect: 按定义声明的策略处理（skip 视为满足或阻断），且必须在快照中明确声明，不得隐式放行
+    evidence:
+      - 三个时间点 D 的状态与原因
+    status: red
+
+  - id: TC-016.S05
+    title: Run 视图的五态与进度计算
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：未开始 / 执行中 / 受阻 / 部分失败 / 全部完成
+    steps:
+      - action: 依次进入五种状态查看 P11
+        expect: 顶栏状态与节点着色一致；完成率为"已成功节点 / 总节点"，不把 skipped 计入分母歧义
+      - action: 在"受阻"态查看 Ready 与中断节点数
+        expect: 与节点实际状态逐项对得上
+    assertions:
+      - 五态标记稳定可断言
+      - 完成率计算口径在界面上可解释（悬停可见分母定义）
+    failure_paths:
+      - trigger: 节点状态与 Run 聚合不一致
+        expect: 以节点为准并标红提示数据不一致，不掩盖
+    evidence:
+      - 五态截图 + 进度口径说明
+    status: red

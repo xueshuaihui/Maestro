@@ -1,0 +1,96 @@
+cluster: TC-065
+title: ACP 事件映射、accepted/completed 与取消竞态
+domain: crosscut
+page: P14
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#timeline
+requirement_ids:
+  - FR-ACP-002
+  - FR-ACP-004
+notes: >-
+  "accepted" 是 Host 收到了，"completed" 才是做完了。把两者混为一谈，
+  会让任务在真正失败时显示成功。取消同理：发出取消不等于已终止。
+scenarios:
+  - id: TC-065.S01
+    title: 四类 ACP 事件正确映射到内部事件
+    kind: happy
+    automation: contract
+    preconditions:
+      - 一次执行产生 message / tool / permission / session 四类事件
+    steps:
+      - action: 采集四类原始事件
+        expect: 分别映射为内部消息事件、工具事件、权限事件、会话事件，字段无损
+      - action: 用映射表校验
+        expect: 每类至少一个必填字段被正确转译
+    assertions:
+      - 四类 ACP 事件（message/tool/permission/session）全部落库，零丢失
+      - 映射后仍可回溯到原始帧
+    failure_paths:
+      - trigger: 出现未知事件类型
+        expect: 存为 unknown 并保留原文，不丢弃
+    evidence:
+      - 四类事件的映射前后对比
+    status: red
+
+  - id: TC-065.S02
+    title: accepted 不被当作 completed
+    kind: boundary
+    automation: integration
+    preconditions:
+      - Host 对请求返回 accepted 后长时间无 completed
+    steps:
+      - action: 收到 accepted 后查询任务状态
+        expect: 状态仍为 executing（或 dispatched），不显示成功
+      - action: 等待超时
+        expect: 转为超时/未知状态，并保留可诊断信息
+    assertions:
+      - 状态机不存在 accepted → succeeded 的直接边
+      - 超时后有明确的可恢复状态
+    failure_paths:
+      - trigger: completed 与 accepted 乱序到达
+        expect: 以 completed 为准，记录一次乱序异常
+    evidence:
+      - 状态时间线 + 乱序处理记录
+    status: red
+
+  - id: TC-065.S03
+    title: 取消竞态进入可恢复态而非假定终止
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 发出 cancel 后 Host 同时可能返回 completed 或 error
+    steps:
+      - action: 构造三种竞态：cancel→completed、cancel→error、cancel→无响应
+        expect: 分别收敛为 cancelled_by_completion、cancelled_with_error、cancel_timeout
+      - action: 检查工作区
+        expect: 三种情况都不允许新 Attempt 在租约释放前进入
+    assertions:
+      - 竞态结果有确定分类，不是"随机状态"
+      - cancel_timeout 不被当作已终止
+    failure_paths:
+      - trigger: Host 已终止但未回报
+        expect: 保持 cancel_timeout 并提示人工确认，不自动复用工作区
+    evidence:
+      - 三次竞态的状态与工作区占用
+    status: red
+
+  - id: TC-065.S04
+    title: 权限请求事件必须可回传决定
+    kind: permission
+    automation: integration
+    preconditions:
+      - Host 在执行中发出 permission 请求
+    steps:
+      - action: 请求授权
+        expect: 内部生成待处理事项并进入 Inbox；节点不因等待而失败
+      - action: 拒绝授权
+        expect: 决定回传 Host，节点按策略失败或降级，并记录拒绝原因
+    assertions:
+      - 权限请求与回传决定成对出现
+      - 拒绝不是静默超时
+    failure_paths:
+      - trigger: 决定无人处理直到超时
+        expect: 默认拒绝并说明超时，符合 fail-closed
+    evidence:
+      - 请求/决定对照 + Inbox 条目
+    status: red

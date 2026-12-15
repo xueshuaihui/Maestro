@@ -1,0 +1,96 @@
+cluster: TC-018
+title: Artifact 交接与输出契约
+domain: artifact
+page: P16
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#records
+requirement_ids:
+  - PRD-ART-001
+  - PRD-HO-001
+notes: >-
+  下游拿到的必须是"可定位的版本"，不是"某个文件的最新样子"。
+  输出契约缺一项就不算成功——否则下游会在最晚的时候发现输入是空的。
+scenarios:
+  - id: TC-018.S01
+    title: 下游获取到正确版本与来源引用
+    kind: happy
+    automation: integration
+    preconditions:
+      - 上游节点产出 Artifact A 的 v1，下游节点依赖 A
+    steps:
+      - action: 触发下游 Handoff
+        expect: 下游收到 A 的 v1 引用，含 hash、version、来源 Task/Attempt
+      - action: 上游随后发布 v2
+        expect: 下游已收到的引用仍指向 v1，不随上游更新而静默变化
+    assertions:
+      - Handoff 记录 hash + version + source refs 三要素
+      - 已发生的 Handoff 不被后续版本污染
+    failure_paths:
+      - trigger: 上游 Artifact 被删除
+        expect: 下游 Handoff 标记为"来源失效"，不静默清空
+    evidence:
+      - 两次 Handoff 的引用字段
+    status: red
+
+  - id: TC-018.S02
+    title: 缺少必需 Artifact 时不得标记成功
+    kind: error
+    automation: integration
+    preconditions:
+      - 节点输出契约声明必须产出 2 个 Artifact
+    steps:
+      - action: 只产出 1 个就请求标记成功
+        expect: 拒绝，状态保持 failed 或 pending_evidence，并列出缺失项
+      - action: 产出内容不符合 schema
+        expect: 同样拒绝，指出不符合的字段
+    assertions:
+      - 标记 succeeded 的必要条件 = 输出契约全部满足
+      - 拒绝时不留"已完成"的部分状态
+    failure_paths:
+      - trigger: Artifact 产出但未登记来源
+        expect: 视为不满足契约（无 provenance 的产物不可交接）
+    evidence:
+      - 两次拒绝响应 + 节点最终状态
+    status: red
+
+  - id: TC-018.S03
+    title: 已批准版本不可覆盖
+    kind: boundary
+    automation: contract
+    preconditions:
+      - Artifact A 的 v1 已被审批通过
+    steps:
+      - action: 尝试原地覆盖 v1
+        expect: 拒绝，只允许发布 v2
+      - action: 发布 v2
+        expect: v1 保持可读，审批状态与内容不变
+    assertions:
+      - 已批准版本在任意写入路径下均只读，原地覆盖请求返回拒绝码
+      - 版本号单调递增，不复用
+    failure_paths:
+      - trigger: 审批撤销
+        expect: 生成状态变更记录，不删除 v1 内容
+    evidence:
+      - v1/v2 内容与审批状态的对比
+    status: red
+
+  - id: TC-018.S04
+    title: 产物可追踪到七类上游
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个由真实执行产出的 Artifact
+    steps:
+      - action: 从 Artifact 反查
+        expect: 能定位到 Work Item、Workflow Run、Task、Employee、CLI、Attempt、Handoff
+      - action: 缺失任一环时
+        expect: 明示"不可追踪"而不伪造关联
+    assertions:
+      - 七类引用齐备才算可追溯
+      - 反查结果与正向记录一致
+    failure_paths:
+      - trigger: 手工导入的 Artifact
+        expect: 标记为 external 并记录导入人与来源，不计入自动交接链
+    evidence:
+      - Artifact 详情页的追溯链
+    status: red

@@ -1,0 +1,98 @@
+cluster: TC-035
+title: 数据库迁移：备份、原子升级与引用回填
+domain: release
+page: P22
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+requirement_ids:
+  - NFR-REL-001
+  - NFR-REL-002
+  - NFR-DATA-001
+notes: >-
+  迁移是唯一"做错了无法重来"的操作。判据只有一条：
+  升级后业务数据一条不丢、引用一条不断，失败了能退回去。
+  本簇为 A 级：触碰持久化与 schema。
+scenarios:
+  - id: TC-035.S01
+    title: 升级前自动备份且可回滚
+    kind: happy
+    automation: integration
+    preconditions:
+      - V1.1 数据库含真实规模夹具（含附件引用与 Artifact provenance）
+    steps:
+      - action: 执行升级
+        expect: 升级前生成备份文件，记录备份路径与校验和
+      - action: 人为制造升级失败
+        expect: 自动回滚到备份，数据库仍为 V1.1 且可正常启动
+    assertions:
+      - 备份发生在任何写操作之前
+      - 回滚后 schema version 与数据行数与升级前一致
+    failure_paths:
+      - trigger: 备份失败
+        expect: 拒绝升级，不允许在无备份情况下继续
+    evidence:
+      - 备份文件与校验和 + 回滚前后对比
+    status: red
+
+  - id: TC-035.S02
+    title: V1.1 → V1.2 真实数据迁移后引用完整
+    kind: happy
+    automation: integration
+    preconditions:
+      - 含 Revision 依赖、Dev Task Claim、Node Task 引用的 V1.1 数据
+    steps:
+      - action: 执行迁移
+        expect: 三类引用全部回填，Artifact provenance 保留
+      - action: 运行完整性检查
+        expect: 索引、外键与 schema version 检查通过，`foreign_key_check` 为空
+    assertions:
+      - 迁移前后关键表行数守恒（允许新增表，不允许丢行）
+      - 每条历史 Artifact 仍可追溯到原 Attempt
+    failure_paths:
+      - trigger: 某行违反新外键
+        expect: 迁移中止并报出具体行与约束，不静默丢弃该行
+    evidence:
+      - 迁移报告 + 行数守恒表 + foreign_key_check 输出
+    status: red
+
+  - id: TC-035.S03
+    title: 迁移中断后不留半套 schema
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 在迁移执行到中途时强制终止进程
+    steps:
+      - action: 重新启动应用
+        expect: 检测到未完成迁移，自动回滚或提示可从备份恢复，不进入"半套"状态
+      - action: 从备份恢复后重跑
+        expect: 一次成功完成，结果与首次成功一致
+    assertions:
+      - 迁移是原子的：要么全成，要么全退
+      - 不存在"部分表已升级"的可运行状态
+    failure_paths:
+      - trigger: 回滚本身失败
+        expect: 进入只读维护模式并给出人工恢复步骤，不放行业务写
+    evidence:
+      - 中断后状态 + 恢复后结果
+    status: red
+
+  - id: TC-035.S04
+    title: 并发启动只有一个实例执行迁移
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 同时启动两个应用实例，数据库待升级
+    steps:
+      - action: 两实例同时检测到待迁移
+        expect: 只有一个获得迁移锁并执行，另一个等待
+      - action: 迁移完成后
+        expect: 两个实例都正常工作，schema version 一致
+    assertions:
+      - 迁移过程持有数据库级互斥锁，并发实例中只有一个进入迁移
+      - 等待方在迁移失败时同样报错，不继续运行
+    failure_paths:
+      - trigger: 持锁实例崩溃
+        expect: 锁按 TTL 过期，另一实例接管并重新执行
+    evidence:
+      - 两实例日志与最终 schema version
+    status: red

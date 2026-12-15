@@ -1,0 +1,115 @@
+cluster: TC-119
+title: 缺陷与返工管理界面
+domain: defect
+page: P21
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#defects
+requirement_ids:
+  - PRD-QA-002
+  - PRD-REWORK-002
+notes: >-
+  P21 把一次 QA 失败串成可追溯的链：QA 节点任务 → 测试 Attempt → 测试 commit →
+  缺陷 → 返工轮次 → 修复 → 复测。链断一环，缺陷就变成口头承诺。
+scenarios:
+  - id: TC-119.S01
+    title: 缺陷详情七项可追溯到源头
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一次 QA 失败生成缺陷 D
+    steps:
+      - action: 打开 D 详情
+        expect: 显示 QA Node Task、测试 Attempt、测试 commit、严重级别、复现步骤、证据 Artifact、目标 Development Task
+      - action: 从 D 反跳到 QA 节点任务
+        expect: 能定位到产生该缺陷的具体 Attempt
+    assertions:
+      - 七项全部指向真实记录，无"未知"
+      - 证据 Artifact 可打开
+    failure_paths:
+      - trigger: 测试 commit 在仓库中已不存在
+        expect: 标注"commit 不可达"但保留 ID
+    evidence:
+      - 缺陷详情 + 反跳路径
+    status: red
+
+  - id: TC-119.S02
+    title: 分诊两条路径：关联已有任务或新建修复任务
+    kind: happy
+    automation: integration
+    preconditions:
+      - 缺陷 D 未分诊；存在一个处于 In Progress 的相关 Dev Task T
+    steps:
+      - action: 将 D 关联到 T
+        expect: D 指向 T，T 详情出现该缺陷
+      - action: 另建缺陷后选择"创建修复任务"
+        expect: 生成修复任务并继承缺陷的复现步骤与证据
+    assertions:
+      - 两条路径互斥且结果可辨
+      - 关联不改变 T 的既有权属与历史
+    failure_paths:
+      - trigger: 关联到已 Done 的任务
+        expect: 提示将重新打开或要求新建任务
+    evidence:
+      - 两次分诊结果
+    status: red
+
+  - id: TC-119.S03
+    title: Rework Cycle 六项与超限升级
+    kind: boundary
+    automation: integration
+    preconditions:
+      - max_rework_rounds = 2 的配置；缺陷已返工两轮仍失败
+    steps:
+      - action: 查看 Rework Cycle
+        expect: 每轮显示轮次、目标 Dev Task generation、修复 Attempt、修复 commit、QA retest Attempt、结果
+      - action: 第二轮复测仍失败
+        expect: 缺陷进入 Escalated，提供继续返工 / 接受风险 / 关闭为非缺陷三个动作
+    assertions:
+      - 六项逐轮完整，轮次连续不跳号
+      - 超限后不再自动开新一轮
+    failure_paths:
+      - trigger: 达到上限但人工选择继续返工
+        expect: 记录人工决定与操作者，轮次继续递增
+    evidence:
+      - 两轮 Cycle + Escalated 界面
+    status: red
+
+  - id: TC-119.S04
+    title: 缺陷关闭后原始报告与 Attempt 不可删
+    kind: permission
+    automation: contract
+    preconditions:
+      - 一个已关闭的缺陷
+    steps:
+      - action: 尝试删除其 QA 报告
+        expect: 拒绝，报告仍可查看
+      - action: 尝试删除测试 Attempt
+        expect: 拒绝
+    assertions:
+      - 关闭不等于可删，证据只增不删
+      - 接口层拒绝而非仅隐藏按钮
+    failure_paths:
+      - trigger: 违规删除后审计查询
+        expect: 审计日志有拒绝记录
+    evidence:
+      - 两次拒绝 + 审计日志
+    status: red
+
+  - id: TC-119.S05
+    title: P21 五态
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 无缺陷 / 证据缺失 / 目标任务已取消 / 缺陷不存在
+    steps:
+      - action: 依次进入五种状态
+        expect: 目标任务已取消态提供"改派其他任务"或"关闭为非缺陷"
+    assertions:
+      - 五态标记稳定可断言
+      - 证据缺失时禁止关闭缺陷
+    failure_paths:
+      - trigger: 无证据仍强行关闭
+        expect: 阻止并说明关闭条件
+    evidence:
+      - 五态截图
+    status: red

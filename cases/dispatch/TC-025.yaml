@@ -1,0 +1,102 @@
+cluster: TC-025
+title: Daemon 重启恢复、取消与租约崩溃窗口
+domain: dispatch
+page: P15
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-REC-001
+  - PRD-REC-002
+  - PRD-REC-003
+  - PRD-REC-004
+notes: >-
+  恢复是最容易"看起来对、实际双写"的环节：Daemon 重启时 Host 可能还在跑。
+  本簇为 A 级：租约误抢、取消误判都会导致两个执行者同时写同一份工作区。
+scenarios:
+  - id: TC-025.S01
+    title: 重启后 Run/Task/Attempt/Lease 全部对齐
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Run 有 3 个节点：1 succeeded、1 executing、1 blocked；Daemon 被 kill
+    steps:
+      - action: 重启 Daemon
+        expect: 对账完成，executing 节点的 Attempt 标记为 interrupted 或续接，不会凭空变 succeeded
+      - action: 查看租约表
+        expect: 过期租约被清理，未过期且持有者存活的租约保留
+    assertions:
+      - 重启后状态集合与重启前一致（除 executing 的收敛）
+      - 不出现"有 Attempt 无 Task"或"有租约无持有者"
+    failure_paths:
+      - trigger: 重启时数据目录损坏
+        expect: 拒绝启动并给出修复指引，不带着半套状态运行
+    evidence:
+      - 重启前后四张表快照
+    status: red
+
+  - id: TC-025.S02
+    title: Host 仍在运行时不得抢占租约
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - Attempt 正在 Host 上执行，Daemon 重启
+    steps:
+      - action: Daemon 启动后尝试为该节点派发新 Attempt
+        expect: 检测到 Host 进程仍存活，拒绝抢占并保持原 Attempt
+      - action: Host 进程退出后
+        expect: 按 TTL 到期接管，记录一次超时接管
+    assertions:
+      - 存活 Host 的租约不被抢
+      - 接管只在确认失效后发生
+    failure_paths:
+      - trigger: 无法判断 Host 是否存活
+        expect: 保守处理为"不抢占"并提示人工确认，不默认接管
+    evidence:
+      - 两次派发尝试 + 租约记录
+    status: red
+
+  - id: TC-025.S03
+    title: 取消请求不等于结束
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个 Attempt 正在执行
+    steps:
+      - action: 发起取消
+        expect: 状态转为 cancelling，租约仍被持有
+      - action: Host 确认退出
+        expect: 状态转 cancelled，租约释放
+      - action: Host 不响应取消
+        expect: 超时后标记 cancel_timeout 并保留诊断，不静默释放
+    assertions:
+      - cancelled 的前置条件是 Host 已确认
+      - 取消过程中不允许新 Attempt 进入同一工作区
+    failure_paths:
+      - trigger: 取消后立即启动新 Attempt
+        expect: 阻止直到租约真正释放
+    evidence:
+      - 状态迁移序列（cancelling → cancelled / cancel_timeout）
+    status: red
+
+  - id: TC-025.S04
+    title: 恢复区分"原宿主会话"与"检查点重建"
+    kind: recovery
+    automation: manual
+    preconditions:
+      - 一个中断节点，可恢复能力为 partial
+    steps:
+      - action: 打开 P15
+        expect: 并列展示原 CLI、Host Session ID、恢复能力、最后活动、检查点
+      - action: 选择"重建会话"
+        expect: 新建 Host Binding 与新 Attempt，保留原员工身份与 Employee Session ID
+      - action: 选择"恢复原宿主会话"
+        expect: 仅在声明并实测支持时可用，否则置灰并说明原因
+    assertions:
+      - 两条路径在界面上明确区分，不合并成"重试"
+      - 重建不改变 Employee Session 身份
+    failure_paths:
+      - trigger: 跨 CLI 恢复
+        expect: 强制新建 Host Binding + 新 Attempt，不复用旧 Host ID
+    evidence:
+      - P15 两种恢复路径的截图 + Binding 记录
+    status: red

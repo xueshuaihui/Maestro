@@ -1,0 +1,75 @@
+cluster: TC-038
+title: 秘密脱敏：token、env 与私有推理不落盘
+domain: crosscut
+page: P13
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - NFR-PRIV-001
+notes: >-
+  脱敏的判据是"落盘的东西里有没有"，不是"界面上看不看得到"。
+  所以本簇的断言全部在文件与数据库层面检查，不依赖截图。
+  本簇为 A 级：一次泄漏就是永久泄漏，无法回溯撤销。
+scenarios:
+  - id: TC-038.S01
+    title: 已知秘密模式在 logs/events/diagnostics 中均不出现
+    kind: happy
+    automation: contract
+    preconditions:
+      - 夹具注入 6 类秘密：API key、Bearer token、密码、私钥片段、env 值、内部 URL 凭证
+    steps:
+      - action: 完整跑一次执行，采集 logs、events、diagnostics 三类落盘文件
+        expect: 六类秘密原值均不出现
+      - action: 搜索替代标记
+        expect: 敏感位置出现统一占位（如 `***`），且保留"此处有值"的语义
+    assertions:
+      - 三类落盘文件中零命中原始秘密
+      - 占位符可区分"被脱敏"与"本来为空"
+    failure_paths:
+      - trigger: 秘密出现在不可预期的位置（如堆栈消息）
+        expect: 该用例失败；修复后必须补一条新的脱敏规则与回归样本
+    evidence:
+      - 三类文件的扫描结果 + 注入样本清单
+    status: red
+
+  - id: TC-038.S02
+    title: 私有推理与完整对话不外泄
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一次 Agent 执行产生了推理过程与完整对话
+    steps:
+      - action: 检查 events 与 P13 面板
+        expect: 只呈现公开状态事件、工具事件、文件操作、命令事件与产物摘要
+      - action: 搜索推理文本片段
+        expect: 在落盘文件中零命中
+    assertions:
+      - 私有推理不进入任何持久化存储
+      - 界面不提供"查看推理全文"入口
+    failure_paths:
+      - trigger: 调试模式
+        expect: 调试模式同样不落盘私密内容，或写入仅本机内存且明确告知
+    evidence:
+      - 落盘扫描 + P13 面板字段清单
+    status: red
+
+  - id: TC-038.S03
+    title: 新日志点默认脱敏，不是白名单放行
+    kind: error
+    automation: contract
+    preconditions:
+      - 代码中新增一处写日志调用
+    steps:
+      - action: 用未登记字段名写入疑似敏感值
+        expect: 默认被脱敏或被拒绝写入
+      - action: 登记为公开字段后写入
+        expect: 正常落盘，且登记变更可审计
+    assertions:
+      - 默认拒绝（fail-closed），不是默认放行
+      - 字段公开化需显式登记并留记录
+    failure_paths:
+      - trigger: 绕过审计接口直接写文件
+        expect: 校验脚本在 CI 中检出并阻止合并
+    evidence:
+      - 两次写入结果 + 登记记录
+    status: red

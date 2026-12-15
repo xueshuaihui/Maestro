@@ -1,0 +1,115 @@
+cluster: TC-118
+title: 代码工作区面板与集成前置确认
+domain: workspace
+page: P20
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#workspaces
+requirement_ids:
+  - PRD-DEV-006
+  - PRD-DEV-007
+notes: >-
+  P20 是唯一能碰到"真实代码"的页面。两条红线：Worktree 创建失败必须显式报错，
+  不许回退到共享目录；Push/部署必须单独确认，不能被"任务完成"按钮顺带触发。
+scenarios:
+  - id: TC-118.S01
+    title: 六项工作区信息与 Git 状态真实
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个已创建的 Worktree，存在未提交改动
+    steps:
+      - action: 打开 P20 查看该任务
+        expect: 显示 Worktree 路径、Branch、Base Commit、Head Commit、Git Dirty State、Workspace Lease
+      - action: 在目录中产生一次提交
+        expect: 刷新后 Head Commit 更新，Dirty State 转为 clean
+    assertions:
+      - 六项字段来自真实 git 读取，非缓存
+      - Base Commit 与 Head Commit 可区分，前者不随提交变化
+    failure_paths:
+      - trigger: Lease 过期但 Worktree 仍存在
+        expect: 同时显示"租约已过期"与 Worktree 实际存在，不自动删除
+    evidence:
+      - 面板截图 + git 命令输出对照
+    status: red
+
+  - id: TC-118.S02
+    title: Worktree 创建失败必须显式报错，不回退共享目录
+    kind: error
+    automation: integration
+    preconditions:
+      - 制造失败：目标分支已存在同名 worktree / 磁盘空间不足 / 仓库只读
+    steps:
+      - action: 在三种条件下分别触发创建
+        expect: 每次失败都显示具体原因与可操作建议
+      - action: 检查是否产生共享目录写入
+        expect: 无任何写入共享主目录的行为
+    assertions:
+      - 三种失败各有可区分的原因文案
+      - 失败后不进入 In Progress，不生成伪 Worktree 记录
+    failure_paths:
+      - trigger: 失败后重试成功
+        expect: 记录两次尝试，第一次失败原因保留
+    evidence:
+      - 三次失败截图 + 共享目录状态
+    status: red
+
+  - id: TC-118.S03
+    title: 释放与清理是安全操作，Push 单独确认
+    kind: permission
+    automation: integration
+    preconditions:
+      - 一个含未提交改动的 Worktree，Lease 有效
+    steps:
+      - action: 点击释放 Worktree（有未提交改动）
+        expect: 二次确认并提示改动将丢失，取消则不变
+      - action: 完成任务时观察是否触发 Push
+        expect: 不触发；Push/部署有独立入口且需单独确认
+    assertions:
+      - 清理类操作均有二次确认
+      - 「任务完成」与 Push/部署完全解耦
+    failure_paths:
+      - trigger: 未确认 Host 停止就释放 Lease
+        expect: 拒绝释放，提示先确认进程已停止
+    evidence:
+      - 两次确认弹窗 + 无 Push 的网络记录
+    status: red
+
+  - id: TC-118.S04
+    title: 集成面板展示冲突与结果
+    kind: happy
+    automation: integration
+    preconditions:
+      - 两个分支存在同文件冲突
+    steps:
+      - action: 打开集成面板
+        expect: 显示待集成分支、冲突文件清单、合并结果
+      - action: 解决冲突后重新集成
+        expect: 显示集成 commit 与测试结果
+    assertions:
+      - 冲突文件逐项列出，不只报"有冲突"
+      - 集成 commit 可追溯到参与的 Development Task
+    failure_paths:
+      - trigger: 集成后测试失败
+        expect: 结果标记失败并保留集成 commit，不回滚证据
+    evidence:
+      - 冲突清单 + 集成成功记录
+    status: red
+
+  - id: TC-118.S05
+    title: P20 五态
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 未创建工作区 / 路径已失效 / 租约冲突 / 无权限
+    steps:
+      - action: 依次进入五种状态
+        expect: 路径失效态提供"重新创建工作区"与"仅查看记录"两条路径
+    assertions:
+      - 五态标记稳定可断言
+      - 失效态不静默把任务改回 Ready
+    failure_paths:
+      - trigger: 无权限查看目录
+        expect: 显示权限提示与授权入口
+    evidence:
+      - 五态截图
+    status: red

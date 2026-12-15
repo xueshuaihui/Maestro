@@ -1,0 +1,96 @@
+cluster: TC-111
+title: Project 与 Repository 管理
+domain: workbench
+page: P17
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#projects
+requirement_ids:
+  - PRD-PROJ-002
+notes: >-
+  一个 Project 可以挂多个 Repository。每个 Repository 要保存规范化后的根路径、
+  默认分支、可选远端、Git 状态与最近扫描 commit——这些字段是后续
+  Worktree 创建、分支命名与集成检查的唯一依据，缺一项就得到"猜出来的仓库"。
+scenarios:
+  - id: TC-111.S01
+    title: 一个 Project 关联多个 Repository 且字段完整
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Project，准备两个本地 Git 仓库（一个有远端、一个没有）
+    steps:
+      - action: 分别关联两个仓库
+        expect: 两条 Repository 记录，各含规范化根路径、默认分支、Git 状态、最近扫描 commit
+      - action: 打开有远端的那个
+        expect: 额外显示远端 URL；无远端的显示"无远端"而非空白
+    assertions:
+      - 六项必填字段齐备（路径/默认分支/远端(可空)/Git 状态/最近 commit/所属 Project）
+      - 远端为空与"字段缺失"可区分
+    failure_paths:
+      - trigger: 关联的目录不是 Git 仓库
+        expect: 拒绝关联并说明原因，不创建半成品记录
+    evidence:
+      - 两条 Repository 记录 + P17 截图
+    status: red
+
+  - id: TC-111.S02
+    title: 同一路径重复关联被拒绝，不同路径可共存
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 已关联仓库 R1（路径 /repos/a）
+    steps:
+      - action: 再次关联 /repos/a
+        expect: 拒绝或幂等返回已有记录，不产生第二条
+      - action: 关联 /repos/a/sub（同仓库子目录）
+        expect: 识别为同一仓库的嵌套路径并拒绝，提示已存在父级关联
+    assertions:
+      - 规范化后的仓库根路径全局唯一，嵌套路径不复用父级记录
+      - 嵌套路径不产生重复仓库
+    failure_paths:
+      - trigger: 路径大小写差异（macOS/Linux 大小写不敏感）
+        expect: 按规范化结果判重，不因大小写放行
+    evidence:
+      - 三次关联结果
+    status: red
+
+  - id: TC-111.S03
+    title: Git 状态随扫描更新，失效仓库可识别
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 一个已关联的仓库
+    steps:
+      - action: 在仓库中产生新提交后触发扫描
+        expect: 最近扫描 commit 更新为新 HEAD，Git 状态为 clean/dirty 如实反映
+      - action: 把仓库目录移到别处
+        expect: 状态转为 missing，记录保留，依赖它的 Work Item 标记"仓库不可用"
+    assertions:
+      - commit 与 Git 状态来自真实读取，非缓存显示
+      - missing 不删除记录，不静默改用其他路径
+    failure_paths:
+      - trigger: 仓库路径被替换为另一个仓库
+        expect: 检出 repository identity 变化并提示需人工确认
+    evidence:
+      - 三次扫描后的状态字段
+    status: red
+
+  - id: TC-111.S04
+    title: P17 五态与越界路径拒绝
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：加载中 / 无仓库 / 路径不存在 / 无授权访问 / 路径冲突
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案与动作；"无授权访问"提供授权入口而非仅报错
+      - action: 在冲突态查看提示
+        expect: 指出冲突的具体仓库与路径
+    assertions:
+      - 五态标记稳定可断言
+      - 未授权路径不得被静默跳过
+    failure_paths:
+      - trigger: 授权后目录内容变化
+        expect: 重新校验并刷新状态
+    evidence:
+      - 五态截图
+    status: red

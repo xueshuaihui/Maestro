@@ -1,0 +1,75 @@
+cluster: TC-064
+title: ACP v1 协商、进程隔离与 resume 能力
+domain: crosscut
+page: P10
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+requirement_ids:
+  - FR-ACP-001
+  - FR-ACP-003
+notes: >-
+  ACP 是 Maestro 与外部 Agent 之间唯一的协议面。协商失败或进程边界被污染，
+  后面所有场景都会以"看起来跑了但结果不可信"告终。本簇为 A 级：触碰协议与进程边界。
+scenarios:
+  - id: TC-064.S01
+    title: initialize 协商 v1 并记录三方版本
+    kind: happy
+    automation: contract
+    preconditions:
+      - 一个声明支持 ACP v1 的 Host
+    steps:
+      - action: 发起 initialize
+        expect: 协商成功，返回 SDK version、Host version、protocol version
+      - action: 检查持久化
+        expect: 三个版本号写入 Host Binding 的能力快照
+    assertions:
+      - 协商结果三元组齐备且非空
+      - 协议版本严格等于 v1，不接受降级到未声明版本
+    failure_paths:
+      - trigger: Host 只支持 v2
+        expect: 拒绝接入并说明版本不匹配，不尝试兼容未声明协议
+    evidence:
+      - initialize 请求/响应 + Binding 快照
+    status: red
+
+  - id: TC-064.S02
+    title: stdout 只走协议帧，stderr 与业务输出隔离
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个会在 stdout 打印调试信息的劣质 Host 实现
+    steps:
+      - action: 建立会话并执行
+        expect: 非协议帧内容被识别为污染并告警，不导致协议解析崩溃
+      - action: 检查 stderr
+        expect: stderr 内容进入诊断日志，不混入协议流
+    assertions:
+      - 协议流与业务输出的边界可检测
+      - 污染事件被记录且可追溯到具体帧
+    failure_paths:
+      - trigger: 污染持续发生
+        expect: 降级为不可用并标记该 Host 能力受限，不静默丢弃数据
+    evidence:
+      - 帧解析日志 + 污染告警
+    status: red
+
+  - id: TC-064.S03
+    title: 不支持 resume 时明确返回 unsupported
+    kind: error
+    automation: contract
+    preconditions:
+      - 一个未声明 resume 能力的 Host
+    steps:
+      - action: 请求 resume
+        expect: 返回 unsupported，不伪造成功
+      - action: 查看界面
+        expect: 恢复入口置灰并说明"该 Host 不支持恢复"
+    assertions:
+      - 能力缺失必须显式表达，不用"失败重试"掩盖
+      - 界面不为不支持的能力提供可点击入口
+    failure_paths:
+      - trigger: 声明支持但实际失败
+        expect: 降级为新建会话并记录能力声明不实
+    evidence:
+      - unsupported 响应 + 置灰截图
+    status: red
