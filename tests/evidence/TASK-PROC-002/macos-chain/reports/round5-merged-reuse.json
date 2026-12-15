@@ -1,0 +1,107 @@
+{
+  "scenario_id": "CLIENT-SMOKE-01",
+  "task_id": "TASK-SMOKE",
+  "head": "f2868f3c750c2125037e02a0dc54b34298b393f1",
+  "build": [],
+  "build_decision": {
+    "mode": "auto",
+    "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+    "ran": false,
+    "fresh": true,
+    "reasons": [],
+    "stamp": {
+      "commit": "f2868f3c750c2125037e02a0dc54b34298b393f1",
+      "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+      "toolchain": {
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+        "node": "v22.23.2"
+      }
+    }
+  },
+  "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+  "timings": {
+    "launch_seconds": 2.02,
+    "steps_seconds": 1.15,
+    "total_seconds": 7.63
+  },
+  "launch": {
+    "pid": 42863,
+    "binary": "/Users/xuesh/.maestro/cargo-target/release/maestro-desktop",
+    "stdout_log": "evidence/client_harness/final-B/logs/client-stdout.log",
+    "stderr_log": "evidence/client_harness/final-B/logs/client-stderr.log",
+    "window_dump_head": "AXWindow T=[Maestro Desktop Client] D=[] V=[] H=[] ID=[] A=[]\n  AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n"
+  },
+  "runtime_readback": {
+    "exit": 0,
+    "problems": [],
+    "dump_tail": "       AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[App] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[maestro-desktop] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[0.1.0] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Build Channel] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[stable] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Commit] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[f2868f3c750c2125037e02a0dc54b34298b393f1] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Build ID] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[6b215192-f2868f3] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Contract Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[1.7.0] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Data Source] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[TAURI_IPC_REAL] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Mock Mode] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[DISABLED] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Product Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version Contract] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getVersion] D=[] V=[] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getStatus] D=[] V=[] H=[] ID=[] A=[]\n              AXGroup T=[Last IPC response] D=[Last IPC response] V=[] H=[] ID=[] A=[]\n                AXStaticText T=[] D=[] V=[{   \"daemon_state\": \"STOPPED\",   \"db_state\": \"ERROR\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f1746d49c38c20-1\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"shutdown_completed\",   \"instance_id\": \"inst-e138-b54ba3bc71f589fd\",   \"pid\": 57656,   \"parent_pid\": 57331,   \"heartbeat_seq\": 172,   \"causation_id\": \"cause-command-735bd2d62af16322\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T21:17:35Z\",   \"started_at\": \"2026-12-12T21:14:35Z\",   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"f2868f3c750c2125037e02a0dc54b34298b393f1\",     \"build_id\": \"6b215192-f2868f3\",     \"contract_version\": \"1.7.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   } }] H=[] ID=[] A=[]\n        AXScrollBar T=[] D=[] V=[0] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n      AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n"
+  },
+  "steps": [
+    {
+      "index": 1,
+      "action": "dump_read",
+      "target": "Dev / Diagnostics",
+      "expect_contains": [
+        "Commit",
+        "Data Source",
+        "TAURI_IPC_REAL",
+        "Mock Mode",
+        "DISABLED"
+      ],
+      "exit": 0,
+      "missing": [],
+      "dump_tail": "cText T=[] D=[] V=[DISABLED] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Product Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version Contract] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getVersion] D=[] V=[] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getStatus] D=[] V=[] H=[] ID=[] A=[]\n              AXGroup T=[Last IPC response] D=[Last IPC response] V=[] H=[] ID=[] A=[]\n                AXStaticText T=[] D=[] V=[{   \"daemon_state\": \"STOPPED\",   \"db_state\": \"ERROR\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f1746d49c38c20-1\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"shutdown_completed\",   \"instance_id\": \"inst-e138-b54ba3bc71f589fd\",   \"pid\": 57656,   \"parent_pid\": 57331,   \"heartbeat_seq\": 172,   \"causation_id\": \"cause-command-735bd2d62af16322\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T21:17:35Z\",   \"started_at\": \"2026-12-12T21:14:35Z\",   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"f2868f3c750c2125037e02a0dc54b34298b393f1\",     \"build_id\": \"6b215192-f2868f3\",     \"contract_version\": \"1.7.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   } }] H=[] ID=[] A=[]\n        AXScrollBar T=[] D=[] V=[0] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n      AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n",
+      "verdict": "PASS"
+    },
+    {
+      "index": 2,
+      "action": "screenshot",
+      "target": "screenshots/diagnostics.png",
+      "expect_contains": [],
+      "exit": 0,
+      "screenshot": "screenshots/diagnostics.png",
+      "bytes": 6413153,
+      "verdict": "PASS"
+    },
+    {
+      "index": 3,
+      "action": "press",
+      "target": "Dev / Diagnostics",
+      "expect_contains": [],
+      "exit": 0,
+      "stdout_tail": "PRESS[Dev / Diagnostics] result=0\nPRESS[Dev / Diagnostics] result=0\n",
+      "verdict": "PASS"
+    }
+  ],
+  "screenshots": [
+    "screenshots/diagnostics.png"
+  ],
+  "cleanup": {
+    "started": true,
+    "residual": false,
+    "exit_code": -9,
+    "residual_lines": []
+  },
+  "gate": {
+    "task_id": "TASK-SMOKE",
+    "pr_head_sha": "f2868f3c750c2125037e02a0dc54b34298b393f1",
+    "fingerprint": "e82b04e72c4a24909a3ebd42b1b9c9e10aed0f19d4a6935dc6ff6f68fb3b3959",
+    "gates": [
+      {
+        "method": "real_client_operation",
+        "verdict": "PASS",
+        "scenarios": [
+          "CLIENT-SMOKE-01"
+        ],
+        "screenshots": [
+          "screenshots/diagnostics.png"
+        ]
+      }
+    ]
+  },
+  "gate_validation": [],
+  "environment_error": null,
+  "exit_code": 0,
+  "axctl": "embedded Swift compiled on site via swiftc",
+  "harness_report_path": "evidence/client_harness/final-B/harness-report.json"
+}
