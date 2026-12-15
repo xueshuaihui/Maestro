@@ -1,0 +1,132 @@
+cluster: TC-001
+title: 冷启动自动扫描与不阻塞主窗口
+domain: startup
+page: P00
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+requirement_ids:
+  - PRD-CLI-001
+  - PRD-CLI-008
+notes: >-
+  对应 PRD-CLI-001（首次启动自动扫描、扫描不阻塞主窗口）与 PRD-CLI-008（扫描不创建任何业务实体）。
+  这是 P00 的入口用例簇：客户端启动后必须先给可交互界面，再在后台完成发现。
+scenarios:
+  - id: TC-001.S01
+    title: 冷启动 3 秒内呈现可交互主窗口，扫描在后台推进
+    kind: happy
+    automation: client
+    preconditions:
+      - 空用户数据目录（无 runtime、无 registry 快照）
+      - 本机至少安装 1 个受支持的 Agent CLI
+      - 无遗留 maestro-daemon 进程
+    steps:
+      - action: 双击启动 Maestro Desktop Client
+        expect: 主窗口在 3 秒内出现并渲染 P00 页面骨架，窗口可拖动、可切换页面
+      - action: 不进行任何操作，观察扫描区
+        expect: 扫描进度可见（阶段文案 + 已扫描目录数），主窗口在此过程中不冻结
+      - action: 在扫描进行时点击侧边导航"设置"
+        expect: 页面立即切换，扫描状态在侧栏保留为"扫描中"
+    assertions:
+      - 主窗口可交互时间（process start → first interactive paint）≤ 3s，取值来自客户端启动遥测
+      - 扫描期间 UI 线程无 >200ms 的阻塞（无未响应窗口）
+      - 扫描进度事件至少每 500ms 推送一次
+    failure_paths:
+      - trigger: 扫描耗时超过 30 秒
+        expect: 界面保持可交互，扫描区显示"仍在扫描（已 N 秒）"，不弹阻塞式模态
+      - trigger: 扫描进程崩溃
+        expect: 扫描区转为 error 状态并给出重试入口，主窗口其他页面仍可用
+    evidence:
+      - 启动录屏（含首次可见到可点击的完整过程）
+      - 扫描阶段事件日志（脱敏）
+    cleanup:
+      - 关闭客户端，确认无残留 daemon 进程
+    status: red
+    status_note: 客户端已有工作台与诊断页骨架，但 P00 扫描页与进度事件尚未实现
+
+  - id: TC-001.S02
+    title: 二次启动改为增量扫描，不重复全量遍历
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已完成一次全量扫描并落库（registry 有 N 条实例）
+      - 距上次扫描 < 24h，磁盘指纹未变化
+    steps:
+      - action: 关闭并重新启动客户端
+        expect: 扫描区直接展示上次结果，后台执行增量扫描
+      - action: 观察扫描耗时与访问目录数
+        expect: 增量扫描访问目录数显著少于全量（只查已登记路径 + 变更监控范围）
+    assertions:
+      - 增量扫描耗时 < 全量扫描的 40%
+      - 增量扫描不重复写入未变化的实例行（版本/行数不变）
+    failure_paths:
+      - trigger: 上次扫描的 registry 快照缺失或损坏
+        expect: 自动降级为全量扫描，并在诊断日志记录降级原因
+    evidence:
+      - 两次扫描的阶段事件与目录访问计数
+    status: red
+
+  - id: TC-001.S03
+    title: 扫描不产生任何业务实体（无 Employee/Team/Session/Assignment/Run）
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 空用户数据目录
+      - 已完成一次全量扫描并发现至少 1 个可用 CLI
+    steps:
+      - action: 扫描完成后直接查询数据库
+        expect: employee、team、session、assignment、workflow_run 五张表计数均为 0
+      - action: 打开 P00 结果区
+        expect: 只展示执行资源，不出现员工/团队/会话入口
+    assertions:
+      - employee=0 且 team=0 且 session=0 且 assignment=0 且 workflow_run=0
+      - registry 实例数 > 0
+    failure_paths:
+      - trigger: 实现方试图用"临时员工"承载扫描结果
+        expect: 该写入被外键/触发器拒绝或直接被代码路径禁止（需有针对性测试断言）
+    evidence:
+      - 扫描前后五张表的 count 快照
+    status: red
+
+  - id: TC-001.S04
+    title: 扫描中崩溃后重启，界面不停留在"永久扫描中"
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 扫描进行到约 50% 时强制结束进程
+    steps:
+      - action: 重新启动客户端
+        expect: 扫描区不显示上次未完成的进度，而是重新开始（或提示上次中断）
+      - action: 查看诊断页扫描历史
+        expect: 上一次扫描标记为 interrupted，并记录结束原因
+    assertions:
+      - 不存在停留在 running 状态的扫描记录
+      - 重启后可完成一次完整扫描并落库
+    failure_paths:
+      - trigger: 扫描中间状态被写成 running 且无租约
+        expect: 启动时按租约过期判定为 interrupted，不无限等待
+    evidence:
+      - 两次启动的扫描记录与状态迁移
+    status: red
+
+  - id: TC-001.S05
+    title: P00 五态齐备（loading/empty/error/disabled/conflict）
+    kind: state
+    automation: client
+    preconditions:
+      - 分别构造五种数据状态：扫描进行中 / 零发现 / 扫描器不可用 / 客户端不支持扫描 / 同名实例冲突
+    steps:
+      - action: 依次进入每种状态并截图
+        expect: 每种状态都有专属文案与可用操作，不出现空白页或裸错误码
+      - action: 在 empty 态点击"重新扫描"
+        expect: 触发一次扫描并回到 loading 态
+      - action: 在 error 态点击"查看诊断"
+        expect: 跳转诊断页并定位到本次扫描失败条目
+    assertions:
+      - 五态各自有稳定可识别的 UI 标记（可被自动化断言）
+      - 每种状态至少有一个可执行动作，disabled 态说明不可用原因
+    failure_paths:
+      - trigger: 数据加载失败且无缓存
+        expect: 呈现 error 态而非空白，且保留重试入口
+    evidence:
+      - 五态截图与对应 UI 标记断言
+    status: red

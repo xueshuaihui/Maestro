@@ -1,6 +1,6 @@
 # AGENT_EXECUTION_GUIDE.md — Maestro 唯一研发执行入口
 
-**文档版本：** V2.2.0-proc1（2026-12-14，事务层 PROC-001 v1.2，单机双工位、不保留第二台机器）  
+**文档版本：** V2.3.0-proc2（2026-12-15，用例驱动 PROC-002：用例先行、场景级 test_ids、gate.json 场景结论）  
 **适用对象：** 单机主 Agent Orchestrator、所有 Subagent、人工 Reviewer  
 **权威原则：** 远程默认分支最新已合并 Commit 是公共研发基线；主 Agent 只负责协调，具体工作必须委派给 Subagent。
 
@@ -120,6 +120,25 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 `独立 Implementer → 分支上随时 commit/push → 本地自测 → PR → 独立 CR + QA + 每任务真实客户端 GUI 验证 + 适用 E2E/专项 → Finding → Fix → 新 SHA 全量必需验证重跑 → Integration Subagent 合并 → 验证 Merge SHA → main 更新并远程确认 completed → 删除远端/本地分支与 Worktree → 才允许下一次 Claim`
 
 合并门禁：Review/CI/QA/每任务真实客户端操作/适用 E2E 全部通过；同时检查当前 Claim ID/Epoch 有效、PR 未改任务状态文件与事件目录；Reviewer/QA 绑定当前 PR Head SHA；PR 基于最新默认分支（落后即先 rebase，不吃旧 base 的绿灯）；没有阻塞 Finding/Defect；Completion Evidence 齐全。**Head SHA 改变时按输入指纹判定失效**：`src/`、`src-tauri/`、`contracts/`、`migrations/`、`Cargo.lock` 变化才触发对应门的全量重跑；台账、session log、摘要类文件变化不使证据失效。禁止 force push、禁止删除未合并且未记录原因的分支、禁止清理未知 Worktree。
+
+## 6.1 用例驱动循环（PROC-002）
+
+**用例是可执行单元，任务只是把用例变绿的容器。** 完整机制见 `docs/47_用例驱动开发机制.md`。
+
+开工前必须确认要做的用例簇已存在于 `cases/<domain>/TC-nnn.yaml`。没有用例的需求不许开工——先去写用例，用例 PR 单独合并，实现 PR 随后。
+
+每个任务的循环固定五步：
+
+1. `case_lint.py --strict` 通过，目标场景 `status: red`。
+2. 先写 contract/unit 失败测试并提交（提交信息以 `red:` 开头），再写实现转绿。
+3. `client` 层场景在真机执行，产出证据。
+4. `gate.json` 写入场景级结论：`{"cases": {"TC-001.S01": "PASS", ...}}`，缺项或 FAIL 不算完成。
+5. `case_map.py --write` 刷新缺口账，`cases/gap-report.md` 是下一轮选题的唯一依据。
+
+**两条硬规则：**
+
+- 任务的 `test_ids` 必须精确到场景（`TC-001.S01`），簇级编号不再被接受为完成依据。
+- 用例文件变更不得与实现出现在同一个 PR。放宽验收标准必须单独走一次评审。
 
 ## 7. 任务不够细 / 出现不确定性时怎么处理
 

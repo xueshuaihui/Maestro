@@ -1,0 +1,120 @@
+cluster: TC-004
+title: Registry 持久化与扫描后的可执行操作集
+domain: startup
+page: P00
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+requirement_ids:
+  - PRD-CLI-005
+  - PRD-CLI-006
+  - PRD-CLI-007
+notes: >-
+  Registry 字段完备性（安装实例/类型/路径与标识/版本/fingerprint/来源/Adapter/协议版本/能力快照/健康与认证）
+  以及六个操作：重新扫描、全量扫描、手动添加路径、忽略/重新识别、启用/停用、健康检查与规则更新。
+scenarios:
+  - id: TC-004.S01
+    title: Registry 记录字段完整
+    kind: happy
+    automation: contract
+    preconditions:
+      - 已完成一次扫描
+    steps:
+      - action: 导出单条 registry 记录
+        expect: 含 install_instance_id、resource_type、path_or_identifier、version、fingerprint、discovery_sources、adapter_id、protocol_version、capabilities、health、auth
+      - action: 用 schema 校验
+        expect: 全部字段存在且类型正确；不可得字段为 null 并附 reason，不用空字符串占位
+    assertions:
+      - 十个字段组均存在
+      - null 必须伴随 reason 或 probing_state
+    failure_paths:
+      - trigger: 版本无法读取
+        expect: version=null 且 reason=unreadable，不写 "unknown" 字符串冒充值
+    evidence:
+      - registry 记录 JSON + schema 校验结果
+    status: red
+
+  - id: TC-004.S02
+    title: 六个操作各自可重入且幂等
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已有若干 registry 条目
+    steps:
+      - action: 依次执行 重新扫描 / 全量扫描 / 手动添加路径 / 忽略 / 重新识别 / 启用停用 / 健康检查 / 更新发现规则
+        expect: 每个操作均返回明确结果对象，且在相同输入下重复执行不产生重复条目
+      - action: 连续两次全量扫描
+        expect: 条目总数不变，仅 updated_at 与扫描批次变化
+    assertions:
+      - 每个操作有独立结果码与审计记录
+      - 幂等：连续两次全量扫描条目数增量 = 0
+    failure_paths:
+      - trigger: 手动添加的路径不存在
+        expect: 操作被拒绝并给出具体原因，不产生空条目
+    evidence:
+      - 八次操作的返回与条目计数
+    status: red
+
+  - id: TC-004.S03
+    title: 忽略后可重新识别，且忽略不影响历史
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 存在一个 unclassified_candidate
+    steps:
+      - action: 执行忽略
+        expect: 该条目从默认列表隐藏，标记 ignored，扫描不再提示
+      - action: 执行重新识别并指定 Adapter 或类型
+        expect: 条目恢复为正常资源，类型与 Adapter 更新，能力重新探测
+      - action: 查看历史
+        expect: 忽略期间历史绑定未丢失
+    assertions:
+      - ignored 条目仍可被检索到（不物理删除）
+      - 重新识别后五态重新计算
+    failure_paths:
+      - trigger: 重新识别指定的 Adapter 不存在
+        expect: 操作失败并回滚到 ignored，不留半更新状态
+    evidence:
+      - 三次操作前后的条目状态
+    status: red
+
+  - id: TC-004.S04
+    title: 扫描批次与候选项留痕可追溯
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 执行一次全量扫描
+    steps:
+      - action: 查询扫描批次表
+        expect: 每条批次含 batch_id、开始/结束时间、触发方式、扫描范围、结果计数
+      - action: 由任一 registry 条目反查
+        expect: 能定位到产生它的批次与原始候选项
+    assertions:
+      - 不存在无批次的 registry 条目
+      - 批次 → 候选项 → 实例 三级可追溯
+    failure_paths:
+      - trigger: 批次被清理
+        expect: 至少保留最近 N 个批次的引用完整性，清理策略不产生悬挂引用
+    evidence:
+      - 批次与候选项关联查询结果
+    status: red
+
+  - id: TC-004.S05
+    title: 发现规则更新版本化且可回滚
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 已安装签名目录 v1
+    steps:
+      - action: 更新到 v2 规则并重新扫描
+        expect: 记录规则版本，结果条目带 rule_version
+      - action: 回滚到 v1 并重新扫描
+        expect: 结果回到 v1 口径，不残留 v2 独有分类
+    assertions:
+      - 每个条目可追溯其 rule_version
+      - 回滚后分类差异可对比导出
+    failure_paths:
+      - trigger: v2 规则文件损坏
+        expect: 拒绝加载并保留 v1 生效，给出明确错误
+    evidence:
+      - 两版规则下的分类差异清单
+    status: red

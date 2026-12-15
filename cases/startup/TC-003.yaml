@@ -1,0 +1,117 @@
+cluster: TC-003
+title: 五态分离与不可执行客户端如实呈现
+domain: startup
+page: P00
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+requirement_ids:
+  - PRD-CLI-009
+  - PRD-CLI-010
+notes: >-
+  核心是"发现 ≠ 可控"。discovered / adapter_supported / authenticated / healthy / assignable
+  五个维度必须独立可查、可解释；没有可验证协议通道的 GUI 客户端只能"已发现 / 暂不可执行"。
+scenarios:
+  - id: TC-003.S01
+    title: 五态独立记录且可解释
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具含：仅有可执行的 CLI（应 assignable）、仅有桌面 GUI（不应 assignable）、CLI 存在但未认证
+    steps:
+      - action: 扫描后查询每个资源五态
+        expect: 每条资源五态各自有确定取值，且能给出取值依据
+      - action: 对不可分配资源点击"为什么不可分配"
+        expect: 展示五态明细并指出卡的哪一环（未认证 / 无 Adapter / 不健康）
+    assertions:
+      - assignable=true 的资源必须同时满足 discovered∧adapter_supported∧authenticated∧healthy
+      - 五态字段均为显式字段，不由 UI 推断
+    failure_paths:
+      - trigger: Adapter 已注册但能力测试未通过
+        expect: adapter_supported=false 且记录失败原因，不因"已注册"而置真
+    evidence:
+      - 每条资源的五态快照
+    status: red
+
+  - id: TC-003.S02
+    title: 纯 GUI 桌面客户端不提供任何伪造接入手段
+    kind: permission
+    automation: integration
+    preconditions:
+      - 夹具只有豆包桌面应用，无可验证的 CLI/API/ACP 通道
+    steps:
+      - action: 查看该资源的可用动作
+        expect: 只显示"已发现 / 暂不可执行"，无"接入/控制/自动登录"入口
+      - action: 尝试调用分配接口把它放进可分配池
+        expect: 被拒绝并返回原因（无可验证协议通道）
+    assertions:
+      - 分配接口对该资源返回明确拒绝码
+      - 代码中不存在 DOM 抓取、登录态复用、未授权 GUI 自动化的接入路径（静态检查断言）
+    failure_paths:
+      - trigger: 用户手动添加启动参数试图绕过
+        expect: 仍不产生 assignable 能力，参数被记录但不生效
+    evidence:
+      - 该资源的动作列表截图 + 分配接口拒绝响应
+    status: red
+
+  - id: TC-003.S03
+    title: 认证过期后从 assignable 回退，历史绑定保留
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 某 CLI 已认证且 healthy，已被历史执行引用过
+    steps:
+      - action: 使该 CLI 凭据失效后触发健康检查
+        expect: authenticated=false、assignable=false，列表标"需重新认证"
+      - action: 查看历史执行记录
+        expect: 历史绑定仍在，显示为"资源需重新认证"，不被删除
+    assertions:
+      - 状态回退不级联删除历史引用
+      - 重新认证成功后恢复 assignable
+    failure_paths:
+      - trigger: 健康检查本身失败（超时）
+        expect: healthy 置为 unknown 而非 false，禁止据此判定可分配
+    evidence:
+      - 前后五态与历史绑定记录
+    status: red
+
+  - id: TC-003.S04
+    title: 卸载后标记 Missing，不删除历史执行绑定
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 某 CLI 曾被用于一次已完成的执行
+    steps:
+      - action: 移除该可执行文件并重新扫描
+        expect: 资源状态变为 missing，路径保留
+      - action: 查看引用它的历史执行
+        expect: 历史记录完整，引用显示"资源已失效"
+    assertions:
+      - missing 资源不计入 assignable
+      - 历史表外键不因 missing 被清空
+    failure_paths:
+      - trigger: 同一路径重新出现但 fingerprint 变化（升级）
+        expect: 视为同一实体升级并保留历史，不新建孤立实体
+    evidence:
+      - missing 标记与历史引用
+    status: red
+
+  - id: TC-003.S05
+    title: 健康检查结果有阈值与时间窗，不是一次性布尔
+    kind: nfr
+    automation: integration
+    preconditions:
+      - 构造一个响应慢但可用的 CLI（能力测试耗时 8s）
+    steps:
+      - action: 执行健康检查
+        expect: 记录耗时、检查时间戳、结论，超过阈值记为 degraded 而非直接 unhealthy
+      - action: 15 分钟后检查状态
+        expect: 结果带过期时间，过期后不再作为可分配依据
+    assertions:
+      - 健康结论包含 measured_at 与 ttl
+      - 超过 ttl 的结论不参与 assignable 判定
+    failure_paths:
+      - trigger: 检查过程中进程被杀
+        expect: 结论保持上一次有效值并标记 stale
+    evidence:
+      - 健康记录（含耗时与 ttl）
+    status: red

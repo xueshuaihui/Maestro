@@ -1,0 +1,120 @@
+cluster: TC-002
+title: 多来源发现、开放式签名与四类资源分类
+domain: startup
+page: P00
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+requirement_ids:
+  - PRD-CLI-002
+  - PRD-CLI-003
+  - PRD-CLI-004
+notes: >-
+  覆盖发现范围（PATH/OS 注册信息/包管理器/IDE 扩展/历史与手动路径、禁止全盘递归）、
+  开放签名目录（未知客户端登记为 unclassified_candidate）、四类资源分类，
+  以及豆包 desktop / doubao CLI / dbx 三者不得混为一体。
+scenarios:
+  - id: TC-002.S01
+    title: 四类资源均能被发现且分类正确
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具包含：1 个 PATH 上的 CLI 可执行文件、1 个 macOS .app、1 个 IDE 扩展目录、1 个本地监听端点
+    steps:
+      - action: 执行全量扫描
+        expect: 四类资源各至少 1 条，resource_type 分别为 cli_executable / desktop_app / ide_extension / local_endpoint
+      - action: 查看每条资源的发现来源
+        expect: 每条都带 discovery_source（path / app_bundle / ide_dir / endpoint_probe 等）
+    assertions:
+      - resource_type 覆盖四种取值各 ≥1
+      - 无资源被归为"未知类型"
+    failure_paths:
+      - trigger: 某类资源的探针不可用（如端点未监听）
+        expect: 该类在结果中标记为不可探测原因，不伪造条目
+    evidence:
+      - 扫描结果 JSON（脱敏路径）
+    status: red
+
+  - id: TC-002.S02
+    title: 豆包桌面端、doubao CLI、dbx 三者分列为不同执行资源
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 夹具同时安装豆包桌面客户端、doubao CLI、dbx CLI
+    steps:
+      - action: 执行扫描并过滤 doubao/dbx 相关条目
+        expect: 出现三条独立记录，resource_type 分别为 desktop_app、cli_executable、cli_executable
+      - action: 查看三条记录的能力快照
+        expect: 三者 capability 不同（桌面端无可控协议则为不可执行；两个 CLI 各自独立协议/版本）
+    assertions:
+      - 三条记录 id 互不相同且 fingerprint 互不相同
+      - 不得把三者合并为同一 Agent Runtime
+    failure_paths:
+      - trigger: 三者共用同一可执行路径（软链）
+        expect: 仍按实体区分并记录"路径合并"来源，不静默去重成一条
+    evidence:
+      - 三条记录的分类与 fingerprint
+    status: red
+
+  - id: TC-002.S03
+    title: 未知但疑似 AI 开发客户端登记为 unclassified_candidate
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具放置一个不在内置签名目录中的可执行文件（名称/元数据含 ai/agent 特征）
+    steps:
+      - action: 执行扫描
+        expect: 该文件出现在结果中，状态为 unclassified_candidate，并记录疑似依据
+      - action: 查看该候选的可用操作
+        expect: 提供"标记为已知/忽略/手动补 Adapter"入口，而非直接丢弃
+    assertions:
+      - 未命中内置签名不等于被丢弃
+      - 候选记录带 evidence 字段说明为何被判定为疑似
+    failure_paths:
+      - trigger: 文件无任何特征
+        expect: 不进入候选列表，但仍在原始扫描日志中留痕
+    evidence:
+      - 候选条目与其判定依据
+    status: red
+
+  - id: TC-002.S04
+    title: 不递归全盘扫描，扫描范围有界
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 夹具记录扫描期间访问过的目录集合
+    steps:
+      - action: 执行全量扫描并捕获目录访问轨迹
+        expect: 访问目录全部落在白名单根（PATH、应用目录、包管理器元数据、IDE 扩展目录、历史路径）
+      - action: 检查是否存在从根目录开始的无界遍历
+        expect: 无 `/`、`C:\`、$HOME 全量递归
+    assertions:
+      - 访问目录数 < 阈值（默认 5000）
+      - 单目录遍历深度 ≤ 6
+      - 扫描总耗时 ≤ 60s（超时按 TC-001.S01 的失败路径处理）
+    failure_paths:
+      - trigger: 用户手动添加一个父目录
+        expect: 只扫描该目录一层 + 已知子结构，不展开整棵树
+    evidence:
+      - 目录访问轨迹与计数
+    status: red
+
+  - id: TC-002.S05
+    title: 同一实体多来源合并但保留全部来源
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 同一 CLI 同时出现在 PATH 与历史安装路径，fingerprint 相同
+    steps:
+      - action: 执行扫描
+        expect: 结果中该实体只有 1 条，discovery_sources 含两个来源
+      - action: 卸载其中一个路径后再扫描
+        expect: 实体保留，来源减少为 1，不产生新记录
+    assertions:
+      - 合并依据是实体 fingerprint 而非路径字符串
+      - discovery_sources 为数组且去重后长度正确
+    failure_paths:
+      - trigger: 两个不同版本装在不同路径
+        expect: 不合并（fingerprint 不同），各自成条并可比较版本
+    evidence:
+      - 合并前后的来源数组
+    status: red
