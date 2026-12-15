@@ -11,6 +11,9 @@ requirement_ids:
 notes: >-
   用户输入的路径与文本，一律当作"不可信数据"处理。
   本簇为 A 级：这里的每个失败都对应一次真实的越界读写或命令执行。
+commands:
+  - repository.add
+  - project.get
 scenarios:
   - id: TC-036.S01
     title: 路径逃逸被拒绝

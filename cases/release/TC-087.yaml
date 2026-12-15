@@ -11,6 +11,9 @@ notes: >-
   导出是数据离开系统的唯一口子，删除是数据离开系统的另一半风险。
   两者共用一个判据：清单先行、可校验、正式资产永不因清理而消失。
   本簇为 A 级：导出泄漏与误删都不可撤销。
+commands:
+  - diagnostics.export
+  - db.backup
 scenarios:
   - id: TC-087.S01
     title: 导出必须携带清单且逐文件可校验

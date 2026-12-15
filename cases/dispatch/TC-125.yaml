@@ -11,6 +11,17 @@ requirement_ids:
 notes: >-
   P22 是「为什么没在跑」的唯一解释页。七类阻塞必须分得开，否则人会对着一个笼统的
   「排队中」毫无办法。这里也是全系统唯一能释放租约的地方，所以它必须最保守。
+commands:
+  - scheduler.queue
+  - task.cancel
+  - task.resume
+  - task.reassign
+  - workflowRun.cancel
+  - permission.resolve
+events:
+  - employee.lease.changed
+  - task.state.changed
+  - outbox.dispatch.unknown
 scenarios:
   - id: TC-125.S01
     title: 七个队列齐备且计数与对象一致

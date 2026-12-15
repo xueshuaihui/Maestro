@@ -1,0 +1,145 @@
+cluster: TC-130
+title: 资产版本 deprecated 与替代链
+domain: asset
+page: P04
+tier: A
+requirement_ids:
+  - PRD-TEAM-001
+  - PRD-WF-001
+notes: >-
+  docs/03 §13.2 与 §13.3 都写了 `draft → published → deprecated`，但
+  contracts/commands.yaml 里没有 team.deprecate / workflow.deprecate，
+  这条边目前既无命令可调、也无用例验收。本簇按规格先行立断言，等契约补齐后转绿。
+  另需注意：deprecated 只影响「新建是否还能选它」，不影响已生成快照的历史 Work Item。
+scenarios:
+  - id: TC-130.S01
+    title: 发布版本可被废弃，已建需求快照不受影响
+    kind: happy
+    automation: integration
+    preconditions:
+      - 团队 T 的 v1 已被一个已创建的 Work Item 快照引用，另有 v2 已发布
+    steps:
+      - action: 将 T v1 置为 deprecated
+        expect: v1 状态变为 deprecated 并记录废弃时间与操作人
+      - action: 打开引用 v1 的那个 Work Item
+        expect: 快照仍是 v1，成员与角色不变，页面只多一条「该版本已废弃」提示
+      - action: 在新建需求向导第三步选团队
+        expect: v1 不再出现在可选列表，v2 正常可选
+    assertions:
+      - 废弃只改变可选择性，不改写任何已生成的快照
+      - 历史 Work Item 打开时不报错、不自动升级到 v2
+    failure_paths:
+      - trigger: 废弃的 v1 是当前唯一已发布版本
+        expect: 允许废弃，但在库列表与新建向导提示「该团队已无可用版本」
+    evidence:
+      - v1 状态、快照 JSON、向导可选列表三项前后对比
+    status: red
+
+  - id: TC-130.S02
+    title: deprecated 不可回退到 published
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个已 deprecated 的团队 v1
+    steps:
+      - action: 尝试把 v1 改回 published
+        expect: 拒绝，并提示只能基于 v1 发新版本
+      - action: 基于 v1 复制并发布 v2
+        expect: v2 为 published，v1 仍为 deprecated 且保留指向 v2 的替代关系
+      - action: 尝试编辑 v1 内容
+        expect: 拒绝原地编辑，deprecated 版本只读
+    assertions:
+      - 状态机只有一条出口：deprecated 之后只能新建版本，不能原地复活
+      - 替代关系是显式字段，可反查 v1 被 v2 取代
+    failure_paths:
+      - trigger: 对已 deprecated 版本重复调用废弃
+        expect: 幂等返回当前状态，不重复写状态事件
+    evidence:
+      - 三次操作响应 + v1/v2 状态
+    status: red
+
+  - id: TC-130.S03
+    title: 废弃时仍有运行中的 Run 引用该版本
+    kind: error
+    automation: integration
+    preconditions:
+      - 工作流 W v1 被一个 running 状态的 Run 使用
+    steps:
+      - action: 废弃 W v1
+        expect: 允许废弃，但明确提示仍有运行中 Run 引用，并列出 Run 编号
+      - action: 查看该 Run
+        expect: 继续按 v1 执行到底，不因废弃中断
+      - action: 该 Run 结束后再新建需求
+        expect: 新建只能选 v2，v1 不再可选
+    assertions:
+      - 废弃不打断在跑的 Run
+      - 废弃前必须让用户看到受影响对象，不做静默处理
+    failure_paths:
+      - trigger: 用户要求立即停止所有引用该版本的 Run
+        expect: 需显式取消 Run，废弃动作本身不级联取消
+    evidence:
+      - 废弃提示内容 + Run 终态 + 新建可选列表
+    status: red
+
+  - id: TC-130.S04
+    title: 三态在库列表可区分并可筛选
+    kind: state
+    automation: manual
+    preconditions:
+      - 库中含 draft、published、deprecated 三种状态的团队与工作流各一份
+    steps:
+      - action: 打开 P04 / P06 列表
+        expect: 三种状态有各自的标记样式与文案，不靠颜色单独区分
+      - action: 按状态筛选 deprecated
+        expect: 只返回 deprecated 条目，且可一键跳转到替代版本
+    assertions:
+      - 三态标记在列表、详情、新建向导三处口径一致
+      - deprecated 条目默认折叠显示，不遮挡 published 条目
+    failure_paths:
+      - trigger: 条目同时被标记为 deprecated 和损坏
+        expect: 两个标记并列显示，不以一个覆盖另一个
+    evidence:
+      - 两个库的列表截图 + 筛选结果
+    status: red
+
+  - id: TC-130.S05
+    title: 无权限者不能废弃资产
+    kind: permission
+    automation: integration
+    preconditions:
+      - 只读成员访问已发布团队 v1
+    steps:
+      - action: 尝试废弃 v1
+        expect: 拒绝并提示缺少废弃权限，操作不产生任何状态事件
+      - action: 查看 v1
+        expect: 可正常查看，不显示废弃按钮的可用态
+    assertions:
+      - 权限判定在服务端，不依赖前端隐藏按钮
+      - 拒绝后状态与事件流均无变化
+    failure_paths:
+      - trigger: 权限在操作中途被收回
+        expect: 提交时再次校验并拒绝
+    evidence:
+      - 拒绝响应 + 状态未变 + 事件未新增
+    status: red
+
+  - id: TC-130.S06
+    title: 废弃与发布并发时版本号不冲突
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 两人同时对同一资产操作：一人废弃 v1，一人基于 v1 发布 v2
+    steps:
+      - action: 两个请求并发提交
+        expect: 两者都成功或按 expected_version 拒绝后者，不出现 v1 同时 deprecated 与 published
+      - action: 检查版本表
+        expect: 版本号连续无空洞，替代关系只指向一个 v2
+    assertions:
+      - 并发下状态迁移只有一个生效，另一个收到版本冲突
+      - 版本号与替代关系不会出现两个 v2
+    failure_paths:
+      - trigger: 两个发布请求同时带上同一 expected_version
+        expect: 后者被拒绝并提示重新加载
+    evidence:
+      - 版本表快照 + 两个请求的响应
+    status: red

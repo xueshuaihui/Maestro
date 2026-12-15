@@ -11,6 +11,11 @@ requirement_ids:
 notes: >-
   Registry 字段完备性（安装实例/类型/路径与标识/版本/fingerprint/来源/Adapter/协议版本/能力快照/健康与认证）
   以及六个操作：重新扫描、全量扫描、手动添加路径、忽略/重新识别、启用/停用、健康检查与规则更新。
+commands:
+  - cli.scan
+  - cli.addPath
+events:
+  - cli.installation.changed
 scenarios:
   - id: TC-004.S01
     title: Registry 记录字段完整
@@ -69,7 +74,7 @@ scenarios:
         expect: 忽略期间历史绑定未丢失
     assertions:
       - ignored 条目仍可被检索到（不物理删除）
-      - 重新识别后五态重新计算
+      - 重新识别后五层状态重新计算
     failure_paths:
       - trigger: 重新识别指定的 Adapter 不存在
         expect: 操作失败并回滚到 ignored，不留半更新状态

@@ -11,6 +11,9 @@ requirement_ids:
 notes: >-
   需求的状态机串起整个产品主线：提出来 → 配好 → 跑 → 等人 → 验收 → 交付。
   docs/03 §13.1 定义的九个状态此前没有任何用例断言，等于主线的骨架没人看。
+commands:
+  - workItem.get
+  - workItem.updateDraft
 scenarios:
   - id: TC-128.S01
     title: draft 到 ready_to_run 必须配置齐备

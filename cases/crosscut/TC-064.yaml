@@ -10,6 +10,12 @@ requirement_ids:
 notes: >-
   ACP 是 Maestro 与外部 Agent 之间唯一的协议面。协商失败或进程边界被污染，
   后面所有场景都会以"看起来跑了但结果不可信"告终。本簇为 A 级：触碰协议与进程边界。
+commands:
+  - assignment.get
+  - attempt.get
+events:
+  - attempt.state.changed
+  - employee_session.state.changed
 scenarios:
   - id: TC-064.S01
     title: initialize 协商 v1 并记录三方版本

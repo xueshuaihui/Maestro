@@ -15,6 +15,9 @@ requirement_ids:
 notes: >-
   七个需求合成一簇，因为它们在实现上共用一套 Workspace/Worktree/Claim 机制，
   拆开会得到七个互相引用同一个夹具的场景。本簇为 A 级：写目录共享与租约失效会直接毁数据。
+commands:
+  - workspace.capture
+  - workspace.create
 scenarios:
   - id: TC-017.S01
     title: 并行写任务各得独立 Worktree 与分支

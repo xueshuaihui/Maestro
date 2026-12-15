@@ -12,6 +12,9 @@ notes: >-
   覆盖发现范围（PATH/OS 注册信息/包管理器/IDE 扩展/历史与手动路径、禁止全盘递归）、
   开放签名目录（未知客户端登记为 unclassified_candidate）、四类资源分类，
   以及豆包 desktop / doubao CLI / dbx 三者不得混为一体。
+commands:
+  - cli.list
+  - cli.get
 scenarios:
   - id: TC-002.S01
     title: 四类资源均能被发现且分类正确

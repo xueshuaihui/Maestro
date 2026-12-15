@@ -9,6 +9,12 @@ requirement_ids:
 notes: >-
   决策记录的价值在于"当时的理由不能被后来改掉"。proposed 可编辑，
   accepted/rejected 后内容冻结，变更只能靠 supersedes 建新记录。
+commands:
+  - projectDecision.create
+  - projectDecision.review
+  - projectDecision.list
+events:
+  - project_decision.changed
 scenarios:
   - id: TC-120.S01
     title: 列表与详情字段齐备
@@ -32,28 +38,44 @@ scenarios:
     status: red
 
   - id: TC-120.S02
-    title: accepted 后内容冻结，变更靠 supersedes
+    title: P27 页面九态齐备
     kind: state
     automation: integration
     preconditions:
-      - 一条 accepted 决策 A
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：无 Decision
+      - 构造 Error-Retry：Decision 列表加载失败
+      - 构造 Permission Denied：无权限 review
+      - 构造 Conflict：两个 ADR 号码相同（冲突）
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：supersedes 关系缺失
+      - 构造 Disabled：已 accepted，内容冻结
     steps:
-      - action: 尝试编辑 A 的 Decision 正文
-        expect: 拒绝，正文只读
-      - action: 新建决策 B 并声明 supersedes A
-        expect: B 成为现行决策，A 标记已被替代且仍可查
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - accepted/rejected 后六个正文字段均不可改
-      - 替代关系不删除旧记录
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: proposed 阶段编辑
-        expect: 允许编辑且留下修订痕迹
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 一次编辑拒绝 + 一次 supersedes 关系
+      - 九态截图各一张
     status: red
-
   - id: TC-120.S03
-    title: 状态机与 P27 五态
+    title: Decision 状态机与 supersedes 链完整
     kind: boundary
     automation: contract
     preconditions:
@@ -65,10 +87,10 @@ scenarios:
         expect: 每种状态有专属文案，只读态禁用编辑
     assertions:
       - 非法状态跳转被拒绝
-      - 五态标记稳定可断言
+      - 状态机拒绝非法迁移并指出原因
     failure_paths:
       - trigger: rejected 后再想启用
         expect: 需新建决策并 supersedes，不能翻转状态
     evidence:
-      - 状态机拒绝 + 五态截图
+      - 状态机拒绝示意 + supersedes 链截图
     status: red

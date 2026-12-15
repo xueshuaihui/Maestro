@@ -10,6 +10,11 @@ requirement_ids:
 notes: >-
   "accepted" 是 Host 收到了，"completed" 才是做完了。把两者混为一谈，
   会让任务在真正失败时显示成功。取消同理：发出取消不等于已终止。
+commands:
+  - attempt.list
+  - hostSessionBinding.get
+events:
+  - host_session.binding.changed
 scenarios:
   - id: TC-065.S01
     title: 四类 ACP 事件正确映射到内部事件

@@ -10,6 +10,11 @@ requirement_ids:
 notes: >-
   返工必须有限。没有上限，团队会在同一处反复打转；有上限但没有升级动作，
   超限就只是"停止"，问题仍然挂着——超限必须有人接手。
+commands:
+  - rework.list
+  - rework.transition
+events:
+  - rework.cycle.state.changed
 scenarios:
   - id: TC-021.S01
     title: 每轮在新 commit 上重测

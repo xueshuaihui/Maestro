@@ -10,6 +10,11 @@ requirement_ids:
 notes: >-
   返工不是"重跑同一个任务"，而是"在新基线上生成新一轮 Node Task"。
   旧历史必须完整保留，新轮次必须可区分——否则返工就成了覆盖，审计无从谈起。
+commands:
+  - rework.createCycle
+  - rework.get
+events:
+  - rework.cycle.created
 scenarios:
   - id: TC-020.S01
     title: 返工生成新 Node Task generation 与新 Attempt

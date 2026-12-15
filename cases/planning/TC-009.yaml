@@ -10,6 +10,11 @@ requirement_ids:
 notes: >-
   工作流每个 Agent 节点都要求一个 Role Version；团队必须至少有成员持有该角色资格。
   覆盖不足必须在"预检确认"这一步阻断，不能等到 Start 才失败——否则用户已经填完五步才发现白做。
+commands:
+  - execution.validatePlan
+  - role.list
+events:
+  - execution.plan.validated
 scenarios:
   - id: TC-009.S01
     title: 缺失角色在工作流选定后立即暴露

@@ -9,6 +9,10 @@ requirement_ids:
 notes: >-
   员工档案只描述"这个人是谁、能干什么"，不描述"这次用哪个 CLI、在哪个团队、开哪个会话"。
   这条隔离一旦破，员工就会退化成一次性执行记录，团队复用和交接全部失效。
+commands:
+  - employee.get
+  - employee.create
+  - employee.update
 scenarios:
   - id: TC-007.S01
     title: Employee 表结构与职责字段不含执行绑定

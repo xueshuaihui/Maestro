@@ -36,7 +36,67 @@ PAGES_DOC = ROOT / "docs" / "03_信息架构与页面交互规格.md"
 
 KIND_TARGETS = {"happy", "boundary", "error", "recovery"}
 TARGET_SCENARIOS_PER_REQUIREMENT = 1
-TARGET_PAGE_STATES = {"loading", "empty", "error", "disabled", "conflict"}
+
+# docs/03 §12.2 的九个通用页面状态。任何有界面的页都必须全部可触发；
+# 缺一个就意味着「某个真实状态没有设计、也没有人验收」，属于 error 而非 warning。
+PAGE_STATES = {
+    "Initial Loading": ("initial loading", "初始加载", "加载中", "加载态"),
+    "Refreshing": ("refreshing", "刷新中", "后台刷新", "重连刷新"),
+    "Empty": ("empty", "空", "零"),
+    "Error-Retry": ("error-retry", "错误", "失败", "重试"),
+    "Permission Denied": ("permission denied", "无权限", "权限不足", "无授权", "只读（查看内置）"),
+    "Conflict": ("conflict", "冲突", "并发", "同名"),
+    "Daemon Disconnected": ("daemon disconnected", "守护", "断连", "断线"),
+    "Partial Data": ("partial data", "部分数据", "部分失败", "部分加载", "定义损坏", "证据缺失"),
+    "Disabled": ("disabled", "禁用", "不可用", "未启用", "停用"),
+}
+
+COMMANDS_DOC = ROOT / "contracts" / "commands.yaml"
+EVENTS_DOC = ROOT / "contracts" / "events.yaml"
+
+# 系统/运维级命令：由 CLI、Daemon 或运维脚本调用，不挂任何页面按钮。
+# 必须显式豁免，否则「未被任何页映射」就无法与「漏映射」区分。
+NO_PAGE_COMMANDS = {
+    "agentClient.get", "agentClient.list",
+    "db.backup", "db.getStatus", "db.migrate", "db.restore",
+    "diagnostics.export", "executionLog.append",
+    "handoff.accept", "handoff.consume",
+    "system.getVersion", "system.shutdown",
+}
+NO_PAGE_EVENTS = {
+    "agent_client.changed", "agent_client.discovered",
+    "approval.state.changed", "permission.requested", "permission.resolved",
+}
+
+
+def load_contract_methods() -> set[str]:
+    if not COMMANDS_DOC.exists():
+        return set()
+    doc = yaml.safe_load(COMMANDS_DOC.read_text(encoding="utf-8")) or {}
+    return {c["method"] for c in doc.get("commands") or [] if c.get("method")}
+
+
+def load_contract_events() -> set[str]:
+    if not EVENTS_DOC.exists():
+        return set()
+    doc = yaml.safe_load(EVENTS_DOC.read_text(encoding="utf-8")) or {}
+    return {e["event_type"] for e in doc.get("events") or [] if e.get("event_type")}
+
+
+def load_page_command_map() -> dict[str, tuple[set[str], set[str]]]:
+    """Parse the per-page command/event mapping tables from docs/03.
+
+    §12.3 holds P00–P23; §20 holds P24–P29. Both are ``| PNn ... | `cmds` | `events` |``.
+    """
+    if not PAGES_DOC.exists():
+        return {}
+    text = PAGES_DOC.read_text(encoding="utf-8")
+    mapping: dict[str, tuple[set[str], set[str]]] = {}
+    for page, cmd_cell, ev_cell in re.findall(r"^\|\s*(P[0-9]{2})[^|]*\|([^|]+)\|([^|]+)\|\s*$", text, re.M):
+        cmds, evs = mapping.setdefault(page, (set(), set()))
+        cmds.update(re.findall(r"`([^`]+)`", cmd_cell))
+        evs.update(re.findall(r"`([^`]+)`", ev_cell))
+    return mapping
 
 
 def load_requirements() -> dict[str, dict[str, str]]:
@@ -68,6 +128,17 @@ def main() -> int:
 
     reqs = load_requirements()
     pages = load_pages()
+    contract_cmds = load_contract_methods()
+    contract_events = load_contract_events()
+    page_map = load_page_command_map()
+
+    # The mapping tables are the contract between spec and case library; if they
+    # reference something the contract does not define, that is a spec bug.
+    for p, (cmds, evs) in sorted(page_map.items()):
+        for c in sorted(cmds - contract_cmds):
+            errors.append(f"docs/03: page {p} mapping references undefined command {c}")
+        for e in sorted(evs - contract_events):
+            errors.append(f"docs/03: page {p} mapping references undefined event {e}")
 
     clusters: list[dict] = []
     seen_cluster: dict[str, Path] = {}
@@ -114,6 +185,21 @@ def main() -> int:
         if page and page != "none" and pages and page not in pages:
             errors.append(f"{rel}: page {page} not declared in docs/03_信息架构与页面交互规格.md")
 
+        declared_cmds = doc.get("commands") or []
+        declared_evs = doc.get("events") or []
+        has_page = bool(page) and page != "none"
+        allowed_cmds, allowed_evs = page_map.get(page, (set(), set())) if has_page else (set(), set())
+        for c in declared_cmds:
+            if c not in contract_cmds:
+                errors.append(f"{rel}: command {c} not defined in contracts/commands.yaml")
+            elif has_page and page_map and c not in allowed_cmds:
+                errors.append(f"{rel}: command {c} is not in the {page} mapping row of docs/03")
+        for e in declared_evs:
+            if e not in contract_events:
+                errors.append(f"{rel}: event {e} not defined in contracts/events.yaml")
+            elif has_page and page_map and e not in allowed_evs:
+                errors.append(f"{rel}: event {e} is not in the {page} mapping row of docs/03")
+
         scen = doc.get("scenarios") or []
         kinds = Counter(s.get("kind") for s in scen if isinstance(s, dict))
         for required_kind in ("happy",):
@@ -141,6 +227,69 @@ def main() -> int:
             for st in steps:
                 if isinstance(st, dict) and st.get("expect", "").strip().lower() in {"", "ok", "正常", "通过"}:
                     errors.append(f"{rel}: {sid} step expect must state an observable outcome")
+
+    # ---- page nine-state coverage (docs/03 §12.2) ----
+    # Nine generic page states are spec-mandated for every page that has a UI.
+    # A page whose state scenarios never mention one of them has neither design
+    # nor acceptance for that state, so this is an error, not a warning.
+    page_state_text: dict[str, list[str]] = defaultdict(list)
+    claimed_cmds: set[str] = set()
+    claimed_evs: set[str] = set()
+    for path in files:
+        try:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(doc, dict):
+            continue
+        claimed_cmds.update(doc.get("commands") or [])
+        claimed_evs.update(doc.get("events") or [])
+        page = doc.get("page")
+        if not page or page == "none":
+            continue
+        for s in doc.get("scenarios") or []:
+            if not isinstance(s, dict) or s.get("kind") != "state":
+                continue
+            pre = s.get("preconditions") or []
+            pre = " ".join(str(x) for x in pre) if isinstance(pre, list) else str(pre)
+            blob = " ".join(
+                [str(s.get("title", "")), pre]
+                + [str(a) for a in s.get("assertions") or []]
+                + [str(st.get("expect", "")) for st in s.get("steps") or [] if isinstance(st, dict)]
+            )
+            page_state_text[page].append(blob.lower())
+
+    state_gaps: dict[str, list[str]] = {}
+    for p in pages or []:
+        blob = " ".join(page_state_text.get(p, []))
+        if not blob:
+            state_gaps[p] = sorted(PAGE_STATES)
+            continue
+        missing = [name for name, words in PAGE_STATES.items() if not any(w in blob for w in words)]
+        if missing:
+            state_gaps[p] = missing
+    for p, missing in sorted(state_gaps.items()):
+        if len(missing) == len(PAGE_STATES) and not page_state_text.get(p):
+            errors.append(f"page {p}: no state scenario at all (docs/03 §12.2 requires nine states)")
+        else:
+            errors.append(f"page {p}: state scenarios cover {len(PAGE_STATES) - len(missing)}/9, missing {missing}")
+
+    # ---- every mapped command/event must be owned by at least one cluster ----
+    for p, (cmds, evs) in sorted(page_map.items()):
+        for c in sorted(cmds):
+            if c not in claimed_cmds:
+                errors.append(f"page {p}: command {c} is mapped in docs/03 but claimed by no cluster")
+        for e in sorted(evs):
+            if e not in claimed_evs:
+                errors.append(f"page {p}: event {e} is mapped in docs/03 but claimed by no cluster")
+
+    # ---- contract entries with no page must be explicitly exempted ----
+    mapped_cmds = {c for cmds, _ in page_map.values() for c in cmds}
+    mapped_evs = {e for _, evs in page_map.values() for e in evs}
+    for c in sorted(contract_cmds - mapped_cmds - NO_PAGE_COMMANDS):
+        warnings.append(f"command {c} is neither page-mapped nor in NO_PAGE_COMMANDS")
+    for e in sorted(contract_events - mapped_evs - NO_PAGE_EVENTS):
+        warnings.append(f"event {e} is neither page-mapped nor in NO_PAGE_EVENTS")
 
     # ---- coverage accounting ----
     req_scenarios: dict[str, set[str]] = defaultdict(set)

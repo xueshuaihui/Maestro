@@ -9,6 +9,13 @@ requirement_ids:
 notes: >-
   审批是人做的决定，不是 Agent 的。因此它必须留人名、原因与证据，
   且绝不能因为"流程要走下去"而被自动通过或产生 Agent 会话。
+commands:
+  - approval.decide
+  - approval.get
+  - approval.list
+events:
+  - approval.requested
+  - approval.decided
 scenarios:
   - id: TC-023.S01
     title: 通过需带证据，拒绝需带原因

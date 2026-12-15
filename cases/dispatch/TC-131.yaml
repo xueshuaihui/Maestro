@@ -1,0 +1,148 @@
+cluster: TC-131
+title: Node Task 的 skipped 分支与重放
+domain: dispatch
+page: P11
+tier: A
+requirement_ids:
+  - PRD-DSP-001
+  - PRD-WF-001
+notes: >-
+  docs/03 §13.4 把 skipped 列为 Node Task 的异常分支之一，但
+  contracts/commands.yaml 里没有 task.skip，这条分支同样无命令可调。
+  本簇先按规格立断言：skipped 是「条件不满足自动跳过」，与人工 cancel 语义不同，
+  且它必须是终态、不发 Assignment、不计入成功。
+scenarios:
+  - id: TC-131.S01
+    title: 上游失败导致下游 skipped 且不消耗执行资源
+    kind: happy
+    automation: integration
+    preconditions:
+      - DAG 为 A → B → C 串联，A 执行失败，B/C 依赖 A
+    steps:
+      - action: 等 A 进入 failed
+        expect: B 与 C 自动进入 skipped，不需要人工操作
+      - action: 查看 B 与 C 的分配情况
+        expect: 两者都没有 Assignment、没有 Attempt、没有员工会话
+      - action: 查看 Run 汇总
+        expect: 失败 1 个、跳过 2 个、成功 0 个，三类分开计数
+    assertions:
+      - skipped 由依赖失败自动推导，不由前端标记
+      - 被跳过的节点不占用员工与 CLI，不产生任何会话资源
+      - 汇总里失败与跳过分开计数，不合并成「未完成」
+    failure_paths:
+      - trigger: A 失败后又重试成功
+        expect: B 从 skipped 回到 ready，C 仍 waiting_dependency
+    evidence:
+      - 三个节点的状态与 Assignment 计数 + Run 汇总
+    status: red
+
+  - id: TC-131.S02
+    title: skipped 与 cancelled 不可混用
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 两个并行分支：一支因条件不满足被跳过，另一支被人为取消
+    steps:
+      - action: 对比两个节点的状态与文案
+        expect: 同屏可区分为「已跳过（依赖未满足）」与「已取消（人工）」两种语义
+      - action: 对 skipped 节点执行取消
+        expect: 拒绝，提示该节点已因依赖失败跳过，无需取消
+      - action: 对 cancelled 节点查看原因
+        expect: 保留取消人与取消理由
+    assertions:
+      - 两个终态在状态机里是两个值，不是同一个值的两种文案
+      - 对已 skipped 的节点做取消属于无效操作，必须被拒绝而非静默成功
+    failure_paths:
+      - trigger: 节点既满足跳过条件又被同时取消
+        expect: 先到者生效，另一个返回状态冲突并给出当前状态
+    evidence:
+      - 两节点状态对照截图 + 两次拒绝响应
+    status: red
+
+  - id: TC-131.S03
+    title: skipped 不计入成功也不计入失败
+    kind: error
+    automation: integration
+    preconditions:
+      - 一个 Run 中 3 个成功、1 个失败、4 个跳过
+    steps:
+      - action: 查看 Run 进度与完成率
+        expect: 完成率按 3/8 计算，跳过与失败都不进分子
+      - action: 查看验收门
+        expect: 有失败节点时验收门保持关闭，不因跳过数量多而放行
+      - action: 把跳过数算成成功试算
+        expect: 结果与页面显示不一致，说明口径正确未把跳过当好
+    assertions:
+      - 完成率的分子只含 succeeded
+      - 验收门判定只看是否存在 failed 与未完成节点
+    failure_paths:
+      - trigger: 全部节点都 skipped
+        expect: 完成率为 0 且验收门关闭，提示检查依赖配置
+    evidence:
+      - 进度面板数值 + 验收门判定记录
+    status: red
+
+  - id: TC-131.S04
+    title: skipped 是终态，不能原地回到 ready
+    kind: state
+    automation: integration
+    preconditions:
+      - 一个已 skipped 的节点 B，其上游 A 仍为 failed
+    steps:
+      - action: 尝试把 B 直接置为 ready
+        expect: 拒绝，提示只能通过上游恢复或重放 Run 推进
+      - action: 对 B 执行 retry
+        expect: 拒绝或转为「等待上游」而非直接 running
+    assertions:
+      - skipped 没有指向 ready 的边，恢复必须经过上游状态变化
+      - 非法迁移不写状态事件，也不改 attempts 计数
+    failure_paths:
+      - trigger: 上游恢复但 B 仍停留在 skipped
+        expect: 由调度器自动推进到 ready，不等人工点击
+    evidence:
+      - 三次操作响应 + 事件流无新增非法迁移
+    status: red
+
+  - id: TC-131.S05
+    title: 只重放失败分支时跳过节点按依赖重新判定
+    kind: recovery
+    automation: integration
+    preconditions:
+      - A 失败、B 与 C 被跳过；随后只重试 A 并成功
+    steps:
+      - action: 重试 A 并成功
+        expect: B 自动回到 ready 并可执行；C 仍等待 B
+      - action: 查看 B 的历史
+        expect: 保留「曾因 A 失败被跳过」的记录，不抹掉前一次跳过
+      - action: 确认 C 不会被误判为可执行
+        expect: C 保持 waiting_dependency 直到 B 完成
+    assertions:
+      - 重放只影响直接依赖失败者的那一层，不整树重置
+      - 跳过历史保留，第二次执行是一条新 Attempt
+    failure_paths:
+      - trigger: 重试 A 再次失败
+        expect: B 重新进入 skipped，且记录两次跳过而不是覆盖
+    evidence:
+      - 三节点状态 + B 的跳过历史
+    status: red
+
+  - id: TC-131.S06
+    title: skip 与 start 竞态只有一个生效
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 上游刚失败、下游 B 尚未同步到 skipped，此时有人对 B 发起 start
+    steps:
+      - action: 并发提交 skip 推导与 start
+        expect: 只有一个生效；若 start 先成功则 B 正常执行不被跳过
+      - action: 检查 B 的 Assignment 与租约
+        expect: 不出现「已 skipped 但仍持有租约」的组合
+    assertions:
+      - 终态与租约不会互相矛盾
+      - 冲突方收到明确状态而不是静默失败
+    failure_paths:
+      - trigger: 两处同时推导 skip
+        expect: 幂等，只写一条状态事件
+    evidence:
+      - B 的终态 + 租约表 + 事件条数
+    status: red

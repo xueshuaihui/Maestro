@@ -11,6 +11,9 @@ notes: >-
   docs/03 §14 的第 3、6、8 条边界此前没有正面断言：成员停用后未启动节点怎么办、
   CLI 启动前失效时 Assignment 是否还能改、员工被别的 Work Item 占着怎么排队。
   这三条都是「配置已经做完、现实变了」的场景，最容易实现成静默兜底。
+commands:
+  - scheduler.queue
+  - task.reassign
 scenarios:
   - id: TC-129.S01
     title: 团队成员停用后，未启动重映射、运行中走恢复

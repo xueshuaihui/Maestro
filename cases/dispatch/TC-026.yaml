@@ -10,6 +10,9 @@ requirement_ids:
 notes: >-
   派发是唯一"发出去就收不回"的动作。结果未知时重发，可能让 Agent 做两遍并写两次文件。
   本簇为 A 级：幂等键缺失或 dispatch_unknown 处理不当会直接造成重复写。
+commands:
+  - handoff.list
+  - task.get
 scenarios:
   - id: TC-026.S01
     title: 相同幂等键重复派发只执行一次

@@ -11,6 +11,14 @@ requirement_ids:
 notes: >-
   Revision 固化的是"当时的版本快照"，不是"指向当前最新版"。这是整套版本隔离的地基：
   如果快照随资产库更新而变，历史执行就不可复现，审计与返工都失去依据。
+commands:
+  - workItem.get
+  - workItem.createRevision
+  - workflowRun.list
+  - workflowRun.get
+events:
+  - work_item.revision.created
+  - workflow.run.state.changed
 scenarios:
   - id: TC-006.S01
     title: 资产升版后历史 Revision 的快照不变
@@ -76,22 +84,39 @@ scenarios:
     status: red
 
   - id: TC-006.S04
-    title: P03 详情页五态与多个 Run 并列
+    title: P03 页面九态齐备
     kind: state
-    automation: client
+    automation: integration
     preconditions:
-      - 构造：加载中 / 无 Run / 快照版本已归档 / 无权限查看产物 / 两个 Run 并发写入中
+      - 构造 Initial Loading：首次进入该页、数据尚未返回
+      - 构造 Refreshing：已有数据后触发后台刷新
+      - 构造 Empty：Work Item 存在但尚无任何 Revision 与 Run
+      - 构造 Error-Retry：详情或 Run 列表加载失败
+      - 构造 Permission Denied：无权限查看该 Work Item 的产物
+      - 构造 Conflict：两个 Run 同时向同一 Revision 写入
+      - 构造 Daemon Disconnected：Daemon 断开、命令通道不可用
+      - 构造 Partial Data：旧版本 Revision 的快照字段部分缺失
+      - 构造 Disabled：已 delivered，详情整页只读
     steps:
-      - action: 依次进入五种状态
-        expect: 每种状态有专属文案与动作；"两个 Run 并发"时明确标注哪个是当前活动 Run
-      - action: 在"无 Run"态查看流程视图
-        expect: 仍展示快照中的节点与映射，只是没有执行历史
+      - action: 依次进入九种状态
+        expect: 每种状态都有专属文案与动作入口，任意两种不共用同一文案
+      - action: 在 Refreshing 态观察已有内容
+        expect: 旧数据保持可见并叠加刷新指示，不与 Initial Loading 的空骨架混淆
+      - action: 在 Daemon Disconnected 态点击任一写操作
+        expect: 写操作被禁用并给出重连入口，读操作按最后一版缓存显示并标注可能过期
+      - action: 在 Partial Data 态逐项查看
+        expect: 加载失败的字段单独标注，不以空值或零值冒充
+      - action: 在 Disabled 态查看原因
+        expect: 说明禁用原因与解除条件，不出现可点击但无效的按钮
     assertions:
-      - 五态标记稳定可断言
-      - 历史 Run 列表按时间倒序，活动 Run 置顶并有显著标记
+      - 九个状态逐一可触发，且任意两态的文案互不重复
+      - Initial Loading 用骨架屏、Refreshing 用叠加指示，二者不共用同一视觉
+      - Daemon Disconnected 下写操作被禁用，而非点击后静默失败
+      - Partial Data 逐字段标注缺失，不把缺失渲染成空
+      - Disabled 给出具体原因，且不留下可点击的无效按钮
     failure_paths:
-      - trigger: 快照引用的版本已被物理删除
-        expect: 显示降级视图并标注"快照版本缺失"，不 500
+      - trigger: 从 Daemon Disconnected 恢复正常连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
     evidence:
-      - 五态截图 + Run 列表
+      - 九态截图各一张
     status: red

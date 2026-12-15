@@ -10,6 +10,8 @@ requirement_ids:
 notes: >-
   "接受风险"本身是个决定，必须有人签字；"已接受的 ADR"是历史，不能被后来者改写。
   这两条是同一件事的两面：决定要有主，历史要留痕。
+commands:
+  - projectIssue.list
 scenarios:
   - id: TC-078.S01
     title: 接受风险必须经过审批

@@ -9,6 +9,12 @@ requirement_ids:
 notes: >-
   P26 要装下两件不同的事：项目 Issue（可 triage、可接受风险、可 wont_fix）与 QA Defect
   （必须修完再验证）。它们共用页面但状态机不同，混在一起就会出现「缺陷被 wont_fix 掉」。
+commands:
+  - projectIssue.list
+  - projectIssue.create
+  - projectIssue.update
+events:
+  - project_issue.changed
 scenarios:
   - id: TC-126.S01
     title: 列表八项字段与来源可追溯

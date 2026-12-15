@@ -9,6 +9,8 @@ requirement_ids:
 notes: >-
   节点状态改变必须同时留下 Journal 记录；下游产物必须能指回上游 Revision 与 Hash。
   两件事合起来回答了复盘时最重要的问题：这份产物的输入到底是哪一版。
+commands:
+  - projectArtifact.list
 scenarios:
   - id: TC-082.S01
     title: 每次节点状态变更都有对应 Journal 记录

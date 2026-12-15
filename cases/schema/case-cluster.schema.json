@@ -69,6 +69,24 @@
     "notes": {
       "type": "string"
     },
+    "commands": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "本簇断言所依赖的命令（contracts/commands.yaml 的 method）。必须出现在该簇 page 的 §12.3 映射行内；全库合计必须覆盖每个页面映射行的全部命令，否则 lint 报孤儿命令。",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z]*\\.[a-zA-Z][a-zA-Z]*$"
+      }
+    },
+    "events": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "本簇断言所依赖的事件（contracts/events.yaml 的 event_type），用于验收「依据响应/事件刷新」。必须出现在该簇 page 的 §12.3 映射行内。",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z_]*\\.[a-z][a-z_.]*$"
+      }
+    },
     "scenarios": {
       "type": "array",
       "minItems": 1,

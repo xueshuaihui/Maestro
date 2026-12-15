@@ -10,6 +10,16 @@ requirement_ids:
 notes: >-
   P10 是全系统唯一「一眼看清现在有几件事在跑」的地方。它的风险不是缺字段，
   而是数字和实际对象对不上——完成率算错、Ready 节点数和队列不一致，就会把人引到错的页面去。
+commands:
+  - workflowRun.list
+  - workflowRun.get
+  - task.list
+  - scheduler.queue
+events:
+  - workflow.run.state.changed
+  - task.state.changed
+  - attempt.state.changed
+  - employee.lease.changed
 scenarios:
   - id: TC-122.S01
     title: Run 列表八项信息齐备
