@@ -1,0 +1,95 @@
+cluster: TC-126
+title: Issue 中心列表、九类动作与 Defect 分列
+domain: crosscut
+page: P26
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#issues
+requirement_ids:
+  - FR-ISSUE-001
+notes: >-
+  P26 要装下两件不同的事：项目 Issue（可 triage、可接受风险、可 wont_fix）与 QA Defect
+  （必须修完再验证）。它们共用页面但状态机不同，混在一起就会出现「缺陷被 wont_fix 掉」。
+scenarios:
+  - id: TC-126.S01
+    title: 列表八项字段与来源可追溯
+    kind: happy
+    automation: client
+    preconditions:
+      - 6 条 Issue：3 条项目 Issue、3 条来自 QA Defect
+    steps:
+      - action: 打开 P26
+        expect: 每行显示 Issue ID、类型、标题、严重度、状态、负责人、关联 Work Item 与 Task 或 Attempt
+      - action: 点入一条来自 Defect 的 Issue
+        expect: 能跳到对应 QA 节点任务与测试 Attempt
+    assertions:
+      - 八项字段逐项非空或显式「未指派」
+      - 来源关联可一跳到达 Defect 或 Attempt
+    failure_paths:
+      - trigger: Issue 未关联任何 Work Item
+        expect: 显示「未关联」并禁止关闭为已解决
+    evidence:
+      - 列表截图 + 一次跳转
+    status: red
+
+  - id: TC-126.S02
+    title: 九类动作各自的前置与理由要求
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 分别准备可 triage、可指派、可阻塞、可解决、可验证、可关闭、待接受风险、待 wont_fix、可标重复的 Issue
+    steps:
+      - action: 执行 triage、指派、阻塞、解决、验证、关闭六个常规动作
+        expect: 每次状态迁移合法且留下操作者与时间
+      - action: 执行接受风险与 wont_fix
+        expect: 强制填写理由，且仅具备权限的用户可确认；确认后显示审批人与复审日期
+      - action: 执行标重复
+        expect: 必须指定主 Issue，建立合并关系
+    assertions:
+      - 九类动作均可达且各有前置校验
+      - accepted_risk 与 wont_fix 缺理由或权限不足时不可提交
+    failure_paths:
+      - trigger: 无权用户提交接受风险
+        expect: 拒绝并说明所需权限，不进入待审批
+    evidence:
+      - 九次动作结果 + 两次拒绝
+    status: red
+
+  - id: TC-126.S03
+    title: QA Defect 不并入 Issue 状态机
+    kind: permission
+    automation: contract
+    preconditions:
+      - 一条来自 QA Defect 的记录
+    steps:
+      - action: 对该记录执行 wont_fix
+        expect: 拒绝，Defect 必须走修复或显式「关闭为非缺陷」并留原因
+      - action: 查看其状态字段
+        expect: 显示 Defect 专有状态，不伪装成 Issue 的 open/resolved
+    assertions:
+      - Defect 与 Issue 状态机物理分离，不共用状态枚举
+      - 关闭为非缺陷必须留原因与操作者
+    failure_paths:
+      - trigger: 通过 API 直接把 Defect 置为 wont_fix
+        expect: 接口层拒绝，不因绕过界面而放行
+    evidence:
+      - 一次界面拒绝 + 一次接口拒绝
+    status: red
+
+  - id: TC-126.S04
+    title: P26 页面状态按规格九态实现
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
+    steps:
+      - action: 依次进入九种状态
+        expect: Permission Denied 明确区分「看不到」与「不能改」；Conflict 给出他人最近修改
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - 只读权限下动作按钮禁用但字段完整可见
+    failure_paths:
+      - trigger: 断线期间执行状态迁移
+        expect: 阻止并保留草稿，恢复后需重新确认
+    evidence:
+      - 九态截图
+    status: red

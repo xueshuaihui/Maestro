@@ -1,0 +1,117 @@
+cluster: TC-127
+title: 通知中心聚合、过滤与批量操作
+domain: notification
+page: P23
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#inbox
+requirement_ids:
+  - PRD-NOT-001
+  - PRD-NOT-002
+notes: >-
+  P23 的价值只在「不漏」和「不吵」两件事上：七类需要人干预的事件一条都不能漏，
+  而同一条事件不能因为重放或重启变成三条。持久化与幂等由 TC-046 守，本簇守界面。
+scenarios:
+  - id: TC-127.S01
+    title: 七类业务事件都能进收件箱
+    kind: happy
+    automation: integration
+    preconditions:
+      - 分别触发权限请求、审批待办、执行失败、Dispatch Unknown、返工升级、节点等待人工、最终验收
+    steps:
+      - action: 逐一触发后查看收件箱
+        expect: 七类各生成一条通知，类别标签正确
+      - action: 核对来源对象
+        expect: 每条都能定位到具体的权限请求、审批、Attempt 或队列项
+    assertions:
+      - 七类事件无整类漏收
+      - 类别标签与来源对象一致，不错标
+    failure_paths:
+      - trigger: 某类事件连续触发 5 次
+        expect: 同一 dedupe_key 仍只有一条，其余计数合并
+    evidence:
+      - 七类通知截图 + 一次去重
+    status: red
+
+  - id: TC-127.S02
+    title: 每条通知六项信息与可执行跳转
+    kind: happy
+    automation: client
+    preconditions:
+      - 一条审批待办通知
+    steps:
+      - action: 查看通知条目
+        expect: 显示来源对象、项目与需求、触发时间、严重级别、当前状态、可执行入口
+      - action: 点击入口
+        expect: 跳到对应审批详情，而非通知详情页
+    assertions:
+      - 六项信息逐项非空
+      - 跳转落在业务对象上，不落在通知列表
+    failure_paths:
+      - trigger: 业务对象已被删除
+        expect: 显示「对象已删除」并保留通知与时间，不静默消失
+    evidence:
+      - 通知条目 + 跳转落点
+    status: red
+
+  - id: TC-127.S03
+    title: 四维过滤与单条批量已读
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 20 条通知，跨 3 个类别、3 个严重级别、2 个项目，其中 8 条未读
+    steps:
+      - action: 分别按未读、类别、严重级别、项目过滤
+        expect: 四种过滤各自结果正确，可组合
+      - action: 单条标记已读
+        expect: 仅该条变化，未读数减 1
+      - action: 批量标记已读
+        expect: 所选条目全部变化，未读数按实际数量减少
+    assertions:
+      - 四种过滤可叠加且结果一致
+      - 未读数与列表实际未读条目严格相等
+    failure_paths:
+      - trigger: 批量选择跨页
+        expect: 明确提示作用范围，不误伤未选中的下一页
+    evidence:
+      - 四次过滤 + 两次已读后的未读数
+    status: red
+
+  - id: TC-127.S04
+    title: 按类别关 OS 通知但保留应用内
+    kind: permission
+    automation: contract
+    preconditions:
+      - 用户关闭「返工升级」类别的 OS 通知
+    steps:
+      - action: 触发一条返工升级
+        expect: 不发 OS 通知，应用内收件箱仍新增该条
+      - action: 检查系统权限未授权时的表现
+        expect: 显示未授权状态，不重复弹权限对话框
+    assertions:
+      - OS 投递与应用内入库彼此独立
+      - 权限未授权时不弹窗、不阻塞入库
+    failure_paths:
+      - trigger: 权限从未授权变为已授权
+        expect: 状态刷新但不补发历史通知
+    evidence:
+      - 一次关闭后对照 + 权限未授权界面
+    status: red
+
+  - id: TC-127.S05
+    title: P23 页面状态按规格九态实现
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
+    steps:
+      - action: 依次进入九种状态
+        expect: Empty 与「全部已读」文案不同；Partial Data 标明哪些类别暂未聚合
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - 全部已读不被误呈现为无数据
+    failure_paths:
+      - trigger: 断线期间有新事件
+        expect: 重连后按游标补齐，未读计数随之更新
+    evidence:
+      - 九态截图
+    status: red

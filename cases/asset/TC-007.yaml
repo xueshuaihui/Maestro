@@ -1,7 +1,7 @@
 cluster: TC-007
 title: Employee 档案的字段隔离
 domain: asset
-page: P05
+page: P08
 tier: B
 prototype_ref: docs/prototype/maestro_v3_2_prototype.html#employees
 requirement_ids:

@@ -111,7 +111,7 @@ def main() -> int:
                 errors.append(f"{rel}: unknown requirement_id {rid} (not in contracts/traceability.csv)")
 
         page = doc.get("page")
-        if page and pages and page not in pages:
+        if page and page != "none" and pages and page not in pages:
             errors.append(f"{rel}: page {page} not declared in docs/03_信息架构与页面交互规格.md")
 
         scen = doc.get("scenarios") or []
@@ -201,7 +201,7 @@ def main() -> int:
 
     # page x state matrix: "state" kind scenarios count as state coverage probes
     page_matrix = {}
-    for p in pages or sorted(page_kinds):
+    for p in (pages or []) + [k for k in sorted(page_kinds) if k not in (pages or []) and k != "none"]:
         k = page_kinds.get(p, Counter())
         page_matrix[p] = {
             "scenarios": sum(k.values()),

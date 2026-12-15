@@ -1,0 +1,143 @@
+cluster: TC-123
+title: 节点分配面板：候选、会话计划与两种保存
+domain: dispatch
+page: P12
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#assign
+requirement_ids:
+  - PRD-ASG-001
+  - PRD-ASG-002
+  - PRD-SES-001
+notes: >-
+  P12 是「把节点交给谁、用哪个 CLI、会话怎么办」的唯一决策点。它的核心不是表单，
+  而是五个结论：合格候选人、默认选中、CLI 可分配性、会话四种模式、保存与启动的分界。
+scenarios:
+  - id: TC-123.S01
+    title: 面板五块信息齐备
+    kind: happy
+    automation: manual
+    preconditions:
+      - 一个 Ready 状态的 Agent 节点，角色为「开发」，本次团队有 3 名合格成员与 2 个 assignable CLI
+    steps:
+      - action: 打开 P12
+        expect: 显示节点角色要求、合格成员列表、默认选中项、CLI 候选及能力、会话计划与两种保存按钮
+    assertions:
+      - 五块信息逐块存在，缺任一块即失败
+      - 角色要求与工作流定义一致，不由页面自拟
+    failure_paths:
+      - trigger: 没有任何合格成员
+        expect: 显示「无合格成员」并禁止保存，指向团队或角色修复入口
+    evidence:
+      - 面板截图 + 五块标注
+    status: red
+
+  - id: TC-123.S02
+    title: 默认选中 Plan 成员，改选不越出合格集合
+    kind: happy
+    automation: integration
+    preconditions:
+      - Node Executor Plan 已指定成员 A
+    steps:
+      - action: 打开面板
+        expect: 默认选中 A，并标注来源为执行方案
+      - action: 改选为不合格成员 D
+        expect: D 不在候选中，无法选中
+      - action: 改选为合格成员 B 并保存
+        expect: 只改变本次 Assignment，不回写团队或员工档案
+    assertions:
+      - 默认值来自 Plan 而非列表首项
+      - 候选集合严格等于「本次团队 ∩ 角色合格 ∩ 启用」
+    failure_paths:
+      - trigger: Plan 指定成员已停用
+        expect: 不默认选中，提示需重新映射
+    evidence:
+      - 三次选择结果 + 团队与档案不变
+    status: red
+
+  - id: TC-123.S03
+    title: CLI 候选只列可分配项并展示能力
+    kind: boundary
+    automation: integration
+    preconditions:
+      - CLI 池：2 个 assignable、1 个 authenticated 但 unhealthy、1 个仅 adapter_supported、1 个纯 GUI discovered
+    steps:
+      - action: 打开 CLI 候选
+        expect: 只列出 2 个 assignable，其余不出现或明确标注不可选及原因
+      - action: 选中一个 assignable CLI
+        expect: 显示其能力标签与健康检查时间
+    assertions:
+      - 不可用 CLI 不出现在可保存的候选中
+      - 不可用原因与五层状态名对应，不用笼统「不可用」
+    failure_paths:
+      - trigger: 全部 CLI 不可用
+        expect: 禁止保存 Prepared，指向 P00 扫描与健康检查
+    evidence:
+      - 候选列表 + 五层状态对照
+    status: red
+
+  - id: TC-123.S04
+    title: 会话计划四种模式的判定依据
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 员工 E 在该 Work Item 已有可用会话；员工 F 会话已休眠；员工 G 无会话且宿主不支持 resume
+    steps:
+      - action: 为 E 的节点打开分配
+        expect: 计划为「复用」
+      - action: 为 F 的节点打开分配
+        expect: 计划为「唤醒」，并说明唤醒代价
+      - action: 为 G 的节点打开分配
+        expect: 计划为「创建」，不提供唤醒选项
+    assertions:
+      - 四种模式（创建/复用/唤醒/恢复）各有明确判定条件且互斥
+      - 宿主不支持 resume 时不展示唤醒或恢复
+    failure_paths:
+      - trigger: 已有会话但宿主已失联
+        expect: 计划降级为「恢复」并要求选择检查点或重建
+    evidence:
+      - 三次计划判定 + 依据字段
+    status: red
+
+  - id: TC-123.S05
+    title: 保存 Prepared 与保存并启动的分界
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个 Ready 节点，尚未保存
+    steps:
+      - action: 保存 Prepared
+        expect: Assignment 为 prepared，员工与 CLI 已记录，会话数为 0，仍可修改
+      - action: 再次修改员工与 CLI 后保存
+        expect: 仍为 prepared，原地更新或产生新 revision，会话数仍为 0
+      - action: 保存并启动
+        expect: 先 preflight，通过后 locked，再按会话计划创建会话
+    assertions:
+      - Prepared 阶段会话数恒为 0
+      - 启动后 Assignment 锁定，员工与 CLI 不可原地改
+    failure_paths:
+      - trigger: preflight 失败后仍点击启动
+        expect: 阻止并回到 prepared，不留下 locked
+    evidence:
+      - 三次保存的状态与会话数
+    status: red
+
+  - id: TC-123.S06
+    title: P12 页面状态按规格九态实现
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
+    steps:
+      - action: 依次进入九种状态
+        expect: Conflict 态给出「刷新后重试」与「查看差异」两条路径；Disabled 态说明缺失的是 CLI 还是权限
+      - action: 在 Conflict 态直接覆盖保存
+        expect: 拒绝并提示版本已变更
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - Conflict 不静默覆盖他人修改
+    failure_paths:
+      - trigger: 两人同时编辑同一 Assignment
+        expect: 后提交者进入 Conflict，需显式合并
+    evidence:
+      - 九态截图 + 一次并发冲突
+    status: red
