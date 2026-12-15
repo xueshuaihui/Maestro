@@ -103,6 +103,13 @@
     },
     {
       "category": "doc_guards",
+      "name": "case library guard",
+      "command": "python3 tests/test_case_library.py",
+      "expected_exit": 0,
+      "working_directory": "."
+    },
+    {
+      "category": "doc_guards",
       "name": "ci plan sync guard",
       "command": "python3 scripts/ci_plan_sync.py",
       "expected_exit": 0,

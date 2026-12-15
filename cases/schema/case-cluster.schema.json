@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maestro.local/schemas/case-cluster.schema.json",
+  "title": "Maestro case cluster (PROC-002)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cluster", "title", "domain", "page", "tier", "requirement_ids", "scenarios"],
+  "properties": {
+    "cluster": { "type": "string", "pattern": "^TC-[0-9]{3}$" },
+    "title": { "type": "string", "minLength": 4 },
+    "domain": {
+      "type": "string",
+      "enum": ["startup", "workbench", "asset", "workflow", "workitem", "planning", "dispatch", "workspace", "artifact", "defect", "observability", "notification", "release", "crosscut"]
+    },
+    "page": { "type": "string", "pattern": "^P[0-9]{2}$" },
+    "tier": { "type": "string", "enum": ["A", "B", "C"] },
+    "requirement_ids": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(PRD|FR|NFR)-[A-Z]+-[0-9]{3}$" }
+    },
+    "prototype_ref": { "type": "string" },
+    "notes": { "type": "string" },
+    "scenarios": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "kind", "automation", "preconditions", "steps", "assertions", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^TC-[0-9]{3}\\.S[0-9]{2}$" },
+          "title": { "type": "string", "minLength": 4 },
+          "kind": {
+            "type": "string",
+            "enum": ["happy", "boundary", "error", "recovery", "state", "permission", "concurrency", "nfr"]
+          },
+          "automation": {
+            "type": "string",
+            "enum": ["contract", "unit", "integration", "client", "e2e", "manual"]
+          },
+          "preconditions": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "steps": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "expect"],
+              "properties": {
+                "action": { "type": "string", "minLength": 1 },
+                "expect": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "assertions": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "failure_paths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["trigger", "expect"],
+              "properties": {
+                "trigger": { "type": "string", "minLength": 1 },
+                "expect": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "cleanup": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": "string", "enum": ["red", "green", "blocked", "n/a"] },
+          "status_note": { "type": "string" },
+          "test_ref": { "type": "string" }
+        }
+      }
+    }
+  }
+}
