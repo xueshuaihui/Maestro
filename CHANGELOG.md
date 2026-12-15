@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.11.2 — 2026-12-15 客户端验证：共享 target 目录 + `--build auto`
+
+- 定位到“每一轮验证都很慢”的真实原因不是重建本身，而是**每个任务一个私有 `CARGO_TARGET_DIR`**：`desktop` 是独立 workspace、423 个包（`tauri`、`rusqlite` bundled 的 SQLite C 都在里面），TASK-I1.1-017 用的 `D:/maestro-build/client017` 这类目录让 423 个包**每任务冷编译一遍**。`docs/46` §3.7 早就写了要共用 `CARGO_TARGET_DIR`，但这条只停在规范里，脚本没强制。
+- `scripts/client_harness.py` 现在强制单机共用一个 target 目录：`--cargo-target-dir` > `$MAESTRO_CARGO_TARGET_DIR` > `~/.maestro/cargo-target`，`cargo` 调用统一带 `CARGO_TARGET_DIR`；`binary_path()` 随之改为从该目录取二进制。
+- `--build` 从布尔改为三态：`--build` 强制重建、`--no-build` 完全不建、**省略即 auto**。auto 只在缓存二进制**可被证明**是本 commit 产物时跳过：构建戳（commit + target 目录 + `rustc`/`node` 版本）齐备且 `git status --porcelain` 干净。构建戳只在四步全部成功后写入，构建失败不会留戳——否则下一轮会跳过构建去测一个旧二进制。
+- 跳过构建**不等于跳过校验**：启动前仍用 `strings` 复核二进制内嵌 commit 必须等于 `--head`，GUI 侧仍核对 Dev/Diagnostics 的自报 commit。用错二进制出证据比慢更糟，这条没有松动。
+- 新增 `timings.{build,launch,steps,total}_seconds` 与 `build_decision.{mode,fresh,reasons}` 落进 `harness-report.json`：`docs/46` §8 的“编译等待占比 <40%”从“未度量”变成可读出的数，省了多少也不再靠感觉。
+- `tests/test_client_harness.py` 45 个用例全绿（新增 15 个覆盖 auto/强制/禁用三种模式、脏工作树、commit 与 toolchain 漂移、target 目录漂移、构建失败不留戳、计时落盘、dry-run 不触发探针）。`Runner` 增加 `env` 与 `read_text`，测试夹具改为注入独立 target 目录，不再碰 `~/.maestro`。
+
 ## V1.11.1 — 2026-12-15 契约 1.7.0：补上三条状态机边缺失的命令
 
 - 契约 additive-only 升至 **1.7.0**：146 命令 / 61 事件 / 243 `$defs`。新增 `team.deprecate`、`workflow.deprecate`（`$defs/DeprecateAsset` → `$defs/Asset`）、`task.skip`（`$defs/TaskSkip` → `$defs/OperationResult`）与事件 `asset.version.deprecated`。
