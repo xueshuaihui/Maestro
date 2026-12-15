@@ -198,7 +198,17 @@ python3 tests/test_client_validation_contracts.py
 python3 -m unittest tests.test_client_harness
 ```
 
-`client_harness.py` 的构建复用规则见 `docs/46` §3.7：共享 `CARGO_TARGET_DIR`，`--build` 默认 auto（只复用**可证明**是当前 commit 的二进制，启动前仍用 `strings` 复核内嵌 commit）。
+`client_harness.py` 的构建复用规则见 `docs/46` §3.7：共享 `CARGO_TARGET_DIR`，`--build` 默认 auto（只复用**可证明**是当前 commit 的二进制，启动前仍用 `strings` 复核内嵌 commit）。本轮自己的 `--evidence-dir` 产物不计入“工作树脏”，否则 auto 每轮都会重建。
+
+跑一遍真实客户端链路（macOS 本机，`evidence/` 已 gitignore）：
+
+```bash
+.venv/bin/python3 scripts/client_harness.py \
+  --scenario tests/scenarios/CLIENT-SMOKE-01.json \
+  --evidence-dir evidence/client_harness/CLIENT-SMOKE-01
+# 退出码 0 = 构建 + 启动 + AXPress + 截图 + gate.json 校验全过；报告在 <evidence-dir>/harness-report.json
+```
+
 
 `scripts/case_lint.py` 与 `scripts/case_map.py` 只有在仓库 `.venv` 里能跑（系统 `python3` 缺 pyyaml），用 `.venv/bin/python3` 显式调用。`pytest` 未安装，守卫脚本一律直接 `python3 tests/test_xxx.py` 执行，退出码为准。
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## V1.11.3 — 2026-12-15 macOS 真机全链路跑通：auto 不再被自己的产物判脏
+
+- 第一次在 macOS 本机把 Tier B 链路**真跑完**：`pnpm install --offline` → `pnpm build` → `cargo build --release`（共享 `~/.maestro/cargo-target`）→ `codesign` → 启动真实 `maestro-desktop` → `axctl` 等 `AXWindow` → `AXPress` `Dev / Diagnostics` → 读回 Build 行 → `screencapture` → `gate.json` 过 `gate_record.validate_record`。`exit_code=0`、gate `PASS`；`timings` 实测 `build 186.59s / launch 3.45s / steps 1.14s / total 197.1s`。
+- 这轮真跑暴露了一个把 V1.11.2 收益**整个抵消**的缺陷：harness 把 `gate.json`、截图、日志写进 `--evidence-dir`（默认在仓库内），而干净判据用的是全量 `git status --porcelain`——于是**每轮都被自己的产物判脏、每轮都重建**。首轮报告里 `build_decision.reasons` 就写着 `worktree has uncommitted changes`。
+- 修法：`build_freshness(..., ignore_paths=...)` 接收本轮 evidence 目录，新增 `dirty_paths()` 逐文件比对（`git status --porcelain --untracked-files=all`，处理 rename、引号路径、目录折叠），只跳过该目录下的条目；`evidence/` 同时写进 `.gitignore`（机器本地产物不入库），`tests/test_doc_encoding.py` 的扫描目录也排除它（编译出的 `axctl` 是无后缀二进制，会把严格 UTF-8 解码守卫打挂）。
+- 新增可复用的冒烟场景 `tests/scenarios/CLIENT-SMOKE-01.json`（读 Dev/Diagnostics、截图、再按一次），`AGENT_EXECUTION_GUIDE.md` §10 给出可直接复制的跑法——此前链路只有脚本、没有留下任何固定场景，每轮都要现造。
+- `tests/test_client_harness.py` 49 个用例全绿（新增 4 个：只写 evidence 时跳过构建、evidence 之外有改动时仍重建、`dirty_paths` 过滤与 rename 处理、输出目录在仓库外时不影响判据）。
+
 ## V1.11.2 — 2026-12-15 客户端验证：共享 target 目录 + `--build auto`
 
 - 定位到“每一轮验证都很慢”的真实原因不是重建本身，而是**每个任务一个私有 `CARGO_TARGET_DIR`**：`desktop` 是独立 workspace、423 个包（`tauri`、`rusqlite` bundled 的 SQLite C 都在里面），TASK-I1.1-017 用的 `D:/maestro-build/client017` 这类目录让 423 个包**每任务冷编译一遍**。`docs/46` §3.7 早就写了要共用 `CARGO_TARGET_DIR`，但这条只停在规范里，脚本没强制。

@@ -6,7 +6,10 @@ ROOT=Path(__file__).resolve().parents[1]
 # additionally skipped *by suffix* (EXCLUDED_SUFFIXES, counted and printed below);
 # every other file, including all authored documents, must still decode strictly
 # as UTF-8.
-EXCLUDED_DIRS={'.git','node_modules','target','dist','build','__pycache__','.venv','venv','.pytest_cache','.mypy_cache','.ruff_cache','.workbuddy'}
+EXCLUDED_DIRS={'.git','node_modules','target','dist','build','__pycache__','.venv','venv','.pytest_cache','.mypy_cache','.ruff_cache','.workbuddy',
+               # Per-round client gate output (scripts/client_harness.py): compiled
+               # axctl driver, screenshots, logs — machine-local, gitignored.
+               'evidence'}
 # Only suffixes this repository actually ships as binary payloads (4 tracked PNGs
 # under evidence/runs/**/screens/ plus spike icon assets, and the SQLite
 # snapshot/WAL payloads preserved by a real-client-verification round). `.pdf`/
