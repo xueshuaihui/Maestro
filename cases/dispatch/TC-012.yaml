@@ -1,0 +1,97 @@
+cluster: TC-012
+title: Preflight/Start 锁定后 Assignment 不可原地覆盖
+domain: dispatch
+page: P11
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-ASG-002
+notes: >-
+  prepared 阶段可随意改，一旦 Preflight 通过进入锁定，Assignment 快照就冻结。
+  "锁定"是对用户与审计的承诺：这次执行用的是这套员工、这套 CLI、这份权限，事后不能悄悄换掉。
+scenarios:
+  - id: TC-012.S01
+    title: 锁定后修改 Employee/CLI 被拒绝而非静默生效
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Assignment 已完成 Preflight 并处于 locked
+    steps:
+      - action: 调用修改执行员工接口
+        expect: 返回明确拒绝码（如 ASSIGNMENT_LOCKED），状态不变
+      - action: 调用修改 CLI 接口
+        expect: 同样拒绝
+      - action: 查询 Assignment 当前值
+        expect: 与锁定时快照逐字段一致
+    assertions:
+      - 锁定后所有"原地覆盖"路径均被拒绝
+      - 拒绝不产生部分写入
+    failure_paths:
+      - trigger: 需要更换员工
+        expect: 只提供"新建 Assignment（新版本）"路径，旧记录保留
+    evidence:
+      - 三次调用的响应 + 快照对比
+    status: red
+
+  - id: TC-012.S02
+    title: 锁定快照包含工作区与权限
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个 locked Assignment
+    steps:
+      - action: 导出锁定快照
+        expect: 含员工、CLI、工作区路径、权限范围、能力快照、锁定时间
+      - action: 用 schema 校验
+        expect: 六项齐备，且为不可变结构
+    assertions:
+      - 工作区路径与权限范围都在快照内，不只是员工与 CLI
+      - 能力快照带版本或时间戳
+    failure_paths:
+      - trigger: 快照生成时某字段不可得
+        expect: 阻止锁定并说明缺哪一项，不以空值锁定
+    evidence:
+      - 锁定快照 JSON + schema 校验
+    status: red
+
+  - id: TC-012.S03
+    title: 解锁需显式动作且留审计
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 一个 locked Assignment 尚未开始执行
+    steps:
+      - action: 执行解锁
+        expect: 需明确操作与原因，记录解锁人、时间、原因
+      - action: 解锁后修改员工并重新 Preflight
+        expect: 生成新的锁定快照，旧快照保留可查
+    assertions:
+      - 解锁不是自动行为，必须有显式调用与原因，无隐式过期解锁
+      - 新旧两版快照可在界面并排对比，字段级差异可见
+    failure_paths:
+      - trigger: 已进入 executing 后请求解锁
+        expect: 拒绝；执行中不可解锁，只能终止后重来
+    evidence:
+      - 解锁审计 + 两版快照
+    status: red
+
+  - id: TC-012.S04
+    title: P11 执行视图如实反映锁定状态
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：prepared / locked / executing / 锁定后被拒绝的变更尝试 / 快照过期
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态在执行视图顶栏有明确标识，locked 与 executing 视觉可区分
+      - action: 在 locked 态尝试编辑
+        expect: 编辑入口为 disabled 并提示需先解锁
+    assertions:
+      - 五态标识稳定可断言
+      - disabled 时说明原因，不静默无响应
+    failure_paths:
+      - trigger: 锁定快照过期（超时未启动）
+        expect: 标记为 expired 并提供重新 Preflight 入口
+    evidence:
+      - 五态截图
+    status: red

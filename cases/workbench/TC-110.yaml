@@ -1,0 +1,122 @@
+cluster: TC-110
+title: 需求工作台：计数、列表与入口
+domain: workbench
+page: P01
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+requirement_ids:
+  - PRD-WI-001
+  - PRD-PROJ-001
+notes: >-
+  P01 是用户每次进入产品的第一个业务页面，必须在一屏内回答三个问题：
+  有多少活、哪些卡住了、从哪开新的。数据来自 Work Item 与 Project，不来自 Execution。
+scenarios:
+  - id: TC-110.S01
+    title: 四个计数卡与列表数据一致
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具 Project 下有 6 个 Work Item：2 个执行中、1 个待人工处理、1 个待验收、2 个已完成
+    steps:
+      - action: 打开 P01
+        expect: 顶部四个计数卡分别显示 6 / 2 / 1 / 1，与夹具一致
+      - action: 点击"待人工处理"计数卡
+        expect: 列表过滤为 1 条，且该条目状态与卡片口径一致
+    assertions:
+      - 计数卡数值 = 对应状态的 Work Item 数，不是历史累计
+      - 点击计数卡后列表条数等于卡片数值
+      - 计数与列表在同一事务快照内读取，不出现"卡 6 条、列表 5 条"
+    failure_paths:
+      - trigger: 统计查询超时
+        expect: 计数卡显示未知态并提供刷新，列表仍可正常加载，不整页报错
+    evidence:
+      - 计数卡与列表的截图 + 对应查询结果
+    cleanup:
+      - 删除夹具 Work Item
+    status: red
+
+  - id: TC-110.S02
+    title: 列表字段完整且可回溯到来源版本
+    kind: happy
+    automation: client
+    preconditions:
+      - 存在 1 个已绑定工作流与团队的 Work Item
+    steps:
+      - action: 查看列表行
+        expect: 展示标题、关联工作流、关联团队、状态、创建时间五列，无空列
+      - action: 悬停或点开关联工作流/团队
+        expect: 显示具体版本号，可跳转到对应详情页
+    assertions:
+      - 五列均非空；工作流与团队显示"名称 + 版本"
+      - 创建时间为本地时区，精确到分钟
+    failure_paths:
+      - trigger: Work Item 尚未选择工作流或团队
+        expect: 该列显示"未选择"并可点击补选，不显示空白或 null
+    evidence:
+      - 列表截图（含版本号可见）
+    status: red
+
+  - id: TC-110.S03
+    title: 从工作台创建与打开需求都走同一条路径
+    kind: happy
+    automation: client
+    preconditions:
+      - 至少存在 1 个 Project
+    steps:
+      - action: 点击"新建需求"
+        expect: 进入 P02 第一步，Project 已预选当前工作台上下文
+      - action: 返回后点击任一列表行
+        expect: 进入 P03，展示的 Revision 与列表行状态一致
+    assertions:
+      - 新建与打开均不丢失当前 Project 上下文
+      - 从 P02 取消返回后列表不新增空条目
+    failure_paths:
+      - trigger: 没有任何 Project
+        expect: 「新建需求」置为 disabled 并提示先创建 Project，不进入向导
+    evidence:
+      - 两次跳转的页面截图
+    status: red
+
+  - id: TC-110.S04
+    title: 归档需求默认不在列表出现，可显式查看
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 1 个 Work Item 已归档
+    steps:
+      - action: 打开 P01 默认视图
+        expect: 归档项不在列表，也不计入四个计数卡
+      - action: 打开"显示已归档"筛选
+        expect: 归档项出现并标注归档时间，仍只读可查
+    assertions:
+      - 归档项不计入任何计数卡
+      - 归档项不可被再次启动执行
+    failure_paths:
+      - trigger: 对归档项调用启动接口
+        expect: 返回明确拒绝码，状态不变
+    evidence:
+      - 默认视图与归档视图的条目差异
+    status: red
+
+  - id: TC-110.S05
+    title: P01 五态齐备
+    kind: state
+    automation: client
+    preconditions:
+      - 分别构造：加载中 / 零需求 / 查询失败 / 无 Project 权限 / 同名需求冲突
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案与可用动作，不出现空白页或裸错误码
+      - action: 在 empty 态点击"新建需求"
+        expect: 正确进入 P02
+      - action: 在 error 态点击"重试"
+        expect: 重新加载并回到 loading 态
+    assertions:
+      - 五态各有稳定 UI 标记可被自动化断言
+      - 无 Project 权限时列表与新建入口同时禁用，并说明原因
+    failure_paths:
+      - trigger: 加载失败且无缓存
+        expect: 呈现 error 态，保留重试入口
+    evidence:
+      - 五态截图
+    status: red

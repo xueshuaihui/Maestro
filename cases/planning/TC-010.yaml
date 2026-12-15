@@ -1,0 +1,99 @@
+cluster: TC-010
+title: 同一员工被并行节点占用时的提示与租约
+domain: planning
+page: P02
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+requirement_ids:
+  - PRD-PLAN-002
+  - PRD-ASG-001
+notes: >-
+  一个员工可以出现在多个并行节点上，但不能同时前台写。规划期必须提示"会被队列化"，
+  运行期必须由调度租约真正串行——提示与租约是两件事，缺一个就会出现两个会话抢同一份工作区。
+scenarios:
+  - id: TC-010.S01
+    title: 并行节点复用同一员工时给队列化提示
+    kind: happy
+    automation: integration
+    preconditions:
+      - 工作流有两个无依赖关系的 Agent 节点，均要求角色 A
+      - 团队中只有一名成员 E 持有角色 A
+    steps:
+      - action: 完成第四步映射
+        expect: 提示"节点 N1 与 N2 将由 E 串行执行，预计延长 X"，且不阻止继续
+      - action: 第五步预检
+        expect: 预检通过，并把该串行约束记入执行方案快照
+    assertions:
+      - 提示出现在映射阶段，不是启动之后
+      - 提示中给出受影响节点名与预计延长量级
+      - 串行约束写入快照，运行期按此执行
+    failure_paths:
+      - trigger: 用户坚持不改映射直接完成
+        expect: 允许完成，但快照中保留队列化约束，运行期不得并行派发
+    evidence:
+      - 提示截图 + 快照中的串行约束字段
+    status: red
+
+  - id: TC-010.S02
+    title: 租约真正阻止同一员工并发前台写
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 承接 S01，运行期已到两个节点就绪
+    steps:
+      - action: 同时触发两个节点的派发
+        expect: 只有一个获得租约，另一个进入等待队列并显示排队位置
+      - action: 查看等待侧状态
+        expect: 状态为 queued（非 failed），租约释放后自动开始
+    assertions:
+      - 同一员工同一时刻最多一个前台写租约
+      - 等待侧不产生 Attempt 失败记录
+      - 租约释放后等待侧在 10 秒内启动
+    failure_paths:
+      - trigger: 持租约方崩溃未释放
+        expect: 租约按 TTL 过期后由等待方接管，并记录一次超时接管
+    evidence:
+      - 两个节点的状态时间线 + 租约记录
+    status: red
+
+  - id: TC-010.S03
+    title: 两个不同员工可真正并行
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 团队有两名成员 E1、E2，分别覆盖两个并行节点的角色要求
+    steps:
+      - action: 完成映射并启动
+        expect: 两个节点同时进入 executing，各自持有独立租约
+      - action: 查看工作区
+        expect: 两个节点使用不同 Worktree 目录，路径不相交
+    assertions:
+      - 并行度 = 2（不因"同团队"被误判为冲突）
+      - 两个 Working Directory 路径不同且互不包含
+    failure_paths:
+      - trigger: 两节点 write scope 相交
+        expect: 阻止并行，改为串行并说明冲突路径
+    evidence:
+      - 两个节点的时间线与工作区路径
+    status: red
+
+  - id: TC-010.S04
+    title: 预检同时报出冲突与能力不足
+    kind: error
+    automation: integration
+    preconditions:
+      - 并行节点复用同一员工，且该员工唯一可用的 CLI 不可执行
+    steps:
+      - action: 执行预检
+        expect: 同时列出"队列化"与"CLI 不可执行"两项，不只报第一项
+      - action: 只修复 CLI 后重新预检
+        expect: CLI 项消失，队列化提示仍在
+    assertions:
+      - 预检一次给出全部问题，避免修一个跑一次
+      - 每项都带定位（节点名/员工名/资源名）
+    failure_paths:
+      - trigger: 修复后出现新问题
+        expect: 新一轮预检展示完整集合，不残留已修复项
+    evidence:
+      - 两次预检的问题清单
+    status: red

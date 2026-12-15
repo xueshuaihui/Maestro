@@ -1,0 +1,96 @@
+cluster: TC-008
+title: 团队库与团队编辑器的边界
+domain: asset
+page: P04
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#teams
+requirement_ids:
+  - PRD-TEAM-001
+  - PRD-TEAM-002
+notes: >-
+  P04 团队库只回答"有哪些团队、谁在里面、能覆盖哪些角色"；P05 编辑器只回答"谁加入、以什么资格、什么优先级"。
+  两者都不碰工作流、不碰 CLI、不建会话——这是与工作流解耦的硬边界。
+scenarios:
+  - id: TC-008.S01
+    title: 团队卡片字段完整且不含适用工作流
+    kind: happy
+    automation: client
+    preconditions:
+      - 资产库有 2 个团队，均已被某个 Work Item 使用过
+    steps:
+      - action: 打开 P04
+        expect: 每张卡片显示名称、版本、说明、成员数、角色覆盖范围、成员及团队内角色、最近使用 Work Item
+      - action: 检查卡片是否出现"适用工作流"
+        expect: 不出现该字段，也不出现任何 CLI 配置入口
+    assertions:
+      - 七个展示项（名称/版本/说明/成员数/角色覆盖/成员列表/最近使用）逐项存在且非空
+      - 无工作流选择器、无 CLI 配置、无"建会话"按钮
+    failure_paths:
+      - trigger: 团队从未被使用
+        expect: 「最近使用」显示「未使用」，不留空空白
+    evidence:
+      - 团队库截图 + 字段清单
+    status: red
+
+  - id: TC-008.S02
+    title: 保存即产生新版本，旧版本冻结
+    kind: happy
+    automation: integration
+    preconditions:
+      - Team v1 有 3 名成员
+    steps:
+      - action: 在 P05 增加第 4 名成员并保存
+        expect: 生成 Team v2，v1 仍可查且仍是 3 名成员
+      - action: 打开引用 v1 的 Work Item Revision
+        expect: 快照仍为 3 名成员
+    assertions:
+      - 版本号 +1，不回改历史版本
+      - 编辑器中不存在"覆盖保存到当前版本"的入口
+    failure_paths:
+      - trigger: 两人同时编辑同一团队
+        expect: 后保存者收到版本冲突提示，要求基于最新版本重做或合并
+    evidence:
+      - v1/v2 成员列表 + Revision 快照
+    status: red
+
+  - id: TC-008.S03
+    title: 团队资格必须是员工全局资格的子集
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 员工 E 全局资格为 {A, B}
+    steps:
+      - action: 在 P05 给 E 勾选角色 C
+        expect: 禁止保存，或强制走"显式授权例外"并写审计（二者必居其一，不得静默放行）
+      - action: 查询审计
+        expect: 例外记录含授权人、时间、原因、团队与版本
+    assertions:
+      - 团队内资格 ⊆ 全局资格 或 存在例外审计
+      - 例外审计可定位到具体团队版本
+    failure_paths:
+      - trigger: 收回 E 的全局资格 A
+        expect: 团队内该资格标记失效并纳入预检问题，不继续当作有效覆盖
+    evidence:
+      - 资格对比 + 审计记录
+    status: red
+
+  - id: TC-008.S04
+    title: 同一员工可跨团队，主备与优先级生效
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - E 同时属于 T1、T2
+    steps:
+      - action: 在 T1 中把 E 设为主成员、优先级 1；在 T2 中设为备用、优先级 2
+        expect: 两个团队各自保存自己的主备与优先级，互不影响
+      - action: 在预检中模拟 T1/T2 同时对 E 派发
+        expect: T1 主成员优先获得租约，T2 备用排队
+    assertions:
+      - 主备与优先级是"团队内属性"，不写回员工档案
+      - 冲突时按优先级决定，不是随机
+    failure_paths:
+      - trigger: 两个团队都只有 E 且都是主成员
+        expect: 明确队列化，不并发
+    evidence:
+      - 两个团队的成员属性 + 租约顺序
+    status: red

@@ -1,0 +1,100 @@
+cluster: TC-009
+title: 角色覆盖不足时预检阻断确认
+domain: planning
+page: P02
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+requirement_ids:
+  - PRD-PLAN-001
+  - PRD-ROLE-001
+notes: >-
+  工作流每个 Agent 节点都要求一个 Role Version；团队必须至少有成员持有该角色资格。
+  覆盖不足必须在"预检确认"这一步阻断，不能等到 Start 才失败——否则用户已经填完五步才发现白做。
+scenarios:
+  - id: TC-009.S01
+    title: 缺失角色在工作流选定后立即暴露
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具工作流有 3 个 Agent 节点，要求角色 A、B、C；夹具团队只覆盖 A、B
+    steps:
+      - action: 第二步选定该工作流
+        expect: 界面标出该工作流要求的三个角色
+      - action: 第三步选定该团队
+        expect: 立即标出角色 C 无人覆盖，属警告但可继续填写
+      - action: 第五步执行预检
+        expect: 预检失败，明确指出"角色 C 无可用成员"，并给出三种修复入口
+    assertions:
+      - 缺失角色在选完团队后即被标出，不延迟到预检
+      - 预检失败信息包含节点名与角色名，不只说"覆盖不足"
+    failure_paths:
+      - trigger: 团队中有人持有该角色但已停用
+        expect: 视为未覆盖，并说明原因（已停用），不静默通过
+    evidence:
+      - 角色覆盖矩阵 + 预检失败明细
+    status: red
+
+  - id: TC-009.S02
+    title: 三种修复入口都能让预检转绿
+    kind: happy
+    automation: integration
+    preconditions:
+      - 承接 S01 的缺失角色 C
+    steps:
+      - action: 修复路径一：给现有成员追加角色 C 资格后重新预检
+        expect: 预检转为通过（若该资格需授权，同时产生审计记录）
+      - action: 修复路径二：从员工档案新增一名成员并赋予角色 C
+        expect: 团队版本 +1，预检通过
+      - action: 修复路径三：更换一个不要求角色 C 的工作流
+        expect: 预检通过，且第四步映射按新工作流重算
+    assertions:
+      - 三条路径各自独立可达，不要求用户理解内部数据模型
+      - 修复后预检结果与角色覆盖矩阵一致
+    failure_paths:
+      - trigger: 追加的角色资格超出员工全局资格且未授权例外
+        expect: 阻止保存并提示需显式授权，不静默放宽
+    evidence:
+      - 三条路径的预检前后对比
+    status: red
+
+  - id: TC-009.S03
+    title: 角色资格必须是员工全局资格的子集
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 员工 E 的全局资格只有角色 A、B
+    steps:
+      - action: 在团队编辑器里给 E 勾选角色 C
+        expect: 若允许，必须走"显式授权例外"流程并留审计；否则直接禁止并说明
+      - action: 查询该授权的审计记录
+        expect: 记录授权人、时间、原因与作用范围（团队 + 版本）
+    assertions:
+      - 团队内资格 ⊆ 员工全局资格，或存在对应的例外审计记录，二者必居其一
+      - 例外审计可回溯到具体团队版本
+    failure_paths:
+      - trigger: 员工全局资格被收回后，团队仍保留该资格
+        expect: 团队内该资格标记为失效并纳入预检失败项，不继续当作有效覆盖
+    evidence:
+      - 团队资格与全局资格对比 + 审计记录
+    status: red
+
+  - id: TC-009.S04
+    title: Human 节点不参与角色覆盖
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 工作流含 2 个 Agent 节点（角色 A、B）与 2 个 Human 节点
+    steps:
+      - action: 执行预检
+        expect: 只校验 A、B 两个角色的覆盖，Human 节点不产生角色缺失告警
+      - action: 查看第四步映射表
+        expect: Human 节点显示"无需分配执行人"，不可选择成员
+    assertions:
+      - 覆盖检查的节点集合 = Agent 节点集合
+      - Human 节点不出现在执行人下拉中
+    failure_paths:
+      - trigger: 工作流只有 Human 节点
+        expect: 预检通过，且不要求选择任何团队角色
+    evidence:
+      - 预检明细中的被校验节点列表
+    status: red
