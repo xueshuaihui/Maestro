@@ -29,11 +29,20 @@ pnpm install --offline --frozen-lockfile
 | 2 commit 漂移 | `24f6205c` | auto → 重建：`stamp commit 'f3f5ef8d…' does not match head 24f6205c…` | 48.16 | 3.08 | 1.17 | **57.13** | PASS |
 | 3 复用 | `24f6205c` | auto → **跳过构建**：`ran=false, fresh=true, reasons=[]` | — | 2.38 | 1.12 | **8.00** | PASS |
 
-- 冷构建 186.59s → 同 commit 第二轮 8.00s，**24.6 倍**；编译等待占比从 94.7% 降到 0%。
+- 冷构建 197.10s → 同 commit 第二轮 8.00s（`f3f5ef8d`→`24f6205c` 时的数据）；合并后在 `f2868f3c` 复跑得到 55.40s → **7.63s**，25.8 倍。编译等待占比从 94.7% 降到 0%。
 - 换 commit 时 48.16s（共享 target 下的增量构建），对比冷构建 186.59s 是 3.9 倍——第三方依赖只在首次付一次。
 - 三轮 `steps` 全 PASS、`gate_validation=[]`、无残留进程（`cleanup.residual=false`）。
 
-报告原件：`reports/round1-cold-build.json`、`round2-commit-drift.json`、`round3-reused-build.json`；窗口截图：`screenshots/diagnostics.png`（真实 Dev / Diagnostics 面板，GUI 自报 Commit 与 head 一致）。
+### 合并后在最终 main（`f2868f3c`）复跑两轮
+
+| 轮 | commit | 构建决策 | build_s | launch_s | steps_s | total_s | gate |
+|---|---|---|---|---|---|---|---|
+| 4 合并后首轮 | `f2868f3c` | auto → 重建（戳仍是 `24f6205c`） | 46.56 | 2.96 | 1.15 | **55.40** | PASS |
+| 5 紧接着第二轮 | `f2868f3c` | auto → **跳过构建** `ran=false, fresh=true, reasons=[]` | — | 2.02 | 1.15 | **7.63** | PASS |
+
+第 5 轮是这套机制的定案数据：**同一个 commit 的第二轮只需要 7.63s**，与冷构建 197.10s 相比 25.8 倍。
+
+报告原件：`reports/round1-cold-build.json`、`round2-commit-drift.json`、`round3-reused-build.json`、`round4-merged-rebuild.json`、`round5-merged-reuse.json`；窗口截图：`screenshots/diagnostics.png`（真实 Dev / Diagnostics 面板，GUI 自报 Commit 与 head 一致）。
 
 ## 首轮暴露的缺陷（已修，PR #140）
 
