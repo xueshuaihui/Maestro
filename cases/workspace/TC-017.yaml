@@ -1,0 +1,126 @@
+cluster: TC-017
+title: 并行开发任务的 Worktree、租约与依赖
+domain: workspace
+page: P12
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+requirement_ids:
+  - PRD-DEV-001
+  - PRD-DEV-002
+  - PRD-DEV-003
+  - PRD-DEV-004
+  - PRD-DEV-005
+  - PRD-DEV-006
+  - PRD-DEV-007
+notes: >-
+  七个需求合成一簇，因为它们在实现上共用一套 Workspace/Worktree/Claim 机制，
+  拆开会得到七个互相引用同一个夹具的场景。本簇为 A 级：写目录共享与租约失效会直接毁数据。
+scenarios:
+  - id: TC-017.S01
+    title: 并行写任务各得独立 Worktree 与分支
+    kind: happy
+    automation: integration
+    preconditions:
+      - 同一 Repository 下两个无依赖的 Development Task
+    steps:
+      - action: 分别准备并启动两个任务
+        expect: 两者各自生成 Worktree 目录与分支，路径互不包含
+      - action: 对比两个工作区的 HEAD
+        expect: 均基于同一 main 基线，但分支名不同
+    assertions:
+      - 两个 worktree 路径不同且互为兄弟目录
+      - 两个分支名可追溯到各自 Task ID
+    failure_paths:
+      - trigger: 环境不支持 git worktree
+        expect: 阻止并行写，或要求显式串行共享锁；绝不共享同一个写目录
+    evidence:
+      - 两个 worktree 路径与分支名 + git worktree list 输出
+    status: red
+
+  - id: TC-017.S02
+    title: 同一 Worktree 同时只允许一个写任务
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - Task1 已持有某 Worktree 的写租约
+    steps:
+      - action: 尝试在同一 Worktree 上启动 Task2
+        expect: 拒绝并返回 LEASE_HELD，指明持有者与到期时间
+      - action: Task1 完成后释放
+        expect: Task2 可在 10 秒内获取租约
+    assertions:
+      - 租约互斥，且带 TTL
+      - 拒绝响应包含持有者标识，便于人工判断
+    failure_paths:
+      - trigger: 持有者崩溃未释放
+        expect: TTL 到期后可被接管，并记录一次超时接管事件
+    evidence:
+      - 租约记录与两次尝试的响应
+    status: red
+
+  - id: TC-017.S03
+    title: 任务依赖按 Revision 快照计算，改依赖生成新 Revision
+    kind: boundary
+    automation: integration
+    preconditions:
+      - TaskB 依赖 TaskA 的 Revision r1，且基于 r1 的 Run 已完成
+    steps:
+      - action: 把 TaskA 的依赖改为指向 TaskC（生成 r2）
+        expect: 产生新 Revision；基于 r1 的历史 Run 结果不变
+      - action: 尝试建立跨 Work Item 的依赖
+        expect: 拒绝并说明"依赖不得跨 Work Item"
+      - action: 尝试建立 A→B→A 循环依赖
+        expect: 拒绝并指出环路径
+    assertions:
+      - 依赖计算基于 Revision 而非 Task 最新态
+      - 跨 Work Item 引用与循环依赖均被拒绝
+    failure_paths:
+      - trigger: 上游 Revision 被归档
+        expect: 下游启动前复校，失败则阻断并说明
+    evidence:
+      - r1/r2 的依赖快照 + 三次拒绝响应
+    status: red
+
+  - id: TC-017.S04
+    title: Claim 绑定 Revision，重复认领被拒绝
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 两个开发者会话同时看到同一 Dev Task
+    steps:
+      - action: 同时认领
+        expect: 只有一方成功，另一方收到已认领提示（含当前持有人）
+      - action: 用与认领时不同的 Revision 提交完成
+        expect: 拒绝，说明 Revision 不匹配
+    assertions:
+      - 同一 Dev Task 仅一个 active Claim
+      - Claim 固定 Task Revision，完成必须基于同一 Revision
+    failure_paths:
+      - trigger: 持有人放弃
+        expect: 释放后可被他人认领，历史 Claim 保留
+    evidence:
+      - 两次认领结果 + Revision 不匹配的拒绝
+    status: red
+
+  - id: TC-017.S05
+    title: 完成必须提交代码与证据，集成任务不自动 push
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Dev Task 达到待完成状态
+    steps:
+      - action: 只提交摘要、不提交 commit 与自测结果就点完成
+        expect: 拒绝，列出缺失项（commit hash / Artifact / 自测 / 未解决问题）
+      - action: 补齐后完成
+        expect: 完成记录含全部五项
+      - action: 由集成任务处理合并
+        expect: 集成任务检查 Worktree 分支、冲突与集成测试，默认不自动 push
+    assertions:
+      - 完成定义包含五类证据，缺一不可
+      - 集成任务默认不 push，需显式操作
+    failure_paths:
+      - trigger: 集成出现冲突
+        expect: 进入 waiting_human 并保留分支，不自动覆盖
+    evidence:
+      - 拒绝与成功两次记录 + 集成任务的 push 行为
+    status: red

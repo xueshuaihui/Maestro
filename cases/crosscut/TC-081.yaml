@@ -1,0 +1,74 @@
+cluster: TC-081
+title: Context Pack 的可重现性
+domain: crosscut
+page: P29
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#context
+requirement_ids:
+  - FR-CONTEXT-001
+notes: >-
+  同一次执行拿到的上下文，事后必须能被完整重建——
+  版本引用、Hash、裁剪报告三者齐备，才谈得上"复现"。
+scenarios:
+  - id: TC-081.S01
+    title: 同一输入重建出同一份 Pack
+    kind: happy
+    automation: contract
+    preconditions:
+      - 一次已执行的 Pack P，含版本引用与 Hash
+    steps:
+      - action: 用记录的输入重建
+        expect: 重建结果与 P 的条目集合、顺序、Hash 完全一致
+      - action: 比对裁剪报告
+        expect: 被裁剪的条目与理由一致
+    assertions:
+      - Pack Hash 可稳定复现
+      - 条目顺序确定，不依赖哈希表遍历顺序
+    failure_paths:
+      - trigger: 依赖的知识被取代
+        expect: 重建仍指向原版本；若原版本不可得则明确报缺失
+    evidence:
+      - 两次重建的 Hash 与差异报告
+    status: red
+
+  - id: TC-081.S02
+    title: 裁剪必须留报告且可解释
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 候选内容超过 token 预算
+    steps:
+      - action: 构建 Pack
+        expect: 产出裁剪报告，列出被排除条目与原因（超预算/低相关/权限）
+      - action: 检查预算边界
+        expect: 结果不超过预算，且优先保留高相关与必需项
+    assertions:
+      - 任何被排除的条目都出现在裁剪报告中，不存在无记录丢弃
+      - 报告能回答"为什么这条没进来"
+    failure_paths:
+      - trigger: 必需项被裁掉
+        expect: 构建失败并报告冲突，不产出缺必需项的 Pack
+    evidence:
+      - 裁剪报告 + 预算前后对比
+    status: red
+
+  - id: TC-081.S03
+    title: Pack 权限不超过请求者权限
+    kind: permission
+    automation: integration
+    preconditions:
+      - 请求者对部分候选内容无权限
+    steps:
+      - action: 构建 Pack
+        expect: 无权限条目被排除，并在报告中记为权限原因
+      - action: 用他人身份重建同一 Pack
+        expect: 结果按该身份权限重新计算，不复用越权缓存
+    assertions:
+      - Pack 内容 ⊆ 请求者可见集合
+      - 缓存键包含身份/权限维度
+    failure_paths:
+      - trigger: 权限变更后旧 Pack 被复用
+        expect: 检测到权限变化即失效重建
+    evidence:
+      - 两种身份的 Pack 差异 + 缓存行为
+    status: red

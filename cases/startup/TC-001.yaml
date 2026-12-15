@@ -7,6 +7,8 @@ prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
 requirement_ids:
   - PRD-CLI-001
   - PRD-CLI-008
+  - NFR-PERF-001
+  - NFR-PERF-002
 notes: >-
   对应 PRD-CLI-001（首次启动自动扫描、扫描不阻塞主窗口）与 PRD-CLI-008（扫描不创建任何业务实体）。
   这是 P00 的入口用例簇：客户端启动后必须先给可交互界面，再在后台完成发现。
@@ -30,6 +32,7 @@ scenarios:
       - 主窗口可交互时间（process start → first interactive paint）≤ 3s，取值来自客户端启动遥测
       - 扫描期间 UI 线程无 >200ms 的阻塞（无未响应窗口）
       - 扫描进度事件至少每 500ms 推送一次
+      - 冷启动到可交互的内存峰值不超过基线值（NFR-PERF-001/002 的阈值为性能预算，越界即失败）
     failure_paths:
       - trigger: 扫描耗时超过 30 秒
         expect: 界面保持可交互，扫描区显示"仍在扫描（已 N 秒）"，不弹阻塞式模态

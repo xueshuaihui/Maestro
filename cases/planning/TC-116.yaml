@@ -1,0 +1,94 @@
+cluster: TC-116
+title: 研发迭代看板与退出条件
+domain: planning
+page: P18
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#iterations
+requirement_ids:
+  - PRD-PLAN-001
+  - PRD-PLAN-002
+notes: >-
+  迭代是"这一批活什么时候算完"。退出条件是硬门：有未关闭 Dev Task、未处理 Defect、
+  未完成 QA 或集成未通过，就不能标完成——否则完成率变成自我声明。
+scenarios:
+  - id: TC-116.S01
+    title: 迭代六项信息与任务完成率真实
+    kind: happy
+    automation: client
+    preconditions:
+      - 一个含 10 个任务的迭代，4 个已完成
+    steps:
+      - action: 打开 P18 查看迭代
+        expect: 显示目标、范围、状态、开始/结束日期、完成条件、完成率
+      - action: 完成任务使已完成数变为 5
+        expect: 完成率刷新为 50%，与看板计数一致
+    assertions:
+      - 目标、范围、状态、起止日期、完成条件、完成率六项逐项非空或有显式「未设定」
+      - 完成率由任务状态实时计算，不接受手工填写
+    failure_paths:
+      - trigger: 任务被移出迭代
+        expect: 分母随之减少，完成率重算
+    evidence:
+      - 迭代卡 + 完成率前后对比
+    status: red
+
+  - id: TC-116.S02
+    title: 退出条件四项均未满足时不可标记完成
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 迭代含 1 个未关闭 Dev Task、1 个待处理 Defect、1 个未完成 QA、1 次集成未通过
+    steps:
+      - action: 尝试把迭代标记完成
+        expect: 拒绝并逐项列出四项未满足原因
+      - action: 依次清掉四项后再次标记
+        expect: 四项全绿后允许完成
+    assertions:
+      - 四个校验项独立判定，缺一即拒绝
+      - 拒绝原因定位到具体任务/缺陷，不是笼统"条件未满足"
+    failure_paths:
+      - trigger: 集成通过后又出现冲突
+        expect: 重新置为未通过并阻止完成
+    evidence:
+      - 五次标记结果（四次拒绝 + 一次成功）
+    status: red
+
+  - id: TC-116.S03
+    title: 迭代编辑产生版本，在途任务用锁定快照
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 迭代 v1 已发布，其中 Node Task N 正在运行
+    steps:
+      - action: 修改迭代范围与顺序
+        expect: 生成 v2，v1 仍可查
+      - action: 查看运行中的 N
+        expect: N 仍使用 v1 的锁定计划快照，不受 v2 影响
+    assertions:
+      - 编辑产生新版本，旧版本不可变
+      - 在途节点使用锁定快照，不回读最新版本
+    failure_paths:
+      - trigger: v2 删除了 N 所在阶段
+        expect: N 继续按 v1 完成，不被中断
+    evidence:
+      - v1/v2 对比 + N 的快照引用
+    status: red
+
+  - id: TC-116.S04
+    title: P18 五态
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 无迭代 / 依赖未就绪 / 已完成 / 迭代不存在
+    steps:
+      - action: 依次进入五种状态
+        expect: 依赖未就绪态显示阻塞的迭代；已完成态为只读并保留退出条件快照
+    assertions:
+      - 五态标记稳定可断言
+      - 已完成迭代不可再改范围
+    failure_paths:
+      - trigger: 迭代不存在但被任务引用
+        expect: 任务页显示"迭代已删除"并保留原始 ID
+    evidence:
+      - 五态截图
+    status: red

@@ -1,0 +1,96 @@
+cluster: TC-115
+title: 角色库定义与三方引用一致性
+domain: workflow
+page: P09
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#roles
+requirement_ids:
+  - PRD-ROLE-001
+  - PRD-TEAM-002
+notes: >-
+  角色是三处引用的交汇点：工作流节点说要什么角色、员工档案说能承担什么角色、
+  团队说在团队内实际用什么角色。三者错位就会出现"派了个不合格的人"。
+scenarios:
+  - id: TC-115.S01
+    title: 角色六要素齐备且被工作流正确引用
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个含 Agent Task 节点的工作流引用角色 R
+    steps:
+      - action: 打开 P09 查看 R
+        expect: 显示职责、技能、输入契约、输出契约、能力要求、验收规则六项
+      - action: 删除或改名 R
+        expect: 提示被引用位置，禁止在仍有引用时删除
+    assertions:
+      - 六要素非空，契约字段为结构化 schema 而非自由文本
+      - 角色被引用时不可删除，报出所有引用点
+    failure_paths:
+      - trigger: 修改 R 的输出契约后旧工作流未重发布
+        expect: 标记该工作流需重新校验
+    evidence:
+      - 角色详情 + 删除拦截与引用清单
+    status: red
+
+  - id: TC-115.S02
+    title: 员工资格与团队角色范围不越界
+    kind: permission
+    automation: contract
+    preconditions:
+      - 角色 R；员工 E（资格含 R）；团队 T（E 在 T 内承担角色 R）
+    steps:
+      - action: 员工 E 无 R 资格但 T 把 R 派给 E
+        expect: 拒绝，提示资格不足
+      - action: T 只把 R 的窄范围授予 E
+        expect: E 在该团队内只能执行该窄范围内的节点
+    assertions:
+      - 团队授权不得突破员工资格上限
+      - 团队内角色范围可窄于资格，不可宽于资格
+    failure_paths:
+      - trigger: 员工资格被回收后在途任务仍用 R
+        expect: 新节点不派发，在途任务按既有规则继续或转人工
+    evidence:
+      - 两次越界拒绝 + 一次窄范围放行
+    status: red
+
+  - id: TC-115.S03
+    title: P09 五态与契约不完整
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 无角色 / 契约缺失 / 被引用锁定 / 角色不存在
+    steps:
+      - action: 依次进入五种状态
+        expect: 被引用锁定态禁用删除并给出引用清单入口；契约缺失态精确指出缺哪一项
+      - action: 在无角色态点击新建
+        expect: 进入编辑态，六项均可填
+    assertions:
+      - 五态标记稳定可断言
+      - 被引用锁定不是错误而是一种状态
+    failure_paths:
+      - trigger: 并发两次编辑同一角色
+        expect: 后提交者收到版本冲突提示
+    evidence:
+      - 五态截图
+    status: red
+
+  - id: TC-115.S04
+    title: 契约变更后的引用兼容性
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 角色 R v1 的输出契约含字段 a、b；两个工作流引用 R
+    steps:
+      - action: 将 R 升级为 v2，删除字段 b
+        expect: 引用 R 的两个工作流被标记为需重新校验
+      - action: 在未重新校验的情况下发布其中一个工作流
+        expect: 拒绝发布并指出缺失字段 b
+    assertions:
+      - 契约破坏性变更会传播到所有引用点
+      - 旧工作流不得在未校验的情况下继续使用新契约
+    failure_paths:
+      - trigger: v2 仅新增可选字段
+        expect: 视为兼容变更，引用方无需重新校验但记录版本号
+    evidence:
+      - 两个工作流的校验标记 + 一次发布拒绝
+    status: red

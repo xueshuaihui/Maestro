@@ -1,0 +1,98 @@
+cluster: TC-112
+title: 工作流库卡片与发布状态
+domain: workflow
+page: P06
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+requirement_ids:
+  - PRD-WF-001
+  - PRD-WF-003
+notes: >-
+  P06 是"选哪张图"的页面。它必须在一屏内让人分清：这是内置的还是我改的草稿、
+  发了没发、几个 Agent 几个人的活。这些字段缺一个，用户就得点进去才能判断。
+scenarios:
+  - id: TC-112.S01
+    title: 卡片六项信息齐备且状态可辨
+    kind: happy
+    automation: client
+    preconditions:
+      - 资产库含三种工作流：内置已发布、用户草稿、用户已发布
+    steps:
+      - action: 打开 P06
+        expect: 每张卡片显示名称、版本、用途、节点数量、Agent/人工节点数量、状态标签
+      - action: 区分三种状态
+        expect: 内置、草稿、已发布三者标签不同且文字可读（不只靠颜色）
+    assertions:
+      - 六项信息逐项非空
+      - 状态标签含文字，不仅颜色区分
+    failure_paths:
+      - trigger: 草稿无版本号
+        expect: 显示"未发布"而非空白或 v0
+    evidence:
+      - 三张卡片截图 + 字段清单
+    status: red
+
+  - id: TC-112.S02
+    title: 四个操作各自的结果可预期
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个已发布工作流
+    steps:
+      - action: 依次执行 编辑 / 复制 / 发布新版本 / 用于新需求
+        expect: 编辑进入 P07 并基于当前版本；复制生成独立草稿不共享引用；发布产生新版本号；用于新需求跳到 P02 且已预选该工作流
+      - action: 对内置工作流执行编辑
+        expect: 生成用户侧副本，不修改内置定义
+    assertions:
+      - 四个操作各自结果明确，不互相污染
+      - 内置定义永不被用户操作直接改写
+    failure_paths:
+      - trigger: 复制时未填名称
+        expect: 阻止并提示
+    evidence:
+      - 四次操作前后资产库对比
+    status: red
+
+  - id: TC-112.S03
+    title: P06 五态（含阶段与并行关系缺失）
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：加载中 / 无工作流 / 定义损坏 / 无权限查看 / 同名冲突
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案与动作；"定义损坏"时禁止"用于新需求"
+      - action: 在无工作流态点击新建
+        expect: 进入 P07 空白画布
+    assertions:
+      - 五态标记稳定可断言
+      - 损坏定义不出现在可选列表中
+    failure_paths:
+      - trigger: 卡片展示的阶段信息与实际 DAG 不一致
+        expect: 以 DAG 为准并提示刷新
+    evidence:
+      - 五态截图
+    status: red
+
+  - id: TC-112.S04
+    title: 同名与同版本冲突的处理
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 已存在名为「标准研发流程」的已发布工作流
+    steps:
+      - action: 新建同名工作流
+        expect: 阻止保存并提示重名，可改名继续
+      - action: 复制后立即以同版本号发布
+        expect: 版本号自动递增，不复用既有版本
+      - action: 复制时清空名称为空提交
+        expect: 阻止并保持原名称不变
+    assertions:
+      - 名称唯一性在保存时校验
+      - 版本号由系统递增，用户不可写死重复值
+    failure_paths:
+      - trigger: 并发两次复制同名
+        expect: 仅一条成功，另一条报冲突
+    evidence:
+      - 三次冲突提示
+    status: red

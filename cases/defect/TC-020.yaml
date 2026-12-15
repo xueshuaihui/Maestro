@@ -1,0 +1,76 @@
+cluster: TC-020
+title: Rework Cycle：新一轮节点任务与 Attempt
+domain: defect
+page: P11
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-REWORK-001
+  - PRD-REWORK-002
+notes: >-
+  返工不是"重跑同一个任务"，而是"在新基线上生成新一轮 Node Task"。
+  旧历史必须完整保留，新轮次必须可区分——否则返工就成了覆盖，审计无从谈起。
+scenarios:
+  - id: TC-020.S01
+    title: 返工生成新 Node Task generation 与新 Attempt
+    kind: happy
+    automation: integration
+    preconditions:
+      - 节点 N 的第 1 轮完成但被 QA 判为需要返工
+    steps:
+      - action: 触发返工
+        expect: N 生成 generation=2 的新 Node Task，Attempt 从 1 开始重新计数
+      - action: 查看历史
+        expect: generation=1 的 Node Task 与它的 Attempt 完整保留，状态为 superseded
+    assertions:
+      - generation 单调递增
+      - 旧 generation 不被删除、不被改写状态为"完成"
+      - 新轮次 Attempt 独立计数
+    failure_paths:
+      - trigger: 返工时上一轮仍在执行
+        expect: 阻止返工或先取消，不允许两代同时处于 executing
+    evidence:
+      - 两代 Node Task 与各自 Attempt 列表
+    status: red
+
+  - id: TC-020.S02
+    title: 返工不破坏 DAG 结构
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 工作流 DAG 已发布
+    steps:
+      - action: 执行一次返工循环
+        expect: Workflow Definition 仍是 DAG，返工以"循环运行"表达而非在定义中加回边
+      - action: 重新发布校验
+        expect: 仍通过，节点集合未因返工改变
+    assertions:
+      - Definition 为不可变 DAG
+      - 返工轮次是运行时概念，不写回定义
+    failure_paths:
+      - trigger: 实现试图在定义中加回边表达返工
+        expect: 发布校验拒绝
+    evidence:
+      - 返工前后 Definition 快照对比
+    status: red
+
+  - id: TC-020.S03
+    title: 返工依据可定位到具体证据
+    kind: happy
+    automation: integration
+    preconditions:
+      - 返工由缺陷 D 触发
+    steps:
+      - action: 查看新 Node Task 的输入
+        expect: 含触发它的缺陷 ID、失败证据引用与目标基线 commit
+      - action: 执行完成后
+        expect: 完成记录引用该缺陷，形成"缺陷 → 返工 → 复测"闭环
+    assertions:
+      - 返工输入必须包含触发源，不能是"再来一次"
+      - 闭环引用在两侧都可查
+    failure_paths:
+      - trigger: 手工发起返工且无触发源
+        expect: 允许但必须填写原因，并标记为 manual_rework
+    evidence:
+      - 新 Node Task 的输入字段
+    status: red

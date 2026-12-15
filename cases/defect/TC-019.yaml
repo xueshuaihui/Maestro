@@ -1,0 +1,75 @@
+cluster: TC-019
+title: QA 缺陷创建与缺陷绑定
+domain: defect
+page: P16
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#records
+requirement_ids:
+  - PRD-QA-001
+  - PRD-QA-002
+notes: >-
+  缺陷的价值不在"被记录"，而在"绑定了可复现的基线与目标"。
+  没有基线就说不清在什么版本上发现，没有目标就没人认领修复。
+scenarios:
+  - id: TC-019.S01
+    title: 缺陷必须绑定 QA 基线、目标开发任务与证据
+    kind: happy
+    automation: integration
+    preconditions:
+      - QA 节点在一个确定的 commit 上执行并通过失败用例发现 1 个缺陷
+    steps:
+      - action: 创建缺陷
+        expect: 记录 QA 基线 commit、目标 Dev Task、失败用例与日志证据
+      - action: 从缺陷跳到目标任务
+        expect: 可直达该 Dev Task，且该任务状态被标记为需要返工
+    assertions:
+      - 缺陷三要素（基线 commit / 目标任务 / 证据）缺一不可
+      - 目标任务必须与缺陷所在 Work Item 一致
+    failure_paths:
+      - trigger: 无法确定目标任务
+        expect: 允许创建为"未定目标"，但必须在界面显著提示并阻止进入返工流程
+    evidence:
+      - 缺陷详情的三要素 + 任务状态变化
+    status: red
+
+  - id: TC-019.S02
+    title: 同一缺陷跨轮次可追踪
+    kind: happy
+    automation: integration
+    preconditions:
+      - 缺陷 D 已产生一次返工
+    steps:
+      - action: 查看缺陷时间线
+        expect: 显示"发现 → 返工 → 复测"各轮次，含每轮的 commit 与结论
+      - action: 复测失败
+        expect: 轮次 +1，缺陷保持打开，附新的失败证据
+    assertions:
+      - 轮次单调递增，历史证据不被覆盖
+      - 关闭需要一次通过的复测记录，不能手工改状态
+    failure_paths:
+      - trigger: 返工后未复测就关闭
+        expect: 拒绝关闭并提示缺少复测证据
+    evidence:
+      - 缺陷时间线 + 各轮证据
+    status: red
+
+  - id: TC-019.S03
+    title: 缺陷与业务状态解耦
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 缺陷 D 已关闭
+    steps:
+      - action: 重新打开 D
+        expect: 仅改变缺陷状态，不自动回滚已验收的 Work Item
+      - action: 关闭 D 时 Work Item 仍在验收中
+        expect: Work Item 状态不受缺陷状态驱动；两者各自独立推进
+    assertions:
+      - 缺陷状态变更不影响 Work Item / Run 的业务状态机
+      - 任何联动都必须显式声明并留审计
+    failure_paths:
+      - trigger: 有人期望"关闭缺陷即验收通过"
+        expect: 明确提示需单独执行验收动作
+    evidence:
+      - 缺陷与 Work Item 两条状态线
+    status: red

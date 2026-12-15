@@ -1,0 +1,75 @@
+cluster: TC-114
+title: 员工档案与运行态汇总
+domain: workbench
+page: P08
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#employees
+requirement_ids:
+  - PRD-EMP-001
+  - PRD-TEAM-001
+notes: >-
+  员工档案是"这个人是谁、能干什么"。它不该承载"这个人在哪台机器上跑"——
+  后者是 Assignment 的事。把两件事塞在一个页面，配置就会漂移。
+scenarios:
+  - id: TC-114.S01
+    title: 档案字段与只读团队汇总
+    kind: happy
+    automation: client
+    preconditions:
+      - 一个启用中的员工，已加入两个团队
+    steps:
+      - action: 打开 P08 员工档案
+        expect: 显示名称、Employee ID、说明、角色资格、启用状态
+      - action: 查看团队汇总
+        expect: 只读列出所属团队，不提供在此处增删团队的入口
+    assertions:
+      - 五项基础字段非空，Employee ID 不可编辑
+      - 团队汇总为只读，无绑定/解绑控件
+    failure_paths:
+      - trigger: 试图在档案中绑定 CLI
+        expect: 页面不提供该控件；接口层也拒绝而非静默忽略
+    evidence:
+      - 档案页截图 + 接口拒绝记录
+    status: red
+
+  - id: TC-114.S02
+    title: 禁用员工的资格与归属处理
+    kind: state
+    automation: integration
+    preconditions:
+      - 一个员工在两个团队中承担角色
+    steps:
+      - action: 将员工置为禁用
+        expect: 状态变为 disabled；新派发不再选中该员工，历史任务与会话保留
+      - action: 团队页查看该员工
+        expect: 显示已禁用标记，不静默从团队中移除
+    assertions:
+      - 禁用不删除数据，不自动退出团队
+      - 新派发跳过禁用员工
+    failure_paths:
+      - trigger: 禁用员工仍持有有效 Workspace Lease
+        expect: 不自动释放，需走人工干预流程
+    evidence:
+      - 禁用前后派发结果 + 团队页标记
+    status: red
+
+  - id: TC-114.S03
+    title: P08 五态与角色资格为空
+    kind: boundary
+    automation: client
+    preconditions:
+      - 构造：加载中 / 无员工 / Employee ID 冲突 / 无角色资格 / 员工不存在
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案；无角色资格的员工显示"未授予任何角色"并指向 P09
+      - action: 用已存在的 Employee ID 新建
+        expect: 阻止并指出冲突的具体员工
+    assertions:
+      - 五态标记稳定可断言
+      - 空资格不等于加载失败
+    failure_paths:
+      - trigger: 员工被删除后从历史任务点入
+        expect: 显示"员工已不存在"并保留历史归属信息
+    evidence:
+      - 五态截图
+    status: red

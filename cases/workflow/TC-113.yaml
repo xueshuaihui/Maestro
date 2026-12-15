@@ -1,0 +1,100 @@
+cluster: TC-113
+title: 工作流编辑器画布与节点约束
+domain: workflow
+page: P07
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflow-editor
+requirement_ids:
+  - PRD-WF-002
+  - PRD-WF-003
+notes: >-
+  编辑器只描述"什么活、谁的角色、什么条件、什么契约"，绝不写死具体员工或机器。
+  这是工作流能复用的前提——写死了就退化成一次性脚本。
+scenarios:
+  - id: TC-113.S01
+    title: 五类节点各有必填契约，保存前校验
+    kind: happy
+    automation: integration
+    preconditions:
+      - 空白画布，已加载角色库
+    steps:
+      - action: 拖入 Agent Task 节点并选角色
+        expect: 可从角色库选 Role Definition，保存后该节点引用 role_id 而非员工 ID
+      - action: 拖入 Human Task 与 Approval 节点
+        expect: Human Task 定义处理人条件；Approval 定义审批人来源
+      - action: 拖入 Condition 与 Integration Task
+        expect: Condition 要求表达式与分支；Integration Task 要求待集成分支规则与测试要求
+    assertions:
+      - 五类节点的必填项缺失时无法保存并精确指出缺哪项
+      - 节点只引用 role_id，不出现 employee_id / team_id / cli 字段
+    failure_paths:
+      - trigger: 在节点里填入具体员工 ID
+        expect: 拒绝保存并说明应改为角色引用
+    evidence:
+      - 五类节点配置截图 + 校验报错
+    status: red
+
+  - id: TC-113.S02
+    title: 依赖/并行/汇合/条件/失败策略可表达且可校验
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 已建 A、B、C 三节点
+    steps:
+      - action: 设 A→B、A→C 并行，B、C 汇合到 D
+        expect: 画布显示并行分叉与汇合，D 等待 B、C 均完成
+      - action: 将 D 的失败策略设为 fail-fast / continue 各一次
+        expect: 两种策略在运行时行为不同，配置落盘后读回一致
+      - action: 删除 B 但保留 B→D 依赖
+        expect: 阻止删除或同步清理依赖，不留悬空引用
+    assertions:
+      - 并行汇合语义明确（AND-join）
+      - 失败策略可配置且落盘-读回一致
+    failure_paths:
+      - trigger: 条件分支穷尽性不足
+        expect: 发布前报"未定义条件"
+    evidence:
+      - 画布 DAG + 配置落盘 JSON
+    status: red
+
+  - id: TC-113.S03
+    title: 输入输出与验收契约绑定节点
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个 Agent Task 节点
+    steps:
+      - action: 为该节点声明输入 Artifact 契约与输出 Artifact 契约
+        expect: 契约以 schema 形式保存，运行前校验输入齐备
+      - action: 声明验收条件
+        expect: 验收条件绑定到节点，完成后据此判定而非人工口头确认
+    assertions:
+      - 输入不齐备时节点不进入可执行状态
+      - 输出不符合契约时节点不得标记 succeeded
+    failure_paths:
+      - trigger: 输出契约与下游输入契约不匹配
+        expect: 发布校验阶段报错
+    evidence:
+      - 契约定义 + 一次不匹配的校验结果
+    status: red
+
+  - id: TC-113.S04
+    title: P07 五态与未保存离开保护
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：加载中 / 空白 / 校验失败 / 只读（查看内置） / 已改动未保存
+    steps:
+      - action: 依次进入五种状态
+        expect: 只读态禁用编辑控件；已改动态显示未保存标记
+      - action: 在有未保存改动时离开
+        expect: 二次确认，选择放弃才丢弃
+    assertions:
+      - 五态标记稳定可断言
+      - 未保存改动不会因导航静默丢失
+    failure_paths:
+      - trigger: 浏览器刷新
+        expect: 恢复本地草稿或明确提示已丢失
+    evidence:
+      - 五态截图 + 离开拦截
+    status: red

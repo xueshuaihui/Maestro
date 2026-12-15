@@ -1,0 +1,74 @@
+cluster: TC-045
+title: 开源合规交付物：SBOM、许可证与 NOTICE
+domain: release
+page: P22
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+requirement_ids:
+  - NFR-MAINT-001
+notes: >-
+  合规不是"发布前补一份文档"，而是随构建产物一起生成、可被签名校验的交付物。
+  判据是"取了某个 commit 能否独立复现同一份 SBOM"。
+scenarios:
+  - id: TC-045.S01
+    title: 构建产出 SBOM、许可证清单与 NOTICE
+    kind: happy
+    automation: contract
+    preconditions:
+      - 一个干净的 main 提交
+    steps:
+      - action: 执行发布构建
+        expect: 生成 SBOM、许可证清单、NOTICE 三个文件，均带内容与版本
+      - action: 检查 SBOM 覆盖
+        expect: 覆盖全部直接与传递依赖，含版本与许可证字段
+    assertions:
+      - SBOM、许可证清单、NOTICE 三件产物均已生成且内容非空
+      - SBOM 条目数 ≥ 依赖锁文件条目数
+    failure_paths:
+      - trigger: 某依赖许可证无法识别
+        expect: 构建失败并列出该依赖，不静默标为 unknown 放行
+    evidence:
+      - 三件产物 + 条目数对比
+    status: red
+
+  - id: TC-045.S02
+    title: 同一提交可复现同一份 SBOM
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 两个不同时间、不同机器上的构建
+    steps:
+      - action: 各自构建并比对 SBOM
+        expect: 除时间戳等易变字段外，依赖集合与版本逐条一致
+      - action: 在依赖未变的提交上重跑
+        expect: 生成结果稳定，不因重建而产生噪声差异
+    assertions:
+      - SBOM 的稳定字段可对比
+      - 易变字段被明确排除在比对之外
+    failure_paths:
+      - trigger: 缓存导致 SBOM 与实际依赖不符
+        expect: 用例失败；SBOM 必须从锁文件与产物实测生成
+    evidence:
+      - 两份 SBOM 的差异报告
+    status: red
+
+  - id: TC-045.S03
+    title: 产物可签名校验且禁止清单生效
+    kind: error
+    automation: contract
+    preconditions:
+      - 存在一份禁止使用的许可证清单
+    steps:
+      - action: 引入一个使用禁止许可证的依赖
+        expect: 构建失败并指出依赖名与许可证
+      - action: 校验已发布产物的签名
+        expect: 签名校验通过；被篡改的产物校验失败
+    assertions:
+      - 禁止清单在 CI 中强制生效
+      - 签名校验能识别篡改
+    failure_paths:
+      - trigger: 需要例外放行的依赖
+        expect: 走显式审批并记录在 NOTICE 与 SBOM 备注中
+    evidence:
+      - 构建失败信息 + 签名校验结果
+    status: red

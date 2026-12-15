@@ -1,0 +1,119 @@
+cluster: TC-046
+title: 通知 Inbox 的持久化、幂等与降级
+domain: notification
+page: P23
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#notifications
+requirement_ids:
+  - PRD-NOT-001
+  - PRD-NOT-002
+  - PRD-NOT-003
+  - NFR-OBS-003
+notes: >-
+  通知是"把人拉回来"的唯一手段，它必须比 UI 更可靠：
+  提交后可查、重启不丢、重复不刷屏、系统通知被拒时收件箱仍可用。
+scenarios:
+  - id: TC-046.S01
+    title: 关注级事件提交后 1 秒内可查询
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一条关注级事件（如需人工审批）
+    steps:
+      - action: 事件提交后立即查询 Inbox
+        expect: p95 ≤ 1s 内可查到该通知
+      - action: 查看通知内容
+        expect: 含来源、级别、关联对象与跳转入口
+    assertions:
+      - 从事件提交到可查询的 p95 ≤ 1000ms（取 20 次样本）
+      - 通知与来源事件可通过 id 互查
+    failure_paths:
+      - trigger: 通知服务不可用
+        expect: 事件本身不失败，通知进入待投递队列并标记延迟
+    evidence:
+      - 20 次采样的耗时分位 + 通知详情
+    status: red
+
+  - id: TC-046.S02
+    title: 重复事件、Replay 与重启只生成一条通知
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 同一关注级事件被重复投递，并执行一次 Replay 与一次 Daemon 重启
+    steps:
+      - action: 三种情况各执行一次
+        expect: Inbox 中该事项始终只有 1 条未读通知
+      - action: 查看通知的更新时间
+        expect: 重复触发只更新"最近发生时间"，不新增条目
+    assertions:
+      - 通知去重键 = (事件语义 id, 关联对象)，而非投递次数
+      - Replay 与重启均不产生新条目
+    failure_paths:
+      - trigger: 去重键冲突但语义不同
+        expect: 拆分为两条，不误合并
+    evidence:
+      - 三次操作后的通知条目数与时间戳
+    status: red
+
+  - id: TC-046.S03
+    title: 标记已读/关闭不改变业务状态
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一条"待人工审批"通知
+    steps:
+      - action: 标记已读并关闭通知
+        expect: 审批节点仍为待处理，业务状态不变
+      - action: 查看审批页
+        expect: 仍可正常处理；通知状态与业务状态互不驱动
+    assertions:
+      - 通知状态是独立维度
+      - 关闭通知不产生"已处理"的业务含义
+    failure_paths:
+      - trigger: 用户误以为关闭即处理
+        expect: 通知详情明确写"关闭通知不会处理该事项"
+    evidence:
+      - 通知状态与审批状态两条线
+    status: red
+
+  - id: TC-046.S04
+    title: OS 通知被拒时 Inbox 仍完整可用
+    kind: recovery
+    automation: client
+    preconditions:
+      - 系统通知权限被拒绝
+    steps:
+      - action: 触发若干关注级事件
+        expect: Inbox 内条目齐全，界面提示"系统通知已关闭"并提供开启指引
+      - action: 恢复权限
+        expect: 之后的通知可正常弹出；积压的旧通知不集中轰炸
+    assertions:
+      - Inbox 不依赖 OS 通知权限
+      - 权限恢复不补发历史弹窗，只影响新通知
+    failure_paths:
+      - trigger: 权限被拒且 Inbox 未打开
+        expect: 应用内角标仍显示未读数
+    evidence:
+      - 权限拒绝前后的 Inbox 条目与提示
+    status: red
+
+  - id: TC-046.S05
+    title: 通知内容不含 prompt、秘密与私有推理
+    kind: nfr
+    automation: contract
+    preconditions:
+      - 一条由 Agent 执行触发的通知
+    steps:
+      - action: 检查通知正文与摘要
+        expect: 只含对象名、状态、时间与可公开摘要
+      - action: 扫描落盘
+        expect: 通知表与推送 payload 中零命中秘密与推理文本
+    assertions:
+      - 通知 payload 走与日志同一套脱敏规则
+      - 摘要长度有上限，不整段搬运上下文
+    failure_paths:
+      - trigger: 摘要包含了 prompt 片段
+        expect: 用例失败并补脱敏规则
+    evidence:
+      - 通知 payload 扫描结果
+    status: red

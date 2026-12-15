@@ -1,0 +1,75 @@
+cluster: TC-079
+title: Knowledge 审批门与作用域隔离
+domain: crosscut
+page: P28
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#knowledge
+requirement_ids:
+  - FR-KNOWLEDGE-001
+notes: >-
+  未经验证的知识一旦进入默认 Context Pack，就会被当作事实注入下游执行。
+  因此"候选不默认可见"和"受限知识不越权检索"是同一条要求的两道门。
+  本簇为 A 级：知识串项目会直接把 A 项目的结论当作 B 项目的依据。
+scenarios:
+  - id: TC-079.S01
+    title: candidate 不进入默认 Context Pack
+    kind: happy
+    automation: integration
+    preconditions:
+      - 知识 Entry 处于 candidate 状态
+    steps:
+      - action: 构建一个默认 Context Pack
+        expect: 不包含该 candidate
+      - action: 审批通过后重建
+        expect: 该 Entry 出现在 Context Pack 中，并标注版本
+    assertions:
+      - 默认收集只取 approved
+      - 版本指针只能指向同 Entry 的 approved 版本（current pointer 约束）
+    failure_paths:
+      - trigger: 指针被指向 candidate
+        expect: 数据库约束或校验拒绝
+    evidence:
+      - 两次 Context Pack 的条目差异
+    status: red
+
+  - id: TC-079.S02
+    title: 跨项目与受限知识不可越权检索
+    kind: permission
+    automation: integration
+    preconditions:
+      - Project A 的知识被标记为受限；用户在 Project B
+    steps:
+      - action: 在 B 的知识检索中搜索 A 的受限内容
+        expect: 零命中，且不提示"存在但无权限"
+      - action: 通过直接引用 id 尝试读取
+        expect: 拒绝，返回与"不存在"一致的错误
+    assertions:
+      - 检索层与读取层都做作用域过滤
+      - 错误信息不泄漏存在性
+    failure_paths:
+      - trigger: 通过 Context Pack 间接带入受限知识
+        expect: 组装阶段过滤，审计记录一次越权尝试
+    evidence:
+      - 两次尝试的响应 + 审计
+    status: red
+
+  - id: TC-079.S03
+    title: 知识版本化与取代关系完整
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个已批准 Entry 的 v1
+    steps:
+      - action: 发布 v2 并标记取代 v1
+        expect: v1 转 superseded，v2 为 current；两版均可读
+      - action: 检查引用 v1 的历史 Context Pack
+        expect: 仍指向 v1，不被静默升级
+    assertions:
+      - current 指针唯一
+      - 历史引用不随新版本变化
+    failure_paths:
+      - trigger: 删除 v1
+        expect: 禁止删除被引用版本
+    evidence:
+      - 版本状态与历史 Pack 引用
+    status: red

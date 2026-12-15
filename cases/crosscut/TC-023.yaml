@@ -1,0 +1,76 @@
+cluster: TC-023
+title: 人工审批节点：通过、拒绝与无 Agent 会话
+domain: crosscut
+page: P13
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+requirement_ids:
+  - PRD-APR-001
+notes: >-
+  审批是人做的决定，不是 Agent 的。因此它必须留人名、原因与证据，
+  且绝不能因为"流程要走下去"而被自动通过或产生 Agent 会话。
+scenarios:
+  - id: TC-023.S01
+    title: 通过需带证据，拒绝需带原因
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Approval 节点处于待处理
+    steps:
+      - action: 直接点通过但不附证据
+        expect: 拒绝提交，要求选择或上传证据
+      - action: 附证据后通过
+        expect: 记录审批人、时间、证据引用，节点转为 approved
+      - action: 对另一个节点执行拒绝
+        expect: 必须填写原因；拒绝后下游不解锁，且带上拒绝原因
+    assertions:
+      - 通过与拒绝都必须有"人 + 时间 + 依据"
+      - 拒绝原因必填，不允许空字符串
+    failure_paths:
+      - trigger: 审批超时
+        expect: 保持待处理并提醒，不得自动通过
+    evidence:
+      - 三条审批记录（含拒绝）
+    status: red
+
+  - id: TC-023.S02
+    title: 人工节点不产生 Agent Session
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 工作流含 1 个人工审批节点
+    steps:
+      - action: 走完审批
+        expect: session 与 host_binding 表均为 0
+      - action: 查看节点详情
+        expect: 无"执行人"分配、无 CLI、无会话状态字段
+    assertions:
+      - 人工节点全程不创建会话、不占用 CLI
+      - 节点详情不出现执行资源相关字段
+    failure_paths:
+      - trigger: 实现为人工节点预建会话
+        expect: 守卫失败
+    evidence:
+      - 会话表计数 + 节点详情截图
+    status: red
+
+  - id: TC-023.S03
+    title: 审批决定可追溯且不可篡改
+    kind: recovery
+    automation: contract
+    preconditions:
+      - 一条已通过的审批
+    steps:
+      - action: 尝试把 approved 改为 rejected
+        expect: 只允许追加新决定（带原因），不覆盖历史
+      - action: 查询审计
+        expect: 两次决定都在，按时间排序，各自含审批人与依据
+    assertions:
+      - 审批历史 append-only
+      - 最新决定生效，但旧决定可查
+    failure_paths:
+      - trigger: 同一人重复提交相同决定
+        expect: 幂等，不产生第二条相同记录
+    evidence:
+      - 审批历史两条记录
+    status: red

@@ -1,0 +1,99 @@
+cluster: TC-024
+title: 事件补拉、重复事件与投影一致性
+domain: observability
+page: P16
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#records
+requirement_ids:
+  - PRD-EVT-001
+  - PRD-OBS-001
+  - PRD-OBS-002
+  - NFR-OBS-001
+notes: >-
+  事件流是"唯一事实"，任何界面都是投影。补拉要能把断线期间补齐，
+  重复要能被去重，投影要能由事件重算出来——三者缺一，界面就开始说谎。
+  本簇为 A 级：事件重复投影会直接造成状态错乱与重复派发。
+scenarios:
+  - id: TC-024.S01
+    title: 断线后用 after_cursor 补齐且无重复投影
+    kind: happy
+    automation: integration
+    preconditions:
+      - 客户端已消费到游标 C100，随后断线，期间产生 C101..C110
+    steps:
+      - action: 用 after_cursor=C100 请求补拉
+        expect: 返回 C101..C110 且按游标升序
+      - action: 应用到本地投影
+        expect: 每条事件只被应用一次，界面状态与全量重算一致
+    assertions:
+      - 补拉返回的游标集合 = 缺失集合，无重无漏
+      - 应用后投影与"从头重算"结果逐字段一致
+    failure_paths:
+      - trigger: 补拉过程中又有新事件
+        expect: 新事件不被吞，下一轮补拉继续
+    evidence:
+      - 两次补拉的游标区间 + 投影对比
+    status: red
+
+  - id: TC-024.S02
+    title: 重复 host 事件不重复执行状态转换
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 同一条 host 事件被投递两次（同 event_id）
+    steps:
+      - action: 两次投递
+        expect: 第二次被识别为重复并丢弃；Attempt 状态只迁移一次
+      - action: 查看事件表
+        expect: 只有一条记录，或标记 duplicate=true 且不参与投影
+    assertions:
+      - event_id 幂等
+      - 状态机不因重复投递多走一步
+    failure_paths:
+      - trigger: 两个不同 event_id 携带相同语义变更
+        expect: 由状态机幂等规则处理（同状态迁移忽略），并记一条 anomaly
+    evidence:
+      - 两次投递的事件表与状态时间线
+    status: red
+
+  - id: TC-024.S03
+    title: 事件记录团队/工作流版本与节点映射
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一次真实执行的完整事件流
+    steps:
+      - action: 检查事件必填字段
+        expect: 每条事件含 team_version、workflow_version、node_mapping 快照引用
+      - action: 抽查人工审批与异常恢复事件
+        expect: 这两类事件同样带审计字段，不只是 Agent 类事件
+    assertions:
+      - 版本与映射引用为必填
+      - 审批、恢复、验收三类必须有审计事件
+    failure_paths:
+      - trigger: 事件缺版本引用
+        expect: 写入被拒绝，不允许产生无法回溯的事件
+    evidence:
+      - 事件字段抽样 + schema 校验
+    status: red
+
+  - id: TC-024.S04
+    title: 投影可重算，界面不自造状态
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 一个已有若干事件的 Run
+    steps:
+      - action: 清空投影并全量重放事件
+        expect: 重算后的 Run/节点状态与重放前一致
+      - action: 人为让投影与事件不一致
+        expect: 一致性检查能报出差异，并指出从哪条事件开始分叉
+    assertions:
+      - 投影是事件的纯函数
+      - 存在可执行的一致性校验命令
+    failure_paths:
+      - trigger: 事件本身缺失导致无法重算
+        expect: 明确报出缺失的游标区间，不猜测补全
+    evidence:
+      - 重放前后状态对比 + 一致性检查输出
+    status: red

@@ -1,0 +1,74 @@
+cluster: TC-082
+title: Workflow Journal 集成与 Handoff 来源追溯
+domain: observability
+page: P25
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#artifacts
+requirement_ids:
+  - FR-ASSET-002
+notes: >-
+  节点状态改变必须同时留下 Journal 记录；下游产物必须能指回上游 Revision 与 Hash。
+  两件事合起来回答了复盘时最重要的问题：这份产物的输入到底是哪一版。
+scenarios:
+  - id: TC-082.S01
+    title: 每次节点状态变更都有对应 Journal 记录
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个 Run 经过 pending → ready → executing → succeeded
+    steps:
+      - action: 对比状态迁移与 Journal
+        expect: 每次迁移都有且仅有一条对应记录，含节点、Attempt、时间
+      - action: 检查反向
+        expect: 每条状态类 Journal 都能定位到实际迁移，不产生"幽灵记录"
+    assertions:
+      - 状态迁移与 Journal 一一对应
+      - 记录含足够的定位字段（node/attempt/时间）
+    failure_paths:
+      - trigger: 迁移成功但 Journal 写失败
+        expect: 迁移回滚或进入待补写状态并告警，不允许静默缺记录
+    evidence:
+      - 迁移序列与 Journal 序列比对
+    status: red
+
+  - id: TC-082.S02
+    title: 下游 Handoff 引用上游 Revision 与 Hash
+    kind: happy
+    automation: contract
+    preconditions:
+      - 上游产出 Artifact 的 r1 并交接给下游
+    steps:
+      - action: 检查下游记录的输入引用
+        expect: 含 Artifact id + revision + hash 三元组
+      - action: 上游发布 r2 后
+        expect: 下游引用仍指向 r1，不漂移
+    assertions:
+      - Handoff 引用三元组齐备
+      - 引用不随最新版变化
+    failure_paths:
+      - trigger: 上游 r1 不可得
+        expect: 下游标记来源失效并阻断依赖它的产出
+    evidence:
+      - 下游输入引用 + 上游两版哈希
+    status: red
+
+  - id: TC-082.S03
+    title: 产物链可从末端还原到源头
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 一条 A → B → C 的产物链
+    steps:
+      - action: 从 C 反向追溯
+        expect: 能逐级还原到 A，每级含 Revision、Hash、执行 Attempt
+      - action: 中途某级 Revision 缺失
+        expect: 明确报出断点位置，不跳跃补全
+    assertions:
+      - 链路完整时可完整还原
+      - 断链时定位到具体环节
+    failure_paths:
+      - trigger: 存在环形引用
+        expect: 引用校验拒绝写入
+    evidence:
+      - 追溯输出（完整与断链两种情况）
+    status: red

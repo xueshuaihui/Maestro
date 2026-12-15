@@ -1,0 +1,120 @@
+cluster: TC-013
+title: Agent Session 按需创建与 Host Binding 隔离
+domain: dispatch
+page: P14
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-SES-001
+  - PRD-SES-002
+notes: >-
+  Employee Session 是稳定逻辑身份，Host Session 是某次 CLI 执行的具体对话。
+  两者一对多、且 Host ID 绝不跨 CLI 复用——这是"同一个员工换机器不丢身份、换 CLI 不串话"的地基。
+  本簇为 A 级：触碰会话隔离与跨 CLI 边界，一旦错就把两个执行环境的历史混在一起。
+scenarios:
+  - id: TC-013.S01
+    title: Session 在 Attempt 启动时才创建
+    kind: happy
+    automation: integration
+    preconditions:
+      - 员工 E、Work Item W、已锁定的 Assignment 均存在，尚未启动
+    steps:
+      - action: 查询 employee_session 表
+        expect: 0 行
+      - action: 启动 Attempt
+        expect: 创建 1 条 Employee Session（E + W + Project 作用域）与 1 条 Host Binding
+      - action: 再启动同一员工的第二个节点（同 Work Item）
+        expect: 复用同一条 Employee Session，新增 1 条 Host Binding（若 CLI 相同则复用同一 Host 会话或新建 Attempt 记录，按能力声明）
+    assertions:
+      - 创建时机严格等于 Attempt start，早一步都不行
+      - 同一 (Employee, Work Item) 内 Employee Session 唯一
+    failure_paths:
+      - trigger: Attempt 启动失败
+        expect: 回滚本次创建的 Session/Binding，不留孤立行
+    evidence:
+      - session/binding 表在启动前后的行数与主键
+    status: red
+
+  - id: TC-013.S02
+    title: 不同 Project 的会话互相隔离
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 员工 E 已有 Project A 下的 Session SA 与对话历史
+    steps:
+      - action: 让 E 在 Project B 的 Work Item 上启动
+        expect: 创建新的 Employee Session SB，不复用 SA
+      - action: 检查 SB 的上下文
+        expect: 不含 Project A 的任何对话或 Artifact
+    assertions:
+      - Session 键包含 Project，跨 Project 不复用
+      - 受控共享只能新建 Session Context 并只装载白名单 Artifact refs
+    failure_paths:
+      - trigger: 跨 Project 共享时被要求复用源 Host Session
+        expect: 拒绝；不得复用源 Host Session 或转移完整对话历史
+    evidence:
+      - 两条 Session 的作用域字段 + 上下文内容对比
+    status: red
+
+  - id: TC-013.S03
+    title: Host Session ID 不跨 CLI 复用
+    kind: happy
+    automation: contract
+    preconditions:
+      - 员工 E 先用 CLI-X 执行，后用 CLI-Y 执行同一节点
+    steps:
+      - action: 对比两次 Host Binding
+        expect: 两条记录的 host_session_id 不同，cli_fingerprint 不同，cwd 各自独立
+      - action: 用 schema 校验 Binding
+        expect: 必填 CLI fingerprint、Adapter/protocol 版本、Host Session ID、cwd、能力快照
+    assertions:
+      - (cli_fingerprint, host_session_id) 全局唯一，禁止跨 CLI 复用同一 Host ID
+      - Binding 记录能力快照，不只记 ID
+    failure_paths:
+      - trigger: 实现把 CLI-X 的 Host ID 直接写进 CLI-Y 的 Binding
+        expect: 唯一约束或守卫拒绝
+    evidence:
+      - 两条 Binding 的字段对比
+    status: red
+
+  - id: TC-013.S04
+    title: 同 Work Item 内复用会话但每次恢复是新 Attempt
+    kind: recovery
+    automation: integration
+    preconditions:
+      - E 在 W 上已有 Session 与一次完成的 Attempt
+    steps:
+      - action: 触发第二个节点执行
+        expect: 复用同一 Employee Session；Attempt 号 +1
+      - action: 若该 CLI 支持 resume，则尝试恢复 Host 会话
+        expect: 恢复成功时记录"恢复"动作；不支持时新建 Host Session，不清空 Employee Session 历史
+    assertions:
+      - Attempt 单调递增，每次恢复都是新 Attempt
+      - Session 复用不改变历史 Attempt 记录
+    failure_paths:
+      - trigger: Host 声明支持 resume 但实际失败
+        expect: 降级为新建 Host Session 并记录降级原因，不伪装成功
+    evidence:
+      - Session 与 Attempt 的时间线
+    status: red
+
+  - id: TC-013.S05
+    title: 会话状态只在创建后出现在执行视图
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造：未创建会话 / 会话已创建 / 会话中断 / 会话恢复中 / 会话不可恢复
+    steps:
+      - action: 依次进入五种状态并查看 P11/P14
+        expect: P11 的"员工会话状态"列在未创建时显示"—"并说明原因；创建后显示 ID 与状态
+      - action: 在"不可恢复"态查看 P15
+        expect: 明确区分"恢复原宿主会话"与"用检查点重建"，并给出可用动作
+    assertions:
+      - 五种会话状态各有稳定标记
+      - 未创建会话时不得伪造 ID 或留空无说明
+    failure_paths:
+      - trigger: 会话存在但 Host 已下线
+        expect: 标记为 stale 并可选择重建，不显示为"执行中"
+    evidence:
+      - 五态截图 + 对应 session 行
+    status: red

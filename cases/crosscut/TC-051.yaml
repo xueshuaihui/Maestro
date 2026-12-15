@@ -1,0 +1,99 @@
+cluster: TC-051
+title: 设计系统在页面间的一致性
+domain: crosscut
+page: P00
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html
+requirement_ids:
+  - PRD-UI-001
+  - PRD-UI-002
+  - PRD-UI-003
+  - PRD-UI-004
+  - PRD-UI-005
+notes: >-
+  五个 UI 需求合并成一簇：它们都是"同一套组件与令牌"在不同页面上的表现，
+  拆开会产生五组互相复制的断言。判据是"跨页面是否一致"，而不是"某页面是否好看"。
+scenarios:
+  - id: TC-051.S01
+    title: 组件与设计令牌跨页面一致
+    kind: happy
+    automation: client
+    preconditions:
+      - 至少 5 个已实现页面
+    steps:
+      - action: 抽查按钮、输入框、表格、状态标签、空态五类组件
+        expect: 同一组件在不同页面使用同一实现与同一令牌（颜色、圆角、间距、字号）
+      - action: 比对两个页面的同类组件截图
+        expect: 视觉差异仅来自内容，不来自样式
+    assertions:
+      - 组件来自共享库，无页面级重写
+      - 令牌值集中定义，页面内无硬编码色值/字号
+    failure_paths:
+      - trigger: 页面自定义了按钮样式
+        expect: 静态检查检出并阻止合并
+    evidence:
+      - 五类组件的跨页截图对比
+    status: red
+
+  - id: TC-051.S02
+    title: 状态与错误提示遵循统一语法
+    kind: boundary
+    automation: client
+    preconditions:
+      - 构造 loading/empty/error/disabled/conflict 五态
+    steps:
+      - action: 在三个不同页面触发同一状态
+        expect: 文案结构一致（标题 + 说明 + 动作），图标与色彩一致
+      - action: 触发错误态
+        expect: 不暴露裸错误码；技术细节收在"详情"里
+    assertions:
+      - 五态在跨页面使用同一组件与同一文案语法
+      - 错误态一定能给出下一步动作
+    failure_paths:
+      - trigger: 某页面自造了错误提示样式
+        expect: 一致性检查报出该页面
+    evidence:
+      - 三页 × 五态的截图矩阵
+    status: red
+
+  - id: TC-051.S03
+    title: 无障碍与键盘可达
+    kind: nfr
+    automation: manual
+    preconditions:
+      - 三个主要页面
+    steps:
+      - action: 仅用键盘完成"新建需求 → 选团队 → 预检"主流程
+        expect: 全程可达，焦点顺序合理，焦点可见
+      - action: 用屏幕阅读器朗读关键控件
+        expect: 控件有可读名称与状态，不只靠颜色传达状态
+    assertions:
+      - 主流程键盘零死角
+      - 状态不单靠颜色区分（有文字或图标）
+    failure_paths:
+      - trigger: 模态弹窗
+        expect: 焦点被限制在弹窗内，Esc 可关闭，关闭后焦点回到触发点
+    evidence:
+      - 键盘流程录屏 + 朗读文本
+    status: red
+
+  - id: TC-051.S04
+    title: 深色/浅色与窗口缩放不破版
+    kind: boundary
+    automation: client
+    preconditions:
+      - 支持的主题与最小/最大窗口尺寸
+    steps:
+      - action: 在两种主题下浏览同一页面
+        expect: 文字对比度达标，无白底白字或深底深字
+      - action: 把窗口缩到最小宽度
+        expect: 关键操作仍可达，不出现横向滚动条遮挡主操作
+    assertions:
+      - 两主题下文本对比度均达到可读标准
+      - 最小宽度下主操作可见可点
+    failure_paths:
+      - trigger: 表格列过多
+        expect: 横向滚动只作用于表格区域，不整页横滚
+    evidence:
+      - 两主题截图 + 最小宽度截图
+    status: red

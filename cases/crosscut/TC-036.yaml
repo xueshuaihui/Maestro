@@ -1,0 +1,76 @@
+cluster: TC-036
+title: 路径穿越、命令注入与越界访问
+domain: crosscut
+page: P17
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#projects
+requirement_ids:
+  - NFR-SEC-001
+  - NFR-SEC-002
+  - NFR-SEC-003
+notes: >-
+  用户输入的路径与文本，一律当作"不可信数据"处理。
+  本簇为 A 级：这里的每个失败都对应一次真实的越界读写或命令执行。
+scenarios:
+  - id: TC-036.S01
+    title: 路径逃逸被拒绝
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 构造 8 类恶意路径：`../` 上跳、多重上跳、绝对路径、symlink 指向外部、UNC 路径、Windows 盘符切换、超长路径、含 NUL 字节
+    steps:
+      - action: 逐一把路径传给项目目录/工作区/附件接口
+        expect: 八类全部被拒绝，返回稳定的路径校验错误码
+      - action: 构造合法边界路径
+        expect: 授权根目录内的正常路径可通过，不被误杀
+    assertions:
+      - 八类路径逃逸全部返回路径校验错误码，零通过
+      - 校验基于规范化后的真实路径（解析 symlink 后），不是字符串前缀匹配
+    failure_paths:
+      - trigger: 目录在授权后被替换为 symlink
+        expect: 使用时复校，发现越界即拒绝并记安全事件
+    evidence:
+      - 八次拒绝响应 + 一次合法通过 + 安全事件记录
+    status: red
+
+  - id: TC-036.S02
+    title: 用户文本不被当作 shell 片段执行
+    kind: happy
+    automation: contract
+    preconditions:
+      - 构造 6 类注入载荷：分号串联、管道、命令替换 `$(...)`、反引号、换行注入、引号闭合
+    steps:
+      - action: 把载荷写进标题、描述、分支名、commit message 等可进入命令的字段
+        expect: 全部作为字面量处理，不产生额外命令执行
+      - action: 检查进程调用方式
+        expect: 使用参数数组而非拼接字符串；无 `shell=True`
+    assertions:
+      - 六类注入载荷在标题/描述/分支名/commit message 中均按字面量处理，零额外进程
+      - 静态检查确认无字符串拼接构造命令
+    failure_paths:
+      - trigger: 必须调用 shell 的场景
+        expect: 显式白名单 + 转义，并在代码中标注理由
+    evidence:
+      - 六次执行结果 + 静态检查输出
+    status: red
+
+  - id: TC-036.S03
+    title: 跨项目与越权访问被拒绝
+    kind: permission
+    automation: integration
+    preconditions:
+      - 用户对 Project A 有权限，对 Project B 无权限
+    steps:
+      - action: 用 A 的上下文请求 B 的 Work Item / Run / Artifact
+        expect: 拒绝，且不泄漏 B 是否存在（避免枚举）
+      - action: 请求超出授权根目录的文件
+        expect: 拒绝并记录一次越界尝试
+    assertions:
+      - 跨项目引用被拒绝且错误信息不区分"不存在"与"无权限"
+      - 越界尝试产生安全审计事件
+    failure_paths:
+      - trigger: 通过 Artifact ref 间接读取他人项目内容
+        expect: 同样拒绝；引用解析时做权限校验，不只是路径拼接
+    evidence:
+      - 三次拒绝响应 + 审计事件
+    status: red

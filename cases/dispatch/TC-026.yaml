@@ -1,0 +1,98 @@
+cluster: TC-026
+title: Dispatch 幂等与结果未知处理
+domain: dispatch
+page: P14
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-DSP-001
+  - PRD-DSP-002
+notes: >-
+  派发是唯一"发出去就收不回"的动作。结果未知时重发，可能让 Agent 做两遍并写两次文件。
+  本簇为 A 级：幂等键缺失或 dispatch_unknown 处理不当会直接造成重复写。
+scenarios:
+  - id: TC-026.S01
+    title: 相同幂等键重复派发只执行一次
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一次派发已成功，幂等键 K
+    steps:
+      - action: 用同一 K 再次派发
+        expect: 返回首次结果（或"已派发"），不产生第二个 Host 调用
+      - action: 查看 Attempt 数
+        expect: 仍为 1
+    assertions:
+      - 幂等键全局唯一且参与派发去重
+      - 重复派发不产生新 Attempt
+    failure_paths:
+      - trigger: 首次派发超时但实际已送达
+        expect: 标记 dispatch_unknown，不自动重发
+    evidence:
+      - 两次派发的响应与 Attempt 计数
+    status: red
+
+  - id: TC-026.S02
+    title: dispatch_unknown 给诊断动作而非盲目重发
+    kind: error
+    automation: integration
+    preconditions:
+      - 派发请求已发出但未收到确认
+    steps:
+      - action: 查看任务状态
+        expect: 状态为 dispatch_unknown，界面提供"检查 Host 侧是否已执行"的诊断入口
+      - action: 诊断确认 Host 未执行
+        expect: 可安全重发（换新幂等键），并记录决策依据
+      - action: 诊断确认 Host 已执行
+        expect: 采纳该结果，不重发
+    assertions:
+      - dispatch_unknown 状态下无自动重发
+      - 重发必须有人或诊断结论作为依据
+    failure_paths:
+      - trigger: 诊断本身失败
+        expect: 保持 dispatch_unknown 并升级提示，不降级为"重试"
+    evidence:
+      - 三次分支的状态与决策记录
+    status: red
+
+  - id: TC-026.S03
+    title: 派发包内容完整且最小
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个待派发的 Node Task
+    steps:
+      - action: 导出派发包
+        expect: 含目标、上下文摘要、Artifact refs、限制、验收标准、输出 Schema、Workspace
+      - action: 检查是否含完整对话历史
+        expect: 不含；上下文只能是摘要 + 白名单 refs
+    assertions:
+      - 派发包含目标/上下文摘要/Artifact refs/限制/验收标准/输出 Schema/Workspace 七项
+      - 不内联完整对话历史或私有推理
+    failure_paths:
+      - trigger: 缺少输出 Schema
+        expect: 拒绝派发并说明原因
+    evidence:
+      - 派发包 JSON + schema 校验
+    status: red
+
+  - id: TC-026.S04
+    title: 派发失败的分类可区分可重试
+    kind: error
+    automation: integration
+    preconditions:
+      - 构造三类失败：CLI 不存在、能力不匹配、网络瞬断
+    steps:
+      - action: 依次触发
+        expect: 分别返回 resource_missing / capability_mismatch / transient
+      - action: 对三类分别处理
+        expect: 只有 transient 允许自动重试；其余需人工处理
+    assertions:
+      - 失败分类稳定，可被界面与重试策略区分
+      - 非瞬时错误不进入重试队列
+    failure_paths:
+      - trigger: 连续 5 次 transient 失败
+        expect: 转为人工介入并保留全部尝试记录
+    evidence:
+      - 三类失败的返回码与重试行为
+    status: red

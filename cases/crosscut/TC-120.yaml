@@ -1,0 +1,74 @@
+cluster: TC-120
+title: Decision 与 ADR 登记册
+domain: crosscut
+page: P27
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#decisions
+requirement_ids:
+  - FR-DECISION-001
+notes: >-
+  决策记录的价值在于"当时的理由不能被后来改掉"。proposed 可编辑，
+  accepted/rejected 后内容冻结，变更只能靠 supersedes 建新记录。
+scenarios:
+  - id: TC-120.S01
+    title: 列表与详情字段齐备
+    kind: happy
+    automation: client
+    preconditions:
+      - 三条决策：proposed、accepted、accepted 且 supersedes 前一条
+    steps:
+      - action: 打开 P27 列表
+        expect: 显示 Decision Key、标题、状态、影响模块、Work Item、批准人、supersedes 关系
+      - action: 打开详情
+        expect: 显示 Context、Decision、Alternatives、Consequences、来源证据、影响任务
+    assertions:
+      - 列表七项、详情六项逐项非空或明确"无"
+      - supersedes 关系双向可见
+    failure_paths:
+      - trigger: 决策未关联 Work Item
+        expect: 显示"未关联"而非空白
+    evidence:
+      - 列表 + 详情截图
+    status: red
+
+  - id: TC-120.S02
+    title: accepted 后内容冻结，变更靠 supersedes
+    kind: state
+    automation: integration
+    preconditions:
+      - 一条 accepted 决策 A
+    steps:
+      - action: 尝试编辑 A 的 Decision 正文
+        expect: 拒绝，正文只读
+      - action: 新建决策 B 并声明 supersedes A
+        expect: B 成为现行决策，A 标记已被替代且仍可查
+    assertions:
+      - accepted/rejected 后六个正文字段均不可改
+      - 替代关系不删除旧记录
+    failure_paths:
+      - trigger: proposed 阶段编辑
+        expect: 允许编辑且留下修订痕迹
+    evidence:
+      - 一次编辑拒绝 + 一次 supersedes 关系
+    status: red
+
+  - id: TC-120.S03
+    title: 状态机与 P27 五态
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 构造：proposed / accepted / rejected / 被替代 / 草稿作废
+    steps:
+      - action: proposed 直接跳被替代
+        expect: 拒绝，必须先 accepted
+      - action: 进入五种页面状态（加载中/无决策/校验失败/只读/不存在）
+        expect: 每种状态有专属文案，只读态禁用编辑
+    assertions:
+      - 非法状态跳转被拒绝
+      - 五态标记稳定可断言
+    failure_paths:
+      - trigger: rejected 后再想启用
+        expect: 需新建决策并 supersedes，不能翻转状态
+    evidence:
+      - 状态机拒绝 + 五态截图
+    status: red

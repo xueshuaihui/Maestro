@@ -1,0 +1,75 @@
+cluster: TC-078
+title: Issue 与 Decision 的审批与不可篡改
+domain: crosscut
+page: P26
+tier: B
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#issues
+requirement_ids:
+  - FR-ISSUE-001
+  - FR-DECISION-001
+notes: >-
+  "接受风险"本身是个决定，必须有人签字；"已接受的 ADR"是历史，不能被后来者改写。
+  这两条是同一件事的两面：决定要有主，历史要留痕。
+scenarios:
+  - id: TC-078.S01
+    title: 接受风险必须经过审批
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个标记为"接受风险"的 Issue
+    steps:
+      - action: 选择接受风险但不指定审批人
+        expect: 拒绝提交，要求审批人与理由
+      - action: 指定审批人并通过
+        expect: Issue 转为 accepted_risk，记录审批人、理由、影响范围
+    assertions:
+      - accepted_risk 状态的必要条件是审批记录存在
+      - 审批记录含影响范围，不只是"同意"
+    failure_paths:
+      - trigger: 审批人事后撤回
+        expect: 追加撤回记录，Issue 回到待决，不删除原审批
+    evidence:
+      - 两次提交结果 + 审批记录
+    status: red
+
+  - id: TC-078.S02
+    title: 已接受的 ADR 不可修改，只能被新 ADR 取代
+    kind: boundary
+    automation: contract
+    preconditions:
+      - ADR-001 状态为 accepted
+    steps:
+      - action: 直接编辑 ADR-001 正文
+        expect: 拒绝，返回只读错误
+      - action: 新建 ADR-002 声明取代 ADR-001
+        expect: ADR-001 转为 superseded，仍可完整阅读，双向链接成立
+    assertions:
+      - accepted 状态的正文不可写
+      - 取代关系双向可查
+    failure_paths:
+      - trigger: 撤销 ADR（非取代）
+        expect: 追加 revoked 记录并写原因，正文保留
+    evidence:
+      - 编辑拒绝 + 两条 ADR 的状态与链接
+    status: red
+
+  - id: TC-078.S03
+    title: Issue 与 Decision 的生命周期各自独立
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个 Issue 关联一条 ADR
+    steps:
+      - action: 关闭 Issue
+        expect: ADR 状态不变
+      - action: 取代 ADR
+        expect: Issue 状态不变，但标记"依据已更新"
+    assertions:
+      - 两者状态机不互相驱动
+      - 关联变更留痕，不静默解除
+    failure_paths:
+      - trigger: 关联的 ADR 被撤销
+        expect: Issue 收到提示并要求复核，不自动改状态
+    evidence:
+      - 两条状态线 + 关联变更记录
+    status: red

@@ -1,37 +1,39 @@
 {
   "generated_by": "scripts/case_lint.py",
-  "clusters": 13,
-  "scenarios": 57,
+  "clusters": 50,
+  "scenarios": 196,
   "requirements_total": 91,
-  "requirements_covered": 24,
-  "requirements_uncovered": 67,
+  "requirements_covered": 91,
+  "requirements_uncovered": 0,
   "requirements_single_scenario": 0,
   "by_automation": {
-    "integration": 42,
-    "contract": 5,
-    "client": 10
+    "integration": 121,
+    "contract": 38,
+    "client": 28,
+    "manual": 9
   },
   "by_kind": {
-    "happy": 23,
-    "boundary": 13,
-    "state": 5,
-    "recovery": 9,
-    "concurrency": 2,
-    "error": 3,
-    "permission": 1,
-    "nfr": 1
+    "happy": 73,
+    "error": 12,
+    "boundary": 50,
+    "recovery": 20,
+    "state": 18,
+    "concurrency": 11,
+    "permission": 8,
+    "nfr": 4
   },
   "by_status": {
-    "red": 57
+    "red": 196
   },
   "by_tier": {
-    "B": 13
+    "B": 32,
+    "A": 18
   },
   "page_matrix": {
     "P00": {
-      "scenarios": 20,
+      "scenarios": 24,
       "state_probe": 1,
-      "happy": 7,
+      "happy": 8,
       "error": 5
     },
     "P01": {
@@ -65,217 +67,149 @@
       "error": 1
     },
     "P06": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
+      "scenarios": 4,
+      "state_probe": 1,
+      "happy": 2,
       "error": 0
     },
     "P07": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
-    },
-    "P08": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
-    },
-    "P09": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
-    },
-    "P10": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
-    },
-    "P11": {
       "scenarios": 4,
       "state_probe": 1,
       "happy": 1,
+      "error": 0
+    },
+    "P08": {
+      "scenarios": 3,
+      "state_probe": 1,
+      "happy": 1,
+      "error": 0
+    },
+    "P09": {
+      "scenarios": 4,
+      "state_probe": 1,
+      "happy": 1,
+      "error": 0
+    },
+    "P10": {
+      "scenarios": 3,
+      "state_probe": 0,
+      "happy": 1,
       "error": 1
     },
+    "P11": {
+      "scenarios": 12,
+      "state_probe": 2,
+      "happy": 4,
+      "error": 2
+    },
     "P12": {
-      "scenarios": 0,
+      "scenarios": 5,
       "state_probe": 0,
-      "happy": 0,
+      "happy": 2,
       "error": 0
     },
     "P13": {
-      "scenarios": 0,
+      "scenarios": 6,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 2,
+      "error": 2
     },
     "P14": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "scenarios": 13,
+      "state_probe": 1,
+      "happy": 4,
+      "error": 3
     },
     "P15": {
-      "scenarios": 0,
+      "scenarios": 7,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 2,
+      "error": 2
     },
     "P16": {
-      "scenarios": 0,
+      "scenarios": 11,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 5,
+      "error": 2
     },
     "P17": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "scenarios": 7,
+      "state_probe": 1,
+      "happy": 2,
+      "error": 1
     },
     "P18": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
+      "scenarios": 4,
+      "state_probe": 1,
+      "happy": 1,
       "error": 0
     },
     "P19": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
+      "scenarios": 5,
+      "state_probe": 1,
+      "happy": 3,
       "error": 0
     },
     "P20": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "scenarios": 5,
+      "state_probe": 1,
+      "happy": 2,
+      "error": 1
     },
     "P21": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
+      "scenarios": 5,
+      "state_probe": 1,
+      "happy": 2,
       "error": 0
     },
     "P22": {
-      "scenarios": 0,
+      "scenarios": 10,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 4,
+      "error": 3
     },
     "P23": {
-      "scenarios": 0,
+      "scenarios": 5,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 1,
+      "error": 1
     },
     "P24": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "scenarios": 8,
+      "state_probe": 1,
+      "happy": 3,
+      "error": 1
     },
     "P25": {
-      "scenarios": 0,
+      "scenarios": 6,
       "state_probe": 0,
-      "happy": 0,
-      "error": 0
+      "happy": 3,
+      "error": 2
     },
     "P26": {
-      "scenarios": 0,
+      "scenarios": 3,
       "state_probe": 0,
-      "happy": 0,
+      "happy": 1,
       "error": 0
     },
     "P27": {
-      "scenarios": 0,
-      "state_probe": 0,
-      "happy": 0,
+      "scenarios": 3,
+      "state_probe": 1,
+      "happy": 1,
       "error": 0
     },
     "P28": {
-      "scenarios": 0,
+      "scenarios": 3,
       "state_probe": 0,
-      "happy": 0,
+      "happy": 1,
       "error": 0
     },
     "P29": {
-      "scenarios": 0,
+      "scenarios": 3,
       "state_probe": 0,
-      "happy": 0,
+      "happy": 1,
       "error": 0
     }
   },
-  "uncovered_requirements": [
-    "FR-ACP-001",
-    "FR-ACP-002",
-    "FR-ACP-003",
-    "FR-ACP-004",
-    "FR-ASSET-001",
-    "FR-ASSET-002",
-    "FR-CONTEXT-001",
-    "FR-DECISION-001",
-    "FR-EXPORT-001",
-    "FR-ISSUE-001",
-    "FR-KNOWLEDGE-001",
-    "FR-LOG-001",
-    "FR-LOG-002",
-    "FR-UI-ASSET-001",
-    "FR-UI-LOG-001",
-    "NFR-DATA-001",
-    "NFR-MAINT-001",
-    "NFR-OBS-001",
-    "NFR-OBS-003",
-    "NFR-PERF-001",
-    "NFR-PERF-002",
-    "NFR-PRIV-001",
-    "NFR-PRIVACY-001",
-    "NFR-REL-001",
-    "NFR-REL-002",
-    "NFR-SEC-001",
-    "NFR-SEC-002",
-    "NFR-SEC-003",
-    "PRD-APR-001",
-    "PRD-ART-001",
-    "PRD-DEV-001",
-    "PRD-DEV-002",
-    "PRD-DEV-003",
-    "PRD-DEV-004",
-    "PRD-DEV-005",
-    "PRD-DEV-006",
-    "PRD-DEV-007",
-    "PRD-DSP-001",
-    "PRD-DSP-002",
-    "PRD-EVT-001",
-    "PRD-HO-001",
-    "PRD-NOT-001",
-    "PRD-NOT-002",
-    "PRD-NOT-003",
-    "PRD-OBS-001",
-    "PRD-OBS-002",
-    "PRD-PROJ-002",
-    "PRD-QA-001",
-    "PRD-QA-002",
-    "PRD-REC-001",
-    "PRD-REC-002",
-    "PRD-REC-003",
-    "PRD-REC-004",
-    "PRD-REWORK-001",
-    "PRD-REWORK-002",
-    "PRD-REWORK-003",
-    "PRD-RUN-001",
-    "PRD-RUN-002",
-    "PRD-SES-001",
-    "PRD-SES-002",
-    "PRD-UI-001",
-    "PRD-UI-002",
-    "PRD-UI-003",
-    "PRD-UI-004",
-    "PRD-UI-005",
-    "PRD-WF-002",
-    "PRD-WF-003"
-  ]
+  "uncovered_requirements": []
 }
