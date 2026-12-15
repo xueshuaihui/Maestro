@@ -2,12 +2,12 @@
 
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
-- 用例簇：50
-- 场景：196
+- 用例簇：57
+- 场景：231
 - 需求覆盖：91/91（未覆盖 0）
-- 自动化分层：{'integration': 121, 'contract': 38, 'client': 28, 'manual': 9}
-- 场景类型：{'happy': 73, 'error': 12, 'boundary': 50, 'recovery': 20, 'state': 18, 'concurrency': 11, 'permission': 8, 'nfr': 4}
-- 状态：{'red': 196}
+- 自动化分层：{'integration': 135, 'contract': 44, 'client': 33, 'manual': 19}
+- 场景类型：{'happy': 86, 'error': 13, 'boundary': 57, 'recovery': 20, 'state': 25, 'concurrency': 13, 'permission': 13, 'nfr': 4}
+- 状态：{'red': 231}
 
 ## 用例簇
 
@@ -16,39 +16,46 @@
 | TC-018 | Artifact 交接与输出契约 | artifact | P16 | B | 4 | PRD-ART-001, PRD-HO-001 |
 | TC-076 | Artifact Revision 生命周期与 Blob 崩溃一致性 | artifact | P25 | A | 3 | FR-ASSET-001 |
 | TC-006 | 资产快照与新版本不改变历史 Revision | asset | P03 | B | 4 | PRD-WI-002, PRD-TEAM-001, PRD-WF-001 |
-| TC-007 | Employee 档案的字段隔离 | asset | P05 | B | 3 | PRD-EMP-001 |
+| TC-007 | Employee 档案的字段隔离 | asset | P08 | B | 3 | PRD-EMP-001 |
 | TC-008 | 团队库与团队编辑器的边界 | asset | P04 | B | 4 | PRD-TEAM-001, PRD-TEAM-002 |
-| TC-023 | 人工审批节点：通过、拒绝与无 Agent 会话 | crosscut | P13 | B | 3 | PRD-APR-001 |
+| TC-121 | 团队编辑器三步编辑与主备优先级 | asset | P05 | B | 5 | PRD-TEAM-001, PRD-TEAM-002 |
+| TC-023 | 人工审批节点：通过、拒绝与无 Agent 会话 | crosscut | P22 | B | 3 | PRD-APR-001 |
 | TC-036 | 路径穿越、命令注入与越界访问 | crosscut | P17 | A | 3 | NFR-SEC-001, NFR-SEC-002, NFR-SEC-003 |
 | TC-038 | 秘密脱敏：token、env 与私有推理不落盘 | crosscut | P13 | A | 3 | NFR-PRIV-001 |
 | TC-051 | 设计系统在页面间的一致性 | crosscut | P00 | B | 4 | PRD-UI-001, PRD-UI-002, PRD-UI-003, PRD-UI-004, PRD-UI-005 |
-| TC-064 | ACP v1 协商、进程隔离与 resume 能力 | crosscut | P10 | A | 3 | FR-ACP-001, FR-ACP-003 |
+| TC-064 | ACP v1 协商、进程隔离与 resume 能力 | crosscut | P14 | A | 3 | FR-ACP-001, FR-ACP-003 |
 | TC-065 | ACP 事件映射、accepted/completed 与取消竞态 | crosscut | P14 | A | 4 | FR-ACP-002, FR-ACP-004 |
 | TC-078 | Issue 与 Decision 的审批与不可篡改 | crosscut | P26 | B | 3 | FR-ISSUE-001, FR-DECISION-001 |
 | TC-079 | Knowledge 审批门与作用域隔离 | crosscut | P28 | A | 3 | FR-KNOWLEDGE-001 |
 | TC-081 | Context Pack 的可重现性 | crosscut | P29 | B | 3 | FR-CONTEXT-001 |
 | TC-120 | Decision 与 ADR 登记册 | crosscut | P27 | B | 3 | FR-DECISION-001 |
-| TC-019 | QA 缺陷创建与缺陷绑定 | defect | P16 | B | 3 | PRD-QA-001, PRD-QA-002 |
-| TC-020 | Rework Cycle：新一轮节点任务与 Attempt | defect | P11 | B | 3 | PRD-REWORK-001, PRD-REWORK-002 |
-| TC-021 | 返工多轮、超限与升级 | defect | P15 | B | 3 | PRD-REWORK-002, PRD-REWORK-003 |
+| TC-126 | Issue 中心列表、九类动作与 Defect 分列 | crosscut | P26 | B | 4 | FR-ISSUE-001 |
+| TC-019 | QA 缺陷创建与缺陷绑定 | defect | P21 | B | 3 | PRD-QA-001, PRD-QA-002 |
+| TC-020 | Rework Cycle：新一轮节点任务与 Attempt | defect | P21 | B | 3 | PRD-REWORK-001, PRD-REWORK-002 |
+| TC-021 | 返工多轮、超限与升级 | defect | P21 | B | 3 | PRD-REWORK-002, PRD-REWORK-003 |
 | TC-119 | 缺陷与返工管理界面 | defect | P21 | A | 5 | PRD-QA-002, PRD-REWORK-002 |
-| TC-011 | Prepared Assignment 可改，但不创建会话 | dispatch | P03 | B | 4 | PRD-ASG-001, PRD-SES-003 |
+| TC-011 | Prepared Assignment 可改，但不创建会话 | dispatch | P12 | B | 4 | PRD-ASG-001, PRD-SES-003 |
 | TC-012 | Preflight/Start 锁定后 Assignment 不可原地覆盖 | dispatch | P11 | B | 4 | PRD-ASG-002 |
 | TC-013 | Agent Session 按需创建与 Host Binding 隔离 | dispatch | P14 | A | 5 | PRD-SES-001, PRD-SES-002 |
 | TC-025 | Daemon 重启恢复、取消与租约崩溃窗口 | dispatch | P15 | A | 4 | PRD-REC-001, PRD-REC-002, PRD-REC-003, PRD-REC-004 |
 | TC-026 | Dispatch 幂等与结果未知处理 | dispatch | P14 | A | 4 | PRD-DSP-001, PRD-DSP-002 |
+| TC-123 | 节点分配面板：候选、会话计划与两种保存 | dispatch | P12 | A | 6 | PRD-ASG-001, PRD-ASG-002, PRD-SES-001 |
+| TC-125 | 运行队列与人工干预的七个队列 | dispatch | P22 | A | 6 | PRD-DSP-001, PRD-DSP-002, PRD-REC-003 |
 | TC-046 | 通知 Inbox 的持久化、幂等与降级 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002, PRD-NOT-003, NFR-OBS-003 |
+| TC-127 | 通知中心聚合、过滤与批量操作 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002 |
 | TC-024 | 事件补拉、重复事件与投影一致性 | observability | P16 | A | 4 | PRD-EVT-001, PRD-OBS-001, PRD-OBS-002, NFR-OBS-001 |
 | TC-070 | Journal：append-only、并发序与哈希链 | observability | P24 | A | 4 | FR-LOG-001, FR-LOG-002 |
 | TC-082 | Workflow Journal 集成与 Handoff 来源追溯 | observability | P25 | B | 3 | FR-ASSET-002 |
 | TC-084 | 执行时间线与资产审核界面 | observability | P24 | B | 4 | FR-UI-ASSET-001, FR-UI-LOG-001 |
+| TC-122 | 执行中心 Run 列表与四类节点计数 | observability | P10 | B | 4 | PRD-RUN-001, PRD-RUN-002 |
+| TC-124 | 员工执行活动面板与五类宿主事件 | observability | P13 | A | 5 | PRD-SES-002, NFR-PRIV-001 |
 | TC-009 | 角色覆盖不足时预检阻断确认 | planning | P02 | B | 4 | PRD-PLAN-001, PRD-ROLE-001 |
 | TC-010 | 同一员工被并行节点占用时的提示与租约 | planning | P02 | B | 4 | PRD-PLAN-002, PRD-ASG-001 |
 | TC-116 | 研发迭代看板与退出条件 | planning | P18 | B | 4 | PRD-PLAN-001, PRD-PLAN-002 |
 | TC-117 | 开发任务看板状态机与 Claim 语义 | planning | P19 | B | 5 | PRD-DEV-001, PRD-DEV-004 |
-| TC-035 | 数据库迁移：备份、原子升级与引用回填 | release | P22 | A | 4 | NFR-REL-001, NFR-REL-002, NFR-DATA-001 |
-| TC-045 | 开源合规交付物：SBOM、许可证与 NOTICE | release | P22 | B | 3 | NFR-MAINT-001 |
-| TC-087 | 导出清单校验与保留策略安全 | release | P22 | A | 3 | NFR-PRIVACY-001, FR-EXPORT-001 |
+| TC-035 | 数据库迁移：备份、原子升级与引用回填 | release | none | A | 4 | NFR-REL-001, NFR-REL-002, NFR-DATA-001 |
+| TC-045 | 开源合规交付物：SBOM、许可证与 NOTICE | release | none | B | 3 | NFR-MAINT-001 |
+| TC-087 | 导出清单校验与保留策略安全 | release | none | A | 3 | NFR-PRIVACY-001, FR-EXPORT-001 |
 | TC-001 | 冷启动自动扫描与不阻塞主窗口 | startup | P00 | B | 5 | PRD-CLI-001, PRD-CLI-008, NFR-PERF-001, NFR-PERF-002 |
 | TC-002 | 多来源发现、开放式签名与四类资源分类 | startup | P00 | B | 5 | PRD-CLI-002, PRD-CLI-003, PRD-CLI-004 |
 | TC-003 | 五态分离与不可执行客户端如实呈现 | startup | P00 | B | 5 | PRD-CLI-009, PRD-CLI-010 |
@@ -61,7 +68,7 @@
 | TC-113 | 工作流编辑器画布与节点约束 | workflow | P07 | A | 4 | PRD-WF-002, PRD-WF-003 |
 | TC-115 | 角色库定义与三方引用一致性 | workflow | P09 | A | 4 | PRD-ROLE-001, PRD-TEAM-002 |
 | TC-005 | 新建需求五步向导与四种 Team/Workflow 组合 | workitem | P02 | B | 5 | PRD-WI-003, PRD-WF-001, PRD-TEAM-001 |
-| TC-017 | 并行开发任务的 Worktree、租约与依赖 | workspace | P12 | A | 5 | PRD-DEV-001, PRD-DEV-002, PRD-DEV-003, PRD-DEV-004, PRD-DEV-005, PRD-DEV-006, PRD-DEV-007 |
+| TC-017 | 并行开发任务的 Worktree、租约与依赖 | workspace | P20 | A | 5 | PRD-DEV-001, PRD-DEV-002, PRD-DEV-003, PRD-DEV-004, PRD-DEV-005, PRD-DEV-006, PRD-DEV-007 |
 | TC-118 | 代码工作区面板与集成前置确认 | workspace | P20 | A | 5 | PRD-DEV-006, PRD-DEV-007 |
 
 ## 页面覆盖
@@ -71,30 +78,30 @@
 | P00 | 24 | 1 | 8 | 5 |
 | P01 | 5 | 1 | 3 | 0 |
 | P02 | 13 | 1 | 5 | 3 |
-| P03 | 8 | 1 | 4 | 2 |
+| P03 | 4 | 1 | 2 | 0 |
 | P04 | 4 | 0 | 2 | 0 |
-| P05 | 3 | 0 | 1 | 1 |
+| P05 | 5 | 1 | 2 | 0 |
 | P06 | 4 | 1 | 2 | 0 |
 | P07 | 4 | 1 | 1 | 0 |
-| P08 | 3 | 1 | 1 | 0 |
+| P08 | 6 | 1 | 2 | 1 |
 | P09 | 4 | 1 | 1 | 0 |
-| P10 | 3 | 0 | 1 | 1 |
-| P11 | 12 | 2 | 4 | 2 |
-| P12 | 5 | 0 | 2 | 0 |
-| P13 | 6 | 0 | 2 | 2 |
-| P14 | 13 | 1 | 4 | 3 |
-| P15 | 7 | 0 | 2 | 2 |
-| P16 | 11 | 0 | 5 | 2 |
+| P10 | 4 | 1 | 2 | 0 |
+| P11 | 9 | 2 | 2 | 2 |
+| P12 | 10 | 1 | 4 | 2 |
+| P13 | 8 | 1 | 3 | 2 |
+| P14 | 16 | 1 | 5 | 4 |
+| P15 | 4 | 0 | 1 | 1 |
+| P16 | 8 | 0 | 3 | 2 |
 | P17 | 7 | 1 | 2 | 1 |
 | P18 | 4 | 1 | 1 | 0 |
 | P19 | 5 | 1 | 3 | 0 |
-| P20 | 5 | 1 | 2 | 1 |
-| P21 | 5 | 1 | 2 | 0 |
-| P22 | 10 | 0 | 4 | 3 |
-| P23 | 5 | 0 | 1 | 1 |
+| P20 | 10 | 1 | 4 | 1 |
+| P21 | 14 | 1 | 7 | 1 |
+| P22 | 9 | 1 | 3 | 1 |
+| P23 | 10 | 1 | 3 | 1 |
 | P24 | 8 | 1 | 3 | 1 |
 | P25 | 6 | 0 | 3 | 2 |
-| P26 | 3 | 0 | 1 | 0 |
+| P26 | 7 | 1 | 2 | 0 |
 | P27 | 3 | 1 | 1 | 0 |
 | P28 | 3 | 0 | 1 | 0 |
 | P29 | 3 | 0 | 1 | 0 |

@@ -1,7 +1,7 @@
 cluster: TC-023
 title: 人工审批节点：通过、拒绝与无 Agent 会话
 domain: crosscut
-page: P13
+page: P22
 tier: B
 prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
 requirement_ids:

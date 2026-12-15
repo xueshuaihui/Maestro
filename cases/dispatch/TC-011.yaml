@@ -1,7 +1,7 @@
 cluster: TC-011
 title: Prepared Assignment 可改，但不创建会话
 domain: dispatch
-page: P03
+page: P12
 tier: B
 prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
 requirement_ids:

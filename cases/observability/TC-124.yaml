@@ -1,0 +1,117 @@
+cluster: TC-124
+title: 员工执行活动面板与五类宿主事件
+domain: observability
+page: P13
+tier: A
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#activity
+requirement_ids:
+  - PRD-SES-002
+  - NFR-PRIV-001
+notes: >-
+  P13 是唯一让人「看见 Agent 正在干什么」的窗口。它能显示的只有宿主公开的五类事件，
+  私有推理必须看不见——这不是隐私偏好，是这条产品线的信任基础。
+scenarios:
+  - id: TC-124.S01
+    title: 身份与运行态字段，Session ID 存在才显示
+    kind: happy
+    automation: manual
+    preconditions:
+      - 员工 E 正在执行节点 N，Attempt 运行 12 分钟
+    steps:
+      - action: 打开 P13
+        expect: 显示员工身份、所属团队与角色、当前 Work Item、节点、CLI、当前 Attempt、开始时间、运行时长、最近活动
+      - action: 检查 Session 字段
+        expect: Employee Session ID 与 Host Session ID 在会话创建后才出现，创建前不显示空占位
+    assertions:
+      - 身份与运行态共九项非空或显式「未创建」
+      - 会话未创建时字段整体缺席，而非显示空字符串
+    failure_paths:
+      - trigger: Employee Session 存在但 Host Binding 已释放
+        expect: 显示 Employee Session ID 并标注 Host Binding 已释放及释放时间
+    evidence:
+      - 面板截图 + 两次（创建前/创建后）对照
+    status: red
+
+  - id: TC-124.S02
+    title: 五类宿主事件都能展示且与 Journal 对应
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一次真实执行产生了状态、工具、文件、命令、产物五类事件
+    steps:
+      - action: 逐类查看面板
+        expect: 五类事件各有归类和摘要，时间顺序正确
+      - action: 抽取一条文件事件到 Journal 核对
+        expect: 面板摘要与 Journal 记录指向同一 source_event_id
+    assertions:
+      - 五类事件均有展示实例，无整类缺失
+      - 面板不臆造事件，每条都能回溯到 Journal
+    failure_paths:
+      - trigger: 宿主推送未知事件类型
+        expect: 归入「其他」并保留原文，不丢弃也不猜测含义
+    evidence:
+      - 五类事件截图 + 一条 Journal 对照
+    status: red
+
+  - id: TC-124.S03
+    title: 私有推理在面板上不可见
+    kind: permission
+    automation: contract
+    preconditions:
+      - 宿主上报了含推理内容的字段，且日志中已存在脱敏后的占位
+    steps:
+      - action: 全量搜索面板渲染内容
+        expect: 找不到推理原文、完整对话或思维链字段
+      - action: 直接请求该 Attempt 的原始 payload
+        expect: 返回脱敏结果，不返回原文
+    assertions:
+      - 界面层与接口层同时不可得，不靠前端隐藏
+      - 脱敏占位与真实内容的差异可在审计中看出发生过裁剪
+    failure_paths:
+      - trigger: 新增事件类型误带推理字段
+        expect: 默认拦截并告警，而非默认放行
+    evidence:
+      - 面板全文检索 + 接口返回样本
+    status: red
+
+  - id: TC-124.S04
+    title: P13 页面状态含执行中的四种专有态
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Daemon Disconnected / Partial Data / Running / Waiting Input / Cancelling / Interrupted / Dispatch Unknown / Completed
+    steps:
+      - action: 依次进入十三种状态
+        expect: 执行中的五种态各有专属提示与可操作项；Waiting Input 明确要求用户输入什么
+      - action: 在 Cancelling 态观察
+        expect: 显示「取消中」而非「已取消」，直到宿主确认
+    assertions:
+      - 十三态逐一可触发且文案可区分
+      - Cancelling 与 Cancelled 不可混同
+    failure_paths:
+      - trigger: 取消超时未确认
+        expect: 停留在 Cancelling 并给出诊断入口，不自动判为已完成
+    evidence:
+      - 十三态截图
+    status: red
+
+  - id: TC-124.S05
+    title: 事件缺失时不伪造活动
+    kind: error
+    automation: integration
+    preconditions:
+      - 宿主在某段时间内未上报任何事件
+    steps:
+      - action: 查看该时段的最近活动
+        expect: 显示「该时段无宿主事件」，不以轮询频率或心跳伪装成活动
+      - action: 检查运行时长
+        expect: 运行时长继续按时间推进，与是否有事件无关
+    assertions:
+      - 活动列表只含真实事件，空窗如实呈现
+      - 运行时长与事件数量解耦
+    failure_paths:
+      - trigger: 事件乱序到达
+        expect: 按发生时间排序并标注记录时间差异，不按到达顺序覆盖
+    evidence:
+      - 空窗时段截图 + 乱序重排
+    status: red

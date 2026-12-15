@@ -1,0 +1,121 @@
+cluster: TC-121
+title: 团队编辑器三步编辑与主备优先级
+domain: asset
+page: P05
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#teams
+requirement_ids:
+  - PRD-TEAM-001
+  - PRD-TEAM-002
+notes: >-
+  P05 只回答「这批人怎么组成一个可复用的团队」。它不选工作流、不选 CLI、不建会话——
+  这三样一旦出现在这里，团队就会和某次执行绑死，复用性当场消失。
+scenarios:
+  - id: TC-121.S01
+    title: 三步编辑各自字段齐备且可保存
+    kind: happy
+    automation: client
+    preconditions:
+      - 员工库有 4 名启用员工，其中 2 名具备「开发」资格
+    steps:
+      - action: 第一步填写团队名称与描述
+        expect: 两项必填，名称为空时不能进入下一步
+      - action: 第二步从员工档案选择成员
+        expect: 候选只来自员工档案，已选成员显示姓名与全局资格
+      - action: 第三步为每个成员指定团队内角色资格
+        expect: 下拉只列出该成员全局资格的子集，超出范围的角色不可选
+    assertions:
+      - 三步字段逐项可填且保存后读回一致
+      - 角色资格选项被员工全局资格收窄，不出现宽于全局资格的项
+    failure_paths:
+      - trigger: 未选第三部角色就提交
+        expect: 阻止保存并指出缺少角色资格的成员
+    evidence:
+      - 三步截图 + 保存后读回的团队版本
+    status: red
+
+  - id: TC-121.S02
+    title: 主成员、备用成员与优先级的接管顺序
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个团队，角色「开发」有主成员 A（优先级 1）、备用 B（优先级 2）、备用 C（优先级 3）
+    steps:
+      - action: A 可用时派发该角色节点
+        expect: 选中 A
+      - action: 将 A 停用后重新派发
+        expect: 选中 B，不由 C 抢占
+      - action: B 也被占用时派发
+        expect: 选中 C 或按并行策略排队，不静默回落到 A
+    assertions:
+      - 接管顺序严格按主成员优先、备用按优先级递增
+      - 不可用成员不出现在候选首位
+    failure_paths:
+      - trigger: 主备全部不可用
+        expect: 报「无可用成员」而非随机选一个
+    evidence:
+      - 三次派发选中的成员记录
+    status: red
+
+  - id: TC-121.S03
+    title: 保存即新版本，旧版本冻结且被引用方不变
+    kind: happy
+    automation: integration
+    preconditions:
+      - 团队 T v1 已被 Work Item W 使用
+    steps:
+      - action: 在 P05 增加一名成员并保存
+        expect: 生成 v2，v1 仍可查询且成员列表不变
+      - action: 回到 W 查看团队快照
+        expect: W 仍指向 v1
+    assertions:
+      - 版本号单调递增，v1 内容不可改
+      - 被引用方默认停留在旧版本，除非显式切换
+    failure_paths:
+      - trigger: 删除 v1 被引用成员后再看 W
+        expect: W 的快照仍能解析出该成员，不因新版本删除而丢失
+    evidence:
+      - v1/v2 对比 + W 的快照引用
+    status: red
+
+  - id: TC-121.S04
+    title: 编辑器不得出现工作流、CLI 与会话入口
+    kind: permission
+    automation: contract
+    preconditions:
+      - 打开 P05 编辑态
+    steps:
+      - action: 检查页面控件
+        expect: 无工作流选择器、无 CLI 选择、无「建会话」按钮
+      - action: 直接调用带 workflow_id 或 cli_id 的保存请求
+        expect: 接口层丢弃或拒绝，不写入团队版本
+    assertions:
+      - 界面层与接口层双重禁止，不只靠隐藏按钮
+      - 保存后的团队版本不含 workflow/team-cli/session 字段
+    failure_paths:
+      - trigger: 前端漏校验时后端写入成功
+        expect: 视为缺陷，团队版本出现跨层字段即失败
+    evidence:
+      - 控件清单 + 一次越权请求被拒记录
+    status: red
+
+  - id: TC-121.S05
+    title: P05 页面状态按规格九态实现
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
+    steps:
+      - action: 依次进入九种状态
+        expect: 每种状态有专属文案与可操作动作；Refreshing 保留旧数据不清屏
+      - action: 断线态下尝试保存
+        expect: 阻止保存并提示待恢复，不产生半成品版本
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - Refreshing 与 Initial Loading 视觉与行为不同
+    failure_paths:
+      - trigger: 断线期间编辑内容
+        expect: 保留在本地并提示未提交，恢复后可重试
+    evidence:
+      - 九态截图
+    status: red

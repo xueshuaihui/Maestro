@@ -1,33 +1,33 @@
 {
   "generated_by": "scripts/case_lint.py",
-  "clusters": 50,
-  "scenarios": 196,
+  "clusters": 57,
+  "scenarios": 231,
   "requirements_total": 91,
   "requirements_covered": 91,
   "requirements_uncovered": 0,
   "requirements_single_scenario": 0,
   "by_automation": {
-    "integration": 121,
-    "contract": 38,
-    "client": 28,
-    "manual": 9
+    "integration": 135,
+    "contract": 44,
+    "client": 33,
+    "manual": 19
   },
   "by_kind": {
-    "happy": 73,
-    "error": 12,
-    "boundary": 50,
+    "happy": 86,
+    "error": 13,
+    "boundary": 57,
     "recovery": 20,
-    "state": 18,
-    "concurrency": 11,
-    "permission": 8,
+    "state": 25,
+    "concurrency": 13,
+    "permission": 13,
     "nfr": 4
   },
   "by_status": {
-    "red": 196
+    "red": 231
   },
   "by_tier": {
-    "B": 32,
-    "A": 18
+    "B": 36,
+    "A": 21
   },
   "page_matrix": {
     "P00": {
@@ -49,10 +49,10 @@
       "error": 3
     },
     "P03": {
-      "scenarios": 8,
+      "scenarios": 4,
       "state_probe": 1,
-      "happy": 4,
-      "error": 2
+      "happy": 2,
+      "error": 0
     },
     "P04": {
       "scenarios": 4,
@@ -61,10 +61,10 @@
       "error": 0
     },
     "P05": {
-      "scenarios": 3,
-      "state_probe": 0,
-      "happy": 1,
-      "error": 1
+      "scenarios": 5,
+      "state_probe": 1,
+      "happy": 2,
+      "error": 0
     },
     "P06": {
       "scenarios": 4,
@@ -79,10 +79,10 @@
       "error": 0
     },
     "P08": {
-      "scenarios": 3,
+      "scenarios": 6,
       "state_probe": 1,
-      "happy": 1,
-      "error": 0
+      "happy": 2,
+      "error": 1
     },
     "P09": {
       "scenarios": 4,
@@ -91,45 +91,45 @@
       "error": 0
     },
     "P10": {
-      "scenarios": 3,
+      "scenarios": 4,
+      "state_probe": 1,
+      "happy": 2,
+      "error": 0
+    },
+    "P11": {
+      "scenarios": 9,
+      "state_probe": 2,
+      "happy": 2,
+      "error": 2
+    },
+    "P12": {
+      "scenarios": 10,
+      "state_probe": 1,
+      "happy": 4,
+      "error": 2
+    },
+    "P13": {
+      "scenarios": 8,
+      "state_probe": 1,
+      "happy": 3,
+      "error": 2
+    },
+    "P14": {
+      "scenarios": 16,
+      "state_probe": 1,
+      "happy": 5,
+      "error": 4
+    },
+    "P15": {
+      "scenarios": 4,
       "state_probe": 0,
       "happy": 1,
       "error": 1
     },
-    "P11": {
-      "scenarios": 12,
-      "state_probe": 2,
-      "happy": 4,
-      "error": 2
-    },
-    "P12": {
-      "scenarios": 5,
-      "state_probe": 0,
-      "happy": 2,
-      "error": 0
-    },
-    "P13": {
-      "scenarios": 6,
-      "state_probe": 0,
-      "happy": 2,
-      "error": 2
-    },
-    "P14": {
-      "scenarios": 13,
-      "state_probe": 1,
-      "happy": 4,
-      "error": 3
-    },
-    "P15": {
-      "scenarios": 7,
-      "state_probe": 0,
-      "happy": 2,
-      "error": 2
-    },
     "P16": {
-      "scenarios": 11,
+      "scenarios": 8,
       "state_probe": 0,
-      "happy": 5,
+      "happy": 3,
       "error": 2
     },
     "P17": {
@@ -151,27 +151,27 @@
       "error": 0
     },
     "P20": {
-      "scenarios": 5,
+      "scenarios": 10,
       "state_probe": 1,
-      "happy": 2,
+      "happy": 4,
       "error": 1
     },
     "P21": {
-      "scenarios": 5,
+      "scenarios": 14,
       "state_probe": 1,
-      "happy": 2,
-      "error": 0
+      "happy": 7,
+      "error": 1
     },
     "P22": {
-      "scenarios": 10,
-      "state_probe": 0,
-      "happy": 4,
-      "error": 3
+      "scenarios": 9,
+      "state_probe": 1,
+      "happy": 3,
+      "error": 1
     },
     "P23": {
-      "scenarios": 5,
-      "state_probe": 0,
-      "happy": 1,
+      "scenarios": 10,
+      "state_probe": 1,
+      "happy": 3,
       "error": 1
     },
     "P24": {
@@ -187,9 +187,9 @@
       "error": 2
     },
     "P26": {
-      "scenarios": 3,
-      "state_probe": 0,
-      "happy": 1,
+      "scenarios": 7,
+      "state_probe": 1,
+      "happy": 2,
       "error": 0
     },
     "P27": {

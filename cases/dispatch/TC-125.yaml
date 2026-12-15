@@ -1,0 +1,141 @@
+cluster: TC-125
+title: 运行队列与人工干预的七个队列
+domain: dispatch
+page: P22
+tier: A
+prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+requirement_ids:
+  - PRD-DSP-001
+  - PRD-DSP-002
+  - PRD-REC-003
+notes: >-
+  P22 是「为什么没在跑」的唯一解释页。七类阻塞必须分得开，否则人会对着一个笼统的
+  「排队中」毫无办法。这里也是全系统唯一能释放租约的地方，所以它必须最保守。
+scenarios:
+  - id: TC-125.S01
+    title: 七个队列齐备且计数与对象一致
+    kind: happy
+    automation: manual
+    preconditions:
+      - 构造覆盖 Ready Queue、Employee Busy、Workspace Busy、Waiting Input、Approval Pending、Interrupted、Dispatch Unknown 七类的对象
+    steps:
+      - action: 打开 P22
+        expect: 七个队列同时可见，每类计数非零且可点入明细
+      - action: 核对其中一类计数
+        expect: 队列内对象数与计数相等，对象可定位到 Run/节点/Attempt
+    assertions:
+      - 七类全部有独立入口，不合并为「其他」
+      - 计数来自实际对象聚合，与明细行数一致
+    failure_paths:
+      - trigger: 某类当前为零
+        expect: 显示 0 并保留入口，不隐藏该队列
+    evidence:
+      - 七队列截图 + 一类明细对照
+    status: red
+
+  - id: TC-125.S02
+    title: 阻塞原因定位到具体资源或前置
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个任务因员工被占用阻塞，一个因 Workspace 被占用阻塞，一个因上游未完成阻塞
+    steps:
+      - action: 查看三者的阻塞原因
+        expect: 分别指出占用的员工与释放条件、占用的 Workspace 与租约到期时间、未完成的上游节点
+      - action: 点进阻塞资源
+        expect: 能跳到员工或 Workspace 的当前持有者
+    assertions:
+      - 阻塞原因具体到对象与解除条件，不出现笼统「资源不足」
+      - 每类阻塞都能一跳定位到责任方
+    failure_paths:
+      - trigger: 阻塞对象已被删除
+        expect: 标注「持有者已不存在」并给强制释放入口（需确认）
+    evidence:
+      - 三类阻塞原因 + 三次跳转
+    status: red
+
+  - id: TC-125.S03
+    title: 六类人工动作的前置条件与效果
+    kind: permission
+    automation: integration
+    preconditions:
+      - 分别准备可排队、可改派、可重试、可恢复、可取消、需人工确认的六种对象
+    steps:
+      - action: 对可取消对象执行取消
+        expect: 状态进入 cancelling，不直接变 cancelled
+      - action: 对不可重试对象执行重试
+        expect: 按钮禁用或拒绝，说明为何不可重试
+      - action: 对 Dispatch Unknown 对象执行「请求人工确认」
+        expect: 进入等待人工，不自动重发派发
+    assertions:
+      - 六类动作各有前置条件，不满足时不可执行
+      - 取消、重试、恢复都不越过「先确认宿主状态」这一步
+    failure_paths:
+      - trigger: 对同一对象连续两次取消
+        expect: 第二次幂等返回，不产生重复请求
+    evidence:
+      - 六次动作结果
+    status: red
+
+  - id: TC-125.S04
+    title: 未确认 Host 停止前不释放员工与工作区租约
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 一个 Interrupted 对象，Host 进程状态未知
+    steps:
+      - action: 尝试释放 Employee Lease
+        expect: 拒绝，要求先确认 Host 已停止
+      - action: 确认 Host 已停止后再释放
+        expect: 释放成功并记录确认来源与时间
+      - action: 在 Host 仍存活时强制释放
+        expect: 仅允许带明确原因与操作者的强制路径，并留下审计事件
+    assertions:
+      - 默认路径下未确认即不可释放
+      - 强制释放必须留原因与操作者，且可被审计检索
+    failure_paths:
+      - trigger: 确认后发现 Host 实际仍在运行
+        expect: 立即回滚 Lease 并告警潜在的并发写冲突
+    evidence:
+      - 三次释放结果 + 两条审计记录
+    status: red
+
+  - id: TC-125.S05
+    title: 每次人工操作留下事件与操作者
+    kind: happy
+    automation: contract
+    preconditions:
+      - 依次执行排队、改派、取消三次人工操作
+    steps:
+      - action: 查询事件流
+        expect: 三条事件各有操作者标识、时间、目标对象与动作类型
+      - action: 尝试以匿名方式执行人工操作
+        expect: 拒绝，人工动作必须可归因
+    assertions:
+      - 人工动作事件结构一致且可筛选
+      - 不存在无操作者的人工动作
+    failure_paths:
+      - trigger: 事件写入失败
+        expect: 动作整体失败回滚，不出现「做了但没记录」
+    evidence:
+      - 三条事件记录 + 一次匿名拒绝
+    status: red
+
+  - id: TC-125.S06
+    title: P22 页面状态含 Dispatch Unknown 专有态
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Dispatch Unknown
+    steps:
+      - action: 依次进入九种状态
+        expect: Dispatch Unknown 与普通 Error 视觉与文案不同，并给出「不自动重发」的说明
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - Dispatch Unknown 不提供「一键重发」这类误导性主按钮
+    failure_paths:
+      - trigger: 断线期间队列数据过期
+        expect: 标注数据时间与离线标识，不允许基于过期数据做释放操作
+    evidence:
+      - 九态截图
+    status: red

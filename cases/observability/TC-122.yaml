@@ -1,0 +1,94 @@
+cluster: TC-122
+title: 执行中心 Run 列表与四类节点计数
+domain: observability
+page: P10
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+requirement_ids:
+  - PRD-RUN-001
+  - PRD-RUN-002
+notes: >-
+  P10 是全系统唯一「一眼看清现在有几件事在跑」的地方。它的风险不是缺字段，
+  而是数字和实际对象对不上——完成率算错、Ready 节点数和队列不一致，就会把人引到错的页面去。
+scenarios:
+  - id: TC-122.S01
+    title: Run 列表八项信息齐备
+    kind: happy
+    automation: client
+    preconditions:
+      - 三个 Run：一个运行中、一个等待人工、一个已完成
+    steps:
+      - action: 打开 P10
+        expect: 每行显示 Work Item、Workflow 版本、Team 版本、当前状态、完成率、Ready/执行中/中断/人工待处理四项计数
+    assertions:
+      - 八项信息逐项非空或显式标注为 0
+      - 完成率以百分数呈现且与分母口径一致
+    failure_paths:
+      - trigger: Run 未关联 Work Item（数据异常）
+        expect: 显示「Work Item 缺失」并保留 Run ID，不隐藏该行
+    evidence:
+      - 列表截图 + 字段清单
+    status: red
+
+  - id: TC-122.S02
+    title: 四项计数与 Run 内节点真实状态一致
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 一个含 8 个节点的 Run：2 Ready、3 running、1 interrupted、2 waiting_human
+    steps:
+      - action: 对比 P10 计数与 P11 节点列表
+        expect: 四项计数分别为 2/3/1/2，与节点实际状态逐项相等
+      - action: 完成一个 running 节点
+        expect: 执行中减 1，其下游解锁后 Ready 增 1
+    assertions:
+      - 计数由节点状态实时聚合，不由前端缓存推算
+      - 状态迁移后计数在两处页面同时更新
+    failure_paths:
+      - trigger: 节点进入 skipped
+        expect: 从四项计数中移除但不改变完成率分母，口径需在页面注明
+    evidence:
+      - 两页面计数对照 + 一次迁移前后
+    status: red
+
+  - id: TC-122.S03
+    title: 筛选、排序与分页不丢失正确性
+    kind: happy
+    automation: client
+    preconditions:
+      - 12 个 Run，跨 3 个 Work Item 与 4 种状态
+    steps:
+      - action: 按 Work Item 筛选
+        expect: 只保留该 Work Item 的 Run，计数与筛选后一致
+      - action: 按状态排序
+        expect: 顺序稳定，翻页后不重复不遗漏
+    assertions:
+      - 筛选条件组合后结果正确
+      - 翻页边界处无重复行
+    failure_paths:
+      - trigger: 筛选后当前页为空但总数为正
+        expect: 自动回到第一页而非显示空态
+    evidence:
+      - 三次筛选结果 + 翻页对照
+    status: red
+
+  - id: TC-122.S04
+    title: P10 页面状态按规格九态实现
+    kind: state
+    automation: manual
+    preconditions:
+      - 构造 Initial Loading / Refreshing / Empty / Error-Retry / Permission Denied / Conflict / Daemon Disconnected / Partial Data / Disabled
+    steps:
+      - action: 依次进入九种状态
+        expect: Partial Data 明确标出哪些 Run 数据不全，其余正常展示
+      - action: 断线态下查看列表
+        expect: 显示最后更新时间与离线标识，不清空已有数据
+    assertions:
+      - 九态逐一可触发且文案可区分
+      - 断线不清空已加载数据，Partial Data 不伪装成完整
+    failure_paths:
+      - trigger: 断线期间发生状态变更
+        expect: 重连后按事件补拉刷新，不依赖全量重载
+    evidence:
+      - 九态截图 + 重连前后对照
+    status: red
