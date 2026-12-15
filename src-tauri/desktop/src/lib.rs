@@ -178,7 +178,8 @@ pub struct SystemStatus {
     /// TASK-I1.1-006 additive, undeclared, read-only diagnostics. Bounded and
     /// redacted by construction: an integer cursor, the last append outcome and
     /// at most ten outbox rows without any payload or error text. Registered for
-    /// in-place formalisation in 1.7.0 (docs/10_IPC_API与事件契约.md).
+    /// in-place formalisation in 1.7.1 (docs/10_IPC_API与事件契约.md); 1.7.0
+    /// 本身只加 team.deprecate / workflow.deprecate / task.skip。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub event_cursor: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -997,7 +998,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.6.0");
+        assert_eq!(identity.contract_version, "1.7.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }

@@ -1,4 +1,4 @@
-contract_version: 1.6.0
+contract_version: 1.7.0
 envelope_schema: ipc.schema.json#/$defs/EventEnvelope
 ordering: cursor is strictly increasing per local database; consumers deduplicate
   by event_id and resume with after_cursor
@@ -28,6 +28,9 @@ events:
 - event_type: asset.version.published
   aggregate_type: asset_version
   payload_schema: ipc.schema.json#/$defs/EventPayload_asset_version_published
+- event_type: asset.version.deprecated
+  aggregate_type: asset_version
+  payload_schema: ipc.schema.json#/$defs/EventPayload_asset_version_deprecated
 - event_type: assignment.locked
   aggregate_type: task_assignment
   payload_schema: ipc.schema.json#/$defs/EventPayload_assignment_locked

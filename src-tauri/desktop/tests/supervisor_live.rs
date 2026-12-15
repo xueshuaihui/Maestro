@@ -121,7 +121,7 @@ fn tc025_tc106_live_daemon_bridge_delegation_and_shutdown() {
         "uptime_ms must come from JSON-RPC"
     );
     assert!(first.heartbeat_seq.is_some());
-    assert_eq!(first.build.contract_version, "1.6.0");
+    assert_eq!(first.build.contract_version, "1.7.0");
     assert!(first.correlation_id.starts_with("cid-"));
 
     // A second observation must use the same live process and a fresh cid.

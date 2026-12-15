@@ -117,13 +117,13 @@ _events_doc = _yaml.safe_load((ROOT / 'contracts/events.yaml').read_text(encodin
 _lib_source = (ROOT / 'src-tauri/desktop/src/lib.rs').read_text(encoding='utf-8')
 _lib_match = _re.search(r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', _lib_source)
 _titles = _contract_schema['title'].rsplit(' ', 1)[-1]
-assert _commands_doc['contract_version'] == '1.6.0', 'commands.yaml version drift'
-assert _events_doc['contract_version'] == '1.6.0', 'events.yaml version drift'
-assert _titles == '1.6.0', 'ipc.schema.json title version drift'
-assert _lib_match is not None and _lib_match.group(1) == '1.6.0', 'desktop lib.rs assertion drift'
-assert len(_contract_schema['$defs']) == 240, '$defs count drifted'
-assert len(_commands_doc['commands']) == 143, 'command count drifted'
-assert len(_events_doc['events']) == 60, 'event count drifted'
+assert _commands_doc['contract_version'] == '1.7.0', 'commands.yaml version drift'
+assert _events_doc['contract_version'] == '1.7.0', 'events.yaml version drift'
+assert _titles == '1.7.0', 'ipc.schema.json title version drift'
+assert _lib_match is not None and _lib_match.group(1) == '1.7.0', 'desktop lib.rs assertion drift'
+assert len(_contract_schema['$defs']) == 243, '$defs count drifted'
+assert len(_commands_doc['commands']) == 146, 'command count drifted'
+assert len(_events_doc['events']) == 61, 'event count drifted'
 _status = _contract_schema['$defs']['SystemStatus']
 _expected_types = {
     'daemon_state': 'string', 'db_state': 'string', 'active_runs': 'integer',

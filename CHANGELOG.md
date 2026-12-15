@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.11.1 — 2026-12-15 契约 1.7.0：补上三条状态机边缺失的命令
+
+- 契约 additive-only 升至 **1.7.0**：146 命令 / 61 事件 / 243 `$defs`。新增 `team.deprecate`、`workflow.deprecate`（`$defs/DeprecateAsset` → `$defs/Asset`）、`task.skip`（`$defs/TaskSkip` → `$defs/OperationResult`）与事件 `asset.version.deprecated`。
+- 这三条不是新需求，是**用例库反向暴露的契约空洞**：`docs/03` §13.2 / §13.3 / §13.4 把 `deprecated` 与 `skipped` 画进了状态机，`commands.yaml` 里却没有任何命令能走到那两个状态，TC-130 / TC-131 因此只能全红。补的是那三条边本身，不是给用例凑名字。
+- 设计上的三个硬选择：`superseded_by_version_id` 显式记录替代关系（不靠「最新版即替代」推断）；`expected_version` 作为并发闸门，废弃与「基于同版本发新版」并发时必有一方 `VERSION_CONFLICT`；`task.skip` 的 `skipped_by` 是枚举而非自由文本，且 `skipped` 与 `cancelled` 是硬分开的两个终态。
+- `task.skip` **不挂任何页面映射行**——它没有按钮，与 `executionLog.append` 同属系统级命令，登记进 `case_lint.py` 的 `NO_PAGE_COMMANDS`；同时放宽该脚本的一条规则：系统级命令可被任意页的簇认领，不再强制要求出现在该页映射行内（否则只能给规格硬加一个没人点的按钮）。
+- 用例侧：TC-130 声明 `team.deprecate` + `asset.version.deprecated`，TC-131 声明 `task.skip`，TC-112 补 `workflow.deprecate` 与一条边界场景 S05（废弃后仍可按替代版本选用、运行中 Run 不中断）。用例总数 261 → **262**，全部仍为 red——契约先行只证明方法名存在，不证明它被实现。
+- 六处载体同步：`commands.yaml`、`events.yaml`、`ipc.schema.json`（标题 + 3 个 `$defs`，并把 `Asset` 的 `deprecated_at` / `deprecated_by` / `superseded_by_version_id` 从「靠 `additionalProperties` 容忍」变成显式声明）、Rust `lib.rs` 与 `supervisor_live.rs` 的版本断言、`EXPECTED_CONTRACT_VERSION`，以及两个守卫里的 146 / 61 / 243 计数。
+- `SystemStatus` 三个诊断字段的正式化**本轮不做**，欠账目标从 1.7.0 改为 1.7.1：那要动两处「字段集恰好相等」的守卫，属于独立一轮。三处注释与 `docs/10` 已同步改写，避免文档说 1.7.0 做了、实际没做。
+
 ## V1.11.0 — 2026-12-15 用例驱动机制落地与用例库机械化
 
 - 新增 `docs/47_用例驱动开发机制.md`（PROC-002）：用例是可执行单元，任务只是把用例变绿的容器；`docs/46`（PROC-001）相应收窄为任务事务层规范。`AGENT_EXECUTION_GUIDE.md` 升到 V2.4.0-proc2，§6.1 定义五条硬规则，§10 开工检查补上用例守卫。

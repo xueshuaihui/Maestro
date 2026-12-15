@@ -141,7 +141,7 @@ PROJECT_BOOTSTRAP 至少完成：远程仓库和默认分支；基线测试；RE
 - 用例文件变更不得与实现出现在同一个 PR。放宽验收标准必须单独走一次评审。
 - **页面九态必须齐全**。`docs/03` §12.2 的九个通用状态（初始加载 / 刷新中 / 空 / 错误可重试 / 无权限 / 冲突 / 守护断连 / 部分数据 / 禁用），每一页的 `state` 场景合并后必须全部命中。少一个就是"这个状态没有设计、也没有人验收"，`case_lint` 直接报 error。**不要用「五态」这个词**——它曾经是脚本里的死常量，不是规格。
 - **命令与事件必须有人管**。簇级 `commands` / `events` 声明的每一项，必须在 `contracts/commands.yaml` / `events.yaml` 里存在，且出现在该簇 `page` 的 §12.3（P00–P23）或 §20（P24–P29）映射行内；反过来，映射行里的每一条也必须至少被一个簇认领。两边都不许漏。
-- **规格写了但契约没有的，先立用例再补契约**。本轮就遇到三处：`published → deprecated` 没有 `team.deprecate` / `workflow.deprecate`，Node Task 的 `skipped` 没有 `task.skip`。正确处理是用例先行（`status: red`，`notes` 写明缺口）+ 缺口登记到规格，再由契约轮补齐；**不得由实现方自行发明方法名，也不得因为"命令没有"就不写用例**。
+- **规格写了但契约没有的，先立用例再补契约**。遇到过三处：`published → deprecated` 没有 `team.deprecate` / `workflow.deprecate`，Node Task 的 `skipped` 没有 `task.skip`。正确处理是用例先行（`status: red`，`notes` 写明缺口）+ 缺口登记到规格，再由契约轮补齐；**不得由实现方自行发明方法名，也不得因为"命令没有"就不写用例**。这三条已在契约 1.7.0 补齐（`$defs/DeprecateAsset`、`$defs/TaskSkip`、`asset.version.deprecated`），但用例仍是 red——补契约只证明方法名存在，不证明它被实现。
 
 ## 7. 任务不够细 / 出现不确定性时怎么处理
 

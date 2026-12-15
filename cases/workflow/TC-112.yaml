@@ -14,8 +14,10 @@ commands:
   - workflow.list
   - workflow.get
   - workflow.create
+  - workflow.deprecate
 events:
   - asset.version.published
+  - asset.version.deprecated
 scenarios:
   - id: TC-112.S01
     title: 卡片六项信息齐备且状态可辨
@@ -117,4 +119,32 @@ scenarios:
         expect: 仅一条成功，另一条报冲突
     evidence:
       - 三次冲突提示
+    status: red
+
+  - id: TC-112.S05
+    title: 废弃工作流版本后仍可按替代版本选用
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 工作流 W 的 v1 已发布且被一个 running 的 Run 使用，v2 已发布
+    steps:
+      - action: 在 P06 对 v1 执行废弃
+        expect: v1 标记为 deprecated 并写明理由；卡片提示仍有运行中 Run 引用并列出编号
+      - action: 查看 v2 卡片
+        expect: v2 上可反查到「替代 v1」，v1 上可跳到 v2
+      - action: 打开引用 v1 的 Run
+        expect: 继续按 v1 跑到结束，不因废弃中断
+      - action: 新建需求向导第三步选工作流
+        expect: 列表只剩 v2，v1 不再出现在可选集合
+    assertions:
+      - 废弃只改变可选择性，不改写在跑的 Run 与已生成的 Work Item 快照
+      - 替代关系是显式字段，两个方向都能跳转
+      - 废弃与取消 Run 是两个动作，废弃不级联取消
+    failure_paths:
+      - trigger: v1 是唯一已发布版本时执行废弃
+        expect: 允许废弃，但库列表与向导同时提示该工作流已无可用版本
+      - trigger: 对已 deprecated 的版本重复废弃
+        expect: 幂等返回当前状态，不重复写 asset.version.deprecated
+    evidence:
+      - v1/v2 卡片截图 + 向导可选列表 + 该 Run 终态
     status: red

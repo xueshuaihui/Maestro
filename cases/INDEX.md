@@ -3,11 +3,11 @@
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
 - 用例簇：61
-- 场景：261
+- 场景：262
 - 需求覆盖：91/91（未覆盖 0）
-- 自动化分层：{'integration': 177, 'contract': 45, 'client': 26, 'manual': 13}
-- 场景类型：{'happy': 91, 'error': 17, 'boundary': 61, 'state': 35, 'recovery': 22, 'concurrency': 17, 'permission': 14, 'nfr': 4}
-- 状态：{'red': 261}
+- 自动化分层：{'integration': 178, 'contract': 45, 'client': 26, 'manual': 13}
+- 场景类型：{'happy': 91, 'error': 17, 'boundary': 62, 'state': 35, 'recovery': 22, 'concurrency': 17, 'permission': 14, 'nfr': 4}
+- 状态：{'red': 262}
 
 ## 用例簇
 
@@ -67,7 +67,7 @@
 | TC-111 | Project 与 Repository 管理 | workbench | P17 | B | 4 | PRD-PROJ-002 |
 | TC-114 | 员工档案与运行态汇总 | workbench | P08 | B | 3 | PRD-EMP-001, PRD-TEAM-001 |
 | TC-016 | DAG 依赖、就绪解锁与失败阻断 | workflow | P11 | B | 5 | PRD-RUN-001, PRD-RUN-002, PRD-WF-002, PRD-WF-003 |
-| TC-112 | 工作流库卡片与发布状态 | workflow | P06 | B | 4 | PRD-WF-001, PRD-WF-003 |
+| TC-112 | 工作流库卡片与发布状态 | workflow | P06 | B | 5 | PRD-WF-001, PRD-WF-003 |
 | TC-113 | 工作流编辑器画布与节点约束 | workflow | P07 | A | 4 | PRD-WF-002, PRD-WF-003 |
 | TC-115 | 角色库定义与三方引用一致性 | workflow | P09 | A | 4 | PRD-ROLE-001, PRD-TEAM-002 |
 | TC-005 | 新建需求五步向导与四种 Team/Workflow 组合 | workitem | P02 | B | 6 | PRD-WI-003, PRD-WF-001, PRD-TEAM-001 |
@@ -85,7 +85,7 @@
 | P03 | 10 | 2 | 3 | 1 |
 | P04 | 11 | 2 | 3 | 1 |
 | P05 | 5 | 1 | 2 | 0 |
-| P06 | 4 | 1 | 2 | 0 |
+| P06 | 5 | 1 | 2 | 0 |
 | P07 | 4 | 1 | 1 | 0 |
 | P08 | 6 | 1 | 2 | 1 |
 | P09 | 4 | 1 | 1 | 0 |
