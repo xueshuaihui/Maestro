@@ -1,4 +1,4 @@
-# Maestro Engineering Docs V1.10.0 File Index
+# Maestro Engineering Docs V1.11.0 File Index
 # Scope: docs/ text assets (specs, task registry and cards, iteration records,
 #        templates, references, prototype). Excludes spikes/ (evidence payloads),
 #        iterations/**/evidence/runs/ (run outputs) and generated ci-run.json.
@@ -119,6 +119,7 @@ iterations/i1.1/TASK-I1.1-010/PCR-001-observability-scope.md
 iterations/i1.1/TASK-I1.1-010/PCR-002-checksum-manifest-scope.md
 iterations/i1.1/TASK-I1.1-010/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-012/README.md
+iterations/i1.1/TASK-I1.1-012/WINDOWS-REVERIFY.md
 iterations/i1.1/TASK-I1.1-013/TASK-EXECUTION-PLAN.yaml
 iterations/i1.1/TASK-I1.1-016/PCR-001-client-platform-scope-alignment.md
 iterations/i1.1/TASK-I1.1-016/TASK-EXECUTION-PLAN.yaml

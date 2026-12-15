@@ -2526,7 +2526,8 @@ tasks:
     # state PR, so the hash covers the claimed card bytes and needs no follow-up fix PR.
     task_spec_sha256: d9e57a0c5c3e50283a98f38d95b803ea1a8b9b42e37df2987165363898c5dc81
     # 2026-12-14 完成登记：代码经 PR #100 合并（4c99e465）。真实客户端门按维护者决定
-    # 降为 I1.1 出口的 Windows 单机复跑，待办见仓库根 todo.md（WINDOWS-012-001）；
+    # 降为 I1.1 出口的 Windows 单机复跑，待办见
+    # docs/iterations/i1.1/TASK-I1.1-012/WINDOWS-REVERIFY.md（原 WINDOWS-012-001）；
     # 本任务不宣称当前 head 的 Windows 场景已 PASS。
   completion:
     pull_request_url: "https://github.com/xueshuaihui/Maestro/pull/100"
@@ -2537,7 +2538,7 @@ tasks:
     - tests/evidence/TASK-I1.1-012/result.json
     - tests/evidence/TASK-I1.1-012/gate-results2-012.json
     - tests/evidence/TASK-I1.1-012/REVIEW-CR2-012-20261212T201226Z.md
-    - todo.md
+    - docs/iterations/i1.1/TASK-I1.1-012/WINDOWS-REVERIFY.md
 - task_id: TASK-I1.2-001
   iteration: I1.2
   title: CLI fingerprint 与安装实例变更策略
