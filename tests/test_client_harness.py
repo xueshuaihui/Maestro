@@ -988,6 +988,15 @@ class BuildReuseTests(HarnessTestBase):
             ["src/main.ts", "new/name.ts", "evidence-tmp"],
         )
 
+    def test_gitignore_anchors_the_harness_output_dir(self) -> None:
+        """An unanchored ``evidence/`` silently swallows the tracked
+        ``tests/evidence/`` tree — every committed verification record would
+        become invisible to git status, and new ones unaddable."""
+        text = (Path(ch.__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")
+        patterns = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")]
+        self.assertIn("/evidence/", patterns)
+        self.assertNotIn("evidence/", patterns)
+
     def test_dirty_paths_ignores_output_outside_the_repo(self) -> None:
         outside = self.base / "elsewhere" / "round1"
         self.assertEqual(ch.dirty_paths("?? evidence/\n", self.root, (outside,)), ["evidence"])

@@ -16,7 +16,7 @@ dist/
 # Machine-local by nature; the harness also excludes it from its own
 # "is the worktree clean?" build-reuse test, so a round never pays a rebuild
 # for the files it just wrote.
-evidence/
+/evidence/
 
 # Local environment files (preventive: no .env is tracked today).
 # Secrets must live in the machine environment, never in the repository.
