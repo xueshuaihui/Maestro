@@ -193,7 +193,12 @@ python3 tests/test_project_launch_gates.py
 python3 tests/test_agent_orchestration_contracts.py
 python3 tests/test_ci_plan_sync_guard.py
 python3 tests/test_client_validation_contracts.py
+
+# 客户端验证脚本自身（改动 scripts/client_harness.py 时必跑）
+python3 -m unittest tests.test_client_harness
 ```
+
+`client_harness.py` 的构建复用规则见 `docs/46` §3.7：共享 `CARGO_TARGET_DIR`，`--build` 默认 auto（只复用**可证明**是当前 commit 的二进制，启动前仍用 `strings` 复核内嵌 commit）。
 
 `scripts/case_lint.py` 与 `scripts/case_map.py` 只有在仓库 `.venv` 里能跑（系统 `python3` 缺 pyyaml），用 `.venv/bin/python3` 显式调用。`pytest` 未安装，守卫脚本一律直接 `python3 tests/test_xxx.py` 执行，退出码为准。
 

@@ -93,6 +93,9 @@ class FakeRunner:
         self.compile_exit = 0
         self.strings_text = f"maestro-desktop stable TAURI_IPC_REAL commit {HEAD}"
         self.git_head = HEAD
+        self.git_status_text = ""
+        self.rustc_text = "rustc 1.98.0 (abc1234 2026-01-01)"
+        self.node_text = "v22.23.4"
         self.dump_queue: list[str] = []
         self.dump_text = ""
         self.press_exit = 0
@@ -102,8 +105,8 @@ class FakeRunner:
         self.proc = FakeProc()
 
     # -- recording helpers -------------------------------------------------- #
-    def run(self, cmd: list[str], cwd: str | None = None) -> FakeResult:
-        self.calls.append(("run", list(cmd), cwd))
+    def run(self, cmd: list[str], cwd: str | None = None, env: dict | None = None) -> FakeResult:
+        self.calls.append(("run", list(cmd), cwd, env))
         base = Path(cmd[0]).name
         if base in ("pnpm", "cargo", "codesign"):
             step = self._build_step_name(cmd)
@@ -115,7 +118,13 @@ class FakeRunner:
         if base == "strings":
             return FakeResult(0, self.strings_text)
         if base == "git":
+            if cmd[1] == "status":
+                return FakeResult(0, self.git_status_text)
             return FakeResult(0, self.git_head + "\n")
+        if base == "rustc":
+            return FakeResult(0, self.rustc_text + "\n")
+        if base == "node":
+            return FakeResult(0, self.node_text + "\n")
         if base == "axctl":
             sub = cmd[1]
             if sub == "dump":
@@ -165,6 +174,10 @@ class FakeRunner:
         self.calls.append(("write_text", str(path)))
         self.files[str(path)] = text
 
+    def read_text(self, path) -> str | None:
+        self.calls.append(("read_text", str(path)))
+        return self.files.get(str(path))
+
     def size(self, path) -> int:
         key = str(path)
         return self.sizes.get(key, self.default_size if key in self.existing else 0)
@@ -185,7 +198,9 @@ class FakeRunner:
                 elif base == "strings":
                     names.append("embedded_commit")
                 elif base == "git":
-                    names.append("git_head")
+                    names.append("git_status" if cmd[1] == "status" else "git_head")
+                elif base in ("rustc", "node"):
+                    names.append("probe:" + base)
                 elif base == "axctl":
                     names.append("axctl:" + cmd[1])
                 elif base == "screencapture":
@@ -249,7 +264,8 @@ class HarnessTestBase(unittest.TestCase):
         (self.root / "src" / "main.ts").write_text("export const a = 1;\n", encoding="utf-8")
         (self.root / "src-tauri" / "src" / "main.rs").write_text("fn main() {}\n", encoding="utf-8")
         self.evidence = self.base / "evidence"
-        self.binary = self.root / "src-tauri/desktop/target/release/maestro-desktop"
+        self.target_dir = self.base / "cargo-target"
+        self.binary = ch.binary_path(self.target_dir)
         self.axctl_target = self.evidence / "tools" / "axctl"
         self.scenario_path = self.base / "scenario.json"
         self.write_scenario(self.default_scenario())
@@ -299,6 +315,7 @@ class HarnessTestBase(unittest.TestCase):
             json_output=False,
             root=str(self.root),
             axctl=None,
+            cargo_target_dir=str(self.target_dir),
         )
         values.update(overrides)
         return argparse.Namespace(**values)
@@ -398,6 +415,7 @@ class DryRunTests(HarnessTestBase):
                 [
                     "--scenario", str(self.scenario_path), "--dry-run", "--json",
                     "--head", HEAD, "--root", str(self.root),
+                    "--cargo-target-dir", str(self.target_dir),
                 ]
             )
         self.assertEqual(code, ch.EXIT_OK)
@@ -816,6 +834,7 @@ class CliTests(HarnessTestBase):
                     "--head", HEAD,
                     "--evidence-dir", str(self.evidence),
                     "--root", str(self.root),
+                    "--cargo-target-dir", str(self.target_dir),
                     "--json",
                 ]
             )
@@ -846,6 +865,208 @@ class CliTests(HarnessTestBase):
             expected_head=HEAD,
         )
         self.assertEqual(problems, [])
+
+
+# --------------------------------------------------------------------------- #
+# build reuse: one shared CARGO_TARGET_DIR, and --build auto (docs/46 §3.5)
+# --------------------------------------------------------------------------- #
+class BuildReuseTests(HarnessTestBase):
+    """A cached release binary may only be reused when it is *provably* the
+    binary for this commit. Everything short of proof must rebuild: reusing the
+    wrong binary would poison the evidence chain, which is worse than slow."""
+
+    def seed_stamp(self, runner: FakeRunner, **overrides) -> dict:
+        payload = {
+            "commit": HEAD,
+            "cargo_target_dir": str(ch.normalise_target_dir(self.target_dir)),
+            "toolchain": ch.toolchain_fingerprint(runner),
+        }
+        payload.update(overrides)
+        runner.files[str(ch.build_stamp_path(self.target_dir))] = json.dumps(payload)
+        return payload
+
+    def build_names(self, runner: FakeRunner) -> list[str]:
+        return [n for n in runner.action_names() if n.startswith("build:")]
+
+    def test_auto_builds_when_stamp_is_missing(self) -> None:
+        runner = self.runner()
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertTrue(report["build_decision"]["ran"])
+        self.assertFalse(report["build_decision"]["fresh"])
+        self.assertTrue(any("stamp missing" in r for r in report["build_decision"]["reasons"]))
+
+    def test_auto_skips_build_when_binary_is_provably_fresh(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner)
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(self.build_names(runner), [])
+        self.assertFalse(report["build_decision"]["ran"])
+        self.assertTrue(report["build_decision"]["fresh"])
+        self.assertEqual(report["build_decision"]["reasons"], [])
+        # The GUI gate must still pass: skipping the build never skips the work.
+        self.assertEqual(self.gate_json(runner)["gates"][0]["verdict"], "PASS")
+
+    def test_auto_still_verifies_embedded_commit_when_build_is_skipped(self) -> None:
+        """A stale binary must never be accepted just because it exists."""
+        runner = self.runner()
+        self.seed_stamp(runner)
+        runner.strings_text = "maestro-desktop commit " + OTHER_HEAD
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        self.assertIn("does not embed commit", report["environment_error"])
+        self.assertNotIn("launch", runner.action_names())
+
+    def test_auto_rebuilds_when_worktree_is_dirty(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner)
+        runner.git_status_text = " M scripts/client_harness.py\n"
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertTrue(any("uncommitted" in r for r in report["build_decision"]["reasons"]))
+
+    def test_auto_rebuilds_when_stamp_commit_differs(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner, commit=OTHER_HEAD)
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertTrue(any("does not match head" in r for r in report["build_decision"]["reasons"]))
+
+    def test_auto_rebuilds_when_toolchain_changed(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner, toolchain={"rustc": "rustc 1.90.0 (old 2025-01-01)", "node": "v20.0.0"})
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertTrue(any("rustc/node" in r for r in report["build_decision"]["reasons"]))
+
+    def test_auto_rebuilds_when_target_dir_changed(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner, cargo_target_dir="/somewhere/else")
+        report = ch.run_harness(
+            self.args(build=None), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertTrue(any("CARGO_TARGET_DIR" in r for r in report["build_decision"]["reasons"]))
+
+    def test_forced_build_ignores_a_fresh_cache(self) -> None:
+        runner = self.runner()
+        self.seed_stamp(runner)
+        report = ch.run_harness(
+            self.args(build=True), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(len(self.build_names(runner)), 4)
+        self.assertEqual(report["build_decision"]["mode"], "always")
+        self.assertTrue(report["build_decision"]["ran"])
+
+    def test_no_build_never_probes_or_builds(self) -> None:
+        runner = self.runner()
+        report = ch.run_harness(
+            self.args(build=False), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        self.assertEqual(self.build_names(runner), [])
+        self.assertEqual(report["build_decision"]["mode"], "never")
+        self.assertNotIn("probe:rustc", runner.action_names())
+
+    def test_cargo_build_gets_the_shared_cargo_target_dir(self) -> None:
+        runner = self.runner()
+        ch.run_harness(
+            self.args(build=True), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        cargo_calls = [
+            call for call in runner.calls
+            if call[0] == "run" and Path(call[1][0]).name == "cargo"
+        ]
+        self.assertEqual(len(cargo_calls), 1)
+        _, cmd, _, env = cargo_calls[0]
+        self.assertIn("--release", cmd)
+        self.assertEqual(env, {"CARGO_TARGET_DIR": str(ch.normalise_target_dir(self.target_dir))})
+
+    def test_successful_build_writes_a_stamp_for_the_next_round(self) -> None:
+        runner = self.runner()
+        report = ch.run_harness(
+            self.args(build=True), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_OK, report.get("environment_error"))
+        stamp = json.loads(runner.files[str(ch.build_stamp_path(self.target_dir))])
+        self.assertEqual(stamp["commit"], HEAD)
+        self.assertEqual(stamp["cargo_target_dir"], str(ch.normalise_target_dir(self.target_dir)))
+        self.assertIn("rustc", stamp["toolchain"])
+
+    def test_failed_build_leaves_no_stamp(self) -> None:
+        runner = self.runner()
+        runner.build_fail_step = "desktop-build"
+        report = ch.run_harness(
+            self.args(build=True), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        self.assertEqual(report["exit_code"], ch.EXIT_ENV)
+        self.assertNotIn(str(ch.build_stamp_path(self.target_dir)), runner.files)
+
+    def test_timings_are_recorded_on_every_path(self) -> None:
+        runner = self.runner()
+        report = ch.run_harness(
+            self.args(build=True), runner=runner,
+            scenario=ch.load_scenario(self.scenario_path), gate_module=GATE,
+        )
+        timings = report["timings"]
+        for key in ("build_seconds", "launch_seconds", "steps_seconds", "total_seconds"):
+            self.assertIn(key, timings)
+            self.assertIsInstance(timings[key], float)
+        persisted = json.loads(runner.files[str(self.evidence / "harness-report.json")])
+        self.assertEqual(persisted["timings"]["total_seconds"], timings["total_seconds"])
+
+    def test_dry_run_reports_auto_mode_and_shared_target_dir(self) -> None:
+        stdout = StringIO()
+        with (
+            redirect_stdout(stdout),
+            mock.patch("subprocess.run", side_effect=AssertionError("subprocess in dry-run")),
+        ):
+            code = ch.main(
+                [
+                    "--scenario", str(self.scenario_path), "--dry-run", "--json",
+                    "--head", HEAD, "--root", str(self.root),
+                    "--cargo-target-dir", str(self.target_dir),
+                ]
+            )
+        self.assertEqual(code, ch.EXIT_OK)
+        plan = json.loads(stdout.getvalue())
+        self.assertEqual(plan["build"]["mode"], "auto")
+        self.assertEqual(plan["build"]["cargo_target_dir"], str(self.target_dir))
+        desktop = next(c for c in plan["build"]["commands"] if c["name"] == "desktop-build")
+        self.assertEqual(desktop["env"], {"CARGO_TARGET_DIR": str(self.target_dir)})
+        # auto mode must not run freshness probes during a dry run
+        self.assertFalse(any("rustc" in c["cmd"] for c in plan["build"]["commands"]))
 
 
 if __name__ == "__main__":

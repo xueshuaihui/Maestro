@@ -20,6 +20,22 @@ An orchestrator for the *already verified* real-machine tool chain:
     -> launch real maestro-desktop -> axctl dump (wait for AXWindow)
     -> axctl press / axctl dump readback -> screencapture -> kill -> gate.json
 
+Build reuse (docs/46 section 3.5).  The desktop crate is its own workspace with
+~423 packages, so a private target directory per task means paying a cold
+release build every round.  Two rules keep that cost bounded without weakening
+the evidence:
+
+* one shared ``CARGO_TARGET_DIR`` for every round on this machine
+  (``--cargo-target-dir`` > ``MAESTRO_CARGO_TARGET_DIR`` > ``~/.maestro/cargo-target``),
+  so dependency compilation is paid once and cargo's own fingerprinting does the
+  incrementality;
+* ``--build`` defaults to *auto*: rebuild only when the cached binary is not
+  provably the binary for this commit.  The stamp records the commit, the target
+  directory and the toolchain probes; a dirty worktree, a newer commit or a
+  changed rustc/node invalidates it.  The binary is *always* re-verified against
+  ``--head`` via ``strings`` before launch, so a skipped build can never be used
+  to test the wrong commit.
+
 It drives the real macOS GUI through AXUIElement (``axctl``) and takes real
 window screenshots. It NEVER mocks the client, NEVER calls a CLI/API/IPC in
 place of a GUI action, and NEVER degrades to API-only/CLI-only mode: if the
@@ -84,6 +100,16 @@ RUNTIME_POLL_ATTEMPTS = int(RUNTIME_POLL_TIMEOUT_S / RUNTIME_POLL_INTERVAL_S)
 BUTTON_READY_TIMEOUT_S = 10.0
 BUTTON_READY_INTERVAL_S = 0.5
 BUTTON_READY_ATTEMPTS = int(BUTTON_READY_TIMEOUT_S / BUTTON_READY_INTERVAL_S)
+
+# docs/46 section 3.5: every round on a machine must share ONE CARGO_TARGET_DIR
+# so the ~423-package desktop release build is paid once, not once per task.
+CARGO_TARGET_ENV = "MAESTRO_CARGO_TARGET_DIR"
+DEFAULT_CARGO_TARGET_DIR = Path.home() / ".maestro" / "cargo-target"
+BUILD_STAMP_NAME = ".maestro-build-stamp.json"
+# Things that change the produced bytes without changing the source tree: a
+# rustc/node upgrade must invalidate a cached binary even at the same commit.
+TOOLCHAIN_PROBES = (("rustc", "-vV"), ("node", "--version"))
+BUILD_MODES = ("auto", "always", "never")
 
 
 def _button_visible(dump_text: str) -> bool:
@@ -369,9 +395,17 @@ class Runner:
     """Real filesystem/subprocess boundary. Every external effect goes through
     this class so tests can inject a FakeRunner and assert exact call order."""
 
-    def run(self, cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess[str]:
+    def run(
+        self,
+        cmd: list[str],
+        cwd: str | None = None,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        merged = None
+        if env:
+            merged = {**os.environ, **env}
         try:
-            return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+            return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=merged)
         except OSError as exc:
             raise HarnessEnvError(f"cannot execute {cmd[0]!r}: {exc}") from exc
 
@@ -404,6 +438,12 @@ class Runner:
     def write_text(self, path: str | Path, text: str) -> None:
         Path(path).write_text(text, encoding="utf-8")
 
+    def read_text(self, path: str | Path) -> str | None:
+        try:
+            return Path(path).read_text(encoding="utf-8")
+        except OSError:
+            return None
+
     def size(self, path: str | Path) -> int:
         try:
             return Path(path).stat().st_size
@@ -432,19 +472,101 @@ def load_gate_module() -> Any | None:
 # --------------------------------------------------------------------------- #
 # plan (used by --dry-run; must not touch filesystem or processes)
 # --------------------------------------------------------------------------- #
-def binary_path(root: Path) -> Path:
-    return root / "src-tauri" / "desktop" / "target" / "release" / "maestro-desktop"
+def normalise_target_dir(target_dir: Path | str | None) -> Path:
+    base = Path(target_dir) if target_dir else DEFAULT_CARGO_TARGET_DIR
+    return base.expanduser()
 
 
-def build_commands(root: Path) -> list[dict[str, Any]]:
-    binary = binary_path(root)
+def resolve_cargo_target_dir(args: argparse.Namespace) -> Path:
+    """One shared target dir per machine (docs/46 section 3.5).
+
+    Precedence: ``--cargo-target-dir`` > ``$MAESTRO_CARGO_TARGET_DIR`` >
+    ``~/.maestro/cargo-target``. A per-task directory is what caused a cold
+    ~423-package release build on every verification round.
+    """
+    explicit = getattr(args, "cargo_target_dir", None)
+    if explicit:
+        return normalise_target_dir(explicit)
+    env = os.environ.get(CARGO_TARGET_ENV)
+    if env:
+        return normalise_target_dir(env)
+    return normalise_target_dir(None)
+
+
+def binary_path(target_dir: Path | str | None = None) -> Path:
+    return normalise_target_dir(target_dir) / "release" / "maestro-desktop"
+
+
+def build_stamp_path(target_dir: Path | str | None = None) -> Path:
+    return normalise_target_dir(target_dir) / "release" / BUILD_STAMP_NAME
+
+
+def toolchain_fingerprint(runner: Runner) -> dict[str, str]:
+    """Versions that change the produced bytes without touching the source tree."""
+    fingerprint: dict[str, str] = {}
+    for probe in TOOLCHAIN_PROBES:
+        result = runner.run(list(probe))
+        lines = [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
+        fingerprint[probe[0]] = lines[0] if lines else f"unavailable(exit {result.returncode})"
+    return fingerprint
+
+
+def build_freshness(
+    runner: Runner,
+    root: Path,
+    head: str,
+    target_dir: Path | str | None = None,
+) -> tuple[bool, list[str], dict[str, Any] | None]:
+    """Can the cached binary be proven to be the build of ``head``?
+
+    Returns ``(fresh, reasons, stamp)``. Anything short of provable freshness is
+    a rebuild: a wrong binary silently reused would poison the evidence chain.
+    """
+    reasons: list[str] = []
+    binary = binary_path(target_dir)
+    if not runner.exists(str(binary)):
+        reasons.append(f"binary missing: {binary}")
+
+    stamp: dict[str, Any] | None = None
+    stamp_path = build_stamp_path(target_dir)
+    stamp_text = runner.read_text(str(stamp_path))
+    if not stamp_text:
+        reasons.append(f"build stamp missing: {stamp_path}")
+    else:
+        try:
+            stamp = json.loads(stamp_text)
+        except json.JSONDecodeError:
+            reasons.append(f"build stamp is not valid JSON: {stamp_path}")
+
+    if stamp is not None:
+        stamped = stamp.get("commit")
+        if not stamped or not sha_agree(stamped, head):
+            reasons.append(f"stamp commit {stamped!r} does not match head {head}")
+        if stamp.get("cargo_target_dir") != str(normalise_target_dir(target_dir)):
+            reasons.append("stamp was produced with a different CARGO_TARGET_DIR")
+        if stamp.get("toolchain") != toolchain_fingerprint(runner):
+            reasons.append("rustc/node changed since the cached build")
+
+    status = runner.run(["git", "status", "--porcelain"], cwd=str(root))
+    if status.returncode != 0:
+        reasons.append("cannot read git status; refusing to trust the cached binary")
+    elif (status.stdout or "").strip():
+        reasons.append("worktree has uncommitted changes")
+
+    return (not reasons, reasons, stamp)
+
+
+def build_commands(root: Path, target_dir: Path | str | None = None) -> list[dict[str, Any]]:
+    binary = binary_path(target_dir)
+    target = normalise_target_dir(target_dir)
     return [
         {
             "name": "frontend-install",
             "cmd": ["pnpm", "install", "--offline", "--frozen-lockfile"],
             "cwd": str(root / "src"),
+            "env": {},
         },
-        {"name": "frontend-build", "cmd": ["pnpm", "build"], "cwd": str(root / "src")},
+        {"name": "frontend-build", "cmd": ["pnpm", "build"], "cwd": str(root / "src"), "env": {}},
         {
             "name": "desktop-build",
             "cmd": [
@@ -452,8 +574,14 @@ def build_commands(root: Path) -> list[dict[str, Any]]:
                 "src-tauri/desktop/Cargo.toml",
             ],
             "cwd": str(root),
+            "env": {"CARGO_TARGET_DIR": str(target)},
         },
-        {"name": "codesign", "cmd": ["codesign", "--force", "--deep", "--sign", "-", str(binary)], "cwd": str(root)},
+        {
+            "name": "codesign",
+            "cmd": ["codesign", "--force", "--deep", "--sign", "-", str(binary)],
+            "cwd": str(root),
+            "env": {},
+        },
     ]
 
 
@@ -482,9 +610,16 @@ def build_plan(scenario: dict[str, Any], args: argparse.Namespace) -> dict[str, 
         "head": args.head or scenario.get("app_commit") or "<git rev-parse HEAD>",
         "root": str(root),
         "evidence_dir": str(evidence),
-        "build": {"enabled": bool(args.build), "commands": build_commands(root) if args.build else []},
+        "build": {
+            "enabled": build_mode(args) != "never",
+            "mode": build_mode(args),
+            "cargo_target_dir": str(resolve_cargo_target_dir(args)),
+            "commands": build_commands(root, resolve_cargo_target_dir(args))
+            if build_mode(args) != "never"
+            else [],
+        },
         "axctl": {"source": args.axctl or "embedded Swift compiled on site via swiftc"},
-        "launch": {"binary": str(binary_path(root)), "wait_for": WINDOW_TOKEN},
+        "launch": {"binary": str(binary_path(resolve_cargo_target_dir(args))), "wait_for": WINDOW_TOKEN},
         "runtime_checks": {
             "tokens": list(RUNTIME_TOKENS),
             "press": DIAGNOSTICS_BUTTON,
@@ -509,10 +644,15 @@ def print_plan(plan: dict[str, Any]) -> None:
         f"  head: {plan['head']}  app_commit={plan['app_commit']}",
         f"  root: {plan['root']}",
         f"  evidence_dir: {plan['evidence_dir']}",
-        f"  build: {'enabled' if plan['build']['enabled'] else 'disabled'}",
+        f"  build: mode={plan['build']['mode']} "
+        f"cargo_target_dir={plan['build']['cargo_target_dir']}",
     ]
     for command in plan["build"]["commands"]:
-        lines.append(f"    - {' '.join(command['cmd'])}  (cwd={command['cwd']})")
+        env = command.get("env") or {}
+        suffix = ("  env=" + " ".join(f"{k}={v}" for k, v in env.items())) if env else ""
+        lines.append(f"    - {' '.join(command['cmd'])}  (cwd={command['cwd']}){suffix}")
+    if plan["build"]["mode"] == "auto":
+        lines.append("    * auto: rebuild only if the cached binary is not provably this commit")
     lines.append(f"  axctl: {plan['axctl']['source']}")
     lines.append(f"  launch: {plan['launch']['binary']} (wait for {plan['launch']['wait_for']})")
     lines.append(
@@ -594,14 +734,21 @@ def check_runtime_identity(dump_text: str, head: str) -> list[str]:
     return problems
 
 
-def run_build(runner: Runner, root: Path, evidence: Path, report: dict[str, Any]) -> None:
+def run_build(
+    runner: Runner,
+    root: Path,
+    evidence: Path,
+    report: dict[str, Any],
+    target_dir: Path | str | None = None,
+) -> None:
     logs = evidence / "logs"
     runner.makedirs(logs)
-    for command in build_commands(root):
-        result = runner.run(command["cmd"], cwd=command["cwd"])
+    for command in build_commands(root, target_dir):
+        result = runner.run(command["cmd"], cwd=command["cwd"], env=command.get("env"))
         entry = {
             "name": command["name"],
             "cmd": command["cmd"],
+            "env": command.get("env") or {},
             "exit": result.returncode,
             "stdout_tail": result.stdout[-4000:],
             "stderr_tail": result.stderr[-4000:],
@@ -612,6 +759,15 @@ def run_build(runner: Runner, root: Path, evidence: Path, report: dict[str, Any]
             raise HarnessEnvError(
                 f"build step {command['name']} failed (exit {result.returncode})"
             )
+    # Written only after every step succeeded: a failed build must never leave a
+    # stamp behind, or the next round would skip building and test a stale binary.
+    stamp = {
+        "commit": report.get("head"),
+        "cargo_target_dir": str(normalise_target_dir(target_dir)),
+        "toolchain": toolchain_fingerprint(runner),
+    }
+    runner.write_text(build_stamp_path(target_dir), json.dumps(stamp, ensure_ascii=False, indent=2) + "\n")
+    report["build_stamp"] = stamp
 
 
 def launch_client(
@@ -841,6 +997,16 @@ def archive_gate(
     return record, validation
 
 
+def build_mode(args: argparse.Namespace) -> str:
+    """``--build`` -> always, ``--no-build`` -> never, absent -> auto."""
+    explicit = getattr(args, "build", None)
+    if explicit is True:
+        return "always"
+    if explicit is False:
+        return "never"
+    return "auto"
+
+
 def run_harness(
     args: argparse.Namespace,
     *,
@@ -854,11 +1020,15 @@ def run_harness(
     active_scenario = scenario if scenario is not None else load_scenario(args.scenario)
     root = Path(args.root)
     evidence = Path(args.evidence_dir)
+    started_at = time.perf_counter()
     report: dict[str, Any] = {
         "scenario_id": active_scenario["scenario_id"],
         "task_id": active_scenario.get("task_id") or "TASK-P009-HARNESS",
         "head": None,
         "build": [],
+        "build_decision": {},
+        "cargo_target_dir": None,
+        "timings": {},
         "launch": {},
         "runtime_readback": {},
         "steps": [],
@@ -882,22 +1052,49 @@ def run_harness(
         head = resolve_head(active_runner, active_scenario, args)
         report["head"] = head
 
-        if args.build:
-            run_build(active_runner, root, evidence, report)
-        binary = binary_path(root)
+        mode = build_mode(args)
+        target_dir = resolve_cargo_target_dir(args)
+        report["cargo_target_dir"] = str(target_dir)
+        decision: dict[str, Any] = {
+            "mode": mode,
+            "cargo_target_dir": str(target_dir),
+            "ran": False,
+            "fresh": None,
+            "reasons": [],
+        }
+        if mode == "never":
+            decision["reasons"] = ["--no-build: cached binary used as-is"]
+        else:
+            fresh, reasons, stamp = build_freshness(active_runner, root, head, target_dir)
+            decision["fresh"] = fresh
+            decision["reasons"] = reasons
+            decision["stamp"] = stamp
+            if mode == "always" or not fresh:
+                build_started = time.perf_counter()
+                run_build(active_runner, root, evidence, report, target_dir)
+                report["timings"]["build_seconds"] = round(time.perf_counter() - build_started, 2)
+                decision["ran"] = True
+        report["build_decision"] = decision
+
+        binary = binary_path(target_dir)
         if not active_runner.exists(str(binary)):
             raise HarnessEnvError(f"real client binary not found: {binary} (build may have failed)")
+        # Even when the build was skipped, the binary must embed this commit.
         verify_embedded_commit(active_runner, binary, head)
 
         axctl, axctl_source = prepare_axctl(active_runner, args, evidence)
         report["axctl"] = axctl_source
 
+        launch_started = time.perf_counter()
         launch_client(
             active_runner, binary, axctl, root, evidence, head, report,
             process_holder=process_holder,
         )
+        report["timings"]["launch_seconds"] = round(time.perf_counter() - launch_started, 2)
         process = process_holder["process"]
+        steps_started = time.perf_counter()
         steps, screenshots = execute_steps(active_runner, active_scenario, axctl, process.pid, evidence)
+        report["timings"]["steps_seconds"] = round(time.perf_counter() - steps_started, 2)
         report["steps"] = steps
         report["screenshots"] = screenshots
     except HarnessEnvError as exc:
@@ -907,7 +1104,7 @@ def run_harness(
     finally:
         try:
             report["cleanup"] = cleanup_process(
-                active_runner, process_holder["process"], binary_path(root)
+                active_runner, process_holder["process"], binary_path(report.get("cargo_target_dir"))
             )
             if report["cleanup"]["residual"]:
                 residual_error = (
@@ -925,6 +1122,8 @@ def run_harness(
         report["exit_code"] = EXIT_ENV
     elif any(step["verdict"] != "PASS" for step in report["steps"]):
         report["exit_code"] = EXIT_SCENARIO_FAIL
+
+    report["timings"]["total_seconds"] = round(time.perf_counter() - started_at, 2)
 
     # Gate archive is meaningful only after a real client operation was attempted.
     if report["exit_code"] in (EXIT_OK, EXIT_SCENARIO_FAIL):
@@ -989,8 +1188,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--build",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="run the real offline build chain (default: enabled); --no-build to skip",
+        default=None,
+        help=(
+            "build the real client: --build always rebuilds, --no-build never builds, "
+            "omitted = auto (rebuild only when the cached binary is not provably this commit)"
+        ),
+    )
+    parser.add_argument(
+        "--cargo-target-dir",
+        default=None,
+        help=(
+            "shared CARGO_TARGET_DIR for every round on this machine "
+            "(default: $MAESTRO_CARGO_TARGET_DIR or ~/.maestro/cargo-target)"
+        ),
     )
     parser.add_argument(
         "--dry-run",
