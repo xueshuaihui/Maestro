@@ -1,0 +1,174 @@
+{
+  "scenario_id": "CLIENT-SMOKE-01",
+  "task_id": "TASK-SMOKE",
+  "head": "24f6205ca5d7b166e5ca76e8b5143172c22e4ee0",
+  "build": [
+    {
+      "name": "frontend-install",
+      "cmd": [
+        "pnpm",
+        "install",
+        "--offline",
+        "--frozen-lockfile"
+      ],
+      "env": {},
+      "exit": 0,
+      "stdout_tail": "✓ Lockfile passes supply-chain policies (verified 3d ago)\nLockfile is up to date, resolution step is skipped\nDone in 42ms using pnpm v12.5.1\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "frontend-build",
+      "cmd": [
+        "pnpm",
+        "build"
+      ],
+      "env": {},
+      "exit": 0,
+      "stdout_tail": "vite v7.3.8 building client environment for production...\ntransforming...\n✓ 3159 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/web/index.html                     0.41 kB │ gzip:   0.28 kB\ndist/web/assets/index-BlLc7F2G.css      0.83 kB │ gzip:   0.41 kB\ndist/web/assets/index-DjtvPAlF.js   1,226.69 kB │ gzip: 392.01 kB\n✓ built in 5.47s\n",
+      "stderr_tail": "s/antd/es/color-picker/components/ColorInput.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/PanelPicker/GradientColorBar.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/PanelPicker/GradientColorBar.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/PickerButton.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/date-picker/PickerButton.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterDropdown.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterDropdown.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHsbInput.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHsbInput.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorAlphaInput.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorAlphaInput.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorRgbInput.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorRgbInput.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHexInput.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorHexInput.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterSearch.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterSearch.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorSteppers.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/color-picker/components/ColorSteppers.js\" was ignored.\nnode_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterWrapper.js (1:0): Module level directives cause errors when bundled, \"use client\" in \"node_modules/.pnpm/antd@6.7.2_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/antd/es/table/hooks/useFilter/FilterWrapper.js\" was ignored.\n\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n"
+    },
+    {
+      "name": "desktop-build",
+      "cmd": [
+        "cargo",
+        "build",
+        "--release",
+        "--manifest-path",
+        "src-tauri/desktop/Cargo.toml"
+      ],
+      "env": {
+        "CARGO_TARGET_DIR": "/Users/xuesh/.maestro/cargo-target"
+      },
+      "exit": 0,
+      "stdout_tail": "",
+      "stderr_tail": "   Compiling maestro-desktop v0.1.0 (/Users/xuesh/www/Maestro/src-tauri/desktop)\n    Finished `release` profile [optimized] target(s) in 39.90s\n"
+    },
+    {
+      "name": "codesign",
+      "cmd": [
+        "codesign",
+        "--force",
+        "--deep",
+        "--sign",
+        "-",
+        "/Users/xuesh/.maestro/cargo-target/release/maestro-desktop"
+      ],
+      "env": {},
+      "exit": 0,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    }
+  ],
+  "build_decision": {
+    "mode": "auto",
+    "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+    "ran": true,
+    "fresh": false,
+    "reasons": [
+      "stamp commit 'f3f5ef8dc255bf32cd04d11e5f5fe8f4e05b1ed4' does not match head 24f6205ca5d7b166e5ca76e8b5143172c22e4ee0"
+    ],
+    "stamp": {
+      "commit": "f3f5ef8dc255bf32cd04d11e5f5fe8f4e05b1ed4",
+      "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+      "toolchain": {
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+        "node": "v22.23.2"
+      }
+    }
+  },
+  "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+  "timings": {
+    "build_seconds": 48.16,
+    "launch_seconds": 3.08,
+    "steps_seconds": 1.17,
+    "total_seconds": 57.13
+  },
+  "launch": {
+    "pid": 38066,
+    "binary": "/Users/xuesh/.maestro/cargo-target/release/maestro-desktop",
+    "stdout_log": "evidence/client_harness/CLIENT-SMOKE-01/logs/client-stdout.log",
+    "stderr_log": "evidence/client_harness/CLIENT-SMOKE-01/logs/client-stderr.log",
+    "window_dump_head": "AXWindow T=[Maestro Desktop Client] D=[] V=[] H=[] ID=[] A=[]\n  AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n"
+  },
+  "runtime_readback": {
+    "exit": 0,
+    "problems": [],
+    "dump_tail": "       AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[App] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[maestro-desktop] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[0.1.0] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Build Channel] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[stable] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Commit] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[24f6205ca5d7b166e5ca76e8b5143172c22e4ee0] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Build ID] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[6b215065-24f6205] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Contract Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[1.7.0] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Data Source] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[TAURI_IPC_REAL] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Mock Mode] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[DISABLED] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Product Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version Contract] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getVersion] D=[] V=[] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getStatus] D=[] V=[] H=[] ID=[] A=[]\n              AXGroup T=[Last IPC response] D=[Last IPC response] V=[] H=[] ID=[] A=[]\n                AXStaticText T=[] D=[] V=[{   \"daemon_state\": \"STOPPED\",   \"db_state\": \"ERROR\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f17423ef936430-1\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"shutdown_completed\",   \"instance_id\": \"inst-e138-b54ba3bc71f589fd\",   \"pid\": 57656,   \"parent_pid\": 57331,   \"heartbeat_seq\": 172,   \"causation_id\": \"cause-command-88e7e7ba3376195f\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T21:17:35Z\",   \"started_at\": \"2026-12-12T21:14:35Z\",   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"24f6205ca5d7b166e5ca76e8b5143172c22e4ee0\",     \"build_id\": \"6b215065-24f6205\",     \"contract_version\": \"1.7.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   } }] H=[] ID=[] A=[]\n        AXScrollBar T=[] D=[] V=[0] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n      AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n"
+  },
+  "steps": [
+    {
+      "index": 1,
+      "action": "dump_read",
+      "target": "Dev / Diagnostics",
+      "expect_contains": [
+        "Commit",
+        "Data Source",
+        "TAURI_IPC_REAL",
+        "Mock Mode",
+        "DISABLED"
+      ],
+      "exit": 0,
+      "missing": [],
+      "dump_tail": "cText T=[] D=[] V=[DISABLED] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Product Version] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[Version Contract] H=[] ID=[] A=[]\n                AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n                  AXStaticText T=[] D=[] V=[pending] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getVersion] D=[] V=[] H=[] ID=[] A=[]\n              AXButton T=[Invoke system.getStatus] D=[] V=[] H=[] ID=[] A=[]\n              AXGroup T=[Last IPC response] D=[Last IPC response] V=[] H=[] ID=[] A=[]\n                AXStaticText T=[] D=[] V=[{   \"daemon_state\": \"STOPPED\",   \"db_state\": \"ERROR\",   \"active_runs\": 0,   \"correlation_id\": \"cid-18f17423ef936430-1\",   \"scan_state\": \"NOT_RUN\",   \"reason\": \"shutdown_completed\",   \"instance_id\": \"inst-e138-b54ba3bc71f589fd\",   \"pid\": 57656,   \"parent_pid\": 57331,   \"heartbeat_seq\": 172,   \"causation_id\": \"cause-command-88e7e7ba3376195f\",   \"log_schema\": \"maestro.log/1.6.0\",   \"heartbeat_at\": \"2026-12-12T21:17:35Z\",   \"started_at\": \"2026-12-12T21:14:35Z\",   \"build\": {     \"app\": \"maestro-desktop\",     \"version\": \"0.1.0\",     \"build_channel\": \"stable\",     \"commit\": \"24f6205ca5d7b166e5ca76e8b5143172c22e4ee0\",     \"build_id\": \"6b215065-24f6205\",     \"contract_version\": \"1.7.0\",     \"data_source\": \"TAURI_IPC_REAL\",     \"mock_mode\": \"DISABLED\"   } }] H=[] ID=[] A=[]\n        AXScrollBar T=[] D=[] V=[0] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[this button also has an action to zoom the window] ID=[] A=[]\n    AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n      AXGroup T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXButton T=[] D=[] V=[] H=[] ID=[] A=[]\n  AXStaticText T=[] D=[] V=[Maestro Desktop Client] H=[] ID=[] A=[]\n",
+      "verdict": "PASS"
+    },
+    {
+      "index": 2,
+      "action": "screenshot",
+      "target": "screenshots/diagnostics.png",
+      "expect_contains": [],
+      "exit": 0,
+      "screenshot": "screenshots/diagnostics.png",
+      "bytes": 6410200,
+      "verdict": "PASS"
+    },
+    {
+      "index": 3,
+      "action": "press",
+      "target": "Dev / Diagnostics",
+      "expect_contains": [],
+      "exit": 0,
+      "stdout_tail": "PRESS[Dev / Diagnostics] result=0\nPRESS[Dev / Diagnostics] result=0\n",
+      "verdict": "PASS"
+    }
+  ],
+  "screenshots": [
+    "screenshots/diagnostics.png"
+  ],
+  "cleanup": {
+    "started": true,
+    "residual": false,
+    "exit_code": -9,
+    "residual_lines": []
+  },
+  "gate": {
+    "task_id": "TASK-SMOKE",
+    "pr_head_sha": "24f6205ca5d7b166e5ca76e8b5143172c22e4ee0",
+    "fingerprint": "1a9e0840698d4d66a65d2aae1945fb61f6955924aa689c995e9ed235146d991e",
+    "gates": [
+      {
+        "method": "real_client_operation",
+        "verdict": "PASS",
+        "scenarios": [
+          "CLIENT-SMOKE-01"
+        ],
+        "screenshots": [
+          "screenshots/diagnostics.png"
+        ]
+      }
+    ]
+  },
+  "gate_validation": [],
+  "environment_error": null,
+  "exit_code": 0,
+  "build_stamp": {
+    "commit": "24f6205ca5d7b166e5ca76e8b5143172c22e4ee0",
+    "cargo_target_dir": "/Users/xuesh/.maestro/cargo-target",
+    "toolchain": {
+      "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+      "node": "v22.23.2"
+    }
+  },
+  "axctl": "embedded Swift compiled on site via swiftc",
+  "harness_report_path": "evidence/client_harness/CLIENT-SMOKE-01/harness-report.json"
+}
