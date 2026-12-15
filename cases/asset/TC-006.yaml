@@ -1,0 +1,97 @@
+cluster: TC-006
+title: 资产快照与新版本不改变历史 Revision
+domain: asset
+page: P03
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+requirement_ids:
+  - PRD-WI-002
+  - PRD-TEAM-001
+  - PRD-WF-001
+notes: >-
+  Revision 固化的是"当时的版本快照"，不是"指向当前最新版"。这是整套版本隔离的地基：
+  如果快照随资产库更新而变，历史执行就不可复现，审计与返工都失去依据。
+scenarios:
+  - id: TC-006.S01
+    title: 资产升版后历史 Revision 的快照不变
+    kind: happy
+    automation: integration
+    preconditions:
+      - Work Item W 已有 Revision R1，快照引用 Workflow v1 与 Team v1
+    steps:
+      - action: 把 Workflow 升到 v2（改节点标题）并把 Team 升到 v2（增一名成员）
+        expect: 资产库显示 v2 为最新版，v1 仍可查
+      - action: 重新打开 W 的 R1
+        expect: 快照仍显示 Workflow v1 与 Team v1，内容与升级前逐字一致
+    assertions:
+      - R1 快照中的版本号、节点数、成员数不随资产库变化
+      - v1 被 v2 取代后仍可按快照还原
+    failure_paths:
+      - trigger: 有人删除 v1（而非停用）
+        expect: 阻止删除被快照引用的版本，或标记为归档且仍可读
+    evidence:
+      - R1 快照 JSON 在升级前后的对比
+    status: red
+
+  - id: TC-006.S02
+    title: 修改需求内容产生新 Revision，不覆盖历史
+    kind: happy
+    automation: integration
+    preconditions:
+      - W 已有 R1（描述 A）
+    steps:
+      - action: 修改描述为 B 并保存
+        expect: 生成 R2，R1 仍可打开且描述为 A
+      - action: 对比 R1 与 R2
+        expect: 可看出仅描述变化，其余快照字段一致
+    assertions:
+      - Revision 号单调递增，不可跳号复用
+      - 任一历史 Revision 只读
+    failure_paths:
+      - trigger: 对 R1 直接提交修改
+        expect: 拒绝写入并提示"历史 Revision 不可修改，请基于最新版新建"
+    evidence:
+      - R1/R2 的字段差异
+    status: red
+
+  - id: TC-006.S03
+    title: 快照包含五类要素且缺一不可
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 一个已完成预检的 Revision
+    steps:
+      - action: 导出该 Revision 快照
+        expect: 含 Project/Repository、Workflow 版本、Team 版本、角色与执行人映射、验收标准与附件引用
+      - action: 用 schema 校验
+        expect: 五类要素齐备，缺任一项则该 Revision 不允许进入 ready
+    assertions:
+      - 快照为不可变结构（写入后无更新路径）
+      - 附件以引用 + hash 形式记录，不内联大文件
+    failure_paths:
+      - trigger: 团队在生成快照后被解散
+        expect: 快照仍完整可读，运行期按快照执行或明确拒绝启动
+    evidence:
+      - 快照 JSON + schema 校验结果
+    status: red
+
+  - id: TC-006.S04
+    title: P03 详情页五态与多个 Run 并列
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：加载中 / 无 Run / 快照版本已归档 / 无权限查看产物 / 两个 Run 并发写入中
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案与动作；"两个 Run 并发"时明确标注哪个是当前活动 Run
+      - action: 在"无 Run"态查看流程视图
+        expect: 仍展示快照中的节点与映射，只是没有执行历史
+    assertions:
+      - 五态标记稳定可断言
+      - 历史 Run 列表按时间倒序，活动 Run 置顶并有显著标记
+    failure_paths:
+      - trigger: 快照引用的版本已被物理删除
+        expect: 显示降级视图并标注"快照版本缺失"，不 500
+    evidence:
+      - 五态截图 + Run 列表
+    status: red

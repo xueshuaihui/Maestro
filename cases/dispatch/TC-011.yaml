@@ -1,0 +1,95 @@
+cluster: TC-011
+title: Prepared Assignment 可改，但不创建会话
+domain: dispatch
+page: P03
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+requirement_ids:
+  - PRD-ASG-001
+  - PRD-SES-003
+notes: >-
+  规划阶段的一切操作（建档案、建团队、建 Work Item、出 Plan、建 Prepared）都不该产生会话。
+  会话只在 Agent Attempt 真正启动时创建或唤醒——这条守住，"准备"才敢随便改。
+scenarios:
+  - id: TC-011.S01
+    title: 完整走完规划链路后会话数为零
+    kind: happy
+    automation: integration
+    preconditions:
+      - 空数据目录
+    steps:
+      - action: 依次创建员工 → 团队 → Work Item → Plan → Prepared Assignment
+        expect: 每步成功，界面无"会话已创建"提示
+      - action: 查询 session 与 host_binding 表
+        expect: 两表均为 0 行
+    assertions:
+      - session = 0 且 host_binding = 0
+      - Prepared Assignment 状态为 prepared，未分配 Host Session
+    failure_paths:
+      - trigger: 实现预创建"占位会话"
+        expect: 守卫失败；本条阻止会话泄漏
+    evidence:
+      - 五类实体计数快照
+    status: red
+
+  - id: TC-011.S02
+    title: 修改 Prepared 的 Employee/CLI 仍在 prepared 内
+    kind: happy
+    automation: integration
+    preconditions:
+      - 存在一个 prepared 状态的 Assignment
+    steps:
+      - action: 更换执行员工并保存
+        expect: 记录变更历史，状态仍为 prepared
+      - action: 更换 CLI 并保存
+        expect: 同上；会话数仍为 0
+    assertions:
+      - 变更留痕（谁、何时、从什么改到什么）
+      - 不因修改而创建任何会话
+    failure_paths:
+      - trigger: 更换为不可执行（五态不全）的 CLI
+        expect: 阻止保存并说明原因
+    evidence:
+      - 变更历史 + session 计数
+    status: red
+
+  - id: TC-011.S03
+    title: 只有 Ready Agent 节点或开发任务才能建 Prepared
+    kind: error
+    automation: integration
+    preconditions:
+      - 工作流有 Pending 节点与 Human 节点
+    steps:
+      - action: 对 Pending 节点请求创建 Prepared
+        expect: 拒绝，说明前置未满足
+      - action: 对 Human 节点请求创建 Prepared
+        expect: 拒绝，说明 Human 节点不走 Agent Assignment
+    assertions:
+      - 拒绝码区分"未就绪"与"类型不支持"
+      - 不产生任何半成品 Assignment 行
+    failure_paths:
+      - trigger: 上游失败导致节点回退到 Pending
+        expect: 已存在的 Prepared 被标记失效而不是静默保留
+    evidence:
+      - 两次拒绝响应 + Assignment 计数
+    status: red
+
+  - id: TC-011.S04
+    title: Prepared 阶段反复修改不泄漏资源
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 连续对同一 Assignment 修改 5 次后放弃
+    steps:
+      - action: 放弃并删除该 Prepared
+        expect: 相关记录可清理，无悬挂 worktree、无残留会话
+      - action: 检查工作区目录
+        expect: 无该 Assignment 的临时目录残留
+    assertions:
+      - 删除后 session=0、host_binding=0、无孤儿 worktree
+    failure_paths:
+      - trigger: 删除时正在被引用
+        expect: 阻止删除并列出引用方
+    evidence:
+      - 清理前后资源清单
+    status: red

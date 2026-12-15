@@ -1,0 +1,76 @@
+cluster: TC-007
+title: Employee 档案的字段隔离
+domain: asset
+page: P05
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#employees
+requirement_ids:
+  - PRD-EMP-001
+notes: >-
+  员工档案只描述"这个人是谁、能干什么"，不描述"这次用哪个 CLI、在哪个团队、开哪个会话"。
+  这条隔离一旦破，员工就会退化成一次性执行记录，团队复用和交接全部失效。
+scenarios:
+  - id: TC-007.S01
+    title: Employee 表结构与职责字段不含执行绑定
+    kind: happy
+    automation: contract
+    preconditions:
+      - 迁移已应用，Employee 表存在
+    steps:
+      - action: 读取 Employee 表结构
+        expect: 只有身份、描述、技能、全局角色资格、启用状态等字段
+      - action: 检索字段名
+        expect: 不存在 cli_id、team_id、session_id、host_session_id、worktree 类字段
+    assertions:
+      - Employee 表中不存在任何执行资源或团队外键
+      - 角色资格以独立关系表存储，不内联为字符串
+    failure_paths:
+      - trigger: 后续迁移新增 cli 相关列
+        expect: 契约守卫直接失败（本条即守卫来源）
+    evidence:
+      - 表结构导出 + 字段检索结果
+    status: red
+
+  - id: TC-007.S02
+    title: 换 CLI 不改员工档案
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 员工 E 已在一个已完成的 Run 中被使用
+    steps:
+      - action: 在新建 Assignment 时给 E 换一个可用 CLI
+        expect: Assignment 记录新的 CLI，Employee 档案无任何字段变化
+      - action: 对比改前改后的 Employee 行
+        expect: 逐字节相同
+    assertions:
+      - Employee 行的 updated_at 不因执行绑定变化而更新
+      - CLI 由 Assignment/Prepared 承载
+    failure_paths:
+      - trigger: 实现把 CLI 写回员工默认值
+        expect: 守卫失败；本条阻止"员工即执行环境"的退化
+    evidence:
+      - Employee 行前后对比 + Assignment 记录
+    status: red
+
+  - id: TC-007.S03
+    title: 停用员工不影响历史，且不能被新分配
+    kind: recovery
+    automation: integration
+    preconditions:
+      - E 已在历史 Run 中出现，当前为启用
+    steps:
+      - action: 停用 E
+        expect: 历史 Run 与产物仍可查看，标注 E 已停用
+      - action: 在预检中尝试把 E 分配到新节点
+        expect: 预检失败并指明"员工已停用"
+      - action: 重新启用 E
+        expect: 可再次被分配，历史不变
+    assertions:
+      - 停用是软状态，不删除任何历史引用
+      - 停用员工不计入角色覆盖
+    failure_paths:
+      - trigger: 停用时仍有进行中的 Assigned 任务
+        expect: 明确阻止或要求先转移，不静默中断正在跑的会话
+    evidence:
+      - 停用前后的历史可读性 + 预检结果
+    status: red

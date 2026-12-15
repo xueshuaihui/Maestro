@@ -1,0 +1,128 @@
+cluster: TC-005
+title: 新建需求五步向导与四种 Team/Workflow 组合
+domain: workitem
+page: P02
+tier: B
+prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+requirement_ids:
+  - PRD-WI-003
+  - PRD-WF-001
+  - PRD-TEAM-001
+notes: >-
+  P02 的五步是 需求信息 → 工作流 → 团队 → 节点执行人映射 → 预检确认。
+  Workflow 与 Team 独立选择，因此有四种组合（已有/已有、已有/新建、新建/已有、新建/新建），
+  四种都必须能建立快照；新建资产可选择"仅本次使用"或"发布到库"。
+scenarios:
+  - id: TC-005.S01
+    title: 四种组合都能走到预检并生成快照
+    kind: happy
+    automation: integration
+    preconditions:
+      - 夹具含 2 个已发布 Workflow、2 个已发布 Team；另有一套未发布的新建资产模板
+    steps:
+      - action: 组合一：选已有 Workflow + 已有 Team，走完五步
+        expect: 生成 Revision，快照中两者均有 name + version
+      - action: 组合二：已有 Workflow + 新建 Team，新建时选"仅本次使用"
+        expect: 快照记录该 Team 为 inline 资产，资产库中不新增条目
+      - action: 组合三：新建 Workflow + 已有 Team，新建时选"发布到库"
+        expect: 快照记录该 Workflow，资产库新增一条已发布版本
+      - action: 组合四：新建 Workflow + 新建 Team，均选"仅本次使用"
+        expect: 快照记录两个 inline 资产，资产库不新增
+    assertions:
+      - 四种组合各产出一个 Work Item Revision
+      - inline 资产不出现在资产库列表；发布资产出现在资产库并带版本号
+      - 快照一经生成，后续资产库变更不影响该 Revision
+    failure_paths:
+      - trigger: 新建 Team 未填任何成员就进入下一步
+        expect: 阻止前进并指出缺失项，不生成空 Team 快照
+    evidence:
+      - 四个 Revision 的快照 JSON + 资产库条目数变化
+    status: red
+
+  - id: TC-005.S02
+    title: 五步可回退且不丢已填内容
+    kind: happy
+    automation: client
+    preconditions:
+      - 已填完前三步
+    steps:
+      - action: 从第四步返回第三步
+        expect: 第三步的选择与填写的名称仍在
+      - action: 回到第四步
+        expect: 已做的节点执行人映射仍在，不重置
+      - action: 修改第三步的 Team 为另一个团队
+        expect: 第四步的映射标记为需重新确认，并列出差异（新增/移除成员）
+    assertions:
+      - 回退与前进不触发数据丢失
+      - 更换 Team 后不静默沿用失效映射
+    failure_paths:
+      - trigger: 更换 Team 后直接点完成
+        expect: 阻止提交，要求先重新确认映射
+    evidence:
+      - 三次操作的页面截图 + 映射差异列表
+    status: red
+
+  - id: TC-005.S03
+    title: 关键输入缺失时无法进入下一步
+    kind: error
+    automation: integration
+    preconditions:
+      - 空项目，无草稿
+    steps:
+      - action: 第一步只填标题，点下一步
+        expect: 阻止并指出缺失的必填项（描述/项目目录）
+      - action: 填写不存在的项目目录
+        expect: 校验失败并提示目录不存在，不允许下一步
+      - action: 项目目录指向无 Git 的普通目录
+        expect: 明确提示该目录不是 Git 仓库或给出补救路径，不静默继续
+    assertions:
+      - 每一步都有必填校验，且错误定位到具体字段
+      - 目录校验走真实文件系统，不只看字符串格式
+    failure_paths:
+      - trigger: 目录在填写后被外部删除
+        expect: 进入下一步前复校，失败则回到第一步并说明
+    evidence:
+      - 三次校验失败的提示
+    status: red
+
+  - id: TC-005.S04
+    title: 中途退出不留半成品
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 走到第三步后直接关闭窗口
+    steps:
+      - action: 重新打开 P02
+        expect: 不出现残留在库中的半成品 Workflow/Team
+      - action: 查看资产库
+        expect: 条目数不变；若实现保留草稿，草稿标记为 draft 且不计入已发布
+    assertions:
+      - 未完成的向导不产生已发布资产
+      - 不产生状态为 ready 但缺快照的 Work Item
+    failure_paths:
+      - trigger: 关闭窗口时正在保存
+        expect: 保存要么完整成功要么完全回滚，不出现半个 Revision
+    evidence:
+      - 资产库前后条目数 + Work Item 计数
+    status: red
+
+  - id: TC-005.S05
+    title: P02 五态齐备（含步骤级错误态）
+    kind: state
+    automation: client
+    preconditions:
+      - 构造：加载资产目录中 / 无可选工作流 / 预检失败 / 无权限发布到库 / 并发编辑同一 Team
+    steps:
+      - action: 依次进入五种状态
+        expect: 每种状态有专属文案与动作；"无权限发布到库"时仅隐藏发布选项，仍可"仅本次使用"
+      - action: 在预检失败态查看明细
+        expect: 列出具体未通过项与修复建议
+    assertions:
+      - 五态标记稳定可断言
+      - 任何一步的失败都不清空前面已填内容
+    failure_paths:
+      - trigger: 他人同时修改了所选 Team 版本
+        expect: 提示版本已变并允许重新选择，不静默用旧版本
+    evidence:
+      - 五态截图
+    status: red
