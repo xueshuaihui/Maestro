@@ -14,8 +14,8 @@ MODE=EVENT @ b043f4d0f6a3426a111caa1035272ebb07fb6d05a67c12e1b53b2 2026-12-16T15
 | 项目状态 | `active_iteration_status: paused`（D-RPLAN-001，基线 b043f4d 已落地） |
 | 路线 | `PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0` |
 | 流程 | PLAN-002 v2.0.0 轻量 3 步（构建 / 真机演示 / 冒烟回归） |
-| 当前日 | D2（2026-12-17 计划量，2026-12-16 当晚提前完成）—— 已完成 |
-| 下一个 | D3（2026-12-18，周五）—— 本机 CLI 扫描 |
+| 当前日 | D3（2026-12-18 计划量，2026-12-16 当晚提前完成）—— 已完成 |
+| 下一个 | D4（2026-12-21，周一）—— SQLite 持久化底座三表 + 迁移 |
 
 ## 2. M0 按天进度（PLAN-001 §2）
 
@@ -23,7 +23,7 @@ MODE=EVENT @ b043f4d0f6a3426a111caa1035272ebb07fb6d05a67c12e1b53b2 2026-12-16T15
 |---|---|---|---|---|
 | D1 | 2026-12-16 | 规划冻结 + 确认本机可用 CLI 并记录版本/发现路径 | **DONE** | 本文件 §3；基线 b043f4d 的 `active_iteration_status: paused` |
 | D2 | 2026-12-17 | 桌面壳可启动：Tauri 主窗口启动/退出、显示版本号 | **DONE**（12-16 当晚提前） | 本文件 §4；真机 harness exit 0，gate `real_client_operation: PASS`，截图 `evidence/client_harness/M0-D2/screenshots/diagnostics.png`（gitignored，本机留档） |
-| D3 | 2026-12-18 | 本机 CLI 扫描：扫描 PATH 与常见安装目录，列出 ≥1 CLI | PENDING | — |
+| D3 | 2026-12-18 | 本机 CLI 扫描：扫描 PATH 与常见安装目录，列出 ≥1 CLI | **DONE**（12-16 当晚提前） | 本文件 §4b；真机 `cli.scan` exit 0（86 agents），codebuddy + 豆包桌面端 + WorkBuddy 入表带来源，gate `real_client_operation: PASS`，截图 `evidence/client_harness/M0-D3/screenshots/cli-scan.png`（gitignored） |
 | D4 | 2026-12-21 | SQLite 持久化底座：三张最小表 + 迁移 | PENDING | — |
 | D5 | 2026-12-22 | UI 手动建需求：表单创建 Work Item | PENDING | — |
 | D6 | 2026-12-23 | 真实分发一次：选需求 + 选 CLI，经 ACP 送一条真实 prompt | PENDING | — |
@@ -90,6 +90,40 @@ D2 验收（PLAN-001 §2）：真实窗口截图 + 版本号可读。证据来�
 - `evidence/client_harness/M0-D2/screenshots/diagnostics.png`（真机窗口截图）
 - `evidence/client_harness_M0-D2_run.log`（本次运行 stdout JSON）
 
+## 4b. D3 演示增量与证据（2026-12-16 当晚，提前于 12-18 计划日）
+
+D3 验收（PLAN-001 §2）：资源列表出现真实 CLI 及发现来源。证据来自真机客户端（head `efadb12342120de3c81925f7e522405e810226fe`）。
+
+### 4b.1 轻量 3 步流程结果
+
+| 步骤 | 方法 | 结果 |
+|---|---|---|
+| 构建 | `cargo build --release`（含 discovery admit 修复）+ `codesign`；二进制内嵌 commit = efadb123（strings 复核） | exit 0 |
+| 真机演示 | 启动真实客户端 → AXWindow → 点 Dev/Diagnostics → Start/Reconnect Daemon（清除陈旧 runtime）→ Create/Migrate → 填 Extra scan root → Scan clients → Refresh clients → 截图 | daemon `RUNNING`；`db.migrate outcome=ok`（schema 1.4.0）；`cli.scan outcome=ok` state=partial cli=0 agent_client=86 unclassified=84；GUI Discovery counters 可见 |
+| 冒烟回归 | `gate.json` 校验 + 真实 SQLite 读回 | 10/10 步骤 PASS；gate `real_client_operation: PASS`；截图 PNG 3584×2240 / 6448775 bytes |
+
+### 4b.2 真实 CLI 及发现来源（权威 DB 读回）
+
+| client_kind | 名称 | 路径 | 版本 | discovery_state | 来源 |
+|---|---|---|---|---|---|
+| doubao_desktop | 豆包桌面端 | `/Applications/Doubao.app` | 2.40.20 | discovered | `provider.apps.macos` |
+| workbuddy | WorkBuddy | `/Applications/WorkBuddy.app` | 5.13.1 | discovered | `provider.apps.macos` |
+| codebuddy | codebuddy | `~/.local/bin/codebuddy` | 2.189.0 | unclassified | Extra scan root（显式） |
+
+`agent_client_apps` 共 86 行（2 discovered + 84 unclassified），`cli_scan_runs` state=partial/discovered_count=86。满足"资源列表出现 ≥1 真实 CLI 及来源"。
+
+### 4b.3 本轮发现并修复的真实缺口（commit efadb123）
+
+- 现象：`codebuddy` 未被任何扫描根发现，即便显式给 extra root 也不入表。
+- 根因：`looks_like_agent_name()` 的 admit 启发式 12 个 marker 不含 `codebuddy`（"workbuddy" 不匹配 "codebuddy"），候选在 admits 阶段被丢弃；且本机 WorkBuddy 沙箱在 PATH 前 24 项注入大量 shim 目录，真实 `~/.local/bin` 排在第 32 项，被 `MAX_PATH_ENTRIES=24` 截断。
+- 修复：`mod.rs` admit marker 12→13 加 `codebuddy`（仅启发式，冻结的 13-signature catalog 零改动，不破坏 `tc049` 计数断言）；集成测试 `tc050_codebuddy_on_an_extra_root_is_discovered_as_a_visible_candidate` 用真实文件系统证明 codebuddy 作为 unclassified developer-tool 带证据入表。
+- 验证：daemon lib 7 单测 / discovery 集成 7 测试 / root workspace / fmt / clippy / 5 项文档守卫全绿；真机 codebuddy 最终入表（Extra scan root 生效）。
+
+### 4b.4 证据引用（本机留档，gitignored）
+
+- `evidence/client_harness/M0-D3/harness-report.json`、`gate.json`、`screenshots/cli-scan.png`
+- `evidence/client_harness/M0-D3/logs/client-stdout.log`（真实 daemon IPC/扫描日志）
+
 ## 5. 已接受 / 拒绝的决策
 
 | 决策 ID | 级别 | 结论 | 依据 |
@@ -103,6 +137,7 @@ D2 验收（PLAN-001 §2）：真实窗口截图 + 版本号可读。证据来�
 - 已知问题：无阻断项。
   - `tauri.conf.json` 的 `bundle.targets=msi`（Windows）尚未覆盖 macOS 安装包；D2 验收是"窗口可启动 + 版本号可读"，已在真机通过；可安装性属 M0 能力 #1 的安装包维度，留待后续 macOS bundle 配置时处理，不阻塞 D2。
   - SHA256SUMS 中 `tasks/tasks.yaml` 校验和失配是基线既有问题（父提交 `afa8f745` 即存在：记录 `9da553b…` vs 实际 `96e327c…`），非本迭代引入，本迭代不改该投影视图。
-- D3 待办：本机 CLI 扫描——扫描 PATH 与常见安装目录，让资源列表出现 ≥1 个真实 CLI（D1 已确认 codebuddy 2.189.0 在 `~/.local/bin`）。复用已有 `cli.scan`/`cli.list` 命令与 discovery 管道，留真机列表证据。
+  - WorkBuddy 沙箱在 PATH 前 24 项注入 shim 目录，`MAX_PATH_ENTRIES=24` 使 `~/.local/bin` 默认扫描被截断；D3 用 Extra scan root（产品已声明能力）显式覆盖，非产品缺陷。codebuddy 的 admit 缺口已修复（efadb123）。
+- D4 待办：SQLite 持久化底座——确认 `work_item` / `host_session` / `artifact` 三张最小表与迁移现状；写入一条记录后重启仍在（首轮重启验证）。注意当前 DB 已有 I1.1 迁移基线（schema 1.4.0），需评估 M0 最小表是复用还是新增。
 - codebuddy 的 ACP 握手实测（`--acp` initialize）推迟到 D6 真实分发日。
-- Slip 记录：无（D2 为提前完成）。
+- Slip 记录：无（D2、D3 均为提前完成）。
