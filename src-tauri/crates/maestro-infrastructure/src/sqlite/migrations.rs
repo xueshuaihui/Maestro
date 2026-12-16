@@ -1430,4 +1430,123 @@ mod tests {
             Some("1.3.0")
         );
     }
+
+    /// M0 D4 (PLAN-001 §2): the persistence substrate must keep a written
+    /// work_item / host_session / artifact row across a full close+reopen.
+    /// Uses a real file DB and the real published migrations; work_items and
+    /// artifacts need a parent project row, so the fixture writes one too.
+    #[test]
+    fn m0_d4_written_rows_survive_a_full_close_and_reopen() {
+        let dir = TempDir::new();
+        let path = dir.path().join("maestro.db");
+        let now = "2026-12-16T00:00:00Z";
+
+        {
+            let (db, store) = fixture(dir.path());
+            runner(&db, &store)
+                .migrate(Some("1.4.0"))
+                .expect("migrate fresh database");
+            db.with_mut(|connection| {
+                connection
+                    .execute(
+                        "INSERT INTO projects (project_id, name, workspace_root, created_at, updated_at) \
+                         VALUES ('p-d4', 'D4 fixture', '/tmp', ?1, ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert project", e))?;
+                connection
+                    .execute(
+                        "INSERT INTO work_items (work_item_id, project_id, title, status, created_at, updated_at) \
+                         VALUES ('wi-d4', 'p-d4', 'D4 restart check', 'draft', ?1, ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert work_item", e))?;
+                connection
+                    .execute(
+                        "INSERT INTO artifacts (artifact_id, project_id, artifact_type, name, uri, content_hash, created_at) \
+                         VALUES ('art-d4', 'p-d4', 'note', 'D4 note', 'file:///tmp/d4', 'sha256:d4', ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert artifact", e))?;
+                // host_session_bindings sits behind a foreign-key chain:
+                // employee_profiles + work_items -> employee_sessions, and
+                // cli_installations -> host_session_bindings. Build the minimal
+                // valid parents so the third M0 table is exercised for real.
+                connection
+                    .execute(
+                        "INSERT INTO employee_profiles (employee_id, display_name, created_at, updated_at) \
+                         VALUES ('emp-d4', 'D4 employee', ?1, ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert employee", e))?;
+                connection
+                    .execute(
+                        "INSERT INTO cli_installations (installation_id, cli_kind, display_name, executable_path, fingerprint, created_at, updated_at) \
+                         VALUES ('inst-d4', 'codebuddy', 'codebuddy', '/tmp/codebuddy', 'fp-d4', ?1, ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert installation", e))?;
+                connection
+                    .execute(
+                        "INSERT INTO employee_sessions (employee_session_id, employee_id, project_id, scope_type, work_item_id, logical_context_key, created_at) \
+                         VALUES ('es-d4', 'emp-d4', 'p-d4', 'work_item', 'wi-d4', 'work-item:wi-d4', ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert employee_session", e))?;
+                connection
+                    .execute(
+                        "INSERT INTO host_session_bindings (binding_id, employee_session_id, cli_installation_id, cli_fingerprint, adapter_id, protocol_version, host_session_id, working_directory, created_at) \
+                         VALUES ('hb-d4', 'es-d4', 'inst-d4', 'fp-d4', 'acp', '1.0', 'host-d4', '/tmp', ?1)",
+                        rusqlite::params![now],
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert host_session_binding", e))?;
+                Ok(())
+            })
+            .expect("write fixture rows");
+        } // Db dropped: connection closed, WAL checkpointed on last close.
+
+        // Reopen the same file with a fresh connection and read the rows back.
+        let reopened = Db::open(&DbConfig::new(&path)).expect("reopen database");
+        assert_eq!(
+            reopened.schema_version().expect("version").as_deref(),
+            Some("1.4.0"),
+            "schema version must survive the restart"
+        );
+        let title: String = reopened
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT title FROM work_items WHERE work_item_id = 'wi-d4'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read work_item", e))
+            })
+            .expect("work_item row survived close+reopen");
+        assert_eq!(title, "D4 restart check");
+        let artifact_name: String = reopened
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT name FROM artifacts WHERE artifact_id = 'art-d4'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read artifact", e))
+            })
+            .expect("artifact row survived close+reopen");
+        assert_eq!(artifact_name, "D4 note");
+        let host_session_id: String = reopened
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT host_session_id FROM host_session_bindings WHERE binding_id = 'hb-d4'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read host_session_binding", e))
+            })
+            .expect("host_session_binding row survived close+reopen");
+        assert_eq!(host_session_id, "host-d4");
+    }
 }
