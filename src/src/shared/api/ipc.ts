@@ -1,10 +1,12 @@
 /**
- * Typed IPC facade for the eleven commands declared in contracts/commands.yaml:
- * the three TASK-I1.1-015 system commands, the four additive DB diagnostics
- * commands from contract 1.5.0 (TASK-I1.1-016), the read-only `event.replay`
- * implemented by TASK-I1.1-006 and the three discovery commands
- * (`agentClient.list`, `cli.list`, `cli.scan`) implemented by TASK-I1.1-013.
- * `event.subscribe` is declared but unimplemented, so it is deliberately absent.
+ * Typed IPC facade for the thirteen implemented commands declared in
+ * contracts/commands.yaml: the three TASK-I1.1-015 system commands, the four
+ * additive DB diagnostics commands from contract 1.5.0 (TASK-I1.1-016), the
+ * read-only `event.replay` implemented by TASK-I1.1-006, the three discovery
+ * commands (`agentClient.list`, `cli.list`, `cli.scan`) implemented by
+ * TASK-I1.1-013, and the two M0 D5 work item commands (`workItem.create`,
+ * `workItem.list`) of contract 1.7.0. `event.subscribe` is declared but
+ * unimplemented, so it is deliberately absent.
  *
  * No other command name can be sent through this facade. Build identity and
  * runtime status are supplied by the Rust process, never by this module.
@@ -22,6 +24,8 @@ export const ALLOWED_COMMANDS = [
   "agentClient.list",
   "cli.list",
   "cli.scan",
+  "workItem.create",
+  "workItem.list",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
@@ -309,6 +313,45 @@ export interface DbMutationView {
   readonly schema_version: string | null;
   readonly pre_restore_backup_id: string | null;
   readonly correlation_id: string;
+}
+
+/**
+ * `$defs/WorkItem` from contract 1.7.0. `current_revision_id` is optional;
+ * M0 omits it rather than fabricating one. Parsing fails closed on any
+ * undeclared field, matching the schema's `additionalProperties: false`.
+ */
+export interface WorkItemView {
+  readonly work_item_id: string;
+  readonly project_id: string;
+  readonly title: string;
+  readonly status: string;
+  readonly current_revision_id?: string;
+  readonly version?: number;
+}
+
+/** `$defs/WorkItemList`: exactly `items` and a nullable `next_cursor`. */
+export interface WorkItemListView {
+  readonly items: readonly WorkItemView[];
+  readonly next_cursor: string | null;
+}
+
+/** Wire args of the frozen `WorkItemCreate` request. */
+export interface CreateWorkItemParams {
+  readonly projectId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly priority: "low" | "normal" | "high" | "urgent";
+  readonly idempotencyKey: string;
+  readonly repositoryId?: string;
+}
+
+export const WORK_ITEM_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+export type WorkItemPriority = (typeof WORK_ITEM_PRIORITIES)[number];
+
+/** Wire args of `workItem.list` (`$defs/ListRequest`). */
+export interface ListWorkItemsParams {
+  readonly pageSize?: number;
+  readonly cursor?: string | null;
 }
 
 export interface AppError {
@@ -1047,6 +1090,53 @@ export function asAgentClientListResult(value: unknown): AgentClientListResultVi
   };
 }
 
+/** Strict parser for `$defs/WorkItem` (no field defaulted or invented). */
+export function asWorkItem(value: unknown): WorkItemView {
+  if (!isRecord(value)) throw new IpcContractError("WorkItem must be an object");
+  const declared = new Set([
+    "work_item_id",
+    "project_id",
+    "title",
+    "status",
+    "current_revision_id",
+    "version",
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!declared.has(key)) {
+      throw new IpcContractError(`WorkItem carries an undeclared field: ${key}`);
+    }
+  }
+  const view: { -readonly [K in keyof WorkItemView]: WorkItemView[K] } = {
+    work_item_id: readString(value, "work_item_id"),
+    project_id: readString(value, "project_id"),
+    title: readString(value, "title"),
+    status: readString(value, "status"),
+  };
+  const revisionId = readOptionalString(value, "current_revision_id");
+  if (revisionId !== undefined) view.current_revision_id = revisionId;
+  const version = value["version"];
+  if (version !== undefined) {
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+      throw new IpcContractError("version must be a positive integer");
+    }
+    view.version = version;
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/WorkItemList`. */
+export function asWorkItemList(value: unknown): WorkItemListView {
+  if (!isRecord(value)) throw new IpcContractError("WorkItemList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`WorkItemList carries an undeclared field: ${key}`);
+    }
+  }
+  const items = readArray(value, "items", asWorkItem);
+  const cursor = readNullableString(value, "next_cursor");
+  return { items, next_cursor: cursor };
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -1085,6 +1175,8 @@ export interface IpcClient {
   readonly listAgentClients: (
     params?: ListAgentClientsParams,
   ) => Promise<AgentClientListResultView>;
+  readonly createWorkItem: (params: CreateWorkItemParams) => Promise<WorkItemView>;
+  readonly listWorkItems: (params?: ListWorkItemsParams) => Promise<WorkItemListView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -1278,6 +1370,50 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
             ? { include_missing: params.includeMissing }
             : {}),
           ...(params.limit !== undefined ? { limit: params.limit } : {}),
+        }),
+      );
+    },
+    createWorkItem: async (params) => {
+      if (!(WORK_ITEM_PRIORITIES as readonly string[]).includes(params.priority)) {
+        throw new IpcContractError(
+          `priority is not one of ${WORK_ITEM_PRIORITIES.join(" | ")}: ${params.priority}`,
+        );
+      }
+      if (params.title.trim().length === 0) {
+        throw new IpcContractError("workItem.create requires a non-empty title");
+      }
+      if (params.idempotencyKey.trim().length === 0) {
+        throw new IpcContractError("workItem.create requires a non-empty idempotency_key");
+      }
+      return asWorkItem(
+        await call("workItem.create", {
+          project_id: params.projectId,
+          title: params.title,
+          description: params.description,
+          priority: params.priority,
+          idempotency_key: params.idempotencyKey,
+          ...(params.repositoryId !== undefined ? { repository_id: params.repositoryId } : {}),
+        }),
+      );
+    },
+    listWorkItems: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      if (
+        params.cursor !== undefined &&
+        params.cursor !== null &&
+        typeof params.cursor !== "string"
+      ) {
+        throw new IpcContractError("cursor must be a string or null");
+      }
+      return asWorkItemList(
+        await call("workItem.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
         }),
       );
     },

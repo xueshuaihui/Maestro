@@ -6,6 +6,7 @@ import {
   DESIGN_SYSTEM_PATH,
   DIAGNOSTICS_PATH,
   NAV_ITEMS,
+  WORK_ITEMS_PATH,
 } from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
 import {
@@ -18,6 +19,7 @@ import {
 import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
 import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
+import { WorkItemsPage } from "../features/work-items/WorkItemsPage.js";
 import {
   EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
@@ -246,6 +248,7 @@ export function App({ client }: AppProps): JSX.Element {
 
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
+  const isWorkItems = route.state.path === WORK_ITEMS_PATH;
 
   /**
    * One key per logical DB operation. When `Reuse last key (replay)` is
@@ -668,6 +671,8 @@ export function App({ client }: AppProps): JSX.Element {
           <Layout.Content className="maestro-content">
             {isDesignSystem ? (
               <DesignSystemPage />
+            ) : isWorkItems ? (
+              <WorkItemsPage client={client} />
             ) : isDiagnostics ? (
               <DiagnosticsPage
                 snapshot={snapshot}

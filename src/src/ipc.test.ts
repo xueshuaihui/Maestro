@@ -32,6 +32,8 @@ import {
   asOperationResult,
   asSystemStatus,
   asVersionInfo,
+  asWorkItem,
+  asWorkItemList,
   createIpcClient,
   isCausationId,
   isCorrelationId,
@@ -58,7 +60,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the eleven implemented commands", () => {
+test("IPC allowlist contains exactly the thirteen implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -73,11 +75,13 @@ test("IPC allowlist contains exactly the eleven implemented commands", () => {
       "agentClient.list",
       "cli.list",
       "cli.scan",
+      "workItem.create",
+      "workItem.list",
     ],
   );
 });
 
-test("WP-04 negative: a twelfth command and event.subscribe stay unreachable", () => {
+test("WP-04 negative: an extra command and event.subscribe stay unreachable", () => {
   const widened = [...ALLOWED_COMMANDS, "db.extra"];
   assert.notDeepEqual(widened, [...ALLOWED_COMMANDS]);
   assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("event.subscribe"), false);
@@ -1205,4 +1209,82 @@ test("TC-049 boundary: more than 8 include_paths fail closed before the transpor
     includePaths: Array.from({ length: SCAN_MAX_EXTRA_ROOTS }, () => "/tmp/root"),
   });
   assert.equal(calls, 1);
+});
+
+// M0 D5: the two work item commands ride on the registered command surface and
+// their responses are parsed against the frozen contract $defs (no invented
+// fields, no defaulted values).
+test("M0-D5 workItem commands are registered in ALLOWED_COMMANDS", () => {
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("workItem.create"), true);
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("workItem.list"), true);
+});
+
+const WORK_ITEM = {
+  work_item_id: "wi-0e616c1938f89356",
+  project_id: "project-m0",
+  title: "D5 real client item",
+  status: "draft",
+  version: 1,
+};
+
+test("M0-D5 asWorkItem rejects undeclared fields and accepts the real shape", () => {
+  assert.deepEqual(asWorkItem(WORK_ITEM), WORK_ITEM);
+  assert.throws(
+    () => asWorkItem({ ...WORK_ITEM, invented: "no" }),
+    (reason: unknown) => reason instanceof IpcContractError && /undeclared field/.test(reason.message),
+  );
+  assert.throws(() => asWorkItem({ ...WORK_ITEM, version: 0 }), IpcContractError);
+});
+
+test("M0-D5 asWorkItemList requires items + next_cursor only", () => {
+  assert.deepEqual(asWorkItemList({ items: [WORK_ITEM], next_cursor: null }), {
+    items: [WORK_ITEM],
+    next_cursor: null,
+  });
+  assert.throws(
+    () => asWorkItemList({ items: [WORK_ITEM], extra: 1 }),
+    IpcContractError,
+  );
+});
+
+test("M0-D5 createWorkItem/listWorkItems validate locally and send snake_case wire args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "workItem.create") return WORK_ITEM;
+    return { items: [WORK_ITEM], next_cursor: null };
+  });
+  const created = await client.createWorkItem({
+    projectId: "project-m0",
+    title: "D5 real client item",
+    description: "created through the facade",
+    priority: "normal",
+    idempotencyKey: "op-d5-create-1",
+  });
+  assert.equal(created.work_item_id, WORK_ITEM.work_item_id);
+  const createCall = seen[0]!;
+  assert.equal(createCall.command, "workItem.create");
+  assert.equal(createCall.args["idempotency_key"], "op-d5-create-1");
+  assert.equal(createCall.args["project_id"], "project-m0");
+
+  const page = await client.listWorkItems({ pageSize: 10 });
+  assert.equal(page.items.length, 1);
+  const listCall = seen[1]!;
+  assert.equal(listCall.command, "workItem.list");
+  assert.equal(listCall.args["page_size"], 10);
+
+  const calls = seen.length;
+  await assert.rejects(
+    () =>
+      client.createWorkItem({
+        projectId: "project-m0",
+        title: "",
+        description: "x",
+        priority: "normal",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.listWorkItems({ pageSize: 999 }), IpcContractError);
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
 });

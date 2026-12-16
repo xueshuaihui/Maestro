@@ -32,6 +32,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export const DIAGNOSTICS_PATH = "/diagnostics";
 
+/** M0 D5: the first-level 需求工作台 route gets a real work item page. */
+export const WORK_ITEMS_PATH = "/work-items";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not
