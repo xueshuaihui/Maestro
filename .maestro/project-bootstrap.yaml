@@ -4,7 +4,7 @@ engineering_docs_version: 1.10.0
 product_release: V1.0
 bootstrap_status: complete # not_initialized | in_progress | complete | blocked
 active_iteration: I1.1
-active_iteration_status: kickoff # not_started | kickoff | active | acceptance | complete
+active_iteration_status: paused # not_started | kickoff | active | acceptance | complete | paused
 first_release_gate: I1.8
 post_v1_0_iterations:
   - I1.9
@@ -20,6 +20,7 @@ required_bootstrap_evidence:
   - I0_1_kickoff_and_definition_of_ready
 agent_execution_model: delegated_subagent_orchestration
 notes:
+  - '2026-12-16 maintainer decision D-RPLAN-001: PROJECT PAUSED. active_iteration_status=paused; I1.1 task_pool claims halted, no new feature branches. Project pivot from document-first/six-gate waterfall to MVP-first. New route: PROJECT_BOOTSTRAP → I0.1 → M0(MVP narrow-loop+persistence) → M1 → M2 → M3 → V1.0 → I1.9 → I2.0. M0 is the single active target; I1.1-I1.8 demoted to backlog candidate pool (assets kept, not deleted/rewritten). Heavy process (six-gate, verification_matrix 6-class, per-task independent CR/QA/ClientVerifier, full re-verify on each new SHA, 360 GUI cases) suspended for M0-M3 per PLAN-002 v2.0.0. Decision record: docs/iterations/REPLAN-2026-12-16-session.md; replan in docs/12 and docs/13 v2.0.0.'
   - Fresh repository must complete PROJECT_BOOTSTRAP before any task is claimed.
   - I0.1 is the first product engineering iteration; I2.0 is not an initial iteration.
   - readiness=ready means the task card has a machine-readable implementation contract; it does not mean the task is currently claimable.

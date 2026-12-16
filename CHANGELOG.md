@@ -1,5 +1,13 @@
 # Changelog
 
+## V1.12.0 — 2026-12-16 项目暂停与 MVP-first 重排（D-RPLAN-001）
+- 维护者决策 D-RPLAN-001：项目暂停，从"文档先行 + 六门全绿"切换到"快速 MVP → 在其上快速功能迭代"。根因是长期只有契约/用例/证据/性能提交，无可运行客户功能；README 仍标注"尚未代表产品代码已实现"，代码停在骨架。
+- `.maestro/project-bootstrap.yaml`：`active_iteration_status: paused`，停止 I1.1 领取与新功能分支；schema 枚举新增 `paused`。I0.1 Spike、骨架、契约、用例、证据全部保留为 M0/M1 取材库，不删除不重写。
+- 新主线：`PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0`。M0 = MVP 窄闭环 + 持久化（7 项：可启动桌面壳、扫描 ≥1 本机 CLI、UI 建需求、真实分发一次、回收结果、三态看板、SQLite 重启恢复），按天排期 2026-12-16 ~ 12-29；M1–M3 快速功能迭代按周排期。旧 I1.1–I1.8 降级为 backlog 功能池；旧路线存档保留在 PLAN-001 §0.4。
+- PLAN-001（docs/12）、PLAN-002（docs/13）重写为 v2.0.0：M0–M3 以轻量 3 步流程（构建 + 真实客户端演示 + 冒烟回归）替代六门全绿 / 每任务独立 CR-QA-ClientVerifier / 新 SHA 全量重跑 / 360 GUI 场景逐条映射；保留"真实客户端演示"为不可替代底线，恢复重流程须另立维护者决策。
+- 新增决策记录 `docs/iterations/REPLAN-2026-12-16-session.md`，维护者已批准。
+
+
 ## V1.11.3 — 2026-12-15 macOS 真机全链路跑通：auto 不再被自己的产物判脏
 
 - 第一次在 macOS 本机把 Tier B 链路**真跑完**：`pnpm install --offline` → `pnpm build` → `cargo build --release`（共享 `~/.maestro/cargo-target`）→ `codesign` → 启动真实 `maestro-desktop` → `axctl` 等 `AXWindow` → `AXPress` `Dev / Diagnostics` → 读回 Build 行 → `screencapture` → `gate.json` 过 `gate_record.validate_record`。`exit_code=0`、gate `PASS`；`timings` 实测 `build 186.59s / launch 3.45s / steps 1.14s / total 197.1s`。

@@ -65,7 +65,8 @@
         "kickoff",
         "active",
         "acceptance",
-        "complete"
+        "complete",
+        "paused"
       ]
     },
     "first_release_gate": {

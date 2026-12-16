@@ -80,6 +80,7 @@ iterations/I1.8.md
 iterations/I1.9.md
 iterations/I2.0.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
+iterations/REPLAN-2026-12-16-session.md
 iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md
 iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md
 iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
