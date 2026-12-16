@@ -1751,7 +1751,10 @@ fn describe_migrations(
     Ok((applied, waived))
 }
 
-pub(crate) fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredIdempotency>, DbError> {
+pub(crate) fn read_idempotency_row(
+    db: &Db,
+    key: &str,
+) -> Result<Option<StoredIdempotency>, DbError> {
     db.with(|connection| {
         let mut statement = connection
             .prepare(
@@ -1787,7 +1790,12 @@ pub(crate) fn read_idempotency_row(db: &Db, key: &str) -> Result<Option<StoredId
     })
 }
 
-pub(crate) fn begin_persistent(db: &Db, key: &str, command: &str, hash: &str) -> Result<(), DbError> {
+pub(crate) fn begin_persistent(
+    db: &Db,
+    key: &str,
+    command: &str,
+    hash: &str,
+) -> Result<(), DbError> {
     let now = rfc3339_from_ms(now_ms());
     db.with(|connection| {
         connection

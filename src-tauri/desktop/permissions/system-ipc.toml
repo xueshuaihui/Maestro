@@ -66,3 +66,13 @@ commands.allow = ["cli.list"]
 identifier = "allow-agent-client-list"
 description = "Enables only the read-only agentClient.list command."
 commands.allow = ["agentClient.list"]
+
+[[permission]]
+identifier = "allow-work-item-create"
+description = "Enables only the mutating workItem.create command (M0 D5, contract 1.7.0)."
+commands.allow = ["workItem.create"]
+
+[[permission]]
+identifier = "allow-work-item-list"
+description = "Enables only the read-only workItem.list command (M0 D5, contract 1.7.0)."
+commands.allow = ["workItem.list"]

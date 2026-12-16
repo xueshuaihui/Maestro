@@ -42,6 +42,7 @@ use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
 };
+use crate::work_items::WorkItemRuntime;
 use maestro_ipc::constant_time_eq;
 
 /// How long a client may take to send a frame before the socket is dropped.
@@ -703,6 +704,11 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // M0 D5: work items share the same database file as discovery and 005/006.
+    let work_items = Arc::new(WorkItemRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -763,6 +769,7 @@ fn run(config: DaemonConfig) -> i32 {
                     db: Arc::clone(&db),
                     events: Arc::clone(&event_store),
                     discovery: Arc::clone(&discovery),
+                    work_items: Arc::clone(&work_items),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -788,6 +795,8 @@ struct NodeRef {
     events: Arc<EventStoreRuntime>,
     /// TASK-I1.1-013: discovery reads/writes the same `maestro.db` handle.
     discovery: Arc<DiscoveryRuntime>,
+    /// M0 D5: work item create/list share the same `maestro.db` handle.
+    work_items: Arc<WorkItemRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -1918,6 +1927,49 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }
             }
         }
+        // M0 D5: the two work item commands declared in contracts/commands.yaml
+        // 1.7.0 (:509-513 create, :524-528 list). The runtime owns strict param
+        // validation, idempotency and the event; this arm only logs + encodes.
+        "workItem.create" => match node.work_items.create(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workItem.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workItem.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workItem.list" => match node.work_items.list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workItem.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workItem.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -1956,6 +2008,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             discovery: Arc::new(DiscoveryRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            work_items: Arc::new(WorkItemRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
@@ -2422,6 +2478,97 @@ mod tests {
             .migrate("cid-006-migrate-0001", "op-key-006-0001", "none")
             .expect("the main database must migrate for the event store to exist");
         node
+    }
+
+    // M0 D5: workItem.create/list through the real dispatch path — strict
+    // params, idempotency, real SQLite rows and the work_item.created event.
+    fn m0_work_item_create(node: &NodeRef, shared: &Shared, id: &str, key: &str) -> Value {
+        dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.create",
+                id,
+                json!({
+                    "project_id": "project-m0",
+                    "title": "D5 real client item",
+                    "description": "created through the real daemon dispatch",
+                    "priority": "normal",
+                    "idempotency_key": key,
+                }),
+            ),
+            node,
+            shared,
+        )
+    }
+
+    #[test]
+    fn m0_d5_create_writes_real_rows_and_list_reads_them_back_after_reopen() {
+        let dir = temp_dir("work-items-d5");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let before = dispatch(
+            &frame("t0ken-value", "workItem.list", "cid-d5-list-0", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(before["result"]["items"].as_array().map(Vec::len), Some(0));
+
+        let created = m0_work_item_create(&node, &shared, "cid-d5-create-1", "op-d5-create-1");
+        assert_eq!(created["result"]["title"], "D5 real client item");
+        assert_eq!(created["result"]["status"], "draft");
+        assert_eq!(created["result"]["project_id"], "project-m0");
+        let work_item_id = created["result"]["work_item_id"]
+            .as_str()
+            .expect("work_item_id")
+            .to_string();
+        assert!(work_item_id.starts_with("wi-"));
+
+        // Same key with same body is an idempotent replay, not a second row.
+        let replayed = m0_work_item_create(&node, &shared, "cid-d5-create-2", "op-d5-create-1");
+        assert_eq!(replayed["result"]["work_item_id"], work_item_id);
+
+        let list = dispatch(
+            &frame("t0ken-value", "workItem.list", "cid-d5-list-1", json!({})),
+            &node,
+            &shared,
+        );
+        let items = list["result"]["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1, "one work item after a create + replay");
+        assert_eq!(items[0]["title"], "D5 real client item");
+        assert!(list["result"]["next_cursor"].is_null());
+
+        // A work_item.created event was appended for the create.
+        let replay_page = replay(
+            &node,
+            &shared,
+            "cid-d5-replay",
+            json!({
+                "after_cursor": 0, "limit": 100
+            }),
+        );
+        let types: Vec<&str> = replay_page["result"]["events"]
+            .as_array()
+            .expect("events")
+            .iter()
+            .filter_map(|event| event["event_type"].as_str())
+            .collect();
+        assert!(
+            types.contains(&"work_item.created"),
+            "work_item.created must be appended, got {types:?}"
+        );
+
+        // Reopen the same DB through a fresh NodeRef: the row survives.
+        let reopened = migrated_node(dir.clone());
+        let after = dispatch(
+            &frame("t0ken-value", "workItem.list", "cid-d5-list-2", json!({})),
+            &reopened,
+            &shared,
+        );
+        let reopened_items = after["result"]["items"].as_array().expect("items");
+        assert_eq!(reopened_items.len(), 1, "work item survives close+reopen");
+        assert_eq!(reopened_items[0]["work_item_id"], work_item_id);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn status(node: &NodeRef, shared: &Shared, cid: &str) -> Value {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workItem.list"
+description = "Enables the workItem.list command without any pre-configured scope."
+commands.allow = ["workItem.list"]
+
+[[permission]]
+identifier = "deny-workItem.list"
+description = "Denies the workItem.list command without any pre-configured scope."
+commands.deny = ["workItem.list"]

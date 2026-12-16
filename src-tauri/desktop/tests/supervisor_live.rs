@@ -206,7 +206,10 @@ fn wait_for_lock(dir: &Path) -> serde_json::Value {
         if let Some(value) = lock_record(dir) {
             return value;
         }
-        assert!(Instant::now() < deadline, "real daemon did not create a lock");
+        assert!(
+            Instant::now() < deadline,
+            "real daemon did not create a lock"
+        );
         thread::sleep(Duration::from_millis(30));
     }
 }
@@ -277,16 +280,19 @@ fn tc001_cross_process_instance_lock_single_owner_and_publication() {
         .expect("lock instance_id")
         .to_string();
     let owner_pid = owner["pid"].as_u64().expect("lock pid") as u32;
-    assert_eq!(
-        owner["schema"],
-        serde_json::json!("maestro.daemon.lock/1")
-    );
+    assert_eq!(owner["schema"], serde_json::json!("maestro.daemon.lock/1"));
     assert_eq!(
         owner_instance_id,
-        published["instance_id"].as_str().expect("publication instance_id"),
+        published["instance_id"]
+            .as_str()
+            .expect("publication instance_id"),
         "lock and publication must name one real owner"
     );
-    assert_eq!(owner_pid, winner.id(), "lock owner must be the real OS child");
+    assert_eq!(
+        owner_pid,
+        winner.id(),
+        "lock owner must be the real OS child"
+    );
     assert_eq!(
         published["pid"].as_u64().expect("publication pid") as u32,
         owner_pid
@@ -296,7 +302,9 @@ fn tc001_cross_process_instance_lock_single_owner_and_publication() {
         owner_instance_id,
         owner_pid,
         winner.id(),
-        published["instance_id"].as_str().expect("publication instance_id")
+        published["instance_id"]
+            .as_str()
+            .expect("publication instance_id")
     );
     assert!(owner.get("heartbeat_ms").unwrap().as_u64().unwrap() > 0);
     assert!(owner.get("token").is_none(), "lock must not carry a secret");
@@ -325,7 +333,10 @@ fn tc001_cross_process_instance_lock_single_owner_and_publication() {
     );
 
     let same_lock = lock_record(&dir).expect("winner's lock survives");
-    assert_eq!(same_lock["instance_id"], serde_json::json!(owner_instance_id));
+    assert_eq!(
+        same_lock["instance_id"],
+        serde_json::json!(owner_instance_id)
+    );
     assert_eq!(same_lock["pid"], serde_json::json!(owner_pid));
     let same_publication = publication(&dir).expect("winner's publication survives");
     assert_eq!(
@@ -338,7 +349,10 @@ fn tc001_cross_process_instance_lock_single_owner_and_publication() {
     let status = bridge.status(None, None).expect("winner still answerable");
     assert_eq!(status.daemon_state, "RUNNING");
     assert_eq!(status.pid, Some(owner_pid));
-    assert_eq!(status.instance_id.as_deref(), Some(owner_instance_id.as_str()));
+    assert_eq!(
+        status.instance_id.as_deref(),
+        Some(owner_instance_id.as_str())
+    );
     let shutdown = bridge
         .shutdown("graceful", "cid-003-lock-shutdown01")
         .expect("winner graceful shutdown");
@@ -398,8 +412,7 @@ fn tc_sec2_concurrent_four_contenders_exactly_one_winner() {
         "lock and publication must name one real OS process"
     );
     assert_eq!(
-        lock["instance_id"],
-        published["instance_id"],
+        lock["instance_id"], published["instance_id"],
         "lock and publication must name one real owner"
     );
 
@@ -429,7 +442,10 @@ fn tc_sec2_concurrent_four_contenders_exactly_one_winner() {
     }
     let loser_count = statuses.iter().filter(|s| s.is_some()).count();
     assert_eq!(loser_count, 3, "exactly one of four contenders wins");
-    let winner_index = statuses.iter().position(Option::is_none).expect("one survivor");
+    let winner_index = statuses
+        .iter()
+        .position(Option::is_none)
+        .expect("one survivor");
     assert_eq!(child_pids[winner_index], winner_pid);
     for (index, status) in statuses.iter().enumerate() {
         if let Some(status) = status {
@@ -448,7 +464,10 @@ fn tc_sec2_concurrent_four_contenders_exactly_one_winner() {
     assert_eq!(still["pid"], serde_json::json!(winner_pid));
     let bridge = DaemonBridge::from_runtime_dir(dir.clone());
     assert_eq!(
-        bridge.status(None, None).expect("winner alive").daemon_state,
+        bridge
+            .status(None, None)
+            .expect("winner alive")
+            .daemon_state,
         "RUNNING"
     );
     let shutdown = bridge
@@ -487,7 +506,9 @@ fn tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor() {
     let published = wait_for_publication_after(&dir, owner_pid);
     let successor_pid = published["pid"].as_u64().expect("publication pid") as u32;
     assert!(
-        successors.iter().any(|child| child.as_ref().unwrap().id() == successor_pid),
+        successors
+            .iter()
+            .any(|child| child.as_ref().unwrap().id() == successor_pid),
         "the new owner must be one of the real successor children"
     );
     assert_ne!(
@@ -505,7 +526,11 @@ fn tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor() {
     loop {
         for (index, child) in successors.iter_mut().enumerate() {
             if statuses[index].is_none() {
-                statuses[index] = child.as_mut().expect("child present").try_wait().expect("try_wait");
+                statuses[index] = child
+                    .as_mut()
+                    .expect("child present")
+                    .try_wait()
+                    .expect("try_wait");
             }
         }
         if let Some(index) = statuses.iter().position(Option::is_some) {
@@ -525,14 +550,19 @@ fn tc_sec2_force_killed_owner_lock_is_acquirable_by_exactly_one_successor() {
     );
     let bridge = DaemonBridge::from_runtime_dir(dir.clone());
     assert_eq!(
-        bridge.status(None, None).expect("successor alive").daemon_state,
+        bridge
+            .status(None, None)
+            .expect("successor alive")
+            .daemon_state,
         "RUNNING"
     );
     let shutdown = bridge
         .shutdown("graceful", "cid-sec2-kill-shutdown01")
         .expect("successor shutdown");
     assert_eq!(shutdown.state, "STOPPED");
-    let mut winner = successors[winner_index].take().expect("winner child present");
+    let mut winner = successors[winner_index]
+        .take()
+        .expect("winner child present");
     wait_for_exit(&mut winner);
     let _ = fs::remove_dir_all(&dir);
 }

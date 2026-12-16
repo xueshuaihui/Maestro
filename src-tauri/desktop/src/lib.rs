@@ -20,6 +20,9 @@ mod db;
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
 mod discovery;
 mod runtime;
+// M0 D5: work item create/list runtime, dispatched in daemon.rs and proxied
+// below. Uses only frozen contract 1.7.0 commands and existing product tables.
+mod work_items;
 
 use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -33,7 +36,9 @@ use tauri::{command, Manager};
 use bridge::DaemonBridge;
 use client::{CallFailure, Health, LastAppend, OutboxEntry, Supervisor, MUTATION_TIMEOUT_MS};
 use db::{DbBackupResult, DbMigrateResult, DbRestoreResult, DbStatusResult};
-use maestro_daemon::supervisor::{causation_stage, diagnostic_fields, log_schema, sanitize_log_line};
+use maestro_daemon::supervisor::{
+    causation_stage, diagnostic_fields, log_schema, sanitize_log_line,
+};
 
 static CORRELATION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -537,10 +542,15 @@ pub struct EventPageView {
 /// Validate one page against what `EventEnvelope`/`EventPage` require, beyond
 /// what `serde` can express: a positive cursor per row, strictly increasing
 /// cursors, an object payload and a bounded next_cursor.
-fn validate_event_page(page: EventPageView, correlation_id: &str) -> Result<EventPageView, CommandError> {
+fn validate_event_page(
+    page: EventPageView,
+    correlation_id: &str,
+) -> Result<EventPageView, CommandError> {
     let invalid = |message: String| CommandError {
         code: "IPC_ERROR".to_string(),
-        message: format!("event.replay returned a result that violates contracts/ipc.schema.json: {message}"),
+        message: format!(
+            "event.replay returned a result that violates contracts/ipc.schema.json: {message}"
+        ),
         retryable: true,
         correlation_id: correlation_id.to_string(),
     };
@@ -738,12 +748,18 @@ fn is_cli_health_state(state: &str) -> bool {
 
 /// The `resource_kind` filter values of `$defs/AgentClientListRequest`.
 fn is_resource_kind(kind: &str) -> bool {
-    matches!(kind, "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool")
+    matches!(
+        kind,
+        "desktop_app" | "ide_extension" | "local_endpoint" | "developer_tool"
+    )
 }
 
 /// The `adapter_state` filter values of `$defs/AgentClientListRequest`.
 fn is_adapter_state(state: &str) -> bool {
-    matches!(state, "unsupported" | "pending_validation" | "available" | "error")
+    matches!(
+        state,
+        "unsupported" | "pending_validation" | "available" | "error"
+    )
 }
 
 /// Tauri-layer pre-validation of `cli.scan`, mirroring the strict daemon arm.
@@ -805,13 +821,17 @@ fn validate_cli_list_arguments(
     Ok((health_state, enabled_only.unwrap_or(false)))
 }
 
+/// Validated filter bundle for `agentClient.list` (named to keep the public
+/// function signature free of clippy::type_complexity).
+type AgentClientFilters = (Option<String>, Option<String>, bool, Option<i64>);
+
 /// Tauri-layer pre-validation of `agentClient.list`.
 fn validate_agent_client_list_arguments(
     resource_kind: Option<String>,
     adapter_state: Option<String>,
     include_missing: Option<bool>,
     limit: Option<i64>,
-) -> Result<(Option<String>, Option<String>, bool, Option<i64>), CommandError> {
+) -> Result<AgentClientFilters, CommandError> {
     let cid = &correlation_id();
     let resource_kind = match resource_kind {
         None => None,
@@ -841,15 +861,17 @@ fn validate_agent_client_list_arguments(
         None => None,
         Some(limit) => {
             if !(AGENT_CLIENT_LIST_MIN_LIMIT..=AGENT_CLIENT_LIST_MAX_LIMIT).contains(&limit) {
-                return Err(invalid_argument(
-                    "limit must be an integer in 1..=500",
-                    cid,
-                ));
+                return Err(invalid_argument("limit must be an integer in 1..=500", cid));
             }
             Some(limit)
         }
     };
-    Ok((resource_kind, adapter_state, include_missing.unwrap_or(false), limit))
+    Ok((
+        resource_kind,
+        adapter_state,
+        include_missing.unwrap_or(false),
+        limit,
+    ))
 }
 
 /// Forward one discovery command to the real daemon.
@@ -877,7 +899,8 @@ async fn cli_scan(
     include_paths: Option<Vec<String>>,
 ) -> Result<Value, CommandError> {
     let cid = correlation_id();
-    let (mode, key, include_paths) = validate_cli_scan_arguments(mode, idempotency_key, include_paths)?;
+    let (mode, key, include_paths) =
+        validate_cli_scan_arguments(mode, idempotency_key, include_paths)?;
     let params = serde_json::json!({
         "mode": mode,
         "idempotency_key": key,
@@ -899,7 +922,13 @@ async fn cli_list(
         params.insert("health_state".to_string(), Value::from(state));
     }
     params.insert("enabled_only".to_string(), Value::from(enabled_only));
-    run_discovery_command(Arc::clone(&supervisor), "cli.list", Value::Object(params), cid).await
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "cli.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
 }
 
 #[command(rename = "agentClient.list", rename_all = "snake_case")]
@@ -927,6 +956,65 @@ async fn agent_client_list(
     run_discovery_command(
         Arc::clone(&supervisor),
         "agentClient.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+// M0 D5: the two work item commands declared in contracts/commands.yaml 1.7.0.
+// They are additive proxies onto the real daemon, exactly like the discovery
+// commands; this shell never opens a database itself.
+#[command(rename = "workItem.create", rename_all = "snake_case")]
+async fn work_item_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    project_id: Option<String>,
+    title: Option<String>,
+    description: Option<String>,
+    priority: Option<String>,
+    repository_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("project_id", project_id),
+        ("title", title),
+        ("description", description),
+        ("priority", priority),
+        ("repository_id", repository_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workItem.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workItem.list", rename_all = "snake_case")]
+async fn work_item_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(cursor) = cursor {
+        params.insert("cursor".to_string(), Value::from(cursor));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workItem.list",
         Value::Object(params),
         cid,
     )
@@ -968,7 +1056,9 @@ pub fn run() {
             event_replay,
             cli_scan,
             cli_list,
-            agent_client_list
+            agent_client_list,
+            work_item_create,
+            work_item_list
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -1183,9 +1273,18 @@ mod tests {
             "one log line must carry exactly one correlation_id field"
         );
         let wire = serde_json::to_value(&status).expect("serialise SystemStatus");
-        assert_eq!(wire["correlation_id"], serde_json::Value::from(status.correlation_id.clone()));
-        assert_eq!(wire["causation_id"], serde_json::Value::from(status.causation_id.clone()));
-        assert_eq!(wire["log_schema"], serde_json::Value::from(log_schema::VERSION));
+        assert_eq!(
+            wire["correlation_id"],
+            serde_json::Value::from(status.correlation_id.clone())
+        );
+        assert_eq!(
+            wire["causation_id"],
+            serde_json::Value::from(status.causation_id.clone())
+        );
+        assert_eq!(
+            wire["log_schema"],
+            serde_json::Value::from(log_schema::VERSION)
+        );
     }
 
     #[test]
@@ -1212,7 +1311,9 @@ mod tests {
         assert!(line.contains("log_schema=maestro.log/1.6.0"));
         assert!(line.contains("correlation_id=short"));
         assert_eq!(
-            redact_diagnostic_text("token=SENSITIVE-010 secret=\"SENSITIVE-010\"").matches("[REDACTED]").count(),
+            redact_diagnostic_text("token=SENSITIVE-010 secret=\"SENSITIVE-010\"")
+                .matches("[REDACTED]")
+                .count(),
             2,
             "both credential markers must be redacted"
         );
@@ -1327,7 +1428,12 @@ mod tests {
         let wire = serde_json::to_string(&validated).expect("the page serialises for the UI");
 
         // No omitted optional is invented as null — not by name, and not at all.
-        for key in ["schema_version", "contract_version", "causation_id", "correlation_id"] {
+        for key in [
+            "schema_version",
+            "contract_version",
+            "causation_id",
+            "correlation_id",
+        ] {
             assert!(
                 !wire.contains(&format!("\"{key}\":null")),
                 "{key} must be omitted, never serialised as null: {wire}"
@@ -1355,13 +1461,19 @@ mod tests {
         let wire_with =
             serde_json::to_string(&with_optionals).expect("the page serialises for the UI");
         assert!(wire_with.contains("\"schema_version\":1"), "{wire_with}");
-        assert!(wire_with.contains("\"contract_version\":\"1.6.0\""), "{wire_with}");
+        assert!(
+            wire_with.contains("\"contract_version\":\"1.6.0\""),
+            "{wire_with}"
+        );
     }
 
     #[test]
     fn tc026_boundary_replay_may_start_only_a_daemon_that_is_not_working() {
         for reason in ["no_runtime_file", "shutdown_completed", "heartbeat_stale"] {
-            assert!(replay_may_start_daemon(reason), "{reason} may start a daemon");
+            assert!(
+                replay_may_start_daemon(reason),
+                "{reason} may start a daemon"
+            );
         }
         for reason in [
             "crash_suppressed",
@@ -1409,14 +1521,16 @@ mod tests {
             Health {
                 event_cursor: Some(42),
                 last_append: Some(LastAppend {
-                    event_id: "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
-                        .to_string(),
+                    event_id:
+                        "evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                            .to_string(),
                     outcome: "duplicate".to_string(),
                     cursor: 42,
                 }),
                 outbox: Some(vec![OutboxEntry {
-                    outbox_id: "obx-evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
-                        .to_string(),
+                    outbox_id:
+                        "obx-evt-61967267dd9eba63caf491a23188fdf3be34851153fd0d7a6eec861410961168"
+                            .to_string(),
                     action: "daemon.health.changed".to_string(),
                     state: "processing".to_string(),
                     attempts: 0,
@@ -1441,10 +1555,20 @@ mod tests {
 
     #[test]
     fn tc052_cli_scan_arguments_are_bounded_like_the_daemon_arm() {
-        let ok =
-            validate_cli_scan_arguments(Some("incremental".to_string()), Some("op-key".to_string()), None)
-                .expect("a minimal scan is valid");
-        assert_eq!(ok, ("incremental".to_string(), "op-key".to_string(), Vec::<String>::new()));
+        let ok = validate_cli_scan_arguments(
+            Some("incremental".to_string()),
+            Some("op-key".to_string()),
+            None,
+        )
+        .expect("a minimal scan is valid");
+        assert_eq!(
+            ok,
+            (
+                "incremental".to_string(),
+                "op-key".to_string(),
+                Vec::<String>::new()
+            )
+        );
 
         let (_, _, paths) = validate_cli_scan_arguments(
             Some("full".to_string()),
@@ -1456,7 +1580,11 @@ mod tests {
 
         for (mode, key, paths) in [
             (Some("deep".to_string()), Some("op-key".to_string()), None),
-            (Some("incremental".to_string()), Some("  ".to_string()), None),
+            (
+                Some("incremental".to_string()),
+                Some("  ".to_string()),
+                None,
+            ),
             (None, Some("op-key".to_string()), None),
             (
                 Some("full".to_string()),
@@ -1473,8 +1601,12 @@ mod tests {
             .map(|index| format!("/tmp/root-{index}"))
             .collect();
         assert!(
-            validate_cli_scan_arguments(Some("full".to_string()), Some("op-key".to_string()), Some(overflow))
-                .is_err(),
+            validate_cli_scan_arguments(
+                Some("full".to_string()),
+                Some("op-key".to_string()),
+                Some(overflow)
+            )
+            .is_err(),
             "include_paths accepts at most 8 roots"
         );
     }
@@ -1494,7 +1626,8 @@ mod tests {
     #[test]
     fn tc052_agent_client_list_arguments_map_to_the_daemon_filters() {
         let (kind, state, missing, limit) =
-            validate_agent_client_list_arguments(None, None, None, None).expect("no filter is valid");
+            validate_agent_client_list_arguments(None, None, None, None)
+                .expect("no filter is valid");
         assert_eq!(kind, None);
         assert_eq!(state, None);
         assert!(!missing);
@@ -1529,13 +1662,13 @@ mod acl_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    // The exact command surface of contract 1.6.0: the three TASK-I1.1-015
-    // system commands, the four additive DB diagnostics commands of
-    // TASK-I1.1-016, the read-only `event.replay` (TASK-I1.1-006) and the
-    // three discovery commands `cli.scan` / `cli.list` / `agentClient.list`
-    // of TASK-I1.1-013. `event.subscribe` is deliberately NOT here: it is
-    // declared in the contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 11] = [
+    // The exact command surface: the three TASK-I1.1-015 system commands,
+    // the four additive DB diagnostics commands of TASK-I1.1-016, the
+    // read-only `event.replay` (TASK-I1.1-006), the three discovery commands
+    // of TASK-I1.1-013, and the two M0 D5 work item commands of contract 1.7.0.
+    // `event.subscribe` is deliberately NOT here: it is declared in the
+    // contract but unimplemented, so it stays unreachable.
+    const COMMANDS: [&str; 13] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -1547,10 +1680,12 @@ mod acl_tests {
         "cli.scan",
         "cli.list",
         "agentClient.list",
+        "workItem.create",
+        "workItem.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 11] = [
+    const ALIASES: [&str; 13] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -1562,6 +1697,8 @@ mod acl_tests {
         "allow-cli-scan",
         "allow-cli-list",
         "allow-agent-client-list",
+        "allow-work-item-create",
+        "allow-work-item-list",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -1658,7 +1795,7 @@ mod acl_tests {
     ///
     /// Every handler must be a function decorated with `#[command(rename=...)]`,
     /// the two lists must have the same length, and the resulting command names
-    /// must be exactly the frozen eleven (never a subset).
+    /// must be exactly the frozen command set (never a subset).
     fn registered_command_names(lib_rs: &str) -> Result<Vec<String>, String> {
         let handlers = generate_handler_identifiers(lib_rs);
         let renames = command_renames(lib_rs);
@@ -1687,7 +1824,7 @@ mod acl_tests {
     }
 
     #[test]
-    fn capabilities_allow_only_the_eleven_registered_commands() {
+    fn capabilities_allow_only_the_registered_commands() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let capabilities = fs::read_to_string(root.join("capabilities/system-ipc.json"))
             .expect("capabilities/system-ipc.json is missing");
@@ -1701,7 +1838,7 @@ mod acl_tests {
             ALIASES.iter().map(|alias| alias.to_string()).collect();
         assert_eq!(
             permissions, expected_permissions,
-            "capabilities must grant exactly the eleven command aliases"
+            "capabilities must grant exactly the registered command aliases"
         );
         assert!(
             permissions.iter().all(|permission| {
@@ -1709,18 +1846,18 @@ mod acl_tests {
             }),
             "capabilities must not grant wildcard or deny permissions"
         );
-        // Genuine negatives: a twelfth alias must not compare equal to the
+        // Genuine negatives: an extra alias must not compare equal to the
         // frozen allowlist, and a declared-but-unimplemented command must stay
         // ungranted.
         let mut widened_permissions = permissions.clone();
         widened_permissions.push("allow-db-extra".to_string());
         assert_ne!(
             widened_permissions, expected_permissions,
-            "a twelfth command alias must be rejected by the capability allowlist"
+            "an extra command alias must be rejected by the capability allowlist"
         );
         assert!(
             !acl_allows(&permissions, "allow-db-extra"),
-            "a twelfth command alias must not be granted by the capability"
+            "an extra command alias must not be granted by the capability"
         );
         assert!(
             !acl_allows(&permissions, "allow-event-subscribe"),
@@ -1769,7 +1906,7 @@ mod acl_tests {
 
         // The fifth registration point is `invoke_handler`: parse the real
         // `generate_handler![...]` list out of `src/lib.rs` and require exactly
-        // the same eleven commands (each handler must carry its `#[command]`).
+        // the same registered commands (each handler must carry its `#[command]`).
         // Normalise CRLF to LF before any fixture mutation: a Windows checkout
         // with `core.autocrlf=true` stores this file with CRLF endings, so the
         // `\n`-based patterns below must not depend on the checkout's line
@@ -1778,33 +1915,33 @@ mod acl_tests {
         let lib_rs = lib_rs.replace("\r\n", "\n");
         assert_eq!(
             registered_command_names(&lib_rs)
-                .expect("generate_handler! must register exactly the eleven contract commands"),
+                .expect("generate_handler! must register exactly the contract commands"),
             COMMANDS,
             "the Tauri invoke_handler drifted from the frozen command surface"
         );
 
-        // Genuine negative: registering a twelfth handler *and* its command
+        // Genuine negative: registering an extra handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            agent_client_list\n        ]",
-            "            agent_client_list,\n            db_extra\n        ]",
+            "            work_item_list\n        ]",
+            "            work_item_list,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
-            "the negative test must actually add the twelfth handler"
+            "the negative test must actually add the extra handler"
         );
         widened_handlers.push_str(
             "\n#[command(rename = \"db.extra\", rename_all = \"snake_case\")]\nasync fn db_extra() {}\n",
         );
         assert!(
             registered_command_names(&widened_handlers).is_err(),
-            "a twelfth registered command must be rejected by the invoke_handler guard"
+            "an extra registered command must be rejected by the invoke_handler guard"
         );
         // And a declared-but-unimplemented command can never be registered by
-        // dropping one of the eleven: the exact list is compared, not a subset.
+        // dropping one of the registered commands: the exact list is compared, not a subset.
         let narrowed = lib_rs.replace(
-            "            cli_list,\n            agent_client_list\n        ]",
-            "            cli_list\n        ]",
+            "            work_item_create,\n            work_item_list\n        ]",
+            "            work_item_create\n        ]",
         );
         assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
         assert!(

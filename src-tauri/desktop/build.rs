@@ -203,6 +203,8 @@ fn main() {
             "cli.scan",
             "cli.list",
             "agentClient.list",
+            "workItem.create",
+            "workItem.list",
         ]),
     ))
     .expect("tauri build setup failed");
