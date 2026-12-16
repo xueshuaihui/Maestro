@@ -159,6 +159,42 @@ fn tc050_an_unknown_client_is_kept_as_unclassified_evidence_not_dropped() {
 }
 
 #[test]
+fn tc050_codebuddy_on_an_extra_root_is_discovered_as_a_visible_candidate() {
+    // M0 D3 (PLAN-001 §1 capability #2) names codebuddy as the host CLI. The
+    // name is admitted by the agent heuristic even though no catalogue
+    // signature claims it, so it must survive classification as an
+    // `unclassified` developer-tool row with its discovery source intact.
+    let root = tree("codebuddy");
+    let bin = root.join("bin");
+    std::fs::create_dir_all(&bin).expect("bin");
+    exec(&bin.join("codebuddy"));
+
+    let report = UserPathsProvider
+        .discover(
+            &DiscoveryScope::with_extra_roots(vec![bin.to_string_lossy().into_owned()]),
+            &[],
+        )
+        .expect("extra root scan");
+    let names: Vec<&str> = report
+        .candidates
+        .iter()
+        .map(|c| c.file_name.as_str())
+        .collect();
+    assert!(names.contains(&"codebuddy"), "{names:?}");
+
+    let batch = classify_all(&report.candidates);
+    let installations = batch.installations();
+    let entry = installations
+        .iter()
+        .find(|e| e.display_name == "codebuddy")
+        .expect("codebuddy installation row");
+    assert_eq!(entry.discovery_state.token(), "unclassified");
+    assert_eq!(entry.resource_kind.token(), "developer_tool");
+    assert!(!entry.evidence.is_empty(), "discovery source must survive");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 fn tc049_browser_credential_and_document_shapes_are_refused_before_any_read() {
     let root = tree("denied");
     let chrome = root.join("Google").join("Chrome").join("Default");

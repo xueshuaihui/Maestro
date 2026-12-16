@@ -322,7 +322,7 @@ pub fn parse_desktop_entry(text: &str) -> DesktopEntry {
 /// provider admits every entry, which is what the real-client fixture uses.
 pub fn looks_like_agent_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    const MARKERS: [&str; 12] = [
+    const MARKERS: [&str; 13] = [
         "agent",
         "doubao",
         "dbx",
@@ -335,6 +335,12 @@ pub fn looks_like_agent_name(name: &str) -> bool {
         "cline",
         "roo",
         "workbuddy",
+        // M0 D3 (PLAN-001 §1 capability #2 names codebuddy as the host CLI):
+        // admit codebuddy-family executables as candidates. This is the
+        // admission heuristic, not a catalogue signature — an admitted name
+        // with no signature is kept as `unclassified` (AC-03), so no frozen
+        // 13-signature catalogue assertion changes.
+        "codebuddy",
     ];
     MARKERS.iter().any(|marker| lower.contains(marker))
 }
@@ -440,6 +446,9 @@ pub(crate) mod tests {
     fn tc050_admission_admits_unknown_agent_names_but_not_every_binary() {
         assert!(admits("some-unknown-agent", false));
         assert!(admits("dbx", false));
+        // M0 D3: codebuddy is admitted as a candidate (unclassified, no
+        // catalogue signature) so the host CLI reaches the resource list.
+        assert!(admits("codebuddy", false));
         assert!(!admits("awk", false));
         assert!(admits("SomeUnknownClient.app", true));
         assert!(admits("publisher.extension-1.0.0", true));
