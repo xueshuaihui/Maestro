@@ -14,8 +14,8 @@ MODE=EVENT @ b7de50b5dabd8528218cb84bc9666fea15f5d810 2026-12-16T16:32:01Z | mac
 | 项目状态 | `active_iteration_status: paused`（D-RPLAN-001，基线 b043f4d 已落地） |
 | 路线 | `PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0` |
 | 流程 | PLAN-002 v2.0.0 轻量 3 步（构建 / 真机演示 / 冒烟回归） |
-| 当前日 | D8（2026-12-25 计划量）—— **DONE**（12-18 本机：三列看板状态切换 + 重启持久化真机 PASS） |
-| 下一个 | D9（2026-12-28，周一）—— 端到端串通 + 一条冒烟脚本 |
+| 当前日 | D9（2026-12-28 计划量）—— **DONE**（12-18 本机：可重跑端到端冒烟脚本全链路 PASS，脚本 exit 0） |
+| 下一个 | D10（2026-12-29，周二）—— M0 验收 Demo + 回顾，冻结 M1 排期 |
 
 ## 2. M0 按天进度（PLAN-001 §2）
 
@@ -29,7 +29,7 @@ MODE=EVENT @ b7de50b5dabd8528218cb84bc9666fea15f5d810 2026-12-16T16:32:01Z | mac
 | D6 | 2026-12-23 | 真实分发一次：选需求 + 选 CLI，经 ACP 送一条真实 prompt | **DONE**（12-17 本机，headless ACP 链路验收；GUI 点击路径未覆盖） | 本文件 §4e；真实 `buddycn --acp` 三步握手 PASS，gate `real_acp_operation: PASS`，证据 `evidence/client_harness/M0-D6/`（gitignored，本机留档）；用户已接受 headless 作为本轮验收 |
 | D7 | 2026-12-24 | 回收结果：取回输出与终态写回 SQLite，UI 展示 | **DONE**（12-17 本机，登录授权后真机 GUI 闭环） | 本文件 §4f；`latestAssistantOutput` 纯函数 + UI「最近执行结果」卡片；真机 GUI 分发（CN CLI 5.0.0 已登录）→ `state=DISPATCHED` → run 转 completed → 点会话行回收展示 assistant_text/stop_reason；GUI+DB 双读回 PASS，截图留存；前端 76+32、desktop 84/84 + clippy、守卫全绿 |
 | D8 | 2026-12-25 | 最简任务看板：三列状态可切换并持久化 | **DONE**（12-18 本机） | 本文件 §4g；`workItem.setStatus` additive（表面 16→17）+ `workItem.status.changed` 事件 + 分发自动推进 draft→running→accepted；真机三列看板切换→重启仍在（3 轮进程重启）PASS；前端 79+32、desktop 86/86 + clippy、守卫全绿 |
-| D9 | 2026-12-28 | 端到端串通 + 一条冒烟脚本 | PENDING | — |
+| D9 | 2026-12-28 | 端到端串通 + 一条冒烟脚本 | **DONE**（12-18 本机） | 本文件 §4h；`scripts/m0_smoke.py` 真机全链路（建需求→分发→回收→看板→重启恢复）连续两次 PASS / exit 0；`evidence/smoke/gate.json` `real_client_operation: PASS`；修复分发后看板未刷新 |
 | D10 | 2026-12-29 | M0 验收 Demo + 回顾，冻结 M1 排期 | PENDING | — |
 
 ## 3. D1 演示增量与证据（2026-12-16）
@@ -303,6 +303,32 @@ D8 验收（PLAN-001 §2）：待开始 / 进行中 / 完成 三列，Work Item 
 
 前端 typecheck / test（79 IPC + 32 组件）/ build / lint 全绿；desktop `cargo test --lib` 86/86、`cargo fmt --all -- --check` 干净、`cargo clippy --all-targets -- -D warnings` 干净；8 项文档/契约守卫全绿（`test_build_env.py` 的沙箱 subprocess 超时同 §4f.3 属环境非回归）；release 二进制内嵌 commit=`43f7d588`，codesign 验证通过；真机 gate `real_client_operation: PASS`。
 
+## 4h. D9 增量（2026-12-18 本机，端到端串通 + 可重跑冒烟脚本）
+
+D9 验收（PLAN-001 §2）：建需求 → 分发 → 回收 → 看板 → 重启恢复全链路真实客户端走通；一条可重跑冒烟脚本 exit 0。
+
+### 4h.1 冒烟脚本 `scripts/m0_smoke.py`（已提交，可重跑）
+
+```bash
+python3 scripts/m0_smoke.py --timeout 180   # exit 0 = PASS
+```
+
+- **真实链路**：驱动真实 `maestro-desktop` GUI（AX 驱动 + CGEvent 真键盘输入，驱动源码复用 `scripts/client_harness.py` 内嵌 axctl 并内嵌 keyctl）→ 真实 Tauri IPC → 真实 ACP（本机已登录 CodeBuddy CN 5.0.0；脚本自动在临时目录生成 `ELECTRON_RUN_AS_NODE=1 Electron cli.js "$@"` 转发启动器并写入 `cli_installations` 夹具行）。
+- **隔离与可重跑**：运行前备份现有 `maestro.db`（含 `-wal/-shm`），在**全新空库**上经 Diagnostics 的 `Start / Reconnect Daemon` + `Create / Migrate` 迁移到 schema 1.4.0，跑完后在 `finally` 中原样还原 —— 不污染真实数据；连续运行两次均 PASS / exit 0（本机实测）。
+- **覆盖步骤**（每步 PASS 记录在 `evidence/smoke/report.json`）：`prepare_environment` → `fresh_database` → `open_diagnostics`（daemon RUNNING）→ `db_migrate_gui`（schema 1.4.0）→ `fresh_board_empty` → `create_work_item_gui` → `board_shows_todo` → `dispatch_gui`（`state=DISPATCHED`）→ `acp_completed_persisted`（`acp.prompt.completed` payload 含 `M0-E2E-SMOKE-OK`）→ `recover_output_in_gui`（D7 卡片）→ `board_auto_advanced_to_done`（DB `accepted` + 看板 `完成（1）`）→ 进程重启 → `restart_recovery`（GUI 标题/看板 `完成（1）`/`会话记录（1）` + DB 需求/run/输出三者在）→ 截图 `e2e-phase1.png` / `e2e-after-restart.png`。
+- **构建自检**：二进制 `strings` 不含 HEAD 时自动重建（`pnpm --dir src build` + `cargo build --release` + `codesign`）；`--skip-build` 可跳过。
+- **前置条件**：macOS 辅助功能授权（与既有 client_harness 相同）与已登录的 `/Applications/CodeBuddy CN.app`；可用 `--cli-wrapper` 指定其他已登录 CLI 转发器。
+
+### 4h.2 端到端暴露并修复的 UI 缺陷
+
+- 现象：分发成功并落库（run completed、work_item 状态由 daemon 自动推进到 `accepted`）后，同一屏的看板卡片仍停在「待开始」，需手动刷新才移动。
+- 根因：`WorkItemsPage.handleDispatch` 成功后只刷新会话记录（`refreshRuns`）与日志，未重读 `workItem.list`。
+- 修复：`handleDispatch` 成功后 `await refresh()` 再 `refreshRuns`，看板立即随执行推进；前端 79 IPC + 32 组件全绿。
+
+### 4h.3 门禁
+
+前端 typecheck / test（79 IPC + 32 组件）/ build / lint 全绿；desktop `cargo test --lib` 86/86、`cargo fmt --check`、clippy `-D warnings` 干净；9 项守卫（含 `test_case_library`）全绿；`scripts/m0_smoke.py` 两次运行 exit 0，`evidence/smoke/gate.json` `real_client_operation: PASS`。
+
 ## 5. 已接受 / 拒绝的决策
 
 | 决策 ID | 级别 | 结论 | 依据 |
@@ -318,6 +344,7 @@ D8 验收（PLAN-001 §2）：待开始 / 进行中 / 完成 三列，Work Item 
 | M0-D7-CARRIER | D0（可逆验收载体，用户已决策） | D7 真机 GUI 采用"直连需认证"路径：用户登录授权后用真实已登录 CLI 完成 GUI 分发 + 回收展示，不采用 stub | 用户决策；登录的 CLI 是 CodeBuddy CN 5.0.0（非未登录的 codebuddy 2.189.0），真机三步链路 PASS |
 | M0-D7-ACP-KILL | D0（可逆缺陷修复，真机暴露） | `acp.rs::run_prompt` 拿到终态后主动 `child.kill()` 再 `wait()`，避免 prompt 后不自退的 CLI 阻塞 daemon；不改契约/命令表面 | CN CLI 在 `end_turn` 后保持进程存活导致 `child.wait()` 阻塞至 watchdog、run 卡 `running`；Windows buddycn 自退故 D6 未暴露 |
 | M0-D8-SURFACE | D2（已批准契约的 additive 实现，用户已授权自动认领） | 命令表面 16→17：新增 additive `workItem.setStatus` + `$defs/WorkItemStatusSet` + `EventPayload_work_item_status_changed` + 事件 `work_item.status.changed`；契约版本 1.7.0 不变，冻结计数更新到 246/148/62 仅更新基线未放宽断言；分发自动推进需求状态（draft→running→accepted，失败回 draft） | 契约 1.7.0 无看板状态切换命令；三列看板（D8 验收：状态可切换并持久化）需要真实落库；按 D6 additive 先例只追加不改既有条目 |
+| M0-D9-SMOKE | D1（可逆验证脚本，用户已授权自动认领） | 提交式冒烟脚本 `scripts/m0_smoke.py`：隔离空库（先备份后还原）+ 真实 GUI + 真实 ACP + 重启恢复，自动生成 CLI 转发启动器并在 finally 还原原 DB；分发成功后前端补 `refresh()` 让看板立即随执行推进 | D9 验收要求端到端真实客户端走通且脚本 exit 0；隔离运行保证可重跑且不污染真实数据 |
 
 ## 6. 已知问题 / 下一日待办
 
@@ -330,6 +357,7 @@ D8 验收（PLAN-001 §2）：待开始 / 进行中 / 完成 三列，Work Item 
 - D6 结论：真实分发一次已通过 headless 真实 ACP 链路完成——本机 CLI 实为 CodeBuddy CN v5.0.0 的 `buddycn`（非 PATH 别名 `codebuddy`），`buddycn --acp` initialize 握手 + session/new + session/prompt 三步实测 PASS，真实 prompt 送达并回收响应，会话记录与调用日志落 `evidence/client_harness/M0-D6/`。实现代码落库可查（workflow_runs/execution_log + 三事件）。GUI 点击路径未覆盖（PIN 登录授权受阻），用户已接受 headless 为本轮验收口径（§4e）。D6 完成。
 - codebuddy ACP 握手实测已完成：并入 D6 证据（本机 CLI 实为 buddycn 5.0.0，路径在 D 盘 CodeBuddy CN 安装目录）。
 - D7 结论（2026-12-17）：UI 输出回收展示 + 真机 GUI 闭环均完成（§4f）。认证根因是两类 CLI 混淆（用户已登录的是 CodeBuddy CN 5.0.0，非未登录的 codebuddy 2.189.0）；用 gitignored 转发启动器把产品协议接到真实已登录 CN CLI，真机分发→回收→DB 写回→重启持久化全 PASS，`real_client_operation: PASS`。真机同时暴露 acp.rs 子进程不自退缺陷并修复（§4f.2c）。D7 完成，看板转 `done`。
+- D9 结论（2026-12-18）：端到端串通完成（§4h）。提交式冒烟脚本 `scripts/m0_smoke.py` 在隔离空库上经真实 GUI 走通 建需求→真实 ACP 分发→回收输出→看板自动推进→全进程重启恢复，连续两次 exit 0；`real_client_operation: PASS`。过程中发现并修复分发后看板未刷新的 UI 缺陷。D9 完成，看板转 `done`。
 - D8 结论（2026-12-18）：最简三态看板完成（§4g）。新增 additive 命令 `workItem.setStatus` 与事件 `work_item.status.changed`（契约 1.7.0 不变，表面 16→17）；真实分发自动推进状态（draft→running→accepted，失败回 draft）。真机 GUI 三轮：待开始→进行中→重启仍在→完成→再次重启仍在，DB/事件/截图三重证据，`real_client_operation: PASS`。D8 完成，看板转 `done`。
 - 已知限制：M0 的 workItem.create 使用固定 M0 骨架 project/workflow/team 满足 revision 外键，不提供这些实体的编辑 UI（属后续 M1+ 范围，不阻塞 M0 闭环）。
 - Slip 记录：无（D2–D7 均为提前完成；D7 计划日 12-24，12-17 本机登录授权后以真机 GUI 闭环提前完成）。
@@ -337,5 +365,6 @@ D8 验收（PLAN-001 §2）：待开始 / 进行中 / 完成 三列，Work Item 
   - D6（看板 `rlxe7w`）：2026-12-17 起跑并经 headless ACP 验收转 `done`、附证据索引评论；提交 `61457174` 已推送 `origin/main`。2026-12-17 晚按用户要求进行遗留收敛：看板先转回 `running`，收敛通过后复位 `done`（见 §4e.6）。
   - D7：用户登录授权后起跑并真机 GUI 闭环验证，推送后转 `done`、附 commit 与证据评论（§4f.2b）。
   - D8（看板 `rR5Z3X`）：2026-12-18 认领置 `running`，提交 `43f7d588` 推送 `origin/main`；真机三列看板切换 + 重启持久化 PASS（§4g.3），推送后转 `done`、附 commit 与证据评论。
+  - D9（看板 `rLprYC`）：2026-12-18 认领置 `running`，提交 `49796ac5` 推送 `origin/main`；端到端冒烟脚本两次 exit 0（§4h.1），推送后转 `done`、附 commit 与证据评论。
   - 固化规则：每个 Dn 在「提交推送 + 本文件登记」的**同一轮**内立即同步看板——开始执行时置 `running`（进行中），验证通过并推送后置 `done`（完成）并附 commit 评论；不得拖到收尾批量补。
   - 看板状态映射：`claim`=待开始、`running`=进行中、`done`=完成。
