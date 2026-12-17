@@ -59,26 +59,40 @@ SCRIPT_TIMEOUT_MS = 180_000
 
 KEYCTL_SWIFT = r'''import Cocoa
 
+let keySource = CGEventSource(stateID: .hidSystemState)
+
+func activateApp(_ pid: Int32) {
+    if let running = NSRunningApplication(processIdentifier: pid) {
+        _ = running.activate(options: [.activateAllWindows])
+    }
+}
+
 func postKey(_ code: CGKeyCode, _ down: Bool) {
-    guard let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else { return }
+    guard let e = CGEvent(keyboardEventSource: keySource, virtualKey: code, keyDown: down) else { return }
+    e.flags = []
     e.post(tap: .cghidEventTap)
 }
 
 let args = CommandLine.arguments
 guard args.count >= 3 else { exit(2) }
 switch args[1] {
+case "activate":
+    guard let pid = Int32(args[2]) else { exit(2) }
+    activateApp(pid)
+    usleep(200_000)
+    print("ACTIVATED")
 case "type":
     let text = args[2]
-    for scalar in text.unicodeScalars {
-        var uni = [UniChar(scalar.value)]
-        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
-              let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) else { continue }
-        down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
-        up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &uni)
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
-        usleep(2000)
-    }
+    var uni = Array(text.utf16)
+    guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: true),
+          let up = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: false) else { exit(1) }
+    down.flags = []
+    up.flags = []
+    down.keyboardSetUnicodeString(stringLength: uni.count, unicodeString: &uni)
+    up.keyboardSetUnicodeString(stringLength: uni.count, unicodeString: &uni)
+    down.post(tap: .cghidEventTap)
+    usleep(3_000)
+    up.post(tap: .cghidEventTap)
 case "key":
     let map: [String: CGKeyCode] = ["Return": 36, "Tab": 48, "Space": 49, "Escape": 53, "Down": 125, "Up": 126]
     guard let code = map[args[2]] else { exit(2) }
