@@ -37,6 +37,7 @@ import {
   asWorkflowRunList,
   asWorkItem,
   asWorkItemList,
+  boardColumnForStatus,
   createIpcClient,
   isCausationId,
   isCorrelationId,
@@ -64,7 +65,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the sixteen implemented commands", () => {
+test("IPC allowlist contains exactly the seventeen implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -81,6 +82,7 @@ test("IPC allowlist contains exactly the sixteen implemented commands", () => {
       "cli.scan",
       "workItem.create",
       "workItem.list",
+      "workItem.setStatus",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -1431,4 +1433,70 @@ test("M0-D7 latestAssistantOutput ignores non-completion events and non-string f
   const recovered = latestAssistantOutput([malformed]);
   assert.equal(recovered?.assistant_text, null);
   assert.equal(recovered?.session_id, null);
+});
+
+// M0 D8: the board state switch rides on the registered command surface and
+// maps persisted statuses onto the three columns.
+test("M0-D8 workItem.setStatus is registered in ALLOWED_COMMANDS", () => {
+  assert.equal((ALLOWED_COMMANDS as readonly string[]).includes("workItem.setStatus"), true);
+});
+
+test("M0-D8 boardColumnForStatus maps real statuses to three columns", () => {
+  assert.equal(boardColumnForStatus("draft"), "todo");
+  assert.equal(boardColumnForStatus("ready_to_run"), "todo");
+  assert.equal(boardColumnForStatus("running"), "doing");
+  assert.equal(boardColumnForStatus("waiting_human"), "doing");
+  assert.equal(boardColumnForStatus("accepted"), "done");
+  assert.equal(boardColumnForStatus("delivered"), "done");
+  assert.equal(boardColumnForStatus("cancelled"), "done");
+  assert.equal(boardColumnForStatus("future_status"), "todo");
+});
+
+test("M0-D8 setWorkItemStatus validates locally and sends snake_case wire args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return { ...WORK_ITEM, status: "running" };
+  });
+  const updated = await client.setWorkItemStatus({
+    workItemId: WORK_ITEM.work_item_id,
+    status: "running",
+    idempotencyKey: "op-d8-status-1",
+  });
+  assert.equal(updated.status, "running");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]!.command, "workItem.setStatus");
+  assert.equal(seen[0]!.args["work_item_id"], WORK_ITEM.work_item_id);
+  assert.equal(seen[0]!.args["status"], "running");
+  assert.equal(seen[0]!.args["idempotency_key"], "op-d8-status-1");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () =>
+      client.setWorkItemStatus({
+        workItemId: WORK_ITEM.work_item_id,
+        status: "delivered" as never,
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.setWorkItemStatus({
+        workItemId: WORK_ITEM.work_item_id,
+        status: "running",
+        idempotencyKey: "   ",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.setWorkItemStatus({
+        workItemId: " ",
+        status: "running",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
 });

@@ -205,6 +205,7 @@ fn main() {
             "agentClient.list",
             "workItem.create",
             "workItem.list",
+            "workItem.setStatus",
             "execution.dispatchPrompt",
             "workflowRun.list",
             "executionLog.list",

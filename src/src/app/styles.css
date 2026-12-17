@@ -66,3 +66,35 @@ body {
 .d7-selected-run > td {
   background: #eaf2ff !important;
 }
+
+/* M0 D8: minimal three-column board (待开始 / 进行中 / 完成). */
+.d8-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.d8-board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+
+.d8-board-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #dfe5ee;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.d8-board-item-meta {
+  font-size: 12px;
+}

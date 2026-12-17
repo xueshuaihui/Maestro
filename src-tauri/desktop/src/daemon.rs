@@ -1980,6 +1980,28 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M0 D8: workItem.setStatus (additive, contract 1.7.0) — board state
+        // switch with idempotency and the work_item.status.changed event.
+        "workItem.setStatus" => match node.work_items.set_status(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workItem.setStatus",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workItem.setStatus",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2646,6 +2668,142 @@ mod tests {
         let reopened_items = after["result"]["items"].as_array().expect("items");
         assert_eq!(reopened_items.len(), 1, "work item survives close+reopen");
         assert_eq!(reopened_items[0]["work_item_id"], work_item_id);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // M0 D8: workItem.setStatus switches the three board states, persists
+    // across reopen, replays idempotently and appends work_item.status.changed.
+    #[test]
+    fn m0_d8_set_status_switches_board_state_persists_and_appends_event() {
+        let dir = temp_dir("work-items-d8");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let created = m0_work_item_create(&node, &shared, "cid-d8-create", "op-d8-create");
+        let work_item_id = created["result"]["work_item_id"]
+            .as_str()
+            .expect("work_item_id")
+            .to_string();
+        assert_eq!(created["result"]["status"], "draft");
+
+        let moved = dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.setStatus",
+                "cid-d8-status-1",
+                json!({
+                    "work_item_id": work_item_id,
+                    "status": "running",
+                    "idempotency_key": "op-d8-status-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(moved["result"]["work_item_id"], work_item_id);
+        assert_eq!(moved["result"]["status"], "running");
+        assert_eq!(moved["result"]["version"], 1);
+
+        // Same key + same body replays the stored result, no second row/event.
+        let replayed = dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.setStatus",
+                "cid-d8-status-2",
+                json!({
+                    "work_item_id": work_item_id,
+                    "status": "running",
+                    "idempotency_key": "op-d8-status-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(replayed["result"], moved["result"]);
+
+        // Same key with a different body conflicts.
+        let conflict = dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.setStatus",
+                "cid-d8-status-3",
+                json!({
+                    "work_item_id": work_item_id,
+                    "status": "accepted",
+                    "idempotency_key": "op-d8-status-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(conflict["error"]["code"], "IDEMPOTENCY_CONFLICT");
+
+        // A status outside the three board targets is rejected.
+        let invalid = dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.setStatus",
+                "cid-d8-status-4",
+                json!({
+                    "work_item_id": work_item_id,
+                    "status": "delivered",
+                    "idempotency_key": "op-d8-status-invalid",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(invalid["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        // A missing work item is rejected, not silently created.
+        let missing = dispatch(
+            &frame(
+                "t0ken-value",
+                "workItem.setStatus",
+                "cid-d8-status-5",
+                json!({
+                    "work_item_id": "wi-missing",
+                    "status": "accepted",
+                    "idempotency_key": "op-d8-status-missing",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(missing["error"]["code"], "IPC_INVALID_ARGUMENT");
+
+        // Reopen the same DB through a fresh NodeRef: the switched status survives.
+        let reopened = migrated_node(dir.clone());
+        let list = dispatch(
+            &frame("t0ken-value", "workItem.list", "cid-d8-list", json!({})),
+            &reopened,
+            &shared,
+        );
+        let items = list["result"]["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["work_item_id"], work_item_id);
+        assert_eq!(items[0]["status"], "running");
+
+        let replay_page = replay(
+            &reopened,
+            &shared,
+            "cid-d8-replay",
+            json!({"after_cursor": 0, "limit": 100}),
+        );
+        let status_events: Vec<&Value> = replay_page["result"]["events"]
+            .as_array()
+            .expect("events")
+            .iter()
+            .filter(|event| event["event_type"] == "work_item.status.changed")
+            .collect();
+        assert_eq!(
+            status_events.len(),
+            1,
+            "exactly one status event for one real change (replay and rejects append none)"
+        );
+        assert_eq!(status_events[0]["payload"]["previous_status"], "draft");
+        assert_eq!(status_events[0]["payload"]["status"], "running");
+        assert_eq!(status_events[0]["payload"]["work_item_id"], work_item_id);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -148,6 +148,9 @@ events:
 - event_type: work_item.revision.created
   aggregate_type: work_item
   payload_schema: ipc.schema.json#/$defs/EventPayload_work_item_revision_created
+- event_type: work_item.status.changed
+  aggregate_type: work_item
+  payload_schema: ipc.schema.json#/$defs/EventPayload_work_item_status_changed
 - event_type: workflow.run.created
   aggregate_type: workflow_run
   payload_schema: ipc.schema.json#/$defs/EventPayload_workflow_run_created

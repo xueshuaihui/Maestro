@@ -748,3 +748,12 @@ commands:
   idempotency_required: true
   params_schema: ipc.schema.json#/$defs/ExecutionDispatchRequest
   result_schema: ipc.schema.json#/$defs/WorkflowRun
+# M0 D8 (contract 1.7.0, additive-only): move one existing Work Item between the
+# three board states (待开始 / 进行中 / 完成). No existing entry above was added
+# to, reordered or semantically changed. The result reuses the frozen WorkItem
+# $def; the status change appends work_item.status.changed.
+- method: workItem.setStatus
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/WorkItemStatusSet
+  result_schema: ipc.schema.json#/$defs/WorkItem

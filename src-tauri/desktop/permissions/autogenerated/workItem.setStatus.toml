@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workItem.setStatus"
+description = "Enables the workItem.setStatus command without any pre-configured scope."
+commands.allow = ["workItem.setStatus"]
+
+[[permission]]
+identifier = "deny-workItem.setStatus"
+description = "Denies the workItem.setStatus command without any pre-configured scope."
+commands.deny = ["workItem.setStatus"]

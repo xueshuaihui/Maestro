@@ -124,9 +124,9 @@ assert _lib_match is not None and _lib_match.group(1) == '1.7.0', 'desktop lib.r
 # M0 D6: one additive command (execution.dispatchPrompt) and one additive
 # $def (ExecutionDispatchRequest) were appended; these exact counts record the
 # new frozen baseline rather than relaxing any earlier assertion.
-assert len(_contract_schema['$defs']) == 244, '$defs count drifted'
-assert len(_commands_doc['commands']) == 147, 'command count drifted'
-assert len(_events_doc['events']) == 61, 'event count drifted'
+assert len(_contract_schema['$defs']) == 246, '$defs count drifted'
+assert len(_commands_doc['commands']) == 148, 'command count drifted'
+assert len(_events_doc['events']) == 62, 'event count drifted'
 _status = _contract_schema['$defs']['SystemStatus']
 _expected_types = {
     'daemon_state': 'string', 'db_state': 'string', 'active_runs': 'integer',

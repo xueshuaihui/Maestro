@@ -12,6 +12,7 @@ import {
 } from "@maestro/ui";
 
 import {
+  boardColumnForStatus,
   latestAssistantOutput,
   newIdempotencyKey,
   toAppError,
@@ -21,8 +22,10 @@ import {
   type IpcClient,
   type RecoveredOutput,
   type WorkflowRunView,
+  type WorkItemBoardTargetStatus,
   type WorkItemPriority,
   type WorkItemView,
+  WORK_ITEM_BOARD_COLUMNS,
   WORK_ITEM_PRIORITIES,
 } from "../../shared/api/ipc.js";
 
@@ -48,6 +51,10 @@ const EMPTY_FORM: CreateForm = { title: "", description: "", priority: "normal" 
  * `workflowRun.list`; the invocation log comes from `executionLog.list` using
  * the deterministic `stream_id = "workflow-run:" + workflow_run_id`.
  *
+ * D8: the minimal three-column board (待开始 / 进行中 / 完成) groups the real
+ * `workItem.list` rows by their persisted status; moving a card calls the real
+ * `workItem.setStatus` command, so the switch survives a restart.
+ *
  * No final demo prompt is hardcoded here: the operator types it at demo time.
  */
 export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
@@ -68,6 +75,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const [logs, setLogs] = useState<readonly ExecutionLogRecordView[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [recovered, setRecovered] = useState<RecoveredOutput | null>(null);
+  const [boardBusy, setBoardBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -154,6 +162,35 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     }
   }, [client, createKey, form, refresh]);
 
+  // M0 D8: switch one Work Item's board column through the real additive
+  // `workItem.setStatus` command; the refreshed list is read back from SQLite.
+  const handleMoveStatus = useCallback(
+    async (item: WorkItemView, target: WorkItemBoardTargetStatus, targetLabel: string) => {
+      if (item.status === target) return;
+      setBoardBusy(true);
+      try {
+        const updated = await client.setWorkItemStatus({
+          workItemId: item.work_item_id,
+          status: target,
+          idempotencyKey: newIdempotencyKey(),
+        });
+        setOutcome(
+          `state=STATUS_SET work_item_id=${updated.work_item_id} status=${updated.status} target=${targetLabel}`,
+        );
+        setError(null);
+        await refresh();
+        if (selectedItemId === item.work_item_id) await refreshRuns(item.work_item_id);
+      } catch (reason: unknown) {
+        const appError = toAppError(reason, "cid-d8-status-error");
+        setError(appError);
+        setOutcome(`state=FAILED error_code=${appError.code} message=${appError.message}`);
+      } finally {
+        setBoardBusy(false);
+      }
+    },
+    [client, refresh, refreshRuns, selectedItemId],
+  );
+
   const handleDispatch = useCallback(async () => {
     if (!selectedItemId || !selectedCliId) {
       setOutcome("state=FAILED message=select a work item and a CLI first");
@@ -222,7 +259,53 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       <Typography.Paragraph type="secondary">
         M0 D5 · 表单创建 Work Item，落库后列表可见，刷新后仍在。 M0 D6 · 选需求 +
         选 CLI + 输入真实 prompt，经 ACP 发起一次分发；会话记录与调用日志可查。
+        M0 D8 · 三列任务看板（待开始 / 进行中 / 完成）切换状态并持久化，分发时随执行推进。
       </Typography.Paragraph>
+
+      <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }}>
+        <div className="d8-board">
+          {WORK_ITEM_BOARD_COLUMNS.map((column) => {
+            const columnItems = items.filter(
+              (item) => boardColumnForStatus(item.status) === column.key,
+            );
+            return (
+              <div key={column.key} className="d8-board-column">
+                <Typography.Title level={5}>
+                  {`${column.label}（${columnItems.length}）`}
+                </Typography.Title>
+                {columnItems.length === 0 ? (
+                  <Typography.Text type="secondary">暂无需求</Typography.Text>
+                ) : (
+                  columnItems.map((item) => (
+                    <div key={item.work_item_id} className="d8-board-item">
+                      <Typography.Text strong>{item.title}</Typography.Text>
+                      <Typography.Text type="secondary" className="d8-board-item-meta">
+                        {`${item.work_item_id} · status=${item.status}`}
+                      </Typography.Text>
+                      <Space size="small" wrap>
+                        {WORK_ITEM_BOARD_COLUMNS.filter(
+                          (target) => target.key !== column.key,
+                        ).map((target) => (
+                          <Button
+                            key={target.key}
+                            size="small"
+                            disabled={boardBusy}
+                            onClick={() =>
+                              void handleMoveStatus(item, target.targetStatus, target.label)
+                            }
+                          >
+                            {`移到${target.label}`}
+                          </Button>
+                        ))}
+                      </Space>
+                    </div>
+                  ))
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       <Card title="新建需求" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }} size="middle">

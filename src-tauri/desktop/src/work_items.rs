@@ -31,7 +31,12 @@ use crate::runtime::{now_ms, rfc3339_from_ms};
 
 const EVENT_SOURCE: &str = "maestro-daemon";
 const CREATE_EVENT: &str = "work_item.created";
+const STATUS_EVENT: &str = "work_item.status.changed";
 const CREATE_AGGREGATE: &str = "work_item";
+
+/// M0 D8: the only three board states `workItem.setStatus` may target —
+/// 待开始 `draft` / 进行中 `running` / 完成 `accepted`.
+const BOARD_TARGET_STATUSES: [&str; 3] = ["draft", "running", "accepted"];
 
 /// M0 uses one fixed project; the UI does not offer project authoring yet.
 /// The id is length-valid for `$defs/Id` (8..=128).
@@ -303,6 +308,216 @@ impl WorkItemRuntime {
             &db,
             &scoped,
             "workItem.create",
+            &hash,
+            &response_text,
+            STATE_COMPLETED,
+        ) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        Ok(response)
+    }
+
+    /// `workItem.setStatus`: move one existing Work Item between the three
+    /// board states (待开始 `draft` / 进行中 `running` / 完成 `accepted`) and
+    /// append `work_item.status.changed`. Idempotent per (work_item_id, status).
+    pub fn set_status(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workItem.setStatus requires an object"))?;
+        const ALLOWED: [&str; 3] = ["work_item_id", "status", "idempotency_key"];
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("WorkItemStatusSet has an undeclared field: {extra}"),
+            ));
+        }
+        let work_item_id = required_str(object, "work_item_id", correlation_id)?;
+        let status = required_str(object, "status", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if work_item_id.trim().is_empty() || key.trim().is_empty() {
+            return Err(invalid(
+                correlation_id,
+                "work_item_id and idempotency_key must be non-empty",
+            ));
+        }
+        if !BOARD_TARGET_STATUSES.contains(&status) {
+            return Err(invalid(
+                correlation_id,
+                "status must be one of draft | running | accepted",
+            ));
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key("workItem.setStatus", &scope, key);
+        let business = json!({ "work_item_id": work_item_id, "status": status });
+        let hash = request_hash(business);
+
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different workItem.setStatus request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed workItem.setStatus has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    let stored: Value =
+                        serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!("stored workItem.setStatus result is unreadable: {error}"),
+                                true,
+                                correlation_id,
+                            )
+                        })?;
+                    return Ok(stored);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        if let Err(error) = begin_persistent(&db, &scoped, "workItem.setStatus", &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+
+        let existing = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT project_id, title, status, current_revision_no \
+                         FROM work_items WHERE work_item_id = ?1",
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare work item", error)
+                    })?;
+                let mut rows = statement.query([work_item_id]).map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "query work item", error)
+                })?;
+                let Some(row) = rows.next().map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read work item", error)
+                })?
+                else {
+                    return Ok(None);
+                };
+                Ok::<Option<(String, String, String, i64)>, DbError>(Some((
+                    row.get(0)
+                        .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "project", e))?,
+                    row.get(1)
+                        .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "title", e))?,
+                    row.get(2)
+                        .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))?,
+                    row.get(3).map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "revision", e)
+                    })?,
+                )))
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((project_id, title, previous, revision_no)) = existing else {
+            let failure = json!({
+                "code": "IPC_INVALID_ARGUMENT",
+                "message": "work_item_id does not exist",
+                "retryable": false,
+            })
+            .to_string();
+            let _ = finish_persistent(
+                &db,
+                &scoped,
+                "workItem.setStatus",
+                &hash,
+                &failure,
+                STATE_FAILED,
+            );
+            return Err(invalid(correlation_id, "work_item_id does not exist"));
+        };
+
+        let now = rfc3339_from_ms(now_ms());
+        let written = db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin tx", error)
+            })?;
+            tx.execute(
+                "UPDATE work_items SET status = ?2, updated_at = ?3 WHERE work_item_id = ?1",
+                rusqlite::params![work_item_id, status, now.as_str()],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "update status", error)
+            })?;
+            tx.commit().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit tx", error)
+            })?;
+            Ok::<(), DbError>(())
+        });
+        if let Err(error) = written {
+            let failure = json!({
+                "code": error.code().as_str(),
+                "message": error.to_string(),
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(
+                &db,
+                &scoped,
+                "workItem.setStatus",
+                &hash,
+                &failure,
+                STATE_FAILED,
+            );
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+
+        // Only a real change appends the frozen `work_item.status.changed`
+        // event; setting the same status again is a quiet idempotent write.
+        if previous != status {
+            let event = NewEvent {
+                event_type: STATUS_EVENT.to_string(),
+                aggregate_type: CREATE_AGGREGATE.to_string(),
+                aggregate_id: work_item_id.to_string(),
+                source: EVENT_SOURCE.to_string(),
+                correlation_id: Some(correlation_id.to_string()),
+                causation_id: None,
+                payload_json: json!({
+                    "work_item_id": work_item_id,
+                    "previous_status": previous,
+                    "status": status,
+                })
+                .to_string(),
+                occurred_at: now.clone(),
+                recorded_at: now.clone(),
+                canonical_preimage: rule::canonical_preimage(
+                    STATUS_EVENT,
+                    CREATE_AGGREGATE,
+                    work_item_id,
+                    Some(&previous),
+                    status,
+                ),
+            };
+            if let Err(error) = EventRepository::new(&db).append(&event) {
+                return Err(DbCommandError::from_db(error, correlation_id));
+            }
+        }
+
+        let response = work_item_view(work_item_id, &project_id, &title, status, revision_no);
+        let response_text = response.to_string();
+        if let Err(error) = finish_persistent(
+            &db,
+            &scoped,
+            "workItem.setStatus",
             &hash,
             &response_text,
             STATE_COMPLETED,

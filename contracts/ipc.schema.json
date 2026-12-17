@@ -6416,6 +6416,53 @@
           "minLength": 1
         }
       }
+    },
+    "WorkItemStatusSet": {
+      "description": "M0 D8 additive: move one existing Work Item between the three board states (待开始 draft / 进行中 running / 完成 accepted). The result is the frozen WorkItem $def. Mutating: idempotency_key is required and keyed per (work_item_id, status).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_item_id",
+        "status",
+        "idempotency_key"
+      ],
+      "properties": {
+        "work_item_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "running",
+            "accepted"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "EventPayload_work_item_status_changed": {
+      "type": "object",
+      "properties": {
+        "work_item_id": {
+          "type": "string"
+        },
+        "previous_status": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "work_item_id",
+        "previous_status",
+        "status"
+      ]
     }
   }
 }

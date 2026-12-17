@@ -272,12 +272,12 @@ if not system_status_errors(mutated_pid, "negative-retype-pid"):
     fail("TASK-I1.1-017 guard is vacuous: retyping pid as string was not rejected")
 print("PASS: TASK-I1.1-017 additive-only SystemStatus guard rejects deletions and pid retype")
 
-if len(defs) != 244:
-    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 244")
-if len(commands) != 147:
-    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 147")
-if len(events) != 61:
-    fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 61")
+if len(defs) != 246:
+    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 246")
+if len(commands) != 148:
+    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 148")
+if len(events) != 62:
+    fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 62")
 
 print(f"commands={len(commands)} events={len(events)} schema_defs={len(defs)} tasks={len(tasks)} cards={len(card_files)} requirements={len(trace_rows)} tests={len(test_ids)} pages={len(page_headers)}")
 if errors:

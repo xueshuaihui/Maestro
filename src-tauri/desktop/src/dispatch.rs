@@ -30,6 +30,8 @@ const RUN_STATE_CHANGED: &str = "workflow.run.state.changed";
 const LOG_APPENDED: &str = "execution_log.appended";
 const RUN_AGGREGATE: &str = "workflow_run";
 const LOG_AGGREGATE: &str = "execution_log";
+const WORK_ITEM_AGGREGATE: &str = "work_item";
+const WORK_ITEM_STATUS_EVENT: &str = "work_item.status.changed";
 
 pub const RUN_LIST_LIMIT: i64 = 100;
 pub const LOG_LIST_LIMIT: i64 = 100;
@@ -344,6 +346,9 @@ impl DispatchRuntime {
             }),
         )?;
         self.transition(&db, correlation_id, &workflow_run_id, "created", "running")?;
+        // M0 D8: a real dispatch advances the Work Item's board state
+        // 待开始 -> 进行中 while the ACP call is in flight.
+        set_work_item_status(&db, correlation_id, work_item_id, "running")?;
 
         // The real ACP call. No database lock is held while the CLI runs.
         let acp_result = self
@@ -379,6 +384,9 @@ impl DispatchRuntime {
                     "running",
                     "completed",
                 )?;
+                // M0 D8: a completed run advances the board state to 完成
+                // (`accepted`); the operator can still switch it afterwards.
+                set_work_item_status(&db, correlation_id, work_item_id, "accepted")?;
                 let response =
                     workflow_run_view(&workflow_run_id, work_item_id, "completed", run_no);
                 let response_text = response.to_string();
@@ -408,6 +416,9 @@ impl DispatchRuntime {
                     json!({"cli_id": cli_id, "error": message}),
                 );
                 let _ = self.transition(&db, correlation_id, &workflow_run_id, "running", "failed");
+                // A failed dispatch leaves nothing in flight: return the Work
+                // Item to 待开始 (`draft`) so the board stays truthful.
+                let _ = set_work_item_status(&db, correlation_id, work_item_id, "draft");
                 let failure = json!({
                     "code": "IPC_ERROR",
                     "message": message,
@@ -734,6 +745,63 @@ fn log_view(row: &LogRow) -> Value {
         "content_hash": content_hash,
         "previous_hash": previous_hash,
     })
+}
+
+#[allow(clippy::too_many_arguments)]
+/// M0 D8: update a Work Item's board status and append the frozen
+/// `work_item.status.changed` event when the value really changes.
+fn set_work_item_status(
+    db: &Db,
+    correlation_id: &str,
+    work_item_id: &str,
+    next: &str,
+) -> Result<(), DbCommandError> {
+    let current: String = db
+        .with(|connection| {
+            connection
+                .query_row(
+                    "SELECT status FROM work_items WHERE work_item_id = ?1",
+                    [work_item_id],
+                    |row| row.get(0),
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read work item status", error)
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    if current == next {
+        return Ok(());
+    }
+    let now = rfc3339_from_ms(now_ms());
+    db.with_mut(|connection| {
+        connection
+            .execute(
+                "UPDATE work_items SET status = ?2, updated_at = ?3 WHERE work_item_id = ?1",
+                rusqlite::params![work_item_id, next, now.as_str()],
+            )
+            .map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "update work item status",
+                    error,
+                )
+            })
+    })
+    .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    append_event(
+        db,
+        correlation_id,
+        WORK_ITEM_STATUS_EVENT,
+        WORK_ITEM_AGGREGATE,
+        work_item_id,
+        Some(&current),
+        next,
+        json!({
+            "work_item_id": work_item_id,
+            "previous_status": current,
+            "status": next,
+        }),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1103,6 +1171,101 @@ mod tests {
             .expect("hash")
             .starts_with("sha256:"));
 
+        // M0 D8: the successful dispatch advanced the Work Item draft -> accepted.
+        let db_status = Db::open(&DbConfig::new(dir.join("maestro.db")))
+            .expect("reopen")
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT status FROM work_items WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read status", error)
+                    })
+            })
+            .expect("work item status");
+        assert_eq!(db_status, "accepted");
+        let event_types: Vec<String> = Db::open(&DbConfig::new(dir.join("maestro.db")))
+            .expect("reopen")
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare("SELECT event_type FROM events WHERE event_type = 'work_item.status.changed' ORDER BY cursor ASC")
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare", e))?;
+                let rows = statement
+                    .query_map([], |row| row.get::<_, String>(0))
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query", e))?;
+                let mut out = Vec::new();
+                for row in rows {
+                    out.push(row.map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "row", e)
+                    })?);
+                }
+                Ok::<Vec<String>, DbError>(out)
+            })
+            .expect("status events");
+        assert_eq!(
+            event_types.len(),
+            2,
+            "dispatch auto-advanced draft -> running -> accepted"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct FailingAcp;
+
+    impl AcpRunner for FailingAcp {
+        fn run_prompt(
+            &self,
+            _cli_path: &Path,
+            _cwd: &Path,
+            _prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            Err(AcpError::Timeout)
+        }
+    }
+
+    #[test]
+    fn d8_a_failed_dispatch_returns_the_work_item_to_draft() {
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-d8".to_string(),
+            Arc::new(FailingAcp),
+        );
+        let error = runtime
+            .dispatch(
+                "cid-d8-fail",
+                &json!({
+                    "work_item_id": work_item_id,
+                    "cli_id": "cli-buddycn",
+                    "cli_path": "buddycn",
+                    "prompt": "x",
+                    "idempotency_key": "op-d8-fail",
+                }),
+            )
+            .expect_err("a failing ACP must fail the dispatch");
+        assert_eq!(error.code, "IPC_ERROR");
+        let db_status = Db::open(&DbConfig::new(dir.join("maestro.db")))
+            .expect("reopen")
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT status FROM work_items WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read status", error)
+                    })
+            })
+            .expect("work item status");
+        assert_eq!(db_status, "draft");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

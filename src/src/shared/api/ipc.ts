@@ -1,11 +1,12 @@
 /**
- * Typed IPC facade for the sixteen implemented commands declared in
+ * Typed IPC facade for the seventeen implemented commands declared in
  * contracts/commands.yaml: the three TASK-I1.1-015 system commands, the four
  * additive DB diagnostics commands from contract 1.5.0 (TASK-I1.1-016), the
  * read-only `event.replay` implemented by TASK-I1.1-006, the three discovery
  * commands (`agentClient.list`, `cli.list`, `cli.scan`) implemented by
  * TASK-I1.1-013, the two M0 D5 work item commands (`workItem.create`,
- * `workItem.list`) of contract 1.7.0, and the three M0 D6 dispatch commands
+ * `workItem.list`) of contract 1.7.0, the M0 D8 additive `workItem.setStatus`
+ * board-state command, and the three M0 D6 dispatch commands
  * (`execution.dispatchPrompt` additive, plus the already-declared
  * `workflowRun.list` / `executionLog.list`). `event.subscribe` is declared but
  * unimplemented, so it is deliberately absent.
@@ -28,6 +29,7 @@ export const ALLOWED_COMMANDS = [
   "cli.scan",
   "workItem.create",
   "workItem.list",
+  "workItem.setStatus",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -357,6 +359,58 @@ export type WorkItemPriority = (typeof WORK_ITEM_PRIORITIES)[number];
 export interface ListWorkItemsParams {
   readonly pageSize?: number;
   readonly cursor?: string | null;
+}
+
+/** The three target statuses `workItem.setStatus` may write (M0 D8 additive). */
+export const WORK_ITEM_BOARD_TARGETS = ["draft", "running", "accepted"] as const;
+export type WorkItemBoardTargetStatus = (typeof WORK_ITEM_BOARD_TARGETS)[number];
+
+/**
+ * M0 D8: the minimal three-column board. Existing `work_items.status` values
+ * from the frozen schema are grouped into the three columns; switching a
+ * column writes the canonical target status through `workItem.setStatus`.
+ */
+export const WORK_ITEM_BOARD_COLUMNS = [
+  {
+    key: "todo",
+    label: "待开始",
+    targetStatus: "draft",
+    statuses: ["draft", "configured", "ready_to_run", "blocked"],
+  },
+  {
+    key: "doing",
+    label: "进行中",
+    targetStatus: "running",
+    statuses: ["running", "waiting_human", "ready_for_acceptance"],
+  },
+  {
+    key: "done",
+    label: "完成",
+    targetStatus: "accepted",
+    statuses: ["accepted", "delivered", "cancelled", "archived"],
+  },
+] as const satisfies readonly {
+  readonly key: string;
+  readonly label: string;
+  readonly targetStatus: WorkItemBoardTargetStatus;
+  readonly statuses: readonly string[];
+}[];
+export type WorkItemBoardColumnKey = (typeof WORK_ITEM_BOARD_COLUMNS)[number]["key"];
+
+/** Map a persisted `work_items.status` onto the three board columns. */
+export function boardColumnForStatus(status: string): WorkItemBoardColumnKey {
+  for (const column of WORK_ITEM_BOARD_COLUMNS) {
+    if ((column.statuses as readonly string[]).includes(status)) return column.key;
+  }
+  // An unknown future status is shown in 待开始 rather than hidden entirely.
+  return "todo";
+}
+
+/** Wire args of `workItem.setStatus` (additive M0 D8 request). */
+export interface SetWorkItemStatusParams {
+  readonly workItemId: string;
+  readonly status: WorkItemBoardTargetStatus;
+  readonly idempotencyKey: string;
 }
 
 /** `$defs/WorkflowRun` — frozen result of a dispatch. */
@@ -1410,6 +1464,7 @@ export interface IpcClient {
   ) => Promise<AgentClientListResultView>;
   readonly createWorkItem: (params: CreateWorkItemParams) => Promise<WorkItemView>;
   readonly listWorkItems: (params?: ListWorkItemsParams) => Promise<WorkItemListView>;
+  readonly setWorkItemStatus: (params: SetWorkItemStatusParams) => Promise<WorkItemView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -1650,6 +1705,26 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("workItem.list", {
           ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
           ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    setWorkItemStatus: async (params) => {
+      if (params.workItemId.trim().length === 0) {
+        throw new IpcContractError("workItem.setStatus requires a work_item_id");
+      }
+      if (!(WORK_ITEM_BOARD_TARGETS as readonly string[]).includes(params.status)) {
+        throw new IpcContractError(
+          `status is not one of ${WORK_ITEM_BOARD_TARGETS.join(" | ")}: ${String(params.status)}`,
+        );
+      }
+      if (params.idempotencyKey.trim().length === 0) {
+        throw new IpcContractError("workItem.setStatus requires a non-empty idempotency_key");
+      }
+      return asWorkItem(
+        await call("workItem.setStatus", {
+          work_item_id: params.workItemId,
+          status: params.status,
+          idempotency_key: params.idempotencyKey,
         }),
       );
     },
