@@ -13,17 +13,26 @@ import {
 
 import {
   boardColumnForStatus,
+  executionLogError,
+  filterExecutionLogs,
+  filterWorkflowRuns,
+  formatRunDuration,
   formatRunRound,
+  formatRunState,
   latestAssistantOutput,
   latestExecutionFailure,
+  LOG_EVENT_FILTERS,
   newIdempotencyKey,
+  RUN_STATE_FILTERS,
   toAppError,
   type AppError,
   type CliInstallationView,
   type ExecutionFailure,
   type ExecutionLogRecordView,
   type IpcClient,
+  type LogEventFilter,
   type RecoveredOutput,
+  type RunStateFilter,
   type WorkflowRunView,
   type WorkItemBoardTargetStatus,
   type WorkItemPriority,
@@ -82,6 +91,10 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   // M1 D3: id of the run accepted asynchronously whose terminal state is
   // being polled in the background (null once it completed or failed).
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
+  // M1 D4: observability filters over the persisted run list and invocation
+  // logs (state / event kind), applied client-side to the real rows.
+  const [runFilter, setRunFilter] = useState<RunStateFilter>("all");
+  const [logFilter, setLogFilter] = useState<LogEventFilter>("all");
   const [boardBusy, setBoardBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -347,16 +360,41 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   }, [activeItemId, activeRunId, client, refresh, refreshRuns]);
 
   const selectedRun = runs.find((run) => run.workflow_run_id === selectedRunId) ?? null;
+  const visibleRuns = filterWorkflowRuns(runs, runFilter);
+  const visibleLogs = filterExecutionLogs(logs, logFilter);
+
+  const runFilterOptions: { value: RunStateFilter; label: string }[] = [
+    { value: "all", label: "全部状态" },
+    { value: "running", label: "运行中" },
+    { value: "completed", label: "仅完成" },
+    { value: "failed", label: "仅失败" },
+  ];
+  const logFilterOptions: { value: LogEventFilter; label: string }[] = [
+    { value: "all", label: "全部日志" },
+    { value: "completed", label: "仅完成事件" },
+    { value: "failed", label: "仅失败事件（错误）" },
+  ];
 
   const runColumns = [
     { title: "会话（Run ID）", dataIndex: "workflow_run_id", key: "workflow_run_id" },
     { title: "需求 ID", dataIndex: "work_item_id", key: "work_item_id" },
-    { title: "状态", dataIndex: "state", key: "state" },
+    {
+      title: "终态",
+      dataIndex: "state",
+      key: "state",
+      render: (_value: string, run: WorkflowRunView) =>
+        `${formatRunState(run.state)}（${run.state}）`,
+    },
     {
       title: "轮次",
       dataIndex: "run_no",
       key: "run_no",
       render: (_value: number, run: WorkflowRunView) => formatRunRound(run),
+    },
+    {
+      title: "耗时",
+      key: "duration",
+      render: (_value: unknown, run: WorkflowRunView) => formatRunDuration(run) ?? "—",
     },
   ];
 
@@ -364,6 +402,18 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     { title: "序", dataIndex: "seq", key: "seq" },
     { title: "事件", dataIndex: "event_type", key: "event_type" },
     { title: "摘要", dataIndex: "summary", key: "summary" },
+    {
+      title: "时间",
+      dataIndex: "occurred_at",
+      key: "occurred_at",
+      render: (_value: string | null, entry: ExecutionLogRecordView) => entry.occurred_at ?? "—",
+    },
+    {
+      title: "错误",
+      key: "error",
+      render: (_value: unknown, entry: ExecutionLogRecordView) =>
+        executionLogError(entry) ?? "—",
+    },
     { title: "content_hash", dataIndex: "content_hash", key: "content_hash" },
   ];
 
@@ -376,6 +426,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         M0 D8 · 三列任务看板（待开始 / 进行中 / 完成）切换状态并持久化，分发时随执行推进。
         M1 D1 · 同一需求可连续发起多轮分发（第 1 轮、第 2 轮……），每轮会话与输出独立保留、可逐轮回看。
         M1 D3 · 分发在后台异步执行：长 ACP 运行期间界面与其他 IPC 命令保持响应，完成后自动回收终态与输出。
+        M1 D4 · 日志可观测：会话/日志展示终态、耗时与错误，并可按状态/事件筛选。
       </Typography.Paragraph>
 
       <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }}>
@@ -520,10 +571,30 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title={`会话记录（${runs.length}）`} style={{ marginBottom: 16 }}>
+      <Card
+        title={
+          runFilter === "all"
+            ? `会话记录（${runs.length}）`
+            : `会话记录（${visibleRuns.length}/${runs.length}）`
+        }
+        style={{ marginBottom: 16 }}
+      >
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Typography.Text type="secondary">会话状态筛选</Typography.Text>
+          <Select<RunStateFilter>
+            aria-label="会话状态筛选"
+            value={runFilter}
+            onChange={setRunFilter}
+            style={{ width: 180 }}
+            options={RUN_STATE_FILTERS.map((value) => ({
+              value,
+              label: runFilterOptions.find((option) => option.value === value)?.label ?? value,
+            }))}
+          />
+        </Space>
         <Table
           rowKey="workflow_run_id"
-          dataSource={runs}
+          dataSource={visibleRuns}
           columns={runColumns}
           pagination={false}
           rowClassName={(run) => (run.workflow_run_id === selectedRunId ? "d7-selected-run" : "")}
@@ -531,7 +602,12 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             onClick: () => void loadRunResult(run),
             style: { cursor: "pointer" },
           })}
-          locale={{ emptyText: "暂无会话记录，先发起一次分发" }}
+          locale={{
+            emptyText:
+              runFilter === "all"
+                ? "暂无会话记录，先发起一次分发"
+                : "当前会话状态筛选下无匹配记录",
+          }}
         />
       </Card>
 
@@ -545,6 +621,12 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         }
         style={{ marginBottom: 16 }}
       >
+        <Space direction="vertical" size="small" style={{ width: "100%" }}>
+        {selectedRun !== null ? (
+          <Typography.Text code>
+            {`终态=${formatRunState(selectedRun.state)}（${selectedRun.state}） 耗时=${formatRunDuration(selectedRun) ?? "—"} started_at=${selectedRun.started_at ?? "—"} ended_at=${selectedRun.ended_at ?? "—"}`}
+          </Typography.Text>
+        ) : null}
         {recovered === null ? (
           runFailure === null ? (
             selectedRun !== null &&
@@ -578,15 +660,40 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             </Typography.Paragraph>
           </Space>
         )}
+        </Space>
       </Card>
 
-      <Card title={`调用日志（${logs.length}）`}>
+      <Card
+        title={
+          logFilter === "all"
+            ? `调用日志（${logs.length}）`
+            : `调用日志（${visibleLogs.length}/${logs.length}）`
+        }
+      >
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Typography.Text type="secondary">日志筛选</Typography.Text>
+          <Select<LogEventFilter>
+            aria-label="日志筛选"
+            value={logFilter}
+            onChange={setLogFilter}
+            style={{ width: 200 }}
+            options={LOG_EVENT_FILTERS.map((value) => ({
+              value,
+              label: logFilterOptions.find((option) => option.value === value)?.label ?? value,
+            }))}
+          />
+        </Space>
         <Table
           rowKey="record_id"
-          dataSource={logs}
+          dataSource={visibleLogs}
           columns={logColumns}
           pagination={false}
-          locale={{ emptyText: "暂无调用日志，分发成功后自动加载最近会话的日志" }}
+          locale={{
+            emptyText:
+              logFilter === "all"
+                ? "暂无调用日志，分发成功后自动加载最近会话的日志"
+                : "当前日志筛选下无匹配日志",
+          }}
         />
       </Card>
     </section>

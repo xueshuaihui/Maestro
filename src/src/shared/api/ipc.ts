@@ -419,6 +419,10 @@ export interface WorkflowRunView {
   readonly work_item_id: string;
   readonly state: string;
   readonly run_no: number;
+  /** M1 D4 additive optional RFC3339 UTC start time (null/absent if unknown). */
+  readonly started_at?: string | null;
+  /** M1 D4 additive optional RFC3339 UTC terminal time (null/absent in flight). */
+  readonly ended_at?: string | null;
 }
 
 /** `$defs/WorkflowRunList`. */
@@ -477,6 +481,89 @@ export function latestAssistantOutput(
  */
 export function formatRunRound(run: Pick<WorkflowRunView, "run_no">): string {
   return `第 ${run.run_no} 轮`;
+}
+
+/** M1 D4: human label for a persisted WorkflowRun state. */
+export function formatRunState(state: string): string {
+  switch (state) {
+    case "created":
+      return "已创建";
+    case "running":
+      return "运行中";
+    case "completed":
+      return "完成";
+    case "failed":
+      return "失败";
+    default:
+      return state;
+  }
+}
+
+/**
+ * M1 D4: elapsed milliseconds derived from persisted `started_at` /
+ * `ended_at`. Returns null unless both timestamps parse and `ended_at` is not
+ * earlier than `started_at` — never invents a duration.
+ */
+export function runDurationMs(
+  run: Pick<WorkflowRunView, "started_at" | "ended_at">,
+): number | null {
+  const startedRaw = run.started_at ?? null;
+  const endedRaw = run.ended_at ?? null;
+  if (typeof startedRaw !== "string" || typeof endedRaw !== "string") return null;
+  const started = Date.parse(startedRaw);
+  const ended = Date.parse(endedRaw);
+  if (!Number.isFinite(started) || !Number.isFinite(ended) || ended < started) return null;
+  return ended - started;
+}
+
+/** M1 D4: compact human duration (e.g. `820ms`, `1.5s`, `1m 05s`). */
+export function formatRunDuration(
+  run: Pick<WorkflowRunView, "started_at" | "ended_at">,
+): string | null {
+  const ms = runDurationMs(run);
+  if (ms === null) return null;
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const totalSeconds = Math.round(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+}
+
+/** M1 D4: run-list state filter options. */
+export const RUN_STATE_FILTERS = ["all", "running", "completed", "failed"] as const;
+export type RunStateFilter = (typeof RUN_STATE_FILTERS)[number];
+
+/** Filter persisted runs by terminal/in-flight state (pure). */
+export function filterWorkflowRuns(
+  runs: readonly WorkflowRunView[],
+  filter: RunStateFilter,
+): readonly WorkflowRunView[] {
+  if (filter === "all") return runs;
+  if (filter === "running") {
+    return runs.filter((run) => run.state === "running" || run.state === "created");
+  }
+  return runs.filter((run) => run.state === filter);
+}
+
+/** M1 D4: execution-log filter options. */
+export const LOG_EVENT_FILTERS = ["all", "completed", "failed"] as const;
+export type LogEventFilter = (typeof LOG_EVENT_FILTERS)[number];
+
+/** Filter invocation logs by event kind (pure); `failed` surfaces errors. */
+export function filterExecutionLogs(
+  logs: readonly ExecutionLogRecordView[],
+  filter: LogEventFilter,
+): readonly ExecutionLogRecordView[] {
+  if (filter === "all") return logs;
+  const eventType = filter === "completed" ? "acp.prompt.completed" : "acp.prompt.failed";
+  return logs.filter((entry) => entry.event_type === eventType);
+}
+
+/** M1 D4: readable error text carried by one log record, if any. */
+export function executionLogError(entry: ExecutionLogRecordView): string | null {
+  const raw = entry.payload_json["error"];
+  return typeof raw === "string" && raw.trim().length > 0 ? raw : null;
 }
 
 /**
@@ -1350,17 +1437,36 @@ export function asWorkItemList(value: unknown): WorkItemListView {
 /** Strict parser for `$defs/WorkflowRun`. */
 export function asWorkflowRun(value: unknown): WorkflowRunView {
   if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
-  const declared = new Set(["workflow_run_id", "work_item_id", "state", "run_no"]);
+  const declared = new Set([
+    "workflow_run_id",
+    "work_item_id",
+    "state",
+    "run_no",
+    "started_at",
+    "ended_at",
+  ]);
   for (const key of Object.keys(value)) {
     if (!declared.has(key)) {
       throw new IpcContractError(`WorkflowRun carries an undeclared field: ${key}`);
     }
   }
+  const optionalTime = (key: "started_at" | "ended_at"): string | null | undefined => {
+    const field = value[key];
+    if (field === undefined || field === null) return field;
+    if (typeof field !== "string") {
+      throw new IpcContractError(`${key} must be a string or null`);
+    }
+    return field;
+  };
+  const startedAt = optionalTime("started_at");
+  const endedAt = optionalTime("ended_at");
   return {
     workflow_run_id: readString(value, "workflow_run_id"),
     work_item_id: readString(value, "work_item_id"),
     state: readString(value, "state"),
     run_no: readPositiveInteger(value, "run_no"),
+    ...(startedAt !== undefined ? { started_at: startedAt } : {}),
+    ...(endedAt !== undefined ? { ended_at: endedAt } : {}),
   };
 }
 

@@ -39,7 +39,12 @@ import {
   asWorkItemList,
   boardColumnForStatus,
   createIpcClient,
+  executionLogError,
+  filterExecutionLogs,
+  filterWorkflowRuns,
+  formatRunDuration,
   formatRunRound,
+  formatRunState,
   isCausationId,
   isCorrelationId,
   latestAssistantOutput,
@@ -47,6 +52,7 @@ import {
   newCorrelationId,
   newIdempotencyKey,
   redactDiagnosticText,
+  runDurationMs,
   type InvokeFn,
 } from "./shared/api/ipc.js";
 
@@ -1350,6 +1356,93 @@ test("M1-D1 formatRunRound labels rounds and run parser requires a positive run_
   assert.deepEqual(asWorkflowRun(round2), round2);
   assert.throws(() => asWorkflowRun({ ...D6_RUN, run_no: 0 }), IpcContractError);
   assert.throws(() => asWorkflowRun({ ...D6_RUN, run_no: "2" }), IpcContractError);
+});
+
+test("M1-D4 run timing fields, duration and run/log filters come from persisted values", () => {
+  const completed = {
+    ...D6_RUN,
+    workflow_run_id: "run-m0-0000000000000001-1",
+    state: "completed",
+    started_at: "2026-12-18T10:00:00Z",
+    ended_at: "2026-12-18T10:00:01Z",
+  };
+  assert.deepEqual(asWorkflowRun(completed), completed);
+  assert.deepEqual(asWorkflowRun({ ...D6_RUN, started_at: null, ended_at: null }), {
+    ...D6_RUN,
+    started_at: null,
+    ended_at: null,
+  });
+  assert.throws(() => asWorkflowRun({ ...D6_RUN, started_at: 123 }), IpcContractError);
+  assert.throws(() => asWorkflowRun({ ...D6_RUN, ended_at: false }), IpcContractError);
+  assert.equal(runDurationMs(completed), 1000);
+  assert.equal(formatRunDuration(completed), "1.0s");
+  assert.equal(
+    formatRunDuration({
+      started_at: "2026-12-18T10:00:00Z",
+      ended_at: "2026-12-18T10:00:00.820Z",
+    }),
+    "820ms",
+  );
+  assert.equal(
+    formatRunDuration({
+      started_at: "2026-12-18T10:00:00Z",
+      ended_at: "2026-12-18T10:01:05Z",
+    }),
+    "1m 05s",
+  );
+  assert.equal(
+    formatRunDuration({
+      started_at: "2026-12-18T10:00:02Z",
+      ended_at: "2026-12-18T10:00:01Z",
+    }),
+    null,
+  );
+  assert.equal(
+    formatRunDuration({ started_at: "not-a-time", ended_at: "2026-12-18T10:00:01Z" }),
+    null,
+  );
+  assert.equal(formatRunDuration({ started_at: "2026-12-18T10:00:00Z", ended_at: null }), null);
+  assert.equal(formatRunDuration({}), null);
+  assert.equal(formatRunState("failed"), "失败");
+  assert.equal(formatRunState("running"), "运行中");
+  assert.equal(formatRunState("completed"), "完成");
+
+  const failed = { ...D6_RUN, workflow_run_id: "run-2", state: "failed" };
+  const running = { ...D6_RUN, workflow_run_id: "run-3", state: "running" };
+  const created = { ...D6_RUN, workflow_run_id: "run-4", state: "created" };
+  const runs = [completed, failed, running, created];
+  assert.deepEqual(
+    filterWorkflowRuns(runs, "completed").map((run) => run.workflow_run_id),
+    ["run-m0-0000000000000001-1"],
+  );
+  assert.deepEqual(
+    filterWorkflowRuns(runs, "failed").map((run) => run.workflow_run_id),
+    ["run-2"],
+  );
+  assert.deepEqual(
+    filterWorkflowRuns(runs, "running").map((run) => run.workflow_run_id),
+    ["run-3", "run-4"],
+  );
+  assert.deepEqual(filterWorkflowRuns(runs, "all"), runs);
+
+  const completedLog = {
+    ...D6_LOG,
+    event_type: "acp.prompt.completed",
+    payload_json: { assistant_text: "ok" },
+  };
+  const failedLog = {
+    ...D6_LOG,
+    record_id: "log-0000000000000002",
+    seq: 2,
+    event_type: "acp.prompt.failed",
+    payload_json: { error: "ACP server error -32000: boom" },
+  };
+  const logs = [completedLog, failedLog];
+  assert.deepEqual(filterExecutionLogs(logs, "failed"), [failedLog]);
+  assert.deepEqual(filterExecutionLogs(logs, "completed"), [completedLog]);
+  assert.deepEqual(filterExecutionLogs(logs, "all"), logs);
+  assert.equal(executionLogError(failedLog), "ACP server error -32000: boom");
+  assert.equal(executionLogError(completedLog), null);
 });
 
 test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send snake_case args", async () => {

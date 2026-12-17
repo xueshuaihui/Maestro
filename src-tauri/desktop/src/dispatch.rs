@@ -382,7 +382,14 @@ impl DispatchRuntime {
         set_work_item_status(&db, correlation_id, work_item_id, "running")?;
 
         if mode == "async" {
-            let accepted = workflow_run_view(&workflow_run_id, work_item_id, "running", run_no);
+            let accepted = load_workflow_run_view(
+                &db,
+                correlation_id,
+                &workflow_run_id,
+                work_item_id,
+                "running",
+                run_no,
+            )?;
             // Keep `processing` with the accepted snapshot so a duplicate
             // request while ACP is in flight replays this run instead of
             // starting a second one.
@@ -599,7 +606,14 @@ fn finish_dispatch_after_acp(
             // M0 D8: a completed run advances the board state to 完成
             // (`accepted`); the operator can still switch it afterwards.
             set_work_item_status(db, correlation_id, work_item_id, "accepted")?;
-            let response = workflow_run_view(workflow_run_id, work_item_id, "completed", run_no);
+            let response = load_workflow_run_view(
+                db,
+                correlation_id,
+                workflow_run_id,
+                work_item_id,
+                "completed",
+                run_no,
+            )?;
             let response_text = response.to_string();
             if let Err(error) = finish_persistent(
                 db,
@@ -702,7 +716,8 @@ impl DispatchRuntime {
             .with(|connection| {
                 let mut statement = connection
                     .prepare(
-                        "SELECT workflow_run_id, work_item_id, state, run_no FROM workflow_runs \
+                        "SELECT workflow_run_id, work_item_id, state, run_no, started_at, ended_at \
+                         FROM workflow_runs \
                          WHERE (?1 IS NULL OR work_item_id = ?1) \
                            AND (?2 IS NULL OR workflow_run_id = ?2) \
                          ORDER BY created_at DESC, run_no DESC, workflow_run_id DESC LIMIT ?3",
@@ -719,6 +734,8 @@ impl DispatchRuntime {
                                 row.get::<_, String>(1)?,
                                 row.get::<_, String>(2)?,
                                 row.get::<_, i64>(3)?,
+                                row.get::<_, Option<String>>(4)?,
+                                row.get::<_, Option<String>>(5)?,
                             ))
                         },
                     )
@@ -731,12 +748,23 @@ impl DispatchRuntime {
                         DbError::sqlite(DbErrorCode::EventReadFailed, "read run row", error)
                     })?);
                 }
-                Ok::<Vec<(String, String, String, i64)>, DbError>(out)
+                Ok::<Vec<(String, String, String, i64, Option<String>, Option<String>)>, DbError>(
+                    out,
+                )
             })
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         let items: Vec<Value> = rows
             .iter()
-            .map(|(id, item, state, run_no)| workflow_run_view(id, item, state, *run_no))
+            .map(|(id, item, state, run_no, started_at, ended_at)| {
+                workflow_run_view(
+                    id,
+                    item,
+                    state,
+                    *run_no,
+                    started_at.as_deref(),
+                    ended_at.as_deref(),
+                )
+            })
             .collect();
         Ok(json!({"items": items, "next_cursor": Value::Null}))
     }
@@ -1120,13 +1148,63 @@ fn append_log(
     Ok(json!({"record_id": record_id, "seq": seq, "content_hash": content_hash}))
 }
 
-fn workflow_run_view(id: &str, work_item_id: &str, state: &str, run_no: i64) -> Value {
+/// M1 D4: `started_at` / `ended_at` are read from the persisted
+/// `workflow_runs` row (nullable until the run starts / reaches a terminal
+/// state); nothing is synthesized.
+fn workflow_run_view(
+    id: &str,
+    work_item_id: &str,
+    state: &str,
+    run_no: i64,
+    started_at: Option<&str>,
+    ended_at: Option<&str>,
+) -> Value {
     json!({
         "workflow_run_id": id,
         "work_item_id": work_item_id,
         "state": state,
         "run_no": run_no,
+        "started_at": started_at,
+        "ended_at": ended_at,
     })
+}
+
+/// Read one run row's persisted timing and build its view after a state
+/// transition (accepted snapshot / completed response).
+fn load_workflow_run_view(
+    db: &Db,
+    correlation_id: &str,
+    id: &str,
+    work_item_id: &str,
+    state: &str,
+    run_no: i64,
+) -> Result<Value, DbCommandError> {
+    let times = db
+        .with(|connection| {
+            connection
+                .query_row(
+                    "SELECT started_at, ended_at FROM workflow_runs WHERE workflow_run_id = ?1",
+                    [id],
+                    |row| {
+                        Ok((
+                            row.get::<_, Option<String>>(0)?,
+                            row.get::<_, Option<String>>(1)?,
+                        ))
+                    },
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read run timing", error)
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    Ok(workflow_run_view(
+        id,
+        work_item_id,
+        state,
+        run_no,
+        times.0.as_deref(),
+        times.1.as_deref(),
+    ))
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -1838,6 +1916,18 @@ mod tests {
         );
         assert_eq!(accepted["state"], "running");
         assert_eq!(accepted["run_no"], 1);
+        assert!(
+            accepted["started_at"].is_string(),
+            "M1-D4: accepted run must carry its persisted started_at"
+        );
+        assert!(
+            accepted["ended_at"].is_null(),
+            "M1-D4: a running run has no ended_at yet"
+        );
+        let started_at = accepted["started_at"]
+            .as_str()
+            .expect("started_at")
+            .to_string();
         let run_id = accepted["workflow_run_id"]
             .as_str()
             .expect("run id")
@@ -1902,6 +1992,21 @@ mod tests {
             .expect("completed replay");
         assert_eq!(replayed["workflow_run_id"], run_id);
         assert_eq!(replayed["state"], "completed");
+        assert_eq!(replayed["started_at"], started_at);
+        assert!(
+            replayed["ended_at"].is_string(),
+            "M1-D4: completed run carries persisted ended_at"
+        );
+        let finished = runtime
+            .list_runs("cid-m1-d3-times", &json!({"work_item_id": work_item_id}))
+            .expect("list completed timing");
+        assert_eq!(finished["items"][0]["started_at"], started_at);
+        assert_eq!(finished["items"][0]["ended_at"], replayed["ended_at"]);
+        assert!(
+            finished["items"][0]["ended_at"].as_str().unwrap()
+                >= finished["items"][0]["started_at"].as_str().unwrap(),
+            "M1-D4: ended_at must not precede started_at"
+        );
 
         let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
         let status: String = db

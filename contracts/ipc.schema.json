@@ -2631,6 +2631,20 @@
         },
         "run_no": {
           "type": "integer"
+        },
+        "started_at": {
+          "description": "M1 D4 additive optional RFC3339 UTC start time read from workflow_runs.started_at; null/absent before the run starts.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ended_at": {
+          "description": "M1 D4 additive optional RFC3339 UTC terminal time read from workflow_runs.ended_at; null/absent while the run is still in flight.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": false,
