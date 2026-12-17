@@ -221,6 +221,9 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       );
       setDispatchKey(null);
       setError(null);
+      // D8/D9: the real dispatch advances the Work Item's board status on the
+      // daemon side; refresh the list so the card moves columns immediately.
+      await refresh();
       await refreshRuns(selectedItemId);
       const logPage = await client.listExecutionLog({
         streamId: `workflow-run:${run.workflow_run_id}`,
@@ -237,7 +240,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     } finally {
       setDispatchBusy(false);
     }
-  }, [client, clis, dispatchKey, prompt, refreshRuns, selectedCliId, selectedItemId]);
+  }, [client, clis, dispatchKey, prompt, refresh, refreshRuns, selectedCliId, selectedItemId]);
 
   const runColumns = [
     { title: "会话（Run ID）", dataIndex: "workflow_run_id", key: "workflow_run_id" },
