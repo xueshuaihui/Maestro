@@ -43,6 +43,7 @@ import {
   isCausationId,
   isCorrelationId,
   latestAssistantOutput,
+  latestExecutionFailure,
   newCorrelationId,
   newIdempotencyKey,
   redactDiagnosticText,
@@ -1394,6 +1395,36 @@ test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send s
   );
   await assert.rejects(() => client.listExecutionLog({ streamId: "" }), IpcContractError);
   assert.equal(seen.length, calls, "invalid D6 inputs never reach the transport");
+});
+
+// M1 D2: a failed dispatch surfaces the persisted readable error text only.
+test("M1-D2 latestExecutionFailure reads the newest acp.prompt.failed payload", () => {
+  assert.equal(latestExecutionFailure([]), null);
+  const completedOnly = [D6_LOG];
+  assert.equal(latestExecutionFailure(completedOnly), null);
+
+  const olderFail = {
+    ...D6_LOG,
+    record_id: "log-0000000000000002",
+    event_type: "acp.prompt.failed",
+    seq: 1,
+    payload_json: { error: "older failure" },
+  };
+  const newestFail = {
+    ...D6_LOG,
+    record_id: "log-0000000000000003",
+    event_type: "acp.prompt.failed",
+    seq: 2,
+    payload_json: { error: "ACP session timed out after 3000ms" },
+  };
+  const failure = latestExecutionFailure([D6_LOG, olderFail, newestFail]);
+  assert.deepEqual(failure, {
+    record_id: "log-0000000000000003",
+    error: "ACP session timed out after 3000ms",
+    occurred_at: D6_LOG.occurred_at,
+  });
+  const blank = latestExecutionFailure([{ ...newestFail, payload_json: {} }]);
+  assert.equal(blank?.error, "执行失败（无错误详情）");
 });
 
 // M0 D7: recovery reads only real acp.prompt.completed payload fields; nothing

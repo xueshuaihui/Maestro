@@ -479,6 +479,31 @@ export function formatRunRound(run: Pick<WorkflowRunView, "run_no">): string {
   return `第 ${run.run_no} 轮`;
 }
 
+/**
+ * M1 D2: the readable failure persisted in an `acp.prompt.failed` record.
+ * Only a real failed-record payload is surfaced; a missing error text falls
+ * back to an explicit generic label instead of inventing a cause.
+ */
+export interface ExecutionFailure {
+  readonly record_id: string;
+  readonly error: string;
+  readonly occurred_at: string | null;
+}
+
+/** Recover the newest real failure message from execution-log records. */
+export function latestExecutionFailure(
+  logs: readonly ExecutionLogRecordView[],
+): ExecutionFailure | null {
+  const failures = logs.filter((entry) => entry.event_type === "acp.prompt.failed");
+  if (failures.length === 0) return null;
+  const latest = failures.reduce((a, b) => (b.seq > a.seq ? b : a));
+  const raw = latest.payload_json["error"];
+  const error = typeof raw === "string" && raw.trim().length > 0
+    ? raw
+    : "执行失败（无错误详情）";
+  return { record_id: latest.record_id, error, occurred_at: latest.occurred_at };
+}
+
 /** Wire args of `execution.dispatchPrompt` (additive D6 request). */
 export interface DispatchPromptParams {
   readonly workItemId: string;

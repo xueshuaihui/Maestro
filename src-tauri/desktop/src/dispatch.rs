@@ -1412,6 +1412,194 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    struct FailThenSucceedAcp {
+        calls: Mutex<usize>,
+    }
+
+    impl AcpRunner for FailThenSucceedAcp {
+        fn run_prompt(
+            &self,
+            _cli_path: &Path,
+            _cwd: &Path,
+            prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            let mut calls = self.calls.lock().expect("calls");
+            *calls += 1;
+            if *calls == 1 {
+                return Err(AcpError::Timeout { timeout_ms: 3_000 });
+            }
+            Ok(AcpSessionResult {
+                session_id: "sess-m1-d2-retry".to_string(),
+                assistant_text: format!("retry-ok:{prompt}"),
+                stop_reason: Some("end_turn".to_string()),
+                protocol_version: Some(1),
+                transcript: vec![json!({"method": "session/update"})],
+            })
+        }
+    }
+
+    #[test]
+    fn m1_d2_failed_dispatch_is_terminal_and_retry_with_new_key_succeeds() {
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-m1-d2".to_string(),
+            Arc::new(FailThenSucceedAcp {
+                calls: Mutex::new(0),
+            }),
+        );
+        let failed = runtime
+            .dispatch(
+                "cid-m1-d2-fail",
+                &json!({
+                    "work_item_id": work_item_id,
+                    "cli_id": "cli-broken",
+                    "cli_path": "broken-acp",
+                    "prompt": "try once",
+                    "timeout_ms": 3000,
+                    "idempotency_key": "op-m1-d2-fail",
+                }),
+            )
+            .expect_err("first dispatch must fail");
+        assert_eq!(failed.code, "IPC_ERROR");
+        assert!(
+            failed.message.contains("timed out after 3000ms"),
+            "readable timeout message: {}",
+            failed.message
+        );
+
+        // Replaying the failed key does not create a second run or dirty data;
+        // it reports that a new key is required to retry.
+        let replay = runtime
+            .dispatch(
+                "cid-m1-d2-replay",
+                &json!({
+                    "work_item_id": work_item_id,
+                    "cli_id": "cli-broken",
+                    "cli_path": "broken-acp",
+                    "prompt": "try once",
+                    "timeout_ms": 3000,
+                    "idempotency_key": "op-m1-d2-fail",
+                }),
+            )
+            .expect_err("failed key replay must not re-run");
+        assert!(replay
+            .message
+            .contains("same idempotency_key previously failed"));
+
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        #[allow(clippy::type_complexity)]
+        let snapshot = |db: &Db| -> (String, Vec<(String, String, i64)>, Vec<(String, String)>) {
+            db.with(|connection| {
+                let status: String = connection
+                    .query_row(
+                        "SELECT status FROM work_items WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 status", e))?;
+                let mut runs_stmt = connection
+                    .prepare(
+                        "SELECT workflow_run_id, state, run_no FROM workflow_runs \
+                         WHERE work_item_id = ?1 ORDER BY run_no",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 runs", e))?;
+                let runs = runs_stmt
+                    .query_map([work_item_id.as_str()], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 q runs", e))?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 r runs", e))?;
+                let mut logs_stmt = connection
+                    .prepare(
+                        "SELECT event_type, payload_json FROM execution_log_records \
+                         WHERE work_item_id = ?1 ORDER BY recorded_at, seq",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 logs", e))?;
+                let logs = logs_stmt
+                    .query_map([work_item_id.as_str()], |row| {
+                        Ok((row.get(0)?, row.get(1)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 q logs", e))?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "d2 r logs", e))?;
+                Ok::<_, DbError>((status, runs, logs))
+            })
+            .expect("snapshot readback")
+        };
+
+        let (status, runs, logs) = snapshot(&db);
+        assert_eq!(status, "draft", "failure falls the board back to 待开始");
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].1, "failed");
+        assert_eq!(runs[0].2, 1);
+        let failed_run_id = runs[0].0.clone();
+        assert_eq!(logs.len(), 1);
+        assert_eq!(logs[0].0, "acp.prompt.failed");
+        let failed_payload: Value = serde_json::from_str(&logs[0].1).expect("failed payload");
+        assert!(failed_payload["error"]
+            .as_str()
+            .expect("error text")
+            .contains("timed out after 3000ms"));
+        drop(db);
+
+        // A fresh idempotency key retries cleanly as round 2 and succeeds.
+        let retried = runtime
+            .dispatch(
+                "cid-m1-d2-retry",
+                &json!({
+                    "work_item_id": work_item_id,
+                    "cli_id": "cli-buddycn",
+                    "cli_path": "buddycn",
+                    "prompt": "try again",
+                    "timeout_ms": 3000,
+                    "idempotency_key": "op-m1-d2-retry",
+                }),
+            )
+            .expect("retry with a new key succeeds");
+        assert_eq!(retried["state"], "completed");
+        assert_eq!(retried["run_no"], 2);
+        let retry_run_id = retried["workflow_run_id"]
+            .as_str()
+            .expect("run id")
+            .to_string();
+        assert_ne!(retry_run_id, failed_run_id);
+
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        let (status, runs, logs) = snapshot(&db);
+        assert_eq!(status, "accepted");
+        assert_eq!(runs.len(), 2, "failed round stays in history");
+        assert_eq!(runs[0], (failed_run_id, "failed".to_string(), 1));
+        assert_eq!(runs[1], (retry_run_id, "completed".to_string(), 2));
+        assert_eq!(logs.len(), 2);
+        let failed_log = logs
+            .iter()
+            .find(|(event_type, _)| event_type == "acp.prompt.failed")
+            .expect("failed log kept");
+        let failed_kept: Value = serde_json::from_str(&failed_log.1).expect("failed kept payload");
+        assert!(failed_kept["error"]
+            .as_str()
+            .expect("failed error")
+            .contains("timed out after 3000ms"));
+        let completed_log = logs
+            .iter()
+            .find(|(event_type, _)| event_type == "acp.prompt.completed")
+            .expect("completed log appended");
+        let completed_payload: Value =
+            serde_json::from_str(&completed_log.1).expect("completed payload");
+        assert_eq!(completed_payload["prompt"], "try again");
+        assert!(completed_payload["assistant_text"]
+            .as_str()
+            .expect("assistant text")
+            .contains("retry-ok:try again"));
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     struct FailingAcp;
 
     impl AcpRunner for FailingAcp {
@@ -1422,7 +1610,9 @@ mod tests {
             _prompt: &str,
             _timeout_ms: u64,
         ) -> Result<AcpSessionResult, AcpError> {
-            Err(AcpError::Timeout)
+            Err(AcpError::Timeout {
+                timeout_ms: 120_000,
+            })
         }
     }
 

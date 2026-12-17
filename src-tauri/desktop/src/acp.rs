@@ -26,7 +26,7 @@ pub const DEFAULT_TIMEOUT_MS: u64 = 120_000;
 pub enum AcpError {
     Io(String),
     Protocol(String),
-    Timeout,
+    Timeout { timeout_ms: u64 },
     Server { code: i64, message: String },
 }
 
@@ -34,7 +34,9 @@ impl AcpError {
     pub fn message(&self) -> String {
         match self {
             Self::Io(message) | Self::Protocol(message) => message.clone(),
-            Self::Timeout => format!("ACP session timed out after {DEFAULT_TIMEOUT_MS}ms"),
+            Self::Timeout { timeout_ms } => {
+                format!("ACP session timed out after {timeout_ms}ms")
+            }
             Self::Server { code, message } => format!("ACP server error {code}: {message}"),
         }
     }
@@ -147,7 +149,7 @@ impl AcpRunner for ProcessAcpRunner {
             let _ = handle.wait();
         }
         if timed_out.load(Ordering::Relaxed) {
-            return Err(AcpError::Timeout);
+            return Err(AcpError::Timeout { timeout_ms });
         }
         result
     }

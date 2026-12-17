@@ -15,10 +15,12 @@ import {
   boardColumnForStatus,
   formatRunRound,
   latestAssistantOutput,
+  latestExecutionFailure,
   newIdempotencyKey,
   toAppError,
   type AppError,
   type CliInstallationView,
+  type ExecutionFailure,
   type ExecutionLogRecordView,
   type IpcClient,
   type RecoveredOutput,
@@ -76,6 +78,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const [logs, setLogs] = useState<readonly ExecutionLogRecordView[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [recovered, setRecovered] = useState<RecoveredOutput | null>(null);
+  const [runFailure, setRunFailure] = useState<ExecutionFailure | null>(null);
   const [boardBusy, setBoardBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -118,6 +121,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         });
         setLogs(page.items);
         setRecovered(latestAssistantOutput(page.items));
+        setRunFailure(latestExecutionFailure(page.items));
         setError(null);
       } catch (reason: unknown) {
         setError(toAppError(reason, "cid-d7-recover-error"));
@@ -233,11 +237,32 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       setLogs(logPage.items);
       setSelectedRunId(run.workflow_run_id);
       setRecovered(latestAssistantOutput(logPage.items));
+      setRunFailure(latestExecutionFailure(logPage.items));
     } catch (reason: unknown) {
       const appError = toAppError(reason, "cid-d6-dispatch-error");
       setError(appError);
       setDispatchKey(null);
       setOutcome(`state=FAILED error_code=${appError.code} message=${appError.message}`);
+      // M1 D2: a failed dispatch is persisted as a terminal failed run and the
+      // board falls back to 待开始; refresh both and show that run's error.
+      try {
+        await refresh();
+        const page = await client.listWorkflowRuns({ workItemId: selectedItemId, pageSize: 50 });
+        setRuns(page.items);
+        const failedRun = page.items.find((entry) => entry.state === "failed");
+        if (failedRun) {
+          const logPage = await client.listExecutionLog({
+            streamId: `workflow-run:${failedRun.workflow_run_id}`,
+            limit: 50,
+          });
+          setLogs(logPage.items);
+          setSelectedRunId(failedRun.workflow_run_id);
+          setRecovered(latestAssistantOutput(logPage.items));
+          setRunFailure(latestExecutionFailure(logPage.items));
+        }
+      } catch {
+        // Keep the original dispatch failure visible even if refresh fails.
+      }
     } finally {
       setDispatchBusy(false);
     }
@@ -366,6 +391,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
               // refreshed multi-round history arrives.
               setSelectedRunId(null);
               setRecovered(null);
+              setRunFailure(null);
               setLogs([]);
               void refreshRuns(value);
             }}
@@ -433,14 +459,25 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         title={
           selectedRun === null
             ? "最近执行结果（D7 回收）"
-            : `最近执行结果（D7 回收 · ${formatRunRound(selectedRun)}）`
+            : selectedRun.state === "failed"
+              ? `最近执行结果（D7 回收 · ${formatRunRound(selectedRun)} · 失败）`
+              : `最近执行结果（D7 回收 · ${formatRunRound(selectedRun)}）`
         }
         style={{ marginBottom: 16 }}
       >
         {recovered === null ? (
-          <Typography.Text type="secondary">
-            点击上方会话记录可回收该次执行的输出与终态
-          </Typography.Text>
+          runFailure === null ? (
+            <Typography.Text type="secondary">
+              点击上方会话记录可回收该次执行的输出与终态
+            </Typography.Text>
+          ) : (
+            <Space direction="vertical" size="small" style={{ width: "100%" }}>
+              <Alert type="error" showIcon message={`执行失败：${runFailure.error}`} />
+              <Typography.Text code>
+                {`workflow_run_id=${selectedRunId ?? "—"} state=${selectedRun?.state ?? "failed"} recorded_at=${runFailure.occurred_at ?? "—"}`}
+              </Typography.Text>
+            </Space>
+          )
         ) : (
           <Space direction="vertical" size="small" style={{ width: "100%" }}>
             <Typography.Text code>
