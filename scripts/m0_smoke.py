@@ -74,14 +74,15 @@ func postKey(_ code: CGKeyCode, _ down: Bool) {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { exit(2) }
+guard args.count >= 2 else { exit(2) }
 switch args[1] {
 case "activate":
-    guard let pid = Int32(args[2]) else { exit(2) }
+    guard args.count >= 3, let pid = Int32(args[2]) else { exit(2) }
     activateApp(pid)
     usleep(200_000)
     print("ACTIVATED")
 case "type":
+    guard args.count >= 3 else { exit(2) }
     let text = args[2]
     var uni = Array(text.utf16)
     guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: true),
@@ -95,7 +96,7 @@ case "type":
     up.post(tap: .cghidEventTap)
 case "key":
     let map: [String: CGKeyCode] = ["Return": 36, "Tab": 48, "Space": 49, "Escape": 53, "Down": 125, "Up": 126]
-    guard let code = map[args[2]] else { exit(2) }
+    guard args.count >= 3, let code = map[args[2]] else { exit(2) }
     postKey(code, true); usleep(3000); postKey(code, false)
 case "selectall":
     // Cmd+A: select the focused field's current content before replacing it.
@@ -106,6 +107,20 @@ case "selectall":
     down.post(tap: .cghidEventTap)
     usleep(3000)
     up.post(tap: .cghidEventTap)
+case "clear":
+    // Clear the focused multi-line field: Cmd+A then Backspace, followed by
+    // extra Backspaces so a swallowed Cmd+A (IME) still erases at the caret.
+    guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: true),
+          let up = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: false) else { exit(1) }
+    down.flags = .maskCommand
+    up.flags = .maskCommand
+    down.post(tap: .cghidEventTap)
+    usleep(3000)
+    up.post(tap: .cghidEventTap)
+    usleep(40_000)
+    for _ in 0..<120 {
+        postKey(51, true); usleep(1500); postKey(51, false); usleep(1500)
+    }
 default:
     exit(2)
 }
