@@ -14,8 +14,8 @@ MODE=EVENT @ b7de50b5dabd8528218cb84bc9666fea15f5d810 2026-12-16T16:32:01Z | mac
 | 项目状态 | `active_iteration_status: paused`（D-RPLAN-001，基线 b043f4d 已落地） |
 | 路线 | `PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0` |
 | 流程 | PLAN-002 v2.0.0 轻量 3 步（构建 / 真机演示 / 冒烟回归） |
-| 当前日 | D6（2026-12-23 计划量，2026-12-17 本机完成 headless ACP 链路验收）—— 已完成 |
-| 下一个 | D7（2026-12-24，周四）—— 回收结果：取回输出与终态写回 SQLite，UI 展示 |
+| 当前日 | D7（2026-12-24 计划量）—— 进行中：UI 回收展示已完成，真机 GUI 验证待本机 CLI 认证授权后继续 |
+| 下一个 | D7 剩余（真机 GUI 回收验证）→ D8（2026-12-25，周五）—— 最简三态看板 |
 
 ## 2. M0 按天进度（PLAN-001 §2）
 
@@ -27,7 +27,7 @@ MODE=EVENT @ b7de50b5dabd8528218cb84bc9666fea15f5d810 2026-12-16T16:32:01Z | mac
 | D4 | 2026-12-21 | SQLite 持久化底座：三张最小表 + 迁移 | **DONE**（12-16 当晚提前） | 本文件 §4c；真实文件 DB 首轮重启测试 `m0_d4_written_rows_survive_a_full_close_and_reopen` PASS，三表写入 close+reopen 读回一致；`maestro-infrastructure` 全量 76/76 + 9 项文档守卫全绿 |
 | D5 | 2026-12-22 | UI 手动建需求：表单创建 Work Item | **DONE**（12-16 当晚提前） | 本文件 §4d；13 命令 additive 表面（契约 1.7.0 已声明 workItem.create/list）；desktop 79/79 + 前端 72/72 IPC + 32/32 组件 + 9 守卫全绿；真机"建→看→重启仍在"verdict=PASS，真键盘输入经 Tauri IPC 落库 + event + revision |
 | D6 | 2026-12-23 | 真实分发一次：选需求 + 选 CLI，经 ACP 送一条真实 prompt | **DONE**（12-17 本机，headless ACP 链路验收；GUI 点击路径未覆盖） | 本文件 §4e；真实 `buddycn --acp` 三步握手 PASS，gate `real_acp_operation: PASS`，证据 `evidence/client_harness/M0-D6/`（gitignored，本机留档）；用户已接受 headless 作为本轮验收 |
-| D7 | 2026-12-24 | 回收结果：取回输出与终态写回 SQLite，UI 展示 | PENDING | — |
+| D7 | 2026-12-24 | 回收结果：取回输出与终态写回 SQLite，UI 展示 | 进行中（UI 回收展示已完成；真机 GUI 验证待认证） | 本文件 §4f；`latestAssistantOutput` 纯函数 + UI「最近执行结果」卡片；前端 76+32 全绿、desktop 84/84 + clippy 干净、9 守卫全绿；真机验证挂起 |
 | D8 | 2026-12-25 | 最简任务看板：三列状态可切换并持久化 | PENDING | — |
 | D9 | 2026-12-28 | 端到端串通 + 一条冒烟脚本 | PENDING | — |
 | D10 | 2026-12-29 | M0 验收 Demo + 回顾，冻结 M1 排期 | PENDING | — |
@@ -225,6 +225,29 @@ D6 提交 `61457174` 当时自测漏掉两处门禁失败，均属可逆收敛�
 
 收敛后门禁：desktop `cargo test --lib` 84/84、`cargo clippy --all-targets -- -D warnings` 干净、前端 typecheck/test/build 全绿、9 项文档与契约守卫全绿。看板 `rlxe7w` 先转回 `running`，本轮推送后复位 `done`。
 
+## 4f. D7 增量（2026-12-17 本机，UI 回收展示完成，真机挂起）
+
+D7 验收（PLAN-001 §2）：取回执行输出与终态写回 SQLite，UI 展示最近结果；结果与需求对应、终态正确。
+
+### 4f.1 已落地（不依赖 CLI 认证）
+
+| 能力 | 实现 | 证据 |
+|---|---|---|
+| 输出回收纯函数 | `ipc.ts` 新增 `latestAssistantOutput(logs)`：只从 `acp.prompt.completed` 日志取 `assistant_text`/`session_id`/`stop_reason`，按最大 seq 取最近一条；非字符串字段返回 null（不编造） | `ipc.test.ts` 2 项 D7 测试：真实 completion 回收 + 最新 seq 优先；忽略非 completion 事件/非字符串字段 |
+| UI 最近结果卡片 | `WorkItemsPage` 会话表支持点击任一行 → 按 `workflow-run:<id>` stream 读 `executionLog.list` → 展示需求 ID、run ID、终态 stop_reason、session_id、assistant_text；dispatch 成功后自动回填；选中行高亮 | `src/features/work-items/WorkItemsPage.tsx`、`app/styles.css`（`.d7-selected-run`）；移除 D5 遗留死变量 `columns` |
+
+写回侧（输出到 `execution_log_records.payload_json`、终态到 `workflow_runs.state`）由 D6 的 `dispatch.rs` 已实现并经单测覆盖，D7 未重复实现。
+
+### 4f.2 验收边界（挂起，待用户确认）
+
+- **本机 CLI 认证受阻**：探针 `evidence/d7_acp_probe.py` 用与产品 `acp.rs` 相同的三步协议驱动本机 `codebuddy 2.189.0`——`initialize` 通（`protocolVersion=1`），但 `session/new` 返回 `{"code":-32000,"message":"Authentication required","category":"auth"}`。因此本机无法完成真实 ACP 三步链路。
+- **用户决策**：D7 真机 GUI 验证采用"真机 GUI 直连（需认证）"路径——先完成 UI 输出展示，真机验证挂起，待用户在 codebuddy 完成登录授权、确认 CLI 可用后继续。D7 看板保持 `running`，不标 DONE。
+- 本机 DB 现状：`work_items=1`、`workflow_runs=0`（D6 真机证据在另一台 Windows 机器，本机未落库），故 D7 真机回收需先在本机产生一条真实 run。
+
+### 4f.3 门禁
+
+前端 typecheck / test（76 IPC + 32 组件）/ build / lint 全绿；desktop `cargo test --lib` 84/84 + clippy `-D warnings` 干净；9 项文档与契约守卫全绿。
+
 ## 5. 已接受 / 拒绝的决策
 
 | 决策 ID | 级别 | 结论 | 依据 |
@@ -236,6 +259,8 @@ D6 提交 `61457174` 当时自测漏掉两处门禁失败，均属可逆收敛�
 | M0-D5-SURFACE | D2（已批准契约的 additive 实现，用户已授权） | 命令表面 11→13，接通契约 1.7.0 已声明的 workItem.create/list；不改 commands.yaml/ipc.schema.json/events.yaml；六注册点 + 三守卫同步更新 | 用户决策"additive 接通(推荐)"；契约已声明、schema/表已存在，属实现追平而非改契约 |
 | M0-D6-CARRIER | D0（可逆验证载体，用户已授权） | 验收载体 = headless 真实 `buddycn --acp` 链路（initialize→session/new→session/prompt），非 mock；GUI 点击路径因 PIN 登录无法完成授权而不覆盖，如实记录为验收边界 | 用户决策"接受 headless 作为 D6 验收"（GUI 授权受阻后三选一）；ACP 底座与响应回收用真实进程证明 |
 | M0-D6-SURFACE | D2（已批准契约的 additive 实现，用户已授权） | 命令表面 13→16：新增 additive 命令 execution.dispatchPrompt + 接通已声明的 workflowRun.list / executionLog.list；契约版本 1.7.0 不变，守卫计数 243→244 / 146→147 仅更新基线未放宽断言 | 契约 1.7.0 已声明 execution.* / workflowRun.* 语义与事件，属实现追平 + 1 条 additive；用户"委派实现 D6"授权 |
+| M0-D6-CONVERGE | D0（可逆收敛，用户要求） | 同步 `test_document_contracts.py` 冻结计数到 244/147；clippy 5 错误按项目先例修复（imports 入 test 模块 / 删死常量 / allow 参数超限），不改契约不改行为 | D6 提交 61457174 自测漏掉两处门禁失败；BUILD.md 要求 clippy `-D warnings` 干净 |
+| M0-D7-CARRIER | D0（可逆验收载体，用户已决策） | D7 真机 GUI 采用"直连需认证"路径：先完成 UI 输出回收展示，真机验证挂起待本机 codebuddy 完成登录授权后继续；看板保持 `running` 不标 DONE | 本机 codebuddy 2.189.0 `session/new` 返回 `Authentication required`，无法完成真实三步链路；不采用 stub CLI 替代真机 |
 
 ## 6. 已知问题 / 下一日待办
 
@@ -247,6 +272,7 @@ D6 提交 `61457174` 当时自测漏掉两处门禁失败，均属可逆收敛�
 - D5 结论：需求工作台只读 `work_items` 表，表单创建经真实 IPC 落库，列表可见且重启仍在（§4d）。D5 完成。
 - D6 结论：真实分发一次已通过 headless 真实 ACP 链路完成——本机 CLI 实为 CodeBuddy CN v5.0.0 的 `buddycn`（非 PATH 别名 `codebuddy`），`buddycn --acp` initialize 握手 + session/new + session/prompt 三步实测 PASS，真实 prompt 送达并回收响应，会话记录与调用日志落 `evidence/client_harness/M0-D6/`。实现代码落库可查（workflow_runs/execution_log + 三事件）。GUI 点击路径未覆盖（PIN 登录授权受阻），用户已接受 headless 为本轮验收口径（§4e）。D6 完成。
 - codebuddy ACP 握手实测已完成：并入 D6 证据（本机 CLI 实为 buddycn 5.0.0，路径在 D 盘 CodeBuddy CN 安装目录）。
+- D7 进度（2026-12-17）：UI 输出回收展示已完成并全绿门禁（§4f.1）；真机 GUI 验证挂起——本机 codebuddy `session/new` 需登录授权，用户选择"真机 GUI 直连（需认证）"路径，待授权后继续。D7 尚未完成，看板保持 `running`。
 - 已知限制：M0 的 workItem.create 使用固定 M0 骨架 project/workflow/team 满足 revision 外键，不提供这些实体的编辑 UI（属后续 M1+ 范围，不阻塞 M0 闭环）。
 - Slip 记录：无（D2、D3、D4、D5、D6 均为提前完成；D6 计划日 12-23，12-17 本机以 headless ACP 链路提前完成）。
 - 看板同步（2026-12-17 补正）：WorkBuddy 项目任务看板是执行状态的外部视图，D4/D5 在仓库完成后未同步，导致看板仍停在「待开始」（滞后于 main）。已补登 D4、D5 为「完成」并附提交/证据评论。

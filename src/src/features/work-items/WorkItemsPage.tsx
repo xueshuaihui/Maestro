@@ -12,12 +12,14 @@ import {
 } from "@maestro/ui";
 
 import {
+  latestAssistantOutput,
   newIdempotencyKey,
   toAppError,
   type AppError,
   type CliInstallationView,
   type ExecutionLogRecordView,
   type IpcClient,
+  type RecoveredOutput,
   type WorkflowRunView,
   type WorkItemPriority,
   type WorkItemView,
@@ -64,6 +66,8 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const [dispatchKey, setDispatchKey] = useState<string | null>(null);
   const [runs, setRuns] = useState<readonly WorkflowRunView[]>([]);
   const [logs, setLogs] = useState<readonly ExecutionLogRecordView[]>([]);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [recovered, setRecovered] = useState<RecoveredOutput | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -88,6 +92,26 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         setRuns(page.items);
       } catch (reason: unknown) {
         setError(toAppError(reason, "cid-d6-runs-error"));
+      }
+    },
+    [client],
+  );
+
+  // M0 D7: recovering one run's persisted output from its execution stream.
+  // The stream id is the same deterministic key the daemon writes at dispatch.
+  const loadRunResult = useCallback(
+    async (run: WorkflowRunView) => {
+      setSelectedRunId(run.workflow_run_id);
+      try {
+        const page = await client.listExecutionLog({
+          streamId: `workflow-run:${run.workflow_run_id}`,
+          limit: 50,
+        });
+        setLogs(page.items);
+        setRecovered(latestAssistantOutput(page.items));
+        setError(null);
+      } catch (reason: unknown) {
+        setError(toAppError(reason, "cid-d7-recover-error"));
       }
     },
     [client],
@@ -166,6 +190,8 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         limit: 50,
       });
       setLogs(logPage.items);
+      setSelectedRunId(run.workflow_run_id);
+      setRecovered(latestAssistantOutput(logPage.items));
     } catch (reason: unknown) {
       const appError = toAppError(reason, "cid-d6-dispatch-error");
       setError(appError);
@@ -175,13 +201,6 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       setDispatchBusy(false);
     }
   }, [client, clis, dispatchKey, prompt, refreshRuns, selectedCliId, selectedItemId]);
-
-  const columns = [
-    { title: "需求标题", dataIndex: "title", key: "title" },
-    { title: "需求 ID", dataIndex: "work_item_id", key: "work_item_id" },
-    { title: "状态", dataIndex: "status", key: "status" },
-    { title: "优先级版本", dataIndex: "version", key: "version" },
-  ];
 
   const runColumns = [
     { title: "会话（Run ID）", dataIndex: "workflow_run_id", key: "workflow_run_id" },
@@ -301,8 +320,33 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
           dataSource={runs}
           columns={runColumns}
           pagination={false}
+          rowClassName={(run) => (run.workflow_run_id === selectedRunId ? "d7-selected-run" : "")}
+          onRow={(run) => ({
+            onClick: () => void loadRunResult(run),
+            style: { cursor: "pointer" },
+          })}
           locale={{ emptyText: "暂无会话记录，先发起一次分发" }}
         />
+      </Card>
+
+      <Card title="最近执行结果（D7 回收）" style={{ marginBottom: 16 }}>
+        {recovered === null ? (
+          <Typography.Text type="secondary">
+            点击上方会话记录可回收该次执行的输出与终态
+          </Typography.Text>
+        ) : (
+          <Space direction="vertical" size="small" style={{ width: "100%" }}>
+            <Typography.Text code>
+              {`work_item_id=${recovered.work_item_id ?? "—"} workflow_run_id=${recovered.workflow_run_id ?? "—"} stop_reason=${recovered.stop_reason ?? "—"}`}
+            </Typography.Text>
+            <Typography.Text type="secondary">
+              {`session_id=${recovered.session_id ?? "—"} occurred_at=${recovered.occurred_at ?? "—"}`}
+            </Typography.Text>
+            <Typography.Paragraph>
+              {recovered.assistant_text ?? "（该次执行无可回收的输出文本）"}
+            </Typography.Paragraph>
+          </Space>
+        )}
       </Card>
 
       <Card title={`调用日志（${logs.length}）`}>

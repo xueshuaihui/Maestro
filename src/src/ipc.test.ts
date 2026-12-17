@@ -40,6 +40,7 @@ import {
   createIpcClient,
   isCausationId,
   isCorrelationId,
+  latestAssistantOutput,
   newCorrelationId,
   newIdempotencyKey,
   redactDiagnosticText,
@@ -1381,4 +1382,53 @@ test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send s
   );
   await assert.rejects(() => client.listExecutionLog({ streamId: "" }), IpcContractError);
   assert.equal(seen.length, calls, "invalid D6 inputs never reach the transport");
+});
+
+// M0 D7: recovery reads only real acp.prompt.completed payload fields; nothing
+// is synthesized, and the newest completion (highest seq) wins.
+test("M0-D7 latestAssistantOutput recovers a real completion and picks the newest seq", () => {
+  const empty = asExecutionLogList({ items: [], next_after_seq: null });
+  assert.equal(latestAssistantOutput(empty.items), null);
+
+  const older = {
+    ...D6_LOG,
+    seq: 1,
+    payload_json: { assistant_text: "first answer", session_id: "s1", stop_reason: "end_turn" },
+  };
+  const newest = {
+    ...D6_LOG,
+    seq: 4,
+    record_id: "log-0000000000000004",
+    payload_json: {
+      assistant_text: "second answer",
+      session_id: "s2",
+      stop_reason: "end_turn",
+      prompt: "hello",
+    },
+  };
+  const parsed = asExecutionLogList({ items: [older, newest], next_after_seq: null });
+  const recovered = latestAssistantOutput(parsed.items);
+  assert.notEqual(recovered, null);
+  assert.equal(recovered?.assistant_text, "second answer");
+  assert.equal(recovered?.session_id, "s2");
+  assert.equal(recovered?.stop_reason, "end_turn");
+  assert.equal(recovered?.work_item_id, D6_LOG.work_item_id);
+  assert.equal(recovered?.workflow_run_id, D6_LOG.workflow_run_id);
+});
+
+test("M0-D7 latestAssistantOutput ignores non-completion events and non-string fields", () => {
+  const notCompletion = {
+    ...D6_LOG,
+    event_type: "workflow.run.state.changed",
+    payload_json: { assistant_text: "should not surface" },
+  };
+  assert.equal(latestAssistantOutput([notCompletion]), null);
+
+  const malformed = {
+    ...D6_LOG,
+    payload_json: { assistant_text: 42, session_id: null },
+  };
+  const recovered = latestAssistantOutput([malformed]);
+  assert.equal(recovered?.assistant_text, null);
+  assert.equal(recovered?.session_id, null);
 });

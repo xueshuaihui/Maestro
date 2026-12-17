@@ -373,6 +373,49 @@ export interface WorkflowRunListView {
   readonly next_cursor: string | null;
 }
 
+/**
+ * M0 D7: the assistant output recovered from a persisted ACP completion log.
+ * Every field is read from a real `acp.prompt.completed` record's payload —
+ * never synthesized. A missing/non-string field stays absent so the UI shows
+ * nothing rather than a fabricated value.
+ */
+export interface RecoveredOutput {
+  readonly record_id: string;
+  readonly workflow_run_id: string | null;
+  readonly work_item_id: string | null;
+  readonly assistant_text: string | null;
+  readonly session_id: string | null;
+  readonly stop_reason: string | null;
+  readonly occurred_at: string | null;
+}
+
+/**
+ * Recover the most recent real assistant output from execution-log records.
+ * Only `acp.prompt.completed` records are considered, and only string-valued
+ * payload fields are surfaced. Returns `null` when no completion log exists.
+ */
+export function latestAssistantOutput(
+  logs: readonly ExecutionLogRecordView[],
+): RecoveredOutput | null {
+  const completions = logs.filter((entry) => entry.event_type === "acp.prompt.completed");
+  if (completions.length === 0) return null;
+  const latest = completions.reduce((a, b) => (b.seq > a.seq ? b : a));
+  const payload = latest.payload_json;
+  const stringField = (key: string): string | null => {
+    const value = payload[key];
+    return typeof value === "string" ? value : null;
+  };
+  return {
+    record_id: latest.record_id,
+    workflow_run_id: latest.workflow_run_id,
+    work_item_id: latest.work_item_id,
+    assistant_text: stringField("assistant_text"),
+    session_id: stringField("session_id"),
+    stop_reason: stringField("stop_reason"),
+    occurred_at: latest.occurred_at,
+  };
+}
+
 /** Wire args of `execution.dispatchPrompt` (additive D6 request). */
 export interface DispatchPromptParams {
   readonly workItemId: string;
