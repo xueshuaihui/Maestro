@@ -470,6 +470,15 @@ export function latestAssistantOutput(
   };
 }
 
+/**
+ * M1 D1: human label for one persisted dispatch round. `run_no` is allocated
+ * per Work Item by the daemon (1, 2, ...), so the same item can run multiple
+ * rounds while every round keeps its own run id, stream and output.
+ */
+export function formatRunRound(run: Pick<WorkflowRunView, "run_no">): string {
+  return `第 ${run.run_no} 轮`;
+}
+
 /** Wire args of `execution.dispatchPrompt` (additive D6 request). */
 export interface DispatchPromptParams {
   readonly workItemId: string;

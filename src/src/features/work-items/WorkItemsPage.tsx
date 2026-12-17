@@ -13,6 +13,7 @@ import {
 
 import {
   boardColumnForStatus,
+  formatRunRound,
   latestAssistantOutput,
   newIdempotencyKey,
   toAppError,
@@ -242,11 +243,18 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     }
   }, [client, clis, dispatchKey, prompt, refresh, refreshRuns, selectedCliId, selectedItemId]);
 
+  const selectedRun = runs.find((run) => run.workflow_run_id === selectedRunId) ?? null;
+
   const runColumns = [
     { title: "会话（Run ID）", dataIndex: "workflow_run_id", key: "workflow_run_id" },
     { title: "需求 ID", dataIndex: "work_item_id", key: "work_item_id" },
     { title: "状态", dataIndex: "state", key: "state" },
-    { title: "轮次", dataIndex: "run_no", key: "run_no" },
+    {
+      title: "轮次",
+      dataIndex: "run_no",
+      key: "run_no",
+      render: (_value: number, run: WorkflowRunView) => formatRunRound(run),
+    },
   ];
 
   const logColumns = [
@@ -263,6 +271,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         M0 D5 · 表单创建 Work Item，落库后列表可见，刷新后仍在。 M0 D6 · 选需求 +
         选 CLI + 输入真实 prompt，经 ACP 发起一次分发；会话记录与调用日志可查。
         M0 D8 · 三列任务看板（待开始 / 进行中 / 完成）切换状态并持久化，分发时随执行推进。
+        M1 D1 · 同一需求可连续发起多轮分发（第 1 轮、第 2 轮……），每轮会话与输出独立保留、可逐轮回看。
       </Typography.Paragraph>
 
       <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }}>
@@ -353,6 +362,11 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             value={selectedItemId}
             onChange={(value) => {
               setSelectedItemId(value);
+              // M1 D1: clear the previous item's recovered round before the
+              // refreshed multi-round history arrives.
+              setSelectedRunId(null);
+              setRecovered(null);
+              setLogs([]);
               void refreshRuns(value);
             }}
             style={{ width: "100%", maxWidth: 520 }}
@@ -415,7 +429,14 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         />
       </Card>
 
-      <Card title="最近执行结果（D7 回收）" style={{ marginBottom: 16 }}>
+      <Card
+        title={
+          selectedRun === null
+            ? "最近执行结果（D7 回收）"
+            : `最近执行结果（D7 回收 · ${formatRunRound(selectedRun)}）`
+        }
+        style={{ marginBottom: 16 }}
+      >
         {recovered === null ? (
           <Typography.Text type="secondary">
             点击上方会话记录可回收该次执行的输出与终态

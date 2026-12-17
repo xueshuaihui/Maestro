@@ -39,6 +39,7 @@ import {
   asWorkItemList,
   boardColumnForStatus,
   createIpcClient,
+  formatRunRound,
   isCausationId,
   isCorrelationId,
   latestAssistantOutput,
@@ -1339,6 +1340,15 @@ test("M0-D6 strict parsers reject undeclared fields and bad hashes", () => {
   });
   assert.throws(() => asWorkflowRun({ ...D6_RUN, extra: 1 }), IpcContractError);
   assert.throws(() => asExecutionLogList({ items: [{ ...D6_LOG, content_hash: "x" }], next_after_seq: null }), IpcContractError);
+});
+
+test("M1-D1 formatRunRound labels rounds and run parser requires a positive run_no", () => {
+  assert.equal(formatRunRound({ run_no: 1 }), "第 1 轮");
+  assert.equal(formatRunRound({ run_no: 2 }), "第 2 轮");
+  const round2 = { ...D6_RUN, workflow_run_id: "run-m0-0000000000000002-2", run_no: 2 };
+  assert.deepEqual(asWorkflowRun(round2), round2);
+  assert.throws(() => asWorkflowRun({ ...D6_RUN, run_no: 0 }), IpcContractError);
+  assert.throws(() => asWorkflowRun({ ...D6_RUN, run_no: "2" }), IpcContractError);
 });
 
 test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send snake_case args", async () => {

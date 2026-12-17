@@ -189,13 +189,9 @@ impl DispatchRuntime {
             return Err(DbCommandError::from_db(error, correlation_id));
         }
 
-        let now = rfc3339_from_ms(now_ms());
-        let salt = format!("{:016x}", now_ms() ^ hash_salt(&self.instance_id));
-        let workflow_run_id = format!("run-m0-{salt}");
-        // Deterministic stream id: the UI derives it from the frozen
-        // `WorkflowRun.workflow_run_id` to read `executionLog.list` without a
-        // new field on the frozen result schema.
-        let stream_id = format!("workflow-run:{workflow_run_id}");
+        let stamp_ms = now_ms();
+        let now = rfc3339_from_ms(stamp_ms);
+        let salt = format!("{:016x}", stamp_ms ^ hash_salt(&self.instance_id));
 
         // Resolve the Work Item's real latest revision for the non-null FKs.
         let anchor = db
@@ -244,36 +240,34 @@ impl DispatchRuntime {
             ));
         };
 
-        let run_no = db
-            .with(|connection| {
-                let mut statement = connection
-                    .prepare("SELECT COALESCE(MAX(run_no), 0) + 1 FROM workflow_runs WHERE work_item_id = ?1")
-                    .map_err(|error| {
-                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare run_no", error)
-                    })?;
-                let mut rows = statement.query([work_item_id]).map_err(|error| {
-                    DbError::sqlite(DbErrorCode::EventReadFailed, "query run_no", error)
-                })?;
-                let value = rows
-                    .next()
-                    .map_err(|error| DbError::sqlite(DbErrorCode::EventReadFailed, "read run_no", error))?
-                    .and_then(|row| row.get::<_, i64>(0).ok())
-                    .unwrap_or(1);
-                Ok::<i64, DbError>(value)
-            })
-            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-
-        // One transaction: run row + stream row. No ACP call under the lock.
+        // One transaction: allocate the next `run_no` for this Work Item, then
+        // write the run row + its stream row. M1-D1: every dispatch is a new
+        // round (run_no = 1, 2, ...) and earlier rounds stay untouched. The
+        // run id includes run_no so two fast dispatches in the same
+        // millisecond can never collide. No ACP call under the lock.
         let written = db.with_mut(|connection| {
             let tx = connection.transaction().map_err(|error| {
                 DbError::sqlite(DbErrorCode::EventAppendFailed, "begin dispatch tx", error)
             })?;
+            let run_no: i64 = tx
+                .query_row(
+                    "SELECT COALESCE(MAX(run_no), 0) + 1 FROM workflow_runs WHERE work_item_id = ?1",
+                    [work_item_id],
+                    |row| row.get(0),
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "query run_no", error)
+                })?;
+            let workflow_run_id = format!("run-m0-{salt}-{run_no}");
+            // Deterministic stream id: the UI derives it from the frozen
+            // `WorkflowRun.workflow_run_id` to read `executionLog.list` without
+            // a new field on the frozen result schema.
+            let stream_id = format!("workflow-run:{workflow_run_id}");
             tx.execute(
                 "INSERT INTO workflow_runs \
                  (workflow_run_id, work_item_id, work_item_revision_id, workflow_version_id, \
                   team_version_id, state, run_no, created_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, 'created', ?6, ?7) \
-                 ON CONFLICT(workflow_run_id) DO NOTHING",
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'created', ?6, ?7)",
                 rusqlite::params![
                     workflow_run_id,
                     work_item_id,
@@ -291,8 +285,7 @@ impl DispatchRuntime {
                 "INSERT INTO execution_streams \
                  (stream_id, project_id, stream_type, stream_key, work_item_id, workflow_run_id, \
                   next_seq, created_at, updated_at) \
-                 VALUES (?1, ?2, 'workflow_run', ?3, ?4, ?5, 1, ?6, ?6) \
-                 ON CONFLICT(stream_id) DO NOTHING",
+                 VALUES (?1, ?2, 'workflow_run', ?3, ?4, ?5, 1, ?6, ?6)",
                 rusqlite::params![
                     stream_id,
                     project_id,
@@ -312,25 +305,28 @@ impl DispatchRuntime {
             tx.commit().map_err(|error| {
                 DbError::sqlite(DbErrorCode::EventAppendFailed, "commit dispatch tx", error)
             })?;
-            Ok::<(), DbError>(())
+            Ok::<(String, String, i64), DbError>((workflow_run_id, stream_id, run_no))
         });
-        if let Err(error) = written {
-            let failure = json!({
-                "code": error.code().as_str(),
-                "message": error.to_string(),
-                "retryable": true,
-            })
-            .to_string();
-            let _ = finish_persistent(
-                &db,
-                &scoped,
-                "execution.dispatchPrompt",
-                &hash,
-                &failure,
-                STATE_FAILED,
-            );
-            return Err(DbCommandError::from_db(error, correlation_id));
-        }
+        let (workflow_run_id, stream_id, run_no) = match written {
+            Ok(values) => values,
+            Err(error) => {
+                let failure = json!({
+                    "code": error.code().as_str(),
+                    "message": error.to_string(),
+                    "retryable": true,
+                })
+                .to_string();
+                let _ = finish_persistent(
+                    &db,
+                    &scoped,
+                    "execution.dispatchPrompt",
+                    &hash,
+                    &failure,
+                    STATE_FAILED,
+                );
+                return Err(DbCommandError::from_db(error, correlation_id));
+            }
+        };
 
         append_event(
             &db,
@@ -534,7 +530,7 @@ impl DispatchRuntime {
                         "SELECT workflow_run_id, work_item_id, state, run_no FROM workflow_runs \
                          WHERE (?1 IS NULL OR work_item_id = ?1) \
                            AND (?2 IS NULL OR workflow_run_id = ?2) \
-                         ORDER BY created_at DESC, workflow_run_id DESC LIMIT ?3",
+                         ORDER BY created_at DESC, run_no DESC, workflow_run_id DESC LIMIT ?3",
                     )
                     .map_err(|error| {
                         DbError::sqlite(DbErrorCode::EventReadFailed, "prepare runs", error)
@@ -1038,10 +1034,13 @@ mod tests {
     }
 
     fn migrated_db() -> (PathBuf, Db) {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "maestro-d6-dispatch-{}-{}",
+            "maestro-d6-dispatch-{}-{}-{}",
             std::process::id(),
-            now_ms()
+            now_ms(),
+            seq
         ));
         std::fs::create_dir_all(&dir).expect("create temp dir");
         let path = dir.join("maestro.db");
@@ -1210,6 +1209,205 @@ mod tests {
             2,
             "dispatch auto-advanced draft -> running -> accepted"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct PromptEchoAcp;
+
+    impl AcpRunner for PromptEchoAcp {
+        fn run_prompt(
+            &self,
+            _cli_path: &Path,
+            _cwd: &Path,
+            prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            Ok(AcpSessionResult {
+                session_id: format!("sess-{prompt}"),
+                assistant_text: format!("echo:{prompt}"),
+                stop_reason: Some("end_turn".to_string()),
+                protocol_version: Some(1),
+                transcript: vec![json!({"method": "session/update"})],
+            })
+        }
+    }
+
+    #[test]
+    fn m1_d1_second_dispatch_increments_run_no_and_keeps_history() {
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-m1-d1".to_string(),
+            Arc::new(PromptEchoAcp),
+        );
+        let dispatch = |key: &str, prompt: &str| {
+            runtime
+                .dispatch(
+                    &format!("cid-{key}"),
+                    &json!({
+                        "work_item_id": work_item_id,
+                        "cli_id": "cli-buddycn",
+                        "cli_path": "buddycn",
+                        "prompt": prompt,
+                        "idempotency_key": key,
+                    }),
+                )
+                .expect("dispatch")
+        };
+        let round1 = dispatch("op-m1-d1-1", "round one");
+        assert_eq!(round1["run_no"], 1);
+        assert_eq!(round1["state"], "completed");
+        let round2 = dispatch("op-m1-d1-2", "round two");
+        assert_eq!(round2["run_no"], 2);
+        assert_eq!(round2["state"], "completed");
+        let run1_id = round1["workflow_run_id"]
+            .as_str()
+            .expect("run1")
+            .to_string();
+        let run2_id = round2["workflow_run_id"]
+            .as_str()
+            .expect("run2")
+            .to_string();
+        assert_ne!(run1_id, run2_id, "each round gets its own run id");
+
+        // The newest round comes first and both rounds are listed.
+        let runs = runtime
+            .list_runs("cid-m1-list", &json!({"work_item_id": work_item_id}))
+            .expect("list runs");
+        let items = runs["items"].as_array().expect("items");
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0]["workflow_run_id"], run2_id);
+        assert_eq!(items[0]["run_no"], 2);
+        assert_eq!(items[0]["state"], "completed");
+        assert_eq!(items[1]["workflow_run_id"], run1_id);
+        assert_eq!(items[1]["run_no"], 1);
+        assert_eq!(items[1]["state"], "completed");
+
+        // Every round keeps its own stream and completion log payload.
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        let streams: Vec<(String, i64)> = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT workflow_run_id, run_no FROM workflow_runs \
+                         WHERE work_item_id = ?1 ORDER BY run_no ASC",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare", e))?;
+                let rows = statement
+                    .query_map([work_item_id.as_str()], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query", e))?;
+                let mut out = Vec::new();
+                for row in rows {
+                    out.push(
+                        row.map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "row", e))?,
+                    );
+                }
+                Ok::<Vec<(String, i64)>, DbError>(out)
+            })
+            .expect("db rows");
+        drop(db);
+        assert_eq!(streams, vec![(run1_id.clone(), 1), (run2_id.clone(), 2)]);
+        for (run_id, prompt) in [(&run1_id, "round one"), (&run2_id, "round two")] {
+            let log = runtime
+                .list_log(
+                    "cid-m1-log",
+                    &json!({"stream_id": format!("workflow-run:{run_id}"), "limit": 10}),
+                )
+                .expect("list log");
+            let entries = log["items"].as_array().expect("log items");
+            assert_eq!(entries.len(), 1);
+            assert_eq!(entries[0]["event_type"], "acp.prompt.completed");
+            assert_eq!(entries[0]["payload_json"]["prompt"], prompt);
+            assert_eq!(
+                entries[0]["payload_json"]["session_id"],
+                format!("sess-{prompt}")
+            );
+            assert_eq!(
+                entries[0]["payload_json"]["assistant_text"],
+                format!("echo:{prompt}")
+            );
+        }
+
+        // Both rounds were recorded on the Work Item status timeline and it
+        // ends accepted after the second completed dispatch.
+        let (status, events): (String, Vec<String>) =
+            Db::open(&DbConfig::new(dir.join("maestro.db")))
+                .expect("reopen")
+                .with(|connection| {
+                    let status = connection
+                        .query_row(
+                            "SELECT status FROM work_items WHERE work_item_id = ?1",
+                            [work_item_id.as_str()],
+                            |row| row.get::<_, String>(0),
+                        )
+                        .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))?;
+                    let mut statement = connection
+                        .prepare(
+                            "SELECT payload_json FROM events \
+                         WHERE event_type = 'work_item.status.changed' ORDER BY cursor",
+                        )
+                        .map_err(|e| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "prep events", e)
+                        })?;
+                    let rows = statement
+                        .query_map([], |row| row.get::<_, String>(0))
+                        .map_err(|e| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "q events", e)
+                        })?;
+                    let mut events = Vec::new();
+                    for row in rows {
+                        events.push(row.map_err(|e| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "r events", e)
+                        })?);
+                    }
+                    Ok::<(String, Vec<String>), DbError>((status, events))
+                })
+                .expect("status readback");
+        assert_eq!(status, "accepted");
+        // Event ids are derived from (type, aggregate, prev, state), so an
+        // identical (running -> accepted) pair on the same Work Item collapses
+        // onto the first round's committed fact. Per-round history lives on
+        // distinct workflow_run aggregates (asserted below), never lost.
+        assert_eq!(
+            events.len(),
+            3,
+            "draft->running, running->accepted, accepted->running: {events:?}"
+        );
+        let completed_runs = Db::open(&DbConfig::new(dir.join("maestro.db")))
+            .expect("reopen")
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT aggregate_id, payload_json FROM events \
+                         WHERE event_type = 'workflow.run.state.changed' \
+                           AND payload_json LIKE '%\"state\":\"completed\"%' \
+                         ORDER BY cursor",
+                    )
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prep completed", e)
+                    })?;
+                let rows = statement
+                    .query_map([], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "q completed", e))?;
+                let mut out = Vec::new();
+                for row in rows {
+                    out.push(row.map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "r completed", e)
+                    })?);
+                }
+                Ok::<Vec<(String, String)>, DbError>(out)
+            })
+            .expect("completed events");
+        assert_eq!(completed_runs.len(), 2);
+        assert!(completed_runs.iter().any(|(id, _)| id == &run1_id));
+        assert!(completed_runs.iter().any(|(id, _)| id == &run2_id));
 
         let _ = std::fs::remove_dir_all(&dir);
     }
