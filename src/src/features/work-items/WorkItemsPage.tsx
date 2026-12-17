@@ -79,6 +79,9 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [recovered, setRecovered] = useState<RecoveredOutput | null>(null);
   const [runFailure, setRunFailure] = useState<ExecutionFailure | null>(null);
+  // M1 D3: id of the run accepted asynchronously whose terminal state is
+  // being polled in the background (null once it completed or failed).
+  const [pendingRunId, setPendingRunId] = useState<string | null>(null);
   const [boardBusy, setBoardBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -214,30 +217,44 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     try {
       const key = dispatchKey ?? newIdempotencyKey();
       setDispatchKey(key);
+      // M1 D3: dispatch asynchronously so a long ACP prompt never blocks the
+      // UI thread, other IPC commands or the daemon connection. The accepted
+      // WorkflowRun comes back immediately in state `running`.
       const run = await client.dispatchPrompt({
         workItemId: selectedItemId,
         cliId: cli.installation_id,
         cliPath: cli.executable_path,
         prompt,
         idempotencyKey: key,
+        mode: "async",
       });
       setOutcome(
         `state=DISPATCHED workflow_run_id=${run.workflow_run_id} state=${run.state} run_no=${run.run_no}`,
       );
+      // The dispatch request was accepted (or already terminal): the next
+      // round must mint a fresh idempotency key, exactly like the sync flow.
       setDispatchKey(null);
       setError(null);
+      setSelectedRunId(run.workflow_run_id);
+      setRecovered(null);
+      setRunFailure(null);
+      setLogs([]);
       // D8/D9: the real dispatch advances the Work Item's board status on the
       // daemon side; refresh the list so the card moves columns immediately.
       await refresh();
       await refreshRuns(selectedItemId);
-      const logPage = await client.listExecutionLog({
-        streamId: `workflow-run:${run.workflow_run_id}`,
-        limit: 50,
-      });
-      setLogs(logPage.items);
-      setSelectedRunId(run.workflow_run_id);
-      setRecovered(latestAssistantOutput(logPage.items));
-      setRunFailure(latestExecutionFailure(logPage.items));
+      if (run.state === "completed" || run.state === "failed") {
+        // Synchronous fallback if a backend answers with a terminal state.
+        const logPage = await client.listExecutionLog({
+          streamId: `workflow-run:${run.workflow_run_id}`,
+          limit: 50,
+        });
+        setLogs(logPage.items);
+        setRecovered(latestAssistantOutput(logPage.items));
+        setRunFailure(latestExecutionFailure(logPage.items));
+      } else {
+        setPendingRunId(run.workflow_run_id);
+      }
     } catch (reason: unknown) {
       const appError = toAppError(reason, "cid-d6-dispatch-error");
       setError(appError);
@@ -268,6 +285,67 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     }
   }, [client, clis, dispatchKey, prompt, refresh, refreshRuns, selectedCliId, selectedItemId]);
 
+  // M1 D3: while a background run is in flight (or a reloaded page sees a
+  // running run), poll the persisted run state. Every poll is a normal fast
+  // IPC read, so the UI stays live even when ACP takes a long time.
+  const activeRun =
+    runs.find((run) => run.state === "running" || run.state === "created") ?? null;
+  const activeRunId = activeRun?.workflow_run_id ?? pendingRunId;
+  const activeItemId = activeRun?.work_item_id ?? selectedItemId;
+  useEffect(() => {
+    if (activeRunId === null) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const tick = async () => {
+      try {
+        const page = await client.listWorkflowRuns(
+          activeItemId === null
+            ? { pageSize: 50 }
+            : { workItemId: activeItemId, pageSize: 50 },
+        );
+        if (cancelled) return;
+        const run = page.items.find((entry) => entry.workflow_run_id === activeRunId);
+        if (run && (run.state === "completed" || run.state === "failed")) {
+          // Read the log BEFORE updating `runs`: turning the run terminal in
+          // the list makes `activeRunId` null and cleans this effect up, so
+          // the final state must be committed in one pass before that.
+          const logPage = await client.listExecutionLog({
+            streamId: `workflow-run:${run.workflow_run_id}`,
+            limit: 50,
+          });
+          if (cancelled) return;
+          const failure = latestExecutionFailure(logPage.items);
+          setRuns(page.items);
+          setLogs(logPage.items);
+          setSelectedRunId(run.workflow_run_id);
+          setRecovered(latestAssistantOutput(logPage.items));
+          setRunFailure(failure);
+          setOutcome(
+            run.state === "failed"
+              ? `state=FAILED workflow_run_id=${run.workflow_run_id} state=failed run_no=${run.run_no} message=${failure?.error ?? "execution failed"}`
+              : `state=DISPATCHED workflow_run_id=${run.workflow_run_id} state=completed run_no=${run.run_no}`,
+          );
+          if (run.state === "failed") setDispatchKey(null);
+          setPendingRunId((current) => (current === run.workflow_run_id ? null : current));
+          void refresh();
+          void refreshRuns(activeItemId ?? undefined);
+          return;
+        }
+        setRuns(page.items);
+      } catch {
+        // A transient read failure must not drop the poll; retry next tick.
+      }
+      if (!cancelled) {
+        timer = window.setTimeout(() => void tick(), 500);
+      }
+    };
+    void tick();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [activeItemId, activeRunId, client, refresh, refreshRuns]);
+
   const selectedRun = runs.find((run) => run.workflow_run_id === selectedRunId) ?? null;
 
   const runColumns = [
@@ -297,6 +375,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         选 CLI + 输入真实 prompt，经 ACP 发起一次分发；会话记录与调用日志可查。
         M0 D8 · 三列任务看板（待开始 / 进行中 / 完成）切换状态并持久化，分发时随执行推进。
         M1 D1 · 同一需求可连续发起多轮分发（第 1 轮、第 2 轮……），每轮会话与输出独立保留、可逐轮回看。
+        M1 D3 · 分发在后台异步执行：长 ACP 运行期间界面与其他 IPC 命令保持响应，完成后自动回收终态与输出。
       </Typography.Paragraph>
 
       <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }}>
@@ -423,6 +502,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             <Button
               type="primary"
               loading={dispatchBusy}
+              disabled={dispatchBusy || activeRunId !== null}
               onClick={() => void handleDispatch()}
             >
               发起分发
@@ -467,9 +547,16 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       >
         {recovered === null ? (
           runFailure === null ? (
-            <Typography.Text type="secondary">
-              点击上方会话记录可回收该次执行的输出与终态
-            </Typography.Text>
+            selectedRun !== null &&
+            (selectedRun.state === "running" || selectedRun.state === "created") ? (
+              <Typography.Text type="secondary">
+                {`执行中（${formatRunRound(selectedRun)} 后台 ACP 运行中，界面可继续操作）`}
+              </Typography.Text>
+            ) : (
+              <Typography.Text type="secondary">
+                点击上方会话记录可回收该次执行的输出与终态
+              </Typography.Text>
+            )
           ) : (
             <Space direction="vertical" size="small" style={{ width: "100%" }}>
               <Alert type="error" showIcon message={`执行失败：${runFailure.error}`} />

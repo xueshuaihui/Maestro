@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::thread;
 
 use maestro_application::events as rule;
 use maestro_infrastructure::sqlite::{
@@ -17,10 +18,11 @@ use maestro_infrastructure::sqlite::{
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::acp::{AcpRunner, ProcessAcpRunner, DEFAULT_TIMEOUT_MS};
+use crate::acp::{AcpError, AcpRunner, AcpSessionResult, ProcessAcpRunner, DEFAULT_TIMEOUT_MS};
 use crate::db::{
     begin_persistent, finish_persistent, read_idempotency_row, request_hash,
     scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED, STATE_FAILED,
+    STATE_PROCESSING,
 };
 use crate::runtime::{now_ms, rfc3339_from_ms};
 
@@ -82,7 +84,7 @@ impl DispatchRuntime {
                 "execution.dispatchPrompt requires an object",
             )
         })?;
-        const ALLOWED: [&str; 7] = [
+        const ALLOWED: [&str; 8] = [
             "work_item_id",
             "cli_id",
             "cli_path",
@@ -90,6 +92,7 @@ impl DispatchRuntime {
             "cwd",
             "timeout_ms",
             "idempotency_key",
+            "mode",
         ];
         if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
             return Err(invalid(
@@ -130,6 +133,18 @@ impl DispatchRuntime {
                 correlation_id,
                 "timeout_ms must be in 1000..=600000",
             ));
+        }
+        // M1 D3 additive optional execution mode. Absent keeps the frozen
+        // synchronous behavior; "async" persists the run and returns at once
+        // while the ACP call runs on a background thread.
+        let mode = match object.get("mode") {
+            Some(value) => value
+                .as_str()
+                .ok_or_else(|| invalid(correlation_id, "mode must be a string"))?,
+            None => "sync",
+        };
+        if mode != "sync" && mode != "async" {
+            return Err(invalid(correlation_id, "mode must be sync or async"));
         }
 
         let Some(db) = self.open() else {
@@ -178,6 +193,26 @@ impl DispatchRuntime {
                         "IPC_ERROR",
                         "same idempotency_key previously failed; use a new key to retry",
                         false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_PROCESSING {
+                    // M1 D3 async dispatch: while the background ACP call is
+                    // in flight the accepted snapshot replays, never a second run.
+                    if let Some(response) = row.response_json {
+                        return serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!("stored dispatch result is unreadable: {error}"),
+                                true,
+                                correlation_id,
+                            )
+                        });
+                    }
+                    return Err(DbCommandError::new(
+                        "IPC_ERROR",
+                        "same idempotency_key is still in progress",
+                        true,
                         correlation_id,
                     ));
                 }
@@ -341,145 +376,285 @@ impl DispatchRuntime {
                 "work_item_id": work_item_id,
             }),
         )?;
-        self.transition(&db, correlation_id, &workflow_run_id, "created", "running")?;
+        transition_run(&db, correlation_id, &workflow_run_id, "created", "running")?;
         // M0 D8: a real dispatch advances the Work Item's board state
         // 待开始 -> 进行中 while the ACP call is in flight.
         set_work_item_status(&db, correlation_id, work_item_id, "running")?;
+
+        if mode == "async" {
+            let accepted = workflow_run_view(&workflow_run_id, work_item_id, "running", run_no);
+            // Keep `processing` with the accepted snapshot so a duplicate
+            // request while ACP is in flight replays this run instead of
+            // starting a second one.
+            if let Err(error) = finish_persistent(
+                &db,
+                &scoped,
+                "execution.dispatchPrompt",
+                &hash,
+                &accepted.to_string(),
+                STATE_PROCESSING,
+            ) {
+                return Err(DbCommandError::from_db(error, correlation_id));
+            }
+            let job = AsyncDispatchJob {
+                db_path: self.db_path.clone(),
+                acp: Arc::clone(&self.acp),
+                correlation_id: correlation_id.to_string(),
+                workflow_run_id: workflow_run_id.clone(),
+                stream_id: stream_id.clone(),
+                work_item_id: work_item_id.to_string(),
+                project_id: project_id.clone(),
+                cli_id: cli_id.to_string(),
+                cli_path: cli_path.to_string(),
+                prompt: prompt.to_string(),
+                cwd: cwd.clone(),
+                timeout_ms: timeout_ms as u64,
+                run_no,
+                scoped_key: scoped.clone(),
+                hash: hash.clone(),
+            };
+            let spawned = thread::Builder::new()
+                .name("maestro-acp-dispatch".to_string())
+                .spawn(move || job.run());
+            match spawned {
+                Ok(_) => return Ok(accepted),
+                Err(error) => {
+                    return finish_dispatch_after_acp(
+                        &db,
+                        correlation_id,
+                        &workflow_run_id,
+                        &stream_id,
+                        work_item_id,
+                        &project_id,
+                        cli_id,
+                        cli_path,
+                        prompt,
+                        run_no,
+                        &scoped,
+                        &hash,
+                        Err(AcpError::Io(format!(
+                            "could not start background dispatch: {error}"
+                        ))),
+                    );
+                }
+            }
+        }
 
         // The real ACP call. No database lock is held while the CLI runs.
         let acp_result = self
             .acp
             .run_prompt(Path::new(cli_path), &cwd, prompt, timeout_ms as u64);
-
-        match acp_result {
-            Ok(session) => {
-                let payload = json!({
-                    "cli_id": cli_id,
-                    "cli_path": cli_path,
-                    "session_id": session.session_id,
-                    "stop_reason": session.stop_reason,
-                    "assistant_text": session.assistant_text,
-                    "prompt": prompt,
-                    "transcript_events": session.transcript.len(),
-                });
-                append_log(
-                    &db,
-                    &stream_id,
-                    &project_id,
-                    Some(work_item_id),
-                    Some(&workflow_run_id),
-                    correlation_id,
-                    "acp.prompt.completed",
-                    &format!("ACP prompt completed: session={}", session.session_id),
-                    payload,
-                )?;
-                self.transition(
-                    &db,
-                    correlation_id,
-                    &workflow_run_id,
-                    "running",
-                    "completed",
-                )?;
-                // M0 D8: a completed run advances the board state to 完成
-                // (`accepted`); the operator can still switch it afterwards.
-                set_work_item_status(&db, correlation_id, work_item_id, "accepted")?;
-                let response =
-                    workflow_run_view(&workflow_run_id, work_item_id, "completed", run_no);
-                let response_text = response.to_string();
-                if let Err(error) = finish_persistent(
-                    &db,
-                    &scoped,
-                    "execution.dispatchPrompt",
-                    &hash,
-                    &response_text,
-                    STATE_COMPLETED,
-                ) {
-                    return Err(DbCommandError::from_db(error, correlation_id));
-                }
-                Ok(response)
-            }
-            Err(error) => {
-                let message = error.message();
-                let _ = append_log(
-                    &db,
-                    &stream_id,
-                    &project_id,
-                    Some(work_item_id),
-                    Some(&workflow_run_id),
-                    correlation_id,
-                    "acp.prompt.failed",
-                    "ACP prompt failed",
-                    json!({"cli_id": cli_id, "error": message}),
-                );
-                let _ = self.transition(&db, correlation_id, &workflow_run_id, "running", "failed");
-                // A failed dispatch leaves nothing in flight: return the Work
-                // Item to 待开始 (`draft`) so the board stays truthful.
-                let _ = set_work_item_status(&db, correlation_id, work_item_id, "draft");
-                let failure = json!({
-                    "code": "IPC_ERROR",
-                    "message": message,
-                    "retryable": true,
-                })
-                .to_string();
-                let _ = finish_persistent(
-                    &db,
-                    &scoped,
-                    "execution.dispatchPrompt",
-                    &hash,
-                    &failure,
-                    STATE_FAILED,
-                );
-                Err(DbCommandError::new(
-                    "IPC_ERROR",
-                    message,
-                    true,
-                    correlation_id,
-                ))
-            }
-        }
+        finish_dispatch_after_acp(
+            &db,
+            correlation_id,
+            &workflow_run_id,
+            &stream_id,
+            work_item_id,
+            &project_id,
+            cli_id,
+            cli_path,
+            prompt,
+            run_no,
+            &scoped,
+            &hash,
+            acp_result,
+        )
     }
+}
 
-    fn transition(
-        &self,
-        db: &Db,
-        correlation_id: &str,
-        workflow_run_id: &str,
-        previous: &str,
-        next: &str,
-    ) -> Result<(), DbCommandError> {
-        let now = rfc3339_from_ms(now_ms());
-        let started = next == "running";
-        let ended = next == "completed" || next == "failed";
-        db.with_mut(|connection| {
-            connection
-                .execute(
-                    "UPDATE workflow_runs SET state = ?2, \
+fn transition_run(
+    db: &Db,
+    correlation_id: &str,
+    workflow_run_id: &str,
+    previous: &str,
+    next: &str,
+) -> Result<(), DbCommandError> {
+    let now = rfc3339_from_ms(now_ms());
+    let started = next == "running";
+    let ended = next == "completed" || next == "failed";
+    db.with_mut(|connection| {
+        connection
+            .execute(
+                "UPDATE workflow_runs SET state = ?2, \
                      started_at = CASE WHEN ?3 THEN ?4 ELSE started_at END, \
                      ended_at = CASE WHEN ?5 THEN ?4 ELSE ended_at END \
                      WHERE workflow_run_id = ?1",
-                    rusqlite::params![workflow_run_id, next, started, now.as_str(), ended],
-                )
-                .map_err(|error| {
-                    DbError::sqlite(DbErrorCode::EventAppendFailed, "run transition", error)
-                })
-        })
-        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-        append_event(
-            db,
-            correlation_id,
-            RUN_STATE_CHANGED,
-            RUN_AGGREGATE,
-            workflow_run_id,
-            Some(previous),
-            next,
-            json!({
-                "workflow_run_id": workflow_run_id,
-                "previous_state": previous,
-                "state": next,
-            }),
-        )
-    }
+                rusqlite::params![workflow_run_id, next, started, now.as_str(), ended],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "run transition", error)
+            })
+    })
+    .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    append_event(
+        db,
+        correlation_id,
+        RUN_STATE_CHANGED,
+        RUN_AGGREGATE,
+        workflow_run_id,
+        Some(previous),
+        next,
+        json!({
+            "workflow_run_id": workflow_run_id,
+            "previous_state": previous,
+            "state": next,
+        }),
+    )
+}
 
+/// M1 D3: background ACP execution for `mode: "async"`.
+///
+/// The dispatch request has already persisted the run row (state `running`),
+/// its created/running events, the board status and the `processing`
+/// idempotency snapshot. This job owns everything it needs and opens its own
+/// SQLite connection so the IPC command thread returns immediately.
+struct AsyncDispatchJob {
+    db_path: PathBuf,
+    acp: Arc<dyn AcpRunner>,
+    correlation_id: String,
+    workflow_run_id: String,
+    stream_id: String,
+    work_item_id: String,
+    project_id: String,
+    cli_id: String,
+    cli_path: String,
+    prompt: String,
+    cwd: PathBuf,
+    timeout_ms: u64,
+    run_no: i64,
+    scoped_key: String,
+    hash: String,
+}
+
+impl AsyncDispatchJob {
+    fn run(self) {
+        let acp_result = self.acp.run_prompt(
+            Path::new(&self.cli_path),
+            &self.cwd,
+            &self.prompt,
+            self.timeout_ms,
+        );
+        let Ok(db) = Db::open(&DbConfig::new(self.db_path.clone())) else {
+            return;
+        };
+        let _ = finish_dispatch_after_acp(
+            &db,
+            &self.correlation_id,
+            &self.workflow_run_id,
+            &self.stream_id,
+            &self.work_item_id,
+            &self.project_id,
+            &self.cli_id,
+            &self.cli_path,
+            &self.prompt,
+            self.run_no,
+            &self.scoped_key,
+            &self.hash,
+            acp_result,
+        );
+    }
+}
+
+/// Persist the terminal outcome of one ACP attempt: completion or failure
+/// log, run state transition, board status, and the final idempotency row.
+#[allow(clippy::too_many_arguments)]
+fn finish_dispatch_after_acp(
+    db: &Db,
+    correlation_id: &str,
+    workflow_run_id: &str,
+    stream_id: &str,
+    work_item_id: &str,
+    project_id: &str,
+    cli_id: &str,
+    cli_path: &str,
+    prompt: &str,
+    run_no: i64,
+    scoped: &str,
+    hash: &str,
+    acp_result: Result<AcpSessionResult, AcpError>,
+) -> Result<Value, DbCommandError> {
+    match acp_result {
+        Ok(session) => {
+            let payload = json!({
+                "cli_id": cli_id,
+                "cli_path": cli_path,
+                "session_id": session.session_id,
+                "stop_reason": session.stop_reason,
+                "assistant_text": session.assistant_text,
+                "prompt": prompt,
+                "transcript_events": session.transcript.len(),
+            });
+            append_log(
+                db,
+                stream_id,
+                project_id,
+                Some(work_item_id),
+                Some(workflow_run_id),
+                correlation_id,
+                "acp.prompt.completed",
+                &format!("ACP prompt completed: session={}", session.session_id),
+                payload,
+            )?;
+            transition_run(db, correlation_id, workflow_run_id, "running", "completed")?;
+            // M0 D8: a completed run advances the board state to 完成
+            // (`accepted`); the operator can still switch it afterwards.
+            set_work_item_status(db, correlation_id, work_item_id, "accepted")?;
+            let response = workflow_run_view(workflow_run_id, work_item_id, "completed", run_no);
+            let response_text = response.to_string();
+            if let Err(error) = finish_persistent(
+                db,
+                scoped,
+                "execution.dispatchPrompt",
+                hash,
+                &response_text,
+                STATE_COMPLETED,
+            ) {
+                return Err(DbCommandError::from_db(error, correlation_id));
+            }
+            Ok(response)
+        }
+        Err(error) => {
+            let message = error.message();
+            let _ = append_log(
+                db,
+                stream_id,
+                project_id,
+                Some(work_item_id),
+                Some(workflow_run_id),
+                correlation_id,
+                "acp.prompt.failed",
+                "ACP prompt failed",
+                json!({"cli_id": cli_id, "error": message}),
+            );
+            let _ = transition_run(db, correlation_id, workflow_run_id, "running", "failed");
+            // A failed dispatch leaves nothing in flight: return the Work
+            // Item to 待开始 (`draft`) so the board stays truthful.
+            let _ = set_work_item_status(db, correlation_id, work_item_id, "draft");
+            let failure = json!({
+                "code": "IPC_ERROR",
+                "message": message,
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(
+                db,
+                scoped,
+                "execution.dispatchPrompt",
+                hash,
+                &failure,
+                STATE_FAILED,
+            );
+            Err(DbCommandError::new(
+                "IPC_ERROR",
+                message,
+                true,
+                correlation_id,
+            ))
+        }
+    }
+}
+
+impl DispatchRuntime {
     /// `workflowRun.list`: bounded read of the runs created by dispatch.
     pub fn list_runs(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
         let object = params
@@ -1596,6 +1771,342 @@ mod tests {
             .as_str()
             .expect("assistant text")
             .contains("retry-ok:try again"));
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct SlowEchoAcp {
+        delay_ms: u64,
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl AcpRunner for SlowEchoAcp {
+        fn run_prompt(
+            &self,
+            _cli_path: &Path,
+            _cwd: &Path,
+            prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            use std::sync::atomic::Ordering;
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(self.delay_ms));
+            Ok(AcpSessionResult {
+                session_id: format!("sess-slow-{prompt}"),
+                assistant_text: format!("slow-ok:{prompt}"),
+                stop_reason: Some("end_turn".to_string()),
+                protocol_version: Some(1),
+                transcript: vec![json!({"method": "session/update"})],
+            })
+        }
+    }
+
+    #[test]
+    fn m1_d3_async_dispatch_returns_immediately_and_reads_stay_responsive() {
+        use std::sync::atomic::Ordering;
+        use std::time::{Duration, Instant};
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runner = Arc::new(SlowEchoAcp {
+            delay_ms: 1_500,
+            calls: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-m1-d3".to_string(),
+            Arc::clone(&runner) as Arc<dyn AcpRunner>,
+        );
+        let params = json!({
+            "work_item_id": work_item_id,
+            "cli_id": "cli-buddycn",
+            "cli_path": "buddycn",
+            "prompt": "long task",
+            "timeout_ms": 5000,
+            "mode": "async",
+            "idempotency_key": "op-m1-d3-async",
+        });
+
+        let started = Instant::now();
+        let accepted = runtime
+            .dispatch("cid-m1-d3-start", &params)
+            .expect("async dispatch accepted");
+        let dispatch_elapsed = started.elapsed();
+        assert!(
+            dispatch_elapsed < Duration::from_millis(800),
+            "async dispatch must return before the ACP call ends: {dispatch_elapsed:?}"
+        );
+        assert_eq!(accepted["state"], "running");
+        assert_eq!(accepted["run_no"], 1);
+        let run_id = accepted["workflow_run_id"]
+            .as_str()
+            .expect("run id")
+            .to_string();
+
+        // Other IPC read handlers still answer while ACP is in flight.
+        let read_started = Instant::now();
+        let runs = runtime
+            .list_runs("cid-m1-d3-list", &json!({"work_item_id": work_item_id}))
+            .expect("list runs during ACP");
+        let read_elapsed = read_started.elapsed();
+        assert!(
+            read_elapsed < Duration::from_millis(500),
+            "workflowRun.list blocked during ACP: {read_elapsed:?}"
+        );
+        assert_eq!(runs["items"][0]["state"], "running");
+        let logs = runtime
+            .list_log(
+                "cid-m1-d3-log-running",
+                &json!({"stream_id": format!("workflow-run:{run_id}")}),
+            )
+            .expect("list log during ACP");
+        assert_eq!(logs["items"].as_array().expect("items").len(), 0);
+
+        // Same key while in flight replays the accepted snapshot, no second run.
+        let duplicate = runtime
+            .dispatch("cid-m1-d3-dup", &params)
+            .expect("in-flight replay");
+        assert_eq!(duplicate, accepted);
+        assert_eq!(runner.calls.load(Ordering::SeqCst), 1);
+
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let mut state = String::new();
+        while Instant::now() < deadline {
+            let page = runtime
+                .list_runs("cid-m1-d3-poll", &json!({"work_item_id": work_item_id}))
+                .expect("poll");
+            state = page["items"][0]["state"].as_str().unwrap_or("").to_string();
+            if state == "completed" || state == "failed" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_eq!(state, "completed", "background ACP must reach completed");
+        let logs = runtime
+            .list_log(
+                "cid-m1-d3-log",
+                &json!({"stream_id": format!("workflow-run:{run_id}")}),
+            )
+            .expect("completed log");
+        let items = logs["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["event_type"], "acp.prompt.completed");
+        assert!(items[0]["payload_json"]["assistant_text"]
+            .as_str()
+            .expect("assistant text")
+            .contains("slow-ok:long task"));
+
+        // Completed replay returns the terminal response for the same run.
+        let replayed = runtime
+            .dispatch("cid-m1-d3-replay", &params)
+            .expect("completed replay");
+        assert_eq!(replayed["workflow_run_id"], run_id);
+        assert_eq!(replayed["state"], "completed");
+
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        let status: String = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT status FROM work_items WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))
+            })
+            .expect("status");
+        assert_eq!(status, "accepted");
+        let run_count: i64 = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM workflow_runs WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "count", e))
+            })
+            .expect("run count");
+        assert_eq!(run_count, 1);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct SlowFailThenSucceedAcp {
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl AcpRunner for SlowFailThenSucceedAcp {
+        fn run_prompt(
+            &self,
+            _cli_path: &Path,
+            _cwd: &Path,
+            prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            use std::sync::atomic::Ordering;
+            let call = self.calls.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            if call == 0 {
+                return Err(AcpError::Timeout { timeout_ms: 2_500 });
+            }
+            Ok(AcpSessionResult {
+                session_id: "sess-m1-d3-retry".to_string(),
+                assistant_text: format!("async-retry-ok:{prompt}"),
+                stop_reason: Some("end_turn".to_string()),
+                protocol_version: Some(1),
+                transcript: vec![json!({"method": "session/update"})],
+            })
+        }
+    }
+
+    #[test]
+    fn m1_d3_async_failure_is_terminal_and_retry_with_new_key_succeeds() {
+        use std::time::{Duration, Instant};
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-m1-d3-fail".to_string(),
+            Arc::new(SlowFailThenSucceedAcp {
+                calls: std::sync::atomic::AtomicUsize::new(0),
+            }),
+        );
+        let failed_params = json!({
+            "work_item_id": work_item_id,
+            "cli_id": "cli-broken",
+            "cli_path": "broken-acp",
+            "prompt": "try slow",
+            "timeout_ms": 2500,
+            "mode": "async",
+            "idempotency_key": "op-m1-d3-fail",
+        });
+        let accepted = runtime
+            .dispatch("cid-m1-d3-fail-start", &failed_params)
+            .expect("async accept");
+        assert_eq!(accepted["state"], "running");
+        let failed_run_id = accepted["workflow_run_id"]
+            .as_str()
+            .expect("run id")
+            .to_string();
+
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let mut state = String::new();
+        while Instant::now() < deadline {
+            let page = runtime
+                .list_runs(
+                    "cid-m1-d3-fail-poll",
+                    &json!({"work_item_id": work_item_id}),
+                )
+                .expect("poll");
+            state = page["items"][0]["state"].as_str().unwrap_or("").to_string();
+            if state == "failed" || state == "completed" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_eq!(state, "failed");
+        let logs = runtime
+            .list_log(
+                "cid-m1-d3-fail-log",
+                &json!({"stream_id": format!("workflow-run:{failed_run_id}")}),
+            )
+            .expect("failed log");
+        let items = logs["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["event_type"], "acp.prompt.failed");
+        assert!(items[0]["payload_json"]["error"]
+            .as_str()
+            .expect("error")
+            .contains("timed out after 2500ms"));
+
+        let replay = runtime
+            .dispatch("cid-m1-d3-fail-replay", &failed_params)
+            .expect_err("failed key replay must not re-run");
+        assert!(replay
+            .message
+            .contains("same idempotency_key previously failed"));
+
+        let retry_params = json!({
+            "work_item_id": work_item_id,
+            "cli_id": "cli-buddycn",
+            "cli_path": "buddycn",
+            "prompt": "try slow again",
+            "timeout_ms": 2500,
+            "mode": "async",
+            "idempotency_key": "op-m1-d3-retry",
+        });
+        let retry_accepted = runtime
+            .dispatch("cid-m1-d3-retry-start", &retry_params)
+            .expect("async retry accept");
+        assert_eq!(retry_accepted["state"], "running");
+        assert_eq!(retry_accepted["run_no"], 2);
+        let retry_run_id = retry_accepted["workflow_run_id"]
+            .as_str()
+            .expect("retry id")
+            .to_string();
+        assert_ne!(retry_run_id, failed_run_id);
+
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let mut retry_state = String::new();
+        while Instant::now() < deadline {
+            let page = runtime
+                .list_runs(
+                    "cid-m1-d3-retry-poll",
+                    &json!({"work_item_id": work_item_id}),
+                )
+                .expect("retry poll");
+            retry_state = page["items"][0]["state"].as_str().unwrap_or("").to_string();
+            if retry_state == "failed" || retry_state == "completed" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_eq!(retry_state, "completed");
+
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        let status: String = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT status FROM work_items WHERE work_item_id = ?1",
+                        [work_item_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))
+            })
+            .expect("status");
+        assert_eq!(status, "accepted");
+        let runs: Vec<(String, String, i64)> = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT workflow_run_id, state, run_no FROM workflow_runs \
+                         WHERE work_item_id = ?1 ORDER BY run_no",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prep runs", e))?;
+                let rows = statement
+                    .query_map([work_item_id.as_str()], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "q runs", e))?;
+                let mut out = Vec::new();
+                for row in rows {
+                    out.push(
+                        row.map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "r", e))?,
+                    );
+                }
+                Ok::<_, DbError>(out)
+            })
+            .expect("runs");
+        assert_eq!(
+            runs,
+            vec![
+                (failed_run_id, "failed".to_string(), 1),
+                (retry_run_id, "completed".to_string(), 2)
+            ]
+        );
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -504,6 +504,10 @@ export function latestExecutionFailure(
   return { record_id: latest.record_id, error, occurred_at: latest.occurred_at };
 }
 
+/** M1 D3 additive execution modes of `execution.dispatchPrompt`. */
+export const DISPATCH_MODES = ["sync", "async"] as const;
+export type DispatchMode = (typeof DISPATCH_MODES)[number];
+
 /** Wire args of `execution.dispatchPrompt` (additive D6 request). */
 export interface DispatchPromptParams {
   readonly workItemId: string;
@@ -513,6 +517,7 @@ export interface DispatchPromptParams {
   readonly idempotencyKey: string;
   readonly cwd?: string;
   readonly timeoutMs?: number;
+  readonly mode?: DispatchMode;
 }
 
 /** Wire args of `workflowRun.list` (`$defs/ScopedListRequest`). */
@@ -1775,6 +1780,12 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       if (params.timeoutMs !== undefined && (!Number.isInteger(params.timeoutMs) || params.timeoutMs < 1000 || params.timeoutMs > 600000)) {
         throw new IpcContractError("timeout_ms must be an integer in 1000..=600000");
       }
+      if (
+        params.mode !== undefined &&
+        !(DISPATCH_MODES as readonly string[]).includes(params.mode)
+      ) {
+        throw new IpcContractError(`mode is not one of ${DISPATCH_MODES.join(" | ")}: ${String(params.mode)}`);
+      }
       return asWorkflowRun(
         await call("execution.dispatchPrompt", {
           work_item_id: params.workItemId,
@@ -1784,6 +1795,7 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
           ...(params.cwd !== undefined ? { cwd: params.cwd } : {}),
           ...(params.timeoutMs !== undefined ? { timeout_ms: params.timeoutMs } : {}),
+          ...(params.mode !== undefined ? { mode: params.mode } : {}),
         }),
       );
     },

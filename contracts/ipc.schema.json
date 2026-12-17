@@ -6376,7 +6376,7 @@
       ]
     },
     "ExecutionDispatchRequest": {
-      "description": "M0 D6 additive: send one real prompt to a discovered CLI over ACP for an existing Work Item. The result is the frozen WorkflowRun $def. Mutating: idempotency_key is required and keyed per (work_item_id, cli_id, prompt).",
+      "description": "M0 D6 additive: send one real prompt to a discovered CLI over ACP for an existing Work Item. The result is the frozen WorkflowRun $def. Mutating: idempotency_key is required and keyed per (work_item_id, cli_id, prompt). M1 D3 additive optional mode: absent/\"sync\" keeps the synchronous contract (terminal result or error); \"async\" persists the run as `running` and returns immediately while ACP runs in the background, polled through workflowRun.list / executionLog.list.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6414,6 +6414,14 @@
         "idempotency_key": {
           "type": "string",
           "minLength": 1
+        },
+        "mode": {
+          "description": "M1 D3 additive optional execution mode; absent means sync.",
+          "type": "string",
+          "enum": [
+            "sync",
+            "async"
+          ]
         }
       }
     },

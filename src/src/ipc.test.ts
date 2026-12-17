@@ -1368,6 +1368,7 @@ test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send s
     idempotencyKey: "op-d6-1",
     cwd: "D:/www/Maestro",
     timeoutMs: 30000,
+    mode: "async",
   });
   assert.equal(run.workflow_run_id, D6_RUN.workflow_run_id);
   const dispatchCall = seen[0]!;
@@ -1377,6 +1378,7 @@ test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send s
   assert.equal(dispatchCall.args["prompt"], "say hello");
   assert.equal(dispatchCall.args["idempotency_key"], "op-d6-1");
   assert.equal(dispatchCall.args["timeout_ms"], 30000);
+  assert.equal(dispatchCall.args["mode"], "async");
 
   const runs = await client.listWorkflowRuns({ workItemId: "wi-0000000000000001", pageSize: 10 });
   assert.equal(runs.items.length, 1);
@@ -1391,6 +1393,18 @@ test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send s
   const calls = seen.length;
   await assert.rejects(
     () => client.dispatchPrompt({ workItemId: "wi-1", cliId: "c", cliPath: "p", prompt: "", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.dispatchPrompt({
+        workItemId: "wi-1",
+        cliId: "c",
+        cliPath: "p",
+        prompt: "hi",
+        idempotencyKey: "k",
+        mode: "background" as unknown as "async",
+      }),
     IpcContractError,
   );
   await assert.rejects(() => client.listExecutionLog({ streamId: "" }), IpcContractError);

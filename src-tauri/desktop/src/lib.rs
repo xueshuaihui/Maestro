@@ -1072,6 +1072,7 @@ async fn execution_dispatch_prompt(
     cwd: Option<String>,
     timeout_ms: Option<i64>,
     idempotency_key: Option<String>,
+    mode: Option<String>,
 ) -> Result<Value, CommandError> {
     let cid = correlation_id();
     let mut params = serde_json::Map::new();
@@ -1082,6 +1083,7 @@ async fn execution_dispatch_prompt(
         ("prompt", prompt),
         ("cwd", cwd),
         ("idempotency_key", idempotency_key),
+        ("mode", mode),
     ] {
         if let Some(value) = value {
             params.insert(key.to_string(), Value::from(value));
