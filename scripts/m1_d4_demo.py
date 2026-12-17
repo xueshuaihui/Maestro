@@ -259,18 +259,20 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
         return state
 
     # ---------- GUI helpers ----------
-    def choose_option(self, pid: int, select_label: str, option_label: str) -> bool:
+    def choose_option(self, pid: int, select_label: str, option_label: str,
+                      option_index: int = 0) -> bool:
         """Open one antd Select by its aria-label and click the visible option
-        text through rowctl; the option labels are unique on the page."""
+        text through rowctl (used for the CLI selectors)."""
+        del option_index
         for _ in range(3):
             self.activate(pid)
             if not self.press(pid, select_label, 15):
                 time.sleep(0.5)
                 continue
-            time.sleep(0.7)
+            time.sleep(0.8)
             r = self.sh([self.rowctl, str(pid), option_label, "click"])
             time.sleep(0.6)
-            if r.returncode == 0 and self.wait_for_token(pid, option_label, 3):
+            if r.returncode == 0 and self.wait_for_token(pid, option_label, 4):
                 return True
             self.sh([self.keyctl, "key", "Escape"])
             time.sleep(0.4)
@@ -371,7 +373,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             time.sleep(0.6)
 
             # ---------------- Round 1: failure (terminal + error + timing) ----
-            if not self.choose_option(pid, "分发 CLI", BROKEN_NAME):
+            if not self.choose_option(pid, "分发 CLI", BROKEN_NAME, 0):
                 raise RuntimeError("could not select broken CLI")
             if not self.replace_into(pid, "分发 prompt", PROMPT_FAIL):
                 raise RuntimeError("could not type failure prompt")
@@ -432,18 +434,22 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             self.screenshot(pid, "d4-failure-observability.png")
 
             # ---------------- observability filters (failure state) ----------
-            fail_filter = (self.choose_option(pid, "会话状态筛选", "仅失败")
+            fail_filter = (self.press(pid, "仅失败", 10)
                            and self.wait_for_token(pid, "会话记录（1/1）", 8))
-            completed_filter_empty = (self.choose_option(pid, "会话状态筛选", "仅完成")
-                                      and self.wait_for_token(pid, "会话记录（0/1）", 8)
-                                      and self.wait_for_token(
-                                          pid, "当前会话状态筛选下无匹配记录", 8))
-            reset_runs = (self.choose_option(pid, "会话状态筛选", "全部状态")
-                          and self.wait_for_token(pid, "会话记录（1）", 8))
-            log_completed_empty = (self.choose_option(pid, "日志筛选", "仅完成事件")
+            c_opt = self.press(pid, "仅完成", 10)
+            c_title = self.wait_for_token(pid, "会话记录（0/1）", 8)
+            c_empty = self.wait_for_token(pid, "当前会话状态筛选下无匹配记录", 8)
+            completed_filter_empty = c_opt and c_title and c_empty
+            r_opt = self.press(pid, "全部状态", 10)
+            r_title = self.wait_for_token(pid, "会话记录（1）", 8)
+            reset_runs = r_opt and r_title
+            # Bring the invocation-log card into view before opening its
+            # Select so the popup options are clickable inside the window.
+            self.snapshot_scroll(pid, 0)
+            log_completed_empty = (self.press(pid, "仅完成事件", 10)
                                    and self.wait_for_token(pid, "调用日志（0/1）", 8)
                                    and self.wait_for_token(pid, "当前日志筛选下无匹配日志", 8))
-            log_failed_opt = self.choose_option(pid, "日志筛选", "仅失败事件")
+            log_failed_opt = self.press(pid, "仅失败事件", 10)
             log_failed_title = self.wait_for_token(pid, "调用日志（1/1）", 8)
             log_failed_error = self.wait_for_token(pid, FAIL_TOKEN, 8)
             log_failed = log_failed_opt and log_failed_title and log_failed_error
@@ -453,6 +459,8 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                       run_filter_failed=fail_filter,
                       run_filter_completed_empty=completed_filter_empty,
                       run_filter_reset=reset_runs,
+                      c_opt=c_opt, c_title=c_title, c_empty=c_empty,
+                      r_opt=r_opt, r_title=r_title,
                       log_filter_completed_empty=log_completed_empty,
                       log_filter_failed_error=log_failed,
                       log_failed_opt=log_failed_opt,
@@ -460,14 +468,14 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                       log_failed_error=log_failed_error)
             if not filtered_ok:
                 raise RuntimeError("observability filters did not narrow the tables")
-            self.snapshot_scroll(pid, -900)
+            self.snapshot_scroll(pid, -700)
             self.screenshot(pid, "d4-filters-failed.png")
-            reset_logs = (self.choose_option(pid, "日志筛选", "全部日志")
+            reset_logs = (self.press(pid, "全部日志", 10)
                           and self.wait_for_token(pid, "调用日志（1）", 8))
             self.step("observability_log_filter_reset", reset_logs)
 
             # ---------------- Round 2: retry succeeds (multi-round history) ---
-            if not self.choose_option(pid, "分发 CLI", OK_NAME):
+            if not self.choose_option(pid, "分发 CLI", OK_NAME, 1):
                 raise RuntimeError("could not select working CLI")
             if not self.replace_into(pid, "分发 prompt", PROMPT_OK):
                 raise RuntimeError("could not type retry prompt")
@@ -535,7 +543,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             self.step("round1_failure_still_recallable", round1_recall)
 
             # ---------------- Round 3: slow async round while polling -------
-            if not self.choose_option(pid, "分发 CLI", SLOW_NAME):
+            if not self.choose_option(pid, "分发 CLI", SLOW_NAME, 2):
                 raise RuntimeError("could not select slow CLI")
             if not self.replace_into(pid, "分发 prompt", PROMPT_SLOW):
                 raise RuntimeError("could not type slow prompt")
@@ -653,9 +661,10 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                 pid2, "第 3 轮", f"workflow_run_id={slow_run_id} stop_reason=end_turn")
             r3_after = (clicked_r3 and EXPECT_SLOW in self.dump(pid2)
                         and "终态=完成（completed）" in self.dump(pid2))
-            filter_after = (self.choose_option(pid2, "会话状态筛选", "仅失败")
+            self.snapshot_scroll(pid2, -900)
+            filter_after = (self.press(pid2, "仅失败", 10)
                             and self.wait_for_token(pid2, "会话记录（1/3）", 8))
-            reset_after = (self.choose_option(pid2, "会话状态筛选", "全部状态")
+            reset_after = (self.press(pid2, "全部状态", 10)
                            and self.wait_for_token(pid2, "会话记录（3）", 8))
             restart_ok = (gui_item and gui_sess and gui_done and db_ok
                           and r1_after and r2_after and r3_after

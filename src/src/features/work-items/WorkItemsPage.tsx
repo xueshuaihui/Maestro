@@ -21,9 +21,7 @@ import {
   formatRunState,
   latestAssistantOutput,
   latestExecutionFailure,
-  LOG_EVENT_FILTERS,
   newIdempotencyKey,
-  RUN_STATE_FILTERS,
   toAppError,
   type AppError,
   type CliInstallationView,
@@ -581,16 +579,16 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       >
         <Space wrap style={{ marginBottom: 12 }}>
           <Typography.Text type="secondary">会话状态筛选</Typography.Text>
-          <Select<RunStateFilter>
-            aria-label="会话状态筛选"
-            value={runFilter}
-            onChange={setRunFilter}
-            style={{ width: 180 }}
-            options={RUN_STATE_FILTERS.map((value) => ({
-              value,
-              label: runFilterOptions.find((option) => option.value === value)?.label ?? value,
-            }))}
-          />
+          {runFilterOptions.map((option) => (
+            <Button
+              key={option.value}
+              size="small"
+              type={runFilter === option.value ? "primary" : "default"}
+              onClick={() => setRunFilter(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
         </Space>
         <Table
           rowKey="workflow_run_id"
@@ -672,16 +670,16 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
       >
         <Space wrap style={{ marginBottom: 12 }}>
           <Typography.Text type="secondary">日志筛选</Typography.Text>
-          <Select<LogEventFilter>
-            aria-label="日志筛选"
-            value={logFilter}
-            onChange={setLogFilter}
-            style={{ width: 200 }}
-            options={LOG_EVENT_FILTERS.map((value) => ({
-              value,
-              label: logFilterOptions.find((option) => option.value === value)?.label ?? value,
-            }))}
-          />
+          {logFilterOptions.map((option) => (
+            <Button
+              key={option.value}
+              size="small"
+              type={logFilter === option.value ? "primary" : "default"}
+              onClick={() => setLogFilter(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
         </Space>
         <Table
           rowKey="record_id"
