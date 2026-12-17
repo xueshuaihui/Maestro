@@ -206,13 +206,24 @@ D6 验收（PLAN-001 §2）：选一条 Work Item + 选一个已发现 CLI，经
 - 后端新增 `acp.rs`：封装 `buddycn --acp` 的 NDJSON JSON-RPC 客户端（`initialize`→`session/new`→`session/prompt`，`CREATE_NO_WINDOW` + watchdog 超时，默认 CLI 路径 `D:\xuesh\AppData\Local\Programs\CodeBuddy CN\bin\buddycn.cmd`，超时 120s）；`dispatch.rs`：落 `workflow_runs` / `execution_streams` / `execution_log_records` 并写 `workflow.run.created` / `state.changed` / `execution_log.appended` 事件，带幂等键，全部复用已存在产品表，无新 DDL。
 - 前端 `WorkItemsPage`（需求工作台路由 `/work-items`）加"选需求 + 选 CLI + 输入 prompt → 分发"交互，展示最近会话记录与调用日志；所有值来自真实 IPC（`execution.dispatchPrompt` / `workflowRun.list` / `executionLog.list`），无 mock。
 - **验收边界（如实记录）**：headless 链路证明 ACP 分发 + 响应回收链路打通，且实现代码已落库可查；但桌面客户端 GUI 点击路径未跑（Windows Hello PIN 登录无法完成计算机控制一次性授权，需输入"电脑登录密码"），`CLIENT-SMOKE-01` 未单独跑 GUI 冒烟。此边界经用户明确知悉并接受为 M0 本轮验收口径，不降低 ACP 链路真实性。
-- 产品实现代码在 `main` 工作区，本轮 commit 本地落库、未 push 远程（待项目负责人确认后推送）。
+- 产品实现代码在 `main` 工作区，D6 提交 `61457174` 已提交并推送至 `origin/main`（2026-12-17 项目负责人确认后同步远程；此前"未 push"的记录已过时，见 §6 收敛说明）。
 
 ### 4e.5 证据引用（本机留档，gitignored）
 
 - `evidence/client_harness/M0-D6/transcript.ndjson`（45 行完整 JSON-RPC 交互：send/recv + 时间戳）
 - `evidence/client_harness/M0-D6/harness-report.json`（步骤计时、prompt、响应、sessionId、stopReason）
 - `evidence/client_harness/M0-D6/gate.json`（`real_acp_operation: PASS` + `mode: headless ACP chain verification (no GUI)`）
+
+### 4e.6 遗留收敛（2026-12-17 晚，用户要求"重新收敛后从 D7 继续"）
+
+D6 提交 `61457174` 当时自测漏掉两处门禁失败，均属可逆收敛，不改契约、不改产品行为：
+
+| 遗留项 | 症状 | 修复 |
+|---|---|---|
+| 文档契约守卫未同步 | `test_document_contracts.py` 仍断言 `$defs=243` / `commands=146`，而 D6 已把契约加到 244/147（只同步了 `test_schema_invariants.py`） | 把该脚本两处冻结计数更新到 244/147，与 `test_schema_invariants.py` 一致；不放宽断言 |
+| desktop clippy `-D warnings` 失败 | 5 个错误：`dispatch.rs` 顶层 `AcpError`/`AcpSessionResult` 未使用、机器专用死常量 `DEFAULT_CLI_PATH`、`append_event`/`append_log`/`execution_dispatch_prompt` 参数超限 | unused imports 移入 `#[cfg(test)]` 模块；删除无调用方的硬编码 Windows 路径常量（CLI 路径本就必填）；三处参数超限按项目既有先例加 `#[allow(clippy::too_many_arguments)]` |
+
+收敛后门禁：desktop `cargo test --lib` 84/84、`cargo clippy --all-targets -- -D warnings` 干净、前端 typecheck/test/build 全绿、9 项文档与契约守卫全绿。看板 `rlxe7w` 先转回 `running`，本轮推送后复位 `done`。
 
 ## 5. 已接受 / 拒绝的决策
 
@@ -239,6 +250,6 @@ D6 验收（PLAN-001 §2）：选一条 Work Item + 选一个已发现 CLI，经
 - 已知限制：M0 的 workItem.create 使用固定 M0 骨架 project/workflow/team 满足 revision 外键，不提供这些实体的编辑 UI（属后续 M1+ 范围，不阻塞 M0 闭环）。
 - Slip 记录：无（D2、D3、D4、D5、D6 均为提前完成；D6 计划日 12-23，12-17 本机以 headless ACP 链路提前完成）。
 - 看板同步（2026-12-17 补正）：WorkBuddy 项目任务看板是执行状态的外部视图，D4/D5 在仓库完成后未同步，导致看板仍停在「待开始」（滞后于 main）。已补登 D4、D5 为「完成」并附提交/证据评论。
-  - D6（看板 `rlxe7w`）：2026-12-17 按用户要求由 `claim`→`running` 起跑；headless ACP 验收通过后转 `done` 并附证据索引评论（本轮 commit 本地落库、未 push 远程，待项目负责人确认后推送）。
+  - D6（看板 `rlxe7w`）：2026-12-17 起跑并经 headless ACP 验收转 `done`、附证据索引评论；提交 `61457174` 已推送 `origin/main`。2026-12-17 晚按用户要求进行遗留收敛：看板先转回 `running`，收敛通过后复位 `done`（见 §4e.6）。
   - 固化规则：每个 Dn 在「提交推送 + 本文件登记」的**同一轮**内立即同步看板——开始执行时置 `running`（进行中），验证通过并推送后置 `done`（完成）并附 commit 评论；不得拖到收尾批量补。
   - 看板状态映射：`claim`=待开始、`running`=进行中、`done`=完成。

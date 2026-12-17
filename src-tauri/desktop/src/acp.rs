@@ -17,11 +17,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-/// Default local CLI discovered on the dev machine (CodeBuddy CN 5.0.0). The
-/// dispatch command carries an explicit `cli_path` from `cli.list`, so this is
-/// only a documented fallback for callers that omit it.
-pub const DEFAULT_CLI_PATH: &str =
-    r"D:\xuesh\AppData\Local\Programs\CodeBuddy CN\bin\buddycn.cmd";
+/// Watchdog budget for one ACP session (initialize → session/new → prompt).
+/// The CLI path is always supplied explicitly by `execution.dispatchPrompt`
+/// from `cli.list`; there is no machine-specific default.
 pub const DEFAULT_TIMEOUT_MS: u64 = 120_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,7 +75,9 @@ impl AcpRunner for ProcessAcpRunner {
         let is_script = cli_path
             .extension()
             .and_then(|extension| extension.to_str())
-            .map(|extension| extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat"))
+            .map(|extension| {
+                extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat")
+            })
             .unwrap_or(false);
 
         let mut command = build_command(cli_path, is_script);
@@ -94,9 +94,9 @@ impl AcpRunner for ProcessAcpRunner {
             command.creation_flags(CREATE_NO_WINDOW);
         }
 
-        let mut child = command
-            .spawn()
-            .map_err(|error| AcpError::Io(format!("spawn {} failed: {error}", cli_path.display())))?;
+        let mut child = command.spawn().map_err(|error| {
+            AcpError::Io(format!("spawn {} failed: {error}", cli_path.display()))
+        })?;
         let stdin = child
             .stdin
             .take()
@@ -186,7 +186,9 @@ fn read_line<R: BufRead>(reader: &mut R) -> Result<String, AcpError> {
         .read_line(&mut line)
         .map_err(|error| AcpError::Io(format!("read ACP response: {error}")))?;
     if count == 0 {
-        return Err(AcpError::Io("ACP stream closed before a response".to_string()));
+        return Err(AcpError::Io(
+            "ACP stream closed before a response".to_string(),
+        ));
     }
     Ok(line)
 }
@@ -212,7 +214,9 @@ fn read_response<R: BufRead>(reader: &mut R, id: i64) -> Result<Value, AcpError>
             return Err(AcpError::Server { code, message });
         }
         if value.get("result").is_none() {
-            return Err(AcpError::Protocol(format!("ACP response {id} has no result")));
+            return Err(AcpError::Protocol(format!(
+                "ACP response {id} has no result"
+            )));
         }
         return Ok(value);
     }
@@ -224,7 +228,11 @@ fn read_response<R: BufRead>(reader: &mut R, id: i64) -> Result<Value, AcpError>
 /// prompt result. Both are collected, never invented.
 fn collect_text(value: &Value) -> String {
     let mut out = String::new();
-    if let Some(update) = value.get("params").and_then(|p| p.get("update")).or_else(|| value.get("update")) {
+    if let Some(update) = value
+        .get("params")
+        .and_then(|p| p.get("update"))
+        .or_else(|| value.get("update"))
+    {
         push_text(&mut out, update);
     }
     push_text(&mut out, value);
@@ -254,7 +262,11 @@ fn push_text(out: &mut String, value: &Value) {
 }
 
 fn collect_stop_reason(value: &Value) -> Option<String> {
-    if let Some(reason) = value.get("result").and_then(|r| r.get("stopReason")).and_then(Value::as_str) {
+    if let Some(reason) = value
+        .get("result")
+        .and_then(|r| r.get("stopReason"))
+        .and_then(Value::as_str)
+    {
         return Some(reason.to_string());
     }
     if let Some(reason) = value

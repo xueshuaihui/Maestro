@@ -1032,6 +1032,7 @@ async fn work_item_list(
 // already-declared read commands `workflowRun.list` / `executionLog.list`.
 // Additive proxies onto the real daemon; the shell never spawns a CLI itself.
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
     supervisor: tauri::State<'_, Arc<Supervisor>>,
     work_item_id: Option<String>,

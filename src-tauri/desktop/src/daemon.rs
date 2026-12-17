@@ -1984,28 +1984,26 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
         // this arm only logs + encodes.
-        "execution.dispatchPrompt" => {
-            match node.dispatch.dispatch(&correlation_id, params) {
-                Ok(result) => {
-                    log(&attempt_log_line(
-                        "execution.dispatchPrompt",
-                        "ok",
-                        "OK",
-                        &correlation_id,
-                    ));
-                    success_envelope(id, result)
-                }
-                Err(error) => {
-                    log(&attempt_log_line(
-                        "execution.dispatchPrompt",
-                        "error",
-                        &error.code,
-                        &correlation_id,
-                    ));
-                    db_error_envelope(id, &error)
-                }
+        "execution.dispatchPrompt" => match node.dispatch.dispatch(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "execution.dispatchPrompt",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
             }
-        }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "execution.dispatchPrompt",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         "workflowRun.list" => match node.dispatch.list_runs(&correlation_id, params) {
             Ok(result) => {
                 log(&attempt_log_line(

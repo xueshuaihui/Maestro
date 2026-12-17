@@ -17,9 +17,7 @@ use maestro_infrastructure::sqlite::{
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::acp::{
-    AcpError, AcpRunner, AcpSessionResult, ProcessAcpRunner, DEFAULT_TIMEOUT_MS,
-};
+use crate::acp::{AcpRunner, ProcessAcpRunner, DEFAULT_TIMEOUT_MS};
 use crate::db::{
     begin_persistent, finish_persistent, read_idempotency_row, request_hash,
     scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED, STATE_FAILED,
@@ -76,9 +74,12 @@ impl DispatchRuntime {
 
     /// `execution.dispatchPrompt`: one idempotent ACP dispatch for a Work Item.
     pub fn dispatch(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
-        let object = params
-            .as_object()
-            .ok_or_else(|| invalid(correlation_id, "execution.dispatchPrompt requires an object"))?;
+        let object = params.as_object().ok_or_else(|| {
+            invalid(
+                correlation_id,
+                "execution.dispatchPrompt requires an object",
+            )
+        })?;
         const ALLOWED: [&str; 7] = [
             "work_item_id",
             "cli_id",
@@ -123,7 +124,10 @@ impl DispatchRuntime {
             None => DEFAULT_TIMEOUT_MS as i64,
         };
         if !(1_000..=600_000).contains(&timeout_ms) {
-            return Err(invalid(correlation_id, "timeout_ms must be in 1000..=600000"));
+            return Err(invalid(
+                correlation_id,
+                "timeout_ms must be in 1000..=600000",
+            ));
         }
 
         let Some(db) = self.open() else {
@@ -297,7 +301,11 @@ impl DispatchRuntime {
                 ],
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert execution_stream", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "insert execution_stream",
+                    error,
+                )
             })?;
             tx.commit().map_err(|error| {
                 DbError::sqlite(DbErrorCode::EventAppendFailed, "commit dispatch tx", error)
@@ -364,8 +372,15 @@ impl DispatchRuntime {
                     &format!("ACP prompt completed: session={}", session.session_id),
                     payload,
                 )?;
-                self.transition(&db, correlation_id, &workflow_run_id, "running", "completed")?;
-                let response = workflow_run_view(&workflow_run_id, work_item_id, "completed", run_no);
+                self.transition(
+                    &db,
+                    correlation_id,
+                    &workflow_run_id,
+                    "running",
+                    "completed",
+                )?;
+                let response =
+                    workflow_run_view(&workflow_run_id, work_item_id, "completed", run_no);
                 let response_text = response.to_string();
                 if let Err(error) = finish_persistent(
                     &db,
@@ -407,7 +422,12 @@ impl DispatchRuntime {
                     &failure,
                     STATE_FAILED,
                 );
-                Err(DbCommandError::new("IPC_ERROR", message, true, correlation_id))
+                Err(DbCommandError::new(
+                    "IPC_ERROR",
+                    message,
+                    true,
+                    correlation_id,
+                ))
             }
         }
     }
@@ -646,8 +666,24 @@ impl DispatchRuntime {
 }
 
 type LogRow = (
-    String, String, i64, i64, String, String, Option<String>, Option<String>, String,
-    Option<String>, String, Option<String>, String, String, String, String, String, String,
+    String,
+    String,
+    i64,
+    i64,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
     Option<String>,
 );
 
@@ -700,6 +736,7 @@ fn log_view(row: &LogRow) -> Value {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn append_event(
     db: &Db,
     correlation_id: &str,
@@ -736,6 +773,7 @@ fn append_event(
 }
 
 /// Append one hash-chained record to an execution stream and bump `next_seq`.
+#[allow(clippy::too_many_arguments)]
 fn append_log(
     db: &Db,
     stream_id: &str,
@@ -886,6 +924,7 @@ fn required_str<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::acp::{AcpError, AcpSessionResult};
     use std::path::Path;
     use std::sync::Mutex;
 
@@ -917,10 +956,10 @@ mod tests {
             prompt: &str,
             _timeout_ms: u64,
         ) -> Result<AcpSessionResult, AcpError> {
-            self.seen.lock().expect("seen").push((
-                cli_path.to_string_lossy().to_string(),
-                prompt.to_string(),
-            ));
+            self.seen
+                .lock()
+                .expect("seen")
+                .push((cli_path.to_string_lossy().to_string(), prompt.to_string()));
             Ok(self
                 .result
                 .lock()
@@ -1006,7 +1045,8 @@ mod tests {
         let work_item_id = seed_work_item(&db);
         drop(db);
         let runner = Arc::new(ScriptedAcp::ok("sess-d6-test", "hello from ACP"));
-        let runtime = DispatchRuntime::with_runner(dir.join("maestro.db"), "inst-d6".to_string(), runner);
+        let runtime =
+            DispatchRuntime::with_runner(dir.join("maestro.db"), "inst-d6".to_string(), runner);
 
         let params = json!({
             "work_item_id": work_item_id,
@@ -1019,7 +1059,10 @@ mod tests {
         assert_eq!(first["state"], "completed");
         assert_eq!(first["run_no"], 1);
         assert_eq!(first["work_item_id"], work_item_id);
-        let run_id = first["workflow_run_id"].as_str().expect("run id").to_string();
+        let run_id = first["workflow_run_id"]
+            .as_str()
+            .expect("run id")
+            .to_string();
 
         // Same key + same request is a replay: no second run.
         let replay = runtime.dispatch("cid-d6-2", &params).expect("replay");
@@ -1055,7 +1098,10 @@ mod tests {
         assert_eq!(items[0]["event_type"], "acp.prompt.completed");
         assert_eq!(items[0]["schema_version"], 1);
         assert_eq!(items[0]["payload_json"]["session_id"], "sess-d6-test");
-        assert!(items[0]["content_hash"].as_str().expect("hash").starts_with("sha256:"));
+        assert!(items[0]["content_hash"]
+            .as_str()
+            .expect("hash")
+            .starts_with("sha256:"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

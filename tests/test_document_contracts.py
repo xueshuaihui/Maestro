@@ -272,10 +272,10 @@ if not system_status_errors(mutated_pid, "negative-retype-pid"):
     fail("TASK-I1.1-017 guard is vacuous: retyping pid as string was not rejected")
 print("PASS: TASK-I1.1-017 additive-only SystemStatus guard rejects deletions and pid retype")
 
-if len(defs) != 243:
-    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 243")
-if len(commands) != 146:
-    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 146")
+if len(defs) != 244:
+    fail(f"TASK-I1.1-017 $defs count drifted: {len(defs)} != 244")
+if len(commands) != 147:
+    fail(f"TASK-I1.1-017 command count drifted: {len(commands)} != 147")
 if len(events) != 61:
     fail(f"TASK-I1.1-017 event count drifted: {len(events)} != 61")
 
