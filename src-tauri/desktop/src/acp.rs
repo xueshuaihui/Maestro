@@ -135,6 +135,15 @@ impl AcpRunner for ProcessAcpRunner {
         done.store(true, Ordering::Relaxed);
         let _ = watchdog.join();
         if let Ok(mut handle) = child.lock() {
+            // Some ACP CLIs (e.g. CodeBuddy CN) keep the process alive after
+            // `session/prompt` returns its terminal result, waiting for more
+            // stdin. `drive_session` already has the final response, so the
+            // session is complete: terminate the child instead of blocking on
+            // `wait()` until the watchdog eventually kills it. This is a no-op
+            // for CLIs that exit on their own. Never leave a live CLI behind.
+            if !timed_out.load(Ordering::Relaxed) {
+                let _ = handle.kill();
+            }
             let _ = handle.wait();
         }
         if timed_out.load(Ordering::Relaxed) {
