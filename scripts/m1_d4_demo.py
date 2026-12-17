@@ -430,7 +430,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             if not fail_ok:
                 raise RuntimeError("failure round observability did not verify")
             self.report["failed_run_id"] = failed_run_id
-            self.snapshot_scroll(pid, -900)
+            self.snapshot_scroll(pid, -1250)
             self.screenshot(pid, "d4-failure-observability.png")
 
             # ---------------- observability filters (failure state) ----------
@@ -468,7 +468,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                       log_failed_error=log_failed_error)
             if not filtered_ok:
                 raise RuntimeError("observability filters did not narrow the tables")
-            self.snapshot_scroll(pid, -700)
+            self.snapshot_scroll(pid, -1500)
             self.screenshot(pid, "d4-filters-failed.png")
             reset_logs = (self.press(pid, "全部日志", 10)
                           and self.wait_for_token(pid, "调用日志（1）", 8))
@@ -533,7 +533,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             if not retry_ok:
                 raise RuntimeError("retry round observability did not verify")
             self.report["retry_run_id"] = retry_run_id
-            self.snapshot_scroll(pid, -1400)
+            self.snapshot_scroll(pid, -1300)
             self.screenshot(pid, "d4-success-observability.png")
 
             # Recall failed round 1 explicitly to confirm history stays visible.
@@ -615,7 +615,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             self.report["durations_ms"] = {
                 "failed_round": dur1_ms, "retry_round": dur2_ms, "slow_round": dur3_ms,
             }
-            self.snapshot_scroll(pid, -1400)
+            self.snapshot_scroll(pid, -1250)
             self.screenshot(pid, "d4-slow-duration.png")
 
             exit_clean, exit_code = self.stop_clean(proc, out, err, graceful=True)
@@ -675,7 +675,7 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                       round2_output_visible=r2_after, round3_output_visible=r3_after,
                       filter_after_restart=filter_after, filter_reset=reset_after,
                       run_states=[r[2] for r in runs4])
-            self.snapshot_scroll(pid2, -1400)
+            self.snapshot_scroll(pid2, -1200)
             self.screenshot(pid2, "d4-after-restart.png")
             ok = restart_ok
         except Exception as exc:  # noqa: BLE001
