@@ -127,7 +127,7 @@ for line in sys.stdin:
 
 SUMMARY_RE = re.compile(
     r"终态=(失败|完成|运行中)（(failed|completed|running)） 耗时=(\S+) "
-    r"started_at=(\S+) ended_at=(\S+)"
+    r"started_at=([^\s\]]+) ended_at=([^\s\]]+)"
 )
 
 
@@ -443,9 +443,10 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
             log_completed_empty = (self.choose_option(pid, "日志筛选", "仅完成事件")
                                    and self.wait_for_token(pid, "调用日志（0/1）", 8)
                                    and self.wait_for_token(pid, "当前日志筛选下无匹配日志", 8))
-            log_failed = (self.choose_option(pid, "日志筛选", "仅失败事件（错误）")
-                          and self.wait_for_token(pid, "调用日志（1/1）", 8)
-                          and self.wait_for_token(pid, FAIL_TOKEN, 8))
+            log_failed_opt = self.choose_option(pid, "日志筛选", "仅失败事件")
+            log_failed_title = self.wait_for_token(pid, "调用日志（1/1）", 8)
+            log_failed_error = self.wait_for_token(pid, FAIL_TOKEN, 8)
+            log_failed = log_failed_opt and log_failed_title and log_failed_error
             filtered_ok = (fail_filter and completed_filter_empty and reset_runs
                            and log_completed_empty and log_failed)
             self.step("observability_filters_narrow_tables", filtered_ok,
@@ -453,7 +454,10 @@ class ObservabilityDemo(m1_d1.MultiRoundDemo):
                       run_filter_completed_empty=completed_filter_empty,
                       run_filter_reset=reset_runs,
                       log_filter_completed_empty=log_completed_empty,
-                      log_filter_failed_error=log_failed)
+                      log_filter_failed_error=log_failed,
+                      log_failed_opt=log_failed_opt,
+                      log_failed_title=log_failed_title,
+                      log_failed_error=log_failed_error)
             if not filtered_ok:
                 raise RuntimeError("observability filters did not narrow the tables")
             self.snapshot_scroll(pid, -900)

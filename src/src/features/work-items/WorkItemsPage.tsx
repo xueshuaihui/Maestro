@@ -372,7 +372,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const logFilterOptions: { value: LogEventFilter; label: string }[] = [
     { value: "all", label: "全部日志" },
     { value: "completed", label: "仅完成事件" },
-    { value: "failed", label: "仅失败事件（错误）" },
+    { value: "failed", label: "仅失败事件" },
   ];
 
   const runColumns = [
