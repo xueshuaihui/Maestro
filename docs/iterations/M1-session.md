@@ -1,6 +1,6 @@
 # M1 迭代会话记录（会话稳定性与多轮执行、错误/超时恢复、日志可观测）
 
-MODE=EVENT @ 2026-12-18T18:35:00Z | machine=dev-machine-a | tier_c_client_gate=lightweight-3step (PLAN-002 v2.0.0)
+MODE=EVENT @ 2026-12-18T19:25:00Z | machine=dev-machine-a | tier_c_client_gate=lightweight-3step (PLAN-002 v2.0.0)
 
 > 本迭代以 `docs/13`（PLAN-002 v2.0.0）轻量 3 步流程为准：构建 + 真实客户端演示 + 冒烟回归（D-RPLAN-001 下六门全绿/独立 CR-QA-ClientVerifier/新 SHA 全量重跑条款在 M0–M3 暂停适用）。
 > M1 排期由 M0-D10 冻结：`docs/12` §5.1、`M0-session.md` §7（2026-12-30 ~ 2027-01-05，M1-D1~D4）；MVP 基线 `65296be2`（schema 1.4.0 / 契约 1.7.0 / 命令表面 17）。
@@ -12,8 +12,8 @@ MODE=EVENT @ 2026-12-18T18:35:00Z | machine=dev-machine-a | tier_c_client_gate=l
 | 迭代 | M1（当前唯一活跃迭代；看板 `rwNETI`） |
 | 路线 | `PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0` |
 | 流程 | PLAN-002 v2.0.0 轻量 3 步（构建 / 真机演示 / 冒烟回归） |
-| 当前日 | M1-D3（2027-01-04 计划量）—— **DONE**（12-18 本机提前：分发异步化，长 ACP 在 daemon 后台线程执行，期间真实 IPC 与 GUI 其他操作仍响应、完成后自动回收输出） |
-| 下一个 | M1-D4（2027-01-05）—— 日志可观测 + M1 验收 Demo（看板 `rnddbY`） |
+| 当前日 | M1-D4（2027-01-05 计划量）—— **DONE**（12-18 本机提前：日志展示终态/耗时/错误并可筛选，全链路真实客户端 Demo + 录屏，M1 退出条件核对通过） |
+| 下一个 | 迭代收尾——M1-BACKLOG 登记处理、M1 主线 `rwNETI` 退出条件评估与关闭 |
 
 ## 2. M1 按天进度（`docs/12` §5.1）
 
@@ -22,7 +22,7 @@ MODE=EVENT @ 2026-12-18T18:35:00Z | machine=dev-machine-a | tier_c_client_gate=l
 | M1-D1 | 2026-12-30 | 多轮执行底座：同一需求可连续发起第二次分发，`run_no` 递增、历史 run 与日志保留不覆盖 | **DONE**（12-18 本机提前） | 本文件 §3；`scripts/m1_d1_demo.py` 真机两轮 PASS（§3.3），`evidence/m1-d1/gate.json` `real_client_operation: PASS`，5 张截图；冒烟回归 `m0_smoke.py` exit 0 |
 | M1-D2 | 2026-12-31 | 错误/超时恢复：ACP 失败/超时明确失败终态与可读错误、看板回落「待开始」、可幂等重试 | **DONE**（12-18 本机提前） | 本文件 §3b；`scripts/m1_d2_demo.py` 真机失败→回落→重试→重启 PASS（§3b.3），`evidence/m1-d2/gate.json` `failure_visible/board_fallback_draft/retry_success: PASS`，5 张截图；冒烟回归 exit 0 |
 | M1-D3 | 2027-01-04 | 长任务不阻塞：分发执行与 daemon IPC 解耦（异步/后台执行 + 状态查询） | **DONE**（12-18 本机提前） | 本文件 §3c；`scripts/m1_d3_demo.py` 真机 16s 慢 ACP 期间直连 IPC 7.4–20.4ms、看板/诊断响应并完成回收（§3c.3），`evidence/m1-d3/gate.json` 全 PASS，3 张截图 + 录屏；冒烟回归 exit 0 |
-| M1-D4 | 2027-01-05 | 日志可观测 + M1 验收 Demo：终态/耗时/错误/筛选，真实客户端 Demo + 录屏 + 冒烟回归 | TODO | 看板 `rnddbY` |
+| M1-D4 | 2027-01-05 | 日志可观测 + M1 验收 Demo：终态/耗时/错误/筛选，真实客户端 Demo + 录屏 + 冒烟回归 | **DONE**（12-18 本机提前） | 本文件 §3d；`scripts/m1_d4_demo.py` 真机三轮全链路（失败/重试/慢异步）+ 筛选 + 重启 PASS，`evidence/m1-d4/gate.json` 全 PASS，5 张截图 + 录屏；冒烟与 D1~D3 回归 exit 0 |
 
 ## 3. M1-D1 增量与证据（2026-12-18 本机）
 
@@ -163,6 +163,68 @@ M1-D3 验收：长任务不阻塞——分发执行与 daemon IPC 解耦（异�
 - 前端 `pnpm typecheck` / `pnpm test`（81 IPC + 32 组件）/ `pnpm lint` / `pnpm build` 全绿；desktop `cargo test --lib` 90/90、`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings` 干净。
 - 文档/契约守卫 `tests/test_document_contracts.py`、`tests/test_doc_encoding.py`、`tests/test_schema_invariants.py` 全绿；`docs/SHA256SUMS.txt` 同步（仅 `tasks/tasks.yaml` 基线既有失配）。
 
+
+## 3d. M1-D4 增量与证据（2026-12-18 本机）
+
+M1-D4 验收：会话日志/执行日志展示终态、耗时、错误并可筛选；并在最终候选上做 M1 全链路真实客户端 Demo + 录屏，重跑端到端冒烟脚本 exit 0，逐条核对 M1 退出条件并登记遗留项（`docs/12` §5.1；看板 `rnddbY`）。
+
+### 3d.1 验收标准核对
+
+- [x] 会话记录展示**终态**（终态列「完成（completed）/失败（failed）/运行中（running）」）、**耗时**（由持久 `started_at`/`ended_at` 推导，如 `0ms`/`1.0s`/`8.0s`；无结束时间显示 `—`）、**错误**；结果卡片显示 `终态=… 耗时=… started_at=… ended_at=…`，失败卡片与日志「错误」列显示真实 `acp.prompt.failed.payload.error`
+- [x] 执行日志展示事件、时间（`occurred_at`）、错误（`payload.error`，无错误显示 `—`）与 `content_hash`
+- [x] **可筛选**：会话状态筛选按钮（全部状态/运行中/仅完成/仅失败）与日志筛选按钮（全部日志/仅完成事件/仅失败事件）实时过滤真实行，标题计数更新（如 `会话记录（0/1）`/`调用日志（1/1）`）并给出空态提示；重置恢复全量
+- [x] 契约仅 additive：`$defs/WorkflowRun` 追加可选可空 `started_at`/`ended_at`（RFC3339 UTC），契约版本保持 1.7.0，命令表面 17、commands 148 / events 62 / `$defs` 246 不变
+- [x] 真机全链路 Demo + 录屏：失败轮（终态/错误/耗时）→ 同需求换真实 CLI 重试成功（多轮历史保留）→ 慢 ACP 第 3 轮异步接受 running（无耗时）→ 完成回收（实测耗时 8.0s）→ 筛选 → 重启后 3 轮（failed/completed/completed）错误/输出/耗时仍在（§3d.3）
+- [x] 端到端冒烟回归 `scripts/m0_smoke.py` exit 0，D1/D2/D3 真机回归全部 PASS（§3d.4）
+- [x] macOS 打包待办核对并登记为下一迭代待办（§3d.5、§5）
+- [x] M1 退出条件逐条核对（§3d.6）
+
+### 3d.2 实现
+
+- **契约 `contracts/ipc.schema.json`**：`$defs/WorkflowRun.properties` 追加可选 `started_at`、`ended_at`（`type: ["string","null"]`，description 标注 M1 D4 additive 可选可空）；required 仍为原四字段，`additionalProperties:false` 不变。`contracts/commands.yaml` / `events.yaml` 不变。
+- **后端 `src-tauri/desktop/src/dispatch.rs`**：`workflow_run_view` 增加 `started_at`/`ended_at`（直接来自 `workflow_runs` 行，不合成时间）；新增 `load_workflow_run_view` 在 async 接受快照与 completed 终态响应时读取真实起止时间；`list_runs` 查询追加 `started_at, ended_at`。不新增表/事件/命令。D3 异步单测追加断言：accepted `started_at` 为字符串、`ended_at` 为空；完成后重放与 `workflowRun.list` 返回一致且 `ended_at >= started_at`。desktop `cargo test --lib` 90/90。
+- **前端 `src/src/shared/api/ipc.ts`**：`WorkflowRunView` 增加可选 `started_at`/`ended_at`；`asWorkflowRun` 严格校验（仅允许 string|null|缺省，非法类型拒绝，未声明字段仍拒绝）；新增纯函数 `formatRunState`、`runDurationMs`、`formatRunDuration`、`filterWorkflowRuns`、`filterExecutionLogs`、`executionLogError`。
+- **前端 `src/src/features/work-items/WorkItemsPage.tsx`**：会话表新增「终态」「耗时」列；结果卡片新增终态/耗时/起止时间摘要行；日志表新增「时间」「错误」列；筛选采用按钮组（避免下拉弹层在窗口底部被裁剪及真实点击偏差），标题计数与空态随筛选变化；页面说明追加 M1 D4。单测：IPC 82（+1：时间字段解析、耗时/状态格式化、运行与日志筛选）+ 组件 32 全绿。
+- **脚本 `scripts/m1_d4_demo.py`**：隔离空库 + 真实 release GUI + 真实 CodeBuddy CN CLI wrapper + broken/slow ACP 子进程夹具；`screencapture -x -v` 全程录屏；产物 `evidence/m1-d4/{report.json,gate.json,screenshots/d4-*.png,demo/M1-D4-full-chain-demo.mov}`；`finally` 还原真实 DB。
+- **提交**：`8ac6540b`（契约/后端/前端/脚本初始实现）→ `8d8ec935`（日志筛选标签简化）→ `d7d63246`（筛选按钮组 + 脚本）→ `356b8140`（截图滚动位置调整）；最终 release 二进制内嵌 `d7d63246`。
+
+### 3d.3 真机全链路 Demo + 录屏（真实 GUI + 真实 ACP）
+
+- **一跑命令**：`python3 scripts/m1_d4_demo.py --skip-build --timeout 180`（本机最终实测 exit 0）。隔离空库 + 真实 release 客户端；`finally` 还原真实 DB；全程录屏。
+- **结果**：`evidence/m1-d4/gate.json`：`scenario=M1-D4-OBSERVABILITY`、`head=d7d63246a1eda4e1c8472d225a6f2b88eecaa775`（release 二进制内嵌 commit 同此提交）、`real_client_operation: PASS`、`verdict: PASS`、`terminal_error_timing_visible: PASS`、`observability_filters: PASS`、`full_chain_multi_round: PASS`、`slow_round_duration: PASS`、`restart_persistence: PASS`、`durations_ms={failed_round:1000, retry_round:6000, slow_round:8000}`；`report.json` 全步骤 PASS；录屏 `evidence/m1-d4/demo/M1-D4-full-chain-demo.mov`（109 MB，gitignored 本机留档）。
+- **关键实测**：
+  - 需求 `wi-075fe062f1115c42`（`M1-D4-OBSERVABILITY`）。
+  - **失败轮**：`run-m0-075fe062f110848c-1` `failed run_no=1`；结果卡片 `终态=失败（failed） 耗时=1.0s started_at=2026-12-17T19:16:14Z ended_at=2026-12-17T19:16:15Z`，错误卡片 `执行失败：ACP server error -32000: simulated M1-D4 ACP failure`；DB `work_items.status=draft`、看板 `待开始（1）`；日志仅 `acp.prompt.failed`。筛选实测：「仅失败」→ `会话记录（1/1）`；「仅完成」→ `会话记录（0/1）` + 「当前会话状态筛选下无匹配记录」；「全部状态」恢复 `会话记录（1）`；日志「仅完成事件」→ `调用日志（0/1）` + 空态；「仅失败事件」→ `调用日志（1/1）` 且「错误」列显示 `ACP server error -32000: simulated M1-D4 ACP failure`；截图 `d4-failure-observability.png`、`d4-filters-failed.png`。
+  - **重试轮（真实 CodeBuddy CN CLI）**：`run-m0-075fe062f110dbff-2` `completed run_no=2`；`prompt` 精确为 `Reply with exactly: M1-D4-RETRY-OK`、`assistant_text` 含 `M1-D4-RETRY-OK`、`stop_reason=end_turn`；失败轮日志保留；结果卡片 `终态=完成（completed） 耗时=6.0s`；看板 `完成（1）`、`会话记录（2）`；点击第 1 轮仍显示失败错误；截图 `d4-success-observability.png`。
+  - **慢异步轮（真实 8s ACP 子进程）**：第 3 轮接受耗时 1.19s 返回 `state=running`，运行中摘要 `终态=运行中（running） 耗时=— started_at=… ended_at=—`；8s 后 `run-m0-075fe062f1103275-3` `completed run_no=3`，自动回收输出 `M1-D4-SLOW-OK`，摘要 `耗时=8.0s`（DB `started_at=19:17:00Z`/`ended_at=19:17:08Z`），`会话记录（3）`、`完成（1）`；截图 `d4-slow-duration.png`。
+  - **重启恢复**：`Cmd+Q` exit_code=0 → 重启 → 3 轮状态 `[failed, completed, completed]`、`run_no=[1,2,3]`，三种日志（失败错误 + 两轮完成输出）保留；逐轮点击第 1/2/3 轮分别回看失败错误、`M1-D4-RETRY-OK`、`M1-D4-SLOW-OK`；重启后筛选「仅失败」`会话记录（1/3）`、「全部状态」恢复（3）；截图 `d4-after-restart.png`。
+- **实现过程中的工具交互修正（非产品缺陷）**：下拉弹层位于窗口底部时 `rowctl` 按文本可能命中隐藏元素导致点击偏差，键盘快速连发也存在事件合并；将筛选控件定为按钮组后真机点击稳定、也更易读；CLI 选择器继续沿用既有 `rowctl` 点击并回归通过。
+
+### 3d.4 冒烟与 M1 回归
+
+- `python3 scripts/m0_smoke.py --skip-build --timeout 180` → exit 0（`evidence/smoke/gate.json`：`head=d7d63246a1eda4e1c8472d225a6f2b88eecaa775`、`real_client_operation: PASS`，隔离空库，`finally` 还原真实 DB）。
+- M1 全量回归（同候选、顺序复跑）：`scripts/m1_d1_demo.py --skip-build --timeout 180` exit 0、`scripts/m1_d2_demo.py --skip-build --timeout 180` exit 0、`scripts/m1_d3_demo.py --skip-build --no-record --timeout 180` exit 0（`evidence/m1-d1..d3/gate.json` 均为 `head=d7d63246…`、`verdict: PASS`；D3 在途 IPC 17.4/5.4/5.4ms）。
+
+### 3d.5 macOS 打包待办核对
+
+- 工具：`src/node_modules/.bin/tauri`（tauri-cli 2.13.0）可用。
+- 现状：`src-tauri/desktop/tauri.conf.json` 的 `bundle.targets` 仍为 `"msi"`（Windows 目标）；`beforeBuildCommand` 为 `pnpm run build`（相对 desktop 目录无 package.json，需在 src 或显式指定路径）；`icons/` 仅 png/ico，无 macOS `icon.icns`；无签名/公证配置。
+- 核对实验：在 `src-tauri/desktop` 以 `CARGO_TARGET_DIR=… tauri build --bundles app --config '{"build":{"beforeBuildCommand":""}}'`（前端已由 `pnpm --dir src build` 产出）成功生成 `bundle/macos/Maestro Desktop Client.app`（14.52 MiB）；`codesign --verify --deep --strict` 报 `code object is not signed at all`。
+- 结论：`--bundles app` 路径可产出 `.app`，但默认配置、签名、DMG/安装体验未完成，不阻断 M1，登记为 M2 待办（§5）。
+
+### 3d.6 M1 退出条件核对
+
+- [x] M1-D1~D4 每日真实客户端演示通过并留截图/录屏：`evidence/m1-d1..d4/gate.json` 均 `PASS`（D3/D4 含录屏；D4 5 张截图）
+- [x] 可重跑冒烟脚本 exit 0：`scripts/m0_smoke.py --skip-build` exit 0（§3d.4；D1~D4 每轮均已回归）
+- [x] 无未解释的阻断性缺陷（崩溃/数据丢失/无法启动）：本轮未发现阻断性问题；已有边界（后台线程随 daemon 退出、秒级时间戳、打包/自动扫描等）均为非阻断并已登记
+- [x] 遗留项登记为下一迭代待办：见 §5（同步看板 `rLGj90`）
+- 结论：**M1 退出条件全部满足**（本文件提交推送、看板同步完成后关闭）。
+
+### 3d.7 门禁
+
+- 前端 `pnpm typecheck` / `pnpm test`（82 IPC + 32 组件）/ `pnpm lint` / `pnpm build` 全绿；desktop `cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test --lib` 90/90 干净。
+- 文档/契约守卫 `tests/test_schema_invariants.py`、`tests/test_document_contracts.py`（commands=148 events=62 schema_defs=246 tasks=132 cards=132 requirements=91 tests=130 pages=30）、`tests/test_doc_encoding.py` 全绿；`docs/SHA256SUMS.txt` 同步（仅 `tasks/tasks.yaml` 基线既有失配）。
+
 ## 4. 决策记录（M1-D1，D0 可逆执行细节）
 
 | 决策 ID | 级别 | 结论 | 依据 |
@@ -178,13 +240,29 @@ M1-D3 验收：长任务不阻塞——分发执行与 daemon IPC 解耦（异�
 | M1-D3-ASYNCEXEC | D0（可逆实现细节） | `async` 在既有事务与事件后把幂等行以 `processing` 存 accepted 快照并在后台线程执行 ACP；在途同 key 重放快照不建新 run；后台终态复用统一落库 helper（completed/failed、日志、看板、幂等终态） | 分发请求不再占用 IPC/UI 连接直到 ACP 结束；保留 D2 失败/重试/幂等语义；不新增表/事件 |
 | M1-D3-UIPOLL | D0（可逆 UI 细节） | 前端用 `mode=async` 分发，接受即清空 `dispatchKey`；500ms 轮询 running/created run 至终态，取日志后一次性提交 UI 状态；切页重挂仍按持久 running run 恢复轮询 | 长 ACP 期间 UI/其他 IPC 保持可用；避免终态状态变更触发 effect 清理丢失回收；多轮 key 不复用 |
 | M1-D3-DEMOWORKER | D0（可逆演示载体） | 真机演示使用真实 ACP 子进程夹具 `Slow ACP CLI (m1-d3)`（16s 后返回 token），同时在途直连 loopback IPC 与 GUI 刷新/诊断操作取证 | 在不依赖真实模型延迟波动的前提下，可重复验证「长 ACP 在途且其他命令/界面响应」 |
+| M1-D4-TIMEFIELDS | D0（additive 可选字段） | `$defs/WorkflowRun` 追加可选可空 `started_at`/`ended_at`（RFC3339 UTC），值直接读自持久 `workflow_runs` 行；耗时由前端纯函数从两时间戳推导，不在契约新增 `duration_ms` | 耗时/终态/错误必须来自真实持久字段；可选字段对旧响应（缺省/null）向后兼容；契约版本/命令/事件/schema 计数不变 |
+| M1-D4-FILTERUI | D0（可逆 UI 细节） | 筛选在客户端对真实行做纯函数过滤（`filterWorkflowRuns`/`filterExecutionLogs`），控件采用按钮组；表标题按全量/筛选显示计数，空态显式提示 | 需求仅要求可筛选，不新增 IPC；按钮组避免下拉弹层裁剪与真实点击偏差，交互更直接且可测 |
+| M1-D4-DEMO-FULLCHAIN | D0（可逆演示载体） | 单脚本三轮组合：快速 ACP server error（失败）→ 真实 CodeBuddy CN CLI（重试成功）→ 8s 慢 ACP 子进程（异步运行中→完成耗时）；全程录屏 + 5 张截图；`finally` 还原真实 DB | 以一条全链路同时覆盖 D1~D4 验收点与「重启后仍在」；不依赖模型延迟波动且可重复 |
+| M1-D4-PACKAGING | D0（记录核对，不改产品配置） | 保持 `bundle.targets: "msi"` 与现有配置不动；仅记录 `--bundles app` + 禁用 beforeBuildCommand 可产出未签名 `.app`（14.52 MiB），默认配置/签名/公证/DMG 登记为 M2 待办 | D4 只要求补 macOS 打包待办核对；改打包配置与签名涉及发布流程，超出本轮可逆范围 |
 
 ## 5. 已知问题 / 下一日待办
 
-- M1-D4（2027-01-05，看板 `rnddbY`）：日志可观测 + M1 验收 Demo（终态/耗时/错误/筛选，Demo + 录屏 + 冒烟回归），下一日待办。
-- 已知边界：异步分发的后台线程随 daemon 进程退出而终止（daemon 被停止/崩溃时在途 run 不会自动续跑或标 failed；恢复/对账属后续迭代）；M1-D3 演示用 16s 真实子进程证明 IPC/GUI 响应，超时/失败后台路径由单测覆盖。
-- 已知边界：D2 真机演示使用快速 ACP server error 覆盖失败路径，未真机等待 120s 默认超时（超时分支单测覆盖，§3b.3）。
-- M0 带入的 6 项待办保持登记于看板 `rLGj90`（macOS 安装包、首次启动自动扫描、同步 ACP 阻塞 IPC、固定 M0 骨架、日志可观测有限、仓库基线债务），D3/D4 分别承接阻塞与日志项。
+- **M1 状态**：D1~D4 全部 DONE，M1 退出条件核对通过（§3d.6）；下一迭代（M2）待办登记如下（同步看板 `rLGj90` / M1-BACKLOG 处理结果）。
+- **M1-BACKLOG 处理结果（M0 带入 6 项）**：
+  1. macOS 安装包与安装体验——**未完成，转 M2**：本轮核对确认 `--bundles app` 可产出未签名 `.app`（14.52 MiB），但默认 `bundle.targets` 仍 `msi`、无 `icon.icns`、无签名/公证、无 DMG 安装体验（§3d.5）。
+  2. 首次启动自动扫描——**未完成，转 M2**：扫描仍需 Diagnostics 的 `Scan clients` 手动触发（或 Extra scan root），M1 未改。
+  3. ACP 分发同步阻塞 IPC——**已在 M1-D3 解决**：`execution.dispatchPrompt` 支持 `mode: "async"`，长 ACP 在 daemon 后台线程执行，在途其他 IPC 与 GUI 响应（§3c）。
+  4. 固定 M0 骨架——**未完成，转 M2**：`workItem.create` 仍写固定 project/workflow/team 占位实体，无编辑 UI。
+  5. 日志可观测有限——**已在 M1-D4 解决（基础版）**：终态/耗时/错误展示与状态/事件筛选已上线；实时流、搜索、聚合与毫秒精度字段转 M2 增强。
+  6. 仓库基线债务——**既有基线，未变**：`tests/test_build_env.py` 沙箱 subprocess 超时（环境问题）、`docs/tasks/tasks.yaml` 在 `SHA256SUMS.txt` 基线失配；继续跟踪。
+- **M2 待办清单**（下一迭代候选）：
+  1. macOS 打包与发布：修正 `bundle.targets`/`beforeBuildCommand` 路径/`icon.icns`，产出 ad-hoc 或开发者签名的 `.app`/`.dmg` 并验证安装/首次启动体验。
+  2. 首次启动自动扫描 CLI：首次启动自动扫描 + 展示扫描结果。
+  3. 后台执行恢复/对账：异步分发后台线程随 daemon 退出而终止，daemon 停止/崩溃时在途 run 目前不会自动续跑或标 failed；需启动对账/恢复策略。
+  4. 日志可观测增强：毫秒级起止时间（当前秒精度，快速 run 耗时为 `0ms`）、耗时统计聚合、日志搜索/分页/实时流。
+  5. 固定 M0 骨架实体编辑 UI（project/workflow/team）。
+  6. 仓库基线债务清理（`tasks.yaml` SHA 基线、`test_build_env.py`）。
+- **已知边界**：D2 真机演示使用快速 ACP server error 覆盖失败路径，未真机等待 120s 默认超时（超时分支单测覆盖，§3b.3）；D3 演示用 16s 真实子进程证明 IPC/GUI 响应（超时/失败后台路径单测覆盖）。
 - 无新增阻断性缺陷。
 
 ## 6. 看板同步
@@ -194,3 +272,6 @@ M1-D3 验收：长任务不阻塞——分发执行与 daemon IPC 解耦（异�
 - M1-D1（`rFPj2Q`）：2026-12-18 认领置 `running`；提交 `6af2727a` + `1c6a73ad` + 文档 `0022c4ee` 推送 `origin/main`；真机两轮演示 PASS + 冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
 - M1-D2（`rCs3lT`）：2026-12-18 认领置 `running`；提交 `a878ef54` + `caa190c0` + 本文档提交推送 `origin/main`；真机失败→回落→重试→重启 PASS + 冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
 - M1-D3（`rMRYbO`）：2026-12-18 认领置 `running`；提交 `cbf4f487`（契约可选 mode + 异步后台执行/轮询 + 真机演示脚本）+ 本文档提交推送 `origin/main`；真机 16s 长 ACP 非阻塞演示 PASS（在途 IPC 7.4–20.4ms、GUI 刷新/诊断响应、完成回收）+ D1/D2/冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
+- M1-D4（`rnddbY`）：2026-12-18 认领置 `running`；提交 `8ac6540b` + `8d8ec935` + `d7d63246` + `356b8140`（契约可选起止时间 + 后端读取 + 前端终态/耗时/错误/按钮筛选 + 真机全链路演示脚本 + 截图调整）+ 本文档提交推送 `origin/main`；真机全链路 Demo + 录屏 PASS、冒烟与 D1~D3 回归 exit 0、M1 退出条件核对通过；推送后转 `done`、附 commit 与证据评论。
+- M1-BACKLOG（`rLGj90`）：2026-12-18 逐项核对 6 项 M0 待办：D3/D4 分别解决「同步阻塞 IPC」「日志可观测有限」；其余 4 项（macOS 打包、首次自动扫描、固定 M0 骨架、仓库基线债务）已转记为本文件 §5 的 M2 待办清单，推送后置 `done` 并附处理结果评论。
+- M1 主线（`rwNETI`）：2026-12-18 D1~D4/BACKLOG 全部完成后评估 M1 退出条件（§3d.6 全满足），附总结评论后转 `done` 关闭。

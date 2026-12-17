@@ -98,3 +98,12 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 - `async`：先在同一事务落库 `workflow_runs`（`created`→`running`）+ `execution_streams` + `created`/`running` 事件 + 看板 `running`，把幂等行以 `processing` 保存 accepted `WorkflowRun(state=running, run_no)` 快照后**立即返回**该快照；ACP 调用与终态（`completed`/`failed` 日志、run 终态事件、看板 accepted/draft、幂等终态）在 daemon 后台线程完成，结果通过既有 `workflowRun.list` / `executionLog.list` 查询。
 - 幂等：`async` 在途同 key 重放返回同一 accepted 快照（不新建 run、不重复调用 ACP）；完成后同 key 返回终态结果；后台失败后同 key 重放按既有规则被拒（新 key 重试为新轮次）。
 - 兼容性：所有既有请求不传 `mode` 时行为逐字节等价于同步契约；属于纯可选字段的 additive 扩展。
+
+## M1 D4 additive 可选字段：`WorkflowRun.started_at` / `ended_at`（契约保持 1.7.0）
+
+契约版本保持 **1.7.0**，不新增 method、event、`$defs`（commands=148、events=62、`$defs`=246 不变），仅在 `$defs/WorkflowRun.properties` 追加两个可选、可空字段（required 仍为 `workflow_run_id`/`work_item_id`/`state`/`run_no`，`additionalProperties: false` 不变）：
+
+- `started_at`: `string | null`（可选）——直接读自持久表 `workflow_runs.started_at`（RFC3339 UTC，秒精度），执行开始前缺省/null。
+- `ended_at`: `string | null`（可选）——直接读自持久表 `workflow_runs.ended_at`，运行中缺省/null，终态（completed/failed）后为实际结束时间。
+
+`workflowRun.list` 与 `execution.dispatchPrompt`（含 `async` 接受快照 / `completed` 重放）均返回这两个字段；旧客户端忽略即可，旧持久化响应缺省字段时客户端必须容忍。前端据此派生耗时（`ended_at - started_at`）并展示终态/耗时/错误与状态、事件筛选，不在服务端合成时间或新增 `duration_ms` 字段。
