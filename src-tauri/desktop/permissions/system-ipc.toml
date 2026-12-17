@@ -76,3 +76,18 @@ commands.allow = ["workItem.create"]
 identifier = "allow-work-item-list"
 description = "Enables only the read-only workItem.list command (M0 D5, contract 1.7.0)."
 commands.allow = ["workItem.list"]
+
+[[permission]]
+identifier = "allow-execution-dispatch-prompt"
+description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
+commands.allow = ["execution.dispatchPrompt"]
+
+[[permission]]
+identifier = "allow-workflow-run-list"
+description = "Enables only the read-only workflowRun.list command (M0 D6, contract 1.7.0)."
+commands.allow = ["workflowRun.list"]
+
+[[permission]]
+identifier = "allow-execution-log-list"
+description = "Enables only the read-only executionLog.list command (M0 D6, contract 1.7.0)."
+commands.allow = ["executionLog.list"]

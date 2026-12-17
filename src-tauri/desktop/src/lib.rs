@@ -12,6 +12,10 @@
 //! constant. See `client::Supervisor` for the liveness rules.
 
 pub mod bridge;
+// M0 D6: ACP stdio protocol driver (transport-agnostic core + real process
+// launcher) and dispatch runtime. The protocol driver is unit-tested with
+// in-memory streams; no real CLI is spawned in `cargo test`.
+mod acp;
 mod client;
 mod daemon;
 mod db;
@@ -19,6 +23,9 @@ mod db;
 // discovery tables + the three cli.scan.* events). No new command surface lives
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
 mod discovery;
+// M0 D6: one real ACP dispatch + workflow run / execution log reads. All rows
+// and events use frozen contract 1.7.0 shapes and already-existing tables.
+mod dispatch;
 mod runtime;
 // M0 D5: work item create/list runtime, dispatched in daemon.rs and proxied
 // below. Uses only frozen contract 1.7.0 commands and existing product tables.
@@ -1021,6 +1028,102 @@ async fn work_item_list(
     .await
 }
 
+// M0 D6: `execution.dispatchPrompt` (additive, contract 1.7.0) plus the two
+// already-declared read commands `workflowRun.list` / `executionLog.list`.
+// Additive proxies onto the real daemon; the shell never spawns a CLI itself.
+#[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
+async fn execution_dispatch_prompt(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    cli_id: Option<String>,
+    cli_path: Option<String>,
+    prompt: Option<String>,
+    cwd: Option<String>,
+    timeout_ms: Option<i64>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id),
+        ("cli_id", cli_id),
+        ("cli_path", cli_path),
+        ("prompt", prompt),
+        ("cwd", cwd),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(timeout) = timeout_ms {
+        params.insert("timeout_ms".to_string(), Value::from(timeout));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "execution.dispatchPrompt",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflowRun.list", rename_all = "snake_case")]
+async fn workflow_run_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+    work_item_id: Option<String>,
+    workflow_run_id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("page_size", page_size.map(Value::from)),
+        ("cursor", cursor.map(Value::from)),
+        ("work_item_id", work_item_id.map(Value::from)),
+        ("workflow_run_id", workflow_run_id.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflowRun.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "executionLog.list", rename_all = "snake_case")]
+async fn execution_log_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    stream_id: Option<String>,
+    after_seq: Option<i64>,
+    limit: Option<i64>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("stream_id", stream_id.map(Value::from)),
+        ("after_seq", after_seq.map(Value::from)),
+        ("limit", limit.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "executionLog.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 /// Runtime directory for the daemon publication.
 ///
 /// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
@@ -1058,7 +1161,10 @@ pub fn run() {
             cli_list,
             agent_client_list,
             work_item_create,
-            work_item_list
+            work_item_list,
+            execution_dispatch_prompt,
+            workflow_run_list,
+            execution_log_list
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -1665,10 +1771,12 @@ mod acl_tests {
     // The exact command surface: the three TASK-I1.1-015 system commands,
     // the four additive DB diagnostics commands of TASK-I1.1-016, the
     // read-only `event.replay` (TASK-I1.1-006), the three discovery commands
-    // of TASK-I1.1-013, and the two M0 D5 work item commands of contract 1.7.0.
+    // of TASK-I1.1-013, the two M0 D5 work item commands of contract 1.7.0,
+    // and the three M0 D6 dispatch commands (one additive `execution.*` write
+    // plus the already-declared `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 13] = [
+    const COMMANDS: [&str; 16] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -1682,10 +1790,13 @@ mod acl_tests {
         "agentClient.list",
         "workItem.create",
         "workItem.list",
+        "execution.dispatchPrompt",
+        "workflowRun.list",
+        "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 13] = [
+    const ALIASES: [&str; 16] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -1699,6 +1810,9 @@ mod acl_tests {
         "allow-agent-client-list",
         "allow-work-item-create",
         "allow-work-item-list",
+        "allow-execution-dispatch-prompt",
+        "allow-workflow-run-list",
+        "allow-execution-log-list",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -1923,8 +2037,8 @@ mod acl_tests {
         // Genuine negative: registering an extra handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            work_item_list\n        ]",
-            "            work_item_list,\n            db_extra\n        ]",
+            "            execution_log_list\n        ]",
+            "            execution_log_list,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
@@ -1940,8 +2054,8 @@ mod acl_tests {
         // And a declared-but-unimplemented command can never be registered by
         // dropping one of the registered commands: the exact list is compared, not a subset.
         let narrowed = lib_rs.replace(
-            "            work_item_create,\n            work_item_list\n        ]",
-            "            work_item_create\n        ]",
+            "            execution_dispatch_prompt,\n            workflow_run_list,\n            execution_log_list\n        ]",
+            "",
         );
         assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
         assert!(

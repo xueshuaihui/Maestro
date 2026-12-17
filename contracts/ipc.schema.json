@@ -6374,6 +6374,48 @@
         "reason",
         "superseded_by_version_id"
       ]
+    },
+    "ExecutionDispatchRequest": {
+      "description": "M0 D6 additive: send one real prompt to a discovered CLI over ACP for an existing Work Item. The result is the frozen WorkflowRun $def. Mutating: idempotency_key is required and keyed per (work_item_id, cli_id, prompt).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_item_id",
+        "cli_id",
+        "cli_path",
+        "prompt",
+        "idempotency_key"
+      ],
+      "properties": {
+        "work_item_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "cli_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cli_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cwd": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

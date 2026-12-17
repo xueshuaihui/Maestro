@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-execution.dispatchPrompt"
+description = "Enables the execution.dispatchPrompt command without any pre-configured scope."
+commands.allow = ["execution.dispatchPrompt"]
+
+[[permission]]
+identifier = "deny-execution.dispatchPrompt"
+description = "Denies the execution.dispatchPrompt command without any pre-configured scope."
+commands.deny = ["execution.dispatchPrompt"]

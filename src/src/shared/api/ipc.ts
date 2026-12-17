@@ -1,11 +1,13 @@
 /**
- * Typed IPC facade for the thirteen implemented commands declared in
+ * Typed IPC facade for the sixteen implemented commands declared in
  * contracts/commands.yaml: the three TASK-I1.1-015 system commands, the four
  * additive DB diagnostics commands from contract 1.5.0 (TASK-I1.1-016), the
  * read-only `event.replay` implemented by TASK-I1.1-006, the three discovery
  * commands (`agentClient.list`, `cli.list`, `cli.scan`) implemented by
- * TASK-I1.1-013, and the two M0 D5 work item commands (`workItem.create`,
- * `workItem.list`) of contract 1.7.0. `event.subscribe` is declared but
+ * TASK-I1.1-013, the two M0 D5 work item commands (`workItem.create`,
+ * `workItem.list`) of contract 1.7.0, and the three M0 D6 dispatch commands
+ * (`execution.dispatchPrompt` additive, plus the already-declared
+ * `workflowRun.list` / `executionLog.list`). `event.subscribe` is declared but
  * unimplemented, so it is deliberately absent.
  *
  * No other command name can be sent through this facade. Build identity and
@@ -26,6 +28,9 @@ export const ALLOWED_COMMANDS = [
   "cli.scan",
   "workItem.create",
   "workItem.list",
+  "execution.dispatchPrompt",
+  "workflowRun.list",
+  "executionLog.list",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
@@ -352,6 +357,75 @@ export type WorkItemPriority = (typeof WORK_ITEM_PRIORITIES)[number];
 export interface ListWorkItemsParams {
   readonly pageSize?: number;
   readonly cursor?: string | null;
+}
+
+/** `$defs/WorkflowRun` — frozen result of a dispatch. */
+export interface WorkflowRunView {
+  readonly workflow_run_id: string;
+  readonly work_item_id: string;
+  readonly state: string;
+  readonly run_no: number;
+}
+
+/** `$defs/WorkflowRunList`. */
+export interface WorkflowRunListView {
+  readonly items: readonly WorkflowRunView[];
+  readonly next_cursor: string | null;
+}
+
+/** Wire args of `execution.dispatchPrompt` (additive D6 request). */
+export interface DispatchPromptParams {
+  readonly workItemId: string;
+  readonly cliId: string;
+  readonly cliPath: string;
+  readonly prompt: string;
+  readonly idempotencyKey: string;
+  readonly cwd?: string;
+  readonly timeoutMs?: number;
+}
+
+/** Wire args of `workflowRun.list` (`$defs/ScopedListRequest`). */
+export interface ListWorkflowRunsParams {
+  readonly pageSize?: number;
+  readonly cursor?: string | null;
+  readonly workItemId?: string;
+  readonly workflowRunId?: string;
+}
+
+/** One `$defs/ExecutionLogRecord` (frozen schema, all required fields). */
+export interface ExecutionLogRecordView {
+  readonly record_id: string;
+  readonly stream_id: string;
+  readonly seq: number;
+  readonly schema_version: number;
+  readonly event_type: string;
+  readonly project_id: string;
+  readonly work_item_id: string | null;
+  readonly workflow_run_id: string | null;
+  readonly source: string;
+  readonly correlation_id: string | null;
+  readonly visibility: string;
+  readonly occurred_at: string | null;
+  readonly recorded_at: string;
+  readonly summary: string;
+  readonly payload_json: Record<string, unknown>;
+  readonly artifact_refs: readonly string[];
+  readonly redaction_state: string;
+  readonly content_hash: string;
+  readonly previous_hash: string | null;
+}
+
+/** `$defs/ExecutionLogList`. */
+export interface ExecutionLogListView {
+  readonly items: readonly ExecutionLogRecordView[];
+  readonly next_after_seq: number | null;
+}
+
+/** Wire args of `executionLog.list` (`$defs/ExecutionLogListRequest`). */
+export interface ListExecutionLogParams {
+  readonly streamId: string;
+  readonly afterSeq?: number;
+  readonly limit?: number;
 }
 
 export interface AppError {
@@ -1137,6 +1211,122 @@ export function asWorkItemList(value: unknown): WorkItemListView {
   return { items, next_cursor: cursor };
 }
 
+/** Strict parser for `$defs/WorkflowRun`. */
+export function asWorkflowRun(value: unknown): WorkflowRunView {
+  if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
+  const declared = new Set(["workflow_run_id", "work_item_id", "state", "run_no"]);
+  for (const key of Object.keys(value)) {
+    if (!declared.has(key)) {
+      throw new IpcContractError(`WorkflowRun carries an undeclared field: ${key}`);
+    }
+  }
+  return {
+    workflow_run_id: readString(value, "workflow_run_id"),
+    work_item_id: readString(value, "work_item_id"),
+    state: readString(value, "state"),
+    run_no: readPositiveInteger(value, "run_no"),
+  };
+}
+
+/** Strict parser for `$defs/WorkflowRunList`. */
+export function asWorkflowRunList(value: unknown): WorkflowRunListView {
+  if (!isRecord(value)) throw new IpcContractError("WorkflowRunList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`WorkflowRunList carries an undeclared field: ${key}`);
+    }
+  }
+  return {
+    items: readArray(value, "items", asWorkflowRun),
+    next_cursor: readNullableString(value, "next_cursor"),
+  };
+}
+
+const EXECUTION_LOG_FIELDS = new Set([
+  "record_id",
+  "stream_id",
+  "seq",
+  "schema_version",
+  "event_type",
+  "project_id",
+  "work_item_id",
+  "workflow_run_id",
+  "source",
+  "source_event_id",
+  "correlation_id",
+  "causation_id",
+  "visibility",
+  "occurred_at",
+  "recorded_at",
+  "summary",
+  "payload_json",
+  "artifact_refs",
+  "redaction_state",
+  "content_hash",
+  "previous_hash",
+]);
+
+/** Strict parser for an `$defs/ExecutionLogRecord`. */
+export function asExecutionLogRecord(value: unknown): ExecutionLogRecordView {
+  if (!isRecord(value)) throw new IpcContractError("ExecutionLogRecord must be an object");
+  for (const key of Object.keys(value)) {
+    if (!EXECUTION_LOG_FIELDS.has(key)) {
+      throw new IpcContractError(`ExecutionLogRecord carries an undeclared field: ${key}`);
+    }
+  }
+  const payload = value["payload_json"];
+  if (!isRecord(payload)) throw new IpcContractError("payload_json must be an object");
+  const refs = value["artifact_refs"];
+  if (!Array.isArray(refs) || refs.some((entry) => typeof entry !== "string")) {
+    throw new IpcContractError("artifact_refs must be an array of strings");
+  }
+  const schemaVersion = value["schema_version"];
+  if (schemaVersion !== 1) throw new IpcContractError("schema_version must be 1");
+  const contentHash = readString(value, "content_hash");
+  if (!/^sha256:[a-f0-9]{64}$/.test(contentHash)) {
+    throw new IpcContractError("content_hash violates the frozen pattern");
+  }
+  return {
+    record_id: readString(value, "record_id"),
+    stream_id: readString(value, "stream_id"),
+    seq: readPositiveInteger(value, "seq"),
+    schema_version: 1,
+    event_type: readString(value, "event_type"),
+    project_id: readString(value, "project_id"),
+    work_item_id: readNullableString(value, "work_item_id"),
+    workflow_run_id: readNullableString(value, "workflow_run_id"),
+    source: readString(value, "source"),
+    correlation_id: readNullableString(value, "correlation_id"),
+    visibility: readString(value, "visibility"),
+    occurred_at: readNullableString(value, "occurred_at"),
+    recorded_at: readString(value, "recorded_at"),
+    summary: readString(value, "summary"),
+    payload_json: payload,
+    artifact_refs: refs as readonly string[],
+    redaction_state: readString(value, "redaction_state"),
+    content_hash: contentHash,
+    previous_hash: readNullableString(value, "previous_hash"),
+  };
+}
+
+/** Strict parser for `$defs/ExecutionLogList`. */
+export function asExecutionLogList(value: unknown): ExecutionLogListView {
+  if (!isRecord(value)) throw new IpcContractError("ExecutionLogList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_after_seq") {
+      throw new IpcContractError(`ExecutionLogList carries an undeclared field: ${key}`);
+    }
+  }
+  const after = value["next_after_seq"];
+  if (after !== null && (typeof after !== "number" || !Number.isInteger(after) || after < 0)) {
+    throw new IpcContractError("next_after_seq must be a non-negative integer or null");
+  }
+  return {
+    items: readArray(value, "items", asExecutionLogRecord),
+    next_after_seq: after,
+  };
+}
+
 export function toAppError(reason: unknown, correlationId: string): AppError {
   let code = "IPC_ERROR";
   let message = "IPC call failed";
@@ -1177,6 +1367,9 @@ export interface IpcClient {
   ) => Promise<AgentClientListResultView>;
   readonly createWorkItem: (params: CreateWorkItemParams) => Promise<WorkItemView>;
   readonly listWorkItems: (params?: ListWorkItemsParams) => Promise<WorkItemListView>;
+  readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
+  readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
+  readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -1414,6 +1607,71 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("workItem.list", {
           ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
           ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    dispatchPrompt: async (params) => {
+      if (params.workItemId.trim().length === 0) {
+        throw new IpcContractError("execution.dispatchPrompt requires a work_item_id");
+      }
+      if (params.cliId.trim().length === 0 || params.cliPath.trim().length === 0) {
+        throw new IpcContractError("execution.dispatchPrompt requires a cli_id and cli_path");
+      }
+      if (params.prompt.trim().length === 0) {
+        throw new IpcContractError("execution.dispatchPrompt requires a non-empty prompt");
+      }
+      if (params.timeoutMs !== undefined && (!Number.isInteger(params.timeoutMs) || params.timeoutMs < 1000 || params.timeoutMs > 600000)) {
+        throw new IpcContractError("timeout_ms must be an integer in 1000..=600000");
+      }
+      return asWorkflowRun(
+        await call("execution.dispatchPrompt", {
+          work_item_id: params.workItemId,
+          cli_id: params.cliId,
+          cli_path: params.cliPath,
+          prompt: params.prompt,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          ...(params.cwd !== undefined ? { cwd: params.cwd } : {}),
+          ...(params.timeoutMs !== undefined ? { timeout_ms: params.timeoutMs } : {}),
+        }),
+      );
+    },
+    listWorkflowRuns: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asWorkflowRunList(
+        await call("workflowRun.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.workflowRunId !== undefined ? { workflow_run_id: params.workflowRunId } : {}),
+        }),
+      );
+    },
+    listExecutionLog: async (params) => {
+      if (params.streamId.trim().length === 0) {
+        throw new IpcContractError("executionLog.list requires a stream_id");
+      }
+      if (
+        params.afterSeq !== undefined &&
+        (!Number.isInteger(params.afterSeq) || params.afterSeq < 0)
+      ) {
+        throw new IpcContractError("after_seq must be a non-negative integer");
+      }
+      if (
+        params.limit !== undefined &&
+        (!Number.isInteger(params.limit) || params.limit < 1 || params.limit > 500)
+      ) {
+        throw new IpcContractError("limit must be an integer in 1..=500");
+      }
+      return asExecutionLogList(
+        await call("executionLog.list", {
+          stream_id: params.streamId,
+          ...(params.afterSeq !== undefined ? { after_seq: params.afterSeq } : {}),
+          ...(params.limit !== undefined ? { limit: params.limit } : {}),
         }),
       );
     },

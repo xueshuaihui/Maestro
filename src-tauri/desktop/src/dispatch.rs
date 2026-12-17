@@ -1,0 +1,1087 @@
+//! Execution dispatch runtime (M0 D6).
+//!
+//! Sends one real prompt to a discovered CLI over ACP and persists the whole
+//! episode using **only existing** product tables and frozen events:
+//! `workflow_runs` + `execution_streams` + `execution_log_records`, with
+//! `workflow.run.created`, `workflow.run.state.changed` and
+//! `execution_log.appended`. The ACP call itself is behind `AcpRunner` so the
+//! daemon unit tests never spawn a real CLI.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use maestro_application::events as rule;
+use maestro_infrastructure::sqlite::{
+    Db, DbConfig, DbError, DbErrorCode, EventRepository, NewEvent,
+};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::acp::{
+    AcpError, AcpRunner, AcpSessionResult, ProcessAcpRunner, DEFAULT_TIMEOUT_MS,
+};
+use crate::db::{
+    begin_persistent, finish_persistent, read_idempotency_row, request_hash,
+    scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED, STATE_FAILED,
+};
+use crate::runtime::{now_ms, rfc3339_from_ms};
+
+const EVENT_SOURCE: &str = "maestro-daemon";
+const RUN_CREATED: &str = "workflow.run.created";
+const RUN_STATE_CHANGED: &str = "workflow.run.state.changed";
+const LOG_APPENDED: &str = "execution_log.appended";
+const RUN_AGGREGATE: &str = "workflow_run";
+const LOG_AGGREGATE: &str = "execution_log";
+
+pub const RUN_LIST_LIMIT: i64 = 100;
+pub const LOG_LIST_LIMIT: i64 = 100;
+
+/// One daemon's dispatch surface. `acp` is injectable for deterministic tests.
+pub struct DispatchRuntime {
+    db_path: PathBuf,
+    instance_id: String,
+    acp: Arc<dyn AcpRunner>,
+}
+
+impl DispatchRuntime {
+    pub fn new(db_path: PathBuf, instance_id: String) -> Self {
+        Self::with_runner(db_path, instance_id, Arc::new(ProcessAcpRunner))
+    }
+
+    pub fn with_runner(db_path: PathBuf, instance_id: String, acp: Arc<dyn AcpRunner>) -> Self {
+        Self {
+            db_path,
+            instance_id,
+            acp,
+        }
+    }
+
+    fn open(&self) -> Option<Db> {
+        if !self.db_path.exists() {
+            return None;
+        }
+        let db = Db::open(&DbConfig::new(self.db_path.clone())).ok()?;
+        db.schema_version().ok().flatten()?;
+        Some(db)
+    }
+
+    fn unavailable(&self, correlation_id: &str) -> DbCommandError {
+        DbCommandError::new(
+            "DAEMON_UNAVAILABLE",
+            "database is not available or not migrated",
+            true,
+            correlation_id,
+        )
+    }
+
+    /// `execution.dispatchPrompt`: one idempotent ACP dispatch for a Work Item.
+    pub fn dispatch(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "execution.dispatchPrompt requires an object"))?;
+        const ALLOWED: [&str; 7] = [
+            "work_item_id",
+            "cli_id",
+            "cli_path",
+            "prompt",
+            "cwd",
+            "timeout_ms",
+            "idempotency_key",
+        ];
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("ExecutionDispatchRequest has an undeclared field: {extra}"),
+            ));
+        }
+        let work_item_id = required_str(object, "work_item_id", correlation_id)?;
+        let cli_id = required_str(object, "cli_id", correlation_id)?;
+        let cli_path = required_str(object, "cli_path", correlation_id)?;
+        let prompt = required_str(object, "prompt", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if [work_item_id, cli_id, cli_path, prompt, key]
+            .iter()
+            .any(|value| value.trim().is_empty())
+        {
+            return Err(invalid(
+                correlation_id,
+                "work_item_id, cli_id, cli_path, prompt and idempotency_key must be non-empty",
+            ));
+        }
+        let cwd = match object.get("cwd") {
+            Some(value) => PathBuf::from(
+                value
+                    .as_str()
+                    .ok_or_else(|| invalid(correlation_id, "cwd must be a string"))?,
+            ),
+            None => std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+        };
+        let timeout_ms = match object.get("timeout_ms") {
+            Some(value) => value
+                .as_i64()
+                .ok_or_else(|| invalid(correlation_id, "timeout_ms must be an integer"))?,
+            None => DEFAULT_TIMEOUT_MS as i64,
+        };
+        if !(1_000..=600_000).contains(&timeout_ms) {
+            return Err(invalid(correlation_id, "timeout_ms must be in 1000..=600000"));
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+
+        // Idempotency covers what changes the outcome, not operational fields.
+        let business = json!({
+            "work_item_id": work_item_id,
+            "cli_id": cli_id,
+            "cli_path": cli_path,
+            "prompt": prompt,
+        });
+        let hash = request_hash(business.clone());
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key("execution.dispatchPrompt", &scope, key);
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different execution.dispatchPrompt request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed dispatch has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    return serde_json::from_str(response.as_str()).map_err(|error| {
+                        DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored dispatch result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        )
+                    });
+                }
+                if row.state == STATE_FAILED {
+                    return Err(DbCommandError::new(
+                        "IPC_ERROR",
+                        "same idempotency_key previously failed; use a new key to retry",
+                        false,
+                        correlation_id,
+                    ));
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        if let Err(error) = begin_persistent(&db, &scoped, "execution.dispatchPrompt", &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+
+        let now = rfc3339_from_ms(now_ms());
+        let salt = format!("{:016x}", now_ms() ^ hash_salt(&self.instance_id));
+        let workflow_run_id = format!("run-m0-{salt}");
+        // Deterministic stream id: the UI derives it from the frozen
+        // `WorkflowRun.workflow_run_id` to read `executionLog.list` without a
+        // new field on the frozen result schema.
+        let stream_id = format!("workflow-run:{workflow_run_id}");
+
+        // Resolve the Work Item's real latest revision for the non-null FKs.
+        let anchor = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT wir.work_item_revision_id, wir.workflow_version_id, \
+                                wir.team_version_id, wi.project_id \
+                         FROM work_items wi \
+                         JOIN work_item_revisions wir ON wir.work_item_id = wi.work_item_id \
+                         WHERE wi.work_item_id = ?1 \
+                         ORDER BY wir.revision_no DESC LIMIT 1",
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventAppendFailed, "prepare anchor", error)
+                    })?;
+                let mut rows = statement.query([work_item_id]).map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "query anchor", error)
+                })?;
+                let Some(row) = rows.next().map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read anchor", error)
+                })?
+                else {
+                    return Ok(None);
+                };
+                Ok::<Option<(String, String, String, String)>, DbError>(Some((
+                    row.get(0).map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "revision id", e)
+                    })?,
+                    row.get(1).map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "workflow version", e)
+                    })?,
+                    row.get(2).map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "team version", e)
+                    })?,
+                    row.get(3).map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "project id", e)
+                    })?,
+                )))
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((revision_id, workflow_version_id, team_version_id, project_id)) = anchor else {
+            return Err(invalid(
+                correlation_id,
+                "work_item_id does not exist or has no revision",
+            ));
+        };
+
+        let run_no = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare("SELECT COALESCE(MAX(run_no), 0) + 1 FROM workflow_runs WHERE work_item_id = ?1")
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare run_no", error)
+                    })?;
+                let mut rows = statement.query([work_item_id]).map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "query run_no", error)
+                })?;
+                let value = rows
+                    .next()
+                    .map_err(|error| DbError::sqlite(DbErrorCode::EventReadFailed, "read run_no", error))?
+                    .and_then(|row| row.get::<_, i64>(0).ok())
+                    .unwrap_or(1);
+                Ok::<i64, DbError>(value)
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+
+        // One transaction: run row + stream row. No ACP call under the lock.
+        let written = db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin dispatch tx", error)
+            })?;
+            tx.execute(
+                "INSERT INTO workflow_runs \
+                 (workflow_run_id, work_item_id, work_item_revision_id, workflow_version_id, \
+                  team_version_id, state, run_no, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'created', ?6, ?7) \
+                 ON CONFLICT(workflow_run_id) DO NOTHING",
+                rusqlite::params![
+                    workflow_run_id,
+                    work_item_id,
+                    revision_id,
+                    workflow_version_id,
+                    team_version_id,
+                    run_no,
+                    now.as_str()
+                ],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert workflow_run", error)
+            })?;
+            tx.execute(
+                "INSERT INTO execution_streams \
+                 (stream_id, project_id, stream_type, stream_key, work_item_id, workflow_run_id, \
+                  next_seq, created_at, updated_at) \
+                 VALUES (?1, ?2, 'workflow_run', ?3, ?4, ?5, 1, ?6, ?6) \
+                 ON CONFLICT(stream_id) DO NOTHING",
+                rusqlite::params![
+                    stream_id,
+                    project_id,
+                    stream_id,
+                    work_item_id,
+                    workflow_run_id,
+                    now.as_str()
+                ],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert execution_stream", error)
+            })?;
+            tx.commit().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit dispatch tx", error)
+            })?;
+            Ok::<(), DbError>(())
+        });
+        if let Err(error) = written {
+            let failure = json!({
+                "code": error.code().as_str(),
+                "message": error.to_string(),
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(
+                &db,
+                &scoped,
+                "execution.dispatchPrompt",
+                &hash,
+                &failure,
+                STATE_FAILED,
+            );
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+
+        append_event(
+            &db,
+            correlation_id,
+            RUN_CREATED,
+            RUN_AGGREGATE,
+            &workflow_run_id,
+            None,
+            "created",
+            json!({
+                "workflow_run_id": workflow_run_id,
+                "work_item_id": work_item_id,
+            }),
+        )?;
+        self.transition(&db, correlation_id, &workflow_run_id, "created", "running")?;
+
+        // The real ACP call. No database lock is held while the CLI runs.
+        let acp_result = self
+            .acp
+            .run_prompt(Path::new(cli_path), &cwd, prompt, timeout_ms as u64);
+
+        match acp_result {
+            Ok(session) => {
+                let payload = json!({
+                    "cli_id": cli_id,
+                    "cli_path": cli_path,
+                    "session_id": session.session_id,
+                    "stop_reason": session.stop_reason,
+                    "assistant_text": session.assistant_text,
+                    "prompt": prompt,
+                    "transcript_events": session.transcript.len(),
+                });
+                append_log(
+                    &db,
+                    &stream_id,
+                    &project_id,
+                    Some(work_item_id),
+                    Some(&workflow_run_id),
+                    correlation_id,
+                    "acp.prompt.completed",
+                    &format!("ACP prompt completed: session={}", session.session_id),
+                    payload,
+                )?;
+                self.transition(&db, correlation_id, &workflow_run_id, "running", "completed")?;
+                let response = workflow_run_view(&workflow_run_id, work_item_id, "completed", run_no);
+                let response_text = response.to_string();
+                if let Err(error) = finish_persistent(
+                    &db,
+                    &scoped,
+                    "execution.dispatchPrompt",
+                    &hash,
+                    &response_text,
+                    STATE_COMPLETED,
+                ) {
+                    return Err(DbCommandError::from_db(error, correlation_id));
+                }
+                Ok(response)
+            }
+            Err(error) => {
+                let message = error.message();
+                let _ = append_log(
+                    &db,
+                    &stream_id,
+                    &project_id,
+                    Some(work_item_id),
+                    Some(&workflow_run_id),
+                    correlation_id,
+                    "acp.prompt.failed",
+                    "ACP prompt failed",
+                    json!({"cli_id": cli_id, "error": message}),
+                );
+                let _ = self.transition(&db, correlation_id, &workflow_run_id, "running", "failed");
+                let failure = json!({
+                    "code": "IPC_ERROR",
+                    "message": message,
+                    "retryable": true,
+                })
+                .to_string();
+                let _ = finish_persistent(
+                    &db,
+                    &scoped,
+                    "execution.dispatchPrompt",
+                    &hash,
+                    &failure,
+                    STATE_FAILED,
+                );
+                Err(DbCommandError::new("IPC_ERROR", message, true, correlation_id))
+            }
+        }
+    }
+
+    fn transition(
+        &self,
+        db: &Db,
+        correlation_id: &str,
+        workflow_run_id: &str,
+        previous: &str,
+        next: &str,
+    ) -> Result<(), DbCommandError> {
+        let now = rfc3339_from_ms(now_ms());
+        let started = next == "running";
+        let ended = next == "completed" || next == "failed";
+        db.with_mut(|connection| {
+            connection
+                .execute(
+                    "UPDATE workflow_runs SET state = ?2, \
+                     started_at = CASE WHEN ?3 THEN ?4 ELSE started_at END, \
+                     ended_at = CASE WHEN ?5 THEN ?4 ELSE ended_at END \
+                     WHERE workflow_run_id = ?1",
+                    rusqlite::params![workflow_run_id, next, started, now.as_str(), ended],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "run transition", error)
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        append_event(
+            db,
+            correlation_id,
+            RUN_STATE_CHANGED,
+            RUN_AGGREGATE,
+            workflow_run_id,
+            Some(previous),
+            next,
+            json!({
+                "workflow_run_id": workflow_run_id,
+                "previous_state": previous,
+                "state": next,
+            }),
+        )
+    }
+
+    /// `workflowRun.list`: bounded read of the runs created by dispatch.
+    pub fn list_runs(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workflowRun.list requires an object"))?;
+        for key in object.keys() {
+            if !matches!(
+                key.as_str(),
+                "page_size" | "cursor" | "work_item_id" | "workflow_run_id"
+            ) {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("ScopedListRequest has an undeclared field: {key}"),
+                ));
+            }
+        }
+        let mut page_size: i64 = 50;
+        if let Some(value) = object.get("page_size") {
+            let size = value
+                .as_i64()
+                .ok_or_else(|| invalid(correlation_id, "page_size must be an integer"))?;
+            if !(1..=500).contains(&size) {
+                return Err(invalid(correlation_id, "page_size must be in 1..=500"));
+            }
+            page_size = size.min(RUN_LIST_LIMIT);
+        }
+        if let Some(value) = object.get("cursor") {
+            if !value.is_null() && !value.is_string() {
+                return Err(invalid(correlation_id, "cursor must be a string or null"));
+            }
+        }
+        let work_item_id = object
+            .get("work_item_id")
+            .and_then(Value::as_str)
+            .map(ToString::to_string);
+        let workflow_run_id = object
+            .get("workflow_run_id")
+            .and_then(Value::as_str)
+            .map(ToString::to_string);
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let rows = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT workflow_run_id, work_item_id, state, run_no FROM workflow_runs \
+                         WHERE (?1 IS NULL OR work_item_id = ?1) \
+                           AND (?2 IS NULL OR workflow_run_id = ?2) \
+                         ORDER BY created_at DESC, workflow_run_id DESC LIMIT ?3",
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare runs", error)
+                    })?;
+                let mapped = statement
+                    .query_map(
+                        rusqlite::params![work_item_id, workflow_run_id, page_size],
+                        |row| {
+                            Ok((
+                                row.get::<_, String>(0)?,
+                                row.get::<_, String>(1)?,
+                                row.get::<_, String>(2)?,
+                                row.get::<_, i64>(3)?,
+                            ))
+                        },
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "query runs", error)
+                    })?;
+                let mut out = Vec::new();
+                for row in mapped {
+                    out.push(row.map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read run row", error)
+                    })?);
+                }
+                Ok::<Vec<(String, String, String, i64)>, DbError>(out)
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let items: Vec<Value> = rows
+            .iter()
+            .map(|(id, item, state, run_no)| workflow_run_view(id, item, state, *run_no))
+            .collect();
+        Ok(json!({"items": items, "next_cursor": Value::Null}))
+    }
+
+    /// `executionLog.list`: read the append-only invocation log for one stream.
+    pub fn list_log(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "executionLog.list requires an object"))?;
+        for key in object.keys() {
+            if !matches!(key.as_str(), "stream_id" | "after_seq" | "limit") {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("ExecutionLogListRequest has an undeclared field: {key}"),
+                ));
+            }
+        }
+        let stream_id = object
+            .get("stream_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid(correlation_id, "stream_id must be a string"))?;
+        if stream_id.is_empty() {
+            return Err(invalid(correlation_id, "stream_id must not be empty"));
+        }
+        let after_seq = match object.get("after_seq") {
+            Some(value) => {
+                let seq = value
+                    .as_i64()
+                    .ok_or_else(|| invalid(correlation_id, "after_seq must be an integer"))?;
+                if seq < 0 {
+                    return Err(invalid(correlation_id, "after_seq must be >= 0"));
+                }
+                seq
+            }
+            None => 0,
+        };
+        let mut limit: i64 = 50;
+        if let Some(value) = object.get("limit") {
+            let parsed = value
+                .as_i64()
+                .ok_or_else(|| invalid(correlation_id, "limit must be an integer"))?;
+            if !(1..=500).contains(&parsed) {
+                return Err(invalid(correlation_id, "limit must be in 1..=500"));
+            }
+            limit = parsed.min(LOG_LIST_LIMIT);
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let rows = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT record_id, stream_id, seq, schema_version, event_type, project_id, \
+                                work_item_id, workflow_run_id, source, correlation_id, visibility, \
+                                occurred_at, recorded_at, summary, payload_json, artifact_refs_json, \
+                                redaction_state, content_hash, previous_hash \
+                         FROM execution_log_records \
+                         WHERE stream_id = ?1 AND seq > ?2 ORDER BY seq ASC LIMIT ?3",
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare log", error)
+                    })?;
+                let mapped = statement
+                    .query_map(rusqlite::params![stream_id, after_seq, limit], |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, String>(1)?,
+                            row.get::<_, i64>(2)?,
+                            row.get::<_, i64>(3)?,
+                            row.get::<_, String>(4)?,
+                            row.get::<_, String>(5)?,
+                            row.get::<_, Option<String>>(6)?,
+                            row.get::<_, Option<String>>(7)?,
+                            row.get::<_, String>(8)?,
+                            row.get::<_, Option<String>>(9)?,
+                            row.get::<_, String>(10)?,
+                            row.get::<_, Option<String>>(11)?,
+                            row.get::<_, String>(12)?,
+                            row.get::<_, String>(13)?,
+                            row.get::<_, String>(14)?,
+                            row.get::<_, String>(15)?,
+                            row.get::<_, String>(16)?,
+                            row.get::<_, String>(17)?,
+                            row.get::<_, Option<String>>(18)?,
+                        ))
+                    })
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "query log", error)
+                    })?;
+                let mut out = Vec::new();
+                for row in mapped {
+                    out.push(row.map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read log row", error)
+                    })?);
+                }
+                Ok::<Vec<LogRow>, DbError>(out)
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let next_after_seq = if rows.len() as i64 == limit {
+            rows.last().map(|row| row.2)
+        } else {
+            None
+        };
+        let items: Vec<Value> = rows.iter().map(log_view).collect();
+        Ok(json!({"items": items, "next_after_seq": next_after_seq}))
+    }
+}
+
+type LogRow = (
+    String, String, i64, i64, String, String, Option<String>, Option<String>, String,
+    Option<String>, String, Option<String>, String, String, String, String, String, String,
+    Option<String>,
+);
+
+#[allow(clippy::type_complexity)]
+fn log_view(row: &LogRow) -> Value {
+    let (
+        record_id,
+        stream_id,
+        seq,
+        schema_version,
+        event_type,
+        project_id,
+        work_item_id,
+        workflow_run_id,
+        source,
+        correlation_id,
+        visibility,
+        occurred_at,
+        recorded_at,
+        summary,
+        payload_text,
+        artifact_refs_text,
+        redaction_state,
+        content_hash,
+        previous_hash,
+    ) = row;
+    let payload: Value = serde_json::from_str(payload_text).unwrap_or_else(|_| json!({}));
+    let artifact_refs: Value =
+        serde_json::from_str(artifact_refs_text).unwrap_or_else(|_| json!([]));
+    json!({
+        "record_id": record_id,
+        "stream_id": stream_id,
+        "seq": seq,
+        "schema_version": schema_version,
+        "event_type": event_type,
+        "project_id": project_id,
+        "work_item_id": work_item_id,
+        "workflow_run_id": workflow_run_id,
+        "source": source,
+        "correlation_id": correlation_id,
+        "visibility": visibility,
+        "occurred_at": occurred_at,
+        "recorded_at": recorded_at,
+        "summary": summary,
+        "payload_json": payload,
+        "artifact_refs": artifact_refs,
+        "redaction_state": redaction_state,
+        "content_hash": content_hash,
+        "previous_hash": previous_hash,
+    })
+}
+
+fn append_event(
+    db: &Db,
+    correlation_id: &str,
+    event_type: &str,
+    aggregate_type: &str,
+    aggregate_id: &str,
+    previous_state: Option<&str>,
+    state: &str,
+    payload: Value,
+) -> Result<(), DbCommandError> {
+    let now = rfc3339_from_ms(now_ms());
+    let event = NewEvent {
+        event_type: event_type.to_string(),
+        aggregate_type: aggregate_type.to_string(),
+        aggregate_id: aggregate_id.to_string(),
+        source: EVENT_SOURCE.to_string(),
+        correlation_id: Some(correlation_id.to_string()),
+        causation_id: None,
+        payload_json: payload.to_string(),
+        occurred_at: now.clone(),
+        recorded_at: now.clone(),
+        canonical_preimage: rule::canonical_preimage(
+            event_type,
+            aggregate_type,
+            aggregate_id,
+            previous_state,
+            state,
+        ),
+    };
+    EventRepository::new(db)
+        .append(&event)
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    Ok(())
+}
+
+/// Append one hash-chained record to an execution stream and bump `next_seq`.
+fn append_log(
+    db: &Db,
+    stream_id: &str,
+    project_id: &str,
+    work_item_id: Option<&str>,
+    workflow_run_id: Option<&str>,
+    correlation_id: &str,
+    event_type: &str,
+    summary: &str,
+    payload: Value,
+) -> Result<Value, DbCommandError> {
+    let now = rfc3339_from_ms(now_ms());
+    let record_id = format!("log-{:016x}", now_ms() ^ hash_salt(stream_id));
+    let payload_text = payload.to_string();
+    let (seq, previous_hash) = db
+        .with(|connection| {
+            let next: i64 = connection
+                .query_row(
+                    "SELECT next_seq FROM execution_streams WHERE stream_id = ?1",
+                    [stream_id],
+                    |row| row.get(0),
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "stream next_seq", error)
+                })?;
+            let previous: Option<String> = connection
+                .query_row(
+                    "SELECT content_hash FROM execution_log_records \
+                     WHERE stream_id = ?1 ORDER BY seq DESC LIMIT 1",
+                    [stream_id],
+                    |row| row.get(0),
+                )
+                .ok();
+            Ok::<(i64, Option<String>), DbError>((next, previous))
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    let preimage = format!(
+        "{record_id}|{stream_id}|{seq}|{event_type}|{payload_text}|{}",
+        previous_hash.clone().unwrap_or_default()
+    );
+    let content_hash = format!("sha256:{}", sha256_hex(preimage.as_bytes()));
+    let occurred_at = now.clone();
+    let visibility = "work_item";
+    db.with_mut(|connection| {
+        let tx = connection.transaction().map_err(|error| {
+            DbError::sqlite(DbErrorCode::EventAppendFailed, "begin log tx", error)
+        })?;
+        tx.execute(
+            "INSERT INTO execution_log_records \
+             (record_id, stream_id, seq, schema_version, event_type, project_id, work_item_id, \
+              workflow_run_id, source, correlation_id, visibility, occurred_at, recorded_at, \
+              summary, payload_json, artifact_refs_json, redaction_state, content_hash, previous_hash) \
+             VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, '[]', 'not_required', ?15, ?16)",
+            rusqlite::params![
+                record_id,
+                stream_id,
+                seq,
+                event_type,
+                project_id,
+                work_item_id,
+                workflow_run_id,
+                EVENT_SOURCE,
+                correlation_id,
+                visibility,
+                occurred_at,
+                now.as_str(),
+                summary,
+                payload_text,
+                content_hash,
+                previous_hash,
+            ],
+        )
+        .map_err(|error| {
+            DbError::sqlite(DbErrorCode::EventAppendFailed, "insert execution log", error)
+        })?;
+        tx.execute(
+            "UPDATE execution_streams SET next_seq = ?2, updated_at = ?3 WHERE stream_id = ?1",
+            rusqlite::params![stream_id, seq + 1, now.as_str()],
+        )
+        .map_err(|error| {
+            DbError::sqlite(DbErrorCode::EventAppendFailed, "bump stream seq", error)
+        })?;
+        tx.commit().map_err(|error| {
+            DbError::sqlite(DbErrorCode::EventAppendFailed, "commit log tx", error)
+        })?;
+        Ok::<(), DbError>(())
+    })
+    .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+
+    append_event(
+        db,
+        correlation_id,
+        LOG_APPENDED,
+        LOG_AGGREGATE,
+        &record_id,
+        None,
+        event_type,
+        json!({
+            "project_id": project_id,
+            "aggregate_id": record_id,
+            "occurred_at": occurred_at,
+            "work_item_id": work_item_id,
+        }),
+    )?;
+    Ok(json!({"record_id": record_id, "seq": seq, "content_hash": content_hash}))
+}
+
+fn workflow_run_view(id: &str, work_item_id: &str, state: &str, run_no: i64) -> Value {
+    json!({
+        "workflow_run_id": id,
+        "work_item_id": work_item_id,
+        "state": state,
+        "run_no": run_no,
+    })
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn hash_salt(instance_id: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    instance_id.hash(&mut hasher);
+    hasher.finish()
+}
+
+fn invalid(correlation_id: &str, message: &str) -> DbCommandError {
+    DbCommandError::invalid(message, correlation_id)
+}
+
+fn required_str<'a>(
+    object: &'a serde_json::Map<String, Value>,
+    key: &str,
+    correlation_id: &str,
+) -> Result<&'a str, DbCommandError> {
+    object
+        .get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid(correlation_id, &format!("{key} must be a string")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+    use std::sync::Mutex;
+
+    struct ScriptedAcp {
+        result: Mutex<Option<AcpSessionResult>>,
+        seen: Mutex<Vec<(String, String)>>,
+    }
+
+    impl ScriptedAcp {
+        fn ok(session_id: &str, text: &str) -> Self {
+            Self {
+                result: Mutex::new(Some(AcpSessionResult {
+                    session_id: session_id.to_string(),
+                    assistant_text: text.to_string(),
+                    stop_reason: Some("end_turn".to_string()),
+                    protocol_version: Some(1),
+                    transcript: vec![json!({"method": "session/update"})],
+                })),
+                seen: Mutex::new(Vec::new()),
+            }
+        }
+    }
+
+    impl AcpRunner for ScriptedAcp {
+        fn run_prompt(
+            &self,
+            cli_path: &Path,
+            _cwd: &Path,
+            prompt: &str,
+            _timeout_ms: u64,
+        ) -> Result<AcpSessionResult, AcpError> {
+            self.seen.lock().expect("seen").push((
+                cli_path.to_string_lossy().to_string(),
+                prompt.to_string(),
+            ));
+            Ok(self
+                .result
+                .lock()
+                .expect("result")
+                .clone()
+                .expect("scripted result"))
+        }
+    }
+
+    fn migrated_db() -> (PathBuf, Db) {
+        let dir = std::env::temp_dir().join(format!(
+            "maestro-d6-dispatch-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("maestro.db");
+        let db = Db::open(&DbConfig::new(path.clone())).expect("open db");
+        // The desktop db runtime owns migrations; here we apply the frozen SQL
+        // snapshot directly so this unit test uses the real schema.
+        let sql = include_str!("../../../contracts/schema.sql");
+        db.with_mut(|connection| {
+            connection.execute_batch(sql).map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "apply schema snapshot", error)
+            })
+        })
+        .expect("apply schema");
+        (dir, db)
+    }
+
+    fn seed_work_item(db: &Db) -> String {
+        let now = rfc3339_from_ms(now_ms());
+        let work_item_id = "wi-d6-seed";
+        let revision_id = "wr-d6-seed";
+        db.with_mut(|connection| {
+            let tx = connection.transaction().expect("tx");
+            tx.execute(
+                "INSERT OR IGNORE INTO projects (project_id, name, workspace_root, created_at, updated_at) \
+                 VALUES ('project-m0','M0','/',?1,?1)",
+                [now.as_str()],
+            ).expect("project");
+            tx.execute(
+                "INSERT OR IGNORE INTO workflow_definitions (workflow_id, name, created_at, updated_at) \
+                 VALUES ('wf-m0-skeleton','wf',?1,?1)",
+                [now.as_str()],
+            ).expect("wf def");
+            tx.execute(
+                "INSERT OR IGNORE INTO workflow_versions (workflow_version_id, workflow_id, version_no, created_at) \
+                 VALUES ('wv-m0-skeleton','wf-m0-skeleton',1,?1)",
+                [now.as_str()],
+            ).expect("wf version");
+            tx.execute(
+                "INSERT OR IGNORE INTO team_definitions (team_id, name, created_at, updated_at) \
+                 VALUES ('team-m0-skeleton','team',?1,?1)",
+                [now.as_str()],
+            ).expect("team def");
+            tx.execute(
+                "INSERT OR IGNORE INTO team_versions (team_version_id, team_id, version_no, created_at) \
+                 VALUES ('tv-m0-skeleton','team-m0-skeleton',1,?1)",
+                [now.as_str()],
+            ).expect("team version");
+            tx.execute(
+                "INSERT INTO work_items (work_item_id, project_id, title, status, current_revision_no, priority, created_at, updated_at) \
+                 VALUES (?1,'project-m0','D6 seed','draft',1,'normal',?2,?2)",
+                rusqlite::params![work_item_id, now.as_str()],
+            ).expect("work item");
+            tx.execute(
+                "INSERT INTO work_item_revisions (work_item_revision_id, work_item_id, revision_no, title, description, \
+                 workflow_version_id, team_version_id, workflow_snapshot_json, team_snapshot_json, executor_plan_json, created_at) \
+                 VALUES (?1,?2,1,'D6 seed','d6','wv-m0-skeleton','tv-m0-skeleton','{}','{}','{}',?3)",
+                rusqlite::params![revision_id, work_item_id, now.as_str()],
+            ).expect("revision");
+            tx.commit().expect("commit");
+            Ok::<(), DbError>(())
+        })
+        .expect("seed");
+        work_item_id.to_string()
+    }
+
+    #[test]
+    fn d6_dispatch_persists_a_run_an_execution_log_and_events() {
+        let (dir, db) = migrated_db();
+        let work_item_id = seed_work_item(&db);
+        drop(db);
+        let runner = Arc::new(ScriptedAcp::ok("sess-d6-test", "hello from ACP"));
+        let runtime = DispatchRuntime::with_runner(dir.join("maestro.db"), "inst-d6".to_string(), runner);
+
+        let params = json!({
+            "work_item_id": work_item_id,
+            "cli_id": "cli-buddycn",
+            "cli_path": r"D:\bin\buddycn.cmd",
+            "prompt": "say hello",
+            "idempotency_key": "op-d6-dispatch-1",
+        });
+        let first = runtime.dispatch("cid-d6-1", &params).expect("dispatch");
+        assert_eq!(first["state"], "completed");
+        assert_eq!(first["run_no"], 1);
+        assert_eq!(first["work_item_id"], work_item_id);
+        let run_id = first["workflow_run_id"].as_str().expect("run id").to_string();
+
+        // Same key + same request is a replay: no second run.
+        let replay = runtime.dispatch("cid-d6-2", &params).expect("replay");
+        assert_eq!(replay["workflow_run_id"], run_id);
+
+        let runs = runtime
+            .list_runs("cid-d6-3", &json!({"work_item_id": work_item_id}))
+            .expect("list runs");
+        assert_eq!(runs["items"].as_array().map(Vec::len), Some(1));
+        assert_eq!(runs["items"][0]["state"], "completed");
+
+        // Read the real stream id from the DB and verify the log record.
+        let db = Db::open(&DbConfig::new(dir.join("maestro.db"))).expect("reopen");
+        let stream_id: String = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT stream_id FROM execution_streams WHERE workflow_run_id = ?1",
+                        [run_id.as_str()],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "stream id", error)
+                    })
+            })
+            .expect("stream id");
+        drop(db);
+        let log = runtime
+            .list_log("cid-d6-5", &json!({"stream_id": stream_id, "limit": 10}))
+            .expect("list log");
+        let items = log["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["event_type"], "acp.prompt.completed");
+        assert_eq!(items[0]["schema_version"], 1);
+        assert_eq!(items[0]["payload_json"]["session_id"], "sess-d6-test");
+        assert!(items[0]["content_hash"].as_str().expect("hash").starts_with("sha256:"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn d6_dispatch_rejects_unknown_work_item() {
+        let (dir, db) = migrated_db();
+        drop(db);
+        let runtime = DispatchRuntime::with_runner(
+            dir.join("maestro.db"),
+            "inst-d6".to_string(),
+            Arc::new(ScriptedAcp::ok("sess", "x")),
+        );
+        let error = runtime
+            .dispatch(
+                "cid-d6-bad",
+                &json!({
+                    "work_item_id": "wi-missing",
+                    "cli_id": "cli",
+                    "cli_path": "buddycn",
+                    "prompt": "x",
+                    "idempotency_key": "op-d6-bad",
+                }),
+            )
+            .expect_err("missing work item must fail");
+        assert_eq!(error.code, "IPC_INVALID_ARGUMENT");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

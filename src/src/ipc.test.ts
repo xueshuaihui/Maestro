@@ -32,6 +32,9 @@ import {
   asOperationResult,
   asSystemStatus,
   asVersionInfo,
+  asExecutionLogList,
+  asWorkflowRun,
+  asWorkflowRunList,
   asWorkItem,
   asWorkItemList,
   createIpcClient,
@@ -60,7 +63,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the thirteen implemented commands", () => {
+test("IPC allowlist contains exactly the sixteen implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -77,6 +80,9 @@ test("IPC allowlist contains exactly the thirteen implemented commands", () => {
       "cli.scan",
       "workItem.create",
       "workItem.list",
+      "execution.dispatchPrompt",
+      "workflowRun.list",
+      "executionLog.list",
     ],
   );
 });
@@ -1287,4 +1293,92 @@ test("M0-D5 createWorkItem/listWorkItems validate locally and send snake_case wi
   );
   await assert.rejects(() => client.listWorkItems({ pageSize: 999 }), IpcContractError);
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+const D6_RUN = {
+  workflow_run_id: "run-m0-0000000000000001",
+  work_item_id: "wi-0000000000000001",
+  state: "completed",
+  run_no: 1,
+};
+
+const D6_LOG = {
+  record_id: "log-0000000000000001",
+  stream_id: "stream-0000000000000001",
+  seq: 1,
+  schema_version: 1,
+  event_type: "acp.prompt.completed",
+  project_id: "project-m0",
+  work_item_id: "wi-0000000000000001",
+  workflow_run_id: "run-m0-0000000000000001",
+  source: "maestro-daemon",
+  correlation_id: "cid-d6",
+  visibility: "work_item",
+  occurred_at: "2026-12-23T00:00:00Z",
+  recorded_at: "2026-12-23T00:00:00Z",
+  summary: "ACP prompt completed",
+  payload_json: { session_id: "sess-d6" },
+  artifact_refs: [],
+  redaction_state: "not_required",
+  content_hash: `sha256:${"a".repeat(64)}`,
+  previous_hash: null,
+};
+
+test("M0-D6 strict parsers reject undeclared fields and bad hashes", () => {
+  assert.deepEqual(asWorkflowRun(D6_RUN), D6_RUN);
+  assert.deepEqual(asWorkflowRunList({ items: [D6_RUN], next_cursor: null }), {
+    items: [D6_RUN],
+    next_cursor: null,
+  });
+  assert.deepEqual(asExecutionLogList({ items: [D6_LOG], next_after_seq: null }), {
+    items: [D6_LOG],
+    next_after_seq: null,
+  });
+  assert.throws(() => asWorkflowRun({ ...D6_RUN, extra: 1 }), IpcContractError);
+  assert.throws(() => asExecutionLogList({ items: [{ ...D6_LOG, content_hash: "x" }], next_after_seq: null }), IpcContractError);
+});
+
+test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send snake_case args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "execution.dispatchPrompt") return D6_RUN;
+    if (command === "workflowRun.list") return { items: [D6_RUN], next_cursor: null };
+    return { items: [D6_LOG], next_after_seq: null };
+  });
+  const run = await client.dispatchPrompt({
+    workItemId: "wi-0000000000000001",
+    cliId: "cli-buddycn",
+    cliPath: "buddycn.cmd",
+    prompt: "say hello",
+    idempotencyKey: "op-d6-1",
+    cwd: "D:/www/Maestro",
+    timeoutMs: 30000,
+  });
+  assert.equal(run.workflow_run_id, D6_RUN.workflow_run_id);
+  const dispatchCall = seen[0]!;
+  assert.equal(dispatchCall.command, "execution.dispatchPrompt");
+  assert.equal(dispatchCall.args["work_item_id"], "wi-0000000000000001");
+  assert.equal(dispatchCall.args["cli_id"], "cli-buddycn");
+  assert.equal(dispatchCall.args["prompt"], "say hello");
+  assert.equal(dispatchCall.args["idempotency_key"], "op-d6-1");
+  assert.equal(dispatchCall.args["timeout_ms"], 30000);
+
+  const runs = await client.listWorkflowRuns({ workItemId: "wi-0000000000000001", pageSize: 10 });
+  assert.equal(runs.items.length, 1);
+  assert.equal(seen[1]!.command, "workflowRun.list");
+  assert.equal(seen[1]!.args["work_item_id"], "wi-0000000000000001");
+
+  const logs = await client.listExecutionLog({ streamId: "stream-0000000000000001", limit: 10 });
+  assert.equal(logs.items.length, 1);
+  assert.equal(seen[2]!.command, "executionLog.list");
+  assert.equal(seen[2]!.args["stream_id"], "stream-0000000000000001");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.dispatchPrompt({ workItemId: "wi-1", cliId: "c", cliPath: "p", prompt: "", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.listExecutionLog({ streamId: "" }), IpcContractError);
+  assert.equal(seen.length, calls, "invalid D6 inputs never reach the transport");
 });

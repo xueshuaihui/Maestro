@@ -38,6 +38,7 @@ use serde_json::{json, Map, Value};
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::discovery::DiscoveryRuntime;
+use crate::dispatch::DispatchRuntime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
@@ -709,6 +710,12 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // M0 D6: dispatch owns the same maestro.db handle; the ACP runner is the
+    // real process launcher (only tests inject a scripted runner).
+    let dispatch = Arc::new(DispatchRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -770,6 +777,7 @@ fn run(config: DaemonConfig) -> i32 {
                     events: Arc::clone(&event_store),
                     discovery: Arc::clone(&discovery),
                     work_items: Arc::clone(&work_items),
+                    dispatch: Arc::clone(&dispatch),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -797,6 +805,8 @@ struct NodeRef {
     discovery: Arc<DiscoveryRuntime>,
     /// M0 D5: work item create/list share the same `maestro.db` handle.
     work_items: Arc<WorkItemRuntime>,
+    /// M0 D6: ACP dispatch + workflow run / execution log reads.
+    dispatch: Arc<DispatchRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -1970,6 +1980,72 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M0 D6: execution.dispatchPrompt (additive) plus the two already
+        // declared read commands workflowRun.list / executionLog.list. The
+        // runtime owns strict params, idempotency, the ACP call and persistence;
+        // this arm only logs + encodes.
+        "execution.dispatchPrompt" => {
+            match node.dispatch.dispatch(&correlation_id, params) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "execution.dispatchPrompt",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "execution.dispatchPrompt",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "workflowRun.list" => match node.dispatch.list_runs(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflowRun.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflowRun.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "executionLog.list" => match node.dispatch.list_log(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "executionLog.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "executionLog.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -2012,6 +2088,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             work_items: Arc::new(WorkItemRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            dispatch: Arc::new(DispatchRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

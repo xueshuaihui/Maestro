@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflowRun.list"
+description = "Enables the workflowRun.list command without any pre-configured scope."
+commands.allow = ["workflowRun.list"]
+
+[[permission]]
+identifier = "deny-workflowRun.list"
+description = "Denies the workflowRun.list command without any pre-configured scope."
+commands.deny = ["workflowRun.list"]

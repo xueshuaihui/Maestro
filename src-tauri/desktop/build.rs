@@ -205,6 +205,9 @@ fn main() {
             "agentClient.list",
             "workItem.create",
             "workItem.list",
+            "execution.dispatchPrompt",
+            "workflowRun.list",
+            "executionLog.list",
         ]),
     ))
     .expect("tauri build setup failed");

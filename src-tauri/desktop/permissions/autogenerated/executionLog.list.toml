@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-executionLog.list"
+description = "Enables the executionLog.list command without any pre-configured scope."
+commands.allow = ["executionLog.list"]
+
+[[permission]]
+identifier = "deny-executionLog.list"
+description = "Denies the executionLog.list command without any pre-configured scope."
+commands.deny = ["executionLog.list"]

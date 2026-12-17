@@ -121,8 +121,11 @@ assert _commands_doc['contract_version'] == '1.7.0', 'commands.yaml version drif
 assert _events_doc['contract_version'] == '1.7.0', 'events.yaml version drift'
 assert _titles == '1.7.0', 'ipc.schema.json title version drift'
 assert _lib_match is not None and _lib_match.group(1) == '1.7.0', 'desktop lib.rs assertion drift'
-assert len(_contract_schema['$defs']) == 243, '$defs count drifted'
-assert len(_commands_doc['commands']) == 146, 'command count drifted'
+# M0 D6: one additive command (execution.dispatchPrompt) and one additive
+# $def (ExecutionDispatchRequest) were appended; these exact counts record the
+# new frozen baseline rather than relaxing any earlier assertion.
+assert len(_contract_schema['$defs']) == 244, '$defs count drifted'
+assert len(_commands_doc['commands']) == 147, 'command count drifted'
 assert len(_events_doc['events']) == 61, 'event count drifted'
 _status = _contract_schema['$defs']['SystemStatus']
 _expected_types = {

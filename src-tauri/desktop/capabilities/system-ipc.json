@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "system-ipc",
-  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0), the three discovery commands agentClient.list / cli.list / cli.scan from TASK-I1.1-013 (contract 1.6.0), and the two M0 D5 work item commands workItem.create / workItem.list (contract 1.7.0).",
+  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0), the three discovery commands agentClient.list / cli.list / cli.scan from TASK-I1.1-013 (contract 1.6.0), the two M0 D5 work item commands workItem.create / workItem.list (contract 1.7.0), and the three M0 D6 commands execution.dispatchPrompt / workflowRun.list / executionLog.list (contract 1.7.0).",
   "windows": ["main"],
   "permissions": [
     "allow-system-get-status",
@@ -16,6 +16,9 @@
     "allow-cli-list",
     "allow-agent-client-list",
     "allow-work-item-create",
-    "allow-work-item-list"
+    "allow-work-item-list",
+    "allow-execution-dispatch-prompt",
+    "allow-workflow-run-list",
+    "allow-execution-log-list"
   ]
 }
