@@ -221,14 +221,12 @@ class FailureRecoveryDemo(m0_acc.Acceptance):
             time.sleep(0.5)
         return state
 
-    def select_cli_next(self, pid: int, expect_label: str) -> bool:
-        """Open the CLI Select and choose the currently active/first or next
-        option via real keyboard events, then confirm the label is visible."""
+    def select_cli_first(self, pid: int, expect_label: str) -> bool:
+        """Open the CLI Select (antd marks the first option active) and confirm
+        the first CLI (the broken ACP helper, ordered by installation id)."""
         self.activate(pid)
         self.press(pid, "分发 CLI", 15)
         time.sleep(0.7)
-        self.sh([self.keyctl, "key", "Down"])
-        time.sleep(0.3)
         self.sh([self.keyctl, "key", "Return"])
         time.sleep(0.6)
         return self.wait_for_token(pid, expect_label, 10)
@@ -305,7 +303,7 @@ class FailureRecoveryDemo(m0_acc.Acceptance):
             time.sleep(0.3)
             self.sh([self.keyctl, "key", "Return"])
             time.sleep(0.6)
-            broken_selected = self.select_cli_next(pid, BROKEN_NAME)
+            broken_selected = self.select_cli_first(pid, BROKEN_NAME)
             self.step("broken_cli_selected", broken_selected)
             typed_prompt = self.replace_into(pid, "分发 prompt", PROMPT)
             self.step("prompt_typed", typed_prompt)
@@ -380,11 +378,10 @@ class FailureRecoveryDemo(m0_acc.Acceptance):
             retried = failed_retry = False
             while time.time() < deadline:
                 d = self.dump(pid)
+                # Ignore the previous round's stale FAILED outcome text; wait
+                # for the retry's fresh DISPATCHED outcome with run_no=2.
                 if "state=DISPATCHED" in d and "run_no=2" in d:
                     retried = True
-                    break
-                if "state=FAILED" in d:
-                    failed_retry = True
                     break
                 time.sleep(1.0)
             st2 = self.wait_db(
