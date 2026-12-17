@@ -89,3 +89,12 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 ## V1.4.0 / V1.5.0 / V1.7.0 契约规模
 
 当前契约包含 146 个 IPC Commands、61 个 Event Types、243 个 JSON Schema `$defs`。其中 V1.4.0 新增 `executionLog.*`、`projectArtifact.*`、`projectIssue.*`、`projectDecision.*`、`knowledge.*`、`contextPack.*`；V1.5.0 新增 `db.getStatus` / `db.migrate` / `db.backup` / `db.restore` 四个命令及 8 个 request/result `$defs`（232 → 240）；V1.7.0 新增 `team.deprecate` / `workflow.deprecate` / `task.skip` 三个命令、`asset.version.deprecated` 一个事件及 3 个 `$defs`（240 → 243）。以 YAML 声明和 `ipc.schema.json` 为权威，Rust DTO/TS 类型必须由其生成或通过契约测试校验。
+
+## M1 D3 additive 可选字段：`execution.dispatchPrompt.mode`（契约保持 1.7.0）
+
+契约版本保持 **1.7.0**，不新增 method、不新增 event、不新增 `$defs`（commands=148、events=62、`$defs`=246 不变），仅在 `$defs/ExecutionDispatchRequest` 追加可选字段 `mode: enum["sync","async"]`（缺省 `sync`，`additionalProperties: false` 其余不变）：
+
+- `sync`（缺省）：既有冻结语义——同步执行 ACP，返回终态 `WorkflowRun`（`completed`）或可读错误；`failed` 幂等重放被拒并提示换新 key。
+- `async`：先在同一事务落库 `workflow_runs`（`created`→`running`）+ `execution_streams` + `created`/`running` 事件 + 看板 `running`，把幂等行以 `processing` 保存 accepted `WorkflowRun(state=running, run_no)` 快照后**立即返回**该快照；ACP 调用与终态（`completed`/`failed` 日志、run 终态事件、看板 accepted/draft、幂等终态）在 daemon 后台线程完成，结果通过既有 `workflowRun.list` / `executionLog.list` 查询。
+- 幂等：`async` 在途同 key 重放返回同一 accepted 快照（不新建 run、不重复调用 ACP）；完成后同 key 返回终态结果；后台失败后同 key 重放按既有规则被拒（新 key 重试为新轮次）。
+- 兼容性：所有既有请求不传 `mode` 时行为逐字节等价于同步契约；属于纯可选字段的 additive 扩展。

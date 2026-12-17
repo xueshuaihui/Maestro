@@ -1,6 +1,6 @@
 # M1 迭代会话记录（会话稳定性与多轮执行、错误/超时恢复、日志可观测）
 
-MODE=EVENT @ 2026-12-18T17:50:00Z | machine=dev-machine-a | tier_c_client_gate=lightweight-3step (PLAN-002 v2.0.0)
+MODE=EVENT @ 2026-12-18T18:35:00Z | machine=dev-machine-a | tier_c_client_gate=lightweight-3step (PLAN-002 v2.0.0)
 
 > 本迭代以 `docs/13`（PLAN-002 v2.0.0）轻量 3 步流程为准：构建 + 真实客户端演示 + 冒烟回归（D-RPLAN-001 下六门全绿/独立 CR-QA-ClientVerifier/新 SHA 全量重跑条款在 M0–M3 暂停适用）。
 > M1 排期由 M0-D10 冻结：`docs/12` §5.1、`M0-session.md` §7（2026-12-30 ~ 2027-01-05，M1-D1~D4）；MVP 基线 `65296be2`（schema 1.4.0 / 契约 1.7.0 / 命令表面 17）。
@@ -12,8 +12,8 @@ MODE=EVENT @ 2026-12-18T17:50:00Z | machine=dev-machine-a | tier_c_client_gate=l
 | 迭代 | M1（当前唯一活跃迭代；看板 `rwNETI`） |
 | 路线 | `PROJECT_BOOTSTRAP → I0.1 → M0 → M1 → M2 → M3 → V1.0 → I1.9 → I2.0` |
 | 流程 | PLAN-002 v2.0.0 轻量 3 步（构建 / 真机演示 / 冒烟回归） |
-| 当前日 | M1-D2（2026-12-31 计划量）—— **DONE**（12-18 本机提前：失败/超时明确 failed 终态 + 可读错误、看板回落待开始、新 key 重试成功且失败轮保留） |
-| 下一个 | M1-D3（2027-01-04）—— 长任务不阻塞：分发执行与 daemon IPC 解耦（看板 `rMRYbO`） |
+| 当前日 | M1-D3（2027-01-04 计划量）—— **DONE**（12-18 本机提前：分发异步化，长 ACP 在 daemon 后台线程执行，期间真实 IPC 与 GUI 其他操作仍响应、完成后自动回收输出） |
+| 下一个 | M1-D4（2027-01-05）—— 日志可观测 + M1 验收 Demo（看板 `rnddbY`） |
 
 ## 2. M1 按天进度（`docs/12` §5.1）
 
@@ -21,7 +21,7 @@ MODE=EVENT @ 2026-12-18T17:50:00Z | machine=dev-machine-a | tier_c_client_gate=l
 |---|---|---|---|---|
 | M1-D1 | 2026-12-30 | 多轮执行底座：同一需求可连续发起第二次分发，`run_no` 递增、历史 run 与日志保留不覆盖 | **DONE**（12-18 本机提前） | 本文件 §3；`scripts/m1_d1_demo.py` 真机两轮 PASS（§3.3），`evidence/m1-d1/gate.json` `real_client_operation: PASS`，5 张截图；冒烟回归 `m0_smoke.py` exit 0 |
 | M1-D2 | 2026-12-31 | 错误/超时恢复：ACP 失败/超时明确失败终态与可读错误、看板回落「待开始」、可幂等重试 | **DONE**（12-18 本机提前） | 本文件 §3b；`scripts/m1_d2_demo.py` 真机失败→回落→重试→重启 PASS（§3b.3），`evidence/m1-d2/gate.json` `failure_visible/board_fallback_draft/retry_success: PASS`，5 张截图；冒烟回归 exit 0 |
-| M1-D3 | 2027-01-04 | 长任务不阻塞：分发执行与 daemon IPC 解耦（异步/后台执行 + 状态查询） | TODO | 看板 `rMRYbO` |
+| M1-D3 | 2027-01-04 | 长任务不阻塞：分发执行与 daemon IPC 解耦（异步/后台执行 + 状态查询） | **DONE**（12-18 本机提前） | 本文件 §3c；`scripts/m1_d3_demo.py` 真机 16s 慢 ACP 期间直连 IPC 7.4–20.4ms、看板/诊断响应并完成回收（§3c.3），`evidence/m1-d3/gate.json` 全 PASS，3 张截图 + 录屏；冒烟回归 exit 0 |
 | M1-D4 | 2027-01-05 | 日志可观测 + M1 验收 Demo：终态/耗时/错误/筛选，真实客户端 Demo + 录屏 + 冒烟回归 | TODO | 看板 `rnddbY` |
 
 ## 3. M1-D1 增量与证据（2026-12-18 本机）
@@ -112,6 +112,57 @@ M1-D2 验收：真实客户端模拟失败/超时：错误可见、需求回到�
 - 前端 `pnpm typecheck` / `pnpm test`（81 IPC + 32 组件）/ `pnpm lint` / `pnpm build` 全绿；desktop `cargo test --lib` 88/88、`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings` 干净。
 - 文档/契约守卫 `tests/test_document_contracts.py`、`tests/test_doc_encoding.py` 全绿；`docs/SHA256SUMS.txt` 同步（仅 `tasks/tasks.yaml` 基线既有失配）。
 
+## 3c. M1-D3 增量与证据（2026-12-18 本机）
+
+M1-D3 验收：长任务不阻塞——分发执行与 daemon IPC 解耦（异步/后台执行 + 状态查询），长 ACP 期间其他 IPC 命令与 UI 仍可响应（`docs/12` §5.1；看板 `rMRYbO`）。
+
+### 3c.1 验收标准核对
+
+- [x] 分发执行与 IPC 解耦：`execution.dispatchPrompt` 支持 additive 可选 `mode: "sync" | "async"`（缺省 `sync` 保持既有冻结行为）；`async` 在落库 run（state=running）+ created/running 事件 + 看板「进行中」后立即返回 `WorkflowRun{state: running}`，ACP 与终态落库在 daemon 后台线程执行
+- [x] 状态查询：既有 `workflowRun.list` / `executionLog.list` 读路径返回 running/completed/failed 与日志，无需占用分发请求连接
+- [x] 长 ACP 期间其他 IPC 命令可响应：真实慢 ACP（16s）在途时直连 daemon `system.getStatus` / `workflowRun.list` / `executionLog.list` 实测 20.4ms / 8.4ms / 7.4ms 均成功且 run 仍 `running`；同一时刻诊断页 `Refresh DB Status`（`db.getStatus`）0.95s 返回
+- [x] 长 ACP 期间 UI 可响应：分发接受耗时 0.62s（远小于 16s ACP）；期间刷新会话记录（0.71s）、切到 Dev / Diagnostics 并刷新 DB 状态、返回需求工作台均正常；完成后自动回收输出卡片与看板「完成（1）」
+- [x] 幂等与失败语义保持：async 在途同 key 重放返回 accepted 快照且不二次执行（单测）；完成后同 key 返回 completed；后台失败写 failed 终态/`acp.prompt.failed`/看板回落 draft，同 key 重放被拒、新 key 重试成功（单测覆盖）
+- [x] 契约只做 additive 扩展：仅 `$defs/ExecutionDispatchRequest` 追加可选 `mode` enum，命令表面仍 17、commands 148 / events 62 / `$defs` 246 不变；契约版本保持 1.7.0
+- [x] 构建通过（前端 `pnpm build` + release 二进制按提交重建签名）与冒烟回归 `scripts/m0_smoke.py` exit 0（§3c.4）
+
+### 3c.2 实现
+
+- **契约 `contracts/ipc.schema.json`**：`$defs/ExecutionDispatchRequest` 追加可选 `mode`（`enum: ["sync","async"]`，description 标注 M1 D3 additive）；`contracts/commands.yaml` 无需新增/修改条目。
+- **后端 `src-tauri/desktop/src/dispatch.rs`**：
+  - `dispatch()` 解析 `mode`（缺省 `sync`）；`sync` 路径保持原有同步 ACP + 终态结果/错误返回（D1/D2 行为与单测不变）。
+  - `async` 路径在既有事务与事件（created→running、workItem running）之后：把幂等行以 `processing` 写入 accepted `WorkflowRun(state=running, run_no)` 快照，构造自有数据的 `AsyncDispatchJob` 在后台线程 `maestro-acp-dispatch` 执行 ACP，主线程立即返回 accepted；后台完成后复用抽取的 `finish_dispatch_after_acp` 落 `acp.prompt.completed`/`failed` 日志、终态事件、看板状态与幂等终态（completed/failed）。
+  - 幂等读分支新增 `processing`：有 accepted 快照则重放同一 running 响应（不新建 run、不重复调用 ACP），无快照则返回可重试的 `IPC_ERROR`；`failed` 重放仍被拒并提示换新 key。
+  - 新增单测 `m1_d3_async_dispatch_returns_immediately_and_reads_stay_responsive`（1500ms 慢 ACP：dispatch 在 800ms 内返回 running、在途 `list_runs`/`list_log` 快速响应且 run 仍 running、同 key 重放不增调用、后台完成日志与 completed 重放、DB status accepted 且仅 1 run）与 `m1_d3_async_failure_is_terminal_and_retry_with_new_key_succeeds`（后台失败 failed 终态 + 可读超时日志 + 同 key 拒绝 + 新 key run_no=2 completed 保留失败轮）；desktop `cargo test --lib` 90/90。
+- **桌面壳 `src-tauri/desktop/src/lib.rs`**：`execution_dispatch_prompt` Tauri 命令新增可选 `mode` 参数透传到 daemon（命令表面不变）。
+- **前端**：
+  - `ipc.ts` 新增 `DISPATCH_MODES`/`DispatchMode`，`DispatchPromptParams.mode?` 校验并发送 snake_case `mode`；单测断言 `mode=async` 透传且非法 mode 在传输层前被拒。
+  - `WorkItemsPage.tsx` 分发改用 `mode: "async"`，接受后清空 `dispatchKey`、选中新 run 并刷新看板/会话；新增轮询 effect：只要存在 running/created 的 run（含切换页面后重新挂载的场景），每 500ms 调 `workflowRun.list`，终态时先取 `executionLog.list` 再一次提交日志/失败/输出/outcome 并刷新看板与需求列表；运行中禁用「发起分发」，页面其余操作与其他 IPC 不受影响；结果卡片运行中显示「执行中（第 N 轮 后台 ACP 运行中，界面可继续操作）」。
+  - 测试：前端 IPC 81（+1 mode 透传/校验）+ 组件 32 全绿；`pnpm typecheck`/`lint`/`build` 干净。
+- **脚本 `scripts/m1_d3_demo.py`**：隔离空库 + 真实 GUI + 真实 ACP 子进程夹具（`Slow ACP CLI (m1-d3)`，`session/prompt` 睡 16s 后返回 `M1-D3-SLOW-DONE`）；真机验证异步接受、期间直连 loopback IPC 延迟、GUI 刷新/切页/诊断操作、返回后自动回收完成输出，并产出截图与录屏（`--no-record` 可跳过）。`finally` 还原真实 DB。
+
+### 3c.3 真机长任务非阻塞演示（真实 GUI + 真实 ACP 子进程）
+
+- **一跑命令**：`python3 scripts/m1_d3_demo.py --skip-build --timeout 120`（本机最终实测 exit 0）。隔离空库 + 真实 release 客户端；`finally` 还原真实 DB。
+- **结果**：`evidence/m1-d3/gate.json`：`scenario=M1-D3-NON-BLOCKING`、`head=cbf4f4870b6500e7cdf3fc22eb33baeab716b02a`（release 二进制内嵌 commit 同此提交）、`real_client_operation: PASS`、`verdict: PASS`、`async_accept_before_acp_finishes: PASS`、`ipc_responsive_during_long_acp: PASS`、`gui_responsive_during_long_acp: PASS`、`output_recovered: PASS`；`report.json` 17 步全 PASS。
+- **关键实测**（最终一跑）：
+  - 需求 `wi-0fdce7b1225c8285`（`M1-D3-NON-BLOCKING`）；慢 ACP 16s。
+  - 真机点击「发起分发」后 0.62s GUI 出现 `state=DISPATCHED workflow_run_id=run-m0-0fdce7b1225cd982-1 state=running run_no=1`；此刻 SQLite `workflow_runs.state=running`（ACP 确在途）。
+  - 在途直连 daemon IPC：`system.getStatus` 20.4ms、`workflowRun.list` 8.4ms（结果仍 `state=running`）、`executionLog.list` 7.4ms 全部成功。
+  - 在途 GUI：刷新会话记录 0.71s 成功；切到 Dev / Diagnostics（显示 RUNNING / DB READY）并点击 Refresh DB Status 0.95s 成功；操作后 DB 仍 `running`。截图 `evidence/m1-d3/screenshots/d3-diagnostics-during-run.png`。
+  - 返回需求工作台后轮询自动恢复：16s 慢 ACP 完成后 DB 1 run `run-m0-0fdce7b1225cd982-1` `state=completed run_no=1`，`acp.prompt.completed` payload `prompt=M1-D3 background long task`、`assistant_text` 含 `M1-D3-SLOW-DONE`、`stop_reason=end_turn`；GUI 自动显示结果卡片与 `完成（1）`，截图 `d3-completed.png`；运行中截图 `d3-running-accepted.png`；录屏 `evidence/m1-d3/demo/M1-D3-non-blocking-demo.mov`（gitignored 本机留档）。
+- **回归修复（真机捕获）**：异步接受成功后未清空 `dispatchKey`，M1-D1 两轮演示第 2 轮复用旧 key 触发幂等冲突（`same idempotency_key was used with a different execution.dispatchPrompt request`）；改为接受即清空（与同步成功路径一致），后续请求始终使用新 key；复跑 D1 全 PASS。
+
+### 3c.4 冒烟回归
+
+- `python3 scripts/m0_smoke.py --skip-build --timeout 180` → exit 0（`evidence/smoke/gate.json`：`head=cbf4f4870b6500e7cdf3fc22eb33baeab716b02a`、`real_client_operation: PASS`，隔离空库 `wi-bd3fe2c4cc98d9cf` accepted，14 步全 PASS，`finally` 还原真实 DB）。
+- 回归复跑（同源码、异步分发前端）：`m1_d1_demo.py --skip-build --timeout 180` exit 0（21 步 PASS）、`m1_d2_demo.py --skip-build --timeout 120` exit 0（17 步 PASS），多轮与失败恢复行为保持一致。
+
+### 3c.5 门禁
+
+- 前端 `pnpm typecheck` / `pnpm test`（81 IPC + 32 组件）/ `pnpm lint` / `pnpm build` 全绿；desktop `cargo test --lib` 90/90、`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings` 干净。
+- 文档/契约守卫 `tests/test_document_contracts.py`、`tests/test_doc_encoding.py`、`tests/test_schema_invariants.py` 全绿；`docs/SHA256SUMS.txt` 同步（仅 `tasks/tasks.yaml` 基线既有失配）。
+
 ## 4. 决策记录（M1-D1，D0 可逆执行细节）
 
 | 决策 ID | 级别 | 结论 | 依据 |
@@ -123,11 +174,15 @@ M1-D2 验收：真实客户端模拟失败/超时：错误可见、需求回到�
 | M1-D2-ERRMSG | D0（可逆错误信息修正） | `AcpError::Timeout` 携带实际 `timeout_ms` 并在错误文本中显示；`dispatch` 失败日志与 IPC 错误共用该可读消息 | 原消息固定 120000ms 与实际 `timeout_ms` 不符；不改契约/命令表面 |
 | M1-D2-FAILUI | D0（可逆 UI 展示） | 新增 `latestExecutionFailure` 读取真实 `acp.prompt.failed` 的 `error`，失败卡片显示「执行失败：…」与 run 状态，失败轮标题标注「失败」；分发失败后刷新会话并自动载入 failed run | D2 要求错误可见且逐轮回看；只读既有日志字段，不改 IPC 结果结构 |
 | M1-D2-DEMO-SIM | D0（可逆演示载体） | 真机失败路径用真实子进程 ACP server error 模拟；超时分支由 `timeout_ms=3000` 单测覆盖同一失败处理路径 | 避免在演示中空等 120s 默认超时；失败终态/回落/重试/日志逻辑同一条代码路径 |
+| M1-D3-MODEFIELD | D0（additive 可选字段） | `$defs/ExecutionDispatchRequest` 追加可选 `mode: "sync" \| "async"`（缺省 `sync`）；契约版本保持 1.7.0、命令表面 17、commands/events/$defs 计数不变 | 既有同步契约/测试保持零变更，异步只为新增能力；纯可选字段向后兼容 |
+| M1-D3-ASYNCEXEC | D0（可逆实现细节） | `async` 在既有事务与事件后把幂等行以 `processing` 存 accepted 快照并在后台线程执行 ACP；在途同 key 重放快照不建新 run；后台终态复用统一落库 helper（completed/failed、日志、看板、幂等终态） | 分发请求不再占用 IPC/UI 连接直到 ACP 结束；保留 D2 失败/重试/幂等语义；不新增表/事件 |
+| M1-D3-UIPOLL | D0（可逆 UI 细节） | 前端用 `mode=async` 分发，接受即清空 `dispatchKey`；500ms 轮询 running/created run 至终态，取日志后一次性提交 UI 状态；切页重挂仍按持久 running run 恢复轮询 | 长 ACP 期间 UI/其他 IPC 保持可用；避免终态状态变更触发 effect 清理丢失回收；多轮 key 不复用 |
+| M1-D3-DEMOWORKER | D0（可逆演示载体） | 真机演示使用真实 ACP 子进程夹具 `Slow ACP CLI (m1-d3)`（16s 后返回 token），同时在途直连 loopback IPC 与 GUI 刷新/诊断操作取证 | 在不依赖真实模型延迟波动的前提下，可重复验证「长 ACP 在途且其他命令/界面响应」 |
 
 ## 5. 已知问题 / 下一日待办
 
-- M1-D3（2027-01-04，看板 `rMRYbO`）：长任务不阻塞——分发执行与 daemon IPC 解耦（异步/后台执行 + 状态查询），长 ACP 期间看板/诊断/日志仍可响应。当前 `execution.dispatchPrompt` 仍同步执行（D2 的真机失败/重试也已在该同步模型下验证）。
-- M1-D4（2027-01-05，看板 `rnddbY`）：日志可观测 + M1 验收 Demo（终态/耗时/错误/筛选，Demo + 录屏 + 冒烟回归）。
+- M1-D4（2027-01-05，看板 `rnddbY`）：日志可观测 + M1 验收 Demo（终态/耗时/错误/筛选，Demo + 录屏 + 冒烟回归），下一日待办。
+- 已知边界：异步分发的后台线程随 daemon 进程退出而终止（daemon 被停止/崩溃时在途 run 不会自动续跑或标 failed；恢复/对账属后续迭代）；M1-D3 演示用 16s 真实子进程证明 IPC/GUI 响应，超时/失败后台路径由单测覆盖。
 - 已知边界：D2 真机演示使用快速 ACP server error 覆盖失败路径，未真机等待 120s 默认超时（超时分支单测覆盖，§3b.3）。
 - M0 带入的 6 项待办保持登记于看板 `rLGj90`（macOS 安装包、首次启动自动扫描、同步 ACP 阻塞 IPC、固定 M0 骨架、日志可观测有限、仓库基线债务），D3/D4 分别承接阻塞与日志项。
 - 无新增阻断性缺陷。
@@ -138,3 +193,4 @@ M1-D2 验收：真实客户端模拟失败/超时：错误可见、需求回到�
 - M1 主线 `rwNETI`：2026-12-18 置 `running`（进行中），M1-D1~D4/BACKLOG 子任务挂其下。
 - M1-D1（`rFPj2Q`）：2026-12-18 认领置 `running`；提交 `6af2727a` + `1c6a73ad` + 文档 `0022c4ee` 推送 `origin/main`；真机两轮演示 PASS + 冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
 - M1-D2（`rCs3lT`）：2026-12-18 认领置 `running`；提交 `a878ef54` + `caa190c0` + 本文档提交推送 `origin/main`；真机失败→回落→重试→重启 PASS + 冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
+- M1-D3（`rMRYbO`）：2026-12-18 认领置 `running`；提交 `cbf4f487`（契约可选 mode + 异步后台执行/轮询 + 真机演示脚本）+ 本文档提交推送 `origin/main`；真机 16s 长 ACP 非阻塞演示 PASS（在途 IPC 7.4–20.4ms、GUI 刷新/诊断响应、完成回收）+ D1/D2/冒烟回归 exit 0；推送后转 `done`、附 commit 与证据评论。
