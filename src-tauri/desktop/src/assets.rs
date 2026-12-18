@@ -464,10 +464,13 @@ impl AssetRuntime {
         let items: Vec<Value> = rows
             .iter()
             .map(|(id, _name, status, version)| {
+                let version_id = version
+                    .clone()
+                    .unwrap_or_else(|| resolve_version_id(&db, kind, id));
                 asset_view(
                     kind,
                     id,
-                    version.as_deref().unwrap_or(""),
+                    &version_id,
                     status,
                     current_version_no(&db, kind, id),
                 )
@@ -533,10 +536,11 @@ impl AssetRuntime {
         let Some((id, status, version)) = row else {
             return Err(invalid(correlation_id, "asset id does not exist"));
         };
+        let version_id = version.unwrap_or_else(|| resolve_version_id(&db, kind, &id));
         Ok(asset_view(
             kind,
             &id,
-            version.as_deref().unwrap_or(""),
+            &version_id,
             &status,
             current_version_no(&db, kind, &id),
         ))
@@ -768,6 +772,28 @@ fn json_object_text(object: &serde_json::Map<String, Value>, key: &str) -> Strin
         .to_string()
 }
 
+/// Resolve the version id to expose on the wire. A draft asset has no
+/// `current_version_id` yet (that pointer is set only on publish), so fall
+/// back to the newest version row created for the definition.
+fn resolve_version_id(db: &Db, kind: AssetKind, asset_id: &str) -> String {
+    let version_table = kind.version_table();
+    let version_col = kind.version_id_column();
+    let id_col = kind.id_column();
+    db.with(|connection| {
+        Ok(connection
+            .query_row(
+                &format!(
+                    "SELECT {version_col} FROM {version_table} WHERE {id_col} = ?1 \
+                     ORDER BY version_no DESC LIMIT 1"
+                ),
+                [asset_id],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap_or_default())
+    })
+    .unwrap_or_default()
+}
+
 fn current_version_no(db: &Db, kind: AssetKind, asset_id: &str) -> i64 {
     // Best-effort: the asset view's `version` is advisory. Read the real
     // current version number from the version table when present, else 1.
@@ -911,6 +937,9 @@ mod tests {
             .expect("role.list");
         assert_eq!(list["items"].as_array().unwrap().len(), 1);
         assert_eq!(list["items"][0]["asset_id"], role_id);
+        // M2 D1: a draft still exposes its real version id so the publish
+        // button can address it (current_version_id is null until publish).
+        assert_eq!(list["items"][0]["version_id"], version_id);
         let got = assets
             .get(
                 AssetKind::Role,
