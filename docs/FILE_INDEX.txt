@@ -81,6 +81,7 @@ iterations/I1.9.md
 iterations/I2.0.md
 iterations/M0-session.md
 iterations/M1-session.md
+iterations/M2-session.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
 iterations/REPLAN-2026-12-16-session.md
 iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md
