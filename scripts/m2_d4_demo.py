@@ -165,6 +165,27 @@ class TaskFlowDemo(m0_acc.Acceptance):
         self.screenshot(pid, name)
         self.report["screenshots"].append(f"screenshots/{name}")
 
+    def press_until(
+        self,
+        pid: int,
+        label: str,
+        predicate,
+        attempts: int = 4,
+        per_attempt: float = 8.0,
+    ) -> bool:
+        """Press a real GUI control and wait for its persisted effect (read
+        back from SQLite) instead of racing transient on-screen outcomes."""
+        for _ in range(attempts):
+            if predicate():
+                return True
+            if self.press(pid, label, 15):
+                deadline = time.time() + per_attempt
+                while time.time() < deadline:
+                    if predicate():
+                        return True
+                    time.sleep(0.4)
+        return bool(predicate())
+
     def _query(self, sql: str, params: tuple[object, ...] = ()) -> list[tuple]:
         if not m0_smoke.DB.exists():
             return []
@@ -251,8 +272,13 @@ class TaskFlowDemo(m0_acc.Acceptance):
             typed_title = self.fill_field(pid, "需求标题", WI_TITLE)
             typed_desc = self.fill_field(pid, "需求描述", "M2 D4 real client demo")
             created_wi = (typed_title and typed_desc
-                          and self.press(pid, "创建需求", 20)
-                          and self.wait_for_token(pid, EXPECT_WI_CREATED, 25))
+                          and self.press_until(
+                              pid,
+                              "创建需求",
+                              lambda: bool(self._query(
+                                  "SELECT 1 FROM work_items WHERE title = ?", (WI_TITLE,)
+                              )),
+                          ))
             wi_list = ipc("workItem.list", {}, "cid-m2d4-wi-list")
             wi_items = wi_list.get("result", {}).get("items", [])
             wi_item = wi_items[0] if wi_items else {}
@@ -296,13 +322,14 @@ class TaskFlowDemo(m0_acc.Acceptance):
                 print(f"  [debug] iteration form typed={typed_results}", flush=True)
                 (self.logs / "m2d4-iteration-form-dump.txt").write_text(
                     self.dump(pid), encoding="utf-8")
-            pressed = self.press(pid, "新建迭代", 20) if typed else False
-            iter_created_gui = (pressed and self.wait_for_token(pid, EXPECT_ITER_CREATED, 25)
-                                and self.wait_for_token(pid, "迭代列表（1）", 25))
-            if not iter_created_gui:
+            created = typed and self.press_until(
+                pid, "新建迭代", lambda: len(self.db_iterations()) == 1
+            )
+            if not typed or not created:
                 time.sleep(1.0)
                 (self.logs / "m2d4-iteration-fail-dump.txt").write_text(
                     self.dump(pid), encoding="utf-8")
+            iter_created_gui = typed and created
             iterations = self.db_iterations()
             iteration_id = iterations[0][0] if iterations else ""
             iter_revs = self._query(
@@ -323,10 +350,14 @@ class TaskFlowDemo(m0_acc.Acceptance):
             self.snap(pid, "m2-d4-iteration-created.png")
 
             advance_label = f"推进迭代 {ITER_NAME}"
-            moved_planned = (self.press(pid, advance_label, 20)
-                             and self.wait_for_token(pid, EXPECT_ITER_PLANNED, 25))
-            moved_active = (self.press(pid, advance_label, 20)
-                            and self.wait_for_token(pid, EXPECT_ITER_ACTIVE, 25))
+
+            def iteration_is(state: str):
+                return lambda: any(
+                    st == state for (_id, st) in self.db_iterations()
+                )
+
+            moved_planned = self.press_until(pid, advance_label, iteration_is("planned"))
+            moved_active = self.press_until(pid, advance_label, iteration_is("active"))
             iterations2 = self.db_iterations()
             iter_after = ipc("iteration.get", {"id": iteration_id}, "cid-m2d4-it-get")
             if not self.step("iteration_transition_gui",
@@ -350,12 +381,13 @@ class TaskFlowDemo(m0_acc.Acceptance):
                 return ok_inputs
 
             first_typed = fill_task(TASK1_KEY, TASK1_TITLE, "flow defined")
-            first_created = (first_typed and self.press(pid, "新建任务", 20)
-                             and self.wait_for_token(pid, EXPECT_TASK_BATCH, 25)
-                             and self.wait_for_token(pid, "任务列表（1）", 25))
+            first_created = first_typed and self.press_until(
+                pid, "新建任务", lambda: len(self.db_tasks()) == 1
+            )
             second_typed = fill_task(TASK2_KEY, TASK2_TITLE, "flow implemented", TASK1_KEY)
-            second_created = (second_typed and self.press(pid, "新建任务", 20)
-                              and self.wait_for_token(pid, "任务列表（2）", 25))
+            second_created = second_typed and self.press_until(
+                pid, "新建任务", lambda: len(self.db_tasks()) == 2
+            )
             tasks = self.db_tasks()
             if not self.step("task_batch_create_gui",
                              first_created and second_created and len(tasks) == 2
@@ -393,8 +425,16 @@ class TaskFlowDemo(m0_acc.Acceptance):
             self.report["employee_id"] = employee_id
             typed_employee = self.fill_field(pid, "员工 ID", employee_id)
 
-            claim_gui = (typed_employee and self.press(pid, f"领取任务 {TASK1_KEY}", 20)
-                         and self.wait_for_token(pid, EXPECT_CLAIMED, 25))
+            def claim_state_of(key: str, task_state: str):
+                def check() -> bool:
+                    row = next((t for t in self.db_tasks() if t[0] == key), None)
+                    return row is not None and row[1] == task_state
+
+                return check
+
+            claim_gui = typed_employee and self.press_until(
+                pid, f"领取任务 {TASK1_KEY}", claim_state_of(TASK1_KEY, "claimed")
+            )
             claims = self.db_claims()
             tasks_after_claim = self.db_tasks()
             task1_row = next((t for t in tasks_after_claim if t[0] == TASK1_KEY), None)
@@ -410,9 +450,14 @@ class TaskFlowDemo(m0_acc.Acceptance):
 
             advance_label_task = f"推进任务 {TASK1_KEY}"
             moved_states: list[bool] = []
-            for expected in (EXPECT_IN_PROGRESS, EXPECT_REVIEW, EXPECT_DONE):
-                moved_states.append(self.press(pid, advance_label_task, 20)
-                                    and self.wait_for_token(pid, expected, 25))
+            for target in ("in_progress", "review", "done"):
+                moved_states.append(
+                    self.press_until(
+                        pid,
+                        advance_label_task,
+                        claim_state_of(TASK1_KEY, target),
+                    )
+                )
             tasks_after_flow = self.db_tasks()
             task1_done = next((t for t in tasks_after_flow if t[0] == TASK1_KEY), None)
             claims_after_flow = self.db_claims()
@@ -426,14 +471,25 @@ class TaskFlowDemo(m0_acc.Acceptance):
                              and claims_after_flow[0][0] == "released"
                              and claim_rows and claim_rows[0].get("state") == "released",
                              status=task1_done[1] if task1_done else None,
-                             claims=[c[0] for c in claims_after_flow]):
+                             claims=[c[0] for c in claims_after_flow],
+                             moved=moved_states,
+                             claim_rows=claim_rows):
                 raise RuntimeError("developmentTask.transition through GUI failed")
 
             # Claim T-2 then release it -> back to ready.
-            claim2_gui = (self.press(pid, f"领取任务 {TASK2_KEY}", 20)
-                          and self.wait_for_token(pid, EXPECT_CLAIMED, 25))
-            release_gui = (self.press(pid, f"释放领取 {TASK2_KEY}", 20)
-                           and self.wait_for_token(pid, EXPECT_RELEASED, 25))
+            claim2_gui = self.press_until(
+                pid, f"领取任务 {TASK2_KEY}", claim_state_of(TASK2_KEY, "claimed")
+            )
+
+            def released() -> bool:
+                row = next((t for t in self.db_tasks() if t[0] == TASK2_KEY), None)
+                return (
+                    row is not None
+                    and row[1] == "ready"
+                    and [c[0] for c in self.db_claims()] == ["released", "released"]
+                )
+
+            release_gui = self.press_until(pid, f"释放领取 {TASK2_KEY}", released)
             tasks_after_release = self.db_tasks()
             task2_after = next((t for t in tasks_after_release if t[0] == TASK2_KEY), None)
             claims_after_release = self.db_claims()

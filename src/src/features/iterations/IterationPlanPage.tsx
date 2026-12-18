@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { Alert, Button, Card, Input, Space, Table, Typography } from "@maestro/ui";
 
@@ -97,6 +97,9 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
   const [taskForm, setTaskForm] = useState<TaskForm>(EMPTY_TASK);
   const [employeeId, setEmployeeId] = useState("");
   const [busy, setBusy] = useState(false);
+  // Synchronous re-entrancy guard: a queued double activation (real mouse or
+  // accessibility press) must never advance the same state machine twice.
+  const busyRef = useRef(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
@@ -132,6 +135,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       fail("需求 ID、名称、目标与退出条件均为必填", "cid-iteration-form");
       return;
     }
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -162,6 +167,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-iteration-create"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -169,6 +175,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
   const handleAdvanceIteration = async (iteration: IterationView) => {
     const target = nextIterationState(iteration.status);
     if (target === null) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -186,6 +194,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-iteration-transition"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -208,6 +217,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       fail("无法解析迭代所属的需求 ID，请先刷新迭代列表", "cid-task-form");
       return;
     }
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -235,6 +246,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-task-create"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -244,6 +256,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       fail("领取任务前需要填写员工 ID", "cid-task-claim-form");
       return;
     }
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -260,6 +274,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-task-claim"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -267,6 +282,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
   const handleAdvanceTask = async (task: DevelopmentTaskView) => {
     const target = nextTaskState(task.status);
     if (target === null) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -284,11 +301,14 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-task-transition"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const handleRelease = async (task: DevelopmentTaskView) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setOutcome(null);
@@ -302,6 +322,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-task-release"));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
