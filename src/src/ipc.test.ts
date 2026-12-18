@@ -85,7 +85,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the fifty-two implemented commands", () => {
+test("IPC allowlist contains exactly the sixty implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -138,6 +138,14 @@ test("IPC allowlist contains exactly the fifty-two implemented commands", () => 
       "workspace.get",
       "workspace.capture",
       "workspace.remove",
+      "artifact.register",
+      "artifact.list",
+      "artifact.get",
+      "artifact.open",
+      "handoff.list",
+      "handoff.get",
+      "handoff.accept",
+      "handoff.consume",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -2304,6 +2312,128 @@ test("M3-D1 repository and workspace commands validate and send snake_case args"
         confirmNoActiveAttempt: false as unknown as true,
         idempotencyKey: "k",
       }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+test("M3-D2 artifact and handoff commands validate and send snake_case args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const hash = "a".repeat(64);
+  const artifact = {
+    artifact_id: "art-fixture-1",
+    project_id: "project-m0",
+    artifact_type: "doc",
+    name: "Report",
+    uri: "/tmp/report.md",
+    relative_path: null,
+    version_no: 1,
+    content_hash: hash,
+    size_bytes: 12,
+    media_type: null,
+    metadata: { origin: "test" },
+    created_at: "2026-12-18T00:00:00.000Z",
+  };
+  const handoff = {
+    handoff_id: "ho-fixture-1",
+    source_node_task_id: "nt-a",
+    target_node_task_id: "nt-b",
+    state: "created",
+    payload: { summary: "handoff" },
+    expires_at: null,
+    created_at: "2026-12-18T00:00:00.000Z",
+    accepted_at: null,
+    consumed_at: null,
+  };
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    switch (command) {
+      case "artifact.register":
+      case "artifact.get":
+        return artifact;
+      case "artifact.list":
+        return { items: [artifact] };
+      case "artifact.open":
+        return { state: "opened", message: "/tmp/report.md" };
+      case "handoff.list":
+        return { items: [handoff], next_cursor: null };
+      case "handoff.get":
+        return handoff;
+      case "handoff.accept":
+        return { ...handoff, state: "accepted", accepted_at: "2026-12-18T00:00:01.000Z" };
+      case "handoff.consume":
+        return { ...handoff, state: "consumed", consumed_at: "2026-12-18T00:00:02.000Z" };
+      default:
+        throw new Error(`unexpected command ${command}`);
+    }
+  });
+
+  const registered = await client.registerArtifact({
+    projectId: "project-m0",
+    artifactType: "doc",
+    name: "Report",
+    uri: "/tmp/report.md",
+    contentHash: hash,
+    relativePath: "report.md",
+    mediaType: "text/markdown",
+    metadata: { origin: "test" },
+    idempotencyKey: "m3-d2-art",
+  });
+  assert.equal(registered.artifact_id, "art-fixture-1");
+  assert.equal(seen[0]!.command, "artifact.register");
+  assert.equal(seen[0]!.args["artifact_type"], "doc");
+  assert.equal(seen[0]!.args["content_hash"], hash);
+  assert.equal(seen[0]!.args["idempotency_key"], "m3-d2-art");
+  assert.deepEqual(seen[0]!.args["metadata"], { origin: "test" });
+
+  await client.listArtifacts({ artifactType: "doc" });
+  assert.equal(seen[1]!.command, "artifact.list");
+  assert.equal(seen[1]!.args["artifact_type"], "doc");
+  await client.getArtifact("art-fixture-1");
+  assert.equal(seen[2]!.command, "artifact.get");
+  assert.equal(seen[2]!.args["id"], "art-fixture-1");
+  const opened = await client.openArtifact({ artifactId: "art-fixture-1" });
+  assert.equal(opened.state, "opened");
+  assert.equal(seen[3]!.command, "artifact.open");
+  assert.equal(seen[3]!.args["artifact_id"], "art-fixture-1");
+  assert.equal("idempotency_key" in seen[3]!.args, false);
+
+  const listed = await client.listHandoffs({ state: "created", nodeTaskId: "nt-b" });
+  assert.equal(listed.items.length, 1);
+  assert.equal(seen[4]!.command, "handoff.list");
+  assert.equal(seen[4]!.args["state"], "created");
+  assert.equal(seen[4]!.args["node_task_id"], "nt-b");
+  await client.getHandoff("ho-fixture-1");
+  assert.equal(seen[5]!.command, "handoff.get");
+  const accepted = await client.acceptHandoff({
+    handoffId: "ho-fixture-1",
+    idempotencyKey: "m3-d2-acc",
+  });
+  assert.equal(accepted.state, "accepted");
+  assert.equal(seen[6]!.command, "handoff.accept");
+  assert.equal(seen[6]!.args["handoff_id"], "ho-fixture-1");
+  const consumed = await client.consumeHandoff({
+    handoffId: "ho-fixture-1",
+    idempotencyKey: "m3-d2-con",
+  });
+  assert.equal(consumed.state, "consumed");
+  assert.equal(seen[7]!.command, "handoff.consume");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () =>
+      client.registerArtifact({
+        projectId: "project-m0",
+        artifactType: "doc",
+        name: "x",
+        uri: "/tmp/x",
+        contentHash: "short",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.acceptHandoff({ handoffId: "", idempotencyKey: "k" }),
     IpcContractError,
   );
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");

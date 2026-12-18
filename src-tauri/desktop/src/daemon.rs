@@ -35,6 +35,7 @@ use maestro_ipc::envelope::{self as ipc_envelope, EnvelopeError};
 use maestro_ipc::shell::{self as ipc_shell, FrameReadError};
 use serde_json::{json, Map, Value};
 
+use crate::artifacts::ArtifactRuntime;
 use crate::assets::{AssetKind, AssetRuntime};
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
@@ -738,6 +739,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let artifacts = Arc::new(ArtifactRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -804,6 +809,7 @@ fn run(config: DaemonConfig) -> i32 {
                     employees: Arc::clone(&employees),
                     tasks: Arc::clone(&tasks),
                     workspaces: Arc::clone(&workspaces),
+                    artifacts: Arc::clone(&artifacts),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -841,6 +847,8 @@ struct NodeRef {
     tasks: Arc<TaskRuntime>,
     /// M3 D1: repository + Git worktree workspace runtime.
     workspaces: Arc<WorkspaceRuntime>,
+    /// M3 D2: artifact registry + handoff runtime.
+    artifacts: Arc<ArtifactRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2752,6 +2760,166 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        "artifact.register" => match node.artifacts.artifact_register(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "artifact.register",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "artifact.register",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "artifact.list" => match node.artifacts.artifact_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "artifact.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "artifact.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "artifact.get" => match node.artifacts.artifact_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "artifact.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "artifact.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "artifact.open" => match node.artifacts.artifact_open(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "artifact.open",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "artifact.open",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "handoff.list" => match node.artifacts.handoff_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "handoff.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "handoff.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "handoff.get" => match node.artifacts.handoff_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "handoff.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "handoff.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "handoff.accept" => match node.artifacts.handoff_accept(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "handoff.accept",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "handoff.accept",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "handoff.consume" => match node.artifacts.handoff_consume(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "handoff.consume",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "handoff.consume",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2878,6 +3046,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             workspaces: Arc::new(WorkspaceRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            artifacts: Arc::new(ArtifactRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

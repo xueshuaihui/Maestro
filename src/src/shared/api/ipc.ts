@@ -65,6 +65,14 @@ export const ALLOWED_COMMANDS = [
   "workspace.get",
   "workspace.capture",
   "workspace.remove",
+  "artifact.register",
+  "artifact.list",
+  "artifact.get",
+  "artifact.open",
+  "handoff.list",
+  "handoff.get",
+  "handoff.accept",
+  "handoff.consume",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -737,6 +745,94 @@ export interface ListWorkspacesParams {
   readonly nodeTaskId?: string;
   readonly state?: string;
   readonly pageSize?: number;
+}
+
+/** M3 D2: `$defs/Artifact` from contract 1.7.0 (additionalProperties: true). */
+export interface ArtifactView {
+  readonly artifact_id: string;
+  readonly uri: string;
+  readonly content_hash: string;
+  readonly project_id?: string;
+  readonly artifact_type?: string;
+  readonly name?: string;
+  readonly relative_path?: string | null;
+  readonly version_no?: number;
+  readonly size_bytes?: number | null;
+  readonly media_type?: string | null;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly created_at?: string;
+}
+
+/** `$defs/ArtifactList`. */
+export interface ArtifactListView {
+  readonly items: readonly ArtifactView[];
+}
+
+/** Wire args of `artifact.register` (`$defs/ArtifactRegisterRequest`). */
+export interface RegisterArtifactParams {
+  readonly projectId: string;
+  readonly artifactType: string;
+  readonly name: string;
+  readonly uri: string;
+  readonly contentHash: string;
+  readonly relativePath?: string;
+  readonly sizeBytes?: number;
+  readonly mediaType?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `artifact.list` (`$defs/ArtifactListRequest`). */
+export interface ListArtifactsParams {
+  readonly workItemId?: string;
+  readonly nodeTaskId?: string;
+  readonly artifactType?: string;
+}
+
+/** Wire args of `artifact.open` (`$defs/ArtifactOpenRequest`). */
+export interface OpenArtifactParams {
+  readonly artifactId: string;
+  readonly idempotencyKey?: string;
+}
+
+/** `$defs/Handoff` from contract 1.7.0 (additionalProperties: true). */
+export interface HandoffView {
+  readonly handoff_id: string;
+  readonly state: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly source_node_task_id?: string;
+  readonly target_node_task_id?: string;
+  readonly expires_at?: string | null;
+  readonly created_at?: string;
+  readonly accepted_at?: string | null;
+  readonly consumed_at?: string | null;
+}
+
+/** `$defs/HandoffList`. */
+export interface HandoffListView {
+  readonly items: readonly HandoffView[];
+  readonly next_cursor: string | null;
+}
+
+/** Optional filters of `handoff.list` (`$defs/ScopedListRequest`). */
+export interface ListHandoffsParams {
+  readonly pageSize?: number;
+  readonly cursor?: string;
+  readonly projectId?: string;
+  readonly workItemId?: string;
+  readonly workflowRunId?: string;
+  readonly nodeTaskId?: string;
+  readonly employeeId?: string;
+  readonly state?: string;
+  readonly scopeType?: "work_item" | "project_ops" | "controlled_shared";
+  readonly fromUtc?: string;
+  readonly toUtc?: string;
+}
+
+/** Wire args of `handoff.accept` / `handoff.consume` (`$defs/HandoffAction`). */
+export interface HandoffActionParams {
+  readonly handoffId: string;
+  readonly idempotencyKey: string;
 }
 
 /**
@@ -2036,6 +2132,121 @@ export function asWorkspaceStatus(value: unknown): WorkspaceStatusView {
   return view;
 }
 
+/** Strict parser for `$defs/Artifact`. */
+export function asArtifact(value: unknown): ArtifactView {
+  if (!isRecord(value)) throw new IpcContractError("Artifact must be an object");
+  const view: { -readonly [K in keyof ArtifactView]: ArtifactView[K] } = {
+    artifact_id: readString(value, "artifact_id"),
+    uri: readString(value, "uri"),
+    content_hash: readString(value, "content_hash"),
+  };
+  for (const field of ["project_id", "artifact_type", "name", "created_at"] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "string") throw new IpcContractError(`${field} must be a string`);
+      view[field] = entry;
+    }
+  }
+  for (const field of ["relative_path", "media_type"] as const) {
+    const entry = value[field];
+    if (entry !== undefined && entry !== null) {
+      if (typeof entry !== "string") {
+        throw new IpcContractError(`${field} must be a string or null`);
+      }
+      view[field] = entry;
+    } else if (entry === null) {
+      view[field] = null;
+    }
+  }
+  for (const field of ["version_no"] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "number" || !Number.isInteger(entry) || entry < 1) {
+        throw new IpcContractError(`${field} must be a positive integer`);
+      }
+      view[field] = entry;
+    }
+  }
+  for (const field of ["size_bytes"] as const) {
+    const entry = value[field];
+    if (entry !== undefined && entry !== null) {
+      if (typeof entry !== "number" || !Number.isInteger(entry) || entry < 0) {
+        throw new IpcContractError(`${field} must be a non-negative integer or null`);
+      }
+      view[field] = entry;
+    } else if (entry === null) {
+      view[field] = null;
+    }
+  }
+  const metadata = value["metadata"];
+  if (metadata !== undefined) {
+    if (!isRecord(metadata)) throw new IpcContractError("metadata must be an object");
+    view.metadata = { ...metadata };
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/ArtifactList`. */
+export function asArtifactList(value: unknown): ArtifactListView {
+  if (!isRecord(value)) throw new IpcContractError("ArtifactList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") {
+      throw new IpcContractError(`ArtifactList carries an undeclared field: ${key}`);
+    }
+  }
+  return { items: readArray(value, "items", asArtifact) };
+}
+
+/** Strict parser for `$defs/Handoff`. */
+export function asHandoff(value: unknown): HandoffView {
+  if (!isRecord(value)) throw new IpcContractError("Handoff must be an object");
+  const payload = value["payload"];
+  if (!isRecord(payload)) throw new IpcContractError("Handoff.payload must be an object");
+  const view: { -readonly [K in keyof HandoffView]: HandoffView[K] } = {
+    handoff_id: readString(value, "handoff_id"),
+    state: readString(value, "state"),
+    payload: { ...payload },
+  };
+  for (const field of [
+    "source_node_task_id",
+    "target_node_task_id",
+    "created_at",
+  ] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "string") throw new IpcContractError(`${field} must be a string`);
+      view[field] = entry;
+    }
+  }
+  for (const field of ["expires_at", "accepted_at", "consumed_at"] as const) {
+    const entry = value[field];
+    if (entry !== undefined && entry !== null) {
+      if (typeof entry !== "string") {
+        throw new IpcContractError(`${field} must be a string or null`);
+      }
+      view[field] = entry;
+    } else if (entry === null) {
+      view[field] = null;
+    }
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/HandoffList`. */
+export function asHandoffList(value: unknown): HandoffListView {
+  if (!isRecord(value)) throw new IpcContractError("HandoffList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`HandoffList carries an undeclared field: ${key}`);
+    }
+  }
+  const next = value["next_cursor"];
+  if (next !== null && typeof next !== "string") {
+    throw new IpcContractError("HandoffList.next_cursor must be a string or null");
+  }
+  return { items: readArray(value, "items", asHandoff), next_cursor: next };
+}
+
 /** Strict parser for `$defs/DevelopmentTask`. */
 export function asDevelopmentTask(value: unknown): DevelopmentTaskView {
   if (!isRecord(value)) throw new IpcContractError("DevelopmentTask must be an object");
@@ -2358,6 +2569,14 @@ export interface IpcClient {
   readonly getWorkspace: (id: string) => Promise<WorkspaceView>;
   readonly captureWorkspace: (params: CaptureWorkspaceParams) => Promise<WorkspaceStatusView>;
   readonly removeWorkspace: (params: RemoveWorkspaceParams) => Promise<OperationResultView>;
+  readonly registerArtifact: (params: RegisterArtifactParams) => Promise<ArtifactView>;
+  readonly listArtifacts: (params?: ListArtifactsParams) => Promise<ArtifactListView>;
+  readonly getArtifact: (id: string) => Promise<ArtifactView>;
+  readonly openArtifact: (params: OpenArtifactParams) => Promise<OperationResultView>;
+  readonly listHandoffs: (params?: ListHandoffsParams) => Promise<HandoffListView>;
+  readonly getHandoff: (id: string) => Promise<HandoffView>;
+  readonly acceptHandoff: (params: HandoffActionParams) => Promise<HandoffView>;
+  readonly consumeHandoff: (params: HandoffActionParams) => Promise<HandoffView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -3092,6 +3311,118 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("workspace.remove", {
           workspace_id: params.workspaceId,
           confirm_no_active_attempt: true,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    registerArtifact: async (params) => {
+      if (
+        params.projectId.trim().length === 0 ||
+        params.artifactType.trim().length === 0 ||
+        params.name.trim().length === 0 ||
+        params.uri.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "artifact.register requires project_id, artifact_type, name and uri",
+        );
+      }
+      if (!/^[a-fA-F0-9]{64}$/.test(params.contentHash)) {
+        throw new IpcContractError("content_hash must be 64 hexadecimal characters");
+      }
+      if (
+        params.sizeBytes !== undefined &&
+        (!Number.isInteger(params.sizeBytes) || params.sizeBytes < 0)
+      ) {
+        throw new IpcContractError("size_bytes must be an integer >= 0");
+      }
+      return asArtifact(
+        await call("artifact.register", {
+          project_id: params.projectId,
+          artifact_type: params.artifactType,
+          name: params.name,
+          uri: params.uri,
+          content_hash: params.contentHash,
+          ...(params.relativePath !== undefined ? { relative_path: params.relativePath } : {}),
+          ...(params.sizeBytes !== undefined ? { size_bytes: params.sizeBytes } : {}),
+          ...(params.mediaType !== undefined ? { media_type: params.mediaType } : {}),
+          ...(params.metadata !== undefined ? { metadata: params.metadata } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listArtifacts: async (params = {}) => {
+      return asArtifactList(
+        await call("artifact.list", {
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.nodeTaskId !== undefined ? { node_task_id: params.nodeTaskId } : {}),
+          ...(params.artifactType !== undefined ? { artifact_type: params.artifactType } : {}),
+        }),
+      );
+    },
+    getArtifact: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("artifact.get requires an id");
+      return asArtifact(await call("artifact.get", { id }));
+    },
+    openArtifact: async (params) => {
+      if (params.artifactId.trim().length === 0) {
+        throw new IpcContractError("artifact.open requires an artifact_id");
+      }
+      return asOperationResult(
+        await call("artifact.open", {
+          artifact_id: params.artifactId,
+          ...(params.idempotencyKey !== undefined
+            ? { idempotency_key: params.idempotencyKey }
+            : {}),
+        }),
+      );
+    },
+    listHandoffs: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asHandoffList(
+        await call("handoff.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+          ...(params.projectId !== undefined ? { project_id: params.projectId } : {}),
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.workflowRunId !== undefined
+            ? { workflow_run_id: params.workflowRunId }
+            : {}),
+          ...(params.nodeTaskId !== undefined ? { node_task_id: params.nodeTaskId } : {}),
+          ...(params.employeeId !== undefined ? { employee_id: params.employeeId } : {}),
+          ...(params.state !== undefined ? { state: params.state } : {}),
+          ...(params.scopeType !== undefined ? { scope_type: params.scopeType } : {}),
+          ...(params.fromUtc !== undefined ? { from_utc: params.fromUtc } : {}),
+          ...(params.toUtc !== undefined ? { to_utc: params.toUtc } : {}),
+        }),
+      );
+    },
+    getHandoff: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("handoff.get requires an id");
+      return asHandoff(await call("handoff.get", { id }));
+    },
+    acceptHandoff: async (params) => {
+      if (params.handoffId.trim().length === 0) {
+        throw new IpcContractError("handoff.accept requires a handoff_id");
+      }
+      return asHandoff(
+        await call("handoff.accept", {
+          handoff_id: params.handoffId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    consumeHandoff: async (params) => {
+      if (params.handoffId.trim().length === 0) {
+        throw new IpcContractError("handoff.consume requires a handoff_id");
+      }
+      return asHandoff(
+        await call("handoff.consume", {
+          handoff_id: params.handoffId,
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

@@ -18,6 +18,7 @@ pub mod bridge;
 mod acp;
 // M2: asset runtime (role / team / workflow libraries) over the frozen
 // contract 1.7.0 `role.*` / `team.*` / `workflow.*` commands and existing tables.
+mod artifacts;
 mod assets;
 mod client;
 mod daemon;
@@ -2017,6 +2018,238 @@ async fn workspace_remove(
     .await
 }
 
+#[command(rename = "artifact.register", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn artifact_register(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    project_id: Option<String>,
+    artifact_type: Option<String>,
+    name: Option<String>,
+    uri: Option<String>,
+    relative_path: Option<String>,
+    content_hash: Option<String>,
+    size_bytes: Option<i64>,
+    media_type: Option<String>,
+    metadata: Option<Value>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("project_id", project_id),
+        ("artifact_type", artifact_type),
+        ("name", name),
+        ("uri", uri),
+        ("relative_path", relative_path),
+        ("content_hash", content_hash),
+        ("media_type", media_type),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(size) = size_bytes {
+        params.insert("size_bytes".to_string(), Value::from(size));
+    }
+    if let Some(metadata) = metadata {
+        params.insert("metadata".to_string(), metadata);
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "artifact.register",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "artifact.list", rename_all = "snake_case")]
+async fn artifact_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    node_task_id: Option<String>,
+    artifact_type: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id),
+        ("node_task_id", node_task_id),
+        ("artifact_type", artifact_type),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "artifact.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "artifact.get", rename_all = "snake_case")]
+async fn artifact_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "artifact.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "artifact.open", rename_all = "snake_case")]
+async fn artifact_open(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    artifact_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("artifact_id", artifact_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "artifact.open",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "handoff.list", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn handoff_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+    project_id: Option<String>,
+    work_item_id: Option<String>,
+    workflow_run_id: Option<String>,
+    node_task_id: Option<String>,
+    employee_id: Option<String>,
+    state: Option<String>,
+    scope_type: Option<String>,
+    from_utc: Option<String>,
+    to_utc: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("cursor", cursor),
+        ("project_id", project_id),
+        ("work_item_id", work_item_id),
+        ("workflow_run_id", workflow_run_id),
+        ("node_task_id", node_task_id),
+        ("employee_id", employee_id),
+        ("state", state),
+        ("scope_type", scope_type),
+        ("from_utc", from_utc),
+        ("to_utc", to_utc),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "handoff.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "handoff.get", rename_all = "snake_case")]
+async fn handoff_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "handoff.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "handoff.accept", rename_all = "snake_case")]
+async fn handoff_accept(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    handoff_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("handoff_id", handoff_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "handoff.accept",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "handoff.consume", rename_all = "snake_case")]
+async fn handoff_consume(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    handoff_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("handoff_id", handoff_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "handoff.consume",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -2187,6 +2420,14 @@ pub fn run() {
             workspace_get,
             workspace_capture,
             workspace_remove,
+            artifact_register,
+            artifact_list,
+            artifact_get,
+            artifact_open,
+            handoff_list,
+            handoff_get,
+            handoff_accept,
+            handoff_consume,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -2802,7 +3043,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 52] = [
+    const COMMANDS: [&str; 60] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -2852,13 +3093,21 @@ mod acl_tests {
         "workspace.get",
         "workspace.capture",
         "workspace.remove",
+        "artifact.register",
+        "artifact.list",
+        "artifact.get",
+        "artifact.open",
+        "handoff.list",
+        "handoff.get",
+        "handoff.accept",
+        "handoff.consume",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 52] = [
+    const ALIASES: [&str; 60] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -2908,6 +3157,14 @@ mod acl_tests {
         "allow-workspace-get",
         "allow-workspace-capture",
         "allow-workspace-remove",
+        "allow-artifact-register",
+        "allow-artifact-list",
+        "allow-artifact-get",
+        "allow-artifact-open",
+        "allow-handoff-list",
+        "allow-handoff-get",
+        "allow-handoff-accept",
+        "allow-handoff-consume",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

@@ -51,6 +51,9 @@ export const ITERATIONS_PATH = "/iterations";
 /** M3 D1: the 工作区与集成 route gets the repository + Git worktree page. */
 export const WORKSPACES_PATH = "/workspaces-integrations";
 
+/** M3 D2: the 产物与事件 route gets the artifact + handoff page. */
+export const ARTIFACTS_EVENTS_PATH = "/artifacts-events";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

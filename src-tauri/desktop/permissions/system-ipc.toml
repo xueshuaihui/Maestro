@@ -258,6 +258,46 @@ description = "Enables only the mutating workspace.remove command (M3 D1, contra
 commands.allow = ["workspace.remove"]
 
 [[permission]]
+identifier = "allow-artifact-register"
+description = "Enables only the mutating artifact.register command (M3 D2, contract 1.7.0)."
+commands.allow = ["artifact.register"]
+
+[[permission]]
+identifier = "allow-artifact-list"
+description = "Enables only the read-only artifact.list command (M3 D2, contract 1.7.0)."
+commands.allow = ["artifact.list"]
+
+[[permission]]
+identifier = "allow-artifact-get"
+description = "Enables only the read-only artifact.get command (M3 D2, contract 1.7.0)."
+commands.allow = ["artifact.get"]
+
+[[permission]]
+identifier = "allow-artifact-open"
+description = "Enables only the read-only artifact.open command (M3 D2, contract 1.7.0)."
+commands.allow = ["artifact.open"]
+
+[[permission]]
+identifier = "allow-handoff-list"
+description = "Enables only the read-only handoff.list command (M3 D2, contract 1.7.0)."
+commands.allow = ["handoff.list"]
+
+[[permission]]
+identifier = "allow-handoff-get"
+description = "Enables only the read-only handoff.get command (M3 D2, contract 1.7.0)."
+commands.allow = ["handoff.get"]
+
+[[permission]]
+identifier = "allow-handoff-accept"
+description = "Enables only the mutating handoff.accept command (M3 D2, contract 1.7.0)."
+commands.allow = ["handoff.accept"]
+
+[[permission]]
+identifier = "allow-handoff-consume"
+description = "Enables only the mutating handoff.consume command (M3 D2, contract 1.7.0)."
+commands.allow = ["handoff.consume"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]
