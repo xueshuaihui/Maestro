@@ -1,5 +1,14 @@
 # Changelog
 
+## V0.0.1 — 2026-12-19 首个正式客户端发版（GitHub Release 自动构建）
+
+- **版本号收敛为 `0.0.1`**：`src/package.json`、`src-tauri/desktop/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/desktop/Cargo.toml`（含两份 `Cargo.lock`）从 `0.1.0` 改为 `0.0.1`，与 GitHub 上既有 `v0.0.1-beta.1~4` 预发布系列连续；直接绑定版本的可运行测试/脚本/安装器命名同步（IPC/组件/构建/状态机单测、`m0_acceptance.py`、两个 crate 单测、Windows MSI 命名）。`docs/iterations/**` 中的 `0.1.0` 是历史证据记录，保持不变。
+- **macOS 打包配置**：`tauri.conf.json` 的 `bundle.targets` 由 `msi` 改为 `["app","dmg"]`，补 `icons/icon.icns`（由 512 源图经 `iconutil` 生成）与 `macOS.minimumSystemVersion=11.0`。本机实测 `tauri build --bundles app` 产出 17MB `.app`，ad-hoc 签名 `codesign --sign -` 与 `codesign --verify --deep --strict` 均通过；`hdiutil create -format UDZO` 产出 6.1MB `.dmg` 且 `hdiutil verify` CRC32 VALID。
+- **GitHub Actions Release 流水线**：新增 `.github/workflows/release.yml`，`push tag v*` 触发，`macos-15-intel`(x64) 与 `macos-latest`(aarch64) 双架构矩阵：checkout → pnpm 依赖/前端构建 → `tauri build --bundles app`（`beforeBuildCommand` 覆盖为空）→ 校验二进制内嵌 tag commit → ad-hoc 签名 `.app` → `hdiutil create` 产 `.dmg` → `.app.tar.gz` + 每架构 `SHA256SUMS` → 幂等 `gh release create/upload`（矩阵并发下 winner 创建、loser 追加，`--clobber` 支持重跑）。刻意绕开 tauri 自带 `create-dmg` 脚本（`find_mount_dir` 的 `grep -E` 对未转义设备名在部分 macOS 上失败），改用 `hdiutil` 确定性产包。`ci_plan_sync` 守卫只比对 `ci.yml`，独立 release 流水线不冲突。
+- **签名方案**：沿用 M0–M3 既有 ad-hoc 方案（`codesign --force --deep --sign -`），无 Apple Developer ID 证书/公证（本机 `security find-identity` 为 0 个有效身份）；产物属 ad-hoc 签名，首次运行需右键打开或移除隔离属性，正式分发如需公证须另配签名凭据。
+- **门禁**：改版本后 Rust workspace `cargo test --workspace`（全部 crate 全绿）、前端 `pnpm typecheck`/`test`（IPC 89/89 + 组件 32/32）/`lint`/`build`、契约与文档守卫、`m0_smoke.py --skip-build` exit 0 均通过。`ci_plan_sync --check` 的 `cargo-lock.sha256` 失配为 I1.1-orchestration-session.md 已登记的既有红灯（ci-plan.json 为 `# GENERATED` 投影，不手编）。
+- **发版**：推送 `main` 后创建 annotated tag `v0.0.1` 触发本流水线；Release 产物包含双架构 `.dmg`/`.app.tar.gz` 与校验和，构建身份 `Maestro Desktop Client 0.0.1`。
+
 ## V1.13.0 — 2026-12-18 M0–M3 全部交付（MVP + 三轮快速迭代，真实客户端验收）
 
 M0–M3 按 PLAN-002 v2.0.0 轻量 3 步流程（构建 + 真实客户端演示 + 冒烟回归）交付，均在 2026-12-18 本机提前完成。契约 additive-only：版本 1.7.0 / schema 1.4.0 / 148 命令 / 62 事件 / 246 `$defs` 冻结不变；命令表面 17→68（仅注册契约已声明命令）。所有演示 gate `verdict=PASS` 并留截图/录屏；`scripts/m0_smoke.py --skip-build` 在同候选 exit 0。逐切片证据与决策见 `docs/iterations/M0-session.md`～`M3-session.md`。

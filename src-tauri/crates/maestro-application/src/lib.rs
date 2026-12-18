@@ -359,15 +359,15 @@ mod tests {
 
     #[test]
     fn accepts_a_valid_descriptor() {
-        let info = BuildInfo::new("maestro", "0.1.0", Channel::Dev).expect("valid");
+        let info = BuildInfo::new("maestro", "0.0.1", Channel::Dev).expect("valid");
         assert_eq!(info.name(), "maestro");
-        assert_eq!(info.version(), "0.1.0");
+        assert_eq!(info.version(), "0.0.1");
     }
 
     #[test]
     fn rejects_blank_name() {
         assert_eq!(
-            BuildInfo::new("  ", "0.1.0", Channel::Dev),
+            BuildInfo::new("  ", "0.0.1", Channel::Dev),
             Err(BuildInfoError::EmptyName)
         );
     }

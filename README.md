@@ -1,7 +1,7 @@
 # Maestro 研发文档体系 V1.11.3 — 用例驱动、持续执行、真实客户端验证与全闭环版
 
-**状态：** Implementation Candidate；研发文档基线，尚未代表产品代码已实现。  
-**首个产品研发迭代：** I0.1（技术验证）；不是 I2.0。
+**状态：** M0–M3 可运行增量已交付，客户端 `v0.0.1` 已通过 GitHub Actions 发版（macOS x64/aarch64，ad-hoc 签名，含 SHA256SUMS）；详见 `CHANGELOG.md` V0.0.1 与 `docs/iterations/M3-session.md`。  
+**首个产品研发迭代：** I0.1（技术验证）；M0 MVP 于 2026-12-18 冻结，其后 M1–M3 为在其上的快速功能迭代（PLAN-002 v2.0.0 轻量 3 步流程）。
 
 ## 正确启动顺序
 

@@ -101,7 +101,7 @@ test("TC-043 offline boundary: Offline requires a real DISCONNECTED daemon state
 });
 
 test("TC-043 version contract: empty product/contract versions fail closed", () => {
-  assert.equal(isVersionInfoComplete({ product_version: "0.1.0", contract_version: "1.2.0" }), true);
+  assert.equal(isVersionInfoComplete({ product_version: "0.0.1", contract_version: "1.2.0" }), true);
   assert.equal(isVersionInfoComplete({ product_version: "", contract_version: "1.2.0" }), false);
   assert.equal(isVersionInfoComplete(null), false);
 });

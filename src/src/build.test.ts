@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { BuildInfoError, describeBuild, isChannel, makeBuildInfo } from "./build.js";
 
 test("accepts a valid descriptor", () => {
-  const info = makeBuildInfo("maestro-desktop", "0.1.0", "dev");
-  assert.equal(describeBuild(info), "maestro-desktop 0.1.0 (dev)");
+  const info = makeBuildInfo("maestro-desktop", "0.0.1", "dev");
+  assert.equal(describeBuild(info), "maestro-desktop 0.0.1 (dev)");
 });
 
 test("rejects a blank name", () => {
-  assert.throws(() => makeBuildInfo("  ", "0.1.0", "dev"), BuildInfoError);
+  assert.throws(() => makeBuildInfo("  ", "0.0.1", "dev"), BuildInfoError);
 });
 
 test("rejects a non semver version", () => {
@@ -17,7 +17,7 @@ test("rejects a non semver version", () => {
 });
 
 test("rejects an unknown channel", () => {
-  assert.throws(() => makeBuildInfo("maestro-desktop", "0.1.0", "nightly"), /unknown release channel/);
+  assert.throws(() => makeBuildInfo("maestro-desktop", "0.0.1", "nightly"), /unknown release channel/);
 });
 
 test("narrows channel values", () => {

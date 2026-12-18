@@ -84,8 +84,8 @@ mod tests {
 
     #[test]
     fn round_trips_through_display() {
-        let parsed = SemVer::parse("0.1.0").expect("0.1.0 is valid");
-        assert_eq!(parsed.to_string(), "0.1.0");
+        let parsed = SemVer::parse("0.0.1").expect("0.0.1 is valid");
+        assert_eq!(parsed.to_string(), "0.0.1");
     }
 
     #[test]

@@ -75,7 +75,7 @@ const REAL_SHAPE = {
   correlation_id: "cid-20261207-0101",
   build: {
     app: "maestro-desktop",
-    version: "0.1.0",
+    version: "0.0.1",
     build_channel: "stable",
     commit: "4f69b91f0a1b2c3d4e5f60718293a4b5c6d7e8f9",
     build_id: "20261207T000000-4f69b91",
@@ -174,7 +174,7 @@ test("WP-04 negative: an extra command and event.subscribe stay unreachable", ()
 
 test("TC-001 IPC success: real status and version shapes pass validation", async () => {
   const transport: InvokeFn = async (command) =>
-    command === "system.getStatus" ? REAL_SHAPE : { product_version: "0.1.0", contract_version: "1.2.0" };
+    command === "system.getStatus" ? REAL_SHAPE : { product_version: "0.0.1", contract_version: "1.2.0" };
   const client = createIpcClient(transport);
   assert.equal((await client.getStatus()).active_runs, 0);
   assert.equal((await client.getVersion()).contract_version, "1.2.0");
@@ -203,7 +203,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
   const seen: string[] = [];
   const transport: InvokeFn = async (command, args) => {
     if (command === "system.getVersion") {
-      return { product_version: "0.1.0", contract_version: "1.2.0" };
+      return { product_version: "0.0.1", contract_version: "1.2.0" };
     }
     assert.equal(command, "system.getStatus");
     const probe = args[CONTRACT_PROBE_ARGUMENT];
@@ -226,7 +226,7 @@ test("TC-043 boundary: generated correlation id matches the Rust-rejected IPC ar
   assert.equal(error.correlation_id, seen[0]);
   assert.equal(error.retryable, true);
   assert.notEqual(error.correlation_id, "PROBE-PENDING");
-  assert.equal((await client.getVersion()).product_version, "0.1.0");
+  assert.equal((await client.getVersion()).product_version, "0.0.1");
 });
 
 test("TC-043 recovery: a probe that unexpectedly succeeds fails closed with its own id", async () => {  const transport: InvokeFn = async () => ({

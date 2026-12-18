@@ -1,0 +1,164 @@
+# Release build for Maestro Desktop Client.
+#
+# Triggered by pushing a version tag (v*). Builds the real Tauri app on a macOS
+# runner, ad-hoc signs it (`codesign --sign -`, the same scheme used by the
+# local acceptance/smoke harness), produces a .dmg with `hdiutil`, and publishes
+# all artifacts plus SHA256SUMS to the GitHub Release for that tag.
+#
+# NOTE: we deliberately avoid Tauri's bundled `create-dmg` script. Its
+# `find_mount_dir` uses `grep -E` against an unescaped device name, which fails
+# on some macOS versions. Building the .app with `tauri build --bundles app`
+# and creating the .dmg with `hdiutil create` is deterministic and needs no
+# third-party script.
+#
+# This workflow is intentionally NOT mirrored in ci-plan.json: that guard only
+# tracks ci.yml (the continuous-integration baseline). Release is a separate,
+# tag-gated pipeline.
+
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    name: Build macOS app + dmg (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel
+            rust-target: x86_64-apple-darwin
+          - arch: aarch64
+            runner: macos-latest
+            rust-target: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+      - uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          targets: ${{ matrix.rust-target }}
+
+      - name: Install frontend dependencies
+        working-directory: src
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        working-directory: src
+        run: pnpm build
+
+      # tauri.conf.json has beforeBuildCommand = "pnpm run build" relative to
+      # the desktop crate (which has no package.json). The frontend is already
+      # built above, so override it to a no-op. Only the .app bundle is built;
+      # the .dmg is created below with hdiutil.
+      - name: Build Tauri .app bundle
+        working-directory: src-tauri/desktop
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          pnpm --dir ../../src exec tauri build --bundles app \
+            --config '{"build":{"beforeBuildCommand":""}}'
+
+      - name: Locate .app and verify embedded commit
+        id: app
+        working-directory: ${{ github.workspace }}
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          set -euo pipefail
+          APP="$CARGO_TARGET_DIR/release/bundle/macos/Maestro Desktop Client.app"
+          BIN="$CARGO_TARGET_DIR/release/maestro-desktop"
+          if [[ ! -d "$APP" ]]; then
+            echo "::error::app bundle not found at $APP" >&2
+            exit 1
+          fi
+          # The binary must embed the exact tag commit (same mechanism the
+          # acceptance/smoke harness checks with `strings`).
+          if ! strings "$BIN" | grep -q "${{ github.sha }}"; then
+            echo "::error::release binary does not embed HEAD ${{ github.sha }}" >&2
+            exit 1
+          fi
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
+          echo "Found app bundle: $APP"
+
+      - name: Ad-hoc sign the .app
+        env:
+          APP: ${{ steps.app.outputs.app }}
+        run: |
+          set -euo pipefail
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+
+      - name: Create .dmg with hdiutil
+        id: dmg
+        env:
+          APP: ${{ steps.app.outputs.app }}
+          TAG: ${{ github.ref_name }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          DMG="Maestro-Desktop-Client_${VERSION}_${ARCH}.dmg"
+          hdiutil create -volname "Maestro ${VERSION}" -srcfolder "$APP" \
+            -ov -format UDZO "$DMG"
+          hdiutil verify "$DMG"
+          echo "dmg=$DMG" >> "$GITHUB_OUTPUT"
+
+      - name: Package the .app as tar.gz and write checksums
+        id: package
+        env:
+          APP: ${{ steps.app.outputs.app }}
+          DMG: ${{ steps.dmg.outputs.dmg }}
+          TAG: ${{ github.ref_name }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          APP_TAR="Maestro-Desktop-Client_${VERSION}_${ARCH}.app.tar.gz"
+          tar -czf "$APP_TAR" -C "$(dirname "$APP")" "$(basename "$APP")"
+          shasum -a 256 "$APP_TAR" "$DMG" > "SHA256SUMS-${VERSION}-${ARCH}.txt"
+          echo "app_tar=$APP_TAR" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifacts to the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          DMG: ${{ steps.dmg.outputs.dmg }}
+          APP_TAR: ${{ steps.package.outputs.app_tar }}
+          VERSION: ${{ steps.package.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          # Two matrix jobs race on the same tag: the first creates the Release,
+          # the second only uploads into the existing one. `gh release upload`
+          # with --clobber also makes a re-run of this job idempotent.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            # Both jobs may pass the view check at once; tolerate the loser's
+            # create failure and fall back to upload.
+            gh release create "$TAG" \
+              --title "Maestro Desktop Client ${VERSION}" \
+              --notes "Automated macOS builds from tag ${TAG} (commit ${GITHUB_SHA}). Ad-hoc signed (codesign --sign -); .dmg created with hdiutil. Both x64 and aarch64 artifacts plus per-arch SHA256SUMS are attached." \
+              "$DMG" "$APP_TAR" "SHA256SUMS-${VERSION}-${ARCH}.txt" || true
+          fi
+          gh release upload "$TAG" \
+            "$DMG" "$APP_TAR" "SHA256SUMS-${VERSION}-${ARCH}.txt" --clobber

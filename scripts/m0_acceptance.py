@@ -431,16 +431,16 @@ class Acceptance(m0_smoke.Smoke):
             if not self.open_diagnostics(pid):
                 raise RuntimeError("could not open Diagnostics / daemon RUNNING")
             dump = self.dump(pid)
-            version_ok = ("0.1.0" in dump and "Build & Runtime" in dump
+            version_ok = ("0.0.1" in dump and "Build & Runtime" in dump
                           and "TAURI_IPC_REAL" in dump and "DISABLED" in dump
                           and head[:8].lower() in dump.lower())
             self.scroll(pid, -4000)
             self.screenshot(pid, "cap1-shell-version.png")
             self.scroll(pid, 4000)
             self.step("cap1_shell_launch_version", version_ok,
-                      version="0.1.0", head_in_gui=head[:8].lower() in dump.lower())
+                      version="0.0.1", head_in_gui=head[:8].lower() in dump.lower())
             self.mark_cap(1, version_ok, screenshot="screenshots/cap1-shell-version.png",
-                          gui=f"Version=0.1.0 Commit={head[:8]} DataSource=TAURI_IPC_REAL MockMode=DISABLED")
+                          gui=f"Version=0.0.1 Commit={head[:8]} DataSource=TAURI_IPC_REAL MockMode=DISABLED")
 
             # Fresh database migration through Diagnostics.
             if not self.press(pid, "Create / Migrate", 20):

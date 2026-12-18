@@ -238,7 +238,7 @@ if ($MsxCandidates.Count -eq 0) {
 }
 $SourceMsi = $MsxCandidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
-$TargetName = "maestro-desktop-client_0.1.0_${ShortSha}_x64_en-US.msi"
+$TargetName = "maestro-desktop-client_0.0.1_${ShortSha}_x64_en-US.msi"
 $TargetMsi  = Join-Path $OutDir $TargetName
 Copy-Item -LiteralPath $SourceMsi.FullName -Destination $TargetMsi -Force
 
