@@ -1,9 +1,15 @@
 # Release build for Maestro Desktop Client.
 #
-# Triggered by pushing a version tag (v*). Builds the real Tauri app on a macOS
-# runner, ad-hoc signs it (`codesign --sign -`, the same scheme used by the
-# local acceptance/smoke harness), produces a .dmg with `hdiutil`, and publishes
-# all artifacts plus SHA256SUMS to the GitHub Release for that tag.
+# Triggered by pushing a version tag (v*). Builds the real Tauri app and
+# publishes all artifacts plus SHA256SUMS to the GitHub Release for that tag:
+#   - macOS (x64 + aarch64): ad-hoc signs with `codesign --sign -` (the same
+#     scheme used by the local acceptance/smoke harness), then creates a .dmg
+#     with `hdiutil`.
+#   - Windows (x64): builds a per-user .msi with Tauri's WiX bundler using the
+#     committed per-user WiX template in deploy/windows/wix/ (no admin needed).
+# Both platforms are unsigned with a formal certificate (no Developer ID / code
+# signing cert is available); macOS is ad-hoc signed, Windows is unsigned,
+# matching the historical packaging scheme recorded in CHANGELOG/docs.
 #
 # NOTE: we deliberately avoid Tauri's bundled `create-dmg` script. Its
 # `find_mount_dir` uses `grep -E` against an unescaped device name, which fails
@@ -30,6 +36,126 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build-windows:
+    name: Build Windows MSI (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+      - uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          targets: x86_64-pc-windows-msvc
+      # The windows-msvc host needs link.exe from the MSVC developer prompt.
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install frontend dependencies
+        working-directory: src
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        working-directory: src
+        run: pnpm build
+
+      # tauri.conf.json lives in src-tauri/desktop, so the CLI runs with that
+      # cwd. The per-user WiX template lives in deploy/windows/wix/, so we
+      # resolve it to an absolute path in a generated config (Tauri resolves
+      # config path values relative to its own config dir). beforeBuildCommand
+      # is a no-op because the frontend was already built above.
+      - name: Build Tauri MSI bundle (per-user WiX)
+        shell: bash
+        working-directory: src-tauri/desktop
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          set -euo pipefail
+          # Resolve the per-user WiX template to an absolute path (Tauri
+          # resolves config path values relative to its own config dir, but the
+          # template lives in deploy/windows/wix/). Also neutralise
+          # beforeBuildCommand: the frontend was already built above, and the
+          # default `pnpm run build` would run from src-tauri/desktop (no
+          # package.json there).
+          WIX_TEMPLATE="$(cd ../../deploy/windows/wix && pwd)/main.per-user.wxs"
+          python - "$WIX_TEMPLATE" <<'PY'
+          import json, sys
+          wix = sys.argv[1]
+          cfg = json.load(open("../../deploy/windows/tauri.bundle.override.json"))
+          cfg["build"] = {"beforeBuildCommand": ""}
+          cfg["bundle"]["windows"]["wix"]["template"] = wix
+          with open("tauri.windows.resolved.json", "w", encoding="utf-8") as f:
+              json.dump(cfg, f)
+          print("WiX template:", wix)
+          print("Resolved config:", json.dumps(cfg))
+          PY
+          node ../../src/node_modules/@tauri-apps/cli/tauri.js build \
+            --bundles msi --config tauri.windows.resolved.json
+
+      - name: Locate MSI, verify embedded commit, package + checksums
+        id: msi
+        shell: bash
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          BIN="$CARGO_TARGET_DIR/release/maestro-desktop.exe"
+          MSI_DIR="$CARGO_TARGET_DIR/release/bundle/msi"
+          MSI=$(find "$MSI_DIR" -maxdepth 1 -name '*.msi' | head -1)
+          if [[ -z "$MSI" || ! -f "$BIN" ]]; then
+            echo "::error::MSI or binary not found (MSI=$MSI, BIN=$BIN)" >&2
+            exit 1
+          fi
+          # Verify the binary embeds the exact tag commit. Read bytes in Python
+          # (portable across the pwsh/bash step boundary on Windows runners).
+          python - "$BIN" "${{ github.sha }}" <<'PY'
+          import sys
+          data = open(sys.argv[1], "rb").read()
+          commit = sys.argv[2].encode()
+          if commit not in data:
+              print(f"::error::release binary does not embed HEAD {sys.argv[2]}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified embedded commit {sys.argv[2]}")
+          PY
+          VERSION="${TAG#v}"
+          MSI_OUT="Maestro-Desktop-Client_${VERSION}_x64.msi"
+          cp "$MSI" "$MSI_OUT"
+          python - "$MSI_OUT" "SHA256SUMS-${VERSION}-windows-x64.txt" <<'PY'
+          import hashlib, sys
+          digest = hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()
+          with open(sys.argv[2], "w", encoding="ascii") as f:
+              f.write(f"{digest}  {sys.argv[1]}\n")
+          print(f"{digest}  {sys.argv[1]}")
+          PY
+          echo "msi=$MSI_OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Windows MSI to the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          MSI: ${{ steps.msi.outputs.msi }}
+          VERSION: ${{ steps.msi.outputs.version }}
+        run: |
+          set -euo pipefail
+          SUMS="SHA256SUMS-${VERSION}-windows-x64.txt"
+          # The Release is normally already created by a macOS job. Keep the
+          # create fallback for a Windows-only re-run, tolerating the race with
+          # other jobs by falling back to upload.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "Maestro Desktop Client ${VERSION}" \
+              --notes "Automated macOS (x64/aarch64) and Windows (x64) builds from tag ${TAG} (commit ${GITHUB_SHA}). macOS ad-hoc signed; Windows per-user MSI unsigned. No formal code-signing certificate. See per-platform SHA256SUMS for integrity." \
+              "$MSI" "$SUMS" || true
+          fi
+          gh release upload "$TAG" "$MSI" "$SUMS" --clobber
+
   build-macos:
     name: Build macOS app + dmg (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
@@ -162,15 +288,13 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          # Two matrix jobs race on the same tag: the first creates the Release,
-          # the second only uploads into the existing one. `gh release upload`
-          # with --clobber also makes a re-run of this job idempotent.
+          # Three matrix jobs race on the same tag: the first creates the
+          # Release, the others only upload into the existing one. `gh release
+          # upload` with --clobber makes a re-run of this job idempotent.
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            # Both jobs may pass the view check at once; tolerate the loser's
-            # create failure and fall back to upload.
             gh release create "$TAG" \
               --title "Maestro Desktop Client ${VERSION}" \
-              --notes "Automated macOS builds from tag ${TAG} (commit ${GITHUB_SHA}). Ad-hoc signed (codesign --sign -); .dmg created with hdiutil. Both x64 and aarch64 artifacts plus per-arch SHA256SUMS are attached." \
+              --notes "Automated macOS (x64/aarch64) and Windows (x64) builds from tag ${TAG} (commit ${GITHUB_SHA}). macOS ad-hoc signed; Windows per-user MSI unsigned. No formal code-signing certificate. See per-platform SHA256SUMS for integrity." \
               "$DMG" "$APP_TAR" "SHA256SUMS-${VERSION}-${ARCH}.txt" || true
           fi
           gh release upload "$TAG" \
