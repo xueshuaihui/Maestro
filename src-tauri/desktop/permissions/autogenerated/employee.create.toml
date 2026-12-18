@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-employee.create"
+description = "Enables the employee.create command without any pre-configured scope."
+commands.allow = ["employee.create"]
+
+[[permission]]
+identifier = "deny-employee.create"
+description = "Denies the employee.create command without any pre-configured scope."
+commands.deny = ["employee.create"]

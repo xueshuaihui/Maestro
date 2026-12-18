@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-employee.list"
+description = "Enables the employee.list command without any pre-configured scope."
+commands.allow = ["employee.list"]
+
+[[permission]]
+identifier = "deny-employee.list"
+description = "Denies the employee.list command without any pre-configured scope."
+commands.deny = ["employee.list"]

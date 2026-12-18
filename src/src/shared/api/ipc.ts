@@ -34,6 +34,14 @@ export const ALLOWED_COMMANDS = [
   "role.list",
   "role.get",
   "role.publish",
+  "team.create",
+  "team.list",
+  "team.get",
+  "team.publish",
+  "employee.create",
+  "employee.list",
+  "employee.get",
+  "employee.disable",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -414,6 +422,52 @@ export interface ListAssetsParams {
   readonly cursor?: string | null;
 }
 
+/** M2 D2: one team member as accepted by `team.create` (`members` array). */
+export interface TeamMemberInput {
+  readonly employeeId: string;
+  readonly priority?: number;
+  readonly isBackup?: boolean;
+}
+
+/** Wire args of `team.create` (`$defs/TeamCreate`). */
+export interface CreateTeamParams {
+  readonly name: string;
+  readonly description?: string;
+  readonly members: readonly TeamMemberInput[];
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/Employee` from contract 1.7.0. */
+export interface EmployeeView {
+  readonly employee_id: string;
+  readonly display_name: string;
+  readonly status: string;
+  readonly role_ids?: readonly string[];
+  readonly version?: number;
+}
+
+/** `$defs/EmployeeList`. */
+export interface EmployeeListView {
+  readonly items: readonly EmployeeView[];
+  readonly next_cursor: string | null;
+}
+
+/** Wire args of `employee.create` (`$defs/EmployeeCreate`). */
+export interface CreateEmployeeParams {
+  readonly displayName: string;
+  readonly description?: string;
+  readonly skillTags?: readonly string[];
+  readonly roleIds?: readonly string[];
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `employee.disable` (`$defs/IdempotentIdRequest`). */
+export interface DisableEmployeeParams {
+  readonly id: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/OperationResult` (additionalProperties: true). */
 /**
  * M0 D8: the minimal three-column board. Existing `work_items.status` values
  * from the frozen schema are grouped into the three columns; switching a
@@ -1521,6 +1575,45 @@ export function asAssetList(value: unknown): AssetListView {
   return { items: readArray(value, "items", asAsset) };
 }
 
+/** Strict parser for `$defs/Employee`. */
+export function asEmployee(value: unknown): EmployeeView {
+  if (!isRecord(value)) throw new IpcContractError("Employee must be an object");
+  const view: { -readonly [K in keyof EmployeeView]: EmployeeView[K] } = {
+    employee_id: readString(value, "employee_id"),
+    display_name: readString(value, "display_name"),
+    status: readString(value, "status"),
+  };
+  const roleIds = value["role_ids"];
+  if (roleIds !== undefined) {
+    if (!Array.isArray(roleIds) || roleIds.some((entry) => typeof entry !== "string")) {
+      throw new IpcContractError("role_ids must be an array of strings");
+    }
+    view.role_ids = [...(roleIds as string[])];
+  }
+  const version = value["version"];
+  if (version !== undefined) {
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+      throw new IpcContractError("version must be a positive integer");
+    }
+    view.version = version;
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/EmployeeList`. */
+export function asEmployeeList(value: unknown): EmployeeListView {
+  if (!isRecord(value)) throw new IpcContractError("EmployeeList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`EmployeeList carries an undeclared field: ${key}`);
+    }
+  }
+  return {
+    items: readArray(value, "items", asEmployee),
+    next_cursor: readNullableString(value, "next_cursor"),
+  };
+}
+
 /** Strict parser for `$defs/WorkflowRun`. */
 export function asWorkflowRun(value: unknown): WorkflowRunView {
   if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
@@ -1701,6 +1794,14 @@ export interface IpcClient {
   readonly listRoles: (params?: ListAssetsParams) => Promise<AssetListView>;
   readonly getRole: (id: string) => Promise<AssetView>;
   readonly publishRole: (params: PublishAssetParams) => Promise<AssetView>;
+  readonly createTeam: (params: CreateTeamParams) => Promise<AssetView>;
+  readonly listTeams: (params?: ListAssetsParams) => Promise<AssetListView>;
+  readonly getTeam: (id: string) => Promise<AssetView>;
+  readonly publishTeam: (params: PublishAssetParams) => Promise<AssetView>;
+  readonly createEmployee: (params: CreateEmployeeParams) => Promise<EmployeeView>;
+  readonly listEmployees: (params?: ListAssetsParams) => Promise<EmployeeListView>;
+  readonly getEmployee: (id: string) => Promise<EmployeeView>;
+  readonly disableEmployee: (params: DisableEmployeeParams) => Promise<OperationResultView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -2012,6 +2113,102 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("role.publish", {
           asset_id: params.assetId,
           draft_version_id: params.draftVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createTeam: async (params) => {
+      if (params.name.trim().length === 0) {
+        throw new IpcContractError("team.create requires a non-empty name");
+      }
+      if (params.members.length === 0) {
+        throw new IpcContractError("team.create requires at least one member");
+      }
+      if (params.members.some((member) => member.employeeId.trim().length === 0)) {
+        throw new IpcContractError("team.create members require a non-empty employee_id");
+      }
+      return asAsset(
+        await call("team.create", {
+          name: params.name,
+          members: params.members.map((member) => ({
+            employee_id: member.employeeId,
+            ...(member.priority !== undefined ? { priority: member.priority } : {}),
+            ...(member.isBackup !== undefined ? { is_backup: member.isBackup } : {}),
+          })),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          ...(params.description !== undefined ? { description: params.description } : {}),
+        }),
+      );
+    },
+    listTeams: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asAssetList(
+        await call("team.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    getTeam: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("team.get requires an id");
+      return asAsset(await call("team.get", { id }));
+    },
+    publishTeam: async (params) => {
+      if (params.assetId.trim().length === 0 || params.draftVersionId.trim().length === 0) {
+        throw new IpcContractError("team.publish requires asset_id and draft_version_id");
+      }
+      return asAsset(
+        await call("team.publish", {
+          asset_id: params.assetId,
+          draft_version_id: params.draftVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createEmployee: async (params) => {
+      if (params.displayName.trim().length === 0) {
+        throw new IpcContractError("employee.create requires a non-empty display_name");
+      }
+      return asEmployee(
+        await call("employee.create", {
+          display_name: params.displayName,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          ...(params.description !== undefined ? { description: params.description } : {}),
+          ...(params.skillTags !== undefined ? { skill_tags: [...params.skillTags] } : {}),
+          ...(params.roleIds !== undefined ? { role_ids: [...params.roleIds] } : {}),
+        }),
+      );
+    },
+    listEmployees: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asEmployeeList(
+        await call("employee.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    getEmployee: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("employee.get requires an id");
+      return asEmployee(await call("employee.get", { id }));
+    },
+    disableEmployee: async (params) => {
+      if (params.id.trim().length === 0) {
+        throw new IpcContractError("employee.disable requires an id");
+      }
+      return asOperationResult(
+        await call("employee.disable", {
+          id: params.id,
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

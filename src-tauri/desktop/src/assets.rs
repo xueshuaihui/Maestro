@@ -180,8 +180,52 @@ impl AssetRuntime {
                     .get("members")
                     .and_then(Value::as_array)
                     .ok_or_else(|| invalid(correlation_id, "members must be an array"))?;
+                let mut seen = std::collections::BTreeSet::new();
                 for member in members {
-                    require_object_member(member, correlation_id, "members entry")?;
+                    let entry = require_object_member(member, correlation_id, "members entry")?;
+                    for key in entry.keys() {
+                        if !["employee_id", "priority", "is_backup"].contains(&key.as_str()) {
+                            return Err(invalid(
+                                correlation_id,
+                                &format!("members entry has an undeclared field: {key}"),
+                            ));
+                        }
+                    }
+                    let employee_id = required_str(entry, "employee_id", correlation_id)?;
+                    if employee_id.trim().is_empty() {
+                        return Err(invalid(
+                            correlation_id,
+                            "members.employee_id must not be empty",
+                        ));
+                    }
+                    if !seen.insert(employee_id.to_string()) {
+                        return Err(invalid(
+                            correlation_id,
+                            "members must reference each employee at most once",
+                        ));
+                    }
+                    if let Some(priority) = entry.get("priority") {
+                        let Some(value) = priority.as_i64() else {
+                            return Err(invalid(
+                                correlation_id,
+                                "members.priority must be an integer",
+                            ));
+                        };
+                        if !(1..=10_000).contains(&value) {
+                            return Err(invalid(
+                                correlation_id,
+                                "members.priority must be in 1..=10000",
+                            ));
+                        }
+                    }
+                    if let Some(backup) = entry.get("is_backup") {
+                        if !backup.is_boolean() && !backup.is_i64() {
+                            return Err(invalid(
+                                correlation_id,
+                                "members.is_backup must be a boolean",
+                            ));
+                        }
+                    }
                 }
             }
             AssetKind::Workflow => {
@@ -365,6 +409,43 @@ impl AssetRuntime {
                     .map_err(|e| {
                         DbError::sqlite(DbErrorCode::EventAppendFailed, "insert team version", e)
                     })?;
+                    // M2 D2: persist the declared members as real
+                    // team_version_members rows (FK to employee_profiles).
+                    let members = object
+                        .get("members")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    for (index, member) in members.iter().enumerate() {
+                        let Some(entry) = member.as_object() else {
+                            continue;
+                        };
+                        let Some(employee_id) = entry.get("employee_id").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let priority = entry
+                            .get("priority")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(100);
+                        let is_backup = match entry.get("is_backup") {
+                            Some(Value::Bool(true)) => 1,
+                            Some(Value::Number(number)) if number.as_i64() == Some(1) => 1,
+                            _ => 0,
+                        };
+                        let member_id = format!("tm-{version_id}-{index}");
+                        tx.execute(
+                            "INSERT INTO team_version_members (team_member_id, team_version_id, employee_id, priority, is_backup, enabled) \
+                             VALUES (?1, ?2, ?3, ?4, ?5, 1) ON CONFLICT(team_member_id) DO NOTHING",
+                            rusqlite::params![member_id, version_id, employee_id, priority, is_backup],
+                        )
+                        .map_err(|e| {
+                            DbError::sqlite(
+                                DbErrorCode::EventAppendFailed,
+                                "insert team version member",
+                                e,
+                            )
+                        })?;
+                    }
                 }
                 AssetKind::Workflow => {
                     let definition = json!({
@@ -973,6 +1054,107 @@ mod tests {
             .expect("role.get after publish");
         assert_eq!(after["status"], "published");
         assert_eq!(after["version_id"], version_id);
+    }
+
+    #[test]
+    fn m2_d2_team_create_persists_members_and_publishes() {
+        let (_root, assets, db_path) = migrated_runtime("d2");
+        let employee_id = "employee-d2-fixture-1";
+        {
+            let connection = rusqlite::Connection::open(&db_path).expect("open fixture db");
+            connection
+                .execute(
+                    "INSERT INTO employee_profiles (employee_id, display_name, description, skill_tags_json, enabled, created_at, updated_at) \
+                     VALUES (?1, 'Fixture Employee', '', '[]', 1, '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')",
+                    [employee_id],
+                )
+                .expect("insert employee fixture");
+        }
+        let key = format!("d2-team-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let created = assets.create(
+            AssetKind::Team,
+            "cid-team-create",
+            &json!({
+                "name": "Core Delivery Team",
+                "description": "minimal delivery team",
+                "members": [
+                    {"employee_id": employee_id, "priority": 10, "is_backup": false},
+                    {"employee_id": "employee-d2-fixture-1", "priority": 20, "is_backup": true}
+                ],
+                "idempotency_key": key,
+            }),
+        );
+        // Duplicate employee in members must be rejected.
+        assert!(created.is_err());
+        let created = assets
+            .create(
+                AssetKind::Team,
+                "cid-team-create-2",
+                &json!({
+                    "name": "Core Delivery Team",
+                    "description": "minimal delivery team",
+                    "members": [{"employee_id": employee_id, "priority": 10, "is_backup": false}],
+                    "idempotency_key": key,
+                }),
+            )
+            .expect("team.create");
+        assert_eq!(created["status"], "draft");
+        assert_eq!(created["asset_type"], "team");
+        let team_id = created["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["version_id"].as_str().unwrap().to_string();
+
+        // Real member row persisted against the draft version.
+        let connection = rusqlite::Connection::open(&db_path).expect("open db");
+        let (member_employee, priority, backup): (String, i64, i64) = connection
+            .query_row(
+                "SELECT employee_id, priority, is_backup FROM team_version_members WHERE team_version_id = ?1",
+                [&version_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .expect("team member row");
+        assert_eq!(member_employee, employee_id);
+        assert_eq!(priority, 10);
+        assert_eq!(backup, 0);
+
+        let list = assets
+            .list(AssetKind::Team, "cid-team-list", &json!({}))
+            .expect("team.list");
+        assert_eq!(list["items"].as_array().unwrap().len(), 1);
+        assert_eq!(list["items"][0]["asset_id"], team_id);
+        let got = assets
+            .get(
+                AssetKind::Team,
+                "cid-team-get",
+                &json!({"id": team_id.clone()}),
+            )
+            .expect("team.get");
+        assert_eq!(got["status"], "draft");
+
+        let publish_key = format!("d2-team-pub-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let published = assets
+            .publish(
+                AssetKind::Team,
+                "cid-team-publish",
+                &json!({
+                    "asset_id": team_id,
+                    "draft_version_id": version_id,
+                    "idempotency_key": publish_key,
+                }),
+            )
+            .expect("team.publish");
+        assert_eq!(published["status"], "published");
+        let after = assets
+            .get(AssetKind::Team, "cid-team-get2", &json!({"id": team_id}))
+            .expect("team.get after publish");
+        assert_eq!(after["status"], "published");
+        let events: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE event_type = 'asset.version.published'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count events");
+        assert_eq!(events, 1);
     }
 
     #[test]

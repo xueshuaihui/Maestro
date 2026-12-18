@@ -24,6 +24,8 @@ import {
   asAgentClientListResult,
   asAsset,
   asAssetList,
+  asEmployee,
+  asEmployeeList,
   asCliListResult,
   asCliScanResult,
   asDbBackupResult,
@@ -75,7 +77,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the twenty-one implemented commands", () => {
+test("IPC allowlist contains exactly the twenty-nine implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -97,6 +99,14 @@ test("IPC allowlist contains exactly the twenty-one implemented commands", () =>
       "role.list",
       "role.get",
       "role.publish",
+      "team.create",
+      "team.list",
+      "team.get",
+      "team.publish",
+      "employee.create",
+      "employee.list",
+      "employee.get",
+      "employee.disable",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -1461,6 +1471,109 @@ const M2_ASSET = {
   asset_type: "role",
   version: 1,
 };
+
+const M2_EMPLOYEE = {
+  employee_id: "employee-0000000000000001",
+  display_name: "Ada",
+  status: "active",
+  role_ids: ["role-0000000000000001"],
+  version: 1,
+};
+
+test("M2-D2 team and employee commands validate and send snake_case args", async () => {
+  assert.deepEqual(asEmployee(M2_EMPLOYEE), M2_EMPLOYEE);
+  assert.deepEqual(asEmployeeList({ items: [M2_EMPLOYEE], next_cursor: null }), {
+    items: [M2_EMPLOYEE],
+    next_cursor: null,
+  });
+  assert.throws(() => asEmployee({ ...M2_EMPLOYEE, role_ids: "role-1" }), IpcContractError);
+  assert.throws(() => asEmployeeList({ items: [M2_EMPLOYEE], extra: 1 }), IpcContractError);
+  assert.deepEqual(asOperationResult({ state: "disabled", message: "employee-1" }), {
+    state: "disabled",
+    message: "employee-1",
+  });
+  assert.throws(() => asOperationResult({ state: 1 }), IpcContractError);
+  assert.ok(ALLOWED_COMMANDS.includes("team.create"));
+  assert.ok(ALLOWED_COMMANDS.includes("employee.disable"));
+
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "employee.list") return { items: [M2_EMPLOYEE], next_cursor: null };
+    if (command === "employee.create" || command === "employee.get") return M2_EMPLOYEE;
+    if (command === "employee.disable") return { state: "disabled", message: M2_EMPLOYEE.employee_id };
+    if (command === "team.list") return { items: [M2_ASSET] };
+    return M2_ASSET;
+  });
+
+  await client.createTeam({
+    name: "Core Team",
+    description: "minimal team",
+    members: [{ employeeId: M2_EMPLOYEE.employee_id, priority: 10, isBackup: false }],
+    idempotencyKey: "m2-team-1",
+  });
+  assert.equal(seen[0]!.command, "team.create");
+  assert.equal(seen[0]!.args["name"], "Core Team");
+  assert.deepEqual(seen[0]!.args["members"], [
+    { employee_id: M2_EMPLOYEE.employee_id, priority: 10, is_backup: false },
+  ]);
+  assert.equal(seen[0]!.args["idempotency_key"], "m2-team-1");
+
+  const teams = await client.listTeams({ pageSize: 10 });
+  assert.equal(teams.items.length, 1);
+  assert.equal(seen[1]!.command, "team.list");
+  await client.getTeam(M2_ASSET.asset_id);
+  assert.equal(seen[2]!.command, "team.get");
+  await client.publishTeam({
+    assetId: M2_ASSET.asset_id,
+    draftVersionId: M2_ASSET.version_id,
+    idempotencyKey: "m2-team-pub",
+  });
+  assert.equal(seen[3]!.command, "team.publish");
+  assert.equal(seen[3]!.args["draft_version_id"], M2_ASSET.version_id);
+
+  const created = await client.createEmployee({
+    displayName: "Ada",
+    skillTags: ["rust"],
+    roleIds: ["role-0000000000000001"],
+    idempotencyKey: "m2-emp-1",
+  });
+  assert.equal(created.employee_id, M2_EMPLOYEE.employee_id);
+  assert.equal(seen[4]!.command, "employee.create");
+  assert.equal(seen[4]!.args["display_name"], "Ada");
+  assert.deepEqual(seen[4]!.args["role_ids"], ["role-0000000000000001"]);
+  const employees = await client.listEmployees({ pageSize: 5 });
+  assert.equal(employees.items.length, 1);
+  assert.equal(seen[5]!.command, "employee.list");
+  await client.getEmployee(M2_EMPLOYEE.employee_id);
+  assert.equal(seen[6]!.command, "employee.get");
+  const disabled = await client.disableEmployee({
+    id: M2_EMPLOYEE.employee_id,
+    idempotencyKey: "m2-emp-dis",
+  });
+  assert.equal(disabled.state, "disabled");
+  assert.equal(seen[7]!.command, "employee.disable");
+  assert.equal(seen[7]!.args["idempotency_key"], "m2-emp-dis");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.createTeam({ name: "X", members: [], idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.createTeam({ name: "X", members: [{ employeeId: " " }], idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.createEmployee({ displayName: "", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.disableEmployee({ id: "employee-1", idempotencyKey: "" }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
 
 test("M2-D1 role create/list/get/publish validate and send snake_case args", async () => {
   assert.deepEqual(asAsset(M2_ASSET), M2_ASSET);

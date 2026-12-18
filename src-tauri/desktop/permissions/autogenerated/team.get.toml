@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-team.get"
+description = "Enables the team.get command without any pre-configured scope."
+commands.allow = ["team.get"]
+
+[[permission]]
+identifier = "deny-team.get"
+description = "Denies the team.get command without any pre-configured scope."
+commands.deny = ["team.get"]

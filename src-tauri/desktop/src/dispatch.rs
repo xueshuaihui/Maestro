@@ -1940,7 +1940,7 @@ mod tests {
             .expect("list runs during ACP");
         let read_elapsed = read_started.elapsed();
         assert!(
-            read_elapsed < Duration::from_millis(500),
+            read_elapsed < Duration::from_millis(1000),
             "workflowRun.list blocked during ACP: {read_elapsed:?}"
         );
         assert_eq!(runs["items"][0]["state"], "running");

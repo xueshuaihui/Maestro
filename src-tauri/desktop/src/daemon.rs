@@ -40,6 +40,7 @@ use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::discovery::DiscoveryRuntime;
 use crate::dispatch::DispatchRuntime;
+use crate::employees::EmployeeRuntime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
@@ -723,6 +724,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let employees = Arc::new(EmployeeRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -786,6 +791,7 @@ fn run(config: DaemonConfig) -> i32 {
                     work_items: Arc::clone(&work_items),
                     dispatch: Arc::clone(&dispatch),
                     assets: Arc::clone(&assets),
+                    employees: Arc::clone(&employees),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -817,6 +823,8 @@ struct NodeRef {
     dispatch: Arc<DispatchRuntime>,
     /// M2: role / team / workflow asset libraries.
     assets: Arc<AssetRuntime>,
+    /// M2 D2: employee library runtime (`employee.*` commands).
+    employees: Arc<EmployeeRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2088,6 +2096,162 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M2 D2: team library (team.*) reuses the asset runtime with the
+        // frozen team tables; employee library (employee.*) uses its own
+        // runtime over employee_profiles / employee_role_qualifications.
+        "team.create" => match node.assets.create(AssetKind::Team, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "team.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "team.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "team.list" => match node.assets.list(AssetKind::Team, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("team.list", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "team.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "team.get" => match node.assets.get(AssetKind::Team, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("team.get", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "team.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "team.publish" => match node
+            .assets
+            .publish(AssetKind::Team, &correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "team.publish",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "team.publish",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "employee.create" => match node.employees.create(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "employee.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "employee.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "employee.list" => match node.employees.list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "employee.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "employee.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "employee.get" => match node.employees.get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "employee.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "employee.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "employee.disable" => match node.employees.disable(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "employee.disable",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "employee.disable",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2202,6 +2366,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             assets: Arc::new(AssetRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            employees: Arc::new(EmployeeRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
@@ -2807,6 +2975,110 @@ mod tests {
             event_types.contains(&"asset.version.published"),
             "publish event must be present, got {event_types:?}"
         );
+    }
+
+    // M2 D2: team + employee libraries through the real daemon dispatch path.
+    #[test]
+    fn m2_d2_employee_and_team_through_dispatch() {
+        let dir = temp_dir("m2-d2");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let role = m2_role_create(&node, &shared, "cid-m2-role-d2", "m2-role-d2", "Engineer");
+        let role_id = role["result"]["asset_id"].as_str().unwrap().to_string();
+
+        let emp = dispatch(
+            &frame(
+                "t0ken-value",
+                "employee.create",
+                "cid-m2-emp-1",
+                json!({
+                    "display_name": "Ada",
+                    "skill_tags": ["rust"],
+                    "role_ids": [role_id],
+                    "idempotency_key": "m2-emp-key-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(emp["result"]["status"], "active");
+        assert_eq!(emp["result"]["role_ids"][0], role_id);
+        let employee_id = emp["result"]["employee_id"].as_str().unwrap().to_string();
+
+        let team = dispatch(
+            &frame(
+                "t0ken-value",
+                "team.create",
+                "cid-m2-team-1",
+                json!({
+                    "name": "Core Team",
+                    "members": [{"employee_id": employee_id, "priority": 10}],
+                    "idempotency_key": "m2-team-key-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(team["result"]["status"], "draft");
+        let team_id = team["result"]["asset_id"].as_str().unwrap().to_string();
+        let team_version = team["result"]["version_id"].as_str().unwrap().to_string();
+
+        let listed = dispatch(
+            &frame("t0ken-value", "team.list", "cid-m2-team-list", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(1));
+
+        let employees = dispatch(
+            &frame("t0ken-value", "employee.list", "cid-m2-emp-list", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(
+            employees["result"]["items"].as_array().map(Vec::len),
+            Some(1)
+        );
+
+        let published = dispatch(
+            &frame(
+                "t0ken-value",
+                "team.publish",
+                "cid-m2-team-pub",
+                json!({
+                    "asset_id": team_id,
+                    "draft_version_id": team_version,
+                    "idempotency_key": "m2-team-pub-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(published["result"]["status"], "published");
+
+        let disabled = dispatch(
+            &frame(
+                "t0ken-value",
+                "employee.disable",
+                "cid-m2-emp-dis",
+                json!({"id": employee_id, "idempotency_key": "m2-emp-dis-1"}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(disabled["result"]["state"], "disabled");
+        let after = dispatch(
+            &frame(
+                "t0ken-value",
+                "employee.get",
+                "cid-m2-emp-get",
+                json!({"id": employee_id}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(after["result"]["status"], "disabled");
     }
 
     #[test]

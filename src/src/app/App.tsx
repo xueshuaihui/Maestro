@@ -6,7 +6,9 @@ import {
   DESIGN_SYSTEM_PATH,
   DIAGNOSTICS_PATH,
   NAV_ITEMS,
+  EMPLOYEES_PATH,
   ROLES_PATH,
+  TEAMS_PATH,
   WORK_ITEMS_PATH,
 } from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
@@ -22,6 +24,8 @@ import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js"
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import { WorkItemsPage } from "../features/work-items/WorkItemsPage.js";
 import { RoleLibraryPage } from "../features/roles/RoleLibraryPage.js";
+import { TeamLibraryPage } from "../features/teams/TeamLibraryPage.js";
+import { EmployeeLibraryPage } from "../features/employees/EmployeeLibraryPage.js";
 import {
   EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
@@ -252,6 +256,8 @@ export function App({ client }: AppProps): JSX.Element {
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
   const isWorkItems = route.state.path === WORK_ITEMS_PATH;
   const isRoles = route.state.path === ROLES_PATH;
+  const isTeams = route.state.path === TEAMS_PATH;
+  const isEmployees = route.state.path === EMPLOYEES_PATH;
 
   /**
    * One key per logical DB operation. When `Reuse last key (replay)` is
@@ -678,6 +684,10 @@ export function App({ client }: AppProps): JSX.Element {
               <WorkItemsPage client={client} />
             ) : isRoles ? (
               <RoleLibraryPage client={client} />
+            ) : isTeams ? (
+              <TeamLibraryPage client={client} />
+            ) : isEmployees ? (
+              <EmployeeLibraryPage client={client} />
             ) : isDiagnostics ? (
               <DiagnosticsPage
                 snapshot={snapshot}

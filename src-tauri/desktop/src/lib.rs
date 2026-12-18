@@ -22,6 +22,7 @@ mod assets;
 mod client;
 mod daemon;
 mod db;
+mod employees;
 // TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
 // discovery tables + the three cli.scan.* events). No new command surface lives
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
@@ -1177,6 +1178,207 @@ async fn role_publish(
     .await
 }
 
+// M2 D2: team + employee library commands (additive, contract 1.7.0). Team
+// reuses the shared asset runtime; employees use the employee runtime.
+#[command(rename = "team.create", rename_all = "snake_case")]
+async fn team_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    name: Option<String>,
+    description: Option<String>,
+    members: Option<Vec<Value>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("name", name.map(Value::from)),
+        ("description", description.map(Value::from)),
+        ("members", members.map(Value::Array)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "team.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "team.list", rename_all = "snake_case")]
+async fn team_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(value) = cursor {
+        params.insert("cursor".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "team.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "team.get", rename_all = "snake_case")]
+async fn team_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "team.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "team.publish", rename_all = "snake_case")]
+async fn team_publish(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    asset_id: Option<String>,
+    draft_version_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("asset_id", asset_id),
+        ("draft_version_id", draft_version_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "team.publish",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "employee.create", rename_all = "snake_case")]
+async fn employee_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    display_name: Option<String>,
+    description: Option<String>,
+    skill_tags: Option<Vec<String>>,
+    role_ids: Option<Vec<String>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("display_name", display_name.map(Value::from)),
+        ("description", description.map(Value::from)),
+        (
+            "skill_tags",
+            skill_tags.map(|v| Value::Array(v.into_iter().map(Value::from).collect())),
+        ),
+        (
+            "role_ids",
+            role_ids.map(|v| Value::Array(v.into_iter().map(Value::from).collect())),
+        ),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "employee.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "employee.list", rename_all = "snake_case")]
+async fn employee_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(value) = cursor {
+        params.insert("cursor".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "employee.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "employee.get", rename_all = "snake_case")]
+async fn employee_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "employee.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "employee.disable", rename_all = "snake_case")]
+async fn employee_disable(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [("id", id), ("idempotency_key", idempotency_key)] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "employee.disable",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -1316,6 +1518,14 @@ pub fn run() {
             role_list,
             role_get,
             role_publish,
+            team_create,
+            team_list,
+            team_get,
+            team_publish,
+            employee_create,
+            employee_list,
+            employee_get,
+            employee_disable,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -1931,7 +2141,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 21] = [
+    const COMMANDS: [&str; 29] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -1950,13 +2160,21 @@ mod acl_tests {
         "role.list",
         "role.get",
         "role.publish",
+        "team.create",
+        "team.list",
+        "team.get",
+        "team.publish",
+        "employee.create",
+        "employee.list",
+        "employee.get",
+        "employee.disable",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 21] = [
+    const ALIASES: [&str; 29] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -1975,6 +2193,14 @@ mod acl_tests {
         "allow-role-list",
         "allow-role-get",
         "allow-role-publish",
+        "allow-team-create",
+        "allow-team-list",
+        "allow-team-get",
+        "allow-team-publish",
+        "allow-employee-create",
+        "allow-employee-list",
+        "allow-employee-get",
+        "allow-employee-disable",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

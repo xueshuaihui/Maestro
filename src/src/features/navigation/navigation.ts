@@ -38,6 +38,10 @@ export const WORK_ITEMS_PATH = "/work-items";
 /** M2 D1: the 角色库 route gets a real asset library page. */
 export const ROLES_PATH = "/roles";
 
+/** M2 D2: the 团队库 and 员工档案 routes get real library pages. */
+export const TEAMS_PATH = "/teams";
+export const EMPLOYEES_PATH = "/employees";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

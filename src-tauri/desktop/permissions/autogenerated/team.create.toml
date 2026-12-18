@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-team.create"
+description = "Enables the team.create command without any pre-configured scope."
+commands.allow = ["team.create"]
+
+[[permission]]
+identifier = "deny-team.create"
+description = "Denies the team.create command without any pre-configured scope."
+commands.deny = ["team.create"]

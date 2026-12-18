@@ -103,6 +103,46 @@ description = "Enables only the mutating role.publish command (M2 D1, contract 1
 commands.allow = ["role.publish"]
 
 [[permission]]
+identifier = "allow-team-create"
+description = "Enables only the mutating team.create command (M2 D2, contract 1.7.0)."
+commands.allow = ["team.create"]
+
+[[permission]]
+identifier = "allow-team-list"
+description = "Enables only the read-only team.list command (M2 D2, contract 1.7.0)."
+commands.allow = ["team.list"]
+
+[[permission]]
+identifier = "allow-team-get"
+description = "Enables only the read-only team.get command (M2 D2, contract 1.7.0)."
+commands.allow = ["team.get"]
+
+[[permission]]
+identifier = "allow-team-publish"
+description = "Enables only the mutating team.publish command (M2 D2, contract 1.7.0)."
+commands.allow = ["team.publish"]
+
+[[permission]]
+identifier = "allow-employee-create"
+description = "Enables only the mutating employee.create command (M2 D2, contract 1.7.0)."
+commands.allow = ["employee.create"]
+
+[[permission]]
+identifier = "allow-employee-list"
+description = "Enables only the read-only employee.list command (M2 D2, contract 1.7.0)."
+commands.allow = ["employee.list"]
+
+[[permission]]
+identifier = "allow-employee-get"
+description = "Enables only the read-only employee.get command (M2 D2, contract 1.7.0)."
+commands.allow = ["employee.get"]
+
+[[permission]]
+identifier = "allow-employee-disable"
+description = "Enables only the mutating employee.disable command (M2 D2, contract 1.7.0)."
+commands.allow = ["employee.disable"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]
