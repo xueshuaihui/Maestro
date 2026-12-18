@@ -103,20 +103,29 @@ class TaskFlowDemo(m0_acc.Acceptance):
         self.rec_proc: subprocess.Popen[bytes] | None = None
 
     def fill_field(self, pid: int, label: str, text: str, attempts: int = 3) -> bool:
-        """Focus one controlled input through its real AX element, clear it and
-        type real keystrokes; confirm the exact labelled value in the AX tree
-        so two adjacent inputs can never silently swallow each other's text."""
+        """Focus one controlled input through its real AX element and type real
+        keystrokes; confirm the exact labelled value in the AX tree so two
+        adjacent inputs can never silently swallow each other's text.
+
+        No Cmd+A/clear is used: the forms are empty after every reset, and a
+        stray command chord can move WebKit focus back to the first field.
+        """
         expected = f"T=[{label}] D=[{label}] V=[{text}]"
         for attempt in range(attempts):
             self.activate(pid)
             focused = self.press(pid, label, 15)
-            time.sleep(0.35)
-            self.sh([self.keyctl, "clear"])
             time.sleep(0.25)
+            # WebKit may deliver the first AXPress of a freshly re-rendered
+            # field to the previous field; a second press on the (now stable)
+            # element reliably moves keyboard focus to the named input.
+            focused = self.press(pid, label, 15) and focused
+            time.sleep(0.3)
             kt = self.sh([self.keyctl, "type", text])
-            time.sleep(0.45)
-            if expected in self.dump(pid):
-                return True
+            deadline = time.time() + 3.0
+            while time.time() < deadline:
+                if expected in self.dump(pid):
+                    return True
+                time.sleep(0.3)
             print(f"  [debug] fill_field label={label!r} attempt={attempt} "
                   f"focus={focused} keyctl={kt.returncode}", flush=True)
         (self.logs / f"m2d4-fill-{label.replace(' ', '_')}-dump.txt").write_text(

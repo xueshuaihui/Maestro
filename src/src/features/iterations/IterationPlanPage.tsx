@@ -390,24 +390,36 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       <Card title="新建迭代" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="需求 ID"
             placeholder="需求 ID（work_item_id，修订 ID 自动从需求列表读取）"
             value={iterationForm.workItemId}
             onChange={(event) => setIterationForm({ ...iterationForm, workItemId: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="迭代名称"
             placeholder="迭代名称（name）"
             value={iterationForm.name}
             onChange={(event) => setIterationForm({ ...iterationForm, name: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="迭代目标"
             placeholder="迭代目标（goal）"
             value={iterationForm.goal}
             onChange={(event) => setIterationForm({ ...iterationForm, goal: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="退出条件"
             placeholder="退出条件（exit_criteria，逗号分隔）"
             value={iterationForm.exitCriteria}
@@ -434,24 +446,36 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       <Card title="新建任务" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="任务所属迭代"
             placeholder="迭代 ID（iteration_id）"
             value={taskForm.iterationId}
             onChange={(event) => setTaskForm({ ...taskForm, iterationId: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="任务键"
             placeholder="任务键（task_key）"
             value={taskForm.taskKey}
             onChange={(event) => setTaskForm({ ...taskForm, taskKey: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="任务标题"
             placeholder="任务标题（title）"
             value={taskForm.title}
             onChange={(event) => setTaskForm({ ...taskForm, title: event.target.value })}
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="验收条件"
             placeholder="验收条件（acceptance_criteria，逗号分隔）"
             value={taskForm.acceptanceCriteria}
@@ -460,6 +484,9 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
             }
           />
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="依赖任务键"
             placeholder="依赖任务键（dependency_task_keys，逗号分隔，可选）"
             value={taskForm.dependencyTaskKeys}
@@ -476,6 +503,9 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
       <Card title={`任务列表（${tasks.length}）`}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             aria-label="员工 ID"
             placeholder="员工 ID（employee_id，领取任务时使用）"
             value={employeeId}
