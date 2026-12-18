@@ -11,11 +11,11 @@ MODE=EVENT @ 2026-12-18T16:00:00Z | machine=dev-machine-a | workstations=2 | tie
 | 字段 | 值 |
 |---|---|
 | 迭代 | M3（当前唯一活跃迭代；看板 `rmPBh5`） |
-| 当前日 | M3-D2（2027-01-14 计划量）—— **DONE**（12-18 本机提前：产物登记 + 交接真机演示 PASS） |
-| 上一个 | M3-D1（2027-01-13）—— **DONE**（仓库登记 + Git Worktree 隔离） |
+| 当前日 | M3-D3（2027-01-15 计划量）—— **DONE**（12-18 本机提前：QA/返工最小闭环 + M3 验收 Demo PASS；M3 三切片全部 DONE） |
+| 上一个 | M3-D2（2027-01-14）—— **DONE**（产物登记 + 交接真机演示 PASS） |
 | MVP 基线 | `81ca9073`（schema 1.4.0 / 契约 1.7.0 / 命令表面 44；M2 收口） |
 | 执行流程 | PLAN-002 v2.0.0 轻量 3 步：构建 + 真实客户端演示 + 冒烟回归 |
-| 契约策略 | additive-only：`repository/workspace/artifact/handoff/defect/rework` 命令与 `$defs` 已在契约 1.7.0 声明，M3 只注册实现（D1 44→52、D2 52→60） |
+| 契约策略 | additive-only：`repository/workspace/artifact/handoff/defect/rework` 命令与 `$defs` 已在契约 1.7.0 声明，M3 只注册实现（D1 44→52、D2 52→60、D3 60→68） |
 
 ## 2. 每日切片状态
 
@@ -23,7 +23,7 @@ MODE=EVENT @ 2026-12-18T16:00:00Z | machine=dev-machine-a | workstations=2 | tie
 |---|---|---|---|---|
 | M3-D1 | 2027-01-13 | 仓库登记 + Git Worktree 隔离：`repository.add/list/get`、`workspace.create/list/get/capture/remove` + 工作区页 | **DONE**（12-18 本机提前） | `evidence/m3-d1/gate.json` 全 PASS；5 截图 + 录屏（约 41MB）；见 §3a |
 | M3-D2 | 2027-01-14 | 产物登记与交接：`artifact.register/list/get/open`、`handoff.list/get/accept/consume` + 产物页 | **DONE**（12-18 本机提前） | `evidence/m3-d2/gate.json` 全 PASS；5 截图 + 录屏（约 50MB）；见 §3b |
-| M3-D3 | 2027-01-15 | QA/返工最小闭环 + M3 验收 Demo：`defect.create/list/get/triage`、`rework.createCycle/list/get/transition` + 缺陷返工页 | 待开始 | — |
+| M3-D3 | 2027-01-15 | QA/返工最小闭环 + M3 验收 Demo：`defect.create/list/get/triage`、`rework.createCycle/list/get/transition` + 缺陷返工页 | **DONE**（12-18 本机提前） | `evidence/m3-d3/gate.json` 全 PASS；6 截图 + 录屏（约 67MB）；见 §3c |
 
 ## 3. 启动自检（本会话）
 
@@ -97,13 +97,61 @@ MODE=EVENT @ 2026-12-18T16:00:00Z | machine=dev-machine-a | workstations=2 | tie
 | M3-D2-HANDOFF-FIXTURE | D0（范围确认） | 契约 1.7.0 未声明 `handoff.create`，demo 以 SQL fixture 落满足触发器的真实 `handoffs` 行，真实 `handoff.accept/consume/list/get` 走 IPC+GUI | 只注册已声明命令、不改契约；创建入口登记为后续契约 additive 修订待办 |
 | M3-D2-SCOPED-FILTERS | D0（可逆实现细节） | `handoff.list` 支持 state/node_task_id/workflow_run_id/work_item_id/project_id/from_utc/to_utc；`employee_id`/`scope_type` 接受并校验后忽略；`next_cursor=null` | handoff 表无员工/scope 列；分页与 D1 `workspace.list` 最小实现一致 |
 
+## 3c. M3-D3 增量与证据（2026-12-18 本机）
+
+### 3c.1 验收核对
+- [x] 真实客户端（隔离空库 + release 二进制内嵌 `bd620039`）：Diagnostics 迁移（schema 1.4.0）→ 经真实 IPC 装配仓库 `repo-6718a973f6af9430` / 工作项 `wi-123a00c1e63b68df` / 迭代 / 开发任务 `dt-041f56a664aa991e-0` / 工作区 `ws-a8d50be10cc0730c`（真实 run `run-m3-a8d50be10cc0730c-1` + development_task 节点 `nt-dt-041f56a664aa991e-0`），再落同 run 同 `wv-m0-skeleton` 的 QA `workflow_node` fixture 节点 `nt-qa-m3-d3-demo` → 缺陷与返工页真实表单 `defect.create`（`df-063a3ef7f757ef66`，status=open、severity=major、target=null）→ 直连 IPC `defect.list`（全量/按 work_item_id+status+severity 过滤各 1 条；非法 status 返回 `IPC_INVALID_ARGUMENT` 且无 result）与 `defect.get`（qa_node_task_id/work_item_id/标题/描述/commit 一致）→ 真实表单「分诊缺陷」`defect.triage`（status=triaged、target_development_task_id=`dt-041f56a664aa991e-0`）→ 真实表单「创建返工」`rework.createCycle`（`rw-3b162634f3ab4390`，state=opened、round_no=1、execution_node_task_id=`nt-dt-041f56a664aa991e-0`、qa_retest_node_task_id=`nt-qa-m3-d3-demo`，缺陷转 in_rework）→ IPC `rework.list/get`（全量与按 work_item_id+workflow_run_id+qa node_task_id+state 过滤各 1 条，version=1，next_cursor=null）→ 页面连续真实按钮 `推进返工 <id> <state>` 走 opened→assigned→fixing→fix_review→qa_pending→retesting（缺陷状态同步 retesting）→ 在 retesting 按真实「closed」按钮被后端以 `rework cycle can close only after QA retest on the fix commit` 拒绝（状态保持 retesting）→ 直连 IPC 以陈旧 expected_version 推进被拒（`expected_version does not match the rework cycle version`，version=6）→ 真实按钮 reopened→escalated（缺陷 escalated）→ 填写「返工说明」后真实按钮 accepted_risk（cycle=accepted_risk、defect=accepted_risk、closed_at 非空）→ IPC `rework.list{state:accepted_risk}`/`rework.get`（version=9、resolution_note 回显、closed_at 非空）/`defect.get`（accepted_risk + closed_at）→ 终态再推进返回 `IPC_INVALID_ARGUMENT` 且状态不变 → 事件计数 `defect.created=1`、`defect.state.changed=6`、`rework.cycle.created=1`、`rework.cycle.state.changed=8`，表行 defects=1/rework_cycles=1 → 干净退出（exit 0）重启后 `defect.get`/`rework.get` 仍 accepted_risk（version=9、说明保留），页面渲染 `缺陷列表（1）`/`返工轮次列表（1）`。
+- [x] 严格参数校验（未声明字段、缺失必填、非法 severity/state 枚举、非 QA 节点、非该 QA 节点 attempt、跨 work_item 目标开发任务、重复分诊/活动 cycle 冲突、非法/不存在目标、空 resolution_note 的 accepted_risk、终态再迁移、陈旧 expected_version、非法 page_size）、幂等回放与同 key 异体冲突（Rust 单测全量覆盖）、真实 schema 触发器（defect QA 节点同 work_item+workflow_run；rework 同 work_item/run/开发任务，execution 为 development_task 节点、qa_retest 为 workflow_node；attempt 归属节点；close 需 fix/retest 同 commit）；命令表面 60→68（仅注册契约 1.7.0 已声明的 8 个 `defect.*`/`rework.*` 命令），ACL 六处同步、守卫通过。
+
+### 3c.2 实现
+- **后端 `defects.rs`（新建）**：`DefectRuntime` 实现 8 个命令：
+  - `defect.create`（10 字段白名单）：必填校验、severity 枚举、可选字段非空/数组类型；校验 QA 节点为真实 `workflow_node` 并解析 work_item、`qa_attempt_id` 属该节点、`target_development_task_id` 属同 work_item；事务写 `defects`（status open）+ `defect.created`；`salt_for(instance_id, scoped)` 派生 `df-{salt}`；`command_idempotency` 持久幂等（同 key 同体重放、异体冲突）。
+  - `defect.get`（IdRequest 8..=128）、`defect.list`（`work_item_id`/`status`/`severity` 过滤，额外字段/非法枚举拒绝，返回 `{items}`）。
+  - `defect.triage`：仅 `open` 可分诊、目标须属缺陷 work_item；事务条件更新 `status=triaged`（affected!=1 冲突）+ `defect.state.changed`(open→triaged)。
+  - `rework.createCycle`：要求 defect `triaged` 且目标等于传入开发任务；查同 run 最新 development_task 节点，缺失时用该 run 工作项修订下真实 `development_task_revisions` 懒插 `node_tasks`（`nt-{dt}-r1`，generation_no 递增），`qa_retest_node_task_id` 复用缺陷 QA 节点；同缺陷活动 cycle（部分唯一索引 + 显式守卫）冲突拒绝；事务写 `rework_cycles`（round_no=MAX+1、state opened）+ defect `status=in_rework` + `rework.cycle.created`/`defect.state.changed`(triaged→in_rework)，ID `rw-{salt}`。
+  - `rework.get`、`rework.list`（ScopedListRequest 11 字段：page_size/cursor/project_id/work_item_id/workflow_run_id/node_task_id/employee_id/state/scope_type/from_utc/to_utc；state 枚举、node_task 匹配 execution 或 qa_retest，project/work_item/时间区间过滤，`employee_id`/`scope_type` 校验后忽略，`next_cursor=null`）。
+  - `rework.transition`：目标 state 枚举、`expected_version>=1`、`accepted_risk` 必须非空 resolution_note；有界状态机 `opened→assigned→fixing→fix_review→qa_pending→retesting→closed|reopened`、`reopened→assigned|escalated`、`escalated→assigned|accepted_risk`、任意非终态→`cancelled`；`closed` 前置校验 fix_attempt_id/fix_commit_hash/qa_retest_attempt_id/qa_retest_commit_hash 非空且两 commit 相等；缺陷状态映射（retesting→retesting、closed→closed、escalated→escalated、accepted_risk→accepted_risk、cancelled→rejected、其余→in_rework）；乐观并发版本 = `1 + 该 cycle 的 rework.cycle.state.changed 事件数`（`rework.list/get` 视图带 `version`），不匹配 `IPC_INVALID_ARGUMENT`；事务条件更新 `rework_cycles`（state/note/closed_at）与必要时 `defects`（映射变化），发 `rework.cycle.state.changed` +（变化时）`defect.state.changed`。
+- **daemon/lib/ACL**：`daemon.rs` 装配 `DefectRuntime` 并新增 8 个 method 分支；`lib.rs` 新增 8 个 Tauri 命令（`Option<Value>` 包装可选 reproduction_steps/evidence_artifact_ids 与 expected_version）+ generate_handler + COMMANDS/ALIASES 68；`build.rs` AppManifest、`capabilities/system-ipc.json`（含 M3 D1–D3 说明）、`permissions/system-ipc.toml`（mutating/read-only 分类）、8 份 autogenerated toml（含 allow/deny）同步。
+- **前端**：`ipc.ts` 新增 `DEFECT_SEVERITIES`/`DEFECT_STATUSES`/`REWORK_STATES`、`DefectView`/`DefectListView`/`CreateDefectParams`/`ListDefectsParams`/`TriageDefectParams`/`ReworkCycleView`/`ReworkCycleListView`/`CreateReworkCycleParams`/`ListReworkCyclesParams`/`TransitionReworkParams`，严格解析器 `asDefect`/`asDefectList`/`asReworkCycle`/`asReworkCycleList`（ReworkCycle 允许附加 `version`），8 个客户端方法（snake_case 参数组装 + 枚举/必填/版本/分页本地校验），ALLOWED_COMMANDS 68；新增 `features/defects/DefectsReworkPage.tsx` 挂到冻结 `/defects-rework`（`DEFECTS_REWORK_PATH`），含登记缺陷/分诊缺陷/创建返工表单、缺陷与返工轮次表、按状态渲染「推进返工 <id> <state>」按钮、返工说明输入、同步重入守卫 + 800ms 时间窗、结果/错误提示（含 correlation_id）。
+- **测试**：Rust 105/105（+1 `m3_d3_defect_rework_lifecycle_is_real_and_idempotent`：真实 git 仓库 + 真实装配 run/开发节点 + QA fixture，覆盖校验、幂等/冲突、状态机全路径、关闭证据拒绝、去重/过滤、终态拒绝、事件与行数断言）；前端 89/89（+1 M3-D3 单测 + allowlist 68 断言）+ 32 组件测试；fmt/clippy 干净。
+- **提交**：`bd620039`（运行时 + ACL + 页面 + 演示脚本 + 单测）；最终 release 二进制内嵌 `bd620039`。
+
+### 3c.3 真机演示与证据
+- 命令：`python3 scripts/m3_d3_demo.py --timeout 120`（exit 0，全程录屏 `evidence/m3-d3/demo/M3-D3-defect-rework-demo.mov`，约 67.6MB）。
+- `evidence/m3-d3/gate.json`：`scenario=M3-D3-DEFECT-REWORK`、`head=bd620039…`、`verdict/real_client_operation=PASS`、`fixture_scope_created`/`seed_qa_node_fixture`/`defect_create_gui`/`defect_list_get_ipc`/`defect_triage_gui`/`rework_create_gui`/`rework_list_get_ipc`/`rework_progress_to_retesting`/`rework_close_requires_evidence`/`rework_transition_version_guard_ipc`/`rework_reopen_and_escalate_gui`/`rework_accepted_risk_gui`/`rework_terminal_projection_ipc`/`rework_terminal_state_guard_ipc`/`events_persisted`/`state_persists_after_restart` 全 PASS。
+- 实测缺陷 `df-063a3ef7f757ef66`（major，triaged→in_rework→retesting→in_rework→escalated→accepted_risk，closed_at 非空）；返工轮次 `rw-3b162634f3ab4390`（round 1，版本从 1 递增到 9，`resolution_note=Accepted risk: retry limitation documented`）；事件 `defect.created=1`、`defect.state.changed=6`、`rework.cycle.created=1`、`rework.cycle.state.changed=8`；6 张截图 `evidence/m3-d3/screenshots/m3-d3-*.png`。
+
+### 3c.4 门禁
+- 前端 `pnpm typecheck`/`test`(89+32)/`lint`/`build` 全绿；desktop `cargo fmt --check`、`clippy -D warnings`、`cargo test --lib`(105/105) 全绿。
+- 契约守卫 `test_schema_invariants.py`（148/62/246 不变）、`test_document_contracts.py`、`test_doc_encoding.py` 全绿。
+- 冒烟 `scripts/m0_smoke.py --skip-build` exit 0（同候选 `bd620039` 复跑）。
+
+### 3c.5 决策记录
+| ID | 级别 | 决策 | 理由 |
+|---|---|---|---|
+| M3-D3-CMDSURFACE | D0（可逆 additive 扩展） | 命令表面 60→68，仅注册契约 1.7.0 已声明的 8 个 `defect.*`/`rework.*` 命令 | 契约与 `$defs` 早已声明，M3 只做实现落地，不动版本/计数 |
+| M3-D3-QA-NODE-FIXTURE | D0（范围确认） | 契约 1.7.0 未声明 QA `workflow_node` 创建命令，demo 以 SQL fixture 在同 run/`wv-m0-skeleton` 落 `workflow_nodes`(`nd-m0-qa-fixture`/`qa-fixture`) 与 `node_tasks`(`nt-qa-m3-d3-demo`, workflow_node/agent_task/ready) 真实行 | 只注册已声明命令、不改契约；真实触发器强制 QA 节点同 work_item+run+version，QA 节点创建入口登记为后续契约 additive 待办 |
+| M3-D3-REWORK-NODE | D0（可逆实现细节） | `rework.createCycle` 查同 run 最新 development_task 节点，缺失时按同 run 工作项修订下最新 `development_task_revisions` 懒插真实 `node_tasks`；`qa_retest_node_task_id` 复用缺陷 QA 节点，`round_no=MAX+1`，同缺陷仅一条活动 cycle | 真实 schema 触发器要求 execution 节点与开发任务同 run 同修订、qa_retest 节点为同 run workflow_node；部分唯一索引禁止并发活动返工 |
+| M3-D3-REWORK-VERSION | D0（可逆实现细节） | `rework.transition` 的 `expected_version` 绑定为「1 + 该 cycle 的 `rework.cycle.state.changed` 事件数」，`ReworkCycle` 视图（additionalProperties: true）携带 `version` | 表无 version 列；事件日志即真实并发版本事实，避免改 schema/契约，乐观并发与 UI 按钮自动带版本 |
+| M3-D3-REWORK-STATE | D0（可逆实现细节） | 有界状态机（opened→assigned→fixing→fix_review→qa_pending→retesting→closed/reopened；reopened→assigned/escalated；escalated→assigned/accepted_risk；非终态→cancelled）；`closed` 需 fix/retest attempt 非空且两 commit 相等；`accepted_risk` 需非空 resolution_note；缺陷状态随 cycle 映射（cancelled→rejected，其余 retesting/closed/escalated/accepted_risk/默认 in_rework），仅在映射变化时发 `defect.state.changed` | 对齐真实 schema 触发器与契约事件；终态与不合法边明确拒绝并保留可解释错误 |
+| M3-D3-SCOPED-FILTERS | D0（可逆实现细节） | `rework.list` 支持 page_size/cursor/project_id/work_item_id/workflow_run_id/node_task_id/state/scope_type/from_utc/to_utc；`employee_id`/`scope_type` 接受并校验后忽略；`next_cursor=null`、page_size 上限 100 | 与 D1/D2 最小列表实现一致，分页游标延后 |
+| M3-D3-UIGUARD | D0（可逆实现细节） | 缺陷返工页所有动作加同步重入锁 + 完成 800ms 时间窗忽略重复激活；`accepted_risk` 说明输入贯穿到真实 transition | 防真实鼠标/辅助功能双击把状态机多推一步；错误提示保留 correlation_id 便于定位 |
+
+### 3c.6 M3 退出条件核对
+- [x] M3-D1~D3 每日真实客户端演示通过并留截图/录屏：`evidence/m3-d1..d3/gate.json` 全部 `verdict=PASS`，D1 5 截图/D2 5 截图/D3 6 截图 + 三段录屏（41MB / 50MB / 67.6MB）。
+- [x] M3 主题能力清单在真实客户端逐条通过：Git Worktree 隔离（D1）、产物登记与交接接受/消费（D2）、缺陷登记/分诊与返工轮次状态机/版本并发（D3）；检查运行 `cargo test --lib` 105/105、前端 89+32、契约守卫 148/62/246，`scripts/m0_smoke.py --skip-build` exit 0。
+- [x] 无未解释的阻断性缺陷（崩溃、数据丢失、无法启动）；D3 无遗留失败项。
+- [x] 已知问题与遗留项已登记为 M4/后续待办（§5），不阻塞 M3 收口。
+- 说明：M3 仅交付最小可用闭环，不恢复完整 DAG runtime / Lease / Outbox / 多机协作（保留在 V1.0 之后）；契约版本/命令/事件/`$defs` 计数保持 1.7.0 / 148 / 62 / 246 不变。
+
 ## 4. 决策记录
 
-D1 决策见 §3a.5，D2 决策见 §3b.5；后续切片继续追加。
+D1 决策见 §3a.5，D2 决策见 §3b.5，D3 决策见 §3c.5。
 
 ## 5. 已知问题 / 下一迭代待办
 
-- M3-D3（QA/返工最小闭环 + M3 验收 Demo）待开始。
+- M3 三切片（D1 仓库/工作区、D2 产物/交接、D3 缺陷/返工）全部 DONE，M3 退出条件核对见 §3c.6。
+- M3-D3 遗留（M4/后续候选）：契约 1.7.0 未声明 QA `workflow_node` 创建命令、QA attempt/assignment 创建命令与 `defect.update`，demo 用同 run/version 真实 `workflow_nodes` + `node_tasks` SQL fixture 装配 QA 节点、其余缺陷/返工全部走 IPC+GUI；`rework.transition -> closed` 成功路径需真实 fix attempt 与 QA retest attempt 同 commit 证据（schema 触发器强制），本轮经 GUI 验证无证据关闭被拒并走 reopened→escalated→accepted_risk 收口；`rework.list` 分页游标固定返回 null、`employee_id`/`scope_type` 校验后忽略；返工指派/修复 attempt 执行与自动 QA 重测调度未实现。
 - M3-D2 遗留：`handoff.create` 未在契约 1.7.0 声明（未注册）；`artifact.list` 无分页且 `work_item_id` 过滤按项目范围；`artifact.open` 不调用 OS 打开；`task_artifacts`（任务输入/输出/证据产物绑定）无注册命令。
 - M3-D1 遗留：仅支持 `git_worktree`；`isolated_copy`/`shared_locked`/`readonly` 未实现、合并/集成未实现、`workspace.list` 分页游标固定返回 null、`lease_state` 仅 held/orphaned 最小流转（无完整租约引擎）、`repository.scan` 未注册。
 - M2 遗留继续保留：lease 超期自动回收、任务修订编辑、`developmentTask.update`/`iteration.update` 等未注册命令。
@@ -114,3 +162,4 @@ D1 决策见 §3a.5，D2 决策见 §3b.5；后续切片继续追加。
 - M3 主线（`rmPBh5`）：2026-12-18 认领置 `running`，附执行策略评论（3 切片计划）。
 - M3-D1（2026-12-18 本机）：提交 `c7944dcf` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d1/gate.json`，head `c7944dcf`）与冒烟回归 exit 0 后在主线卡评论同步。
 - M3-D2（2026-12-18 本机）：提交 `eac508d9` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d2/gate.json`，head `eac508d9`）与冒烟回归 exit 0 后在主线卡评论同步。
+- M3-D3（2026-12-18 本机）：提交 `bd620039` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d3/gate.json`，head `bd620039`）与冒烟回归 exit 0 后在主线卡评论同步；M3 三切片全部 DONE，退出条件核对见 §3c.6，主线卡 `rmPBh5` 转 done。
