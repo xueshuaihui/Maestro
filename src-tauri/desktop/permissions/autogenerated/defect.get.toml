@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-defect.get"
+description = "Enables the defect.get command without any pre-configured scope."
+commands.allow = ["defect.get"]
+
+[[permission]]
+identifier = "deny-defect.get"
+description = "Denies the defect.get command without any pre-configured scope."
+commands.deny = ["defect.get"]

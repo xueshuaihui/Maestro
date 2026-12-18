@@ -23,6 +23,7 @@ mod assets;
 mod client;
 mod daemon;
 mod db;
+mod defects;
 mod employees;
 mod tasks;
 mod workspaces;
@@ -2250,6 +2251,250 @@ async fn handoff_consume(
     .await
 }
 
+#[command(rename = "defect.create", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn defect_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    qa_node_task_id: Option<String>,
+    qa_attempt_id: Option<String>,
+    target_development_task_id: Option<String>,
+    title: Option<String>,
+    description: Option<String>,
+    severity: Option<String>,
+    test_commit_hash: Option<String>,
+    reproduction_steps: Option<Value>,
+    evidence_artifact_ids: Option<Value>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("qa_node_task_id", qa_node_task_id),
+        ("qa_attempt_id", qa_attempt_id),
+        ("target_development_task_id", target_development_task_id),
+        ("title", title),
+        ("description", description),
+        ("severity", severity),
+        ("test_commit_hash", test_commit_hash),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(steps) = reproduction_steps {
+        params.insert("reproduction_steps".to_string(), steps);
+    }
+    if let Some(evidence) = evidence_artifact_ids {
+        params.insert("evidence_artifact_ids".to_string(), evidence);
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "defect.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "defect.get", rename_all = "snake_case")]
+async fn defect_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "defect.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "defect.list", rename_all = "snake_case")]
+async fn defect_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    status: Option<String>,
+    severity: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id),
+        ("status", status),
+        ("severity", severity),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "defect.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "defect.triage", rename_all = "snake_case")]
+async fn defect_triage(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    defect_id: Option<String>,
+    target_development_task_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("defect_id", defect_id),
+        ("target_development_task_id", target_development_task_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "defect.triage",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "rework.createCycle", rename_all = "snake_case")]
+async fn rework_create_cycle(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    defect_id: Option<String>,
+    development_task_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("defect_id", defect_id),
+        ("development_task_id", development_task_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "rework.createCycle",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "rework.get", rename_all = "snake_case")]
+async fn rework_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "rework.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "rework.list", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn rework_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+    project_id: Option<String>,
+    work_item_id: Option<String>,
+    workflow_run_id: Option<String>,
+    node_task_id: Option<String>,
+    employee_id: Option<String>,
+    state: Option<String>,
+    scope_type: Option<String>,
+    from_utc: Option<String>,
+    to_utc: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("cursor", cursor),
+        ("project_id", project_id),
+        ("work_item_id", work_item_id),
+        ("workflow_run_id", workflow_run_id),
+        ("node_task_id", node_task_id),
+        ("employee_id", employee_id),
+        ("state", state),
+        ("scope_type", scope_type),
+        ("from_utc", from_utc),
+        ("to_utc", to_utc),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "rework.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "rework.transition", rename_all = "snake_case")]
+async fn rework_transition(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    rework_cycle_id: Option<String>,
+    target_state: Option<String>,
+    expected_version: Option<i64>,
+    resolution_note: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("rework_cycle_id", rework_cycle_id),
+        ("target_state", target_state),
+        ("resolution_note", resolution_note),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(version) = expected_version {
+        params.insert("expected_version".to_string(), Value::from(version));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "rework.transition",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -2428,6 +2673,14 @@ pub fn run() {
             handoff_get,
             handoff_accept,
             handoff_consume,
+            defect_create,
+            defect_get,
+            defect_list,
+            defect_triage,
+            rework_create_cycle,
+            rework_get,
+            rework_list,
+            rework_transition,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -3043,7 +3296,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 60] = [
+    const COMMANDS: [&str; 68] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -3101,13 +3354,21 @@ mod acl_tests {
         "handoff.get",
         "handoff.accept",
         "handoff.consume",
+        "defect.create",
+        "defect.get",
+        "defect.list",
+        "defect.triage",
+        "rework.createCycle",
+        "rework.get",
+        "rework.list",
+        "rework.transition",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 60] = [
+    const ALIASES: [&str; 68] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -3165,6 +3426,14 @@ mod acl_tests {
         "allow-handoff-get",
         "allow-handoff-accept",
         "allow-handoff-consume",
+        "allow-defect-create",
+        "allow-defect-get",
+        "allow-defect-list",
+        "allow-defect-triage",
+        "allow-rework-create-cycle",
+        "allow-rework-get",
+        "allow-rework-list",
+        "allow-rework-transition",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rework.transition"
+description = "Enables the rework.transition command without any pre-configured scope."
+commands.allow = ["rework.transition"]
+
+[[permission]]
+identifier = "deny-rework.transition"
+description = "Denies the rework.transition command without any pre-configured scope."
+commands.deny = ["rework.transition"]

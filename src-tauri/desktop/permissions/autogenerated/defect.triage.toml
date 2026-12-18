@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-defect.triage"
+description = "Enables the defect.triage command without any pre-configured scope."
+commands.allow = ["defect.triage"]
+
+[[permission]]
+identifier = "deny-defect.triage"
+description = "Denies the defect.triage command without any pre-configured scope."
+commands.deny = ["defect.triage"]

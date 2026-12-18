@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rework.createCycle"
+description = "Enables the rework.createCycle command without any pre-configured scope."
+commands.allow = ["rework.createCycle"]
+
+[[permission]]
+identifier = "deny-rework.createCycle"
+description = "Denies the rework.createCycle command without any pre-configured scope."
+commands.deny = ["rework.createCycle"]

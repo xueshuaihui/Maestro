@@ -14,6 +14,7 @@ import {
   ITERATIONS_PATH,
   WORKSPACES_PATH,
   ARTIFACTS_EVENTS_PATH,
+  DEFECTS_REWORK_PATH,
 } from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
 import {
@@ -34,6 +35,7 @@ import { WorkflowLibraryPage } from "../features/workflows/WorkflowLibraryPage.j
 import { IterationPlanPage } from "../features/iterations/IterationPlanPage.js";
 import { WorkspacesPage } from "../features/workspaces/WorkspacesPage.js";
 import { ArtifactsEventsPage } from "../features/artifacts/ArtifactsEventsPage.js";
+import { DefectsReworkPage } from "../features/defects/DefectsReworkPage.js";
 import {
   EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
@@ -270,6 +272,7 @@ export function App({ client }: AppProps): JSX.Element {
   const isIterations = route.state.path === ITERATIONS_PATH;
   const isWorkspaces = route.state.path === WORKSPACES_PATH;
   const isArtifactsEvents = route.state.path === ARTIFACTS_EVENTS_PATH;
+  const isDefectsRework = route.state.path === DEFECTS_REWORK_PATH;
 
   /**
    * One key per logical DB operation. When `Reuse last key (replay)` is
@@ -708,6 +711,8 @@ export function App({ client }: AppProps): JSX.Element {
               <WorkspacesPage client={client} />
             ) : isArtifactsEvents ? (
               <ArtifactsEventsPage client={client} />
+            ) : isDefectsRework ? (
+              <DefectsReworkPage client={client} />
             ) : isDiagnostics ? (
               <DiagnosticsPage
                 snapshot={snapshot}

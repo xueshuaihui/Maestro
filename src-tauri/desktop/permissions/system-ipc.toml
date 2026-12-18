@@ -298,6 +298,46 @@ description = "Enables only the mutating handoff.consume command (M3 D2, contrac
 commands.allow = ["handoff.consume"]
 
 [[permission]]
+identifier = "allow-defect-create"
+description = "Enables only the mutating defect.create command (M3 D3, contract 1.7.0)."
+commands.allow = ["defect.create"]
+
+[[permission]]
+identifier = "allow-defect-get"
+description = "Enables only the read-only defect.get command (M3 D3, contract 1.7.0)."
+commands.allow = ["defect.get"]
+
+[[permission]]
+identifier = "allow-defect-list"
+description = "Enables only the read-only defect.list command (M3 D3, contract 1.7.0)."
+commands.allow = ["defect.list"]
+
+[[permission]]
+identifier = "allow-defect-triage"
+description = "Enables only the mutating defect.triage command (M3 D3, contract 1.7.0)."
+commands.allow = ["defect.triage"]
+
+[[permission]]
+identifier = "allow-rework-create-cycle"
+description = "Enables only the mutating rework.createCycle command (M3 D3, contract 1.7.0)."
+commands.allow = ["rework.createCycle"]
+
+[[permission]]
+identifier = "allow-rework-get"
+description = "Enables only the read-only rework.get command (M3 D3, contract 1.7.0)."
+commands.allow = ["rework.get"]
+
+[[permission]]
+identifier = "allow-rework-list"
+description = "Enables only the read-only rework.list command (M3 D3, contract 1.7.0)."
+commands.allow = ["rework.list"]
+
+[[permission]]
+identifier = "allow-rework-transition"
+description = "Enables only the mutating rework.transition command (M3 D3, contract 1.7.0)."
+commands.allow = ["rework.transition"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]

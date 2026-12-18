@@ -39,6 +39,7 @@ use crate::artifacts::ArtifactRuntime;
 use crate::assets::{AssetKind, AssetRuntime};
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
+use crate::defects::DefectRuntime;
 use crate::discovery::DiscoveryRuntime;
 use crate::dispatch::DispatchRuntime;
 use crate::employees::EmployeeRuntime;
@@ -743,6 +744,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let defects = Arc::new(DefectRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -810,6 +815,7 @@ fn run(config: DaemonConfig) -> i32 {
                     tasks: Arc::clone(&tasks),
                     workspaces: Arc::clone(&workspaces),
                     artifacts: Arc::clone(&artifacts),
+                    defects: Arc::clone(&defects),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -849,6 +855,8 @@ struct NodeRef {
     workspaces: Arc<WorkspaceRuntime>,
     /// M3 D2: artifact registry + handoff runtime.
     artifacts: Arc<ArtifactRuntime>,
+    /// M3 D3: defect + rework cycle runtime.
+    defects: Arc<DefectRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2920,6 +2928,156 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        "defect.create" => match node.defects.defect_create(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "defect.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "defect.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "defect.get" => match node.defects.defect_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("defect.get", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "defect.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "defect.list" => match node.defects.defect_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "defect.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "defect.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "defect.triage" => match node.defects.defect_triage(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "defect.triage",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "defect.triage",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "rework.createCycle" => match node.defects.rework_create_cycle(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "rework.createCycle",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "rework.createCycle",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "rework.get" => match node.defects.rework_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("rework.get", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "rework.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "rework.list" => match node.defects.rework_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "rework.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "rework.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "rework.transition" => match node.defects.rework_transition(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "rework.transition",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "rework.transition",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -3050,6 +3208,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             artifacts: Arc::new(ArtifactRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            defects: Arc::new(DefectRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

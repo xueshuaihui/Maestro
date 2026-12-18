@@ -85,7 +85,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the sixty implemented commands", () => {
+test("IPC allowlist contains exactly the sixty-eight implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -146,6 +146,14 @@ test("IPC allowlist contains exactly the sixty implemented commands", () => {
       "handoff.get",
       "handoff.accept",
       "handoff.consume",
+      "defect.create",
+      "defect.get",
+      "defect.list",
+      "defect.triage",
+      "rework.createCycle",
+      "rework.get",
+      "rework.list",
+      "rework.transition",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -2434,6 +2442,181 @@ test("M3-D2 artifact and handoff commands validate and send snake_case args", as
   );
   await assert.rejects(
     () => client.acceptHandoff({ handoffId: "", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+test("M3-D3 defect and rework commands validate and send snake_case args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const hash = "b".repeat(64);
+  const defect = {
+    defect_id: "df-fixture-1",
+    status: "open",
+    work_item_id: "wi-1",
+    qa_node_task_id: "nt-qa",
+    title: "Broken retry",
+    description: "retry loop hangs",
+    severity: "major",
+    test_commit_hash: hash,
+    reproduction_steps: ["run retry", "observe hang"],
+    evidence_artifact_ids: ["art-1"],
+    created_at: "2026-12-18T00:00:00.000Z",
+    updated_at: "2026-12-18T00:00:00.000Z",
+  };
+  const cycle = {
+    rework_cycle_id: "rw-fixture-1",
+    defect_id: "df-fixture-1",
+    workflow_run_id: "run-1",
+    development_task_id: "dt-1",
+    state: "opened",
+    round_no: 1,
+    execution_node_task_id: "nt-dev",
+    qa_retest_node_task_id: "nt-qa",
+    resolution_note: null,
+    closed_at: null,
+    version: 1,
+    created_at: "2026-12-18T00:00:00.000Z",
+    updated_at: "2026-12-18T00:00:00.000Z",
+  };
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    switch (command) {
+      case "defect.create":
+        return defect;
+      case "defect.list":
+        return { items: [defect] };
+      case "defect.get":
+      case "defect.triage":
+        return defect;
+      case "rework.createCycle":
+        return cycle;
+      case "rework.list":
+        return { items: [cycle], next_cursor: null };
+      case "rework.get":
+        return cycle;
+      case "rework.transition":
+        return { ...cycle, state: "assigned", version: 2 };
+      default:
+        throw new Error(`unexpected command ${command}`);
+    }
+  });
+
+  const created = await client.createDefect({
+    qaNodeTaskId: "nt-qa",
+    title: "Broken retry",
+    description: "retry loop hangs",
+    severity: "major",
+    testCommitHash: hash,
+    reproductionSteps: ["run retry", "observe hang"],
+    evidenceArtifactIds: ["art-1"],
+    idempotencyKey: "m3-d3-defect",
+  });
+  assert.equal(created.defect_id, "df-fixture-1");
+  assert.equal(seen[0]!.command, "defect.create");
+  assert.equal(seen[0]!.args["qa_node_task_id"], "nt-qa");
+  assert.equal(seen[0]!.args["test_commit_hash"], hash);
+  assert.equal(seen[0]!.args["idempotency_key"], "m3-d3-defect");
+  assert.deepEqual(seen[0]!.args["reproduction_steps"], ["run retry", "observe hang"]);
+  assert.deepEqual(seen[0]!.args["evidence_artifact_ids"], ["art-1"]);
+
+  const defects = await client.listDefects({ status: "open", severity: "major" });
+  assert.equal(defects.items.length, 1);
+  assert.equal(seen[1]!.command, "defect.list");
+  assert.equal(seen[1]!.args["status"], "open");
+  assert.equal(seen[1]!.args["severity"], "major");
+  await client.getDefect("df-fixture-1");
+  assert.equal(seen[2]!.command, "defect.get");
+  assert.equal(seen[2]!.args["id"], "df-fixture-1");
+  const triaged = await client.triageDefect({
+    defectId: "df-fixture-1",
+    targetDevelopmentTaskId: "dt-1",
+    idempotencyKey: "m3-d3-triage",
+  });
+  assert.equal(triaged.defect_id, "df-fixture-1");
+  assert.equal(seen[3]!.command, "defect.triage");
+  assert.equal(seen[3]!.args["target_development_task_id"], "dt-1");
+
+  await client.createReworkCycle({
+    defectId: "df-fixture-1",
+    developmentTaskId: "dt-1",
+    idempotencyKey: "m3-d3-rework",
+  });
+  assert.equal(seen[4]!.command, "rework.createCycle");
+  assert.equal(seen[4]!.args["development_task_id"], "dt-1");
+  assert.equal(seen[4]!.args["idempotency_key"], "m3-d3-rework");
+  const cycles = await client.listReworkCycles({ pageSize: 50, state: "opened" });
+  assert.equal(cycles.items.length, 1);
+  assert.equal(seen[5]!.command, "rework.list");
+  assert.equal(seen[5]!.args["page_size"], 50);
+  assert.equal(seen[5]!.args["state"], "opened");
+  await client.getReworkCycle("rw-fixture-1");
+  assert.equal(seen[6]!.command, "rework.get");
+  assert.equal(seen[6]!.args["id"], "rw-fixture-1");
+  const moved = await client.transitionReworkCycle({
+    reworkCycleId: "rw-fixture-1",
+    targetState: "assigned",
+    expectedVersion: 1,
+    resolutionNote: "fix",
+    idempotencyKey: "m3-d3-move",
+  });
+  assert.equal(moved.state, "assigned");
+  assert.equal(seen[7]!.command, "rework.transition");
+  assert.equal(seen[7]!.args["rework_cycle_id"], "rw-fixture-1");
+  assert.equal(seen[7]!.args["target_state"], "assigned");
+  assert.equal(seen[7]!.args["expected_version"], 1);
+  assert.equal(seen[7]!.args["resolution_note"], "fix");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () =>
+      client.createDefect({
+        qaNodeTaskId: "nt-qa",
+        title: "",
+        description: "d",
+        severity: "major",
+        testCommitHash: hash,
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.listDefects({ status: "bogus" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.getDefect(""), IpcContractError);
+  await assert.rejects(
+    () =>
+      client.triageDefect({
+        defectId: "df-fixture-1",
+        targetDevelopmentTaskId: "",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.createReworkCycle({
+        defectId: "",
+        developmentTaskId: "dt-1",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.listReworkCycles({ pageSize: 0 }), IpcContractError);
+  await assert.rejects(
+    () => client.listReworkCycles({ state: "bogus" as never }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.getReworkCycle(""), IpcContractError);
+  await assert.rejects(
+    () =>
+      client.transitionReworkCycle({
+        reworkCycleId: "rw-fixture-1",
+        targetState: "assigned",
+        expectedVersion: 0,
+        idempotencyKey: "k",
+      }),
     IpcContractError,
   );
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");

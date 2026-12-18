@@ -54,6 +54,9 @@ export const WORKSPACES_PATH = "/workspaces-integrations";
 /** M3 D2: the 产物与事件 route gets the artifact + handoff page. */
 export const ARTIFACTS_EVENTS_PATH = "/artifacts-events";
 
+/** M3 D3: the 缺陷与返工 route gets the defect + rework cycle page. */
+export const DEFECTS_REWORK_PATH = "/defects-rework";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

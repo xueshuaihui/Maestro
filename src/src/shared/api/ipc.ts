@@ -73,6 +73,14 @@ export const ALLOWED_COMMANDS = [
   "handoff.get",
   "handoff.accept",
   "handoff.consume",
+  "defect.create",
+  "defect.get",
+  "defect.list",
+  "defect.triage",
+  "rework.createCycle",
+  "rework.get",
+  "rework.list",
+  "rework.transition",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -745,6 +753,149 @@ export interface ListWorkspacesParams {
   readonly nodeTaskId?: string;
   readonly state?: string;
   readonly pageSize?: number;
+}
+
+/** M3 D3: declared defect severities/statuses from contract 1.7.0. */
+export const DEFECT_SEVERITIES = ["blocker", "critical", "major", "minor", "trivial"] as const;
+export const DEFECT_STATUSES = [
+  "open",
+  "triaged",
+  "in_rework",
+  "retesting",
+  "closed",
+  "accepted_risk",
+  "rejected",
+  "escalated",
+] as const;
+export type DefectSeverity = (typeof DEFECT_SEVERITIES)[number];
+export type DefectStatus = (typeof DEFECT_STATUSES)[number];
+
+/** M3 D3: declared rework cycle states from contract 1.7.0. */
+export const REWORK_STATES = [
+  "opened",
+  "assigned",
+  "fixing",
+  "fix_review",
+  "qa_pending",
+  "retesting",
+  "reopened",
+  "closed",
+  "escalated",
+  "accepted_risk",
+  "cancelled",
+] as const;
+export type ReworkState = (typeof REWORK_STATES)[number];
+
+/** M3 D3: `$defs/Defect` from contract 1.7.0 (additionalProperties: true). */
+export interface DefectView {
+  readonly defect_id: string;
+  readonly status: string;
+  readonly target_development_task_id?: string | null;
+  readonly work_item_id?: string;
+  readonly qa_node_task_id?: string;
+  readonly qa_attempt_id?: string | null;
+  readonly title?: string;
+  readonly description?: string;
+  readonly severity?: string;
+  readonly reproduction_steps?: readonly unknown[];
+  readonly expected_result?: string | null;
+  readonly actual_result?: string | null;
+  readonly test_commit_hash?: string;
+  readonly evidence_artifact_ids?: readonly unknown[];
+  readonly created_at?: string;
+  readonly updated_at?: string;
+  readonly closed_at?: string | null;
+}
+
+/** `$defs/DefectList`. */
+export interface DefectListView {
+  readonly items: readonly DefectView[];
+}
+
+/** Wire args of `defect.create` (`$defs/DefectCreate`). */
+export interface CreateDefectParams {
+  readonly qaNodeTaskId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly severity: DefectSeverity;
+  readonly testCommitHash: string;
+  readonly qaAttemptId?: string;
+  readonly targetDevelopmentTaskId?: string;
+  readonly reproductionSteps?: readonly string[];
+  readonly evidenceArtifactIds?: readonly string[];
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `defect.list` (`$defs/DefectListRequest`). */
+export interface ListDefectsParams {
+  readonly workItemId?: string;
+  readonly status?: DefectStatus;
+  readonly severity?: DefectSeverity;
+}
+
+/** Wire args of `defect.triage` (`$defs/DefectTriage`). */
+export interface TriageDefectParams {
+  readonly defectId: string;
+  readonly targetDevelopmentTaskId: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/ReworkCycle` from contract 1.7.0 (additionalProperties: true). */
+export interface ReworkCycleView {
+  readonly rework_cycle_id: string;
+  readonly state: string;
+  readonly defect_id?: string;
+  readonly workflow_run_id?: string;
+  readonly development_task_id?: string;
+  readonly round_no?: number;
+  readonly execution_node_task_id?: string | null;
+  readonly fix_attempt_id?: string | null;
+  readonly fix_commit_hash?: string | null;
+  readonly qa_retest_node_task_id?: string | null;
+  readonly qa_retest_attempt_id?: string | null;
+  readonly qa_retest_commit_hash?: string | null;
+  readonly resolution_note?: string | null;
+  readonly created_at?: string;
+  readonly updated_at?: string;
+  readonly closed_at?: string | null;
+  readonly version?: number;
+}
+
+/** `$defs/ReworkCycleList`. */
+export interface ReworkCycleListView {
+  readonly items: readonly ReworkCycleView[];
+  readonly next_cursor: string | null;
+}
+
+/** Wire args of `rework.createCycle` (`$defs/ReworkCreate`). */
+export interface CreateReworkCycleParams {
+  readonly defectId: string;
+  readonly developmentTaskId: string;
+  readonly idempotencyKey: string;
+}
+
+/** Optional filters of `rework.list` (`$defs/ScopedListRequest`). */
+export interface ListReworkCyclesParams {
+  readonly pageSize?: number;
+  readonly cursor?: string;
+  readonly projectId?: string;
+  readonly workItemId?: string;
+  readonly workflowRunId?: string;
+  readonly nodeTaskId?: string;
+  readonly employeeId?: string;
+  readonly state?: ReworkState;
+  readonly scopeType?: "work_item" | "project_ops" | "controlled_shared";
+  readonly fromUtc?: string;
+  readonly toUtc?: string;
+}
+
+/** Wire args of `rework.transition` (`$defs/ReworkTransition`). */
+export interface TransitionReworkParams {
+  readonly reworkCycleId: string;
+  readonly targetState: ReworkState;
+  readonly expectedVersion: number;
+  readonly resolutionNote?: string;
+  readonly idempotencyKey: string;
 }
 
 /** M3 D2: `$defs/Artifact` from contract 1.7.0 (additionalProperties: true). */
@@ -2247,6 +2398,131 @@ export function asHandoffList(value: unknown): HandoffListView {
   return { items: readArray(value, "items", asHandoff), next_cursor: next };
 }
 
+function readOptionalNullableString(
+  value: Record<string, unknown>,
+  field: string,
+): string | null | undefined {
+  const entry = value[field];
+  if (entry === undefined) return undefined;
+  if (entry === null) return null;
+  if (typeof entry !== "string") {
+    throw new IpcContractError(`${field} must be a string or null`);
+  }
+  return entry;
+}
+
+/** Strict parser for `$defs/Defect`. */
+export function asDefect(value: unknown): DefectView {
+  if (!isRecord(value)) throw new IpcContractError("Defect must be an object");
+  const view: { -readonly [K in keyof DefectView]: DefectView[K] } = {
+    defect_id: readString(value, "defect_id"),
+    status: readString(value, "status"),
+  };
+  for (const field of [
+    "work_item_id",
+    "qa_node_task_id",
+    "title",
+    "description",
+    "severity",
+    "test_commit_hash",
+    "created_at",
+    "updated_at",
+  ] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "string") throw new IpcContractError(`${field} must be a string`);
+      view[field] = entry;
+    }
+  }
+  for (const field of [
+    "target_development_task_id",
+    "qa_attempt_id",
+    "expected_result",
+    "actual_result",
+    "closed_at",
+  ] as const) {
+    const entry = readOptionalNullableString(value, field);
+    if (entry !== undefined) view[field] = entry;
+  }
+  for (const field of ["reproduction_steps", "evidence_artifact_ids"] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (!Array.isArray(entry)) throw new IpcContractError(`${field} must be an array`);
+      view[field] = [...entry];
+    }
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/DefectList`. */
+export function asDefectList(value: unknown): DefectListView {
+  if (!isRecord(value)) throw new IpcContractError("DefectList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") throw new IpcContractError(`DefectList carries an undeclared field: ${key}`);
+  }
+  return { items: readArray(value, "items", asDefect) };
+}
+
+/** Strict parser for `$defs/ReworkCycle`. */
+export function asReworkCycle(value: unknown): ReworkCycleView {
+  if (!isRecord(value)) throw new IpcContractError("ReworkCycle must be an object");
+  const view: { -readonly [K in keyof ReworkCycleView]: ReworkCycleView[K] } = {
+    rework_cycle_id: readString(value, "rework_cycle_id"),
+    state: readString(value, "state"),
+  };
+  for (const field of [
+    "defect_id",
+    "workflow_run_id",
+    "development_task_id",
+    "created_at",
+    "updated_at",
+  ] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "string") throw new IpcContractError(`${field} must be a string`);
+      view[field] = entry;
+    }
+  }
+  for (const field of [
+    "execution_node_task_id",
+    "fix_attempt_id",
+    "fix_commit_hash",
+    "qa_retest_node_task_id",
+    "qa_retest_attempt_id",
+    "qa_retest_commit_hash",
+    "resolution_note",
+    "closed_at",
+  ] as const) {
+    const entry = readOptionalNullableString(value, field);
+    if (entry !== undefined) view[field] = entry;
+  }
+  for (const field of ["round_no", "version"] as const) {
+    const entry = value[field];
+    if (entry !== undefined) {
+      if (typeof entry !== "number" || !Number.isInteger(entry) || entry < 0) {
+        throw new IpcContractError(`${field} must be a non-negative integer`);
+      }
+      view[field] = entry;
+    }
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/ReworkCycleList`. */
+export function asReworkCycleList(value: unknown): ReworkCycleListView {
+  if (!isRecord(value)) throw new IpcContractError("ReworkCycleList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`ReworkCycleList carries an undeclared field: ${key}`);
+    }
+  }
+  const next = value["next_cursor"];
+  if (next !== null && typeof next !== "string") {
+    throw new IpcContractError("ReworkCycleList.next_cursor must be a string or null");
+  }
+  return { items: readArray(value, "items", asReworkCycle), next_cursor: next };
+}
+
 /** Strict parser for `$defs/DevelopmentTask`. */
 export function asDevelopmentTask(value: unknown): DevelopmentTaskView {
   if (!isRecord(value)) throw new IpcContractError("DevelopmentTask must be an object");
@@ -2577,6 +2853,14 @@ export interface IpcClient {
   readonly getHandoff: (id: string) => Promise<HandoffView>;
   readonly acceptHandoff: (params: HandoffActionParams) => Promise<HandoffView>;
   readonly consumeHandoff: (params: HandoffActionParams) => Promise<HandoffView>;
+  readonly createDefect: (params: CreateDefectParams) => Promise<DefectView>;
+  readonly listDefects: (params?: ListDefectsParams) => Promise<DefectListView>;
+  readonly getDefect: (id: string) => Promise<DefectView>;
+  readonly triageDefect: (params: TriageDefectParams) => Promise<DefectView>;
+  readonly createReworkCycle: (params: CreateReworkCycleParams) => Promise<ReworkCycleView>;
+  readonly listReworkCycles: (params?: ListReworkCyclesParams) => Promise<ReworkCycleListView>;
+  readonly getReworkCycle: (id: string) => Promise<ReworkCycleView>;
+  readonly transitionReworkCycle: (params: TransitionReworkParams) => Promise<ReworkCycleView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -3423,6 +3707,157 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       return asHandoff(
         await call("handoff.consume", {
           handoff_id: params.handoffId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createDefect: async (params) => {
+      if (
+        params.qaNodeTaskId.trim().length === 0 ||
+        params.title.trim().length === 0 ||
+        params.description.trim().length === 0 ||
+        params.testCommitHash.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "defect.create requires qa_node_task_id, title, description and test_commit_hash",
+        );
+      }
+      if (!(DEFECT_SEVERITIES as readonly string[]).includes(params.severity)) {
+        throw new IpcContractError(`severity is not declared: ${String(params.severity)}`);
+      }
+      return asDefect(
+        await call("defect.create", {
+          qa_node_task_id: params.qaNodeTaskId,
+          ...(params.qaAttemptId !== undefined ? { qa_attempt_id: params.qaAttemptId } : {}),
+          ...(params.targetDevelopmentTaskId !== undefined
+            ? { target_development_task_id: params.targetDevelopmentTaskId }
+            : {}),
+          title: params.title,
+          description: params.description,
+          severity: params.severity,
+          test_commit_hash: params.testCommitHash,
+          ...(params.reproductionSteps !== undefined
+            ? { reproduction_steps: params.reproductionSteps }
+            : {}),
+          ...(params.evidenceArtifactIds !== undefined
+            ? { evidence_artifact_ids: params.evidenceArtifactIds }
+            : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listDefects: async (params = {}) => {
+      if (
+        params.status !== undefined &&
+        !(DEFECT_STATUSES as readonly string[]).includes(params.status)
+      ) {
+        throw new IpcContractError(`status is not declared: ${String(params.status)}`);
+      }
+      if (
+        params.severity !== undefined &&
+        !(DEFECT_SEVERITIES as readonly string[]).includes(params.severity)
+      ) {
+        throw new IpcContractError(`severity is not declared: ${String(params.severity)}`);
+      }
+      return asDefectList(
+        await call("defect.list", {
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.status !== undefined ? { status: params.status } : {}),
+          ...(params.severity !== undefined ? { severity: params.severity } : {}),
+        }),
+      );
+    },
+    getDefect: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("defect.get requires an id");
+      return asDefect(await call("defect.get", { id }));
+    },
+    triageDefect: async (params) => {
+      if (
+        params.defectId.trim().length === 0 ||
+        params.targetDevelopmentTaskId.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "defect.triage requires defect_id and target_development_task_id",
+        );
+      }
+      return asDefect(
+        await call("defect.triage", {
+          defect_id: params.defectId,
+          target_development_task_id: params.targetDevelopmentTaskId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createReworkCycle: async (params) => {
+      if (
+        params.defectId.trim().length === 0 ||
+        params.developmentTaskId.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "rework.createCycle requires defect_id and development_task_id",
+        );
+      }
+      return asReworkCycle(
+        await call("rework.createCycle", {
+          defect_id: params.defectId,
+          development_task_id: params.developmentTaskId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listReworkCycles: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      if (
+        params.state !== undefined &&
+        !(REWORK_STATES as readonly string[]).includes(params.state)
+      ) {
+        throw new IpcContractError(`state is not declared: ${String(params.state)}`);
+      }
+      return asReworkCycleList(
+        await call("rework.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+          ...(params.projectId !== undefined ? { project_id: params.projectId } : {}),
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.workflowRunId !== undefined
+            ? { workflow_run_id: params.workflowRunId }
+            : {}),
+          ...(params.nodeTaskId !== undefined ? { node_task_id: params.nodeTaskId } : {}),
+          ...(params.employeeId !== undefined ? { employee_id: params.employeeId } : {}),
+          ...(params.state !== undefined ? { state: params.state } : {}),
+          ...(params.scopeType !== undefined ? { scope_type: params.scopeType } : {}),
+          ...(params.fromUtc !== undefined ? { from_utc: params.fromUtc } : {}),
+          ...(params.toUtc !== undefined ? { to_utc: params.toUtc } : {}),
+        }),
+      );
+    },
+    getReworkCycle: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("rework.get requires an id");
+      return asReworkCycle(await call("rework.get", { id }));
+    },
+    transitionReworkCycle: async (params) => {
+      if (params.reworkCycleId.trim().length === 0) {
+        throw new IpcContractError("rework.transition requires a rework_cycle_id");
+      }
+      if (!(REWORK_STATES as readonly string[]).includes(params.targetState)) {
+        throw new IpcContractError(`target_state is not declared: ${String(params.targetState)}`);
+      }
+      if (!Number.isInteger(params.expectedVersion) || params.expectedVersion < 1) {
+        throw new IpcContractError("expected_version must be a positive integer");
+      }
+      return asReworkCycle(
+        await call("rework.transition", {
+          rework_cycle_id: params.reworkCycleId,
+          target_state: params.targetState,
+          expected_version: params.expectedVersion,
+          ...(params.resolutionNote !== undefined
+            ? { resolution_note: params.resolutionNote }
+            : {}),
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rework.list"
+description = "Enables the rework.list command without any pre-configured scope."
+commands.allow = ["rework.list"]
+
+[[permission]]
+identifier = "deny-rework.list"
+description = "Denies the rework.list command without any pre-configured scope."
+commands.deny = ["rework.list"]
