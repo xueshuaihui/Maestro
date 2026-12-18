@@ -66,16 +66,21 @@ jobs:
         working-directory: src
         run: pnpm build
 
-      # tauri.conf.json has beforeBuildCommand = "pnpm run build" relative to
-      # the desktop crate (which has no package.json). The frontend is already
-      # built above, so override it to a no-op. Only the .app bundle is built;
-      # the .dmg is created below with hdiutil.
+      # tauri.conf.json lives in src-tauri/desktop (not the default src-tauri/),
+      # so the CLI must run with cwd = src-tauri/desktop. We invoke the CLI via
+      # node directly from the workspace's node_modules rather than `pnpm --dir
+      # src exec`, which would move cwd to src/ and lose the config file.
+      # beforeBuildCommand is overridden to a no-op because the frontend was
+      # already built above. Only the .app bundle is built; the .dmg is created
+      # below with hdiutil (Tauri's create-dmg script is unreliable on some
+      # macOS versions).
       - name: Build Tauri .app bundle
         working-directory: src-tauri/desktop
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
         run: |
-          pnpm --dir ../../src exec tauri build --bundles app \
+          node ../../src/node_modules/@tauri-apps/cli/tauri.js build \
+            --bundles app \
             --config '{"build":{"beforeBuildCommand":""}}'
 
       - name: Locate .app and verify embedded commit
