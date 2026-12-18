@@ -237,11 +237,88 @@ impl AssetRuntime {
                     .get("edges")
                     .and_then(Value::as_array)
                     .ok_or_else(|| invalid(correlation_id, "edges must be an array"))?;
-                for node in nodes {
-                    require_object_member(node, correlation_id, "nodes entry")?;
+                if nodes.is_empty() {
+                    return Err(invalid(
+                        correlation_id,
+                        "workflow.create requires at least one node",
+                    ));
                 }
+                let mut keys = std::collections::BTreeSet::new();
+                for node in nodes {
+                    let entry = require_object_member(node, correlation_id, "nodes entry")?;
+                    for key in entry.keys() {
+                        if !["node_key", "title", "node_type", "instruction_template"]
+                            .contains(&key.as_str())
+                        {
+                            return Err(invalid(
+                                correlation_id,
+                                &format!("nodes entry has an undeclared field: {key}"),
+                            ));
+                        }
+                    }
+                    let node_key = required_str(entry, "node_key", correlation_id)?;
+                    if node_key.trim().is_empty() {
+                        return Err(invalid(correlation_id, "nodes.node_key must not be empty"));
+                    }
+                    if !keys.insert(node_key.to_string()) {
+                        return Err(invalid(correlation_id, "nodes.node_key must be unique"));
+                    }
+                    let title = required_str(entry, "title", correlation_id)?;
+                    if title.trim().is_empty() {
+                        return Err(invalid(correlation_id, "nodes.title must not be empty"));
+                    }
+                    let node_type = required_str(entry, "node_type", correlation_id)?;
+                    if ![
+                        "agent_task",
+                        "human_task",
+                        "approval",
+                        "condition",
+                        "integration_task",
+                    ]
+                    .contains(&node_type)
+                    {
+                        return Err(invalid(
+                            correlation_id,
+                            "nodes.node_type is not one of agent_task|human_task|approval|condition|integration_task",
+                        ));
+                    }
+                    if let Some(template) = entry.get("instruction_template") {
+                        if !template.is_string() {
+                            return Err(invalid(
+                                correlation_id,
+                                "nodes.instruction_template must be a string",
+                            ));
+                        }
+                    }
+                }
+                let mut pairs = std::collections::BTreeSet::new();
                 for edge in edges {
-                    require_object_member(edge, correlation_id, "edges entry")?;
+                    let entry = require_object_member(edge, correlation_id, "edges entry")?;
+                    for key in entry.keys() {
+                        if !["from_node_key", "to_node_key"].contains(&key.as_str()) {
+                            return Err(invalid(
+                                correlation_id,
+                                &format!("edges entry has an undeclared field: {key}"),
+                            ));
+                        }
+                    }
+                    let from = required_str(entry, "from_node_key", correlation_id)?;
+                    let to = required_str(entry, "to_node_key", correlation_id)?;
+                    if from == to {
+                        return Err(invalid(
+                            correlation_id,
+                            "edges must not connect a node to itself",
+                        ));
+                    }
+                    if !keys.contains(from) || !keys.contains(to) {
+                        return Err(invalid(
+                            correlation_id,
+                            "edges reference an unknown node_key",
+                        ));
+                    }
+                    if !pairs.insert((from.to_string(), to.to_string())) {
+                        return Err(invalid(correlation_id, "edges must be unique"));
+                    }
                 }
             }
         }
@@ -462,6 +539,65 @@ impl AssetRuntime {
                     .map_err(|e| {
                         DbError::sqlite(DbErrorCode::EventAppendFailed, "insert workflow version", e)
                     })?;
+                    // M2 D3: persist declared nodes/edges as real
+                    // workflow_nodes / workflow_edges rows.
+                    let nodes = object
+                        .get("nodes")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    for (index, node) in nodes.iter().enumerate() {
+                        let Some(entry) = node.as_object() else {
+                            continue;
+                        };
+                        let Some(node_key) = entry.get("node_key").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let Some(title) = entry.get("title").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let Some(node_type) = entry.get("node_type").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let template = entry
+                            .get("instruction_template")
+                            .and_then(Value::as_str)
+                            .unwrap_or("");
+                        let node_id = format!("nd-{version_id}-{index}");
+                        tx.execute(
+                            "INSERT INTO workflow_nodes (node_definition_id, workflow_version_id, node_key, title, node_type, instruction_template) \
+                             VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(node_definition_id) DO NOTHING",
+                            rusqlite::params![node_id, version_id, node_key, title, node_type, template],
+                        )
+                        .map_err(|e| {
+                            DbError::sqlite(DbErrorCode::EventAppendFailed, "insert workflow node", e)
+                        })?;
+                    }
+                    let edges = object
+                        .get("edges")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    for (index, edge) in edges.iter().enumerate() {
+                        let Some(entry) = edge.as_object() else {
+                            continue;
+                        };
+                        let Some(from) = entry.get("from_node_key").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let Some(to) = entry.get("to_node_key").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let edge_id = format!("ed-{version_id}-{index}");
+                        tx.execute(
+                            "INSERT INTO workflow_edges (edge_id, workflow_version_id, from_node_key, to_node_key) \
+                             VALUES (?1, ?2, ?3, ?4) ON CONFLICT(edge_id) DO NOTHING",
+                            rusqlite::params![edge_id, version_id, from, to],
+                        )
+                        .map_err(|e| {
+                            DbError::sqlite(DbErrorCode::EventAppendFailed, "insert workflow edge", e)
+                        })?;
+                    }
                 }
             }
             tx.commit().map_err(|error| {
@@ -818,6 +954,203 @@ impl AssetRuntime {
         }
         Ok(response)
     }
+
+    // ------------------------------------------------------------------
+    // workflow.validate
+    // ------------------------------------------------------------------
+    /// Re-read the persisted nodes/edges of the newest version and report
+    /// structural problems. Read-only; returns `$defs/ValidationResult`.
+    pub fn validate_workflow(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workflow.validate requires an object"))?;
+        for key in object.keys() {
+            if key != "id" {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("IdRequest has an undeclared field: {key}"),
+                ));
+            }
+        }
+        let id = required_str(object, "id", correlation_id)?;
+        if !(8..=128).contains(&id.len()) {
+            return Err(invalid(correlation_id, "id must be 8..=128 characters"));
+        }
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let exists = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT 1 FROM workflow_definitions WHERE workflow_id = ?1",
+                        [id],
+                        |_| Ok(()),
+                    )
+                    .map(|_| true)
+                    .or_else(|error| match error {
+                        rusqlite::Error::QueryReturnedNoRows => Ok(false),
+                        other => Err(DbError::sqlite(
+                            DbErrorCode::EventReadFailed,
+                            "workflow lookup",
+                            other,
+                        )),
+                    })
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        if !exists {
+            return Err(invalid(correlation_id, "workflow id does not exist"));
+        }
+        let version: Option<String> = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT workflow_version_id FROM workflow_versions WHERE workflow_id = ?1 \
+                         ORDER BY version_no DESC LIMIT 1",
+                        [id],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .map(Some)
+                    .or_else(|error| match error {
+                        rusqlite::Error::QueryReturnedNoRows => Ok(None),
+                        other => Err(DbError::sqlite(
+                            DbErrorCode::EventReadFailed,
+                            "workflow version lookup",
+                            other,
+                        )),
+                    })
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let mut errors: Vec<Value> = Vec::new();
+        let mut warnings: Vec<Value> = Vec::new();
+        let Some(version_id) = version else {
+            errors
+                .push(json!({"code": "WORKFLOW_NO_VERSION", "message": "workflow has no version"}));
+            return Ok(json!({"valid": false, "errors": errors, "warnings": warnings}));
+        };
+        let (nodes, edges) = db
+            .with(|connection| {
+                let mut node_stmt = connection
+                    .prepare(
+                        "SELECT node_key, node_type FROM workflow_nodes WHERE workflow_version_id = ?1 \
+                         ORDER BY node_key ASC",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare nodes", e))?;
+                let node_rows = node_stmt
+                    .query_map([&version_id], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query nodes", e))?;
+                let mut nodes = Vec::new();
+                for row in node_rows {
+                    nodes.push(
+                        row.map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read node", e))?,
+                    );
+                }
+                let mut edge_stmt = connection
+                    .prepare(
+                        "SELECT from_node_key, to_node_key FROM workflow_edges \
+                         WHERE workflow_version_id = ?1 ORDER BY from_node_key ASC, to_node_key ASC",
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare edges", e))?;
+                let edge_rows = edge_stmt
+                    .query_map([&version_id], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                    })
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query edges", e))?;
+                let mut edges = Vec::new();
+                for row in edge_rows {
+                    edges.push(
+                        row.map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read edge", e))?,
+                    );
+                }
+                Ok::<_, DbError>((nodes, edges))
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        if nodes.is_empty() {
+            errors.push(json!({"code": "WORKFLOW_NO_NODES", "message": "workflow has no nodes"}));
+        }
+        let node_keys: std::collections::BTreeSet<&str> =
+            nodes.iter().map(|(key, _)| key.as_str()).collect();
+        let mut has_incident: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+        let mut indegree: std::collections::BTreeMap<&str, usize> = nodes
+            .iter()
+            .map(|(key, _)| (key.as_str(), 0usize))
+            .collect();
+        let mut adjacency: std::collections::BTreeMap<&str, Vec<&str>> =
+            std::collections::BTreeMap::new();
+        for (from, to) in &edges {
+            if !node_keys.contains(from.as_str()) || !node_keys.contains(to.as_str()) {
+                errors.push(json!({
+                    "code": "WORKFLOW_EDGE_UNKNOWN_NODE",
+                    "message": format!("edge {from} -> {to} references an unknown node"),
+                }));
+                continue;
+            }
+            if from == to {
+                errors.push(json!({
+                    "code": "WORKFLOW_EDGE_SELF_LOOP",
+                    "message": format!("edge {from} -> {to} connects a node to itself"),
+                }));
+                continue;
+            }
+            has_incident.insert(from.as_str());
+            has_incident.insert(to.as_str());
+            *indegree.entry(to.as_str()).or_insert(0) += 1;
+            adjacency
+                .entry(from.as_str())
+                .or_default()
+                .push(to.as_str());
+        }
+        // Cycle detection (Kahn): a non-empty graph that never reaches zero
+        // indegree contains a cycle.
+        if !nodes.is_empty() && errors.is_empty() {
+            let mut queue: Vec<&str> = indegree
+                .iter()
+                .filter(|&(_, degree)| *degree == 0)
+                .map(|(key, _)| *key)
+                .collect();
+            let mut visited = 0usize;
+            while let Some(current) = queue.pop() {
+                visited += 1;
+                if let Some(nexts) = adjacency.get(current) {
+                    for next in nexts {
+                        if let Some(degree) = indegree.get_mut(*next) {
+                            *degree = degree.saturating_sub(1);
+                            if *degree == 0 {
+                                queue.push(next);
+                            }
+                        }
+                    }
+                }
+            }
+            if visited < nodes.len() {
+                errors.push(json!({
+                    "code": "WORKFLOW_CYCLE",
+                    "message": "workflow contains a cycle",
+                }));
+            }
+        }
+        if nodes.len() > 1 {
+            for (key, _kind) in &nodes {
+                if !has_incident.contains(key.as_str()) {
+                    warnings.push(json!({
+                        "code": "WORKFLOW_ISOLATED_NODE",
+                        "message": format!("node {key} has no edges"),
+                    }));
+                }
+            }
+        }
+        Ok(json!({
+            "valid": errors.is_empty(),
+            "errors": errors,
+            "warnings": warnings,
+        }))
+    }
 }
 
 // ---- small helpers -------------------------------------------------------
@@ -1155,6 +1488,169 @@ mod tests {
             )
             .expect("count events");
         assert_eq!(events, 1);
+    }
+
+    fn workflow_params(key: &str, edges: Value) -> Value {
+        json!({
+            "name": "Minimal Delivery Flow",
+            "description": "plan then review",
+            "nodes": [
+                {"node_key": "plan", "title": "Plan work", "node_type": "agent_task"},
+                {"node_key": "review", "title": "Review work", "node_type": "human_task"}
+            ],
+            "edges": edges,
+            "idempotency_key": key,
+        })
+    }
+
+    #[test]
+    fn m2_d3_workflow_create_persists_nodes_edges_and_validates() {
+        let (_root, assets, db_path) = migrated_runtime("d3");
+        let key = format!("d3-wf-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let created = assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-create",
+                &workflow_params(
+                    &key,
+                    json!([{"from_node_key": "plan", "to_node_key": "review"}]),
+                ),
+            )
+            .expect("workflow.create");
+        assert_eq!(created["status"], "draft");
+        assert_eq!(created["asset_type"], "workflow");
+        let workflow_id = created["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["version_id"].as_str().unwrap().to_string();
+
+        let connection = rusqlite::Connection::open(&db_path).expect("open db");
+        let nodes: Vec<(String, String)> = {
+            let mut stmt = connection
+                .prepare(
+                    "SELECT node_key, node_type FROM workflow_nodes WHERE workflow_version_id = ?1 \
+                     ORDER BY node_key ASC",
+                )
+                .expect("prepare nodes");
+            let rows = stmt
+                .query_map([&version_id], |row| Ok((row.get(0)?, row.get(1)?)))
+                .expect("query nodes");
+            rows.map(|row| row.expect("node row")).collect()
+        };
+        assert_eq!(
+            nodes,
+            vec![
+                ("plan".to_string(), "agent_task".to_string()),
+                ("review".to_string(), "human_task".to_string())
+            ]
+        );
+        let edges: Vec<(String, String)> = {
+            let mut stmt = connection
+                .prepare(
+                    "SELECT from_node_key, to_node_key FROM workflow_edges \
+                     WHERE workflow_version_id = ?1",
+                )
+                .expect("prepare edges");
+            let rows = stmt
+                .query_map([&version_id], |row| Ok((row.get(0)?, row.get(1)?)))
+                .expect("query edges");
+            rows.map(|row| row.expect("edge row")).collect()
+        };
+        assert_eq!(edges, vec![("plan".to_string(), "review".to_string())]);
+
+        let valid = assets
+            .validate_workflow("cid-wf-validate", &json!({"id": workflow_id}))
+            .expect("workflow.validate");
+        assert_eq!(valid["valid"], true);
+        assert_eq!(valid["errors"].as_array().unwrap().len(), 0);
+
+        let publish_key = format!("d3-wf-pub-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let published = assets
+            .publish(
+                AssetKind::Workflow,
+                "cid-wf-publish",
+                &json!({
+                    "asset_id": workflow_id,
+                    "draft_version_id": version_id,
+                    "idempotency_key": publish_key,
+                }),
+            )
+            .expect("workflow.publish");
+        assert_eq!(published["status"], "published");
+        let got = assets
+            .get(
+                AssetKind::Workflow,
+                "cid-wf-get",
+                &json!({"id": workflow_id}),
+            )
+            .expect("workflow.get");
+        assert_eq!(got["status"], "published");
+    }
+
+    #[test]
+    fn m2_d3_invalid_workflow_graphs_are_rejected() {
+        let (_root, assets, _db) = migrated_runtime("d3-invalid");
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        // Edge references an unknown node.
+        assert!(assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-invalid",
+                &workflow_params(
+                    &format!("d3-bad-edge-{seq}"),
+                    json!([{"from_node_key": "plan", "to_node_key": "missing"}]),
+                ),
+            )
+            .is_err());
+        // Self loop.
+        assert!(assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-invalid",
+                &workflow_params(
+                    &format!("d3-self-{seq}"),
+                    json!([{"from_node_key": "plan", "to_node_key": "plan"}]),
+                ),
+            )
+            .is_err());
+        // Duplicate edge.
+        assert!(assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-invalid",
+                &workflow_params(
+                    &format!("d3-dup-edge-{seq}"),
+                    json!([
+                        {"from_node_key": "plan", "to_node_key": "review"},
+                        {"from_node_key": "plan", "to_node_key": "review"}
+                    ]),
+                ),
+            )
+            .is_err());
+        // Unknown node_type.
+        assert!(assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-invalid",
+                &json!({
+                    "name": "Bad",
+                    "nodes": [{"node_key": "plan", "title": "Plan", "node_type": "magic"}],
+                    "edges": [],
+                    "idempotency_key": format!("d3-bad-type-{seq}"),
+                }),
+            )
+            .is_err());
+        // Empty nodes.
+        assert!(assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-invalid",
+                &json!({
+                    "name": "Bad",
+                    "nodes": [],
+                    "edges": [],
+                    "idempotency_key": format!("d3-empty-{seq}"),
+                }),
+            )
+            .is_err());
     }
 
     #[test]

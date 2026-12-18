@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.list"
+description = "Enables the workflow.list command without any pre-configured scope."
+commands.allow = ["workflow.list"]
+
+[[permission]]
+identifier = "deny-workflow.list"
+description = "Denies the workflow.list command without any pre-configured scope."
+commands.deny = ["workflow.list"]

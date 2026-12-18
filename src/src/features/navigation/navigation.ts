@@ -42,6 +42,9 @@ export const ROLES_PATH = "/roles";
 export const TEAMS_PATH = "/teams";
 export const EMPLOYEES_PATH = "/employees";
 
+/** M2 D3: the 工作流库 route gets a real template page. */
+export const WORKFLOWS_PATH = "/workflows";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

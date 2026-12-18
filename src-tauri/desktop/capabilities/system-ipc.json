@@ -30,6 +30,11 @@
     "allow-employee-list",
     "allow-employee-get",
     "allow-employee-disable",
+    "allow-workflow-create",
+    "allow-workflow-list",
+    "allow-workflow-get",
+    "allow-workflow-publish",
+    "allow-workflow-validate",
     "allow-execution-dispatch-prompt",
     "allow-workflow-run-list",
     "allow-execution-log-list"

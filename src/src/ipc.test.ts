@@ -34,6 +34,7 @@ import {
   asDbStatus,
   asEventPage,
   asOperationResult,
+  asValidationResult,
   asSystemStatus,
   asVersionInfo,
   asExecutionLogList,
@@ -77,7 +78,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the twenty-nine implemented commands", () => {
+test("IPC allowlist contains exactly the thirty-four implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -107,6 +108,11 @@ test("IPC allowlist contains exactly the twenty-nine implemented commands", () =
       "employee.list",
       "employee.get",
       "employee.disable",
+      "workflow.create",
+      "workflow.list",
+      "workflow.get",
+      "workflow.publish",
+      "workflow.validate",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -1479,6 +1485,71 @@ const M2_EMPLOYEE = {
   role_ids: ["role-0000000000000001"],
   version: 1,
 };
+
+test("M2-D3 workflow commands validate and send snake_case args", async () => {
+  const validation = { valid: true, errors: [], warnings: [] };
+  assert.deepEqual(asValidationResult(validation), validation);
+  assert.throws(() => asValidationResult({ valid: true, errors: [], warnings: [], extra: 1 }), IpcContractError);
+  assert.throws(() => asValidationResult({ valid: "yes", errors: [], warnings: [] }), IpcContractError);
+  assert.throws(() => asValidationResult({ valid: true, errors: [1], warnings: [] }), IpcContractError);
+  assert.ok(ALLOWED_COMMANDS.includes("workflow.create"));
+  assert.ok(ALLOWED_COMMANDS.includes("workflow.validate"));
+
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "workflow.validate") return validation;
+    if (command === "workflow.list") return { items: [M2_ASSET] };
+    return M2_ASSET;
+  });
+
+  await client.createWorkflow({
+    name: "Minimal Delivery Flow",
+    description: "plan then review",
+    nodes: [
+      { nodeKey: "plan", title: "Plan work", nodeType: "agent_task" },
+      { nodeKey: "review", title: "Review work", nodeType: "human_task" },
+    ],
+    edges: [{ fromNodeKey: "plan", toNodeKey: "review" }],
+    idempotencyKey: "m2-wf-1",
+  });
+  const createCall = seen[0]!;
+  assert.equal(createCall.command, "workflow.create");
+  assert.equal(createCall.args["name"], "Minimal Delivery Flow");
+  assert.deepEqual(createCall.args["nodes"], [
+    { node_key: "plan", title: "Plan work", node_type: "agent_task" },
+    { node_key: "review", title: "Review work", node_type: "human_task" },
+  ]);
+  assert.deepEqual(createCall.args["edges"], [{ from_node_key: "plan", to_node_key: "review" }]);
+  assert.equal(createCall.args["idempotency_key"], "m2-wf-1");
+
+  await client.listWorkflows({ pageSize: 10 });
+  assert.equal(seen[1]!.command, "workflow.list");
+  await client.getWorkflow(M2_ASSET.asset_id);
+  assert.equal(seen[2]!.command, "workflow.get");
+  const result = await client.validateWorkflow(M2_ASSET.asset_id);
+  assert.equal(result.valid, true);
+  assert.equal(seen[3]!.command, "workflow.validate");
+  assert.equal(seen[3]!.args["id"], M2_ASSET.asset_id);
+  await client.publishWorkflow({
+    assetId: M2_ASSET.asset_id,
+    draftVersionId: M2_ASSET.version_id,
+    idempotencyKey: "m2-wf-pub",
+  });
+  assert.equal(seen[4]!.command, "workflow.publish");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.createWorkflow({ name: "X", nodes: [], edges: [], idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.createWorkflow({ name: "", nodes: [{ nodeKey: "a", title: "a", nodeType: "agent_task" }], edges: [], idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.validateWorkflow(""), IpcContractError);
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
 
 test("M2-D2 team and employee commands validate and send snake_case args", async () => {
   assert.deepEqual(asEmployee(M2_EMPLOYEE), M2_EMPLOYEE);

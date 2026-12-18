@@ -2252,6 +2252,123 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M2 D3: workflow library (workflow.*) reuses the asset runtime with
+        // the frozen workflow tables; validate is a read-only structural check
+        // over the persisted nodes/edges.
+        "workflow.create" => match node
+            .assets
+            .create(AssetKind::Workflow, &correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workflow.list" => match node
+            .assets
+            .list(AssetKind::Workflow, &correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workflow.get" => match node
+            .assets
+            .get(AssetKind::Workflow, &correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workflow.publish" => {
+            match node
+                .assets
+                .publish(AssetKind::Workflow, &correlation_id, params)
+            {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "workflow.publish",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "workflow.publish",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "workflow.validate" => match node.assets.validate_workflow(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.validate",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.validate",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -3079,6 +3196,90 @@ mod tests {
             &shared,
         );
         assert_eq!(after["result"]["status"], "disabled");
+    }
+
+    // M2 D3: workflow library + validate through the real daemon dispatch path.
+    #[test]
+    fn m2_d3_workflow_through_dispatch() {
+        let dir = temp_dir("m2-d3");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let created = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.create",
+                "cid-m2-wf-1",
+                json!({
+                    "name": "Minimal Delivery Flow",
+                    "nodes": [
+                        {"node_key": "plan", "title": "Plan work", "node_type": "agent_task"},
+                        {"node_key": "review", "title": "Review work", "node_type": "human_task"}
+                    ],
+                    "edges": [{"from_node_key": "plan", "to_node_key": "review"}],
+                    "idempotency_key": "m2-wf-key-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(created["result"]["status"], "draft");
+        let workflow_id = created["result"]["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["result"]["version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let listed = dispatch(
+            &frame("t0ken-value", "workflow.list", "cid-m2-wf-list", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(1));
+
+        let validated = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.validate",
+                "cid-m2-wf-validate",
+                json!({"id": workflow_id}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(validated["result"]["valid"], true);
+        assert_eq!(
+            validated["result"]["errors"].as_array().map(Vec::len),
+            Some(0)
+        );
+
+        let published = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.publish",
+                "cid-m2-wf-pub",
+                json!({
+                    "asset_id": workflow_id,
+                    "draft_version_id": version_id,
+                    "idempotency_key": "m2-wf-pub-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(published["result"]["status"], "published");
+
+        let got = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.get",
+                "cid-m2-wf-get",
+                json!({"id": workflow_id}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(got["result"]["status"], "published");
     }
 
     #[test]

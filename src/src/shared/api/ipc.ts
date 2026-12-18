@@ -42,6 +42,11 @@ export const ALLOWED_COMMANDS = [
   "employee.list",
   "employee.get",
   "employee.disable",
+  "workflow.create",
+  "workflow.list",
+  "workflow.get",
+  "workflow.publish",
+  "workflow.validate",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -468,6 +473,36 @@ export interface DisableEmployeeParams {
 }
 
 /** `$defs/OperationResult` (additionalProperties: true). */
+/** M2 D3: one workflow node as accepted by `workflow.create`. */
+export interface WorkflowNodeInput {
+  readonly nodeKey: string;
+  readonly title: string;
+  readonly nodeType: string;
+  readonly instructionTemplate?: string;
+}
+
+/** M2 D3: one workflow edge as accepted by `workflow.create`. */
+export interface WorkflowEdgeInput {
+  readonly fromNodeKey: string;
+  readonly toNodeKey: string;
+}
+
+/** Wire args of `workflow.create` (`$defs/WorkflowCreate`). */
+export interface CreateWorkflowParams {
+  readonly name: string;
+  readonly description?: string;
+  readonly nodes: readonly WorkflowNodeInput[];
+  readonly edges: readonly WorkflowEdgeInput[];
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/ValidationResult` from contract 1.7.0. */
+export interface ValidationResultView {
+  readonly valid: boolean;
+  readonly errors: readonly Record<string, unknown>[];
+  readonly warnings: readonly Record<string, unknown>[];
+}
+
 /**
  * M0 D8: the minimal three-column board. Existing `work_items.status` values
  * from the frozen schema are grouped into the three columns; switching a
@@ -1614,6 +1649,34 @@ export function asEmployeeList(value: unknown): EmployeeListView {
   };
 }
 
+/** Strict parser for `$defs/ValidationResult`. */
+export function asValidationResult(value: unknown): ValidationResultView {
+  if (!isRecord(value)) throw new IpcContractError("ValidationResult must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "valid" && key !== "errors" && key !== "warnings") {
+      throw new IpcContractError(`ValidationResult carries an undeclared field: ${key}`);
+    }
+  }
+  if (typeof value["valid"] !== "boolean") {
+    throw new IpcContractError("ValidationResult.valid must be a boolean");
+  }
+  const objects = (field: "errors" | "warnings"): Record<string, unknown>[] => {
+    const raw = value[field];
+    if (!Array.isArray(raw)) throw new IpcContractError(`ValidationResult.${field} must be an array`);
+    return raw.map((entry) => {
+      if (!isRecord(entry)) {
+        throw new IpcContractError(`ValidationResult.${field} entries must be objects`);
+      }
+      return entry;
+    });
+  };
+  return {
+    valid: value["valid"],
+    errors: objects("errors"),
+    warnings: objects("warnings"),
+  };
+}
+
 /** Strict parser for `$defs/WorkflowRun`. */
 export function asWorkflowRun(value: unknown): WorkflowRunView {
   if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
@@ -1802,6 +1865,11 @@ export interface IpcClient {
   readonly listEmployees: (params?: ListAssetsParams) => Promise<EmployeeListView>;
   readonly getEmployee: (id: string) => Promise<EmployeeView>;
   readonly disableEmployee: (params: DisableEmployeeParams) => Promise<OperationResultView>;
+  readonly createWorkflow: (params: CreateWorkflowParams) => Promise<AssetView>;
+  readonly listWorkflows: (params?: ListAssetsParams) => Promise<AssetListView>;
+  readonly getWorkflow: (id: string) => Promise<AssetView>;
+  readonly publishWorkflow: (params: PublishAssetParams) => Promise<AssetView>;
+  readonly validateWorkflow: (id: string) => Promise<ValidationResultView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -2212,6 +2280,67 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );
+    },
+    createWorkflow: async (params) => {
+      if (params.name.trim().length === 0) {
+        throw new IpcContractError("workflow.create requires a non-empty name");
+      }
+      if (params.nodes.length === 0) {
+        throw new IpcContractError("workflow.create requires at least one node");
+      }
+      return asAsset(
+        await call("workflow.create", {
+          name: params.name,
+          nodes: params.nodes.map((node) => ({
+            node_key: node.nodeKey,
+            title: node.title,
+            node_type: node.nodeType,
+            ...(node.instructionTemplate !== undefined
+              ? { instruction_template: node.instructionTemplate }
+              : {}),
+          })),
+          edges: params.edges.map((edge) => ({
+            from_node_key: edge.fromNodeKey,
+            to_node_key: edge.toNodeKey,
+          })),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          ...(params.description !== undefined ? { description: params.description } : {}),
+        }),
+      );
+    },
+    listWorkflows: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asAssetList(
+        await call("workflow.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    getWorkflow: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("workflow.get requires an id");
+      return asAsset(await call("workflow.get", { id }));
+    },
+    publishWorkflow: async (params) => {
+      if (params.assetId.trim().length === 0 || params.draftVersionId.trim().length === 0) {
+        throw new IpcContractError("workflow.publish requires asset_id and draft_version_id");
+      }
+      return asAsset(
+        await call("workflow.publish", {
+          asset_id: params.assetId,
+          draft_version_id: params.draftVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    validateWorkflow: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("workflow.validate requires an id");
+      return asValidationResult(await call("workflow.validate", { id }));
     },
     dispatchPrompt: async (params) => {
       if (params.workItemId.trim().length === 0) {

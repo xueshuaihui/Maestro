@@ -143,6 +143,31 @@ description = "Enables only the mutating employee.disable command (M2 D2, contra
 commands.allow = ["employee.disable"]
 
 [[permission]]
+identifier = "allow-workflow-create"
+description = "Enables only the mutating workflow.create command (M2 D3, contract 1.7.0)."
+commands.allow = ["workflow.create"]
+
+[[permission]]
+identifier = "allow-workflow-list"
+description = "Enables only the read-only workflow.list command (M2 D3, contract 1.7.0)."
+commands.allow = ["workflow.list"]
+
+[[permission]]
+identifier = "allow-workflow-get"
+description = "Enables only the read-only workflow.get command (M2 D3, contract 1.7.0)."
+commands.allow = ["workflow.get"]
+
+[[permission]]
+identifier = "allow-workflow-publish"
+description = "Enables only the mutating workflow.publish command (M2 D3, contract 1.7.0)."
+commands.allow = ["workflow.publish"]
+
+[[permission]]
+identifier = "allow-workflow-validate"
+description = "Enables only the read-only workflow.validate command (M2 D3, contract 1.7.0)."
+commands.allow = ["workflow.validate"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]

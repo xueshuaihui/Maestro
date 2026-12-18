@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.create"
+description = "Enables the workflow.create command without any pre-configured scope."
+commands.allow = ["workflow.create"]
+
+[[permission]]
+identifier = "deny-workflow.create"
+description = "Denies the workflow.create command without any pre-configured scope."
+commands.deny = ["workflow.create"]

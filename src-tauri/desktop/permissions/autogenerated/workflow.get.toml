@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.get"
+description = "Enables the workflow.get command without any pre-configured scope."
+commands.allow = ["workflow.get"]
+
+[[permission]]
+identifier = "deny-workflow.get"
+description = "Denies the workflow.get command without any pre-configured scope."
+commands.deny = ["workflow.get"]

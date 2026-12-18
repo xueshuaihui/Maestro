@@ -1379,6 +1379,127 @@ async fn employee_disable(
     .await
 }
 
+// M2 D3: workflow library commands (additive, contract 1.7.0). Reuse the
+// shared asset runtime for create/list/get/publish plus read-only validate.
+#[command(rename = "workflow.create", rename_all = "snake_case")]
+async fn workflow_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    name: Option<String>,
+    description: Option<String>,
+    nodes: Option<Vec<Value>>,
+    edges: Option<Vec<Value>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("name", name.map(Value::from)),
+        ("description", description.map(Value::from)),
+        ("nodes", nodes.map(Value::Array)),
+        ("edges", edges.map(Value::Array)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.list", rename_all = "snake_case")]
+async fn workflow_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(value) = cursor {
+        params.insert("cursor".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.get", rename_all = "snake_case")]
+async fn workflow_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.publish", rename_all = "snake_case")]
+async fn workflow_publish(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    asset_id: Option<String>,
+    draft_version_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("asset_id", asset_id),
+        ("draft_version_id", draft_version_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.publish",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.validate", rename_all = "snake_case")]
+async fn workflow_validate(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.validate",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -1526,6 +1647,11 @@ pub fn run() {
             employee_list,
             employee_get,
             employee_disable,
+            workflow_create,
+            workflow_list,
+            workflow_get,
+            workflow_publish,
+            workflow_validate,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -2141,7 +2267,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 29] = [
+    const COMMANDS: [&str; 34] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -2168,13 +2294,18 @@ mod acl_tests {
         "employee.list",
         "employee.get",
         "employee.disable",
+        "workflow.create",
+        "workflow.list",
+        "workflow.get",
+        "workflow.publish",
+        "workflow.validate",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 29] = [
+    const ALIASES: [&str; 34] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -2201,6 +2332,11 @@ mod acl_tests {
         "allow-employee-list",
         "allow-employee-get",
         "allow-employee-disable",
+        "allow-workflow-create",
+        "allow-workflow-list",
+        "allow-workflow-get",
+        "allow-workflow-publish",
+        "allow-workflow-validate",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",
