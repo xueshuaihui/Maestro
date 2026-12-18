@@ -17,7 +17,6 @@ export interface IterationPlanPageProps {
 
 interface IterationForm {
   readonly workItemId: string;
-  readonly workItemRevisionId: string;
   readonly name: string;
   readonly goal: string;
   readonly exitCriteria: string;
@@ -33,7 +32,6 @@ interface TaskForm {
 
 const EMPTY_ITERATION: IterationForm = {
   workItemId: "",
-  workItemRevisionId: "",
   name: "",
   goal: "",
   exitCriteria: "",
@@ -127,24 +125,30 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
   const handleCreateIteration = async () => {
     if (
       iterationForm.workItemId.trim().length === 0 ||
-      iterationForm.workItemRevisionId.trim().length === 0 ||
       iterationForm.name.trim().length === 0 ||
       iterationForm.goal.trim().length === 0 ||
       splitCsv(iterationForm.exitCriteria).length === 0
     ) {
-      fail(
-        "需求 ID、需求修订 ID、名称、目标与退出条件均为必填",
-        "cid-iteration-form",
-      );
+      fail("需求 ID、名称、目标与退出条件均为必填", "cid-iteration-form");
       return;
     }
     setBusy(true);
     setError(null);
     setOutcome(null);
     try {
+      // The revision id is never typed by hand: read the real persisted
+      // `current_revision_id` that `workItem.list` exposes for the Work Item.
+      const workItemId = iterationForm.workItemId.trim();
+      const workItems = await client.listWorkItems({ pageSize: 500 });
+      const workItem = workItems.items.find((entry) => entry.work_item_id === workItemId);
+      if (workItem === undefined || workItem.current_revision_id === undefined) {
+        setBusy(false);
+        fail("找不到该需求或它尚无持久化修订", "cid-iteration-form");
+        return;
+      }
       const created = await client.createIteration({
-        workItemId: iterationForm.workItemId.trim(),
-        workItemRevisionId: iterationForm.workItemRevisionId.trim(),
+        workItemId,
+        workItemRevisionId: workItem.current_revision_id,
         name: iterationForm.name.trim(),
         goal: iterationForm.goal.trim(),
         exitCriteria: splitCsv(iterationForm.exitCriteria),
@@ -387,17 +391,9 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="需求 ID"
-            placeholder="需求 ID（work_item_id）"
+            placeholder="需求 ID（work_item_id，修订 ID 自动从需求列表读取）"
             value={iterationForm.workItemId}
             onChange={(event) => setIterationForm({ ...iterationForm, workItemId: event.target.value })}
-          />
-          <Input
-            aria-label="需求修订 ID"
-            placeholder="需求修订 ID（work_item_revision_id）"
-            value={iterationForm.workItemRevisionId}
-            onChange={(event) =>
-              setIterationForm({ ...iterationForm, workItemRevisionId: event.target.value })
-            }
           />
           <Input
             aria-label="迭代名称"

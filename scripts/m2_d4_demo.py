@@ -102,22 +102,25 @@ class TaskFlowDemo(m0_acc.Acceptance):
         self.rec_path = self.demo / "M2-D4-task-claim-flow-demo.mov"
         self.rec_proc: subprocess.Popen[bytes] | None = None
 
-    def replace_into(self, pid: int, label: str, text: str, attempts: int = 3) -> bool:
+    def fill_field(self, pid: int, label: str, text: str, attempts: int = 3) -> bool:
+        """Focus one controlled input through its real AX element, clear it and
+        type real keystrokes; confirm the exact labelled value in the AX tree
+        so two adjacent inputs can never silently swallow each other's text."""
+        expected = f"T=[{label}] D=[{label}] V=[{text}]"
         for attempt in range(attempts):
             self.activate(pid)
-            if attempt > 0:
-                self.click_text(pid, label)
-                time.sleep(0.3)
-            self.press(pid, label, 15)
-            time.sleep(0.5)
+            focused = self.press(pid, label, 15)
+            time.sleep(0.35)
             self.sh([self.keyctl, "clear"])
-            time.sleep(0.3)
+            time.sleep(0.25)
             kt = self.sh([self.keyctl, "type", text])
-            time.sleep(0.5)
-            if text in self.dump(pid):
+            time.sleep(0.45)
+            if expected in self.dump(pid):
                 return True
-            print(f"  [debug] replace_into label={label!r} attempt={attempt} "
-                  f"keyctl_rc={kt.returncode} err={kt.stderr.strip()!r}", flush=True)
+            print(f"  [debug] fill_field label={label!r} attempt={attempt} "
+                  f"focus={focused} keyctl={kt.returncode}", flush=True)
+        (self.logs / f"m2d4-fill-{label.replace(' ', '_')}-dump.txt").write_text(
+            self.dump(pid), encoding="utf-8")
         return False
 
     def start_recording(self) -> None:
@@ -236,8 +239,8 @@ class TaskFlowDemo(m0_acc.Acceptance):
                 raise RuntimeError("could not navigate to 需求工作台")
             if not self.wait_for_token(pid, "新建需求", 20):
                 raise RuntimeError("work item page did not render")
-            typed_title = self.type_into(pid, "需求标题", WI_TITLE)
-            typed_desc = self.type_into(pid, "需求描述", "M2 D4 real client demo")
+            typed_title = self.fill_field(pid, "需求标题", WI_TITLE)
+            typed_desc = self.fill_field(pid, "需求描述", "M2 D4 real client demo")
             created_wi = (typed_title and typed_desc
                           and self.press(pid, "创建需求", 20)
                           and self.wait_for_token(pid, EXPECT_WI_CREATED, 25))
@@ -273,16 +276,24 @@ class TaskFlowDemo(m0_acc.Acceptance):
             if not self.step("iteration_page_visible", page_visible):
                 raise RuntimeError("iteration page did not render or iterations not empty")
 
-            typed = all([
-                self.type_into(pid, "需求 ID", work_item_id),
-                self.type_into(pid, "需求修订 ID", revision_id),
-                self.type_into(pid, "迭代名称", ITER_NAME),
-                self.type_into(pid, "迭代目标", ITER_GOAL),
-                self.type_into(pid, "退出条件", ITER_EXIT),
-            ])
-            iter_created_gui = (typed and self.press(pid, "新建迭代", 20)
-                                and self.wait_for_token(pid, EXPECT_ITER_CREATED, 25)
+            typed_results = [
+                self.fill_field(pid, "需求 ID", work_item_id),
+                self.fill_field(pid, "迭代名称", ITER_NAME),
+                self.fill_field(pid, "迭代目标", ITER_GOAL),
+                self.fill_field(pid, "退出条件", ITER_EXIT),
+            ]
+            typed = all(typed_results)
+            if not typed:
+                print(f"  [debug] iteration form typed={typed_results}", flush=True)
+                (self.logs / "m2d4-iteration-form-dump.txt").write_text(
+                    self.dump(pid), encoding="utf-8")
+            pressed = self.press(pid, "新建迭代", 20) if typed else False
+            iter_created_gui = (pressed and self.wait_for_token(pid, EXPECT_ITER_CREATED, 25)
                                 and self.wait_for_token(pid, "迭代列表（1）", 25))
+            if not iter_created_gui:
+                time.sleep(1.0)
+                (self.logs / "m2d4-iteration-fail-dump.txt").write_text(
+                    self.dump(pid), encoding="utf-8")
             iterations = self.db_iterations()
             iteration_id = iterations[0][0] if iterations else ""
             iter_revs = self._query(
@@ -320,13 +331,13 @@ class TaskFlowDemo(m0_acc.Acceptance):
             def fill_task(key: str, title: str, acceptance: str,
                           deps: str | None = None) -> bool:
                 ok_inputs = all([
-                    self.replace_into(pid, "任务所属迭代", iteration_id),
-                    self.replace_into(pid, "任务键", key),
-                    self.replace_into(pid, "任务标题", title),
-                    self.replace_into(pid, "验收条件", acceptance),
+                    self.fill_field(pid, "任务所属迭代", iteration_id),
+                    self.fill_field(pid, "任务键", key),
+                    self.fill_field(pid, "任务标题", title),
+                    self.fill_field(pid, "验收条件", acceptance),
                 ])
                 if deps is not None:
-                    ok_inputs = ok_inputs and self.replace_into(pid, "依赖任务键", deps)
+                    ok_inputs = ok_inputs and self.fill_field(pid, "依赖任务键", deps)
                 return ok_inputs
 
             first_typed = fill_task(TASK1_KEY, TASK1_TITLE, "flow defined")
@@ -371,7 +382,7 @@ class TaskFlowDemo(m0_acc.Acceptance):
                              employee_id=employee_id or None):
                 raise RuntimeError("employee.create over real IPC failed")
             self.report["employee_id"] = employee_id
-            typed_employee = self.replace_into(pid, "员工 ID", employee_id)
+            typed_employee = self.fill_field(pid, "员工 ID", employee_id)
 
             claim_gui = (typed_employee and self.press(pid, f"领取任务 {TASK1_KEY}", 20)
                          and self.wait_for_token(pid, EXPECT_CLAIMED, 25))
