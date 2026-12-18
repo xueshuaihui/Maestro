@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workspace.capture"
+description = "Enables the workspace.capture command without any pre-configured scope."
+commands.allow = ["workspace.capture"]
+
+[[permission]]
+identifier = "deny-workspace.capture"
+description = "Denies the workspace.capture command without any pre-configured scope."
+commands.deny = ["workspace.capture"]

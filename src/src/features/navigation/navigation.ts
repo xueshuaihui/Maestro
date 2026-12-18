@@ -48,6 +48,9 @@ export const WORKFLOWS_PATH = "/workflows";
 /** M2 D4: the 研发计划 route gets the iteration + task claim page. */
 export const ITERATIONS_PATH = "/iterations";
 
+/** M3 D1: the 工作区与集成 route gets the repository + Git worktree page. */
+export const WORKSPACES_PATH = "/workspaces-integrations";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

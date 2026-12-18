@@ -47,6 +47,7 @@ use crate::runtime::{
 };
 use crate::tasks::TaskRuntime;
 use crate::work_items::WorkItemRuntime;
+use crate::workspaces::WorkspaceRuntime;
 use maestro_ipc::constant_time_eq;
 
 /// How long a client may take to send a frame before the socket is dropped.
@@ -733,6 +734,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let workspaces = Arc::new(WorkspaceRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -798,6 +803,7 @@ fn run(config: DaemonConfig) -> i32 {
                     assets: Arc::clone(&assets),
                     employees: Arc::clone(&employees),
                     tasks: Arc::clone(&tasks),
+                    workspaces: Arc::clone(&workspaces),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -833,6 +839,8 @@ struct NodeRef {
     employees: Arc<EmployeeRuntime>,
     /// M2 D4: development iteration + task claim runtime.
     tasks: Arc<TaskRuntime>,
+    /// M3 D1: repository + Git worktree workspace runtime.
+    workspaces: Arc<WorkspaceRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2584,6 +2592,166 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }
             }
         }
+        "repository.add" => match node.workspaces.repository_add(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "repository.add",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "repository.add",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "repository.list" => match node.workspaces.repository_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "repository.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "repository.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "repository.get" => match node.workspaces.repository_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "repository.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "repository.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workspace.create" => match node.workspaces.workspace_create(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workspace.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workspace.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workspace.list" => match node.workspaces.workspace_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workspace.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workspace.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workspace.get" => match node.workspaces.workspace_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workspace.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workspace.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workspace.capture" => match node.workspaces.workspace_capture(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workspace.capture",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workspace.capture",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "workspace.remove" => match node.workspaces.workspace_remove(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workspace.remove",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workspace.remove",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2706,6 +2874,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             tasks: Arc::new(TaskRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            workspaces: Arc::new(WorkspaceRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

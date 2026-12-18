@@ -24,6 +24,7 @@ mod daemon;
 mod db;
 mod employees;
 mod tasks;
+mod workspaces;
 // TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
 // discovery tables + the three cli.scan.* events). No new command surface lives
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
@@ -1781,6 +1782,241 @@ async fn development_task_release_claim(
     .await
 }
 
+#[command(rename = "repository.add", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn repository_add(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    project_id: Option<String>,
+    name: Option<String>,
+    canonical_root: Option<String>,
+    remote_url: Option<String>,
+    default_branch: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("project_id", project_id),
+        ("name", name),
+        ("canonical_root", canonical_root),
+        ("remote_url", remote_url),
+        ("default_branch", default_branch),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "repository.add",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "repository.list", rename_all = "snake_case")]
+async fn repository_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+    project_id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("cursor", cursor.map(Value::from)),
+        ("project_id", project_id.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "repository.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "repository.get", rename_all = "snake_case")]
+async fn repository_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "repository.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workspace.create", rename_all = "snake_case")]
+async fn workspace_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    node_task_id: Option<String>,
+    repository_id: Option<String>,
+    base_commit: Option<String>,
+    workspace_type: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("node_task_id", node_task_id),
+        ("repository_id", repository_id),
+        ("base_commit", base_commit),
+        ("workspace_type", workspace_type),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workspace.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workspace.list", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn workspace_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+    project_id: Option<String>,
+    work_item_id: Option<String>,
+    workflow_run_id: Option<String>,
+    node_task_id: Option<String>,
+    employee_id: Option<String>,
+    state: Option<String>,
+    scope_type: Option<String>,
+    from_utc: Option<String>,
+    to_utc: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("cursor", cursor),
+        ("project_id", project_id),
+        ("work_item_id", work_item_id),
+        ("workflow_run_id", workflow_run_id),
+        ("node_task_id", node_task_id),
+        ("employee_id", employee_id),
+        ("state", state),
+        ("scope_type", scope_type),
+        ("from_utc", from_utc),
+        ("to_utc", to_utc),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workspace.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workspace.get", rename_all = "snake_case")]
+async fn workspace_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workspace.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workspace.capture", rename_all = "snake_case")]
+async fn workspace_capture(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    workspace_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("workspace_id", workspace_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workspace.capture",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workspace.remove", rename_all = "snake_case")]
+async fn workspace_remove(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    workspace_id: Option<String>,
+    confirm_no_active_attempt: Option<bool>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("workspace_id", workspace_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    if let Some(confirm) = confirm_no_active_attempt {
+        params.insert(
+            "confirm_no_active_attempt".to_string(),
+            Value::from(confirm),
+        );
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workspace.remove",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -1943,6 +2179,14 @@ pub fn run() {
             development_task_claim,
             development_task_transition,
             development_task_release_claim,
+            repository_add,
+            repository_list,
+            repository_get,
+            workspace_create,
+            workspace_list,
+            workspace_get,
+            workspace_capture,
+            workspace_remove,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -2558,7 +2802,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 44] = [
+    const COMMANDS: [&str; 52] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -2600,13 +2844,21 @@ mod acl_tests {
         "developmentTask.claim",
         "developmentTask.transition",
         "developmentTask.releaseClaim",
+        "repository.add",
+        "repository.list",
+        "repository.get",
+        "workspace.create",
+        "workspace.list",
+        "workspace.get",
+        "workspace.capture",
+        "workspace.remove",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 44] = [
+    const ALIASES: [&str; 52] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -2648,6 +2900,14 @@ mod acl_tests {
         "allow-development-task-claim",
         "allow-development-task-transition",
         "allow-development-task-release-claim",
+        "allow-repository-add",
+        "allow-repository-list",
+        "allow-repository-get",
+        "allow-workspace-create",
+        "allow-workspace-list",
+        "allow-workspace-get",
+        "allow-workspace-capture",
+        "allow-workspace-remove",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

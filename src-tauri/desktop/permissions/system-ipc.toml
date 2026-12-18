@@ -218,6 +218,46 @@ description = "Enables only the mutating developmentTask.releaseClaim command (M
 commands.allow = ["developmentTask.releaseClaim"]
 
 [[permission]]
+identifier = "allow-repository-add"
+description = "Enables only the mutating repository.add command (M3 D1, contract 1.7.0)."
+commands.allow = ["repository.add"]
+
+[[permission]]
+identifier = "allow-repository-list"
+description = "Enables only the read-only repository.list command (M3 D1, contract 1.7.0)."
+commands.allow = ["repository.list"]
+
+[[permission]]
+identifier = "allow-repository-get"
+description = "Enables only the read-only repository.get command (M3 D1, contract 1.7.0)."
+commands.allow = ["repository.get"]
+
+[[permission]]
+identifier = "allow-workspace-create"
+description = "Enables only the mutating workspace.create command (M3 D1, contract 1.7.0)."
+commands.allow = ["workspace.create"]
+
+[[permission]]
+identifier = "allow-workspace-list"
+description = "Enables only the read-only workspace.list command (M3 D1, contract 1.7.0)."
+commands.allow = ["workspace.list"]
+
+[[permission]]
+identifier = "allow-workspace-get"
+description = "Enables only the read-only workspace.get command (M3 D1, contract 1.7.0)."
+commands.allow = ["workspace.get"]
+
+[[permission]]
+identifier = "allow-workspace-capture"
+description = "Enables only the mutating workspace.capture command (M3 D1, contract 1.7.0)."
+commands.allow = ["workspace.capture"]
+
+[[permission]]
+identifier = "allow-workspace-remove"
+description = "Enables only the mutating workspace.remove command (M3 D1, contract 1.7.0)."
+commands.allow = ["workspace.remove"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]

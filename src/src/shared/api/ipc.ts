@@ -57,6 +57,14 @@ export const ALLOWED_COMMANDS = [
   "developmentTask.claim",
   "developmentTask.transition",
   "developmentTask.releaseClaim",
+  "repository.add",
+  "repository.list",
+  "repository.get",
+  "workspace.create",
+  "workspace.list",
+  "workspace.get",
+  "workspace.capture",
+  "workspace.remove",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -644,6 +652,90 @@ export interface ListDevelopmentTasksParams {
 
 /** Wire args of `role.list` / `iterations` pagination. */
 export interface ListIterationsParams {
+  readonly pageSize?: number;
+}
+
+
+/** M3 D1: `$defs/Repository` from contract 1.7.0. */
+export interface RepositoryView {
+  readonly repository_id: string;
+  readonly project_id: string;
+  readonly name: string;
+  readonly canonical_root: string;
+  readonly default_branch: string;
+  readonly git_available: boolean;
+}
+
+/** `$defs/RepositoryList`. */
+export interface RepositoryListView {
+  readonly items: readonly RepositoryView[];
+  readonly next_cursor: string | null;
+}
+
+/** Wire args of `repository.add` (`$defs/RepositoryAdd`). */
+export interface CreateRepositoryParams {
+  readonly projectId: string;
+  readonly canonicalRoot: string;
+  readonly name?: string;
+  readonly remoteUrl?: string;
+  readonly defaultBranch?: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/Workspace`. */
+export interface WorkspaceView {
+  readonly workspace_id: string;
+  readonly canonical_path: string;
+  readonly branch_name: string;
+  readonly dirty_state: string;
+  readonly lease_state: string;
+}
+
+/** `$defs/WorkspaceList`. */
+export interface WorkspaceListView {
+  readonly items: readonly WorkspaceView[];
+  readonly next_cursor: string | null;
+}
+
+/** `$defs/WorkspaceStatus`. */
+export interface WorkspaceStatusView {
+  readonly dirty_state: string;
+  readonly head_commit?: string;
+  readonly lease_state: string;
+}
+
+/** Wire args of `workspace.create` (`$defs/WorkspaceCreate`). */
+export interface CreateWorkspaceParams {
+  readonly nodeTaskId: string;
+  readonly repositoryId: string;
+  readonly baseCommit: string;
+  readonly workspaceType?: "git_worktree" | "isolated_copy" | "shared_locked" | "readonly";
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `workspace.capture` (`$defs/WorkspaceCaptureRequest`). */
+export interface CaptureWorkspaceParams {
+  readonly workspaceId: string;
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `workspace.remove` (`$defs/WorkspaceRemove`). */
+export interface RemoveWorkspaceParams {
+  readonly workspaceId: string;
+  readonly confirmNoActiveAttempt: true;
+  readonly idempotencyKey: string;
+}
+
+/** Optional filters of `repository.list` / `workspace.list` (`$defs/ScopedListRequest`). */
+export interface ListRepositoriesParams {
+  readonly projectId?: string;
+  readonly pageSize?: number;
+}
+
+export interface ListWorkspacesParams {
+  readonly projectId?: string;
+  readonly nodeTaskId?: string;
+  readonly state?: string;
   readonly pageSize?: number;
 }
 
@@ -1851,6 +1943,99 @@ export function asIterationList(value: unknown): IterationListView {
   return { items: readArray(value, "items", asIteration) };
 }
 
+
+/** Strict parser for `$defs/Repository`. */
+export function asRepository(value: unknown): RepositoryView {
+  if (!isRecord(value)) throw new IpcContractError("Repository must be an object");
+  for (const key of Object.keys(value)) {
+    if (
+      !["repository_id", "project_id", "name", "canonical_root", "default_branch", "git_available"].includes(
+        key,
+      )
+    ) {
+      throw new IpcContractError(`Repository carries an undeclared field: ${key}`);
+    }
+  }
+  const available = value["git_available"];
+  if (typeof available !== "boolean") {
+    throw new IpcContractError("Repository.git_available must be a boolean");
+  }
+  return {
+    repository_id: readString(value, "repository_id"),
+    project_id: readString(value, "project_id"),
+    name: readString(value, "name"),
+    canonical_root: readString(value, "canonical_root"),
+    default_branch: readString(value, "default_branch"),
+    git_available: available,
+  };
+}
+
+/** Strict parser for `$defs/RepositoryList`. */
+export function asRepositoryList(value: unknown): RepositoryListView {
+  if (!isRecord(value)) throw new IpcContractError("RepositoryList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`RepositoryList carries an undeclared field: ${key}`);
+    }
+  }
+  const next = value["next_cursor"];
+  if (next !== null && typeof next !== "string") {
+    throw new IpcContractError("RepositoryList.next_cursor must be a string or null");
+  }
+  return { items: readArray(value, "items", asRepository), next_cursor: next };
+}
+
+/** Strict parser for `$defs/Workspace`. */
+export function asWorkspace(value: unknown): WorkspaceView {
+  if (!isRecord(value)) throw new IpcContractError("Workspace must be an object");
+  for (const key of Object.keys(value)) {
+    if (
+      !["workspace_id", "canonical_path", "branch_name", "dirty_state", "lease_state"].includes(key)
+    ) {
+      throw new IpcContractError(`Workspace carries an undeclared field: ${key}`);
+    }
+  }
+  return {
+    workspace_id: readString(value, "workspace_id"),
+    canonical_path: readString(value, "canonical_path"),
+    branch_name: readString(value, "branch_name"),
+    dirty_state: readString(value, "dirty_state"),
+    lease_state: readString(value, "lease_state"),
+  };
+}
+
+/** Strict parser for `$defs/WorkspaceList`. */
+export function asWorkspaceList(value: unknown): WorkspaceListView {
+  if (!isRecord(value)) throw new IpcContractError("WorkspaceList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items" && key !== "next_cursor") {
+      throw new IpcContractError(`WorkspaceList carries an undeclared field: ${key}`);
+    }
+  }
+  const next = value["next_cursor"];
+  if (next !== null && typeof next !== "string") {
+    throw new IpcContractError("WorkspaceList.next_cursor must be a string or null");
+  }
+  return { items: readArray(value, "items", asWorkspace), next_cursor: next };
+}
+
+/** Strict parser for `$defs/WorkspaceStatus`. */
+export function asWorkspaceStatus(value: unknown): WorkspaceStatusView {
+  if (!isRecord(value)) throw new IpcContractError("WorkspaceStatus must be an object");
+  const view: { -readonly [K in keyof WorkspaceStatusView]: WorkspaceStatusView[K] } = {
+    dirty_state: readString(value, "dirty_state"),
+    lease_state: readString(value, "lease_state"),
+  };
+  const head = value["head_commit"];
+  if (head !== undefined) {
+    if (typeof head !== "string") {
+      throw new IpcContractError("WorkspaceStatus.head_commit must be a string");
+    }
+    view.head_commit = head;
+  }
+  return view;
+}
+
 /** Strict parser for `$defs/DevelopmentTask`. */
 export function asDevelopmentTask(value: unknown): DevelopmentTaskView {
   if (!isRecord(value)) throw new IpcContractError("DevelopmentTask must be an object");
@@ -2165,6 +2350,14 @@ export interface IpcClient {
   readonly claimTask: (params: ClaimTaskParams) => Promise<TaskClaimView>;
   readonly transitionTask: (params: TransitionParams) => Promise<DevelopmentTaskView>;
   readonly releaseClaim: (params: ReleaseClaimParams) => Promise<OperationResultView>;
+  readonly createRepository: (params: CreateRepositoryParams) => Promise<RepositoryView>;
+  readonly listRepositories: (params?: ListRepositoriesParams) => Promise<RepositoryListView>;
+  readonly getRepository: (id: string) => Promise<RepositoryView>;
+  readonly createWorkspace: (params: CreateWorkspaceParams) => Promise<WorkspaceView>;
+  readonly listWorkspaces: (params?: ListWorkspacesParams) => Promise<WorkspaceListView>;
+  readonly getWorkspace: (id: string) => Promise<WorkspaceView>;
+  readonly captureWorkspace: (params: CaptureWorkspaceParams) => Promise<WorkspaceStatusView>;
+  readonly removeWorkspace: (params: RemoveWorkspaceParams) => Promise<OperationResultView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -2802,6 +2995,103 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
       return asOperationResult(
         await call("developmentTask.releaseClaim", {
           id: params.id,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createRepository: async (params) => {
+      if (params.projectId.trim().length === 0 || params.canonicalRoot.trim().length === 0) {
+        throw new IpcContractError("repository.add requires project_id and canonical_root");
+      }
+      return asRepository(
+        await call("repository.add", {
+          project_id: params.projectId,
+          canonical_root: params.canonicalRoot,
+          ...(params.name !== undefined ? { name: params.name } : {}),
+          ...(params.remoteUrl !== undefined ? { remote_url: params.remoteUrl } : {}),
+          ...(params.defaultBranch !== undefined ? { default_branch: params.defaultBranch } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listRepositories: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asRepositoryList(
+        await call("repository.list", {
+          ...(params.projectId !== undefined ? { project_id: params.projectId } : {}),
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+        }),
+      );
+    },
+    getRepository: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("repository.get requires an id");
+      return asRepository(await call("repository.get", { id }));
+    },
+    createWorkspace: async (params) => {
+      if (
+        params.nodeTaskId.trim().length === 0 ||
+        params.repositoryId.trim().length === 0 ||
+        params.baseCommit.trim().length === 0
+      ) {
+        throw new IpcContractError("workspace.create requires node_task_id, repository_id and base_commit");
+      }
+      return asWorkspace(
+        await call("workspace.create", {
+          node_task_id: params.nodeTaskId,
+          repository_id: params.repositoryId,
+          base_commit: params.baseCommit,
+          ...(params.workspaceType !== undefined ? { workspace_type: params.workspaceType } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listWorkspaces: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asWorkspaceList(
+        await call("workspace.list", {
+          ...(params.projectId !== undefined ? { project_id: params.projectId } : {}),
+          ...(params.nodeTaskId !== undefined ? { node_task_id: params.nodeTaskId } : {}),
+          ...(params.state !== undefined ? { state: params.state } : {}),
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+        }),
+      );
+    },
+    getWorkspace: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("workspace.get requires an id");
+      return asWorkspace(await call("workspace.get", { id }));
+    },
+    captureWorkspace: async (params) => {
+      if (params.workspaceId.trim().length === 0) {
+        throw new IpcContractError("workspace.capture requires a workspace_id");
+      }
+      return asWorkspaceStatus(
+        await call("workspace.capture", {
+          workspace_id: params.workspaceId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    removeWorkspace: async (params) => {
+      if (params.workspaceId.trim().length === 0) {
+        throw new IpcContractError("workspace.remove requires a workspace_id");
+      }
+      if (params.confirmNoActiveAttempt !== true) {
+        throw new IpcContractError("workspace.remove requires confirm_no_active_attempt=true");
+      }
+      return asOperationResult(
+        await call("workspace.remove", {
+          workspace_id: params.workspaceId,
+          confirm_no_active_attempt: true,
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

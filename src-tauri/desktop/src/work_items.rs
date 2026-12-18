@@ -21,6 +21,7 @@ use maestro_application::events as rule;
 use maestro_infrastructure::sqlite::{
     Db, DbConfig, DbError, DbErrorCode, EventRepository, NewEvent,
 };
+use rusqlite::OptionalExtension;
 use serde_json::{json, Value};
 
 use crate::db::{
@@ -117,6 +118,18 @@ impl WorkItemRuntime {
         // project, so every declared project_id is accepted but persisted under
         // the M0 skeleton rather than fabricating an arbitrary project row.
         let _project_id = required_str(object, "project_id", correlation_id)?;
+        let repository_id = match object.get("repository_id") {
+            None | Some(Value::Null) => None,
+            Some(value) => {
+                let text = value
+                    .as_str()
+                    .ok_or_else(|| invalid(correlation_id, "repository_id must be a string"))?;
+                if text.trim().is_empty() {
+                    return Err(invalid(correlation_id, "repository_id must not be empty"));
+                }
+                Some(text)
+            }
+        };
         let key = required_str(object, "idempotency_key", correlation_id)?;
         if key.trim().is_empty() {
             return Err(invalid(
@@ -141,6 +154,7 @@ impl WorkItemRuntime {
             "title": title,
             "description": description,
             "priority": priority,
+            "repository_id": repository_id,
         });
         let hash = request_hash(business.clone());
 
@@ -180,6 +194,32 @@ impl WorkItemRuntime {
             }
             Ok(None) => {}
             Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        // M3 D1: a declared repository_id must be a real repository in the
+        // M0 project; it is persisted on the work item revision so task
+        // workspaces can satisfy their repository scope trigger.
+        if let Some(repo_id) = repository_id {
+            let found = db
+                .with(|connection| {
+                    connection
+                        .query_row(
+                            "SELECT 1 FROM project_repositories \
+                             WHERE repository_id = ?1 AND project_id = ?2 AND status = 'active'",
+                            rusqlite::params![repo_id, M0_PROJECT_ID],
+                            |_| Ok(()),
+                        )
+                        .optional()
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "read repository", error)
+                        })
+                })
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+            if found.is_none() {
+                return Err(invalid(
+                    correlation_id,
+                    "repository_id does not exist in the M0 project",
+                ));
+            }
         }
         if let Err(error) = begin_persistent(&db, &scoped, "workItem.create", &hash) {
             return Err(DbCommandError::from_db(error, correlation_id));
@@ -235,14 +275,15 @@ impl WorkItemRuntime {
             .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert work_item", e))?;
             tx.execute(
                 "INSERT INTO work_item_revisions (work_item_revision_id, work_item_id, revision_no, title, description, \
-                 workflow_version_id, team_version_id, workflow_snapshot_json, team_snapshot_json, executor_plan_json, created_at) \
-                 VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, '{}', '{}', '{}', ?7) \
+                 repository_id, workflow_version_id, team_version_id, workflow_snapshot_json, team_snapshot_json, executor_plan_json, created_at) \
+                 VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7, '{}', '{}', '{}', ?8) \
                  ON CONFLICT(work_item_revision_id) DO NOTHING",
                 rusqlite::params![
                     revision_id,
                     work_item_id,
                     title,
                     description,
+                    repository_id,
                     M0_WORKFLOW_VERSION_ID,
                     M0_TEAM_VERSION_ID,
                     now.as_str()

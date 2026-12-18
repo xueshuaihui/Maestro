@@ -85,7 +85,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the forty-four implemented commands", () => {
+test("IPC allowlist contains exactly the fifty-two implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -130,6 +130,14 @@ test("IPC allowlist contains exactly the forty-four implemented commands", () =>
       "developmentTask.claim",
       "developmentTask.transition",
       "developmentTask.releaseClaim",
+      "repository.add",
+      "repository.list",
+      "repository.get",
+      "workspace.create",
+      "workspace.list",
+      "workspace.get",
+      "workspace.capture",
+      "workspace.remove",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -2187,5 +2195,116 @@ test("M2-D4 iteration and development task commands validate and send snake_case
     IpcContractError,
   );
   await assert.rejects(() => client.releaseClaim({ id: "", idempotencyKey: "k" }), IpcContractError);
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+test("M3-D1 repository and workspace commands validate and send snake_case args", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const repository = {
+    repository_id: "repo-fixture-1",
+    project_id: "project-m0",
+    name: "Sample repo",
+    canonical_root: "/tmp/sample-repo",
+    default_branch: "main",
+    git_available: true,
+  };
+  const workspace = {
+    workspace_id: "ws-fixture-1",
+    canonical_path: "/tmp/worktrees/ws-fixture-1",
+    branch_name: "maestro/ws-fixture-1",
+    dirty_state: "clean",
+    lease_state: "held",
+  };
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "repository.add" || command === "repository.get") return repository;
+    if (command === "repository.list") {
+      return { items: [repository], next_cursor: null };
+    }
+    if (command === "workspace.create" || command === "workspace.get") return workspace;
+    if (command === "workspace.list") {
+      return { items: [workspace], next_cursor: null };
+    }
+    if (command === "workspace.capture") {
+      return { dirty_state: "dirty", head_commit: "abc123", lease_state: "held" };
+    }
+    if (command === "workspace.remove") {
+      return { state: "removed", message: "worktree removed" };
+    }
+    throw new Error(`unexpected command ${command}`);
+  });
+
+  const added = await client.createRepository({
+    projectId: "project-m0",
+    canonicalRoot: "/tmp/sample-repo",
+    name: "Sample repo",
+    idempotencyKey: "m3-d1-repo",
+  });
+  assert.equal(added.repository_id, "repo-fixture-1");
+  assert.equal(seen[0]!.command, "repository.add");
+  assert.equal(seen[0]!.args["project_id"], "project-m0");
+  assert.equal(seen[0]!.args["canonical_root"], "/tmp/sample-repo");
+  assert.equal(seen[0]!.args["idempotency_key"], "m3-d1-repo");
+
+  await client.listRepositories({ projectId: "project-m0" });
+  assert.equal(seen[1]!.command, "repository.list");
+  await client.getRepository("repo-fixture-1");
+  assert.equal(seen[2]!.command, "repository.get");
+
+  const created = await client.createWorkspace({
+    nodeTaskId: "dt-fixture-1",
+    repositoryId: "repo-fixture-1",
+    baseCommit: "abc123",
+    workspaceType: "git_worktree",
+    idempotencyKey: "m3-d1-ws",
+  });
+  assert.equal(created.workspace_id, "ws-fixture-1");
+  assert.equal(seen[3]!.command, "workspace.create");
+  assert.equal(seen[3]!.args["node_task_id"], "dt-fixture-1");
+  assert.equal(seen[3]!.args["workspace_type"], "git_worktree");
+  await client.listWorkspaces({ nodeTaskId: "nt-dt-fixture-1" });
+  assert.equal(seen[4]!.command, "workspace.list");
+  assert.equal(seen[4]!.args["node_task_id"], "nt-dt-fixture-1");
+  await client.getWorkspace("ws-fixture-1");
+  assert.equal(seen[5]!.command, "workspace.get");
+  const captured = await client.captureWorkspace({
+    workspaceId: "ws-fixture-1",
+    idempotencyKey: "m3-d1-capture",
+  });
+  assert.equal(captured.dirty_state, "dirty");
+  assert.equal(seen[6]!.command, "workspace.capture");
+  const removed = await client.removeWorkspace({
+    workspaceId: "ws-fixture-1",
+    confirmNoActiveAttempt: true,
+    idempotencyKey: "m3-d1-remove",
+  });
+  assert.equal(removed.state, "removed");
+  assert.equal(seen[7]!.command, "workspace.remove");
+  assert.equal(seen[7]!.args["confirm_no_active_attempt"], true);
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.createRepository({ projectId: "", canonicalRoot: "/x", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.createWorkspace({
+        nodeTaskId: "dt-fixture-1",
+        repositoryId: "repo-fixture-1",
+        baseCommit: "",
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.removeWorkspace({
+        workspaceId: "ws-fixture-1",
+        confirmNoActiveAttempt: false as unknown as true,
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");
 });
