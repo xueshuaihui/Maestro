@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.13.0 — 2026-12-18 M0–M3 全部交付（MVP + 三轮快速迭代，真实客户端验收）
+
+M0–M3 按 PLAN-002 v2.0.0 轻量 3 步流程（构建 + 真实客户端演示 + 冒烟回归）交付，均在 2026-12-18 本机提前完成。契约 additive-only：版本 1.7.0 / schema 1.4.0 / 148 命令 / 62 事件 / 246 `$defs` 冻结不变；命令表面 17→68（仅注册契约已声明命令）。所有演示 gate `verdict=PASS` 并留截图/录屏；`scripts/m0_smoke.py --skip-build` 在同候选 exit 0。逐切片证据与决策见 `docs/iterations/M0-session.md`～`M3-session.md`。
+
+- **M0 — MVP 窄闭环 + 持久化（冻结候选 `65296be2`）**：7 项能力（桌面壳启动/退出、CLI 扫描、UI 建需求、真实 ACP 分发一次、回收结果、三态看板、SQLite 重启恢复）在真实客户端 7/7 PASS；`evidence/acceptance/demo/M0-acceptance-demo.mov` 录屏 + 8 截图；`evidence/acceptance/gate.json` 与 `evidence/smoke/gate.json` verdict=PASS。已知问题登记为 M1 待办（看板 `rLGj90`，`docs/12` §5.1、M0-session §4i/§7）。
+- **M1 — 会话稳定性与多轮执行（收口候选 `a03034f9`）**：D1 多轮执行（`run_no` 递增、历史保留）、D2 错误/超时恢复（失败终态 + 看板回落 + 幂等重试）、D3 长任务不阻塞（异步分发 + daemon IPC 解耦）、D4 日志可观测（终态/耗时/错误/筛选）+ 验收 Demo。`evidence/m1-d1..d4/gate.json` 全 PASS 并留截图/录屏；冒烟与各切片回归 exit 0。事件去重语义按冻结 id 折叠，记录为约束而非缺陷（M1-session §3）。
+- **M2 — 最小角色/团队/工作流/任务领取（收口候选 `81ca9073`，命令表面 17→44）**：D1 角色库、D2 团队/员工库、D3 工作流模板校验与发布、D4 迭代与任务领取/状态流转 + 验收 Demo。`evidence/m2-d1..d4/gate.json` 全 PASS 并留截图/录屏；冒烟 exit 0。
+- **M3 — Git Worktree 隔离、产物交接、QA/返工 + 验收 Demo（收口候选 `bd620039`，命令表面 44→68）**：D1 仓库登记 + 真实 `git worktree` 隔离（`c7944dcf`）、D2 产物登记与交接 accept/consume（`eac508d9`）、D3 缺陷登记/分诊与返工轮次状态机/版本并发（`bd620039`）。`evidence/m3-d1..d3/gate.json` 全 PASS 并留截图 + 三段录屏（41/50/67.6MB）；冒烟 exit 0；M3 退出条件核对见 M3-session §3c.6，主线卡 `rmPBh5` 转 done。
+- **收口门禁**：desktop `cargo test --lib` 105/105 + `cargo fmt` + `cargo clippy --all-targets -D warnings` 全绿；前端 89 IPC + 32 组件测试、`pnpm typecheck/test/lint/build` 全绿；契约/文档守卫（148/62/246、`test_document_contracts.py`、`test_doc_encoding.py`）全绿。
+
 ## V1.12.0 — 2026-12-16 项目暂停与 MVP-first 重排（D-RPLAN-001）
 - 维护者决策 D-RPLAN-001：项目暂停，从"文档先行 + 六门全绿"切换到"快速 MVP → 在其上快速功能迭代"。根因是长期只有契约/用例/证据/性能提交，无可运行客户功能；README 仍标注"尚未代表产品代码已实现"，代码停在骨架。
 - `.maestro/project-bootstrap.yaml`：`active_iteration_status: paused`，停止 I1.1 领取与新功能分支；schema 枚举新增 `paused`。I0.1 Spike、骨架、契约、用例、证据全部保留为 M0/M1 取材库，不删除不重写。
