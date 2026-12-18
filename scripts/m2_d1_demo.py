@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -101,12 +102,16 @@ class RoleDemo(m0_acc.Acceptance):
     def stop_recording(self) -> None:
         if self.rec_proc is None:
             return
-        self.rec_proc.terminate()
-        try:
-            self.rec_proc.wait(timeout=6)
-        except subprocess.TimeoutExpired:
-            self.rec_proc.kill()
+        proc = self.rec_proc
+        if proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
         self.rec_proc = None
+        time.sleep(0.5)
         size = self.rec_path.stat().st_size if self.rec_path.exists() else 0
         self.step("demo_recording_saved", size > 0, bytes=size)
 
