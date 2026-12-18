@@ -131,7 +131,7 @@ class RoleDemo(m0_acc.Acceptance):
         con = sqlite3.connect(str(m0_smoke.DB))
         try:
             return [row[0] for row in con.execute(
-                "SELECT aggregate_id FROM events WHERE event_type = ? ORDER BY cursor",
+                "SELECT payload_json FROM events WHERE event_type = ? ORDER BY cursor",
                 (event_type,),
             ).fetchall()]
         finally:
@@ -226,7 +226,8 @@ class RoleDemo(m0_acc.Acceptance):
             if not self.step("role_publish_gui", published and row2 is not None and row2[2] == "published",
                              status=row2[2] if row2 else None, publish_events=len(events)):
                 raise RuntimeError("role.publish through GUI failed")
-            if not self.step("publish_event_persisted", role_id in events and len(events) >= 1,
+            event_has_role = any(role_id in str(payload) for payload in events)
+            if not self.step("publish_event_persisted", event_has_role and len(events) >= 1,
                              events=len(events)):
                 raise RuntimeError("asset.version.published event missing")
             self.snap(pid, "m2-d1-role-published.png")
