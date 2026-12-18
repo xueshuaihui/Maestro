@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.get"
+description = "Enables the developmentTask.get command without any pre-configured scope."
+commands.allow = ["developmentTask.get"]
+
+[[permission]]
+identifier = "deny-developmentTask.get"
+description = "Denies the developmentTask.get command without any pre-configured scope."
+commands.deny = ["developmentTask.get"]

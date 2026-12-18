@@ -45,6 +45,9 @@ export const EMPLOYEES_PATH = "/employees";
 /** M2 D3: the 工作流库 route gets a real template page. */
 export const WORKFLOWS_PATH = "/workflows";
 
+/** M2 D4: the 研发计划 route gets the iteration + task claim page. */
+export const ITERATIONS_PATH = "/iterations";
+
 /**
  * The design-system gallery is a diagnostics sub-route, not a 15th first-level
  * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not

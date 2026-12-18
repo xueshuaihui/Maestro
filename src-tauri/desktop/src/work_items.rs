@@ -302,7 +302,14 @@ impl WorkItemRuntime {
             }
         }
 
-        let response = work_item_view(&work_item_id, M0_PROJECT_ID, title, "draft", 1);
+        let response = work_item_view(
+            &work_item_id,
+            M0_PROJECT_ID,
+            title,
+            "draft",
+            1,
+            Some(&revision_id),
+        );
         let response_text = response.to_string();
         if let Err(error) = finish_persistent(
             &db,
@@ -512,7 +519,15 @@ impl WorkItemRuntime {
             }
         }
 
-        let response = work_item_view(work_item_id, &project_id, &title, status, revision_no);
+        let revision_id = latest_revision_id(&db, work_item_id);
+        let response = work_item_view(
+            work_item_id,
+            &project_id,
+            &title,
+            status,
+            revision_no,
+            Some(&revision_id),
+        );
         let response_text = response.to_string();
         if let Err(error) = finish_persistent(
             &db,
@@ -593,7 +608,8 @@ impl WorkItemRuntime {
         let items: Vec<Value> = rows
             .iter()
             .map(|(id, project, title, status, revision)| {
-                work_item_view(id, project, title, status, *revision)
+                let revision_id = latest_revision_id(&db, id);
+                work_item_view(id, project, title, status, *revision, Some(&revision_id))
             })
             .collect();
         Ok(json!({ "items": items, "next_cursor": Value::Null }))
@@ -606,18 +622,39 @@ fn work_item_view(
     title: &str,
     status: &str,
     revision_no: i64,
+    current_revision_id: Option<&str>,
 ) -> Value {
-    // Only declared, real fields. `current_revision_id` is optional in the
-    // frozen schema and M0 does not track a stable revision id on the base row,
-    // so it is omitted rather than fabricated; `version` is the real
-    // current_revision_no.
-    json!({
+    // Only declared, real fields. M2 D4: `current_revision_id` is read from the
+    // persisted `work_item_revisions` row (contract already declares it
+    // optional) so iterations/tasks can reference the real revision id.
+    let mut view = json!({
         "work_item_id": id,
         "project_id": project_id,
         "title": title,
         "status": status,
         "version": revision_no,
+    });
+    if let Some(revision_id) = current_revision_id {
+        if !revision_id.is_empty() {
+            view["current_revision_id"] = json!(revision_id);
+        }
+    }
+    view
+}
+
+/// Latest persisted revision id for a work item (empty if none/read failed).
+fn latest_revision_id(db: &Db, work_item_id: &str) -> String {
+    db.with(|connection| {
+        Ok(connection
+            .query_row(
+                "SELECT work_item_revision_id FROM work_item_revisions \
+                 WHERE work_item_id = ?1 ORDER BY revision_no DESC LIMIT 1",
+                [work_item_id],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap_or_default())
     })
+    .unwrap_or_default()
 }
 
 fn invalid(correlation_id: &str, message: &str) -> DbCommandError {

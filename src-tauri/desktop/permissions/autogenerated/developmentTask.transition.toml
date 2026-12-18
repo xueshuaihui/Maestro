@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.transition"
+description = "Enables the developmentTask.transition command without any pre-configured scope."
+commands.allow = ["developmentTask.transition"]
+
+[[permission]]
+identifier = "deny-developmentTask.transition"
+description = "Denies the developmentTask.transition command without any pre-configured scope."
+commands.deny = ["developmentTask.transition"]

@@ -168,6 +168,56 @@ description = "Enables only the read-only workflow.validate command (M2 D3, cont
 commands.allow = ["workflow.validate"]
 
 [[permission]]
+identifier = "allow-iteration-create"
+description = "Enables only the mutating iteration.create command (M2 D4, contract 1.7.0)."
+commands.allow = ["iteration.create"]
+
+[[permission]]
+identifier = "allow-iteration-list"
+description = "Enables only the read-only iteration.list command (M2 D4, contract 1.7.0)."
+commands.allow = ["iteration.list"]
+
+[[permission]]
+identifier = "allow-iteration-get"
+description = "Enables only the read-only iteration.get command (M2 D4, contract 1.7.0)."
+commands.allow = ["iteration.get"]
+
+[[permission]]
+identifier = "allow-iteration-transition"
+description = "Enables only the mutating iteration.transition command (M2 D4, contract 1.7.0)."
+commands.allow = ["iteration.transition"]
+
+[[permission]]
+identifier = "allow-development-task-create-batch"
+description = "Enables only the mutating developmentTask.createBatch command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.createBatch"]
+
+[[permission]]
+identifier = "allow-development-task-list"
+description = "Enables only the read-only developmentTask.list command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.list"]
+
+[[permission]]
+identifier = "allow-development-task-get"
+description = "Enables only the read-only developmentTask.get command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.get"]
+
+[[permission]]
+identifier = "allow-development-task-claim"
+description = "Enables only the mutating developmentTask.claim command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.claim"]
+
+[[permission]]
+identifier = "allow-development-task-transition"
+description = "Enables only the mutating developmentTask.transition command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.transition"]
+
+[[permission]]
+identifier = "allow-development-task-release-claim"
+description = "Enables only the mutating developmentTask.releaseClaim command (M2 D4, contract 1.7.0)."
+commands.allow = ["developmentTask.releaseClaim"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]

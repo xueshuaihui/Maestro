@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.createBatch"
+description = "Enables the developmentTask.createBatch command without any pre-configured scope."
+commands.allow = ["developmentTask.createBatch"]
+
+[[permission]]
+identifier = "deny-developmentTask.createBatch"
+description = "Denies the developmentTask.createBatch command without any pre-configured scope."
+commands.deny = ["developmentTask.createBatch"]

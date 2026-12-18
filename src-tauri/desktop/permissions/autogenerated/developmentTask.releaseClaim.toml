@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.releaseClaim"
+description = "Enables the developmentTask.releaseClaim command without any pre-configured scope."
+commands.allow = ["developmentTask.releaseClaim"]
+
+[[permission]]
+identifier = "deny-developmentTask.releaseClaim"
+description = "Denies the developmentTask.releaseClaim command without any pre-configured scope."
+commands.deny = ["developmentTask.releaseClaim"]

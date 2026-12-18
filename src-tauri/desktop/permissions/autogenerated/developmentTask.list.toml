@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.list"
+description = "Enables the developmentTask.list command without any pre-configured scope."
+commands.allow = ["developmentTask.list"]
+
+[[permission]]
+identifier = "deny-developmentTask.list"
+description = "Denies the developmentTask.list command without any pre-configured scope."
+commands.deny = ["developmentTask.list"]

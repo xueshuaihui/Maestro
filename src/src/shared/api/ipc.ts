@@ -47,6 +47,16 @@ export const ALLOWED_COMMANDS = [
   "workflow.get",
   "workflow.publish",
   "workflow.validate",
+  "iteration.create",
+  "iteration.list",
+  "iteration.get",
+  "iteration.transition",
+  "developmentTask.createBatch",
+  "developmentTask.list",
+  "developmentTask.get",
+  "developmentTask.claim",
+  "developmentTask.transition",
+  "developmentTask.releaseClaim",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -501,6 +511,140 @@ export interface ValidationResultView {
   readonly valid: boolean;
   readonly errors: readonly Record<string, unknown>[];
   readonly warnings: readonly Record<string, unknown>[];
+}
+
+/** `$defs/Iteration` from contract 1.7.0 (M2 D4). */
+export interface IterationView {
+  readonly iteration_id: string;
+  readonly work_item_id: string;
+  readonly iteration_no: number;
+  readonly name: string;
+  readonly status: string;
+  readonly exit_criteria: readonly string[];
+}
+
+/** `$defs/IterationList`. */
+export interface IterationListView {
+  readonly items: readonly IterationView[];
+}
+
+/** Wire args of `iteration.create` (`$defs/IterationCreate`). */
+export interface CreateIterationParams {
+  readonly workItemId: string;
+  readonly workItemRevisionId: string;
+  readonly name: string;
+  readonly goal: string;
+  readonly exitCriteria: readonly string[];
+  readonly scope?: readonly string[];
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `iteration.transition` / `developmentTask.transition` (`$defs/TransitionRequest`). */
+export interface TransitionParams {
+  readonly id: string;
+  readonly targetState: string;
+  readonly expectedVersion: number;
+  readonly reason?: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/DevelopmentTask`. */
+export interface DevelopmentTaskView {
+  readonly development_task_id: string;
+  readonly iteration_id: string;
+  readonly task_key: string;
+  readonly title: string;
+  readonly status: string;
+  readonly revision_no?: number;
+}
+
+/** `$defs/DevelopmentTaskList`. */
+export interface DevelopmentTaskListView {
+  readonly items: readonly DevelopmentTaskView[];
+}
+
+/** M2 D4: one task as accepted by `developmentTask.createBatch` (`$defs/DevelopmentTaskInput`). */
+export interface DevelopmentTaskInput {
+  readonly taskKey: string;
+  readonly title: string;
+  readonly iterationId: string;
+  readonly acceptanceCriteria: readonly string[];
+  readonly description?: string;
+  readonly scope?: readonly string[];
+  readonly nonGoals?: readonly string[];
+  readonly dependencyTaskKeys?: readonly string[];
+  readonly requiredRoleVersionId?: string | null;
+  readonly estimatePoints?: number | null;
+}
+
+/** Wire args of `developmentTask.createBatch` (`$defs/DevelopmentTaskBatchCreate`). */
+export interface CreateTaskBatchParams {
+  readonly workItemId: string;
+  readonly iterationId: string;
+  readonly tasks: readonly DevelopmentTaskInput[];
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/DevelopmentTaskBatchResult`. */
+export interface DevelopmentTaskBatchResultView {
+  readonly created_task_ids: readonly string[];
+  readonly validation: ValidationResultView;
+}
+
+/** Wire args of `developmentTask.claim` (`$defs/ClaimRequest`). */
+export interface ClaimTaskParams {
+  readonly developmentTaskId: string;
+  readonly employeeId: string;
+  readonly teamMemberId?: string | null;
+  readonly ttlSeconds?: number;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/Claim` (additionalProperties: true) from contract 1.7.0. */
+export interface TaskClaimView {
+  readonly claim_id: string;
+  readonly state: string;
+  readonly expires_at?: string;
+  readonly development_task_id?: string;
+  readonly employee_id?: string;
+  readonly task_status?: string;
+}
+
+/** One persisted claim row inside `$defs/DevelopmentTaskDetail.claims`. */
+export interface DevelopmentTaskClaimRecordView {
+  readonly claim_id: string;
+  readonly state: string;
+  readonly employee_id: string;
+  readonly claimed_at?: string;
+  readonly expires_at?: string;
+  readonly released_at?: string;
+}
+
+/** `$defs/DevelopmentTaskDetail`: task + dependencies + claims + executions. */
+export interface DevelopmentTaskDetailView {
+  readonly task: DevelopmentTaskView;
+  readonly dependencies: readonly { readonly development_task_id: string; readonly task_key: string }[];
+  readonly claims: readonly DevelopmentTaskClaimRecordView[];
+  readonly executions: readonly Record<string, unknown>[];
+}
+
+/** Wire args of `developmentTask.releaseClaim` (`$defs/IdempotentIdRequest`). */
+export interface ReleaseClaimParams {
+  readonly id: string;
+  readonly idempotencyKey: string;
+}
+
+/** Optional filters of `developmentTask.list` (`$defs/DevelopmentTaskListRequest`). */
+export interface ListDevelopmentTasksParams {
+  readonly workItemId?: string;
+  readonly iterationId?: string;
+  readonly state?: string;
+  readonly assigneeId?: string;
+}
+
+/** Wire args of `role.list` / `iterations` pagination. */
+export interface ListIterationsParams {
+  readonly pageSize?: number;
 }
 
 /**
@@ -1677,6 +1821,147 @@ export function asValidationResult(value: unknown): ValidationResultView {
   };
 }
 
+/** Strict parser for `$defs/Iteration`. */
+export function asIteration(value: unknown): IterationView {
+  if (!isRecord(value)) throw new IpcContractError("Iteration must be an object");
+  const iterationNo = value["iteration_no"];
+  if (typeof iterationNo !== "number" || !Number.isInteger(iterationNo) || iterationNo < 1) {
+    throw new IpcContractError("Iteration.iteration_no must be a positive integer");
+  }
+  const criteria = value["exit_criteria"];
+  if (!Array.isArray(criteria) || criteria.some((entry) => typeof entry !== "string")) {
+    throw new IpcContractError("Iteration.exit_criteria must be an array of strings");
+  }
+  return {
+    iteration_id: readString(value, "iteration_id"),
+    work_item_id: readString(value, "work_item_id"),
+    iteration_no: iterationNo,
+    name: readString(value, "name"),
+    status: readString(value, "status"),
+    exit_criteria: [...(criteria as string[])],
+  };
+}
+
+/** Strict parser for `$defs/IterationList`. */
+export function asIterationList(value: unknown): IterationListView {
+  if (!isRecord(value)) throw new IpcContractError("IterationList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") throw new IpcContractError(`IterationList carries an undeclared field: ${key}`);
+  }
+  return { items: readArray(value, "items", asIteration) };
+}
+
+/** Strict parser for `$defs/DevelopmentTask`. */
+export function asDevelopmentTask(value: unknown): DevelopmentTaskView {
+  if (!isRecord(value)) throw new IpcContractError("DevelopmentTask must be an object");
+  const view: { -readonly [K in keyof DevelopmentTaskView]: DevelopmentTaskView[K] } = {
+    development_task_id: readString(value, "development_task_id"),
+    iteration_id: readString(value, "iteration_id"),
+    task_key: readString(value, "task_key"),
+    title: readString(value, "title"),
+    status: readString(value, "status"),
+  };
+  const revision = value["revision_no"];
+  if (revision !== undefined) {
+    if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) {
+      throw new IpcContractError("DevelopmentTask.revision_no must be a positive integer");
+    }
+    view.revision_no = revision;
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/DevelopmentTaskList`. */
+export function asDevelopmentTaskList(value: unknown): DevelopmentTaskListView {
+  if (!isRecord(value)) throw new IpcContractError("DevelopmentTaskList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") {
+      throw new IpcContractError(`DevelopmentTaskList carries an undeclared field: ${key}`);
+    }
+  }
+  return { items: readArray(value, "items", asDevelopmentTask) };
+}
+
+/** Strict parser for `$defs/DevelopmentTaskBatchResult`. */
+export function asDevelopmentTaskBatchResult(value: unknown): DevelopmentTaskBatchResultView {
+  if (!isRecord(value)) throw new IpcContractError("DevelopmentTaskBatchResult must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "created_task_ids" && key !== "validation") {
+      throw new IpcContractError(
+        `DevelopmentTaskBatchResult carries an undeclared field: ${key}`,
+      );
+    }
+  }
+  const ids = value["created_task_ids"];
+  if (!Array.isArray(ids) || ids.some((entry) => typeof entry !== "string")) {
+    throw new IpcContractError("created_task_ids must be an array of strings");
+  }
+  return {
+    created_task_ids: [...(ids as string[])],
+    validation: asValidationResult(value["validation"]),
+  };
+}
+
+/** Strict parser for `$defs/Claim` (declared fields are all optional extras). */
+export function asClaim(value: unknown): TaskClaimView {
+  if (!isRecord(value)) throw new IpcContractError("Claim must be an object");
+  const view: { -readonly [K in keyof TaskClaimView]: TaskClaimView[K] } = {
+    claim_id: readString(value, "claim_id"),
+    state: readString(value, "state"),
+  };
+  for (const field of ["expires_at", "development_task_id", "employee_id", "task_status"] as const) {
+    const entry = value[field];
+    if (entry !== undefined && entry !== null) {
+      if (typeof entry !== "string") throw new IpcContractError(`${field} must be a string`);
+      view[field] = entry;
+    }
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/DevelopmentTaskDetail`. */
+export function asDevelopmentTaskDetail(value: unknown): DevelopmentTaskDetailView {
+  if (!isRecord(value)) throw new IpcContractError("DevelopmentTaskDetail must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "task" && key !== "dependencies" && key !== "claims" && key !== "executions") {
+      throw new IpcContractError(`DevelopmentTaskDetail carries an undeclared field: ${key}`);
+    }
+  }
+  const dependencies = readArray(value, "dependencies", (entry) => {
+    if (!isRecord(entry)) throw new IpcContractError("dependency must be an object");
+    return {
+      development_task_id: readString(entry, "development_task_id"),
+      task_key: readString(entry, "task_key"),
+    };
+  });
+  const claims = readArray(value, "claims", (entry) => {
+    if (!isRecord(entry)) throw new IpcContractError("claim must be an object");
+    const claim: { -readonly [K in keyof DevelopmentTaskClaimRecordView]: DevelopmentTaskClaimRecordView[K] } = {
+      claim_id: readString(entry, "claim_id"),
+      state: readString(entry, "state"),
+      employee_id: readString(entry, "employee_id"),
+    };
+    for (const field of ["claimed_at", "expires_at", "released_at"] as const) {
+      const extra = entry[field];
+      if (extra !== undefined && extra !== null) {
+        if (typeof extra !== "string") throw new IpcContractError(`${field} must be a string`);
+        claim[field] = extra;
+      }
+    }
+    return claim;
+  });
+  const executions = (value["executions"] as unknown[] | undefined) ?? [];
+  if (!Array.isArray(executions) || executions.some((entry) => !isRecord(entry))) {
+    throw new IpcContractError("DevelopmentTaskDetail.executions must be an array of objects");
+  }
+  return {
+    task: asDevelopmentTask(value["task"]),
+    dependencies,
+    claims,
+    executions: executions.map((entry) => ({ ...(entry as Record<string, unknown>) })),
+  };
+}
+
 /** Strict parser for `$defs/WorkflowRun`. */
 export function asWorkflowRun(value: unknown): WorkflowRunView {
   if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
@@ -1870,6 +2155,16 @@ export interface IpcClient {
   readonly getWorkflow: (id: string) => Promise<AssetView>;
   readonly publishWorkflow: (params: PublishAssetParams) => Promise<AssetView>;
   readonly validateWorkflow: (id: string) => Promise<ValidationResultView>;
+  readonly createIteration: (params: CreateIterationParams) => Promise<IterationView>;
+  readonly listIterations: (params?: ListIterationsParams) => Promise<IterationListView>;
+  readonly getIteration: (id: string) => Promise<IterationView>;
+  readonly transitionIteration: (params: TransitionParams) => Promise<IterationView>;
+  readonly createTaskBatch: (params: CreateTaskBatchParams) => Promise<DevelopmentTaskBatchResultView>;
+  readonly listDevelopmentTasks: (params?: ListDevelopmentTasksParams) => Promise<DevelopmentTaskListView>;
+  readonly getDevelopmentTask: (id: string) => Promise<DevelopmentTaskDetailView>;
+  readonly claimTask: (params: ClaimTaskParams) => Promise<TaskClaimView>;
+  readonly transitionTask: (params: TransitionParams) => Promise<DevelopmentTaskView>;
+  readonly releaseClaim: (params: ReleaseClaimParams) => Promise<OperationResultView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -2341,6 +2636,175 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
     validateWorkflow: async (id) => {
       if (id.trim().length === 0) throw new IpcContractError("workflow.validate requires an id");
       return asValidationResult(await call("workflow.validate", { id }));
+    },
+    createIteration: async (params) => {
+      if (params.workItemId.trim().length === 0 || params.workItemRevisionId.trim().length === 0) {
+        throw new IpcContractError("iteration.create requires work_item_id and work_item_revision_id");
+      }
+      if (params.name.trim().length === 0 || params.goal.trim().length === 0) {
+        throw new IpcContractError("iteration.create requires a name and goal");
+      }
+      if (params.exitCriteria.length === 0 || params.exitCriteria.some((entry) => entry.trim().length === 0)) {
+        throw new IpcContractError("iteration.create requires at least one exit criterion");
+      }
+      return asIteration(
+        await call("iteration.create", {
+          work_item_id: params.workItemId,
+          work_item_revision_id: params.workItemRevisionId,
+          name: params.name,
+          goal: params.goal,
+          exit_criteria: [...params.exitCriteria],
+          ...(params.scope !== undefined ? { scope: [...params.scope] } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listIterations: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asIterationList(
+        await call("iteration.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+        }),
+      );
+    },
+    getIteration: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("iteration.get requires an id");
+      return asIteration(await call("iteration.get", { id }));
+    },
+    transitionIteration: async (params) => {
+      if (params.id.trim().length === 0 || params.targetState.trim().length === 0) {
+        throw new IpcContractError("iteration.transition requires id and target_state");
+      }
+      if (!Number.isInteger(params.expectedVersion) || params.expectedVersion < 1) {
+        throw new IpcContractError("expected_version must be a positive integer");
+      }
+      return asIteration(
+        await call("iteration.transition", {
+          id: params.id,
+          target_state: params.targetState,
+          expected_version: params.expectedVersion,
+          ...(params.reason !== undefined ? { reason: params.reason } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    createTaskBatch: async (params) => {
+      if (params.workItemId.trim().length === 0 || params.iterationId.trim().length === 0) {
+        throw new IpcContractError("developmentTask.createBatch requires work_item_id and iteration_id");
+      }
+      if (params.tasks.length === 0) {
+        throw new IpcContractError("developmentTask.createBatch requires at least one task");
+      }
+      return asDevelopmentTaskBatchResult(
+        await call("developmentTask.createBatch", {
+          work_item_id: params.workItemId,
+          iteration_id: params.iterationId,
+          tasks: params.tasks.map((task) => {
+            if (task.taskKey.trim().length === 0 || task.title.trim().length === 0) {
+              throw new IpcContractError("each task requires task_key and title");
+            }
+            if (task.iterationId !== params.iterationId) {
+              throw new IpcContractError("each task iteration_id must match the batch iteration_id");
+            }
+            if (task.acceptanceCriteria.length === 0) {
+              throw new IpcContractError("each task requires at least one acceptance criterion");
+            }
+            if (
+              task.estimatePoints !== undefined &&
+              task.estimatePoints !== null &&
+              (!Number.isInteger(task.estimatePoints) ||
+                task.estimatePoints < 1 ||
+                task.estimatePoints > 21)
+            ) {
+              throw new IpcContractError("estimate_points must be an integer in 1..=21");
+            }
+            return {
+              task_key: task.taskKey,
+              title: task.title,
+              iteration_id: task.iterationId,
+              acceptance_criteria: [...task.acceptanceCriteria],
+              ...(task.description !== undefined ? { description: task.description } : {}),
+              ...(task.scope !== undefined ? { scope: [...task.scope] } : {}),
+              ...(task.nonGoals !== undefined ? { non_goals: [...task.nonGoals] } : {}),
+              ...(task.dependencyTaskKeys !== undefined
+                ? { dependency_task_keys: [...task.dependencyTaskKeys] }
+                : {}),
+              ...(task.requiredRoleVersionId !== undefined
+                ? { required_role_version_id: task.requiredRoleVersionId }
+                : {}),
+              ...(task.estimatePoints !== undefined ? { estimate_points: task.estimatePoints } : {}),
+            };
+          }),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listDevelopmentTasks: async (params = {}) => {
+      return asDevelopmentTaskList(
+        await call("developmentTask.list", {
+          ...(params.workItemId !== undefined ? { work_item_id: params.workItemId } : {}),
+          ...(params.iterationId !== undefined ? { iteration_id: params.iterationId } : {}),
+          ...(params.state !== undefined ? { state: params.state } : {}),
+          ...(params.assigneeId !== undefined ? { assignee_id: params.assigneeId } : {}),
+        }),
+      );
+    },
+    getDevelopmentTask: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("developmentTask.get requires an id");
+      return asDevelopmentTaskDetail(await call("developmentTask.get", { id }));
+    },
+    claimTask: async (params) => {
+      if (params.developmentTaskId.trim().length === 0 || params.employeeId.trim().length === 0) {
+        throw new IpcContractError("developmentTask.claim requires development_task_id and employee_id");
+      }
+      if (
+        params.ttlSeconds !== undefined &&
+        (!Number.isInteger(params.ttlSeconds) || params.ttlSeconds < 1 || params.ttlSeconds > 86400)
+      ) {
+        throw new IpcContractError("ttl_seconds must be an integer in 1..=86400");
+      }
+      return asClaim(
+        await call("developmentTask.claim", {
+          development_task_id: params.developmentTaskId,
+          employee_id: params.employeeId,
+          ...(params.teamMemberId !== undefined ? { team_member_id: params.teamMemberId } : {}),
+          ...(params.ttlSeconds !== undefined ? { ttl_seconds: params.ttlSeconds } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    transitionTask: async (params) => {
+      if (params.id.trim().length === 0 || params.targetState.trim().length === 0) {
+        throw new IpcContractError("developmentTask.transition requires id and target_state");
+      }
+      if (!Number.isInteger(params.expectedVersion) || params.expectedVersion < 1) {
+        throw new IpcContractError("expected_version must be a positive integer");
+      }
+      return asDevelopmentTask(
+        await call("developmentTask.transition", {
+          id: params.id,
+          target_state: params.targetState,
+          expected_version: params.expectedVersion,
+          ...(params.reason !== undefined ? { reason: params.reason } : {}),
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    releaseClaim: async (params) => {
+      if (params.id.trim().length === 0) {
+        throw new IpcContractError("developmentTask.releaseClaim requires an id");
+      }
+      return asOperationResult(
+        await call("developmentTask.releaseClaim", {
+          id: params.id,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
     },
     dispatchPrompt: async (params) => {
       if (params.workItemId.trim().length === 0) {

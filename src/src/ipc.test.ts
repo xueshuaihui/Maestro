@@ -35,6 +35,13 @@ import {
   asEventPage,
   asOperationResult,
   asValidationResult,
+  asIteration,
+  asIterationList,
+  asDevelopmentTask,
+  asDevelopmentTaskList,
+  asDevelopmentTaskBatchResult,
+  asClaim,
+  asDevelopmentTaskDetail,
   asSystemStatus,
   asVersionInfo,
   asExecutionLogList,
@@ -78,7 +85,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the thirty-four implemented commands", () => {
+test("IPC allowlist contains exactly the forty-four implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -113,6 +120,16 @@ test("IPC allowlist contains exactly the thirty-four implemented commands", () =
       "workflow.get",
       "workflow.publish",
       "workflow.validate",
+      "iteration.create",
+      "iteration.list",
+      "iteration.get",
+      "iteration.transition",
+      "developmentTask.createBatch",
+      "developmentTask.list",
+      "developmentTask.get",
+      "developmentTask.claim",
+      "developmentTask.transition",
+      "developmentTask.releaseClaim",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -1911,5 +1928,264 @@ test("M0-D8 setWorkItemStatus validates locally and sends snake_case wire args",
       }),
     IpcContractError,
   );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+// M2 D4: iteration.* and developmentTask.* ride on the registered command
+// surface and parse strictly against the contract 1.7.0 $defs.
+test("M2-D4 iteration and development task commands validate and send snake_case args", async () => {
+  const iteration = {
+    iteration_id: "it-fixture",
+    work_item_id: "wi-fixture",
+    iteration_no: 1,
+    name: "Iteration 1",
+    status: "draft",
+    exit_criteria: ["tasks claimable"],
+  };
+  const task = {
+    development_task_id: "dt-fixture",
+    iteration_id: "it-fixture",
+    task_key: "T-1",
+    title: "Define flow",
+    status: "ready",
+    revision_no: 1,
+  };
+  const batch = {
+    created_task_ids: ["dt-fixture"],
+    validation: { valid: true, errors: [], warnings: [] },
+  };
+  const claim = {
+    claim_id: "cl-fixture",
+    state: "active",
+    expires_at: "2027-01-06T00:10:00Z",
+    development_task_id: "dt-fixture",
+    employee_id: "employee-fixture",
+    task_status: "claimed",
+  };
+  const detail = {
+    task,
+    dependencies: [{ development_task_id: "dt-a", task_key: "T-0" }],
+    claims: [{ claim_id: "cl-fixture", state: "active", employee_id: "employee-fixture" }],
+    executions: [],
+  };
+
+  assert.deepEqual(asIteration(iteration), iteration);
+  assert.deepEqual(asIterationList({ items: [iteration] }), { items: [iteration] });
+  assert.throws(() => asIteration({ ...iteration, exit_criteria: "x" }), IpcContractError);
+  assert.throws(() => asIteration({ ...iteration, iteration_no: 0 }), IpcContractError);
+  assert.deepEqual(asDevelopmentTask(task), task);
+  assert.deepEqual(asDevelopmentTaskList({ items: [task] }), { items: [task] });
+  assert.throws(() => asDevelopmentTask({ ...task, revision_no: 0 }), IpcContractError);
+  assert.deepEqual(asDevelopmentTaskBatchResult(batch), batch);
+  assert.throws(() => asDevelopmentTaskBatchResult({ ...batch, extra: 1 }), IpcContractError);
+  assert.deepEqual(asClaim(claim), claim);
+  assert.throws(() => asClaim({ claim_id: "cl", state: 1 }), IpcContractError);
+  assert.deepEqual(asDevelopmentTaskDetail(detail), detail);
+  assert.throws(() => asDevelopmentTaskDetail({ ...detail, extra: 1 }), IpcContractError);
+
+  for (const command of [
+    "iteration.create",
+    "iteration.list",
+    "iteration.get",
+    "iteration.transition",
+    "developmentTask.createBatch",
+    "developmentTask.list",
+    "developmentTask.get",
+    "developmentTask.claim",
+    "developmentTask.transition",
+    "developmentTask.releaseClaim",
+  ] as const) {
+    assert.equal((ALLOWED_COMMANDS as readonly string[]).includes(command), true);
+  }
+
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "iteration.list") return { items: [iteration] };
+    if (command === "iteration.create" || command === "iteration.get" || command === "iteration.transition") {
+      return { ...iteration, status: command === "iteration.create" ? "draft" : "planned" };
+    }
+    if (command === "developmentTask.createBatch") return batch;
+    if (command === "developmentTask.list") return { items: [task] };
+    if (command === "developmentTask.get") return detail;
+    if (command === "developmentTask.claim") return claim;
+    if (command === "developmentTask.transition") return { ...task, status: "in_progress" };
+    if (command === "developmentTask.releaseClaim") return { state: "released", message: "cl-fixture" };
+    throw new Error(`unexpected command ${command}`);
+  });
+
+  await client.createIteration({
+    workItemId: "wi-fixture",
+    workItemRevisionId: "wir-fixture",
+    name: "Iteration 1",
+    goal: "Deliver the minimal flow",
+    exitCriteria: ["tasks claimable"],
+    idempotencyKey: "m2-d4-it",
+  });
+  assert.equal(seen[0]!.command, "iteration.create");
+  assert.equal(seen[0]!.args["work_item_id"], "wi-fixture");
+  assert.equal(seen[0]!.args["work_item_revision_id"], "wir-fixture");
+  assert.deepEqual(seen[0]!.args["exit_criteria"], ["tasks claimable"]);
+  assert.equal(seen[0]!.args["idempotency_key"], "m2-d4-it");
+
+  await client.listIterations({ pageSize: 5 });
+  assert.equal(seen[1]!.command, "iteration.list");
+  assert.equal(seen[1]!.args["page_size"], 5);
+  await client.getIteration("it-fixture");
+  assert.equal(seen[2]!.command, "iteration.get");
+  assert.equal(seen[2]!.args["id"], "it-fixture");
+  await client.transitionIteration({
+    id: "it-fixture",
+    targetState: "planned",
+    expectedVersion: 1,
+    idempotencyKey: "m2-d4-it-t1",
+  });
+  assert.equal(seen[3]!.command, "iteration.transition");
+  assert.equal(seen[3]!.args["target_state"], "planned");
+  assert.equal(seen[3]!.args["expected_version"], 1);
+
+  const batchResult = await client.createTaskBatch({
+    workItemId: "wi-fixture",
+    iterationId: "it-fixture",
+    tasks: [
+      {
+        taskKey: "T-1",
+        title: "Define flow",
+        iterationId: "it-fixture",
+        acceptanceCriteria: ["flow defined"],
+        estimatePoints: 3,
+        dependencyTaskKeys: [],
+      },
+    ],
+    idempotencyKey: "m2-d4-batch",
+  });
+  assert.deepEqual(batchResult.created_task_ids, ["dt-fixture"]);
+  assert.equal(seen[4]!.command, "developmentTask.createBatch");
+  assert.equal(seen[4]!.args["work_item_id"], "wi-fixture");
+  assert.equal(seen[4]!.args["iteration_id"], "it-fixture");
+  assert.deepEqual(seen[4]!.args["tasks"], [
+    {
+      task_key: "T-1",
+      title: "Define flow",
+      iteration_id: "it-fixture",
+      acceptance_criteria: ["flow defined"],
+      dependency_task_keys: [],
+      estimate_points: 3,
+    },
+  ]);
+
+  await client.listDevelopmentTasks({ iterationId: "it-fixture", state: "ready" });
+  assert.equal(seen[5]!.command, "developmentTask.list");
+  assert.equal(seen[5]!.args["iteration_id"], "it-fixture");
+  assert.equal(seen[5]!.args["state"], "ready");
+  await client.getDevelopmentTask("dt-fixture");
+  assert.equal(seen[6]!.command, "developmentTask.get");
+  const claimed = await client.claimTask({
+    developmentTaskId: "dt-fixture",
+    employeeId: "employee-fixture",
+    ttlSeconds: 600,
+    idempotencyKey: "m2-d4-claim",
+  });
+  assert.equal(claimed.claim_id, "cl-fixture");
+  assert.equal(seen[7]!.command, "developmentTask.claim");
+  assert.equal(seen[7]!.args["development_task_id"], "dt-fixture");
+  assert.equal(seen[7]!.args["employee_id"], "employee-fixture");
+  assert.equal(seen[7]!.args["ttl_seconds"], 600);
+  await client.transitionTask({
+    id: "dt-fixture",
+    targetState: "in_progress",
+    expectedVersion: 1,
+    idempotencyKey: "m2-d4-task-t1",
+  });
+  assert.equal(seen[8]!.command, "developmentTask.transition");
+  assert.equal(seen[8]!.args["target_state"], "in_progress");
+  await client.releaseClaim({ id: "cl-fixture", idempotencyKey: "m2-d4-release" });
+  assert.equal(seen[9]!.command, "developmentTask.releaseClaim");
+  assert.equal(seen[9]!.args["id"], "cl-fixture");
+  assert.equal(seen[9]!.args["idempotency_key"], "m2-d4-release");
+
+  const calls = seen.length;
+  await assert.rejects(
+    () =>
+      client.createIteration({
+        workItemId: "wi-fixture",
+        workItemRevisionId: "wir-fixture",
+        name: "Iteration 1",
+        goal: "G",
+        exitCriteria: [],
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.createTaskBatch({
+        workItemId: "wi-fixture",
+        iterationId: "it-fixture",
+        tasks: [],
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.createTaskBatch({
+        workItemId: "wi-fixture",
+        iterationId: "it-fixture",
+        tasks: [
+          {
+            taskKey: "T-1",
+            title: "Define flow",
+            iterationId: "other-it",
+            acceptanceCriteria: ["x"],
+          },
+        ],
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.createTaskBatch({
+        workItemId: "wi-fixture",
+        iterationId: "it-fixture",
+        tasks: [
+          {
+            taskKey: "T-1",
+            title: "Define flow",
+            iterationId: "it-fixture",
+            acceptanceCriteria: ["x"],
+            estimatePoints: 22,
+          },
+        ],
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.claimTask({ developmentTaskId: "dt-fixture", employeeId: "", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.claimTask({
+        developmentTaskId: "dt-fixture",
+        employeeId: "employee-fixture",
+        ttlSeconds: 0,
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.transitionTask({
+        id: "dt-fixture",
+        targetState: "in_progress",
+        expectedVersion: 0,
+        idempotencyKey: "k",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.releaseClaim({ id: "", idempotencyKey: "k" }), IpcContractError);
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");
 });

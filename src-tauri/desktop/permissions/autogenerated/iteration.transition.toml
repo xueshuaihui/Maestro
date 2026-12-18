@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-iteration.transition"
+description = "Enables the iteration.transition command without any pre-configured scope."
+commands.allow = ["iteration.transition"]
+
+[[permission]]
+identifier = "deny-iteration.transition"
+description = "Denies the iteration.transition command without any pre-configured scope."
+commands.deny = ["iteration.transition"]

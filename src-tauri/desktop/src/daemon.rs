@@ -45,6 +45,7 @@ use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
 };
+use crate::tasks::TaskRuntime;
 use crate::work_items::WorkItemRuntime;
 use maestro_ipc::constant_time_eq;
 
@@ -728,6 +729,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let tasks = Arc::new(TaskRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -792,6 +797,7 @@ fn run(config: DaemonConfig) -> i32 {
                     dispatch: Arc::clone(&dispatch),
                     assets: Arc::clone(&assets),
                     employees: Arc::clone(&employees),
+                    tasks: Arc::clone(&tasks),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -825,6 +831,8 @@ struct NodeRef {
     assets: Arc<AssetRuntime>,
     /// M2 D2: employee library runtime (`employee.*` commands).
     employees: Arc<EmployeeRuntime>,
+    /// M2 D4: development iteration + task claim runtime.
+    tasks: Arc<TaskRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2369,6 +2377,213 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M2 D4: iteration + development task claim runtime (additive
+        // contract 1.7.0 iteration.* / developmentTask.* commands). The runtime
+        // owns strict params, idempotency, state machines and declared events.
+        "iteration.create" => match node.tasks.iteration_create(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "iteration.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "iteration.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "iteration.list" => match node.tasks.iteration_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "iteration.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "iteration.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "iteration.get" => match node.tasks.iteration_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "iteration.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "iteration.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "iteration.transition" => match node.tasks.iteration_transition(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "iteration.transition",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "iteration.transition",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "developmentTask.createBatch" => {
+            match node.tasks.task_create_batch(&correlation_id, params) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "developmentTask.createBatch",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "developmentTask.createBatch",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "developmentTask.list" => match node.tasks.task_list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "developmentTask.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "developmentTask.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "developmentTask.get" => match node.tasks.task_get(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "developmentTask.get",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "developmentTask.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "developmentTask.claim" => match node.tasks.task_claim(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "developmentTask.claim",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "developmentTask.claim",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "developmentTask.transition" => match node.tasks.task_transition(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "developmentTask.transition",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "developmentTask.transition",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "developmentTask.releaseClaim" => {
+            match node.tasks.task_release_claim(&correlation_id, params) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "developmentTask.releaseClaim",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "developmentTask.releaseClaim",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2487,6 +2702,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             employees: Arc::new(EmployeeRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            tasks: Arc::new(TaskRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

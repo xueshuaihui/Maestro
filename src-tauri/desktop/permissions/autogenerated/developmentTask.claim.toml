@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-developmentTask.claim"
+description = "Enables the developmentTask.claim command without any pre-configured scope."
+commands.allow = ["developmentTask.claim"]
+
+[[permission]]
+identifier = "deny-developmentTask.claim"
+description = "Denies the developmentTask.claim command without any pre-configured scope."
+commands.deny = ["developmentTask.claim"]

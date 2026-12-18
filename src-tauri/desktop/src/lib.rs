@@ -23,6 +23,7 @@ mod client;
 mod daemon;
 mod db;
 mod employees;
+mod tasks;
 // TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
 // discovery tables + the three cli.scan.* events). No new command surface lives
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
@@ -1500,6 +1501,286 @@ async fn workflow_validate(
     .await
 }
 
+// M2 D4: development iteration + task claim runtime commands (additive,
+// contract 1.7.0). Register only commands already declared in the contract.
+#[command(rename = "iteration.create", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn iteration_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    work_item_revision_id: Option<String>,
+    name: Option<String>,
+    goal: Option<String>,
+    exit_criteria: Option<Vec<String>>,
+    scope: Option<Vec<String>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id.map(Value::from)),
+        (
+            "work_item_revision_id",
+            work_item_revision_id.map(Value::from),
+        ),
+        ("name", name.map(Value::from)),
+        ("goal", goal.map(Value::from)),
+        ("exit_criteria", exit_criteria.map(|v| serde_json::json!(v))),
+        ("scope", scope.map(|v| serde_json::json!(v))),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "iteration.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "iteration.list", rename_all = "snake_case")]
+async fn iteration_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "iteration.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "iteration.get", rename_all = "snake_case")]
+async fn iteration_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "iteration.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "iteration.transition", rename_all = "snake_case")]
+async fn iteration_transition(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+    target_state: Option<String>,
+    expected_version: Option<i64>,
+    reason: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("id", id.map(Value::from)),
+        ("target_state", target_state.map(Value::from)),
+        ("reason", reason.map(Value::from)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    if let Some(version) = expected_version {
+        params.insert("expected_version".to_string(), Value::from(version));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "iteration.transition",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.createBatch", rename_all = "snake_case")]
+async fn development_task_create_batch(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    iteration_id: Option<String>,
+    tasks: Option<Vec<Value>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id.map(Value::from)),
+        ("iteration_id", iteration_id.map(Value::from)),
+        ("tasks", tasks.map(Value::Array)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.createBatch",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.list", rename_all = "snake_case")]
+async fn development_task_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    iteration_id: Option<String>,
+    state: Option<String>,
+    assignee_id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id),
+        ("iteration_id", iteration_id),
+        ("state", state),
+        ("assignee_id", assignee_id),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.get", rename_all = "snake_case")]
+async fn development_task_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.claim", rename_all = "snake_case")]
+async fn development_task_claim(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    development_task_id: Option<String>,
+    employee_id: Option<String>,
+    team_member_id: Option<String>,
+    ttl_seconds: Option<i64>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("development_task_id", development_task_id.map(Value::from)),
+        ("employee_id", employee_id.map(Value::from)),
+        ("team_member_id", team_member_id.map(Value::from)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    if let Some(ttl) = ttl_seconds {
+        params.insert("ttl_seconds".to_string(), Value::from(ttl));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.claim",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.transition", rename_all = "snake_case")]
+async fn development_task_transition(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+    target_state: Option<String>,
+    expected_version: Option<i64>,
+    reason: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("id", id.map(Value::from)),
+        ("target_state", target_state.map(Value::from)),
+        ("reason", reason.map(Value::from)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    if let Some(version) = expected_version {
+        params.insert("expected_version".to_string(), Value::from(version));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.transition",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "developmentTask.releaseClaim", rename_all = "snake_case")]
+async fn development_task_release_claim(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("id", id.map(Value::from)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "developmentTask.releaseClaim",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -1652,6 +1933,16 @@ pub fn run() {
             workflow_get,
             workflow_publish,
             workflow_validate,
+            iteration_create,
+            iteration_list,
+            iteration_get,
+            iteration_transition,
+            development_task_create_batch,
+            development_task_list,
+            development_task_get,
+            development_task_claim,
+            development_task_transition,
+            development_task_release_claim,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -2267,7 +2558,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 34] = [
+    const COMMANDS: [&str; 44] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -2299,13 +2590,23 @@ mod acl_tests {
         "workflow.get",
         "workflow.publish",
         "workflow.validate",
+        "iteration.create",
+        "iteration.list",
+        "iteration.get",
+        "iteration.transition",
+        "developmentTask.createBatch",
+        "developmentTask.list",
+        "developmentTask.get",
+        "developmentTask.claim",
+        "developmentTask.transition",
+        "developmentTask.releaseClaim",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 34] = [
+    const ALIASES: [&str; 44] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -2337,6 +2638,16 @@ mod acl_tests {
         "allow-workflow-get",
         "allow-workflow-publish",
         "allow-workflow-validate",
+        "allow-iteration-create",
+        "allow-iteration-list",
+        "allow-iteration-get",
+        "allow-iteration-transition",
+        "allow-development-task-create-batch",
+        "allow-development-task-list",
+        "allow-development-task-get",
+        "allow-development-task-claim",
+        "allow-development-task-transition",
+        "allow-development-task-release-claim",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

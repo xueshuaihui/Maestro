@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-iteration.get"
+description = "Enables the iteration.get command without any pre-configured scope."
+commands.allow = ["iteration.get"]
+
+[[permission]]
+identifier = "deny-iteration.get"
+description = "Denies the iteration.get command without any pre-configured scope."
+commands.deny = ["iteration.get"]
