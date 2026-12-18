@@ -710,29 +710,44 @@ impl TaskRuntime {
                 "iteration has no persisted revision row",
             ));
         };
+        // Existing tasks of this work item: their keys must stay unique and a
+        // dependency may point at their latest persisted revision.
+        let existing_tasks: BTreeMap<String, String> = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT t.task_key, \
+                         (SELECT r.development_task_revision_id FROM development_task_revisions r \
+                          WHERE r.development_task_id = t.development_task_id \
+                          ORDER BY r.revision_no DESC LIMIT 1) \
+                         FROM development_tasks t WHERE t.work_item_id = ?1",
+                    )
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "prepare existing tasks", e)
+                    })?;
+                let mapped = statement
+                    .query_map([work_item_id], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+                    })
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "query existing tasks", e)
+                    })?;
+                let mut out = BTreeMap::new();
+                for row in mapped {
+                    let (key, revision) = row.map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read existing task", e)
+                    })?;
+                    if let Some(revision) = revision {
+                        out.insert(key, revision);
+                    }
+                }
+                Ok::<BTreeMap<String, String>, DbError>(out)
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         // Reject task_keys that already exist for this work item.
         for entry in &parsed {
             let task_key = entry["task_key"].as_str().unwrap_or("");
-            let exists = db
-                .with(|connection| {
-                    connection
-                        .query_row(
-                            "SELECT 1 FROM development_tasks WHERE work_item_id = ?1 AND task_key = ?2",
-                            rusqlite::params![work_item_id, task_key],
-                            |_| Ok(()),
-                        )
-                        .map(|_| true)
-                        .or_else(|error| match error {
-                            rusqlite::Error::QueryReturnedNoRows => Ok(false),
-                            other => Err(DbError::sqlite(
-                                DbErrorCode::EventReadFailed,
-                                "task key lookup",
-                                other,
-                            )),
-                        })
-                })
-                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-            if exists {
+            if existing_tasks.contains_key(task_key) {
                 return Err(invalid(
                     correlation_id,
                     "task_key already exists for this work item",
@@ -773,10 +788,10 @@ impl TaskRuntime {
                 if dep_key == entry["task_key"].as_str().unwrap_or("") {
                     return Err(invalid(correlation_id, "a task cannot depend on itself"));
                 }
-                if !task_ids_by_key.contains_key(dep_key) {
+                if !task_ids_by_key.contains_key(dep_key) && !existing_tasks.contains_key(dep_key) {
                     return Err(invalid(
                         correlation_id,
-                        "dependency_task_keys references a task not in this batch",
+                        "dependency_task_keys references an unknown task",
                     ));
                 }
             }
@@ -845,8 +860,10 @@ impl TaskRuntime {
                     .cloned()
                     .unwrap_or_default()
                 {
+                    let dep_key = dep.as_str().unwrap_or("");
                     let dep_revision = revision_ids_by_key
-                        .get(dep.as_str().unwrap_or(""))
+                        .get(dep_key)
+                        .or_else(|| existing_tasks.get(dep_key))
                         .cloned()
                         .unwrap_or_default();
                     tx.execute(
@@ -2626,6 +2643,32 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
+        // A new task may depend on an already-persisted task of the same work item.
+        let follow_up = tasks
+            .task_create_batch(
+                "cid-dep-existing",
+                &json!({
+                    "work_item_id": work_item_id,
+                    "iteration_id": iteration_id,
+                    "tasks": [{
+                        "task_key": "T-2",
+                        "title": "Follow up",
+                        "iteration_id": iteration_id,
+                        "acceptance_criteria": ["follows T-1"],
+                        "dependency_task_keys": ["T-1"]
+                    }],
+                    "idempotency_key": key("dep-existing"),
+                }),
+            )
+            .expect("task may depend on a persisted task");
+        let follow_up_id = follow_up["created_task_ids"][0]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let follow_detail = tasks
+            .task_get("cid-dep-existing-get", &json!({"id": follow_up_id}))
+            .expect("follow-up detail");
+        assert_eq!(follow_detail["dependencies"][0]["task_key"], "T-1");
 
         // Claiming with an unknown or disabled employee is rejected
         assert!(tasks
