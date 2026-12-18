@@ -97,11 +97,19 @@ jobs:
             exit 1
           fi
           # The binary must embed the exact tag commit (same mechanism the
-          # acceptance/smoke harness checks with `strings`).
-          if ! strings "$BIN" | grep -q "${{ github.sha }}"; then
-            echo "::error::release binary does not embed HEAD ${{ github.sha }}" >&2
-            exit 1
-          fi
+          # acceptance/smoke harness checks with `strings`). We read the bytes
+          # in Python instead of `strings | grep -q`: on macOS `strings` exits
+          # non-zero on SIGPIPE when grep -q closes the pipe early, which fails
+          # the step under `set -o pipefail` even though the commit is present.
+          python3 - "$BIN" "${{ github.sha }}" <<'PY'
+          import sys
+          data = open(sys.argv[1], "rb").read()
+          commit = sys.argv[2].encode()
+          if commit not in data:
+              print(f"::error::release binary does not embed HEAD {sys.argv[2]}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified embedded commit {sys.argv[2]}")
+          PY
           echo "app=$APP" >> "$GITHUB_OUTPUT"
           echo "Found app bundle: $APP"
 
