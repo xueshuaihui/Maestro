@@ -16,6 +16,9 @@ pub mod bridge;
 // launcher) and dispatch runtime. The protocol driver is unit-tested with
 // in-memory streams; no real CLI is spawned in `cargo test`.
 mod acp;
+// M2: asset runtime (role / team / workflow libraries) over the frozen
+// contract 1.7.0 `role.*` / `team.*` / `workflow.*` commands and existing tables.
+mod assets;
 mod client;
 mod daemon;
 mod db;
@@ -1061,6 +1064,119 @@ async fn work_item_set_status(
 // M0 D6: `execution.dispatchPrompt` (additive, contract 1.7.0) plus the two
 // already-declared read commands `workflowRun.list` / `executionLog.list`.
 // Additive proxies onto the real daemon; the shell never spawns a CLI itself.
+// M2 D1: role library commands (additive, contract 1.7.0). Each proxies onto
+// the real daemon like the work item commands; the asset runtime owns strict
+// params, idempotency, events and rows.
+#[command(rename = "role.create", rename_all = "snake_case")]
+#[allow(clippy::too_many_arguments)]
+async fn role_create(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    name: Option<String>,
+    responsibility: Option<String>,
+    description: Option<String>,
+    skills: Option<Vec<String>>,
+    input_schema: Option<Value>,
+    output_schema: Option<Value>,
+    acceptance_rules: Option<Vec<Value>>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("name", name.map(Value::from)),
+        ("responsibility", responsibility.map(Value::from)),
+        ("description", description.map(Value::from)),
+        (
+            "skills",
+            skills.map(|v| Value::Array(v.into_iter().map(Value::from).collect())),
+        ),
+        ("input_schema", input_schema),
+        ("output_schema", output_schema),
+        ("acceptance_rules", acceptance_rules.map(Value::Array)),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "role.create",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "role.list", rename_all = "snake_case")]
+async fn role_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(value) = cursor {
+        params.insert("cursor".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "role.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "role.get", rename_all = "snake_case")]
+async fn role_get(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    id: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(value) = id {
+        params.insert("id".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "role.get",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "role.publish", rename_all = "snake_case")]
+async fn role_publish(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    asset_id: Option<String>,
+    draft_version_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("asset_id", asset_id),
+        ("draft_version_id", draft_version_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "role.publish",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 #[command(rename = "execution.dispatchPrompt", rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
 async fn execution_dispatch_prompt(
@@ -1196,6 +1312,10 @@ pub fn run() {
             work_item_create,
             work_item_list,
             work_item_set_status,
+            role_create,
+            role_list,
+            role_get,
+            role_publish,
             execution_dispatch_prompt,
             workflow_run_list,
             execution_log_list
@@ -1811,7 +1931,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 17] = [
+    const COMMANDS: [&str; 21] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -1826,13 +1946,17 @@ mod acl_tests {
         "workItem.create",
         "workItem.list",
         "workItem.setStatus",
+        "role.create",
+        "role.list",
+        "role.get",
+        "role.publish",
         "execution.dispatchPrompt",
         "workflowRun.list",
         "executionLog.list",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 17] = [
+    const ALIASES: [&str; 21] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -1847,6 +1971,10 @@ mod acl_tests {
         "allow-work-item-create",
         "allow-work-item-list",
         "allow-work-item-set-status",
+        "allow-role-create",
+        "allow-role-list",
+        "allow-role-get",
+        "allow-role-publish",
         "allow-execution-dispatch-prompt",
         "allow-workflow-run-list",
         "allow-execution-log-list",

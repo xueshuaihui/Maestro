@@ -30,6 +30,10 @@ export const ALLOWED_COMMANDS = [
   "workItem.create",
   "workItem.list",
   "workItem.setStatus",
+  "role.create",
+  "role.list",
+  "role.get",
+  "role.publish",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -364,6 +368,51 @@ export interface ListWorkItemsParams {
 /** The three target statuses `workItem.setStatus` may write (M0 D8 additive). */
 export const WORK_ITEM_BOARD_TARGETS = ["draft", "running", "accepted"] as const;
 export type WorkItemBoardTargetStatus = (typeof WORK_ITEM_BOARD_TARGETS)[number];
+
+/**
+ * `$defs/Asset` from contract 1.7.0 (additionalProperties:true). M2 exposes
+ * the frozen declared keys plus the real display fields the runtime returns.
+ */
+export interface AssetView {
+  readonly asset_id: string;
+  readonly version_id: string;
+  readonly status: string;
+  readonly deprecated_at: string | null;
+  readonly deprecated_by: string | null;
+  readonly superseded_by_version_id: string | null;
+  readonly asset_type?: string;
+  readonly version?: number;
+}
+
+/** `$defs/AssetList`: exactly `items`. */
+export interface AssetListView {
+  readonly items: readonly AssetView[];
+}
+
+/** Wire args of `role.create` (`$defs/RoleCreate`). */
+export interface CreateRoleParams {
+  readonly name: string;
+  readonly responsibility: string;
+  readonly description?: string;
+  readonly skills?: readonly string[];
+  readonly inputSchema?: Record<string, unknown>;
+  readonly outputSchema?: Record<string, unknown>;
+  readonly acceptanceRules?: readonly unknown[];
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `role.publish` (`$defs/PublishAsset`). */
+export interface PublishAssetParams {
+  readonly assetId: string;
+  readonly draftVersionId: string;
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `role.list` (`$defs/ListRequest`). */
+export interface ListAssetsParams {
+  readonly pageSize?: number;
+  readonly cursor?: string | null;
+}
 
 /**
  * M0 D8: the minimal three-column board. Existing `work_items.status` values
@@ -1434,6 +1483,44 @@ export function asWorkItemList(value: unknown): WorkItemListView {
   return { items, next_cursor: cursor };
 }
 
+/** Strict parser for `$defs/Asset` (declared keys + real display fields). */
+export function asAsset(value: unknown): AssetView {
+  if (!isRecord(value)) throw new IpcContractError("Asset must be an object");
+  const assetId = readString(value, "asset_id");
+  const versionId = readString(value, "version_id");
+  const status = readString(value, "status");
+  const view: { -readonly [K in keyof AssetView]: AssetView[K] } = {
+    asset_id: assetId,
+    version_id: versionId,
+    status,
+    deprecated_at: readNullableString(value, "deprecated_at"),
+    deprecated_by: readNullableString(value, "deprecated_by"),
+    superseded_by_version_id: readNullableString(value, "superseded_by_version_id"),
+  };
+  const assetType = value["asset_type"];
+  if (assetType !== undefined) {
+    if (typeof assetType !== "string") throw new IpcContractError("asset_type must be a string");
+    view.asset_type = assetType;
+  }
+  const version = value["version"];
+  if (version !== undefined) {
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+      throw new IpcContractError("version must be a positive integer");
+    }
+    view.version = version;
+  }
+  return view;
+}
+
+/** Strict parser for `$defs/AssetList`. */
+export function asAssetList(value: unknown): AssetListView {
+  if (!isRecord(value)) throw new IpcContractError("AssetList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") throw new IpcContractError(`AssetList carries an undeclared field: ${key}`);
+  }
+  return { items: readArray(value, "items", asAsset) };
+}
+
 /** Strict parser for `$defs/WorkflowRun`. */
 export function asWorkflowRun(value: unknown): WorkflowRunView {
   if (!isRecord(value)) throw new IpcContractError("WorkflowRun must be an object");
@@ -1610,6 +1697,10 @@ export interface IpcClient {
   readonly createWorkItem: (params: CreateWorkItemParams) => Promise<WorkItemView>;
   readonly listWorkItems: (params?: ListWorkItemsParams) => Promise<WorkItemListView>;
   readonly setWorkItemStatus: (params: SetWorkItemStatusParams) => Promise<WorkItemView>;
+  readonly createRole: (params: CreateRoleParams) => Promise<AssetView>;
+  readonly listRoles: (params?: ListAssetsParams) => Promise<AssetListView>;
+  readonly getRole: (id: string) => Promise<AssetView>;
+  readonly publishRole: (params: PublishAssetParams) => Promise<AssetView>;
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
@@ -1870,6 +1961,58 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           work_item_id: params.workItemId,
           status: params.status,
           idempotency_key: params.idempotencyKey,
+        }),
+      );
+    },
+    createRole: async (params) => {
+      if (params.name.trim().length === 0) {
+        throw new IpcContractError("role.create requires a non-empty name");
+      }
+      if (params.responsibility.trim().length === 0) {
+        throw new IpcContractError("role.create requires a non-empty responsibility");
+      }
+      return asAsset(
+        await call("role.create", {
+          name: params.name,
+          responsibility: params.responsibility,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+          ...(params.description !== undefined ? { description: params.description } : {}),
+          ...(params.skills !== undefined ? { skills: [...params.skills] } : {}),
+          ...(params.inputSchema !== undefined ? { input_schema: params.inputSchema } : {}),
+          ...(params.outputSchema !== undefined ? { output_schema: params.outputSchema } : {}),
+          ...(params.acceptanceRules !== undefined
+            ? { acceptance_rules: [...params.acceptanceRules] }
+            : {}),
+        }),
+      );
+    },
+    listRoles: async (params = {}) => {
+      if (
+        params.pageSize !== undefined &&
+        (!Number.isInteger(params.pageSize) || params.pageSize < 1 || params.pageSize > 500)
+      ) {
+        throw new IpcContractError("page_size must be an integer in 1..=500");
+      }
+      return asAssetList(
+        await call("role.list", {
+          ...(params.pageSize !== undefined ? { page_size: params.pageSize } : {}),
+          ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
+        }),
+      );
+    },
+    getRole: async (id) => {
+      if (id.trim().length === 0) throw new IpcContractError("role.get requires an id");
+      return asAsset(await call("role.get", { id }));
+    },
+    publishRole: async (params) => {
+      if (params.assetId.trim().length === 0 || params.draftVersionId.trim().length === 0) {
+        throw new IpcContractError("role.publish requires asset_id and draft_version_id");
+      }
+      return asAsset(
+        await call("role.publish", {
+          asset_id: params.assetId,
+          draft_version_id: params.draftVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );
     },

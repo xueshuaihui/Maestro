@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-role.get"
+description = "Enables the role.get command without any pre-configured scope."
+commands.allow = ["role.get"]
+
+[[permission]]
+identifier = "deny-role.get"
+description = "Denies the role.get command without any pre-configured scope."
+commands.deny = ["role.get"]

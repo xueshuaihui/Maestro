@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-role.create"
+description = "Enables the role.create command without any pre-configured scope."
+commands.allow = ["role.create"]
+
+[[permission]]
+identifier = "deny-role.create"
+description = "Denies the role.create command without any pre-configured scope."
+commands.deny = ["role.create"]

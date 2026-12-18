@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-role.list"
+description = "Enables the role.list command without any pre-configured scope."
+commands.allow = ["role.list"]
+
+[[permission]]
+identifier = "deny-role.list"
+description = "Denies the role.list command without any pre-configured scope."
+commands.deny = ["role.list"]

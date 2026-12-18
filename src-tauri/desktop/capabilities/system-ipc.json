@@ -18,6 +18,10 @@
     "allow-work-item-create",
     "allow-work-item-list",
     "allow-work-item-set-status",
+    "allow-role-create",
+    "allow-role-list",
+    "allow-role-get",
+    "allow-role-publish",
     "allow-execution-dispatch-prompt",
     "allow-workflow-run-list",
     "allow-execution-log-list"

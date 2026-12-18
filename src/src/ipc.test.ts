@@ -22,6 +22,8 @@ import {
   SCAN_MODES,
   SHUTDOWN_MODES,
   asAgentClientListResult,
+  asAsset,
+  asAssetList,
   asCliListResult,
   asCliScanResult,
   asDbBackupResult,
@@ -73,7 +75,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the seventeen implemented commands", () => {
+test("IPC allowlist contains exactly the twenty-one implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -91,6 +93,10 @@ test("IPC allowlist contains exactly the seventeen implemented commands", () => 
       "workItem.create",
       "workItem.list",
       "workItem.setStatus",
+      "role.create",
+      "role.list",
+      "role.get",
+      "role.publish",
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
@@ -1443,6 +1449,81 @@ test("M1-D4 run timing fields, duration and run/log filters come from persisted 
   assert.deepEqual(filterExecutionLogs(logs, "all"), logs);
   assert.equal(executionLogError(failedLog), "ACP server error -32000: boom");
   assert.equal(executionLogError(completedLog), null);
+});
+
+const M2_ASSET = {
+  asset_id: "role-0000000000000001",
+  version_id: "role-v1-0000000000000001",
+  status: "draft",
+  deprecated_at: null,
+  deprecated_by: null,
+  superseded_by_version_id: null,
+  asset_type: "role",
+  version: 1,
+};
+
+test("M2-D1 role create/list/get/publish validate and send snake_case args", async () => {
+  assert.deepEqual(asAsset(M2_ASSET), M2_ASSET);
+  assert.deepEqual(asAssetList({ items: [M2_ASSET] }), { items: [M2_ASSET] });
+  assert.throws(() => asAsset({ ...M2_ASSET, version: 0 }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, deprecated_at: 1 }), IpcContractError);
+  assert.throws(() => asAssetList({ items: [M2_ASSET], extra: 1 }), IpcContractError);
+  assert.ok(ALLOWED_COMMANDS.includes("role.create"));
+  assert.ok(ALLOWED_COMMANDS.includes("role.publish"));
+
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "role.list") return { items: [M2_ASSET] };
+    return M2_ASSET;
+  });
+  const created = await client.createRole({
+    name: "Reviewer",
+    responsibility: "review code",
+    skills: ["rust"],
+    idempotencyKey: "m2-role-1",
+  });
+  assert.equal(created.asset_id, M2_ASSET.asset_id);
+  const createCall = seen[0]!;
+  assert.equal(createCall.command, "role.create");
+  assert.equal(createCall.args["name"], "Reviewer");
+  assert.equal(createCall.args["responsibility"], "review code");
+  assert.deepEqual(createCall.args["skills"], ["rust"]);
+  assert.equal(createCall.args["idempotency_key"], "m2-role-1");
+
+  const list = await client.listRoles({ pageSize: 10 });
+  assert.equal(list.items.length, 1);
+  assert.equal(seen[1]!.command, "role.list");
+  assert.equal(seen[1]!.args["page_size"], 10);
+
+  await client.getRole(M2_ASSET.asset_id);
+  assert.equal(seen[2]!.command, "role.get");
+  assert.equal(seen[2]!.args["id"], M2_ASSET.asset_id);
+
+  await client.publishRole({
+    assetId: M2_ASSET.asset_id,
+    draftVersionId: M2_ASSET.version_id,
+    idempotencyKey: "m2-pub-1",
+  });
+  assert.equal(seen[3]!.command, "role.publish");
+  assert.equal(seen[3]!.args["asset_id"], M2_ASSET.asset_id);
+  assert.equal(seen[3]!.args["draft_version_id"], M2_ASSET.version_id);
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.createRole({ name: "", responsibility: "x", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.createRole({ name: "x", responsibility: "y", idempotencyKey: "" }),
+    IpcContractError,
+  );
+  await assert.rejects(() => client.listRoles({ pageSize: 999 }), IpcContractError);
+  await assert.rejects(
+    () => client.publishRole({ assetId: "", draftVersionId: "v", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
 });
 
 test("M0-D6 dispatchPrompt/listWorkflowRuns/listExecutionLog validate and send snake_case args", async () => {

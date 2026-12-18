@@ -35,6 +35,7 @@ use maestro_ipc::envelope::{self as ipc_envelope, EnvelopeError};
 use maestro_ipc::shell::{self as ipc_shell, FrameReadError};
 use serde_json::{json, Map, Value};
 
+use crate::assets::{AssetKind, AssetRuntime};
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::discovery::DiscoveryRuntime;
@@ -716,6 +717,12 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // M2: the asset runtime (role/team/workflow libraries) shares the same
+    // maestro.db handle; it writes the already-existing asset tables.
+    let assets = Arc::new(AssetRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -778,6 +785,7 @@ fn run(config: DaemonConfig) -> i32 {
                     discovery: Arc::clone(&discovery),
                     work_items: Arc::clone(&work_items),
                     dispatch: Arc::clone(&dispatch),
+                    assets: Arc::clone(&assets),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -807,6 +815,8 @@ struct NodeRef {
     work_items: Arc<WorkItemRuntime>,
     /// M0 D6: ACP dispatch + workflow run / execution log reads.
     dispatch: Arc<DispatchRuntime>,
+    /// M2: role / team / workflow asset libraries.
+    assets: Arc<AssetRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -2002,6 +2012,82 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // M2 D1: role library (additive contract 1.7.0 role.* commands). The
+        // asset runtime owns strict params, idempotency, events and rows; these
+        // arms only log + encode, mirroring the work item arms above.
+        "role.create" => match node.assets.create(AssetKind::Role, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "role.create",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "role.create",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "role.list" => match node.assets.list(AssetKind::Role, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("role.list", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "role.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "role.get" => match node.assets.get(AssetKind::Role, &correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line("role.get", "ok", "OK", &correlation_id));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "role.get",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "role.publish" => match node
+            .assets
+            .publish(AssetKind::Role, &correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "role.publish",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "role.publish",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -2112,6 +2198,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             dispatch: Arc::new(DispatchRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            assets: Arc::new(AssetRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
@@ -2599,6 +2689,124 @@ mod tests {
             node,
             shared,
         )
+    }
+
+    // M2 D1: role.create/list/publish through the real daemon dispatch path —
+    // strict params, idempotency, real SQLite rows and asset.version.published.
+    fn m2_role_create(node: &NodeRef, shared: &Shared, id: &str, key: &str, name: &str) -> Value {
+        dispatch(
+            &frame(
+                "t0ken-value",
+                "role.create",
+                id,
+                json!({
+                    "name": name,
+                    "responsibility": "review code",
+                    "skills": ["rust"],
+                    "idempotency_key": key,
+                }),
+            ),
+            node,
+            shared,
+        )
+    }
+
+    #[test]
+    fn m2_d1_role_create_list_publish_and_idempotent_replay() {
+        let dir = temp_dir("m2-role-d1");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let before = dispatch(
+            &frame("t0ken-value", "role.list", "cid-m2-list-0", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(before["result"]["items"].as_array().map(Vec::len), Some(0));
+
+        let created = m2_role_create(
+            &node,
+            &shared,
+            "cid-m2-create-1",
+            "m2-role-key-1",
+            "Reviewer",
+        );
+        assert_eq!(created["result"]["status"], "draft");
+        let role_id = created["result"]["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["result"]["version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        // Same key replay is side-effect free and byte-identical.
+        let replay = m2_role_create(
+            &node,
+            &shared,
+            "cid-m2-replay-1",
+            "m2-role-key-1",
+            "Reviewer",
+        );
+        assert_eq!(replay["result"], created["result"]);
+
+        let listed = dispatch(
+            &frame("t0ken-value", "role.list", "cid-m2-list-1", json!({})),
+            &node,
+            &shared,
+        );
+        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(1));
+
+        let published = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.publish",
+                "cid-m2-pub-1",
+                json!({
+                    "asset_id": role_id,
+                    "draft_version_id": version_id,
+                    "idempotency_key": "m2-pub-key-1",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(published["result"]["status"], "published");
+
+        let got = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.get",
+                "cid-m2-get-1",
+                json!({"id": role_id}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(got["result"]["status"], "published");
+
+        // The frozen asset.version.published event was really appended.
+        let events = dispatch(
+            &frame(
+                "t0ken-value",
+                "event.replay",
+                "cid-m2-ev-1",
+                json!({"after_cursor": 0, "limit": 100}),
+            ),
+            &node,
+            &shared,
+        );
+        let event_types: Vec<&str> = events["result"]["events"]
+            .as_array()
+            .map(|array| {
+                array
+                    .iter()
+                    .filter_map(|event| event["event_type"].as_str())
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert!(
+            event_types.contains(&"asset.version.published"),
+            "publish event must be present, got {event_types:?}"
+        );
     }
 
     #[test]

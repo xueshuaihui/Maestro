@@ -83,6 +83,26 @@ description = "Enables only the mutating workItem.setStatus command (M0 D8, cont
 commands.allow = ["workItem.setStatus"]
 
 [[permission]]
+identifier = "allow-role-create"
+description = "Enables only the mutating role.create command (M2 D1, contract 1.7.0)."
+commands.allow = ["role.create"]
+
+[[permission]]
+identifier = "allow-role-list"
+description = "Enables only the read-only role.list command (M2 D1, contract 1.7.0)."
+commands.allow = ["role.list"]
+
+[[permission]]
+identifier = "allow-role-get"
+description = "Enables only the read-only role.get command (M2 D1, contract 1.7.0)."
+commands.allow = ["role.get"]
+
+[[permission]]
+identifier = "allow-role-publish"
+description = "Enables only the mutating role.publish command (M2 D1, contract 1.7.0)."
+commands.allow = ["role.publish"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]
