@@ -2612,7 +2612,16 @@ pub fn run() {
             // db.* commands: exactly one 015 spawn gate for the whole app.
             let supervisor = Arc::new(Supervisor::new(dir));
             app.manage(Arc::clone(&supervisor));
+            let startup_supervisor = Arc::clone(&supervisor);
             app.manage(Arc::new(DaemonBridge::new(supervisor)));
+            // RQO920 / PRD-CLI-001: bring the daemon up on startup instead of
+            // waiting for a front-end button. This is the same idempotent 015
+            // spawn gate `system.getStatus` uses; no second spawn path exists.
+            // ensure_running() may wait up to SPAWN_WAIT_MS for the runtime
+            // publication, so it must run off the UI thread.
+            tauri::async_runtime::spawn_blocking(move || {
+                startup_supervisor.ensure_running();
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -2716,6 +2725,49 @@ mod tests {
         assert_eq!(identity.contract_version, "1.7.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
+    }
+
+    #[test]
+    fn release_shell_hides_the_windows_console() {
+        // RQO920: source-text guard in the style of the generate_handler!
+        // guard below. include_str! pins the shipped main.rs at compile time.
+        let main_rs = include_str!("main.rs");
+        let attribute = "#![cfg_attr(not(debug_assertions), windows_subsystem = \"windows\")]";
+        assert!(
+            main_rs.contains(attribute),
+            "main.rs must declare {attribute} for release builds"
+        );
+        let before_main = main_rs.split("fn main()").next().unwrap_or("");
+        assert!(
+            before_main.contains(attribute),
+            "windows_subsystem must be an inner attribute above fn main"
+        );
+        assert!(
+            !main_rs.contains("windows_subsystem = \"console\""),
+            "the shell must never force the console subsystem"
+        );
+    }
+
+    #[test]
+    fn startup_brings_up_the_daemon_off_the_ui_thread() {
+        // RQO920: the setup closure must auto-start through the same 015 spawn
+        // gate and must not block the window for the publication wait.
+        let lib_rs = include_str!("lib.rs");
+        let setup = lib_rs
+            .split(".setup(|app| {")
+            .nth(1)
+            .unwrap_or_else(|| panic!("setup closure is missing"))
+            .split("Ok(())")
+            .next()
+            .unwrap_or("");
+        assert!(
+            setup.contains("ensure_running()"),
+            "startup must call the one spawn gate"
+        );
+        assert!(
+            setup.contains("spawn_blocking"),
+            "startup spawn must not block the UI thread"
+        );
     }
 
     #[test]

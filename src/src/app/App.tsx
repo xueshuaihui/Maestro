@@ -6,6 +6,7 @@ import {
   DESIGN_SYSTEM_PATH,
   DIAGNOSTICS_PATH,
   NAV_ITEMS,
+  STARTUP_CLI_PATH,
   EMPLOYEES_PATH,
   ROLES_PATH,
   TEAMS_PATH,
@@ -36,6 +37,12 @@ import { IterationPlanPage } from "../features/iterations/IterationPlanPage.js";
 import { WorkspacesPage } from "../features/workspaces/WorkspacesPage.js";
 import { ArtifactsEventsPage } from "../features/artifacts/ArtifactsEventsPage.js";
 import { DefectsReworkPage } from "../features/defects/DefectsReworkPage.js";
+import { StartupCliPage } from "../features/startup-cli/StartupCliPage.js";
+import {
+  initialStartupScanSnapshot,
+  runStartupScan,
+  startupScanReducer,
+} from "../features/startup-cli/state-machine.js";
 import {
   EVENT_PAGE_SERVER_LIMIT,
   newCorrelationId,
@@ -273,6 +280,32 @@ export function App({ client }: AppProps): JSX.Element {
   const isWorkspaces = route.state.path === WORKSPACES_PATH;
   const isArtifactsEvents = route.state.path === ARTIFACTS_EVENTS_PATH;
   const isDefectsRework = route.state.path === DEFECTS_REWORK_PATH;
+  // RQO920 / PRD-CLI-001: the empty hash route is the P00 first screen too.
+  const isStartupCli = route.state.path === STARTUP_CLI_PATH || route.state.path === "/";
+
+  // ---- Startup discovery state. Owned by the shell (not the page) so one
+  // scan per app start survives navigation and the result is on screen as
+  // soon as the operator returns to 启动与资源.
+  const [startupScan, dispatchStartupScan] = useReducer(
+    startupScanReducer,
+    initialStartupScanSnapshot,
+  );
+  const startupScanBusy = useRef(false);
+  const startStartupScan = useCallback(
+    async (mode: ScanMode) => {
+      if (startupScanBusy.current) return;
+      startupScanBusy.current = true;
+      try {
+        await runStartupScan(client, dispatchStartupScan, mode);
+      } finally {
+        startupScanBusy.current = false;
+      }
+    },
+    [client],
+  );
+  useEffect(() => {
+    void startStartupScan("incremental");
+  }, [startStartupScan]);
 
   /**
    * One key per logical DB operation. When `Reuse last key (replay)` is
@@ -680,7 +713,7 @@ export function App({ client }: AppProps): JSX.Element {
           <div className="maestro-brand">Maestro</div>
           <Menu
             mode="inline"
-            selectedKeys={[route.state.path]}
+            selectedKeys={[isStartupCli ? STARTUP_CLI_PATH : route.state.path]}
             items={NAV_ITEMS.map((entry) => ({ key: entry.path, label: entry.label }))}
             onClick={({ key }) => route.navigate(key)}
           />
@@ -693,7 +726,12 @@ export function App({ client }: AppProps): JSX.Element {
             <Typography.Text strong>Maestro Desktop Client</Typography.Text>
           </Layout.Header>
           <Layout.Content className="maestro-content">
-            {isDesignSystem ? (
+            {isStartupCli ? (
+              <StartupCliPage
+                snapshot={startupScan}
+                onRescan={(mode) => void startStartupScan(mode)}
+              />
+            ) : isDesignSystem ? (
               <DesignSystemPage />
             ) : isWorkItems ? (
               <WorkItemsPage client={client} />

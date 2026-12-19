@@ -17,7 +17,9 @@
     "src/shared/ui/**/*.ts",
     "src/shared/ui/**/*.tsx",
     "src/features/design-system/**/*.ts",
-    "src/features/design-system/**/*.tsx"
+    "src/features/design-system/**/*.tsx",
+    "src/features/startup-cli/**/*.ts",
+    "src/features/startup-cli/**/*.tsx"
   ],
   "exclude": []
 }

@@ -30,6 +30,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("settings", "系统设置"),
 ];
 
+/** P00 first-level route; the empty hash path renders the same first screen. */
+export const STARTUP_CLI_PATH = "/startup-cli";
+
 export const DIAGNOSTICS_PATH = "/diagnostics";
 
 /** M0 D5: the first-level 需求工作台 route gets a real work item page. */
