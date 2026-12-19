@@ -163,3 +163,23 @@ D1 决策见 §3a.5，D2 决策见 §3b.5，D3 决策见 §3c.5。
 - M3-D1（2026-12-18 本机）：提交 `c7944dcf` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d1/gate.json`，head `c7944dcf`）与冒烟回归 exit 0 后在主线卡评论同步。
 - M3-D2（2026-12-18 本机）：提交 `eac508d9` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d2/gate.json`，head `eac508d9`）与冒烟回归 exit 0 后在主线卡评论同步。
 - M3-D3（2026-12-18 本机）：提交 `bd620039` + 本文档提交推送 `origin/main`；真机演示 PASS（`evidence/m3-d3/gate.json`，head `bd620039`）与冒烟回归 exit 0 后在主线卡评论同步；M3 三切片全部 DONE，退出条件核对见 §3c.6，主线卡 `rmPBh5` 转 done。
+
+## 7. rQO920 BUG 真机闭环（2026-12-19 接手）
+
+任务 `rQO920`（优先级 urgent，状态 running、无人认领）由接手方在本机接手处理。负责人反馈为启动弹终端、启动无 CLI 检测、交互闭环断链三项。
+
+### 7.1 前任修复的独立复核
+前任提交 `54070ca`（release 隐藏 Windows 控制台 + 启动自动扫描 CLI + P00 启动首屏）经接手方独立重跑确认真实有效：`cargo test --lib` 267 passed（根 workspace）、前端 typecheck exit 0 / 36 tests passed、`pnpm build` exit 0、release 重建成功并 ad-hoc codesign、二进制内嵌 HEAD commit。契约未改版本（仍 1.7.0 / 148 / 62 / 246）。
+
+### 7.2 纠正"真机 GUI 无法验证"的误判
+前任评论称本机独立桌面 host 故障（requires_admin）跑不了 GUI 点击，把真机验证移到其他机器。接手方实测 `AXIsProcessTrusted=true`，项目自带 `scripts/client_harness.py` 的自编译 AX/keystroke 驱动（非 computer-use 宿主）可用，CodeBuddy CN（buddycn 5.0.0）已登录。据此在本机真机跑通完整 smoke：`54070ca` 与最终 `c9e68ac` 两个 HEAD 均 15 步全 PASS（M-S1 步骤 3-7：建需求→真实 ACP 分发→回收结果→重启仍在），证据在 `evidence/rqo920-smoke/` 与 `evidence/rqo920-smoke-final/`。故前任"步骤 3-7 待真机验证"的边界已被本机真机证据消解。
+
+### 7.3 新发现的残留缺陷与修复
+真机首屏 AX dump 暴露前任修复未覆盖的核心场景：正常 graceful 退出后 `runtime/daemon.json` 保留 `"stopped": true`；`Supervisor::ensure_running()` 按 AC-02（crash-suppression）遇到 stopped publication 拒绝 spawn，导致再次双击启动时 daemon 未起、首屏 `Offline / daemon_state=STOPPED`、CLI 自动扫描不执行——正是负责人反馈"启动没有预期 CLI 检测"的高频场景。`m0_smoke.py` 因每阶段手动点 "Start / Reconnect Daemon"（清 publication）而掩盖了此问题。
+
+修复（`c9e68ac`，按主 Agent 编排/独立 Subagent 实现的任务约束）：新增 `Supervisor::prepare_launch()`，把冷启动视为显式重启请求，清理上次 graceful 退出留下的 stopped publication，再走既有 `ensure_running()` spawn 路径；stale(crash) 证据、fresh 附着、corrupt 文件均不触碰，`ensure_running()` 与 AC-02 完全不变。desktop workspace 单测 110 passed（含 3 个新测试 `rqo920_prepare_launch_*`），fmt/clippy(-D warnings) 干净。
+
+真机 A/B 决定性验证（证据 `evidence/rqo920-smoke/startup-fix-axdump.txt`）：启动前 `stopped=true`、instance `inst-6919`；用修复版启动后 `stopped=false`、**新 instance `inst-9437`**，首屏不再 Offline/STOPPED，三计数真实产出（发现数 172 / 可用数 1 / 异常数 2）。修复后完整 smoke 15 步再次全 PASS，无回归。
+
+### 7.4 结论与边界
+M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。已知非阻断限制：契约无 CLI 版本/来源字段，首屏这两列显示「—」（遵守 additive-only 未改契约版本）；Windows 安装包双击不弹控制台的验证沿用前任在 Windows runner 上的 PE Subsystem 字节级证据（本机为 macOS，无法复跑 exe）。结构化证据见 `evidence/rqo920-smoke/closure-report.json`。
