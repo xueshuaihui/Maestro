@@ -2615,11 +2615,16 @@ pub fn run() {
             let startup_supervisor = Arc::clone(&supervisor);
             app.manage(Arc::new(DaemonBridge::new(supervisor)));
             // RQO920 / PRD-CLI-001: bring the daemon up on startup instead of
-            // waiting for a front-end button. This is the same idempotent 015
-            // spawn gate `system.getStatus` uses; no second spawn path exists.
+            // waiting for a front-end button. A cold launch is an explicit
+            // restart request, so prepare_launch() clears a `stopped`
+            // publication left by the previous graceful shutdown; the same
+            // idempotent 015 spawn gate `system.getStatus` then decides whether
+            // to spawn. Crash/stale evidence is still preserved (AC-02), and a
+            // fresh publication is still attached to without a second daemon.
             // ensure_running() may wait up to SPAWN_WAIT_MS for the runtime
             // publication, so it must run off the UI thread.
             tauri::async_runtime::spawn_blocking(move || {
+                startup_supervisor.prepare_launch();
                 startup_supervisor.ensure_running();
             });
             Ok(())

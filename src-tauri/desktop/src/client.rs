@@ -245,6 +245,35 @@ impl Supervisor {
         }
     }
 
+    /// Prepare a cold app launch as an explicit restart request.
+    ///
+    /// A graceful desktop shutdown leaves a `stopped` publication behind. On
+    /// the next launch that publication must be cleared so the existing spawn
+    /// path can bring the daemon up and the CLI auto-scan can run. This is the
+    /// same decision the user makes by clicking "Start / Reconnect Daemon",
+    /// which calls `force_after_confirmation` and clears the publication.
+    ///
+    /// Returns `true` when a spawn may proceed (no publication, or a stopped
+    /// publication that was just cleared). Crash evidence is preserved: a
+    /// stale publication, a fresh publication to attach to and a corrupt or
+    /// unsupported publication all return `false` without touching the file.
+    /// `ensure_running` itself is unchanged and keeps enforcing AC-02.
+    pub fn prepare_launch(&self) -> bool {
+        let _gate = self
+            .spawn_gate
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        match read_runtime(&self.runtime_dir) {
+            Ok(runtime) if runtime.stopped => {
+                clear_publication(&self.runtime_dir);
+                true
+            }
+            Err(crate::runtime::RuntimeReadError::NotFound) => true,
+            Ok(runtime) if !is_fresh(&runtime, now_ms()) => false,
+            _ => false,
+        }
+    }
+
     /// Start the real daemon and wait (bounded) for its publication.
     pub fn spawn(&self) -> Result<(), &'static str> {
         let mut guard = self
@@ -908,5 +937,44 @@ mod tests {
     fn tc109_probe_budget_and_stale_threshold_are_the_frozen_values() {
         assert_eq!(PROBE_TIMEOUT_MS, 800);
         assert_eq!(HEARTBEAT_STALE_MS, 3_000);
+    }
+
+    #[test]
+    fn rqo920_prepare_launch_clears_a_stopped_publication() {
+        let dir = temp_dir("launch-stopped");
+        publication(&dir, true, true);
+        let supervisor = Supervisor::new(dir.clone());
+        assert!(supervisor.prepare_launch());
+        assert!(
+            !runtime_path(&dir).exists(),
+            "a cold launch must clear the previous graceful shutdown's Stopped publication"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rqo920_prepare_launch_keeps_a_fresh_publication_for_attach() {
+        let dir = temp_dir("launch-fresh");
+        publication(&dir, true, false);
+        let supervisor = Supervisor::new(dir.clone());
+        assert!(!supervisor.prepare_launch());
+        assert!(
+            runtime_path(&dir).exists(),
+            "a fresh publication must be attached to, never cleared"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rqo920_prepare_launch_preserves_stale_crash_evidence() {
+        let dir = temp_dir("launch-stale");
+        publication(&dir, false, false);
+        let supervisor = Supervisor::new(dir.clone());
+        assert!(!supervisor.prepare_launch());
+        assert!(
+            runtime_path(&dir).exists(),
+            "AC-02: a stale publication is crash evidence and must survive a launch"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
