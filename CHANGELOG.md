@@ -9,6 +9,7 @@
 - **签名方案**：沿用 M0–M3 既有方案——macOS ad-hoc 签名（`codesign --force --deep --sign -`，无 Apple Developer ID/公证，首次运行需右键打开或移除隔离属性）；Windows MSI 未签名（无代码签名证书，沿用 deploy/windows 历史方案，per-user 安装免 UAC）。两者均无正式签名资产，如需消除系统告警须另配 Developer ID / EV 代码签名证书与公证。
 - **门禁**：改版本后 Rust workspace `cargo test --workspace`（全部 crate 全绿）、前端 `pnpm typecheck`/`test`（IPC 89/89 + 组件 32/32）/`lint`/`build`、契约与文档守卫、`m0_smoke.py --skip-build` exit 0 均通过。`ci_plan_sync --check` 的 `cargo-lock.sha256` 失配为 I1.1-orchestration-session.md 已登记的既有红灯（ci-plan.json 为 `# GENERATED` 投影，不手编）。
 - **发版**：推送 `main` 后创建 annotated tag `v0.0.1` 触发本流水线；Release 产物包含双架构 `.dmg`/`.app.tar.gz` 与校验和，构建身份 `Maestro Desktop Client 0.0.1`。
+- **重发（2026-12-20，同版本）**：将 annotated tag `v0.0.1` 从首版 commit `353fc4f4` 强制移到含 rQO920 修复的 HEAD `3d023938` 并 push，触发 release 流水线全量重建，`--clobber` 覆盖既有 8 个产物（run `50511166507`，三个 job 全 success）。重发产物纳入 `54070ca`（release 隐藏 Windows 控制台 + 启动自动 CLI 扫描）与 `c9e68ac`（冷启动清理 stopped publication 使 daemon 自动拉起、CLI 扫描真正执行）两处修复；三个平台二进制均在 CI 内校验内嵌 commit `3d023938`，各平台 SHA256SUMS 随产物更新。真机 M-S1 七步全 PASS、完整 smoke 15 步 PASS（见 `docs/iterations/M3-session.md` §7）。版本号、签名方案、契约版本（1.7.0 / 148 命令 / 62 事件 / 246 `$defs`）均不变。
 
 ## V1.13.0 — 2026-12-18 M0–M3 全部交付（MVP + 三轮快速迭代，真实客户端验收）
 

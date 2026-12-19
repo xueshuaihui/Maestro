@@ -183,3 +183,6 @@ D1 决策见 §3a.5，D2 决策见 §3b.5，D3 决策见 §3c.5。
 
 ### 7.4 结论与边界
 M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。已知非阻断限制：契约无 CLI 版本/来源字段，首屏这两列显示「—」（遵守 additive-only 未改契约版本）；Windows 安装包双击不弹控制台的验证沿用前任在 Windows runner 上的 PE Subsystem 字节级证据（本机为 macOS，无法复跑 exe）。结构化证据见 `evidence/rqo920-smoke/closure-report.json`。
+
+### 7.5 同版本重发 v0.0.1（2026-12-20）
+为使发布产物包含上述修复，将 annotated tag `v0.0.1` 从首版 commit `353fc4f4` 强制移到含修复的 HEAD `3d023938` 并 push（tag object `0093c109`），触发 release 流水线重跑（run `50511166507`）：`build-windows`、`build-macos(x64)`、`build-macos(aarch64)` 三个 job 全 success，`gh release upload --clobber` 覆盖原 8 个产物（双架构 `.dmg`/`.app.tar.gz` + Windows `.msi` + 三份 SHA256SUMS），产物更新时间全部刷新。三个平台二进制均在 CI 内通过 `Verified embedded commit 3d0239386faa3ade7aeda856a419efe0ea17d6b9` 字节校验，各平台 SHA256SUMS 随产物重建更新。Release 说明同步标注重发内容，仍为非 draft/非预发布。版本号、签名方案（macOS ad-hoc / Windows 未签名）、契约版本均不变。
