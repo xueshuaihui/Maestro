@@ -1,5 +1,13 @@
 # Changelog
 
+## V0.0.1-shell — 2026-12-20 外壳布局对齐 V3.2 原型（不改发版产物）
+
+- **背景**：负责人反馈 3.3 原型与 MVP 实现相对 `docs/prototype/maestro_v3_2_prototype.html` 视觉/布局差异大；确认处置方向为"延续 V3.2 布局结构"。原型 README 明确两原型均为交互示意、实现以 `docs/03`/`docs/24`/`contracts/` 为准，本次仅对齐视觉层，不改功能、数据绑定、契约与版本号。
+- **外壳**：`navigation.ts` 给 14 项导航加纯展示分组元数据（`NAV_GROUPS` 四组：工作入口/团队资产/研发协作/记录与治理）与字形；标签、路径、顺序、数量不变（TC-001 冻结）。`App.tsx` 侧边栏改为品牌 mark + 分组菜单 + 图标 + 启动项真实 CLI 计数 badge + 底部 daemon 连接状态；顶栏改为面包屑 + 导航搜索框（仅过滤渲染层，不改 NAV_ITEMS）+ ↻ 刷新。`styles.css` 引入原型配色变量与外壳视觉规则。
+- **内容区**：启动页/需求页加 `maestro-page` 类，套用原型页面头（h1+副标题）、四列统计卡网格与 card/table 卡片视觉；所有数字仍来自真实 IPC，不使用原型 mock 数据。
+- **无障碍/真机兼容**：图标与计数用 `aria-hidden` 的真实 `<span>` 而非 CSS `::before`——WebKit 会把 generated content 折入 AX title，导致真机脚本精确点击 `"需求工作台"` 失败；改回后 AX 树 title 为纯文本，smoke 恢复全绿。
+- **门禁**：前端 typecheck/lint/test（36/36）/build 全绿；真机 smoke `evidence/layout-v32-smoke-final/` 15 步全 PASS（两次截图留存）；本改动不改 Rust/契约，Release v0.0.1 产物未重建（属后续发版决策）。
+
 ## V0.0.1 — 2026-12-19 首个正式客户端发版（GitHub Release 自动构建）
 
 - **版本号收敛为 `0.0.1`**：`src/package.json`、`src-tauri/desktop/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/desktop/Cargo.toml`（含两份 `Cargo.lock`）从 `0.1.0` 改为 `0.0.1`，与 GitHub 上既有 `v0.0.1-beta.1~4` 预发布系列连续；直接绑定版本的可运行测试/脚本/安装器命名同步（IPC/组件/构建/状态机单测、`m0_acceptance.py`、两个 crate 单测、Windows MSI 命名）。`docs/iterations/**` 中的 `0.1.0` 是历史证据记录，保持不变。

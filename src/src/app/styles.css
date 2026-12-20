@@ -1,12 +1,29 @@
 :root {
   color-scheme: light;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* V3.2 prototype palette. Shell-only; theme tokens in docs/24 stay authoritative. */
+  --maestro-bg: #f5f7fb;
+  --maestro-panel: #ffffff;
+  --maestro-line: #e4e9f0;
+  --maestro-text: #202b3a;
+  --maestro-muted: #718096;
+  --maestro-blue: #2563eb;
+  --maestro-bluebg: #edf4ff;
+  --maestro-green: #16865b;
+  --maestro-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
 }
 
 body {
   margin: 0;
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--maestro-bg);
+  color: var(--maestro-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.maestro-shell .maestro-content {
+  background: var(--maestro-bg);
 }
 
 *:focus-visible {
@@ -14,14 +31,141 @@ body {
   outline-offset: 2px;
 }
 
+/* V3.2 prototype shell: grouped sidebar, brand mark, counts and daemon foot. */
+.maestro-shell .maestro-sider {
+  background: var(--maestro-panel);
+  border-right: 1px solid var(--maestro-line);
+}
+
 .maestro-shell .maestro-brand {
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 20px;
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.maestro-shell .maestro-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--maestro-blue);
+  color: #ffffff;
   font-size: 16px;
-  padding: 16px;
+}
+
+.maestro-shell .maestro-nav .ant-menu-item-group-title {
+  padding: 13px 11px 6px;
+  color: #9aa4b2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.maestro-shell .maestro-nav .ant-menu-item {
+  color: #526174;
+  border-radius: 8px;
+}
+
+.maestro-shell .maestro-nav .ant-menu-item-selected {
+  background: var(--maestro-bluebg);
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+/* Glyph and count are aria-hidden real spans (not CSS generated content):
+   WebKit folds ::before text into the AX title, which would break the exact
+   title presses of the real-GUI harness. */
+.maestro-shell .maestro-nav-item {
+  display: flex;
+  align-items: center;
+}
+
+.maestro-shell .maestro-nav-glyph {
+  display: inline-block;
+  width: 18px;
+  color: var(--maestro-muted);
+}
+
+.maestro-shell .maestro-nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 7px;
+  border-radius: 20px;
+  background: #eef2f7;
+  color: #526174;
+  font-size: 11px;
+  text-align: center;
+}
+
+.maestro-shell .maestro-sider-bottom {
+  margin-top: auto;
+  border-top: 1px solid var(--maestro-line);
+  padding: 14px 8px 0;
+}
+
+.maestro-shell .maestro-diagnostics-link {
+  color: var(--maestro-muted) !important;
+  font-size: 12px;
+}
+
+.maestro-shell .maestro-daemon-status {
+  padding: 8px 8px 0;
+  color: var(--maestro-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.maestro-shell .maestro-daemon-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #9aa4b2;
+}
+
+.maestro-shell .maestro-daemon-dot.online {
+  background: var(--maestro-green);
+}
+
+.maestro-shell .maestro-daemon-sub {
+  margin-left: 13px;
+}
+
+.maestro-shell .maestro-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  height: 60px;
+  padding: 0 26px;
+  background: var(--maestro-panel);
+  border-bottom: 1px solid var(--maestro-line);
+}
+
+.maestro-shell .maestro-crumb {
+  color: var(--maestro-muted);
+  font-size: 12px;
+}
+
+.maestro-shell .maestro-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.maestro-shell .maestro-search {
+  width: 280px;
 }
 
 .maestro-shell .maestro-content {
-  padding: 24px;
+  padding: 25px 28px 45px;
+  max-width: 1500px;
+  margin: 0 auto;
 }
 
 .maestro-shell .maestro-status {
@@ -97,4 +241,58 @@ body {
 
 .d8-board-item-meta {
   font-size: 12px;
+}
+
+/* V3.2 prototype content area: page head, stat cards and notice surfaces.
+   Applied opt-in via .maestro-page so existing diagnostics/forms are untouched. */
+.maestro-shell .maestro-page > .ant-typography h4,
+.maestro-shell .maestro-page h4.ant-typography {
+  font-size: 23px;
+  line-height: 1.25;
+  margin: 0 0 5px;
+}
+
+.maestro-shell .maestro-page .maestro-page-sub {
+  font-size: 12px;
+  color: var(--maestro-muted);
+  margin: 0 0 19px;
+}
+
+.maestro-shell .maestro-page .maestro-kv {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 15px;
+}
+
+.maestro-shell .maestro-page .maestro-kv dt,
+.maestro-shell .maestro-page .maestro-kv dd {
+  margin: 0;
+}
+
+.maestro-shell .maestro-page .maestro-kv dt {
+  padding: 14px 16px 0;
+  color: var(--maestro-muted);
+  font-size: 12px;
+  background: var(--maestro-panel);
+  border: 1px solid var(--maestro-line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.maestro-shell .maestro-page .maestro-kv dd {
+  padding: 0 16px 14px;
+  font-size: 23px;
+  font-weight: 700;
+  background: var(--maestro-panel);
+  border: 1px solid var(--maestro-line);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  box-shadow: var(--maestro-shadow);
+}
+
+.maestro-shell .maestro-page .ant-table-wrapper .ant-table,
+.maestro-shell .maestro-page .ant-card {
+  background: var(--maestro-panel);
+  border-radius: 8px;
 }

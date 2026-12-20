@@ -95,8 +95,11 @@ export function StartupCliPage({ snapshot, onRescan }: StartupCliPageProps): JSX
       : null;
 
   return (
-    <section aria-label="启动与资源">
+    <section aria-label="启动与资源" className="maestro-page">
       <Typography.Title level={4}>启动与资源</Typography.Title>
+      <p className="maestro-page-sub">
+        应用启动首先扫描本机可用 Agent CLI。扫描结果进入本机执行资源池，不创建员工、团队或员工会话。
+      </p>
       <p className="maestro-health" role="status" aria-live="polite">
         <strong>{snapshot.label}</strong>
         {snapshot.state === "offline" ? ` — ${redactDiagnosticText(snapshot.reason)}` : ""}

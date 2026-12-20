@@ -416,7 +416,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   ];
 
   return (
-    <section aria-label="需求工作台">
+    <section aria-label="需求工作台" className="maestro-page">
       <Typography.Title level={4}>需求工作台</Typography.Title>
       <Typography.Paragraph type="secondary">
         M0 D5 · 表单创建 Work Item，落库后列表可见，刷新后仍在。 M0 D6 · 选需求 +

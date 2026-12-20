@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { JSX } from "react";
-import { Button, Layout, MaestroProvider, Menu, Typography } from "@maestro/ui";
+import { Breadcrumb, Button, Input, Layout, MaestroProvider, Menu } from "@maestro/ui";
 
 import {
   DESIGN_SYSTEM_PATH,
   DIAGNOSTICS_PATH,
+  NAV_GROUPS,
   NAV_ITEMS,
+  labelForPath,
   STARTUP_CLI_PATH,
   EMPLOYEES_PATH,
   ROLES_PATH,
@@ -41,7 +43,9 @@ import { StartupCliPage } from "../features/startup-cli/StartupCliPage.js";
 import {
   initialStartupScanSnapshot,
   runStartupScan,
+  startupScanCounters,
   startupScanReducer,
+  visibleStartupScanData,
 } from "../features/startup-cli/state-machine.js";
 import {
   EVENT_PAGE_SERVER_LIMIT,
@@ -216,6 +220,9 @@ function parseReplayInput(afterCursor: string, limit: string): { after: number; 
 
 export function App({ client }: AppProps): JSX.Element {
   const route = useRoute();
+  // V3.2 prototype shell: the top-bar search filters the sidebar only. It
+  // never mutates NAV_ITEMS (TC-001 freezes labels/order/count).
+  const [navQuery, setNavQuery] = useState("");
   const [snapshot, dispatch] = useReducer(pageReducer, initialPageSnapshot);
   const [lastStatus, setLastStatus] = useState<SystemStatusView | null>(null);
   const [versionInfo, setVersionInfo] = useState<VersionInfoView | null>(null);
@@ -706,24 +713,96 @@ export function App({ client }: AppProps): JSX.Element {
     }
   }, [client, silentStatus]);
 
+  // ---- V3.2 prototype shell projections. Pure presentation over real state:
+  // labels/paths/count stay frozen (TC-001), and every number below comes from
+  // a real IPC-derived snapshot rather than the prototype's mock data.
+  const navQueryTrimmed = navQuery.trim().toLowerCase();
+  const navScanData = visibleStartupScanData(startupScan);
+  const navCliAvailable = navScanData === null ? null : startupScanCounters(navScanData).available;
+  const groupedMenuItems = NAV_GROUPS.map((group) => ({
+    key: `group-${group}`,
+    type: "group" as const,
+    label: group,
+    children: NAV_ITEMS.filter(
+      (entry) =>
+        entry.group === group &&
+        (navQueryTrimmed.length === 0 || entry.label.toLowerCase().includes(navQueryTrimmed)),
+    ).map((entry) => ({
+      key: entry.path,
+      label: (
+        <span className="maestro-nav-item">
+          {/* aria-hidden keeps the AX title exactly the plain label so the
+              real-GUI harness's exact press() matches. WebKit includes CSS
+              generated content in the accessible name, hence real hidden spans. */}
+          <span className="maestro-nav-glyph" aria-hidden="true">
+            {entry.glyph}
+          </span>
+          {entry.label}
+          {entry.path === STARTUP_CLI_PATH && navCliAvailable !== null ? (
+            <span className="maestro-nav-count" aria-hidden="true">
+              {navCliAvailable}
+            </span>
+          ) : null}
+        </span>
+      ),
+    })),
+  })).filter((group) => group.children.length > 0);
+  const breadcrumbLabel = isDesignSystem
+    ? "设计系统"
+    : isDiagnostics
+      ? "Dev / Diagnostics"
+      : labelForPath(route.state.path);
+  const daemonConnected = lastStatus !== null && daemonIsRunning(lastStatus);
+  const cliAvailable = navCliAvailable;
+
   return (
     <MaestroProvider>
       <Layout className="maestro-shell" style={{ minHeight: "100vh" }}>
-        <Layout.Sider width={240} theme="light">
-          <div className="maestro-brand">Maestro</div>
+        <Layout.Sider width={236} theme="light" className="maestro-sider">
+          <div className="maestro-brand">
+            <span className="maestro-brand-mark">M</span>
+            <span>Maestro</span>
+          </div>
           <Menu
             mode="inline"
+            className="maestro-nav"
             selectedKeys={[isStartupCli ? STARTUP_CLI_PATH : route.state.path]}
-            items={NAV_ITEMS.map((entry) => ({ key: entry.path, label: entry.label }))}
+            items={groupedMenuItems}
             onClick={({ key }) => route.navigate(key)}
           />
-          <Button type="text" block onClick={() => route.navigate(DIAGNOSTICS_PATH)}>
-            Dev / Diagnostics
-          </Button>
+          <div className="maestro-sider-bottom">
+            <Button type="text" block className="maestro-diagnostics-link" onClick={() => route.navigate(DIAGNOSTICS_PATH)}>
+              Dev / Diagnostics
+            </Button>
+            <div className="maestro-daemon-status">
+              <span className={daemonConnected ? "maestro-daemon-dot online" : "maestro-daemon-dot"} />
+              {daemonConnected ? "Maestro Daemon · 已连接" : "Maestro Daemon · 未连接"}
+              <br />
+              <span className="maestro-daemon-sub">
+                {cliAvailable === null ? "本机工作空间" : `本机资源池 · ${cliAvailable} 个可用 CLI`}
+              </span>
+            </div>
+          </div>
         </Layout.Sider>
         <Layout>
-          <Layout.Header style={{ background: "#ffffff", borderBottom: "1px solid #e3e8ef" }}>
-            <Typography.Text strong>Maestro Desktop Client</Typography.Text>
+          <Layout.Header className="maestro-topbar">
+            <Breadcrumb
+              items={[{ title: "Maestro" }, { title: breadcrumbLabel }]}
+              className="maestro-crumb"
+            />
+            <div className="maestro-top-actions">
+              <Input
+                className="maestro-search"
+                aria-label="搜索导航"
+                placeholder="搜索需求、团队、工作流、员工…"
+                allowClear
+                value={navQuery}
+                onChange={(event) => setNavQuery(event.target.value)}
+              />
+              <Button className="maestro-refresh" onClick={() => void refreshStatus("none")}>
+                ↻ 刷新
+              </Button>
+            </div>
           </Layout.Header>
           <Layout.Content className="maestro-content">
             {isStartupCli ? (

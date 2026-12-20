@@ -3,31 +3,43 @@
  * Labels are frozen; routes are stable IDs and never carry business objects.
  */
 
+/**
+ * Visual grouping from the V3.2 prototype sidebar. This is presentation-only
+ * metadata: labels, paths, order and the count of 14 entries are unchanged, so
+ * the TC-001 frozen navigation contract and the real-GUI smoke's exact AX
+ * title presses ("需求工作台", "Dev / Diagnostics") stay intact.
+ */
+export const NAV_GROUPS = ["工作入口", "团队资产", "研发协作", "记录与治理"] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export interface NavItem {
   readonly id: string;
   readonly label: string;
   readonly path: string;
+  readonly group: NavGroup;
+  /** CSS ::before glyph only; never part of the AX title. */
+  readonly glyph: string;
 }
 
-function item(id: string, label: string): NavItem {
-  return { id, label, path: `/${id}` };
+function item(id: string, label: string, group: NavGroup, glyph: string): NavItem {
+  return { id, label, path: `/${id}`, group, glyph };
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  item("startup-cli", "启动与资源"),
-  item("work-items", "需求工作台"),
-  item("execution-center", "执行中心"),
-  item("teams", "团队库"),
-  item("workflows", "工作流库"),
-  item("employees", "员工档案"),
-  item("roles", "角色库"),
-  item("artifacts-events", "产物与事件"),
-  item("projects", "项目与仓库"),
-  item("iterations", "研发计划"),
-  item("workspaces-integrations", "工作区与集成"),
-  item("defects-rework", "缺陷与返工"),
-  item("run-queue", "运行队列"),
-  item("settings", "系统设置"),
+  item("startup-cli", "启动与资源", "工作入口", "⌕"),
+  item("work-items", "需求工作台", "工作入口", "▣"),
+  item("execution-center", "执行中心", "工作入口", "◫"),
+  item("teams", "团队库", "团队资产", "♟"),
+  item("workflows", "工作流库", "团队资产", "⌘"),
+  item("employees", "员工档案", "团队资产", "♙"),
+  item("roles", "角色库", "团队资产", "▣"),
+  item("artifacts-events", "产物与事件", "记录与治理", "▤"),
+  item("projects", "项目与仓库", "研发协作", "◈"),
+  item("iterations", "研发计划", "研发协作", "◷"),
+  item("workspaces-integrations", "工作区与集成", "研发协作", "▥"),
+  item("defects-rework", "缺陷与返工", "研发协作", "◩"),
+  item("run-queue", "运行队列", "记录与治理", "⇄"),
+  item("settings", "系统设置", "记录与治理", "⚙"),
 ];
 
 /** P00 first-level route; the empty hash path renders the same first screen. */

@@ -186,3 +186,22 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 
 ### 7.5 同版本重发 v0.0.1（2026-12-20）
 为使发布产物包含上述修复，将 annotated tag `v0.0.1` 从首版 commit `353fc4f4` 强制移到含修复的 HEAD `3d023938` 并 push（tag object `0093c109`），触发 release 流水线重跑（run `50511166507`）：`build-windows`、`build-macos(x64)`、`build-macos(aarch64)` 三个 job 全 success，`gh release upload --clobber` 覆盖原 8 个产物（双架构 `.dmg`/`.app.tar.gz` + Windows `.msi` + 三份 SHA256SUMS），产物更新时间全部刷新。三个平台二进制均在 CI 内通过 `Verified embedded commit 3d0239386faa3ade7aeda856a419efe0ea17d6b9` 字节校验，各平台 SHA256SUMS 随产物重建更新。Release 说明同步标注重发内容，仍为非 draft/非预发布。版本号、签名方案（macOS ad-hoc / Windows 未签名）、契约版本均不变。
+
+## 8. 外壳布局对齐 V3.2 原型（2026-12-20）
+
+负责人反馈 3.3 原型与 MVP 实现相对 `docs/prototype/maestro_v3_2_prototype.html` 视觉/布局差异大；经差异地图确认分三类（功能降级、页面覆盖缺口、视觉布局），用户确认只处置视觉布局、基准为 V3.2 原型。
+
+### 8.1 对齐范围与约束
+`docs/prototype/README.md` 明确两原型均为交互示意、实现以 `docs/03`/`docs/24`/`contracts/` 为准，故本次仅改视觉层。TC-001 冻结 14 项导航的标签/路径/数量，真机 smoke 用 AX 精确点击 `"需求工作台"`/`"Dev / Diagnostics"`——两者均不得改动。
+
+### 8.2 改动
+- `navigation.ts`：新增 `NAV_GROUPS`（工作入口/团队资产/研发协作/记录与治理）与字形元数据，纯展示、不改 14 项契约。
+- `App.tsx`：品牌 mark + 分组菜单 + 图标 + 启动项真实 CLI 计数 badge + 底部 daemon 状态；顶栏面包屑 + 导航搜索（仅过滤渲染层）+ ↻ 刷新。
+- `styles.css`：V3.2 配色变量 + 外壳与内容区（页面头/统计卡/card/table）视觉。
+- 启动页/需求页：加 `maestro-page` 类套用原型内容区视觉，数字仍来自真实 IPC。
+
+### 8.3 真机兼容修复（关键）
+初版图标用 CSS `::before`，WebKit 把 generated content 折入 AX title，使菜单项 title 变成 `▣ 需求工作台`，smoke 精确点击失败。改为 `aria-hidden` 真实 `<span>` 后 AX title 回归纯文本（`T=[需求工作台]`），分区标题独立呈现。
+
+### 8.4 门禁与证据
+前端 typecheck/lint/test 36/36/build 全绿；真机 smoke `evidence/layout-v32-smoke-final/` 15 步全 PASS（含建需求→真实 ACP 分发→回收→重启仍在），两张截图留存。本改动不改 Rust/契约，Release v0.0.1 产物未因此重建；是否随该布局再发版属独立决策。
