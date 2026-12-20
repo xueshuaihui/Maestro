@@ -224,3 +224,13 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **其余真实页**：团队库/工作流库/员工/角色/产物与事件/研发计划/工作区与集成/缺陷与返工统一加 `maestro-page` 与 `mv-card` 视觉类，数据绑定与按钮文本不变。
 - **验证**：前端 typecheck/lint/build 通过，测试 37/37；真机 smoke `evidence/prototype-ui-smoke/` 15 步全 PASS（head `d0fc6586`），启动页真机截图 `startup-page.png` 确认原型结构呈现。契约/版本号未变，Release v0.0.1 产物未重建。
 - **未覆盖（诚实边界）**：原型第 3 层的五步新建向导弹窗、执行 DAG 节点图、节点执行人映射、事件时间线等**真交互**未实现——当前仅为占位/简化形态。这些需对应 IPC 与真实数据支撑，属后续独立切片；本次只做到视觉与页面结构层面的对齐，未新增业务逻辑。
+
+## §11 二次同版本重发 v0.0.1（纳入 V3.2 UI 对齐，2026-12-20）
+
+负责人要求重新发布 0.0.1，使发布产物纳入 §8–§10 三组 UI 对齐改动与 `fd7620b2`（启动 CLI 扫描前迁移数据库）。
+
+- **标签与触发**：将 annotated tag `v0.0.1` 从 `3d023938` 强制移到 HEAD `760945f1740ee8ebbeae9b689a5ee91a9b0c5b76` 并 push（旧 tag object `0093c109`），触发 release 流水线重跑（run `50650894458`）。
+- **构建结果**：`build-windows`、`build-macos(x64)`、`build-macos(aarch64)` 三个 job 全 success；`gh release upload --clobber` 覆盖原 8 个产物（双架构 `.dmg`/`.app.tar.gz` + Windows `.msi` + 三份 SHA256SUMS），更新时间全部刷新到 2026-12-20 16:38–16:41Z。三个平台二进制均在 CI 内通过 `Verified embedded commit 760945f1740ee8ebbeae9b689a5ee91a9b0c5b76` 字节校验，各平台 SHA256SUMS 随产物重建更新。Release 仍为非 draft/非预发布，标题与构建身份 `Maestro Desktop Client 0.0.1` 不变。
+- **纳入内容**：`a052884a`（分组侧栏 + 面包屑/搜索顶栏 + daemon/CLI badge）、`d0fc6586`（滚动收敛到内容区 + 侧栏固定 + 启动页过滤不可分配行）、`760945f1`（V3.2 组件设计系统 `mv-*` + 启动页/需求页/其余真实页页面结构对齐）、`fd7620b2`（启动 CLI 扫描前先迁移数据库）。三组 UI 改动此前仅在本地/真机验证、产物未重建，本次随标签移动一并进入正式产物。
+- **门禁复核**：发布前本地复核全绿——前端 `pnpm typecheck`/`lint`/`test`（37/37）/`build`；Rust `cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`；desktop 独立工作区 `cargo test`（含 supervisor_live 4 项）。
+- **不变项**：版本号 `0.0.1`、签名方案（macOS ad-hoc / Windows 未签名）、契约版本（1.7.0 / 148 命令 / 62 事件 / 246 `$defs`）均未改。回滚点：旧标签指向 `3d0239386faa3ade7aeda856a419efe0ea17d6b9`。
