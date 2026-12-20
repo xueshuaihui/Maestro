@@ -85,7 +85,9 @@ const ROW_COLUMNS: TableColumnsType<StartupRow> = [
 export function StartupCliPage({ snapshot, onRescan }: StartupCliPageProps): JSX.Element {
   const data = visibleStartupScanData(snapshot);
   const counters = data === null ? null : startupScanCounters(data);
-  const rows = data === null ? [] : buildStartupRows(data);
+  // Only installations that can actually be assigned are actionable here.
+  // Counters above still reflect the full, real scan (discovered/available/abnormal).
+  const rows = data === null ? [] : buildStartupRows(data).filter((row) => row.assignable === "yes");
   const busy = snapshot.state === "loading";
   const error =
     snapshot.state === "error" ||

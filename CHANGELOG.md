@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.0.1-shell-fix — 2026-12-20 外壳布局细化（滚动归属 + 启动页过滤，不改发版产物）
+
+- **滚动归属**：外壳从 `minHeight:100vh`（随内容增高、窗口级滚动、侧栏跟着滚）改为视口锁定 `height:100vh; overflow:hidden`；侧边栏与顶栏固定，横向/竖向滚动条都只作用于右侧内容区（`.maestro-main{min-width:0}` + `.maestro-content{min-width:0;min-height:0;overflow:auto}`）。移除 `App.tsx` 内联 `minHeight` 并给内层 Layout 加 `maestro-main` 类。真机截图确认侧栏 daemon 状态与顶栏在内容滚动时保持固定。
+- **启动页过滤**：`StartupCliPage` 表格只渲染 `assignable==="yes"` 的安装，隐藏"可分配=no"的条目（典型为 `enabled:false`/`adapter_state:unsupported`）；统计卡（发现数/可用数/异常数）仍取真实扫描结果不变。新增组件测试锁定"不可分配行不渲染、真实计数不变"。
+- **门禁**：前端 typecheck/lint/build 通过，测试 37/37（新增 1 项）；真机 smoke `evidence/scroll-filter-smoke2/` 15 步全 PASS（head `a052884a`），布局与过滤改动无回归。
+- 本改动不改 Rust/契约/版本号，Release v0.0.1 产物未因此重构建。
+
 ## V0.0.1-shell — 2026-12-20 外壳布局对齐 V3.2 原型（不改发版产物）
 
 - **背景**：负责人反馈 3.3 原型与 MVP 实现相对 `docs/prototype/maestro_v3_2_prototype.html` 视觉/布局差异大；确认处置方向为"延续 V3.2 布局结构"。原型 README 明确两原型均为交互示意、实现以 `docs/03`/`docs/24`/`contracts/` 为准，本次仅对齐视觉层，不改功能、数据绑定、契约与版本号。

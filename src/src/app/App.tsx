@@ -757,7 +757,7 @@ export function App({ client }: AppProps): JSX.Element {
 
   return (
     <MaestroProvider>
-      <Layout className="maestro-shell" style={{ minHeight: "100vh" }}>
+      <Layout className="maestro-shell">
         <Layout.Sider width={236} theme="light" className="maestro-sider">
           <div className="maestro-brand">
             <span className="maestro-brand-mark">M</span>
@@ -784,7 +784,7 @@ export function App({ client }: AppProps): JSX.Element {
             </div>
           </div>
         </Layout.Sider>
-        <Layout>
+        <Layout className="maestro-main">
           <Layout.Header className="maestro-topbar">
             <Breadcrumb
               items={[{ title: "Maestro" }, { title: breadcrumbLabel }]}

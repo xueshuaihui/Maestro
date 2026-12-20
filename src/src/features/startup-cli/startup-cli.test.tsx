@@ -136,3 +136,43 @@ test("RQO920 error state: a real rejection renders its code and Retry action", (
   assert.ok(html.includes("bad argument"));
   assert.ok(html.includes("重新扫描"));
 });
+
+test("displays only assignable installations while counters stay real", () => {
+  const sample = data();
+  const disabledCli: CliInstallationView = {
+    installation_id: "inst-disabled",
+    cli_kind: "codex",
+    display_name: "Disabled CLI",
+    executable_path: "C:\\tools\\disabled.exe",
+    fingerprint: "fp-disabled",
+    health_state: "healthy",
+    auth_state: "authenticated",
+    adapter_state: "unsupported",
+    protocol_versions: ["acp/1"],
+    capabilities: { code: true },
+    enabled: false,
+  };
+  const html = render(
+    startupScanReducer(initialStartupScanSnapshot, {
+      type: "SCAN_SUCCEEDED",
+      data: {
+        scan: {
+          ...sample.scan,
+          cli_discovered_count: 2,
+          agent_client_discovered_count: 1,
+        },
+        cliInstallations: [...sample.cliInstallations, disabledCli],
+        agentClients: sample.agentClients,
+      },
+    }),
+  );
+  // The assignable rows are still visible.
+  assert.ok(html.includes("Codex CLI"));
+  assert.ok(html.includes("Doubao desktop"));
+  // The unassignable installation is not rendered as a table row.
+  assert.ok(!html.includes("Disabled CLI"), "unassignable installation must not be displayed");
+  assert.ok(!html.includes("C:\\tools\\disabled.exe"), "unassignable path must not be displayed");
+  // Counters still reflect the full real scan (3 discovered, 2 available).
+  assert.ok(html.includes(">3<"), "discovered counter must stay real");
+  assert.ok(html.includes(">2<"), "available counter must stay real");
+});

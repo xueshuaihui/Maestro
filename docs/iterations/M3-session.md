@@ -205,3 +205,11 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 
 ### 8.4 门禁与证据
 前端 typecheck/lint/test 36/36/build 全绿；真机 smoke `evidence/layout-v32-smoke-final/` 15 步全 PASS（含建需求→真实 ACP 分发→回收→重启仍在），两张截图留存。本改动不改 Rust/契约，Release v0.0.1 产物未因此重建；是否随该布局再发版属独立决策。
+
+## §9 V3.2 布局细化：滚动归属与启动页过滤（2026-12-20）
+
+负责人真机验证后提出两点：① 启动与资源页"可分配=no"的条目不必展示；② 滚动条应只属于右侧内容区，侧边栏固定。
+
+- **滚动归属**：`App.tsx` 移除外壳内联 `minHeight:100vh`，内层 Layout 加 `maestro-main` 类；`styles.css` 把外壳改为 `height:100vh; overflow:hidden`，`html/body/#root` 锁 `height:100%`，侧栏 `height:100vh`、`maestro-main{min-width:0}`、`maestro-content{min-width:0;min-height:0;overflow:auto}`。由此窗口级不出滚动条，横向/竖向滚动都收敛到内容区，侧栏与顶栏固定。真机截图（`evidence/scroll-filter-smoke2/screenshots/`）确认内容滚动时侧栏 daemon 状态与顶栏面包屑/搜索保持原位。
+- **启动页过滤**：`StartupCliPage` 表格 `dataSource` 仅保留 `assignable==="yes"` 的行；三统计卡计数仍取真实扫描（发现/可用/异常）。新增组件测试锁定不可分配行不渲染且计数不变。
+- **验证**：前端 typecheck/lint/build 通过，测试 37/37（新增 1）；真机 smoke `evidence/scroll-filter-smoke2/` 15 步全 PASS（head `a052884a`）。期间一次 smoke 因用户验证用的已安装应用（pid 32359）持有 daemon 实例锁而失败（`DAEMON_UNAVAILABLE`），关闭该进程后重跑全绿——属环境冲突，非改动回归。契约/版本号未变，Release v0.0.1 产物未重建。
