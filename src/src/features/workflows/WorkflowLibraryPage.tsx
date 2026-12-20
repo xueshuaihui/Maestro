@@ -179,7 +179,7 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
   ];
 
   return (
-    <section aria-label="工作流库">
+    <section aria-label="工作流库" className="maestro-page">
       <Typography.Title level={4}>工作流库</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D3 · 工作流草稿来自真实 <code>workflow.create</code>（节点/边落真实{" "}
@@ -200,7 +200,7 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="新建工作流草稿" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建工作流草稿" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="工作流名称"
@@ -232,7 +232,7 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
         </Space>
       </Card>
 
-      <Card title={`工作流列表（${workflows.length}）`}>
+      <Card className="mv-card" title={`工作流列表（${workflows.length}）`}>
         <Table
           rowKey="asset_id"
           dataSource={workflows}

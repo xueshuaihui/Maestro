@@ -1,5 +1,14 @@
 # Changelog
 
+## V0.0.1-ui-parity — 2026-12-20 对齐 V3.2 原型组件层与页面结构（不改发版产物）
+
+- **背景**：负责人反馈 UI 与 `docs/prototype/maestro_v3_2_prototype.html` 差距大。逐项比对确认差距分三层：外壳骨架（前序已对齐）、组件设计系统、页面结构与交互。本次按负责人确认的"组件 + 页面结构"范围对齐，数据缺口按"显示占位符"处理。
+- **组件设计系统**：把原型 79 个视觉类移植为 `.maestro-shell` 作用域的 `mv-*` 类（head/sub/notice/grid/card/stat/badge/progress/stepbar/dot/avatar/tag/pilllist/member/cli-card/scanlist/mono/item/kv/flow/node/tabs/scantop/field 等），补齐原型配色变量（green/amber/red/purple 的 bg 与 text）。antd 内部不受影响。
+- **启动页**：按原型 `scanPage` 重排为 head + notice + 四统计卡 + 两栏卡片网格（左：CLI 卡片网格 + 本机资源池徽章 + Provider 表；右：启动后准备顺序进度列表 + 核心 notice）。CLI 版本/来源等契约无字段显示「—」（不伪造）；发现/可用/异常等数字仍取真实扫描。不可分配行仍过滤。
+- **需求页**：按原型 `workItemsPage` 加 head + 四统计卡（全部/进行中/待开始/已完成，真实计数）+ notice；三个业务 Card 叠加原型卡片视觉。表单、看板、分发、会话与所有真机依赖文本原样保留。
+- **其余真实页**：团队库/工作流库/员工档案/角色库/产物与事件/研发计划/工作区与集成/缺陷与返工统一加 `maestro-page` 与 `mv-card` 视觉类；数据绑定与按钮文本不变。
+- **门禁**：前端 typecheck/lint/build 通过，测试 37/37；真机 smoke `evidence/prototype-ui-smoke/` 15 步全 PASS（head `d0fc6586`），导航/表单精确点击无回归。启动页真机截图 `evidence/prototype-ui-smoke/startup-page.png` 确认原型结构呈现。契约/版本号未变，Release v0.0.1 产物未重建。
+
 ## V0.0.1-shell-fix — 2026-12-20 外壳布局细化（滚动归属 + 启动页过滤，不改发版产物）
 
 - **滚动归属**：外壳从 `minHeight:100vh`（随内容增高、窗口级滚动、侧栏跟着滚）改为视口锁定 `height:100vh; overflow:hidden`；侧边栏与顶栏固定，横向/竖向滚动条都只作用于右侧内容区（`.maestro-main{min-width:0}` + `.maestro-content{min-width:0;min-height:0;overflow:auto}`）。移除 `App.tsx` 内联 `minHeight` 并给内层 Layout 加 `maestro-main` 类。真机截图确认侧栏 daemon 状态与顶栏在内容滚动时保持固定。

@@ -415,19 +415,34 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     { title: "content_hash", dataIndex: "content_hash", key: "content_hash" },
   ];
 
+  const boardCount = (key: string) => items.filter((item) => boardColumnForStatus(item.status) === key).length;
+
   return (
     <section aria-label="需求工作台" className="maestro-page">
-      <Typography.Title level={4}>需求工作台</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        M0 D5 · 表单创建 Work Item，落库后列表可见，刷新后仍在。 M0 D6 · 选需求 +
-        选 CLI + 输入真实 prompt，经 ACP 发起一次分发；会话记录与调用日志可查。
-        M0 D8 · 三列任务看板（待开始 / 进行中 / 完成）切换状态并持久化，分发时随执行推进。
-        M1 D1 · 同一需求可连续发起多轮分发（第 1 轮、第 2 轮……），每轮会话与输出独立保留、可逐轮回看。
-        M1 D3 · 分发在后台异步执行：长 ACP 运行期间界面与其他 IPC 命令保持响应，完成后自动回收终态与输出。
-        M1 D4 · 日志可观测：会话/日志展示终态、耗时与错误，并可按状态/事件筛选。
-      </Typography.Paragraph>
+      <div className="mv-head">
+        <div>
+          <Typography.Title level={4}>需求工作台</Typography.Title>
+          <div className="mv-sub">
+            每个需求或任务选择一个工作流和一个团队。工作流定义怎么做，团队成员负责执行其中的节点。
+          </div>
+        </div>
+      </div>
 
-      <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }}>
+      <div className="mv-notice">
+        <b>需求 → 工作流 + 团队 → 节点执行</b>
+        <div className="mv-sub">
+          M0 D5 · 表单创建 Work Item，落库后列表可见，刷新后仍在。 M0 D6 · 选需求 + 选 CLI + 输入真实 prompt，经 ACP 发起分发；会话与调用日志可查。 M0 D8 · 三列看板切换状态并持久化。 M1 D1/D3/D4 · 多轮分发、后台异步回收、日志可观测。
+        </div>
+      </div>
+
+      <div className="mv-grid four" aria-label="Work item counters">
+        <div className="mv-card stat"><div className="mv-muted mv-tiny">全部需求</div><b>{items.length}</b></div>
+        <div className="mv-card stat"><div className="mv-muted mv-tiny">进行中</div><b>{boardCount("doing")}</b></div>
+        <div className="mv-card stat"><div className="mv-muted mv-tiny">待开始</div><b>{boardCount("todo")}</b></div>
+        <div className="mv-card stat"><div className="mv-muted mv-tiny">已完成</div><b>{boardCount("done")}</b></div>
+      </div>
+
+      <Card title={`任务看板（${items.length} 条需求）`} style={{ marginBottom: 16 }} className="mv-card">
         <div className="d8-board">
           {WORK_ITEM_BOARD_COLUMNS.map((column) => {
             const columnItems = items.filter(
@@ -472,7 +487,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         </div>
       </Card>
 
-      <Card title="新建需求" style={{ marginBottom: 16 }}>
+      <Card title="新建需求" style={{ marginBottom: 16 }} className="mv-card">
         <Space direction="vertical" style={{ width: "100%" }} size="middle">
           <Input
             aria-label="需求标题"
@@ -507,7 +522,7 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title="真实分发（ACP）" style={{ marginBottom: 16 }}>
+      <Card title="真实分发（ACP）" style={{ marginBottom: 16 }} className="mv-card">
         <Space direction="vertical" style={{ width: "100%" }} size="middle">
           <Select<string>
             aria-label="分发需求"

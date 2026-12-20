@@ -138,7 +138,7 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
   ];
 
   return (
-    <section aria-label="角色库">
+    <section aria-label="角色库" className="maestro-page">
       <Typography.Title level={4}>角色库</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D1 · 角色草稿来自真实 <code>role.create</code>，发布来自真实 <code>role.publish</code>，
@@ -158,7 +158,7 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="新建角色草稿" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建角色草稿" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="角色名称"
@@ -184,7 +184,7 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title={`角色列表（${roles.length}）`}>
+      <Card className="mv-card" title={`角色列表（${roles.length}）`}>
         <Table
           rowKey="asset_id"
           dataSource={roles}

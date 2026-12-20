@@ -127,7 +127,7 @@ export function TeamLibraryPage({ client }: TeamLibraryPageProps): JSX.Element {
   ];
 
   return (
-    <section aria-label="团队库">
+    <section aria-label="团队库" className="maestro-page">
       <Typography.Title level={4}>团队库</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D2 · 团队草稿来自真实 <code>team.create</code>（成员落真实{" "}
@@ -148,7 +148,7 @@ export function TeamLibraryPage({ client }: TeamLibraryPageProps): JSX.Element {
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="新建团队草稿" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建团队草稿" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="团队名称"
@@ -174,7 +174,7 @@ export function TeamLibraryPage({ client }: TeamLibraryPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title={`团队列表（${teams.length}）`}>
+      <Card className="mv-card" title={`团队列表（${teams.length}）`}>
         <Table
           rowKey="asset_id"
           dataSource={teams}

@@ -237,7 +237,7 @@ export function WorkspacesPage({ client }: WorkspacesPageProps): JSX.Element {
   ];
 
   return (
-    <section aria-label="工作区与集成">
+    <section aria-label="工作区与集成" className="maestro-page">
       <Typography.Title level={4}>工作区与集成</Typography.Title>
       <Typography.Paragraph type="secondary">
         M3 D1 · 仓库来自真实 <code>repository.add/list</code>，工作区来自真实{" "}
@@ -259,7 +259,7 @@ export function WorkspacesPage({ client }: WorkspacesPageProps): JSX.Element {
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="登记仓库" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="登记仓库" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="项目 ID"
@@ -291,11 +291,11 @@ export function WorkspacesPage({ client }: WorkspacesPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title={`仓库列表（${repositories.length}）`} style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title={`仓库列表（${repositories.length}）`} style={{ marginBottom: 16 }}>
         <Table rowKey="repository_id" dataSource={repositories} columns={repositoryColumns} />
       </Card>
 
-      <Card title="创建工作区（Git Worktree）" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="创建工作区（Git Worktree）" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="仓库 ID"
@@ -330,7 +330,7 @@ export function WorkspacesPage({ client }: WorkspacesPageProps): JSX.Element {
         </Space>
       </Card>
 
-      <Card title={`工作区列表（${workspaces.length}）`}>
+      <Card className="mv-card" title={`工作区列表（${workspaces.length}）`}>
         <Table
           rowKey="workspace_id"
           dataSource={workspaces}

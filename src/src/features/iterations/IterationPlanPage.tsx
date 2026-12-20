@@ -393,7 +393,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
   ];
 
   return (
-    <section aria-label="研发计划">
+    <section aria-label="研发计划" className="maestro-page">
       <Typography.Title level={4}>研发计划</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D4 · 迭代来自真实 <code>iteration.create</code>/<code>iteration.list</code>/
@@ -415,7 +415,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="新建迭代" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建迭代" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             autoCapitalize="off"
@@ -461,7 +461,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
         </Space>
       </Card>
 
-      <Card title={`迭代列表（${iterations.length}）`} style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title={`迭代列表（${iterations.length}）`} style={{ marginBottom: 16 }}>
         <Table
           rowKey="iteration_id"
           dataSource={iterations}
@@ -471,7 +471,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
         />
       </Card>
 
-      <Card title="新建任务" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建任务" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             autoCapitalize="off"
@@ -528,7 +528,7 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
         </Space>
       </Card>
 
-      <Card title={`任务列表（${tasks.length}）`}>
+      <Card className="mv-card" title={`任务列表（${tasks.length}）`}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             autoCapitalize="off"

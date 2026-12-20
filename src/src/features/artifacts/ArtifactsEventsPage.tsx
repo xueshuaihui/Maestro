@@ -245,7 +245,7 @@ export function ArtifactsEventsPage({ client }: ArtifactsEventsPageProps): JSX.E
   ];
 
   return (
-    <section aria-label="产物与事件">
+    <section aria-label="产物与事件" className="maestro-page">
       <Typography.Title level={4}>产物与事件</Typography.Title>
       <Typography.Paragraph type="secondary">
         M3 D2 · 产物来自真实 <code>artifact.register/list/get/open</code>（本地文件校验
@@ -266,7 +266,7 @@ export function ArtifactsEventsPage({ client }: ArtifactsEventsPageProps): JSX.E
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="登记产物" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="登记产物" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="项目 ID"
@@ -321,7 +321,7 @@ export function ArtifactsEventsPage({ client }: ArtifactsEventsPageProps): JSX.E
         </Space>
       </Card>
 
-      <Card title={`产物列表（${artifacts.length}）`} style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title={`产物列表（${artifacts.length}）`} style={{ marginBottom: 16 }}>
         <Table
           rowKey="artifact_id"
           dataSource={artifacts}
@@ -330,7 +330,7 @@ export function ArtifactsEventsPage({ client }: ArtifactsEventsPageProps): JSX.E
         />
       </Card>
 
-      <Card title={`交接列表（${handoffs.length}）`}>
+      <Card className="mv-card" title={`交接列表（${handoffs.length}）`}>
         <Table
           rowKey="handoff_id"
           dataSource={handoffs}

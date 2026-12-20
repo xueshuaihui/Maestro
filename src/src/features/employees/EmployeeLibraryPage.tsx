@@ -136,7 +136,7 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
   ];
 
   return (
-    <section aria-label="员工档案">
+    <section aria-label="员工档案" className="maestro-page">
       <Typography.Title level={4}>员工档案</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D2 · 员工来自真实 <code>employee.create</code> / <code>employee.list</code> /{" "}
@@ -156,7 +156,7 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="新建员工" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="新建员工" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="员工姓名"
@@ -182,7 +182,7 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
         </Space>
       </Card>
 
-      <Card title={`员工列表（${employees.length}）`}>
+      <Card className="mv-card" title={`员工列表（${employees.length}）`}>
         <Table
           rowKey="employee_id"
           dataSource={employees}

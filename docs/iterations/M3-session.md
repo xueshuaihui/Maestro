@@ -213,3 +213,14 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **滚动归属**：`App.tsx` 移除外壳内联 `minHeight:100vh`，内层 Layout 加 `maestro-main` 类；`styles.css` 把外壳改为 `height:100vh; overflow:hidden`，`html/body/#root` 锁 `height:100%`，侧栏 `height:100vh`、`maestro-main{min-width:0}`、`maestro-content{min-width:0;min-height:0;overflow:auto}`。由此窗口级不出滚动条，横向/竖向滚动都收敛到内容区，侧栏与顶栏固定。真机截图（`evidence/scroll-filter-smoke2/screenshots/`）确认内容滚动时侧栏 daemon 状态与顶栏面包屑/搜索保持原位。
 - **启动页过滤**：`StartupCliPage` 表格 `dataSource` 仅保留 `assignable==="yes"` 的行；三统计卡计数仍取真实扫描（发现/可用/异常）。新增组件测试锁定不可分配行不渲染且计数不变。
 - **验证**：前端 typecheck/lint/build 通过，测试 37/37（新增 1）；真机 smoke `evidence/scroll-filter-smoke2/` 15 步全 PASS（head `a052884a`）。期间一次 smoke 因用户验证用的已安装应用（pid 32359）持有 daemon 实例锁而失败（`DAEMON_UNAVAILABLE`），关闭该进程后重跑全绿——属环境冲突，非改动回归。契约/版本号未变，Release v0.0.1 产物未重建。
+
+## §10 V3.2 原型组件层与页面结构对齐（2026-12-20）
+
+负责人质疑 UI 与 v3.2 原型差距大、问"做不到一致吗"。逐项比对给出三层差距结论（外壳已对齐 / 组件设计系统缺失 / 页面结构与交互差距最大），负责人确认范围是"组件 + 页面结构"、数据缺口用占位符。
+
+- **组件设计系统**：原型 79 个视觉类移植为 `.maestro-shell` 作用域的 `mv-*` 类（head/notice/grid/card/stat/badge/progress/stepbar/dot/avatar/tag/pilllist/member/cli-card/scanlist/mono/item/kv/flow/node/tabs/scantop/field），补齐绿/琥珀/红/紫配色变量。antd 内部不受影响。
+- **启动页**：按原型 `scanPage` 重排为 head + notice + 四统计卡 + 两栏卡片网格（左 CLI 卡片 + Provider 表，右启动准备顺序进度列表 + 核心 notice）；契约无字段（CLI 版本/来源）显示「—」，所有数字取真实扫描。不可分配行仍过滤。
+- **需求页**：加 head + 四真实统计卡 + notice，三 Card 叠加原型卡片视觉；表单/看板/分发/会话与真机依赖文本原样保留。
+- **其余真实页**：团队库/工作流库/员工/角色/产物与事件/研发计划/工作区与集成/缺陷与返工统一加 `maestro-page` 与 `mv-card` 视觉类，数据绑定与按钮文本不变。
+- **验证**：前端 typecheck/lint/build 通过，测试 37/37；真机 smoke `evidence/prototype-ui-smoke/` 15 步全 PASS（head `d0fc6586`），启动页真机截图 `startup-page.png` 确认原型结构呈现。契约/版本号未变，Release v0.0.1 产物未重建。
+- **未覆盖（诚实边界）**：原型第 3 层的五步新建向导弹窗、执行 DAG 节点图、节点执行人映射、事件时间线等**真交互**未实现——当前仅为占位/简化形态。这些需对应 IPC 与真实数据支撑，属后续独立切片；本次只做到视觉与页面结构层面的对齐，未新增业务逻辑。

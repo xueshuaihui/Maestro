@@ -304,7 +304,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
   ];
 
   return (
-    <section aria-label="缺陷与返工">
+    <section aria-label="缺陷与返工" className="maestro-page">
       <Typography.Title level={4}>缺陷与返工</Typography.Title>
       <Typography.Paragraph type="secondary">
         M3 D3 · 缺陷来自真实 <code>defect.create/list/get/triage</code>；返工轮次来自真实{" "}
@@ -324,7 +324,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card title="登记缺陷" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="登记缺陷" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="QA 节点任务 ID"
@@ -391,7 +391,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
         </Space>
       </Card>
 
-      <Card title="分诊缺陷" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="分诊缺陷" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="分诊缺陷 ID"
@@ -424,7 +424,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
         </Space>
       </Card>
 
-      <Card title={`缺陷列表（${defects.length}）`} style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title={`缺陷列表（${defects.length}）`} style={{ marginBottom: 16 }}>
         <Table
           rowKey="defect_id"
           dataSource={defects}
@@ -433,7 +433,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
         />
       </Card>
 
-      <Card title="创建返工轮次" style={{ marginBottom: 16 }}>
+      <Card className="mv-card" title="创建返工轮次" style={{ marginBottom: 16 }}>
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="返工缺陷 ID"
@@ -463,7 +463,7 @@ export function DefectsReworkPage({ client }: DefectsReworkPageProps): JSX.Eleme
         </Space>
       </Card>
 
-      <Card title={`返工轮次列表（${cycles.length}）`}>
+      <Card className="mv-card" title={`返工轮次列表（${cycles.length}）`}>
         <Space direction="vertical" style={{ width: "100%", marginBottom: 16 }}>
           <Input
             aria-label="返工说明"
