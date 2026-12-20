@@ -9,6 +9,7 @@ import {
   startupScanReducer,
   type StartupScanClient,
   type StartupScanData,
+  type StartupScanDbStatus,
   type StartupScanEvent,
   type StartupScanState,
 } from "./features/startup-cli/state-machine.js";
@@ -17,6 +18,7 @@ import type {
   AppError,
   CliInstallationView,
   CliScanResultView,
+  DbMigrateResultView,
   SystemStatusView,
 } from "./shared/api/ipc.js";
 
@@ -84,6 +86,25 @@ function status(daemonState = "RUNNING"): SystemStatusView {
     db_state: "READY",
     active_runs: 0,
     correlation_id: "cid-status-1",
+  };
+}
+
+function dbStatus(patch: Partial<StartupScanDbStatus> = {}): StartupScanDbStatus {
+  return { db_state: "READY", schema_version: "1.0.0", ...patch };
+}
+
+function migrateResult(): DbMigrateResultView {
+  return {
+    state: "MIGRATED",
+    target: "MAIN",
+    schema_version: "1.0.0",
+    applied_count: 1,
+    waived_count: 0,
+    applied_migrations: [],
+    waived_migrations: [],
+    pre_migration_backup_id: null,
+    replayed: false,
+    correlation_id: "cid-migrate-1",
   };
 }
 
@@ -280,6 +301,13 @@ test("RQO920 orchestration: one scan calls status, cli.scan, cli.list and agentC
       calls.push("getStatus");
       return status();
     },
+    getDbStatus: async () => {
+      calls.push("getDbStatus");
+      return dbStatus();
+    },
+    migrateDb: async () => {
+      throw new Error("must not migrate an already migrated database");
+    },
     scanCli: async (params) => {
       calls.push(`scanCli:${params.mode}:${params.idempotencyKey}`);
       return scan();
@@ -296,6 +324,7 @@ test("RQO920 orchestration: one scan calls status, cli.scan, cli.list and agentC
   await runStartupScan(client, (event) => events.push(event), "incremental", () => "cid-key-1");
   assert.deepEqual(calls, [
     "getStatus",
+    "getDbStatus",
     "scanCli:incremental:cid-key-1",
     "listCli",
     "listAgentClients:true",
@@ -310,6 +339,12 @@ test("RQO920 orchestration: a stopped daemon is reported offline without a scan"
     getStatus: async () => {
       calls.push("getStatus");
       return status("STOPPED");
+    },
+    getDbStatus: async () => {
+      throw new Error("must not probe the DB when the daemon is offline");
+    },
+    migrateDb: async () => {
+      throw new Error("must not migrate when the daemon is offline");
     },
     scanCli: async () => {
       calls.push("scanCli");
@@ -333,6 +368,10 @@ test("RQO920 orchestration: a rejected cli.scan is mapped, not swallowed", async
   const events: StartupScanEvent[] = [];
   const client: StartupScanClient = {
     getStatus: async () => status(),
+    getDbStatus: async () => dbStatus(),
+    migrateDb: async () => {
+      throw new Error("must not migrate an already migrated database");
+    },
     scanCli: async () => Promise.reject(error("DAEMON_UNAVAILABLE")),
     listCli: async () => {
       throw new Error("must not be called after a failed scan");
@@ -345,4 +384,159 @@ test("RQO920 orchestration: a rejected cli.scan is mapped, not swallowed", async
   assert.deepEqual(events.map((event) => event.type), ["SCAN_STARTED", "SCAN_FAILED"]);
   const failed = events[1];
   assert.equal(failed?.type === "SCAN_FAILED" && failed.error.code, "DAEMON_UNAVAILABLE");
+});
+
+function failedEvent(events: readonly StartupScanEvent[]): Extract<StartupScanEvent, { type: "SCAN_FAILED" }> {
+  const event = events[1];
+  assert.equal(event?.type, "SCAN_FAILED");
+  if (event?.type !== "SCAN_FAILED") throw new Error("missing SCAN_FAILED event");
+  return event;
+}
+
+test("RQO920 migration: an unmigrated DB is migrated once with a fresh key before cli.scan", async () => {
+  for (const db of [
+    { db_state: "NOT_INITIALIZED", schema_version: null },
+    { db_state: "MIGRATION_REQUIRED", schema_version: "0.9.0" },
+    { db_state: "READY", schema_version: null },
+  ] as const) {
+    const calls: string[] = [];
+    const events: StartupScanEvent[] = [];
+    let keyIndex = 0;
+    const client: StartupScanClient = {
+      getStatus: async () => {
+        calls.push("getStatus");
+        return status();
+      },
+      getDbStatus: async () => {
+        calls.push("getDbStatus");
+        return dbStatus(db);
+      },
+      migrateDb: async (failureInjection, idempotencyKey) => {
+        calls.push(`migrateDb:${failureInjection}:${idempotencyKey}`);
+        return migrateResult();
+      },
+      scanCli: async (params) => {
+        calls.push(`scanCli:${params.mode}:${params.idempotencyKey}`);
+        return scan();
+      },
+      listCli: async () => {
+        calls.push("listCli");
+        return { items: [cli()] };
+      },
+      listAgentClients: async () => {
+        calls.push("listAgentClients");
+        return { items: [agent()], total: 1 };
+      },
+    };
+    await runStartupScan(client, (event) => events.push(event), "incremental", () => `key-${++keyIndex}`);
+    assert.deepEqual(calls, [
+      "getStatus",
+      "getDbStatus",
+      "migrateDb:none:key-1",
+      "scanCli:incremental:key-2",
+      "listCli",
+      "listAgentClients",
+    ], `unexpected call order for ${db.db_state}`);
+    assert.deepEqual(events.map((event) => event.type), ["SCAN_STARTED", "SCAN_SUCCEEDED"]);
+  }
+});
+
+test("RQO920 migration: an already migrated DB is scanned without a second migrate", async () => {
+  const calls: string[] = [];
+  const events: StartupScanEvent[] = [];
+  const client: StartupScanClient = {
+    getStatus: async () => {
+      calls.push("getStatus");
+      return status();
+    },
+    getDbStatus: async () => {
+      calls.push("getDbStatus");
+      return dbStatus();
+    },
+    migrateDb: async () => {
+      calls.push("migrateDb");
+      throw new Error("must not migrate an already migrated database");
+    },
+    scanCli: async () => {
+      calls.push("scanCli");
+      return scan();
+    },
+    listCli: async () => {
+      calls.push("listCli");
+      return { items: [] };
+    },
+    listAgentClients: async () => {
+      calls.push("listAgentClients");
+      return { items: [], total: 0 };
+    },
+  };
+  await runStartupScan(client, (event) => events.push(event));
+  assert.deepEqual(calls, ["getStatus", "getDbStatus", "scanCli", "listCli", "listAgentClients"]);
+  assert.deepEqual(events.map((event) => event.type), ["SCAN_STARTED", "SCAN_SUCCEEDED"]);
+});
+
+test("RQO920 migration: a rejected db.migrate is mapped to SCAN_FAILED, not swallowed", async () => {
+  const calls: string[] = [];
+  const events: StartupScanEvent[] = [];
+  const client: StartupScanClient = {
+    getStatus: async () => status(),
+    getDbStatus: async () => dbStatus({ db_state: "NOT_INITIALIZED", schema_version: null }),
+    migrateDb: async () => {
+      calls.push("migrateDb");
+      throw error("DB_MIGRATION_FAILED");
+    },
+    scanCli: async () => {
+      calls.push("scanCli");
+      return scan();
+    },
+    listCli: async () => {
+      calls.push("listCli");
+      return { items: [] };
+    },
+    listAgentClients: async () => {
+      calls.push("listAgentClients");
+      return { items: [], total: 0 };
+    },
+  };
+  await runStartupScan(client, (event) => events.push(event));
+  assert.deepEqual(calls, ["migrateDb"]);
+  const failed = failedEvent(events);
+  assert.equal(failed.error.code, "DB_MIGRATION_FAILED");
+  assert.equal(startupScanReducer(initialStartupScanSnapshot, failed).state, "error");
+});
+
+test("RQO920 migration: UNSTARTABLE and ERROR are reported, never force-migrated", async () => {
+  for (const [dbState, expectedCode] of [
+    ["UNSTARTABLE", "DB_UNSTARTABLE"],
+    ["ERROR", "DB_OPEN_FAILED"],
+  ] as const) {
+    const calls: string[] = [];
+    const events: StartupScanEvent[] = [];
+    const client: StartupScanClient = {
+      getStatus: async () => status(),
+      getDbStatus: async () => dbStatus({ db_state: dbState, schema_version: null }),
+      migrateDb: async () => {
+        calls.push("migrateDb");
+        return migrateResult();
+      },
+      scanCli: async () => {
+        calls.push("scanCli");
+        return scan();
+      },
+      listCli: async () => {
+        calls.push("listCli");
+        return { items: [] };
+      },
+      listAgentClients: async () => {
+        calls.push("listAgentClients");
+        return { items: [], total: 0 };
+      },
+    };
+    await runStartupScan(client, (event) => events.push(event));
+    assert.deepEqual(calls, [], `${dbState} must neither migrate nor scan`);
+    const failed = failedEvent(events);
+    assert.equal(failed.error.code, expectedCode, `${dbState} error code`);
+    assert.equal(failed.error.retryable, false);
+    assert.ok(failed.error.message.includes(dbState));
+  }
 });

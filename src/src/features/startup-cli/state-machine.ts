@@ -12,6 +12,9 @@ import type {
   AppError,
   CliInstallationView,
   CliScanResultView,
+  DbFailureInjection,
+  DbMigrateResultView,
+  DbState,
   ScanMode,
   SystemStatusView,
 } from "../../shared/api/ipc.js";
@@ -108,9 +111,22 @@ export const initialStartupScanSnapshot: StartupScanSnapshot = {
   label: "Initializing…",
 };
 
+/** Minimal projection of `DbStatusView` needed before discovery can open the DB. */
+export interface StartupScanDbStatus {
+  readonly db_state: DbState;
+  readonly schema_version: string | null;
+}
+
 /** The one client surface the startup scan needs (additive reuse of IPC). */
 export interface StartupScanClient {
   readonly getStatus: () => Promise<SystemStatusView>;
+  /** Additive in contract 1.7.0: `IpcClient.getDbStatus` already provides this. */
+  readonly getDbStatus: () => Promise<StartupScanDbStatus>;
+  /** Additive in contract 1.7.0: `IpcClient.migrateDb` already provides this. */
+  readonly migrateDb: (
+    failureInjection: DbFailureInjection,
+    idempotencyKey: string,
+  ) => Promise<DbMigrateResultView>;
   readonly scanCli: (params: {
     readonly mode: ScanMode;
     readonly idempotencyKey: string;
@@ -245,6 +261,31 @@ export async function runStartupScan(
     if (status.daemon_state === "STOPPED" || status.daemon_state === "DISCONNECTED") {
       dispatch({ type: "DAEMON_OFFLINE", reason: `daemon_state=${status.daemon_state}` });
       return;
+    }
+    // Discovery refuses to open an unmigrated DB (`DB_OPEN_FAILED`), so the
+    // first screen must migrate before it scans. Probe the real db.getStatus:
+    // a healthy, migrated DB is never migrated twice.
+    const dbStatus = await client.getDbStatus();
+    if (dbStatus.db_state === "UNSTARTABLE" || dbStatus.db_state === "ERROR") {
+      // A corrupt/unstartable DB is evidence to report, not a reason to force
+      // a migration from the startup path.
+      dispatch({
+        type: "SCAN_FAILED",
+        error: {
+          code: dbStatus.db_state === "UNSTARTABLE" ? "DB_UNSTARTABLE" : "DB_OPEN_FAILED",
+          message: `db_state=${dbStatus.db_state}; startup scan requires a migrated database`,
+          retryable: false,
+          correlation_id: newCorrelationId(),
+        },
+      });
+      return;
+    }
+    if (
+      dbStatus.schema_version === null ||
+      dbStatus.db_state === "NOT_INITIALIZED" ||
+      dbStatus.db_state === "MIGRATION_REQUIRED"
+    ) {
+      await client.migrateDb("none", newKey());
     }
     const scan = await client.scanCli({ mode, idempotencyKey: newKey() });
     const [cliList, agentClients] = await Promise.all([
