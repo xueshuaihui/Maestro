@@ -61,12 +61,12 @@ use sha2::{Digest, Sha256};
 
 use crate::runtime::{now_ms, rfc3339_from_ms};
 
-/// The four published migrations, embedded as the exact repository bytes.
+/// The five published migrations, embedded as the exact repository bytes.
 ///
 /// The bytes are written to `<app data>/migrations/` on first use and then
 /// verified by 005's checksum ledger. `tauri.conf.json` is deliberately not
 /// touched: bundle-resource changes would drag 002/015 packaging into scope.
-const PUBLISHED_MIGRATION_FILES: [(&str, &str); 4] = [
+const PUBLISHED_MIGRATION_FILES: [(&str, &str); 5] = [
     (
         "0001_initial.sql",
         include_str!("../../../migrations/0001_initial.sql"),
@@ -82,6 +82,10 @@ const PUBLISHED_MIGRATION_FILES: [(&str, &str); 4] = [
     (
         "0004_v1_3_to_v1_4.sql",
         include_str!("../../../migrations/0004_v1_3_to_v1_4.sql"),
+    ),
+    (
+        "0005_v1_4_to_v1_5.sql",
+        include_str!("../../../migrations/0005_v1_4_to_v1_5.sql"),
     ),
 ];
 

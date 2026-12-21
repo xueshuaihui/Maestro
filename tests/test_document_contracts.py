@@ -198,7 +198,7 @@ for html in (ROOT / "docs/prototype").glob("*.html"):
 # TASK-I1.1-017 (WP-A): additive-only contract 1.6.0 guards. These are
 # deliberately explicit: a deleted or retyped SystemStatus field must fail the
 # guard even though `additionalProperties: true` would let JSON Schema pass.
-EXPECTED_CONTRACT_VERSION = "1.7.0"
+EXPECTED_CONTRACT_VERSION = "1.8.0"
 lib_source = (ROOT / "src-tauri/desktop/src/lib.rs").read_text(encoding="utf-8")
 lib_version_match = re.search(
     r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', lib_source
@@ -212,7 +212,7 @@ if not (
     == EXPECTED_CONTRACT_VERSION
 ):
     fail(
-        "TASK-I1.1-017 four version carriers must agree on 1.7.0: "
+        "TASK-I1.1-017 four version carriers must agree on 1.8.0: "
         f"commands={command_version!r} events={event_version!r} "
         f"ipc_title={title_version!r} lib_assertion={lib_version!r}"
     )

@@ -133,6 +133,10 @@ CREATE TABLE IF NOT EXISTS role_versions (
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','retired')),
   created_at TEXT NOT NULL,
   published_at TEXT,
+  prompt TEXT NOT NULL DEFAULT '',
+  execution_rules TEXT NOT NULL DEFAULT '',
+  skill_catalog TEXT NOT NULL DEFAULT '',
+  builtin_key TEXT,
   UNIQUE(role_id,version_no)
 );
 CREATE TABLE IF NOT EXISTS employee_profiles (
@@ -1520,4 +1524,4 @@ CREATE TRIGGER IF NOT EXISTS trg_project_issue_no_delete
 BEFORE DELETE ON project_issues
 BEGIN SELECT RAISE(ABORT,'project issue history cannot be deleted'); END;
 
-INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.4.0');
+INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.5.0');

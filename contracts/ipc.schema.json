@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://maestro.local/contracts/ipc.schema.json",
-  "title": "Maestro IPC Contract 1.7.0",
+  "title": "Maestro IPC Contract 1.8.0",
   "type": "object",
   "$defs": {
     "Id": {

@@ -30,9 +30,19 @@ fn extract_db_schema_version(migrations: &Path) -> String {
         };
         let stem = name.trim_end_matches(".sql");
         let tail = stem.split_once('_').map(|(_, tail)| tail).unwrap_or("");
+        // A published migration name encodes its target version in the final
+        // `v1_<minor>` segment: `0005_v1_4_to_v1_5.sql` reaches 1.5.0. Emit a
+        // real semver (not the `v1.4.to.v1.5` descriptor) so the build stamp
+        // stays comparable with `schema_meta.schema_version`.
         let version = match tail {
             "initial" => "1.2.0".to_string(),
-            other if other.starts_with("v1_") => other.replace('_', "."),
+            other if other.starts_with("v1_") => {
+                let target = other.rsplit("_to_").next().unwrap_or(other);
+                let mut parts = target.strip_prefix("v1_").unwrap_or(target).split('_');
+                let minor = parts.next().unwrap_or("");
+                let patch = parts.next().unwrap_or("0");
+                format!("1.{minor}.{patch}")
+            }
             _ => continue,
         };
         if latest.as_ref().is_none_or(|(seen, _)| number > *seen) {
