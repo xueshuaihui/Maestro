@@ -2016,7 +2016,7 @@ mod tests {
     // ------------------------------------------------------------------
 
     #[test]
-    fn tc035_fresh_database_migrates_to_1_4_0_through_the_real_runner() {
+    fn tc035_fresh_database_migrates_to_1_5_0_through_the_real_runner() {
         let root = TempRoot::new("fresh");
         let runtime = root.runtime();
         assert_eq!(runtime.probe_state(), "NOT_INITIALIZED");
@@ -2031,8 +2031,8 @@ mod tests {
 
         assert_eq!(result.state, "MIGRATED");
         assert_eq!(result.target, "MAIN");
-        assert_eq!(result.schema_version.as_deref(), Some("1.4.0"));
-        assert_eq!(result.applied_count, 3);
+        assert_eq!(result.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(result.applied_count, 4);
         assert_eq!(result.waived_count, 1);
         assert_eq!(
             result
@@ -2040,7 +2040,7 @@ mod tests {
                 .iter()
                 .map(|migration| migration.version)
                 .collect::<Vec<_>>(),
-            vec![1, 3, 4]
+            vec![1, 3, 4, 5]
         );
         assert_eq!(
             result
@@ -2068,7 +2068,7 @@ mod tests {
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.4.0")
+            Some("1.5.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk check"), 0);
         assert!(db
@@ -2079,7 +2079,7 @@ mod tests {
         assert_eq!(runtime.probe_state(), "READY");
         let status = runtime.get_status(&cid("status"));
         assert_eq!(status.db_state, "READY");
-        assert_eq!(status.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(status.schema_version.as_deref(), Some("1.5.0"));
         assert_eq!(status.idempotency_scope, "persistent");
         // The status projection and the real migration report agree on which
         // migrations were applied and which were waived. The *reason* text is
@@ -2120,7 +2120,7 @@ mod tests {
         assert_eq!(noop.state, "NOOP");
         assert_eq!(noop.applied_count, 0);
         assert_eq!(noop.waived_count, 1);
-        assert_eq!(noop.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(noop.schema_version.as_deref(), Some("1.5.0"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
 
         // Same key, same body: the recorded NOOP result is replayed with a new
@@ -2131,7 +2131,7 @@ mod tests {
         assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
         assert!(replay.replayed);
         assert_eq!(replay.applied_count, 0);
-        assert_eq!(replay.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(replay.schema_version.as_deref(), Some("1.5.0"));
         assert_eq!(replay.correlation_id, cid("noop-replay"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
     }
@@ -2151,7 +2151,7 @@ mod tests {
         let bytes = std::fs::read(&snapshot).expect("read snapshot");
         assert_eq!(sha256_hex(&bytes), first.snapshot_sha256);
         assert_eq!(bytes.len() as u64, first.snapshot_bytes);
-        assert_eq!(first.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(first.schema_version.as_deref(), Some("1.5.0"));
         // The public 005 seam loads the snapshot back, checksum included.
         let id = BackupId::new(first.backup_id.clone()).expect("backup id");
         BackupStore::new(&runtime.backup_dir)
@@ -2164,14 +2164,14 @@ mod tests {
                 &cid("restore"),
                 "restore-key-1",
                 &first.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("restore");
         assert_eq!(restored.state, "RESTORED");
         assert_eq!(restored.restored_backup_id, first.backup_id);
         assert!(!restored.pre_restore_backup_id.is_empty());
-        assert_eq!(restored.schema_version.as_deref(), Some("1.4.0"));
+        assert_eq!(restored.schema_version.as_deref(), Some("1.5.0"));
         assert_eq!(restored.restored_snapshot_sha256, first.snapshot_sha256);
         assert_eq!(restored.correlation_id, cid("restore"));
 
@@ -2189,11 +2189,11 @@ mod tests {
             bytes
         );
 
-        // The restored live database is back at 1.4.0.
+        // The restored live database is back at 1.5.0.
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.4.0")
+            Some("1.5.0")
         );
         assert_eq!(runtime.get_status(&cid("status")).backup_count, 2);
     }
@@ -2353,7 +2353,7 @@ mod tests {
                 &cid("recover"),
                 "recover-key",
                 &first.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("restore is the sanctioned recovery");
@@ -2400,7 +2400,7 @@ mod tests {
                 &cid("restore-1"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("restore");
@@ -2411,7 +2411,7 @@ mod tests {
                 &cid("restore-2"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("replay");
@@ -2435,7 +2435,7 @@ mod tests {
                 &cid("restore-ok"),
                 "conflict-key",
                 &first.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("first restore");
@@ -2623,7 +2623,7 @@ mod tests {
         assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
         assert!(replay.replayed);
         // A replay returns the recorded payload verbatim (the first migrate
-        // applied 3 migrations), with only state/replayed/correlation_id updated.
+        // applied 4 migrations), with only state/replayed/correlation_id updated.
         assert_eq!(replay.applied_count, first.applied_count);
         assert_eq!(replay.correlation_id, cid("first-replay"));
         assert_eq!(
@@ -2761,7 +2761,7 @@ mod tests {
                 &cid("schema-restore"),
                 "schema-restore",
                 &backup.backup_id,
-                "1.4.0",
+                "1.5.0",
                 true,
             )
             .expect("restore");
