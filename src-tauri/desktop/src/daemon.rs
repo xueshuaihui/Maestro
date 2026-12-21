@@ -3732,7 +3732,8 @@ mod tests {
             &node,
             &shared,
         );
-        assert_eq!(before["result"]["items"].as_array().map(Vec::len), Some(0));
+        // db.migrate seeds the 10 built-in jobs before any user role exists.
+        assert_eq!(before["result"]["items"].as_array().map(Vec::len), Some(10));
 
         let created = m2_role_create(
             &node,
@@ -3763,7 +3764,7 @@ mod tests {
             &node,
             &shared,
         );
-        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(1));
+        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(11));
 
         let published = dispatch(
             &frame(

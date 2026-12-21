@@ -55,6 +55,7 @@ use maestro_infrastructure::sqlite::{
     latest_published_version, load_migrations, BackupId, BackupStore, Db, DbConfig, DbError,
     DbErrorCode, MigrationRunner,
 };
+use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -108,6 +109,54 @@ const NOT_INITIALIZED: &str = "NOT_INITIALIZED";
 const MIGRATION_REQUIRED: &str = "MIGRATION_REQUIRED";
 const UNSTARTABLE: &str = "UNSTARTABLE";
 const ERROR: &str = "ERROR";
+
+/// Authoritative built-in job definitions, embedded exactly like the SQL
+/// migrations so the desktop binary has no runtime dependency on file paths.
+const BUILTIN_JOBS_JSON: &str = include_str!("../../../data/builtin-jobs/v1.0.0.json");
+
+/// One of the 10 built-in jobs: 7 verbatim sections from the definition manual.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BuiltinJob {
+    job_key: String,
+    name: String,
+    definition: String,
+    responsibility: String,
+    capability_requirements: String,
+    core_skills: String,
+    prompt: String,
+    execution_rules: String,
+    skill_catalog: String,
+}
+
+fn builtin_role_id(job_key: &str) -> String {
+    format!("builtin:{job_key}")
+}
+
+fn builtin_role_version_id(job_key: &str, version_no: i64) -> String {
+    format!("builtin:{job_key}:v{version_no}")
+}
+
+/// Wrap bullet lines as a JSON array of item strings, keeping the original text.
+fn json_array_from_lines(text: &str) -> String {
+    let items: Vec<String> = text
+        .lines()
+        .map(|line| line.trim())
+        .map(|line| line.strip_prefix("- ").unwrap_or(line).trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect();
+    serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// Wrap a delimiter-separated skill list as a JSON array of item strings.
+fn json_array_from_delimited(text: &str, delimiter: char) -> String {
+    let items: Vec<String> = text
+        .split(delimiter)
+        .map(|item| item.trim().to_string())
+        .filter(|item| !item.is_empty())
+        .collect();
+    serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string())
+}
 
 /// One applied migration, as reported by the real ledger.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -578,6 +627,135 @@ impl DbRuntime {
     }
 
     // ------------------------------------------------------------------
+    // Built-in jobs seed (S2-I): embedded authoritative data, applied inside
+    // the db.migrate transaction boundary after a successful migration.
+    // ------------------------------------------------------------------
+
+    /// Seed the 10 built-in jobs declared in `data/builtin-jobs/v1.0.0.json`.
+    ///
+    /// Identification: `role_definitions.role_id` is `builtin:<job_key>` and
+    /// `role_versions.builtin_key` is `<job_key>`; user-created roles always
+    /// have `builtin_key = NULL` and are never touched. Both signals are
+    /// checked: a `builtin_key` version joined to a live role definition means
+    /// "already seeded", while orphan versions with that `builtin_key` (a
+    /// deleted role definition) drive version_no increment so history is kept.
+    fn seed_builtin_jobs(&self, correlation_id: &str) -> Result<(), DbCommandError> {
+        let jobs: Vec<BuiltinJob> = serde_json::from_str(BUILTIN_JOBS_JSON).map_err(|error| {
+            DbCommandError::new(
+                "IPC_ERROR",
+                format!("built-in job data is unreadable: {error}"),
+                false,
+                correlation_id,
+            )
+        })?;
+        let db = Db::open(&DbConfig::new(self.db_path.clone()))
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let now = rfc3339_from_ms(now_ms());
+        db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::MigrationFailed,
+                    "begin built-in job seed",
+                    error,
+                )
+            })?;
+            for job in &jobs {
+                let role_id = builtin_role_id(&job.job_key);
+                let already_seeded: Option<String> = tx
+                    .query_row(
+                        "SELECT rv.role_id FROM role_versions rv \
+                         JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                         WHERE rv.builtin_key = ?1 \
+                         ORDER BY rv.version_no DESC LIMIT 1",
+                        params![job.job_key],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "check built-in job seed",
+                            error,
+                        )
+                    })?;
+                if already_seeded.is_some() {
+                    continue;
+                }
+                // A deleted built-in role is recreated as a new version above
+                // its remaining history; never overwrite an existing version.
+                let next_version: i64 = tx
+                    .query_row(
+                        "SELECT COALESCE(MAX(version_no), 0) + 1 FROM role_versions \
+                         WHERE builtin_key = ?1",
+                        params![job.job_key],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "next built-in job version",
+                            error,
+                        )
+                    })?;
+                let version_id = builtin_role_version_id(&job.job_key, next_version);
+                tx.execute(
+                    "INSERT INTO role_definitions \
+                     (role_id, name, status, current_version_id, created_at, updated_at) \
+                     VALUES (?1, ?2, 'published', ?3, ?4, ?4) \
+                     ON CONFLICT(role_id) DO UPDATE SET \
+                       name = excluded.name, status = 'published', \
+                       current_version_id = excluded.current_version_id, \
+                       updated_at = excluded.updated_at",
+                    params![role_id, job.name, version_id, now],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::MigrationFailed, "insert built-in role", error)
+                })?;
+                tx.execute(
+                    "INSERT INTO role_versions \
+                     (role_version_id, role_id, version_no, description, responsibility, \
+                      skills_json, capability_requirements_json, input_schema_json, \
+                      output_schema_json, acceptance_rules_json, status, created_at, \
+                      published_at, prompt, execution_rules, skill_catalog, builtin_key) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, '{}', '{}', '[]', 'published', \
+                             ?8, ?8, ?9, ?10, ?11, ?12) \
+                     ON CONFLICT(role_version_id) DO NOTHING",
+                    params![
+                        version_id,
+                        role_id,
+                        next_version,
+                        job.definition,
+                        job.responsibility,
+                        json_array_from_delimited(&job.core_skills, '、'),
+                        json_array_from_lines(&job.capability_requirements),
+                        now,
+                        job.prompt,
+                        job.execution_rules,
+                        job.skill_catalog,
+                        job.job_key,
+                    ],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "insert built-in version",
+                        error,
+                    )
+                })?;
+            }
+            tx.commit().map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::MigrationFailed,
+                    "commit built-in job seed",
+                    error,
+                )
+            })?;
+            Ok(())
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))
+    }
+
+    // ------------------------------------------------------------------
     // db.migrate
     // ------------------------------------------------------------------
 
@@ -810,6 +988,35 @@ impl DbRuntime {
                 result.schema_version.as_deref().unwrap_or("-")
             ));
             return Err(error);
+        }
+        // Built-in jobs are seeded only for the real main database after a
+        // successful migration; failure injection never seeds the main DB.
+        // The seed is idempotent on builtin_key, including replay calls.
+        if !injection {
+            if let Err(error) = self.seed_builtin_jobs(correlation_id) {
+                // The idempotency record was already written; downgrade it so a
+                // replay cannot report success for a database without the seed.
+                let stored = serde_json::json!({
+                    "code": error.code,
+                    "message": error.message,
+                    "retryable": error.retryable,
+                })
+                .to_string();
+                let _ = self.write_idempotency(
+                    finish_db,
+                    &key,
+                    "db.migrate",
+                    &hash,
+                    &stored,
+                    STATE_FAILED,
+                    correlation_id,
+                );
+                log(&format!(
+                    "[maestro-daemon] command=db.migrate outcome=error code={} correlation_id={} target={} state=SEED_FAILED",
+                    error.code, error.correlation_id, result.target
+                ));
+                return Err(error);
+            }
         }
         log(&format!(
             "[maestro-daemon] command=db.migrate outcome=ok correlation_id={correlation_id} target={} state={} schema_version={} applied={} waived={} idempotency_scope={} idempotency_scope_start={}",
@@ -2009,6 +2216,298 @@ mod tests {
         runtime
             .backup(&cid("backup"), key)
             .expect("real backup must succeed")
+    }
+
+    // ------------------------------------------------------------------
+    // S2-I — built-in jobs seed (10 jobs, 7 verbatim sections each)
+    // ------------------------------------------------------------------
+
+    fn builtin_jobs() -> Vec<BuiltinJob> {
+        serde_json::from_str(BUILTIN_JOBS_JSON).expect("built-in jobs JSON must parse")
+    }
+
+    fn open_main_db(root: &TempRoot) -> Db {
+        Db::open(&DbConfig::new(root.path.join("maestro.db"))).expect("open main db")
+    }
+
+    fn count_rows(connection: &rusqlite::Connection, sql: &str) -> i64 {
+        connection.query_row(sql, [], |row| row.get(0)).unwrap()
+    }
+
+    /// name, description, responsibility, capability_requirements_json,
+    /// skills_json, prompt, execution_rules, skill_catalog, builtin_key,
+    /// version_no (as text), status — for the latest version of a built-in role.
+    fn builtin_version_columns(connection: &rusqlite::Connection, job_key: &str) -> Vec<String> {
+        let mut statement = connection
+            .prepare(
+                "SELECT rd.name, rv.description, rv.responsibility, \
+                        rv.capability_requirements_json, rv.skills_json, rv.prompt, \
+                        rv.execution_rules, rv.skill_catalog, COALESCE(rv.builtin_key, ''), \
+                        CAST(rv.version_no AS TEXT), rv.status \
+                 FROM role_definitions rd \
+                 JOIN role_versions rv ON rv.role_id = rd.role_id \
+                 WHERE rd.role_id = ?1 ORDER BY rv.version_no DESC LIMIT 1",
+            )
+            .unwrap();
+        statement
+            .query_row(params![builtin_role_id(job_key)], |row| {
+                (0..11)
+                    .map(|index| row.get::<_, String>(index))
+                    .collect::<Result<Vec<String>, _>>()
+            })
+            .unwrap()
+    }
+
+    fn assert_builtin_version_fields(job: &BuiltinJob, columns: &[String]) {
+        assert_eq!(columns.len(), 11);
+        for column in columns {
+            assert!(
+                !column.trim().is_empty(),
+                "empty mapped field for {}",
+                job.job_key
+            );
+        }
+        assert_eq!(columns[0], job.name);
+        assert_eq!(columns[1], job.definition);
+        assert_eq!(columns[2], job.responsibility);
+        assert_eq!(columns[5], job.prompt);
+        assert_eq!(columns[6], job.execution_rules);
+        assert_eq!(columns[7], job.skill_catalog);
+        assert_eq!(columns[8], job.job_key);
+        assert_eq!(columns[10], "published");
+        let capabilities: Value =
+            serde_json::from_str(&columns[3]).expect("capabilities JSON array");
+        let skills: Value = serde_json::from_str(&columns[4]).expect("skills JSON array");
+        assert_eq!(capabilities.as_array().map(Vec::len), Some(6));
+        assert!(skills.as_array().map(Vec::len).unwrap_or(0) >= 7);
+    }
+
+    #[test]
+    fn s2_i_seed_first_run_inserts_ten_roles_and_versions() {
+        let root = TempRoot::new("builtin-seed-first");
+        let runtime = migrated(&root);
+        assert_eq!(runtime.probe_state(), "READY");
+        let jobs = builtin_jobs();
+        assert_eq!(jobs.len(), 10);
+        let db = open_main_db(&root);
+        db.with(|connection| {
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_definitions"),
+                10
+            );
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_versions"),
+                10
+            );
+            assert_eq!(
+                count_rows(
+                    connection,
+                    "SELECT COUNT(*) FROM role_versions WHERE builtin_key IS NOT NULL"
+                ),
+                10
+            );
+            for job in &jobs {
+                let columns = builtin_version_columns(connection, &job.job_key);
+                assert_builtin_version_fields(job, &columns);
+                assert_eq!(columns[9], "1");
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn s2_i_seed_second_run_is_idempotent() {
+        let root = TempRoot::new("builtin-seed-repeat");
+        let runtime = migrated(&root);
+        let repeated = runtime
+            .migrate(&cid("seed-repeat"), "seed-repeat-key", "none")
+            .expect("second migrate must succeed");
+        assert_eq!(repeated.state, "NOOP");
+        let db = open_main_db(&root);
+        db.with(|connection| {
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_definitions"),
+                10
+            );
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_versions"),
+                10
+            );
+            assert_eq!(
+                count_rows(
+                    connection,
+                    "SELECT COUNT(DISTINCT builtin_key) FROM role_versions"
+                ),
+                10
+            );
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn s2_i_seed_recovers_deleted_builtin_role_as_a_new_version() {
+        let root = TempRoot::new("builtin-seed-recover");
+        let runtime = migrated(&root);
+        let original_prompt = builtin_jobs()[0].prompt.clone();
+        let db = open_main_db(&root);
+        // Simulate an accidental deletion of the role definition while keeping
+        // the historical version rows (FK disabled only for this simulation).
+        db.with_mut(|connection| {
+            connection
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .expect("disable fk for deletion simulation");
+            connection
+                .execute(
+                    "DELETE FROM role_definitions WHERE role_id = ?1",
+                    params![builtin_role_id("product_manager")],
+                )
+                .expect("delete built-in role definition");
+            connection
+                .execute_batch("PRAGMA foreign_keys = ON;")
+                .expect("restore fk");
+            Ok(())
+        })
+        .unwrap();
+        drop(db);
+
+        let recovered = runtime
+            .migrate(&cid("seed-recover"), "seed-recover-key", "none")
+            .expect("recovery migrate must succeed");
+        assert_eq!(recovered.state, "NOOP");
+        let db = open_main_db(&root);
+        db.with(|connection| {
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_definitions"),
+                10
+            );
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_versions"),
+                11
+            );
+            let (v1_prompt, v2_prompt): (String, String) = {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT prompt FROM role_versions WHERE role_id = ?1 AND version_no = ?2",
+                    )
+                    .unwrap();
+                let first = statement
+                    .query_row(params![builtin_role_id("product_manager"), 1], |row| {
+                        row.get(0)
+                    })
+                    .unwrap();
+                let second = statement
+                    .query_row(params![builtin_role_id("product_manager"), 2], |row| {
+                        row.get(0)
+                    })
+                    .unwrap();
+                (first, second)
+            };
+            assert_eq!(v1_prompt, original_prompt);
+            assert_eq!(v2_prompt, original_prompt);
+            let columns = builtin_version_columns(connection, "product_manager");
+            assert_eq!(columns[9], "2");
+            assert_builtin_version_fields(&builtin_jobs()[0], &columns);
+            let current: String = connection
+                .query_row(
+                    "SELECT current_version_id FROM role_definitions WHERE role_id = ?1",
+                    params![builtin_role_id("product_manager")],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(current, "builtin:product_manager:v2");
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn s2_i_legacy_1_4_database_upgrades_and_seeds_without_touching_user_data() {
+        let root = TempRoot::new("builtin-seed-legacy");
+        let runtime = root.runtime();
+        let legacy_dir = root.path.join("legacy-migrations");
+        std::fs::create_dir_all(&legacy_dir).expect("create legacy migrations dir");
+        for &(file_name, sql) in &PUBLISHED_MIGRATION_FILES {
+            if ["0001_", "0003_", "0004_"]
+                .iter()
+                .any(|prefix| file_name.starts_with(prefix))
+            {
+                std::fs::write(legacy_dir.join(file_name), sql).unwrap();
+            }
+        }
+        let legacy_db = open_main_db(&root);
+        let legacy_store = BackupStore::new(&root.path.join("backups")).unwrap();
+        let legacy_report = MigrationRunner::new(&legacy_db, &legacy_dir)
+            .with_backups(legacy_store)
+            .migrate(Some("1.4.0"))
+            .expect("build 1.4.0 legacy database");
+        assert_eq!(legacy_report.schema_version.as_deref(), Some("1.4.0"));
+        legacy_db
+            .with_mut(|connection| {
+                let tx = connection.transaction().unwrap();
+                let now = rfc3339_from_ms(now_ms());
+                tx.execute(
+                    "INSERT INTO role_definitions (role_id, name, status, created_at, updated_at) \
+                     VALUES ('role-user-legacy', 'User Legacy Role', 'published', ?1, ?1)",
+                    params![now],
+                )
+                .unwrap();
+                tx.execute(
+                    "INSERT INTO role_versions \
+                     (role_version_id, role_id, version_no, description, status, created_at, published_at) \
+                     VALUES ('role-user-legacy:v1', 'role-user-legacy', 1, 'legacy user data', 'published', ?1, ?1)",
+                    params![now],
+                )
+                .unwrap();
+                tx.commit().unwrap();
+                Ok(())
+            })
+            .unwrap();
+        drop(legacy_db);
+
+        let upgraded = runtime
+            .migrate(&cid("seed-legacy"), "seed-legacy-key", "none")
+            .expect("upgrade 1.4.0 -> 1.5.0 with built-in seed");
+        assert_eq!(upgraded.state, "MIGRATED");
+        assert_eq!(upgraded.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(upgraded.applied_count, 1);
+
+        let db = open_main_db(&root);
+        db.with(|connection| {
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_definitions"),
+                11
+            );
+            assert_eq!(
+                count_rows(connection, "SELECT COUNT(*) FROM role_versions"),
+                11
+            );
+            let user_description: String = connection
+                .query_row(
+                    "SELECT description FROM role_versions WHERE role_id = 'role-user-legacy'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(user_description, "legacy user data");
+            let user_key: Option<String> = connection
+                .query_row(
+                    "SELECT builtin_key FROM role_versions WHERE role_id = 'role-user-legacy'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(user_key, None);
+            for job in builtin_jobs() {
+                assert_builtin_version_fields(
+                    &job,
+                    &builtin_version_columns(connection, &job.job_key),
+                );
+            }
+            Ok(())
+        })
+        .unwrap();
     }
 
     // ------------------------------------------------------------------

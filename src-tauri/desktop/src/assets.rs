@@ -1349,11 +1349,12 @@ mod tests {
         let list = assets
             .list(AssetKind::Role, "cid-role-list", &json!({}))
             .expect("role.list");
-        assert_eq!(list["items"].as_array().unwrap().len(), 1);
-        assert_eq!(list["items"][0]["asset_id"], role_id);
+        // 10 built-in jobs are seeded by db.migrate; user roles follow them.
+        assert_eq!(list["items"].as_array().unwrap().len(), 11);
+        assert_eq!(list["items"][10]["asset_id"], role_id);
         // M2 D1: a draft still exposes its real version id so the publish
         // button can address it (current_version_id is null until publish).
-        assert_eq!(list["items"][0]["version_id"], version_id);
+        assert_eq!(list["items"][10]["version_id"], version_id);
         let got = assets
             .get(
                 AssetKind::Role,
