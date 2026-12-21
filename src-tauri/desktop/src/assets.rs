@@ -795,6 +795,15 @@ impl AssetRuntime {
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
+        // S2-A: built-in roles are read-only at the IPC boundary. This check
+        // runs before read_idempotency_row/begin_persistent so a refusal never
+        // occupies the caller's idempotency key.
+        if kind == AssetKind::Role
+            && builtin_role(&db, asset_id)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        {
+            return Err(invalid(correlation_id, "built-in roles are read-only"));
+        }
         let scope = target_scope_for_path(&self.db_path);
         let scoped = scoped_idempotency_key(&method, &scope, key);
         let business = json!({ "asset_id": asset_id, "draft_version_id": version_id });
@@ -1250,6 +1259,29 @@ fn asset_view(
     })
 }
 
+/// S2-A: both built-in signals are checked — the reserved id prefix and a
+/// non-null `builtin_key` on any version of the role.
+fn builtin_role(db: &Db, role_id: &str) -> Result<bool, DbError> {
+    if role_id.starts_with("builtin:") {
+        return Ok(true);
+    }
+    db.with(|connection| {
+        match connection.query_row(
+            "SELECT 1 FROM role_versions WHERE role_id = ?1 AND builtin_key IS NOT NULL LIMIT 1",
+            [role_id],
+            |row| row.get::<_, i64>(0),
+        ) {
+            Ok(_) => Ok(true),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(false),
+            Err(error) => Err(DbError::sqlite(
+                DbErrorCode::EventReadFailed,
+                "built-in role guard",
+                error,
+            )),
+        }
+    })
+}
+
 fn invalid(correlation_id: &str, message: &str) -> DbCommandError {
     DbCommandError::new("IPC_INVALID_ARGUMENT", message, false, correlation_id)
 }
@@ -1675,5 +1707,99 @@ mod tests {
         assert!(assets
             .list(AssetKind::Role, "cid-invalid", &json!({"page_size": 999}))
             .is_err());
+    }
+
+    #[test]
+    fn s2_a_builtin_roles_are_read_only_and_do_not_squat_idempotency() {
+        let (_root, assets, db_path) = migrated_runtime("s2a-builtin");
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let publish_key = format!("s2a-builtin-pub-{seq}");
+        let rejected = assets
+            .publish(
+                AssetKind::Role,
+                "cid-s2a-builtin",
+                &json!({
+                    "asset_id": "builtin:product_manager",
+                    "draft_version_id": "builtin:product_manager:v1",
+                    "idempotency_key": publish_key,
+                }),
+            )
+            .expect_err("built-in role publish must be rejected");
+        assert_eq!(rejected.code, "IPC_INVALID_ARGUMENT");
+        assert!(rejected.message.contains("read-only"));
+
+        // The refusal happened before begin_persistent: the scoped key is free.
+        let scoped = scoped_idempotency_key(
+            "role.publish",
+            &target_scope_for_path(&db_path),
+            &publish_key,
+        );
+        let connection = rusqlite::Connection::open(&db_path).expect("open db");
+        let squat: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM command_idempotency WHERE idempotency_key = ?1",
+                [scoped.as_str()],
+                |row| row.get(0),
+            )
+            .expect("probe idempotency");
+        assert_eq!(squat, 0, "rejected publish must not squat the key");
+
+        // A user-created role can still publish with that very same key.
+        let created = create_role(&assets, &format!("s2a-user-{seq}"), "Open Reviewer");
+        let user_id = created["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["version_id"].as_str().unwrap().to_string();
+        let published = assets
+            .publish(
+                AssetKind::Role,
+                "cid-s2a-user",
+                &json!({
+                    "asset_id": user_id,
+                    "draft_version_id": version_id,
+                    "idempotency_key": publish_key,
+                }),
+            )
+            .expect("user-created role publish must still work");
+        assert_eq!(published["status"], "published");
+        let occupied: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM command_idempotency WHERE idempotency_key = ?1",
+                [scoped.as_str()],
+                |row| row.get(0),
+            )
+            .expect("probe idempotency after user publish");
+        assert_eq!(occupied, 1);
+
+        // The second signal is enforced too: a non-null builtin_key rejects
+        // even when the role id lacks the reserved prefix.
+        let shadow_id = format!("role-shadow-{seq}");
+        let shadow_version = format!("role-shadow-v1-{seq}");
+        connection
+            .execute(
+                "INSERT INTO role_definitions (role_id, name, status, created_at, updated_at) \
+                 VALUES (?1, 'Shadow', 'draft', '2026-12-22T00:00:00Z', '2026-12-22T00:00:00Z')",
+                [shadow_id.as_str()],
+            )
+            .expect("insert shadow role definition");
+        connection
+            .execute(
+                "INSERT INTO role_versions \
+                 (role_version_id, role_id, version_no, status, created_at, builtin_key) \
+                 VALUES (?1, ?2, 1, 'draft', '2026-12-22T00:00:00Z', 'shadow')",
+                rusqlite::params![shadow_version, shadow_id],
+            )
+            .expect("insert shadow built-in version");
+        let shadow_rejected = assets
+            .publish(
+                AssetKind::Role,
+                "cid-s2a-shadow",
+                &json!({
+                    "asset_id": shadow_id,
+                    "draft_version_id": shadow_version,
+                    "idempotency_key": format!("s2a-shadow-{seq}"),
+                }),
+            )
+            .expect_err("builtin_key-tagged role must be rejected");
+        assert_eq!(shadow_rejected.code, "IPC_INVALID_ARGUMENT");
+        assert!(shadow_rejected.message.contains("read-only"));
     }
 }
