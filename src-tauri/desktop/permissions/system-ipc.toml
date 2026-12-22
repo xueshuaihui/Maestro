@@ -351,3 +351,8 @@ commands.allow = ["workflowRun.list"]
 identifier = "allow-execution-log-list"
 description = "Enables only the read-only executionLog.list command (M0 D6, contract 1.7.0)."
 commands.allow = ["executionLog.list"]
+
+[[permission]]
+identifier = "allow-builtin-job-adopt"
+description = "Enables only the mutating builtinJob.adopt command (S3-I, contract 1.9.0)."
+commands.allow = ["builtinJob.adopt"]

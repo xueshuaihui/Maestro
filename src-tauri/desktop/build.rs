@@ -270,6 +270,7 @@ fn main() {
             "execution.dispatchPrompt",
             "workflowRun.list",
             "executionLog.list",
+            "builtinJob.adopt",
         ]),
     ))
     .expect("tauri build setup failed");

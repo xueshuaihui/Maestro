@@ -84,6 +84,7 @@ export const ALLOWED_COMMANDS = [
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
+  "builtinJob.adopt",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
@@ -504,6 +505,56 @@ export interface CreateEmployeeParams {
 export interface DisableEmployeeParams {
   readonly id: string;
   readonly idempotencyKey: string;
+}
+
+/** Wire args of `builtinJob.adopt` (`$defs/BuiltinJobAdoptRequest`, contract 1.9.0). */
+export interface AdoptBuiltinJobParams {
+  /** Built-in job key; at least one of jobKey / roleVersionId is required. */
+  readonly jobKey?: string;
+  /** Built-in role version id; at least one of jobKey / roleVersionId is required. */
+  readonly roleVersionId?: string;
+  /** Target draft team version that receives the new employee. */
+  readonly teamVersionId: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/BuiltinJobAdoptResult` (contract 1.9.0, additionalProperties: false). */
+export interface BuiltinJobAdoptResultView {
+  readonly employee_id: string;
+  readonly team_member_id: string;
+  readonly role_id: string;
+  readonly role_version_id: string;
+  readonly job_key: string;
+  readonly team_version_id: string;
+}
+
+const BUILTIN_JOB_ADOPT_RESULT_FIELDS = [
+  "employee_id",
+  "team_member_id",
+  "role_id",
+  "role_version_id",
+  "job_key",
+  "team_version_id",
+] as const;
+
+/** Strict parser for `$defs/BuiltinJobAdoptResult` (no undeclared fields). */
+export function asBuiltinJobAdoptResult(value: unknown): BuiltinJobAdoptResultView {
+  if (!isRecord(value)) {
+    throw new IpcContractError("BuiltinJobAdoptResult must be an object");
+  }
+  for (const key of Object.keys(value)) {
+    if (!(BUILTIN_JOB_ADOPT_RESULT_FIELDS as readonly string[]).includes(key)) {
+      throw new IpcContractError(`BuiltinJobAdoptResult has an undeclared field: ${key}`);
+    }
+  }
+  return {
+    employee_id: readString(value, "employee_id"),
+    team_member_id: readString(value, "team_member_id"),
+    role_id: readString(value, "role_id"),
+    role_version_id: readString(value, "role_version_id"),
+    job_key: readString(value, "job_key"),
+    team_version_id: readString(value, "team_version_id"),
+  };
 }
 
 /** `$defs/OperationResult` (additionalProperties: true). */
@@ -2864,6 +2915,7 @@ export interface IpcClient {
   readonly dispatchPrompt: (params: DispatchPromptParams) => Promise<WorkflowRunView>;
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
+  readonly adoptBuiltinJob: (params: AdoptBuiltinJobParams) => Promise<BuiltinJobAdoptResultView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -3931,6 +3983,24 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           stream_id: params.streamId,
           ...(params.afterSeq !== undefined ? { after_seq: params.afterSeq } : {}),
           ...(params.limit !== undefined ? { limit: params.limit } : {}),
+        }),
+      );
+    },
+    adoptBuiltinJob: async (params) => {
+      const jobKey = params.jobKey ?? "";
+      const roleVersionId = params.roleVersionId ?? "";
+      if (jobKey.trim().length === 0 && roleVersionId.trim().length === 0) {
+        throw new IpcContractError("builtinJob.adopt requires job_key or role_version_id");
+      }
+      if (params.teamVersionId.trim().length === 0) {
+        throw new IpcContractError("builtinJob.adopt requires a team_version_id");
+      }
+      return asBuiltinJobAdoptResult(
+        await call("builtinJob.adopt", {
+          ...(jobKey.trim().length > 0 ? { job_key: jobKey } : {}),
+          ...(roleVersionId.trim().length > 0 ? { role_version_id: roleVersionId } : {}),
+          team_version_id: params.teamVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );
     },

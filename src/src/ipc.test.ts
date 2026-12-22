@@ -85,7 +85,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the sixty-eight implemented commands", () => {
+test("IPC allowlist contains exactly the sixty-nine implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -157,6 +157,7 @@ test("IPC allowlist contains exactly the sixty-eight implemented commands", () =
       "execution.dispatchPrompt",
       "workflowRun.list",
       "executionLog.list",
+      "builtinJob.adopt",
     ],
   );
 });
@@ -2620,4 +2621,65 @@ test("M3-D3 defect and rework commands validate and send snake_case args", async
     IpcContractError,
   );
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+test("S3-I builtinJob.adopt facade rides on an allowed command and validates wires", async () => {
+  assert.ok(ALLOWED_COMMANDS.includes("builtinJob.adopt"));
+  const result = {
+    employee_id: "employee-0123456789abcdef",
+    team_member_id: "tm-team-v1-0123456789abcdef-adopt-0123456789abcdef",
+    role_id: "builtin:product_manager",
+    role_version_id: "builtin:product_manager:v1",
+    job_key: "product_manager",
+    team_version_id: "team-v1-0123456789abcdef",
+  };
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "builtinJob.adopt") throw new Error(`unexpected command ${command}`);
+    return result;
+  });
+  const adopted = await client.adoptBuiltinJob({
+    jobKey: "product_manager",
+    teamVersionId: result.team_version_id,
+    idempotencyKey: "idem-s3i-0001",
+  });
+  assert.deepEqual(adopted, result);
+  assert.deepEqual(seen, [
+    {
+      command: "builtinJob.adopt",
+      args: {
+        job_key: "product_manager",
+        team_version_id: result.team_version_id,
+        idempotency_key: "idem-s3i-0001",
+      },
+    },
+  ]);
+  await assert.rejects(
+    () =>
+      client.adoptBuiltinJob({
+        teamVersionId: result.team_version_id,
+        idempotencyKey: "idem-s3i-0002",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.adoptBuiltinJob({
+        jobKey: "product_manager",
+        teamVersionId: "",
+        idempotencyKey: "idem-s3i-0003",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.adoptBuiltinJob({
+        jobKey: "product_manager",
+        teamVersionId: result.team_version_id,
+        idempotencyKey: "",
+      }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 1, "rejected calls must not reach the transport");
 });

@@ -37,6 +37,7 @@ use serde_json::{json, Map, Value};
 
 use crate::artifacts::ArtifactRuntime;
 use crate::assets::{AssetKind, AssetRuntime};
+use crate::builtin_jobs::BuiltinJobsRuntime;
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::defects::DefectRuntime;
@@ -732,6 +733,12 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // S3-I: built-in job adoption shares the same maestro.db handle and writes
+    // the existing employee / team membership / qualification tables.
+    let builtin_jobs = Arc::new(BuiltinJobsRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let tasks = Arc::new(TaskRuntime::new(
         db_root.join("maestro.db"),
         node.instance_id.clone(),
@@ -812,6 +819,7 @@ fn run(config: DaemonConfig) -> i32 {
                     dispatch: Arc::clone(&dispatch),
                     assets: Arc::clone(&assets),
                     employees: Arc::clone(&employees),
+                    builtin_jobs: Arc::clone(&builtin_jobs),
                     tasks: Arc::clone(&tasks),
                     workspaces: Arc::clone(&workspaces),
                     artifacts: Arc::clone(&artifacts),
@@ -849,6 +857,8 @@ struct NodeRef {
     assets: Arc<AssetRuntime>,
     /// M2 D2: employee library runtime (`employee.*` commands).
     employees: Arc<EmployeeRuntime>,
+    /// S3-I: built-in job adoption runtime (`builtinJob.adopt`).
+    builtin_jobs: Arc<BuiltinJobsRuntime>,
     /// M2 D4: development iteration + task claim runtime.
     tasks: Arc<TaskRuntime>,
     /// M3 D1: repository + Git worktree workspace runtime.
@@ -3142,6 +3152,27 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // S3-I: adopt one built-in job into a draft team version in one tx.
+        "builtinJob.adopt" => match node.builtin_jobs.adopt(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "builtinJob.adopt",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "builtinJob.adopt",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -3196,6 +3227,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             employees: Arc::new(EmployeeRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            builtin_jobs: Arc::new(BuiltinJobsRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),

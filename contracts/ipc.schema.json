@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://maestro.local/contracts/ipc.schema.json",
-  "title": "Maestro IPC Contract 1.8.0",
+  "title": "Maestro IPC Contract 1.9.0",
   "type": "object",
   "$defs": {
     "Id": {
@@ -6485,6 +6485,73 @@
         "previous_status",
         "status"
       ]
+    },
+    "BuiltinJobAdoptRequest": {
+      "description": "S3-I additive (contract 1.9.0): adopt one built-in job into a draft team version. At least one of job_key or role_version_id must be given; when both are given they must identify the same built-in role version. Mutating: idempotency_key is required and keyed per (team_version_id, target).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "team_version_id",
+        "idempotency_key"
+      ],
+      "properties": {
+        "job_key": {
+          "description": "Built-in job key (role_versions.builtin_key). Selects the latest version_no of that built-in job.",
+          "type": "string",
+          "minLength": 1
+        },
+        "role_version_id": {
+          "description": "Built-in role version id (role_versions.role_version_id with a non-null builtin_key).",
+          "type": "string",
+          "minLength": 1
+        },
+        "team_version_id": {
+          "description": "Target draft team version that receives the new employee as a member.",
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "BuiltinJobAdoptResult": {
+      "description": "S3-I additive (contract 1.9.0): the single employee + team-member pair created by one builtinJob.adopt transaction.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "employee_id",
+        "team_member_id",
+        "role_id",
+        "role_version_id",
+        "job_key",
+        "team_version_id"
+      ],
+      "properties": {
+        "employee_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "team_member_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "role_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role_version_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "team_version_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }
