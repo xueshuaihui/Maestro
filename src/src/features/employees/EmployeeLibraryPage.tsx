@@ -114,7 +114,7 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
     { title: "姓名", dataIndex: "display_name", key: "display_name" },
     { title: "状态", dataIndex: "status", key: "status" },
     {
-      title: "角色",
+      title: "岗位",
       key: "role_ids",
       render: (_value: unknown, employee: EmployeeView) => (
         <span>{(employee.role_ids ?? []).join(", ") || "—"}</span>
@@ -140,7 +140,7 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
       <Typography.Title level={4}>员工档案</Typography.Title>
       <Typography.Paragraph type="secondary">
         M2 D2 · 员工来自真实 <code>employee.create</code> / <code>employee.list</code> /{" "}
-        <code>employee.disable</code>；角色引用已存在的真实角色，重启后仍在。
+        <code>employee.disable</code>；岗位引用已存在的真实岗位，重启后仍在。
       </Typography.Paragraph>
 
       {error === null ? null : (
@@ -171,8 +171,8 @@ export function EmployeeLibraryPage({ client }: EmployeeLibraryPageProps): JSX.E
             onChange={(event) => setForm({ ...form, skillTags: event.target.value })}
           />
           <Input
-            aria-label="员工角色ID"
-            placeholder="角色 ID，逗号分隔（role_ids，可选）"
+            aria-label="员工岗位ID"
+            placeholder="岗位 ID，逗号分隔（role_ids，可选）"
             value={form.roleIds}
             onChange={(event) => setForm({ ...form, roleIds: event.target.value })}
           />

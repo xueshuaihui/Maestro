@@ -681,17 +681,21 @@ impl AssetRuntime {
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         let items: Vec<Value> = rows
             .iter()
-            .map(|(id, _name, status, version)| {
+            .map(|(id, name, status, version)| {
                 let version_id = version
                     .clone()
                     .unwrap_or_else(|| resolve_version_id(&db, kind, id));
-                asset_view(
+                let mut view = asset_view(
                     kind,
                     id,
                     &version_id,
                     status,
                     current_version_no(&db, kind, id),
-                )
+                );
+                // `$defs/Asset` is additionalProperties:true: a display name is
+                // additive and keeps existing clients and frozen responses valid.
+                view["name"] = json!(name);
+                view
             })
             .collect();
         Ok(json!({ "items": items }))
@@ -730,7 +734,7 @@ impl AssetRuntime {
             .with(|connection| {
                 let mut statement = connection
                     .prepare(&format!(
-                        "SELECT {id_col}, status, current_version_id FROM {def_table} WHERE {id_col} = ?1"
+                        "SELECT {id_col}, name, status, current_version_id FROM {def_table} WHERE {id_col} = ?1"
                     ))
                     .map_err(|e| {
                         DbError::sqlite(DbErrorCode::EventReadFailed, "prepare get", e)
@@ -744,14 +748,15 @@ impl AssetRuntime {
                 else {
                     return Ok(None);
                 };
-                Ok::<Option<(String, String, Option<String>)>, DbError>(Some((
+                Ok::<Option<(String, String, String, Option<String>)>, DbError>(Some((
                     row.get(0).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "id", e))?,
-                    row.get(1).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))?,
-                    row.get(2).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "version", e))?,
+                    row.get(1).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "name", e))?,
+                    row.get(2).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "status", e))?,
+                    row.get(3).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "version", e))?,
                 )))
             })
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-        let Some((id, status, version)) = row else {
+        let Some((id, name, status, version)) = row else {
             return Err(invalid(correlation_id, "asset id does not exist"));
         };
         let version_id = version.unwrap_or_else(|| resolve_version_id(&db, kind, &id));
@@ -762,6 +767,7 @@ impl AssetRuntime {
             &status,
             current_version_no(&db, kind, &id),
         );
+        view["name"] = json!(name);
         if kind == AssetKind::Team {
             // Contract 1.10.0 (S4-I, additive): `$defs/Asset` is
             // additionalProperties:true, so `team.get` additionally carries the
@@ -1676,6 +1682,8 @@ mod tests {
         // M2 D1: a draft still exposes its real version id so the publish
         // button can address it (current_version_id is null until publish).
         assert_eq!(list["items"][10]["version_id"], version_id);
+        // Additive display name (Asset is additionalProperties:true).
+        assert_eq!(list["items"][10]["name"], "Code Reviewer");
         let got = assets
             .get(
                 AssetKind::Role,
@@ -1684,6 +1692,7 @@ mod tests {
             )
             .expect("role.get");
         assert_eq!(got["status"], "draft");
+        assert_eq!(got["name"], "Code Reviewer");
 
         // Publish needs the draft version; replay is idempotent.
         let publish_key = format!("d1-pub-{}", SEQ.fetch_add(1, Ordering::Relaxed));

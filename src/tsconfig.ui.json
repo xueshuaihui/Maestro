@@ -22,6 +22,8 @@
     "src/features/startup-cli/**/*.tsx",
     "src/features/teams/**/*.ts",
     "src/features/teams/**/*.tsx",
+    "src/features/roles/**/*.ts",
+    "src/features/roles/**/*.tsx",
     "src/features/iterations/**/*.ts",
     "src/features/iterations/**/*.tsx"
   ],

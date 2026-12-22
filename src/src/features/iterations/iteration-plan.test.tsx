@@ -19,10 +19,10 @@ const BASE_FORM: TaskForm = {
   requiredRoleVersionId: "",
 };
 
-test("S4-A iteration plan: the task form renders the 所需角色版本 input", () => {
+test("S4-A iteration plan: the task form renders the 所需岗位版本 input", () => {
   const stubClient = {} as unknown as IpcClient;
   const html = renderToStaticMarkup(<IterationPlanPage client={stubClient} />);
-  assert.ok(html.includes('aria-label="所需角色版本"'), "required role version input must render");
+  assert.ok(html.includes('aria-label="所需岗位版本"'), "required role version input must render");
   assert.ok(html.includes("required_role_version_id"), "placeholder must name the wire field");
   assert.ok(html.includes("新建任务"));
   assert.ok(html.includes('aria-label="依赖任务键"'), "existing dependency input must stay");

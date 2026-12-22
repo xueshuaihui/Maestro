@@ -2764,6 +2764,13 @@ test("S4-I listBuiltinJobs rides on builtinJob.list and parses strictly", async 
   await assert.rejects(() => missingItems.listBuiltinJobs(), IpcContractError);
 });
 
+test("F1 asAsset accepts the additive display name and rejects bad shapes", () => {
+  const named = asAsset({ ...M2_ASSET, name: "产品经理" });
+  assert.equal(named.name, "产品经理");
+  assert.equal(asAsset(M2_ASSET).name, undefined);
+  assert.throws(() => asAsset({ ...M2_ASSET, name: 1 }), IpcContractError);
+});
+
 test("S4-I asAsset accepts the additive team.get members array and rejects bad shapes", () => {
   const team = asAsset({ ...M2_ASSET, members: [S4_I_TEAM_MEMBER] });
   assert.deepEqual(team.members, [S4_I_TEAM_MEMBER]);

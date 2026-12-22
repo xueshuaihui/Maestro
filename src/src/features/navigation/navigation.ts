@@ -32,7 +32,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("teams", "团队库", "团队资产", "♟"),
   item("workflows", "工作流库", "团队资产", "⌘"),
   item("employees", "员工档案", "团队资产", "♙"),
-  item("roles", "角色库", "团队资产", "▣"),
+  item("roles", "岗位库", "团队资产", "▣"),
   item("artifacts-events", "产物与事件", "记录与治理", "▤"),
   item("projects", "项目与仓库", "研发协作", "◈"),
   item("iterations", "研发计划", "研发协作", "◷"),
@@ -50,7 +50,7 @@ export const DIAGNOSTICS_PATH = "/diagnostics";
 /** M0 D5: the first-level 需求工作台 route gets a real work item page. */
 export const WORK_ITEMS_PATH = "/work-items";
 
-/** M2 D1: the 角色库 route gets a real asset library page. */
+/** M2 D1: the 岗位库 route gets a real asset library page. */
 export const ROLES_PATH = "/roles";
 
 /** M2 D2: the 团队库 and 员工档案 routes get real library pages. */

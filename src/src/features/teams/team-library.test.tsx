@@ -204,7 +204,7 @@ test("S4-I builtin jobs: non-published role/version statuses carry archive badge
   };
   const html = renderPanel({ jobs: [archived] });
   assert.ok(html.includes("只读"));
-  assert.ok(html.includes("角色状态：archived"));
+  assert.ok(html.includes("岗位状态：archived"));
   assert.ok(html.includes("版本状态：retired"));
 });
 
@@ -407,7 +407,7 @@ test("S4-I team library model: jobBadges marks read-only and non-published statu
   const archived = jobBadges({ role_status: "archived", version_status: "retired" });
   assert.deepEqual(
     archived.map((badge) => badge.label),
-    ["只读", "角色状态：archived", "版本状态：retired"],
+    ["只读", "岗位状态：archived", "版本状态：retired"],
   );
   assert.equal(archived[0]?.tone, "neutral");
   assert.ok(

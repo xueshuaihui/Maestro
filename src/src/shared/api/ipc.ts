@@ -442,6 +442,8 @@ export interface TeamMemberView {
  * the frozen declared keys plus the real display fields the runtime returns.
  */
 export interface AssetView {
+  /** Contract 1.10.0 additive: display name returned by list/get for tables. */
+  readonly name?: string;
   readonly asset_id: string;
   readonly version_id: string;
   readonly status: string;
@@ -2287,6 +2289,12 @@ export function asAsset(value: unknown): AssetView {
   if (assetType !== undefined) {
     if (typeof assetType !== "string") throw new IpcContractError("asset_type must be a string");
     view.asset_type = assetType;
+  }
+  // Additive display name (Asset is additionalProperties:true).
+  const name = value["name"];
+  if (name !== undefined) {
+    if (typeof name !== "string") throw new IpcContractError("name must be a string");
+    view.name = name;
   }
   const version = value["version"];
   if (version !== undefined) {

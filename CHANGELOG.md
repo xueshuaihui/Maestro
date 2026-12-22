@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-23 后续修复（F1）
+
+- **F1 术语统一**：用户可见界面与产品文档中的「角色」统一为「岗位」（岗位库、岗位资格、所需岗位版本、内置岗位）；代码标识与线协议保持 `role.*` 不变。岗位库新增岗位名称/来源列，内置岗位只读标记与禁用发布，自建岗位可新建/发布。真机 GUI 验收与门禁 PASS，见 `evidence/followup-f1/README.md`。
+
 ## V0.0.1-beat.1 — 2026-12-22 内置岗位 prerelease（客户端版本 0.0.1-beat.1）
 
 - **版本**：产品版本 `0.0.1` → `0.0.1-beat.1`（合法 semver prerelease，规范化自旧写法 `0.0.1beat.1`）；对应 tag `v0.0.1-beat.1`，产物文件名版本字符串同步为 `0.0.1-beat.1`。`src/package.json`、`src-tauri/desktop/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/desktop/Cargo.toml` 及两份 `Cargo.lock` 同步；既有 `v0.0.1` 正式版保留不覆盖。

@@ -65,7 +65,7 @@ export function jobBadges(
 ): readonly JobBadge[] {
   const badges: JobBadge[] = [{ label: "只读", tone: "neutral" }];
   if (job.role_status !== "published") {
-    badges.push({ label: `角色状态：${job.role_status}`, tone: "amber" });
+    badges.push({ label: `岗位状态：${job.role_status}`, tone: "amber" });
   }
   if (job.version_status !== "published") {
     badges.push({ label: `版本状态：${job.version_status}`, tone: "amber" });

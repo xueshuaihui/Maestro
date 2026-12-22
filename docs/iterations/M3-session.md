@@ -296,3 +296,10 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **AC-4 一致性：PASS**。四处版本字段与两份 Cargo.lock 均为 `0.0.1-beat.1`；tag 与 HEAD 间 `.github/workflows` 无 diff；S5-A 8 个产物本地 SHA256 与官方一致；旧 `0.0.1` 兼容边界沿用 §12.6（单向升级、旧客户端显式只读拒绝不崩溃）。
 - **AC-5 报告：PASS**（`evidence/builtin-jobs-acceptance/README.md`）。
 - **结论与后续**：整体判定**不通过**（AC-1 FAIL），按规则看板 `rXl8sd` 不转 `done`，已附评论并置为暂停。后续建议：修 `acp.rs` 文本收集缺陷；补需求绑定/节点角色/手工 CLI 注册的产品命令与 UI；复测非沙箱环境双击启动；待 CodeBuddy 账号侧恢复后补一次拿到模型回答的 GUI 分发；既有基线红灯单列治理。
+
+### 12.8 F1 角色统一改名为岗位与交互优化（2026-12-23，看板 `rGvzXN`）
+- **结论：PASS**。范围经确认：用户可见界面与产品文档术语统一为「岗位」，代码标识（`role_id` / `role_version_id` / `required_role_version_id` / `role.*` 命令 / `role_definitions` / `role_versions` 表）保持不变，不做破坏性迁移；历史会话与验收记录保留当时措辞。
+- **实现**：导航「岗位库」、岗位库页面/表单/表格/提示、员工档案「岗位」列与「员工岗位ID」、研发计划「所需岗位版本」、团队库岗位状态徽标全部改为「岗位」。`role.list` / `role.get` 以 additive 方式返回 `name`（`$defs/Asset` 为 `additionalProperties:true`），前端 `asAsset()` 兼容解析；岗位库显示岗位名称与来源列，内置岗位标注「内置岗位（只读模板）」并禁用发布，自建草稿可新建/发布。
+- **真机验收**：新编译发布二进制 `src-tauri/desktop/target/release/maestro-desktop.exe`（SHA256 `a4a8c9bacee...`）在真实数据目录上完成：岗位库 10 条内置只读 → 新建自建草稿（`state=ROLE_CREATED`）→ 发布（`state=ROLE_PUBLISHED`）→ 重启读回 11 条且自建岗位持久化。截图/UIA dump `f1-01` ~ `f1-11`，报告 `evidence/followup-f1/README.md`，门禁日志 `evidence/followup-f1/gates/`（前端 typecheck/lint/test/build、desktop fmt/clippy/test --lib、5 个 Python 守卫全部 rc=0）。
+- **边界**：本环境启动脚本触发沙箱对 `reg.exe` 的拦截提示（Python 平台探测），不影响应用启动与验收；该提示不作为产品缺陷。
+

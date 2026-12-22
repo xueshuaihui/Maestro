@@ -58,7 +58,7 @@ function splitCsv(text: string): string[] {
 /**
  * Map the task form to the `developmentTask.createBatch` task payload. Optional
  * fields are omitted (never sent as empty strings) when left blank, so an empty
- * 「所需角色版本」 does not become `required_role_version_id: ""`, while a filled
+ * 「所需岗位版本」 does not become `required_role_version_id: ""`, while a filled
  * value is trimmed and forwarded verbatim for the workflow node role match.
  */
 export function buildTaskInput(form: TaskForm, iterationId: string): DevelopmentTaskInput {
@@ -539,8 +539,8 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="所需角色版本"
-            placeholder="所需角色版本 ID（required_role_version_id，可选）"
+            aria-label="所需岗位版本"
+            placeholder="所需岗位版本 ID（required_role_version_id，可选）"
             value={taskForm.requiredRoleVersionId}
             onChange={(event) =>
               setTaskForm({ ...taskForm, requiredRoleVersionId: event.target.value })
