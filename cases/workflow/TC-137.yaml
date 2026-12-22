@@ -1,0 +1,156 @@
+cluster: TC-137
+title: 内置岗位与工作流联动
+domain: workflow
+page: P07
+tier: A
+requirement_ids:
+  - PRD-WFW-006
+notes: >-
+  校验内置岗位 10 个 job_key 与手册工作流节点的 required_role_version_id 映射、
+  岗位三段内容注入与只读、builtinJob.adopt 四表事务与资格校验。
+commands:
+  - workflow.get
+  - workflow.updateDraft
+  - role.list
+  - builtinJob.list
+  - builtinJob.adopt
+events:
+  - asset.version.published
+scenarios:
+  - id: TC-137.S01
+    title: 四条内置流程节点角色映射完整可解析
+    kind: happy
+    automation: contract
+    preconditions:
+      - 已 seed 10 个内置岗位与 4 条内置工作流
+      - 内置岗位目录提供 builtinJob.list 按 job_key 升序返回 13 字段
+    steps:
+      - action: 遍历四条内置流程全部节点的 required_role_version_id
+        expect: 每个值都能在内置岗位目录中找到 builtin:<job_key>:v1 对应版本
+      - action: 校验节点类型与手册阶段卡对应关系
+        expect: agent_task、human_task、approval、condition、integration_task 均符合引擎约束
+    assertions:
+      - 无悬空角色版本引用
+      - 内置岗位 10 个且按 job_key 升序，字段完整
+      - 工作流节点角色覆盖 A、B、C、D 四条流程的全部岗位需求
+    failure_paths:
+      - trigger: 某节点引用不存在的角色版本
+        expect: 内置工作流校验脚本报 error，禁止 seed
+    evidence:
+      - 节点到内置岗位映射表
+      - builtinJob.list 输出快照
+    status: red
+
+  - id: TC-137.S02
+    title: 采纳工作流并选用内置岗位单事务写四表
+    kind: happy
+    automation: integration
+    preconditions:
+      - 存在 draft 团队版本与内置 A 流程草稿
+      - 内置岗位已发布且未归档
+    steps:
+      - action: 在 P07 为节点选用产品经理等内置岗位并调用采纳
+        expect: 单事务写入 employee_profiles、employee_role_qualifications、team_version_members、team_member_role_qualifications
+      - action: 注入事务中途失败并重试
+        expect: 中途失败时四表全部回滚，同 key 重试成功且无脏数据
+    assertions:
+      - 员工显示名为岗位名称、描述为岗位定义、技能标签为 core_skills 按顿号切分后的数组
+      - 成员资格绑定精确的 builtin:<job_key>:v1 角色版本
+      - 拒绝不占幂等键，已完成结果重放返回存储值
+    failure_paths:
+      - trigger: 团队非 draft 或岗位已归档
+        expect: 入参层拒绝且不写任何表
+    evidence:
+      - 四表事务前后快照
+      - 事务失败回滚测试输出
+    status: red
+
+  - id: TC-137.S03
+    title: 节点所需角色版本与员工资格不匹配拒绝派发
+    kind: error
+    automation: integration
+    preconditions:
+      - 某节点 required_role_version_id 为 builtin:backend_engineer:v1 形式的有效后端工程师版本
+      - 目标员工仅具备产品经理资格
+    steps:
+      - action: 触发 developmentTask.claim 与该节点派发
+        expect: 资格校验拒绝，不创建 Assignment，不锁定员工租约
+      - action: 选用后端工程师内置岗位后重试
+        expect: 资格校验通过，Assignment 正常创建
+    assertions:
+      - 资格校验依据精确 role_version_id 而非角色名称
+      - 拒绝路径不留半锁定状态
+    failure_paths:
+      - trigger: 内置岗位三段内容为空或未发布
+        expect: 选用被拒绝，节点保持 blocked
+    evidence:
+      - IPC 负向与正向响应
+      - employee_lease 表断言
+    status: red
+
+  - id: TC-137.S04
+    title: 同团队重复选用同一内置岗位被禁用
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 草稿团队已选用产品经理内置岗位一次
+    steps:
+      - action: 在 P07 再次点击产品经理选用
+        expect: UI 禁用入口且重复调用被拒绝，成员数保持不变
+      - action: 移除该成员后再次选用
+        expect: 选用成功，成员数加一
+    assertions:
+      - 重复选用在 UI 与 IPC 两层均被拦截
+      - 移除成员保留员工档案、内置岗位定义与角色模板
+    failure_paths:
+      - trigger: 传入不存在的员工 ID
+        expect: 返回明确错误并回滚，不产生脏数据
+    evidence:
+      - P07 禁用状态截图
+      - 团队版本成员表前后对比
+    status: red
+
+  - id: TC-137.S05
+    title: 岗位三段内容只读注入节点模板
+    kind: permission
+    automation: integration
+    preconditions:
+      - 内置岗位 prompt、execution_rules、skill_catalog 已 seed
+      - 用户已采纳内置工作流生成草稿
+    steps:
+      - action: 查看节点提示词模板（workflow_nodes.instruction_template）渲染结果
+        expect: 三段内容与内置岗位定义逐字一致且只读展示
+      - action: 在用户草稿中改写这三段
+        expect: 用户侧改写仅作用于用户副本，内置岗位与内置工作流定义哈希零改动
+    assertions:
+      - 内置岗位内容不被用户操作直接改写
+      - 节点模板对三段内容提供只读详情入口
+    failure_paths:
+      - trigger: 内置岗位定义升级到新版本
+        expect: 已在跑节点引用快照不受影响，新采纳草稿引用新版本
+    evidence:
+      - 节点模板渲染快照
+      - 内置岗位与工作流定义哈希对比
+    status: red
+
+  - id: TC-137.S06
+    title: 岗位归档或不可用导致节点 blocked
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 用户草稿节点绑定了某内置岗位版本，随后该岗位版本被归档
+    steps:
+      - action: 尝试派发该节点
+        expect: 节点进入 blocked，并指明缺失或不可用的角色版本
+      - action: 将节点改绑到替代岗位版本
+        expect: 节点恢复 ready 并可派发
+    assertions:
+      - 岗位不可用时不静默派发、不以无资格员工兜底
+      - blocked 原因可读且含具体版本标识
+    failure_paths:
+      - trigger: 改绑后工作流版本快照与运行快照不一致
+        expect: 运行中 Run 继续引用原快照，改绑仅作用于新 Revision
+    evidence:
+      - 节点状态流转记录
+      - blocked 原因文案与改绑后状态
+    status: red

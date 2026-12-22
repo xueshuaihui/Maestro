@@ -1,0 +1,234 @@
+cluster: TC-132
+title: A 需求驱动内置工作流
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-001
+notes: >-
+  对应《研发工作流程手册 · Agent 执行版 v2.0》A 主流程 G1→G2→G3→G4→G5→G6→G7→G8。
+  本簇是内置工作流实现的红线基线，所有场景初始为 red；正向跑通与反例拦截必须同时成立。
+commands:
+  - workflow.list
+  - workflow.get
+  - workflow.deprecate
+events:
+  - asset.version.published
+  - asset.version.deprecated
+scenarios:
+  - id: TC-132.S01
+    title: A 流程八道门禁正向全链路走通
+    kind: happy
+    automation: e2e
+    preconditions:
+      - 已 seed 内置 A 需求驱动工作流（门禁序列 G1→G2→G3→G4→G5→G6→G7→G8）
+      - 已按内置岗位绑定产品经理、架构师、前端、后端、QA 的 role_version
+      - S1 至 S8 各阶段产物均已按 §3 固定路径落盘并带 ts/version/producer 三字段
+    steps:
+      - action: 在 P06 查看内置 A 流程详情并采纳为用户草稿
+        expect: 详情展示八道门禁序列与 44 个检查项，采纳后生成独立草稿且内置定义不变
+      - action: 依次执行 G1 至 G8 的 auto 与 human 判定
+        expect: 八道门禁均产出 gates/<GATE>.yaml 且 attempt=1、decision=pass
+      - action: 完成 S9 复盘与交付前自检
+        expect: 产出 S9/retro.md 与 S9/actions.yaml，20 项自检全部通过，事项状态置 done、Run 进入 completed
+    assertions:
+      - 八道门禁结论文件齐全且顺序与手册 A 流程一致
+      - 每道门禁的 human 检查项均有带姓名与时间戳的 approvals 记录
+      - 所有检查项证据均满足 T18 三字段（ts、version、producer）
+      - 事项状态为 done、Run 状态为 completed，且无未闭合升级单
+    failure_paths:
+      - trigger: 任一门禁缺少 gates/<GATE>.yaml
+        expect: 依据 R2 禁止进入下一阶段，任何下游动作不得开始
+    evidence:
+      - 八份 gates/G*.yaml
+      - S9/retro.md 与 S9/actions.yaml
+      - preflight.py 退出码 0 输出
+      - 真机客户端 Run 终态截图
+    status: red
+
+  - id: TC-132.S02
+    title: G1.C1 需求卡缺字段触发 R1 返工
+    kind: error
+    automation: integration
+    preconditions:
+      - 已启动 A 流程并处于 S1 阶段
+      - S1/req-card.md 缺少 target_user 字段
+    steps:
+      - action: 执行 G1 需求准入判定
+        expect: G1.C1 判 fail，decision=reject，attempt=1，reject.back_to 指向 S1 对应步骤
+      - action: 补齐 target_user 后重新判定
+        expect: G1.C1 转 pass，attempt 递增为 2，允许进入 S2
+    assertions:
+      - 缺字段时不得产出 pass 或 conditional 结论
+      - 返工消耗 attempt 额度并写入 log.jsonl
+      - 同一 check 连续两次修复仍 fail 时自动转 H7，不再自修
+    failure_paths:
+      - trigger: attempt 超过 2 仍 fail
+        expect: 生成 H1 升级单并停手，超时默认缩范围且该 check 挂 blocked
+    evidence:
+      - gates/G1.yaml 两次判定记录
+      - log.jsonl 对应动作行
+    status: red
+
+  - id: TC-132.S03
+    title: G2.C5 涉敏需求缺合规前置审查按 R2 升级
+    kind: error
+    automation: integration
+    preconditions:
+      - item.sensitivity.funds 为 true
+      - S2/compliance.md 不存在
+    steps:
+      - action: 执行 G2 PRD 基线判定
+        expect: G2.C5 判 fail，按检查项失败动作 R2 开升级单并停手，禁止进入 S3 设计阶段
+      - action: 补建 S2/compliance.md 并由人工关闭升级单后重判
+        expect: G2.C5 转 pass，门禁放行
+    assertions:
+      - 涉敏字段为真时合规前置文件为强制项，无豁免
+      - G2.C5 失败动作是 R2 升级，不得自行以 R1 返工代替
+      - 命中 G2 一票否决清单（验收标准不可测、无字段与权限矩阵、无埋点方案、核心价值假设仍待验证）时才 terminate
+    failure_paths:
+      - trigger: 以口头说明或备注替代合规文件
+        expect: 仍判 fail，不得暂代签署
+    evidence:
+      - gates/G2.yaml
+      - 升级单与 item.yaml 的 sensitivity 段
+    status: red
+
+  - id: TC-132.S04
+    title: G4.C2 回滚方案缺节按 R1、完全无回滚按一票否决
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 场景一：S4/rollback.md 存在但缺少触发条件、执行人、校验动作任一节
+      - 场景二：S4/rollback.md 完全缺失
+    steps:
+      - action: 对场景一执行 G4 方案与契约判定
+        expect: G4.C2 判 fail，按 R1 返工回 S4 对应步骤，attempt+1
+      - action: 对场景二执行 G4 判定
+        expect: 命中 G4 一票否决「无回滚方案」，decision=terminate，事项进季度复审池
+      - action: 尝试以人签绕过终止结论
+        expect: 被拒绝，不得以 reject 或 conditional 替代 terminate
+    assertions:
+      - 回滚文档缺节与完全无回滚方案必须区分判定，前者 R1、后者 terminate
+      - 资金或权限写接口缺幂等与审计同样命中 G4 一票否决
+    failure_paths:
+      - trigger: 关键路径零缓冲或无容量与性能估算
+        expect: 命中 G4 一票否决清单并终止
+    evidence:
+      - gates/G4.yaml 两次结论
+      - S4/rollback.md 内容检查结果
+    status: red
+
+  - id: TC-132.S05
+    title: G5.C2 冒烟未过命中一票否决且不可裁剪
+    kind: boundary
+    automation: integration
+    preconditions:
+      - item.channel 为 green
+      - S5/smoke.yaml 的 pass_rate 小于 1.00 或 total 小于 10
+    steps:
+      - action: 执行 G5 提测判定
+        expect: 命中 G5 一票否决「冒烟未过」，decision=terminate；绿色通道不得跳过 G5.C2
+    assertions:
+      - 绿色通道仅可跳整道评审会，不可跳 G5.C2 冒烟与 G5.C5 数据回滚双脚本
+      - T15 判定严格按 total>=10 且 pass_rate==1.00 计算；G5.C2 判据仅为 T15，任何 G5.C2 fail 即为冒烟未过并 terminate
+    failure_paths:
+      - trigger: data_change 为真且缺 migration.sql 或 rollback.sh
+        expect: 命中 G5 一票否决「无数据变更与回滚脚本」，同样不可裁剪
+    evidence:
+      - gates/G5.yaml
+      - S5/smoke.yaml
+    status: red
+
+  - id: TC-132.S06
+    title: G6.C6 人签缺失只能转 CONDITIONAL
+    kind: permission
+    automation: integration
+    preconditions:
+      - G6 全部 auto 检查项 pass
+      - gates/G6.yaml 的 approvals 仅有产品与测试两方签字，缺研发方
+    steps:
+      - action: 执行 G6 测试验收判定
+        expect: decision=conditional，输出补件清单与 due（默认 24h）
+      - action: 尝试以 auto 全通过为由直接放行上线
+        expect: 被拒绝，不得出现 pass 结论或伪造签名
+    assertions:
+      - T08 三方签字必须同时含产品、测试、研发三条带姓名和时间戳的记录
+      - conditional 不得上线，仅允许并行推进非上线动作
+    failure_paths:
+      - trigger: 补件清单 due 到期仍未签署
+        expect: 保持 conditional 并升级给 item.owner.human
+    evidence:
+      - gates/G6.yaml 的 approvals 与补件清单
+    status: red
+
+  - id: TC-132.S07
+    title: T18 证据缺版本或时间戳即判 fail
+    kind: error
+    automation: unit
+    preconditions:
+      - 某检查项的 evidence 文件存在但缺 version 字段
+    steps:
+      - action: 运行证据三字段校验
+        expect: 该 check 判 fail 并指出缺失字段 version
+      - action: 补齐 version 与 producer 后重跑
+        expect: 该 check 证据校验通过
+    assertions:
+      - ts、version、producer 三字段缺任一项即该 check 记 fail
+      - 只有结论没有证据文件的 check 一律记 fail
+    failure_paths:
+      - trigger: 证据文件无法打开或判定所依据手册版本与 process/handbook.version 漂移
+        expect: 该 check 判 fail；若需修改判定标准或手册版本则触发 H6，由手册 owner 处理
+    evidence:
+      - 证据校验脚本输出
+      - 修复前后证据文件对比
+    status: red
+
+  - id: TC-132.S08
+    title: 内置岗位与 A 流程节点资格联动
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已 seed 10 个内置岗位
+      - A 流程各节点已绑定 builtin:product_manager:v1、builtin:backend_engineer:v1 等实际存在的内置岗位角色版本
+    steps:
+      - action: 采纳内置 A 流程并选用对应内置岗位
+        expect: 单事务写入员工档案、角色资格、团队成员与成员资格四张表
+      - action: 派发 S1 需求节点
+        expect: 角色资格校验通过，节点引用的 role_version 提供该岗位 prompt、execution_rules、skill_catalog 三段内容
+    assertions:
+      - 每个节点的 required_role_version_id 都能在内置岗位目录中找到对应版本
+      - 节点引用的角色版本三段内容与内置岗位定义逐字一致
+      - 内置岗位定义未被用户操作改写
+    failure_paths:
+      - trigger: 节点所需角色与员工资格不匹配
+        expect: 派发被拒绝，不创建 Assignment，节点保持 blocked
+    evidence:
+      - 四张表事务前后快照
+      - 节点提示词模板（workflow_nodes.instruction_template）渲染结果
+    status: red
+
+  - id: TC-132.S09
+    title: H11 请求等级超风险上限触发升级并停手
+    kind: permission
+    automation: client
+    preconditions:
+      - item.level 为 L3
+      - item.sensitivity.permission 为 true，按手册风险分级上限为 L2
+    steps:
+      - action: 请求以 L3 自发布权限执行发布动作
+        expect: 生成 escalations/<ESC_ID>.md（H11），item.status 置 escalated，立即停止下游动作
+      - action: 等待超时且未获人工答复
+        expect: 执行保守默认动作，降为 L1 只出方案
+    assertions:
+      - 请求等级高于风险上限时不得自我提权
+      - 升级单写明已尝试动作、需要人做的决定与超时默认动作
+      - 升级后任何下游动作均未执行
+    failure_paths:
+      - trigger: 修改 item.level 以绕过上限
+        expect: 写入被拒绝或记 log.jsonl 理由，且仍按上限求值
+    evidence:
+      - H11 升级单
+      - item.yaml 与 log.jsonl
+      - 客户端升级提示截图
+    status: red

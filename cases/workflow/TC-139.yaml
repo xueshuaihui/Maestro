@@ -1,0 +1,134 @@
+cluster: TC-139
+title: 工作流库并发与断连恢复
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-008
+notes: >-
+  内置工作流采纳与发布场景下的并发冲突、同键请求体冲突、过期版本冲突与断连恢复不重复提交。
+  P06 九态主探针由 TC-112.S03 与 TC-136.S05 覆盖，本簇不重复九态枚举。
+commands:
+  - workflow.list
+  - workflow.get
+  - workflow.create
+  - workflow.deprecate
+events:
+  - asset.version.published
+  - asset.version.deprecated
+scenarios:
+  - id: TC-139.S01
+    title: 并发两次采纳同名工作流仅一条成功
+    kind: concurrency
+    automation: integration
+    preconditions:
+      - 内置 A 流程已发布
+      - 两个客户端会话并发提交同名采纳请求
+    steps:
+      - action: 同时提交两次采纳请求
+        expect: 仅一条成功并生成用户草稿，另一条返回冲突错误
+      - action: 检查资产库与事件表
+        expect: 仅一条新工作流定义与一条 asset.version.published 事件
+    assertions:
+      - 名称唯一性在保存时校验
+      - 并发冲突不产生重复行或半写入版本
+    failure_paths:
+      - trigger: 冲突方以同幂等键与相同请求体重试
+        expect: 返回首次成功存储结果，不重复创建
+    evidence:
+      - 并发请求与响应快照
+      - 资产表与事件表断言
+    status: red
+
+  - id: TC-139.S02
+    title: 并发采纳中同幂等键不同请求体返回冲突
+    kind: error
+    automation: integration
+    preconditions:
+      - 内置 B 流程已发布
+      - 已使用固定幂等键提交一次采纳请求
+    steps:
+      - action: 以同一幂等键但不同工作流名称或目标版本再次提交
+        expect: 返回 IDEMPOTENCY_CONFLICT，不覆盖首次请求结果
+      - action: 更换幂等键后提交合法请求
+        expect: 采纳成功并生成独立草稿
+    assertions:
+      - 幂等键与请求哈希绑定，冲突不产生脏数据
+      - 拒绝调用不占用请求方幂等键之外的资源
+    failure_paths:
+      - trigger: 首次请求因入参非法被拒绝后以同键重放合法请求
+        expect: 合法请求成功，前置拒绝不占幂等键
+    evidence:
+      - 幂等表与请求哈希断言
+      - 两次响应快照
+    status: red
+
+  - id: TC-139.S03
+    title: 过期 expected_version 并发发布被拒绝
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 用户草稿当前版本为 v1
+      - 两个会话同时读取 v1 并各自提交发布，携带 expected_version=v1
+    steps:
+      - action: 并发提交两次发布请求
+        expect: 仅一条成功生成 v2，另一条因版本过期返回冲突
+      - action: 刷新后基于最新版本号再次发布
+        expect: 成功生成 v3，历史 v2 记录保留
+    assertions:
+      - 乐观并发校验基于 expected_version，拒绝静默覆盖
+      - 已发布版本不可原地改写
+    failure_paths:
+      - trigger: 冲突方直接重放旧请求
+        expect: 仍返回版本冲突，不重复写 asset.version.published
+    evidence:
+      - 两次发布响应与版本表快照
+      - 事件表断言
+    status: red
+
+  - id: TC-139.S04
+    title: Daemon 断连写操作禁用且恢复不重复提交
+    kind: recovery
+    automation: client
+    preconditions:
+      - 工作流库已加载内置流程列表
+      - 断开 Daemon 命令通道
+    steps:
+      - action: 在 Daemon Disconnected 态点击采纳与发布按钮
+        expect: 写操作被禁用并给出重连入口，不出现点击后静默失败
+      - action: 读取页面缓存内容
+        expect: 按最后一版缓存显示并标注可能过期
+      - action: 恢复 Daemon 连接
+        expect: 自动重取当前页数据，保留用户已填内容且不重复提交
+    assertions:
+      - 断连态下写操作禁用而非报错后丢失输入
+      - 恢复后无重复采纳或重复发布事件
+    failure_paths:
+      - trigger: 恢复连接时用户已填表单与服务器版本冲突
+        expect: 提示 Conflict 并保留本地输入供用户处理
+    evidence:
+      - 断连、恢复两阶段截图
+      - 事件表中采纳与发布次数断言
+    status: red
+
+  - id: TC-139.S05
+    title: 采纳内置流程后刷新列表与新草稿状态一致
+    kind: happy
+    automation: client
+    preconditions:
+      - 内置 A 流程已发布且工作流库可正常访问
+    steps:
+      - action: 采纳内置 A 流程并刷新 P06 列表
+        expect: 新草稿出现在列表中，来源标签为用户草稿、状态为未发布
+      - action: 打开新草稿详情并再次刷新
+        expect: 节点、边与门禁序列与内置 A 流程一致，且可进入编辑
+    assertions:
+      - 列表与详情均来自真实 workflow.list 与 workflow.get 响应
+      - 采纳结果持久化，刷新后不丢失也不重复
+    failure_paths:
+      - trigger: 刷新期间列表请求失败
+        expect: 显示 Error-Retry 专属文案与重试入口，不把旧列表冒充最新结果
+    evidence:
+      - 采纳前后列表截图
+      - workflow.list 与 workflow.get 响应快照
+    status: red

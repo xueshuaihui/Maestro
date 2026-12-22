@@ -1,0 +1,161 @@
+cluster: TC-133
+title: B 用例驱动内置工作流
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-002
+notes: >-
+  对应手册 B 主流程 G1→G2c→(G3 可裁剪)→G4→G5(可选)→G6c→G7→G8。
+  跳过整道 G5 时，G6c.C5 与 G6c.C6 必须逐字承接冒烟与数据变更双脚本判据。
+commands:
+  - workflow.list
+  - workflow.get
+events:
+  - asset.version.published
+scenarios:
+  - id: TC-133.S01
+    title: B 流程用例基线到上线验收正向闭环
+    kind: happy
+    automation: e2e
+    preconditions:
+      - 已 seed 内置 B 用例驱动工作流
+      - S2/cases.yaml 含正例、边界、异常、权限组合四类用例且 version 已生成、frozen=true
+    steps:
+      - action: 在 P06 采纳内置 B 流程并用于新需求
+        expect: 门禁序列显示为 G1→G2c→(G3 可裁剪)→G4→G5(可选)→G6c→G7→G8
+      - action: 依次执行 G2c、G4、G6c、G7、G8 判定
+        expect: 各门禁均产出 gates/<GATE>.yaml 且 decision=pass
+      - action: 查看最终 run 与用例执行结果
+        expect: S6/exec.yaml 需求覆盖率等于 1.00，高频回归自动化覆盖率不低于 0.70
+    assertions:
+      - 四类用例各至少一条且每条含 given、when、then 与可测断言
+      - 全部基线用例 pass_rate 等于 1.00
+      - B 流程门禁序列与手册 §4 第二步一致，无门禁归属错位
+    failure_paths:
+      - trigger: 用例基线变更后未重新冻结版本
+        expect: G2c.C4 判 fail，禁止进入下游阶段
+    evidence:
+      - gates/G2c.yaml、G4.yaml、G6c.yaml、G7.yaml、G8.yaml
+      - S2/cases.yaml 与 S6/exec.yaml
+      - 真机客户端采纳与流程详情截图
+    status: red
+
+  - id: TC-133.S02
+    title: G2c.C2 四类用例缺一类被拦截
+    kind: error
+    automation: integration
+    preconditions:
+      - S2/cases.yaml 仅有正例与异常场景，缺少权限组合场景
+    steps:
+      - action: 执行 G2c 用例基线判定
+        expect: G2c.C2 判 fail，decision=reject，R1 返工回 S2
+      - action: 补充权限组合用例后重判
+        expect: G2c.C2 转 pass
+    assertions:
+      - 正例、边界、异常、权限组合四类各自不少于一条
+      - 每条用例机读化且不含模糊词
+    failure_paths:
+      - trigger: 只写正常流程或规则边界未穷举
+        expect: 命中 G2c 一票否决并 terminate
+    evidence:
+      - gates/G2c.yaml
+      - S2/cases.yaml 分类统计
+    status: red
+
+  - id: TC-133.S03
+    title: 跳过 G5 时 G6c.C5 与 C6 完整承接
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 工作流配置选择跳过 G5
+      - data_change 为 true
+    steps:
+      - action: 执行 G6c 判定且 S5/smoke.yaml 的 pass_rate 小于 1.00
+        expect: G6c.C5 判 fail，按 T15 逐字判据拒绝放行
+      - action: 补齐冒烟并删除 S5/rollback.sh 后重判
+        expect: G6c.C6 判 fail，要求 migration.sql 与 rollback.sh 双脚本同时存在
+      - action: 补齐双脚本后重判
+        expect: G6c.C5 与 C6 均转 pass
+    assertions:
+      - 跳过整道 G5 不免除冒烟与数据变更双脚本判据
+      - G6c.C5 与 G5.C2 判据逐字相同；G6c.C6 与 G5.C5 判据等价，且额外要求 data_change 为 false 时两脚本均写 not_applicable 加原因
+    failure_paths:
+      - trigger: data_change 为 false 但未写 not_applicable 原因
+        expect: G6c.C6 判 fail，不允许空值冒充不适用
+    evidence:
+      - gates/G6c.yaml
+      - S5/smoke.yaml、S5/migration.sql、S5/rollback.sh
+    status: red
+
+  - id: TC-133.S04
+    title: G6c.C4 跳过或标记通过未执行按 R2 升级
+    kind: error
+    automation: integration
+    preconditions:
+      - 场景一：S6/exec.yaml 中 skipped 为 1，且无标记通过未执行记录
+      - 场景二：S6/exec.yaml 中 marked_pass_but_not_run 为 1
+    steps:
+      - action: 对场景一执行 G6c 用例全通过判定
+        expect: G6c.C4 判 fail，按检查项失败动作转 R2 升级并停手，不消耗普通返工额度
+      - action: 对场景二执行 G6c 判定
+        expect: 命中 G6c 一票否决「有用例未执行却标记通过」，decision=terminate
+      - action: 将 skipped 清零并补齐真实执行记录、由人工关闭升级单
+        expect: 重新判定通过
+    assertions:
+      - 不存在标记通过但未实际执行的场景
+      - G6c.C4 中 skipped 不为 0 走 R2 升级，marked_pass_but_not_run 不为 0 命中一票否决 terminate
+      - G6c 一票否决清单为「有用例未执行却标记通过｜为通过而删改用例｜线上缺陷无对应用例补充｜跳 G5 却无冒烟或数据回滚脚本」
+    failure_paths:
+      - trigger: 为通过而删改用例或线上缺陷无对应用例补充
+        expect: 命中 G6c 一票否决并 terminate
+    evidence:
+      - gates/G6c.yaml
+      - S6/exec.yaml 执行明细
+    status: red
+
+  - id: TC-133.S05
+    title: 目标用例仍为 red 时禁止开工与领取
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 某个 B 流程目标用例簇场景 status 为 red
+    steps:
+      - action: 对关联任务执行 dor_precheck.py
+        expect: 非零退出，禁止 claim 与创建功能分支
+      - action: 将用例转绿后重跑预检
+        expect: 退出码 0，允许进入领取流程
+    assertions:
+      - 禁止先 claim 后补用例
+      - 预检失败原因指向具体 red 场景编号
+    failure_paths:
+      - trigger: 放宽验收标准而未单独评审
+        expect: 用例变更被守卫拒绝，需单独走一次评审
+    evidence:
+      - dor_precheck.py 输出
+      - 用例状态变更记录
+    status: red
+
+  - id: TC-133.S06
+    title: B 流程只读与废弃版本处理
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 内置 B 流程 v1 已发布且被运行中的 Run 引用，v2 已发布
+    steps:
+      - action: 对内置 B 流程 v1 执行废弃
+        expect: IPC 拒绝内置定义直接改写，内置版本保持不变
+      - action: 对用户采纳的 v1 副本执行废弃
+        expect: v1 标记 deprecated 并写明理由，运行中 Run 按 v1 继续到结束
+      - action: 新建需求向导选择工作流
+        expect: 仅出现 v2，v1 不再出现在可选集合
+    assertions:
+      - 废弃只改变可选择性，不改写在跑 Run 与 Work Item 快照
+      - 废弃与取消 Run 是两个独立动作
+    failure_paths:
+      - trigger: 对已 deprecated 版本重复废弃
+        expect: 幂等返回当前状态，不重复写 asset.version.deprecated 事件
+    evidence:
+      - 废弃前后资产库对比
+      - 运行中 Run 终态与向导可选列表
+    status: red

@@ -1,0 +1,157 @@
+cluster: TC-138
+title: 门禁判定引擎与接管点
+domain: workflow
+page: P11
+tier: A
+requirement_ids:
+  - PRD-WFW-007
+notes: >-
+  对应手册 §5 四态判定、76 个检查项、R1/R2/R3 失败动作、H1-H17 接管点、
+  §8 七项工程能力基线与 §10 二十项交付前自检。
+commands:
+  - workflowRun.get
+  - task.list
+  - event.replay
+events:
+  - task.state.changed
+  - approval.requested
+  - approval.decided
+scenarios:
+  - id: TC-138.S01
+    title: 四态判定 pass conditional reject terminate 精确求值
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已准备同一门禁的四组输入：auto 全过且人签齐、auto 全过但人签缺、任一 auto fail、命中一票否决
+    steps:
+      - action: 对四组输入分别执行门禁判定
+        expect: 依次产出 decision 为 pass、conditional、reject、terminate 的 gates/<GATE>.yaml
+      - action: 查看 conditional 结论的补件清单
+        expect: 含待签项、due（默认 24h）且禁止上线
+      - action: 查看 reject 结论的回退位置
+        expect: 指向失败 check 所属步骤并消耗一次 attempt
+    assertions:
+      - pass 必须同时满足 auto 全 pass 且 human 全签
+      - conditional 仅允许 auto 全 pass 且 human 未签，不得伪造签名
+      - terminate 命中一票否决后不可返工放行
+      - 所有 15 道门禁共 76 个检查项均绑定单一字段或文件路径
+    failure_paths:
+      - trigger: 判定缺少 gates/<GATE>.yaml
+        expect: 依据 R2 禁止进入下一阶段
+    evidence:
+      - 四份 gates/<GATE>.yaml 结论
+      - 检查项总数 76 的统计输出
+    status: red
+
+  - id: TC-138.S02
+    title: attempt 额度用尽与连续修复失败升级
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 同一门禁同一 check 已连续两次 reject
+    steps:
+      - action: 第三次尝试判定同一 check
+        expect: 生成 H1 升级单并停手，超时默认缩范围且该 check 挂 blocked
+      - action: 构造单一 check 连续修复 2 次仍 fail 的场景
+        expect: 自动转 H7 升级给模块 owner，不再自修
+    assertions:
+      - 同一门禁最多 2 次返工，attempt 与 log.jsonl 一致
+      - H1 与 H7 的升级对象、时限与超时默认动作与手册表逐字一致
+    failure_paths:
+      - trigger: 通过改写 attempt 字段绕过额度
+        expect: log.jsonl 一致性校验报 fail 并拒绝结论
+    evidence:
+      - H1 与 H7 升级单
+      - gates 与 log.jsonl 的 attempt 对账输出
+    status: red
+
+  - id: TC-138.S03
+    title: R1 返工 R2 升级 R3 回滚失败动作分发
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 分别构造 auto 检查项 fail、超权限动作、灰度指标越阈三类失败
+    steps:
+      - action: 触发三类失败并观察自动动作
+        expect: 依次执行 R1 回指定步骤占 attempt、R2 开单停手、R3 回滚到上一稳定版本或上一灰度档
+      - action: 检查 R3 回滚记录写入 S7/gray.yaml 的 auto_rollbacks
+        expect: 每条含 ts、metric、threshold、recovered_at
+    assertions:
+      - 三类失败动作与检查项声明的失败代号一致
+      - R3 回滚后自动回滚成功率按 recovered_at 非空比例计算
+    failure_paths:
+      - trigger: 自动回滚失败
+        expect: 触发 H10，暂停 L3 资格并默认回滚到上一稳定版本
+    evidence:
+      - 三类失败动作日志
+      - S7/gray.yaml 的 auto_rollbacks 记录
+    status: red
+
+  - id: TC-138.S04
+    title: H1 至 H17 升级对象时限与超时默认动作一致
+    kind: boundary
+    automation: contract
+    preconditions:
+      - 已加载手册 §1 的 17 个人类接管点定义表
+    steps:
+      - action: 逐条构造 H1 至 H17 触发条件并求值
+        expect: 生成的升级单编号、升级对象、时限、超时默认动作与手册表一致
+      - action: 检查升级后状态
+        expect: item.status 置 escalated，立即停手，不继续下游动作
+    assertions:
+      - 17 个编号一一覆盖且无重复触发语义
+      - 默认动作均为保守项（缩范围、不动、停在当前档、只出草稿）
+      - 卡片升级项仅引用 H1 至 H17 编号，不出现表外编号
+    failure_paths:
+      - trigger: 人工答复超时
+        expect: 按表中超时默认动作执行，不凭经验放行
+    evidence:
+      - 17 条升级触发与表比对报告
+      - 升级单样例集合
+    status: red
+
+  - id: TC-138.S05
+    title: 七项工程能力缺失按表降级
+    kind: boundary
+    automation: integration
+    preconditions:
+      - process/capabilities.yaml 中 branch_protection、ci_pipeline、env_matrix、test_data、gray_release、monitoring、artifact_version 可逐项置 false
+    steps:
+      - action: 依次将 env_matrix、monitoring、artifact_version 置 false 并计算 level_cap
+        expect: 依次禁止 L3 自发布、G7.C2 一律 fail、T14 不成立并全部事项降 L1
+      - action: 检查 log.jsonl 降级记录
+        expect: 记录因缺哪项能力降为哪一级
+    assertions:
+      - item.level 等于 min(风险上限, 能力上限)
+      - 7 项能力各有一个布尔值与证据链接
+      - 能力缺失时降级而非硬跑
+    failure_paths:
+      - trigger: 无分支保护或无 CI 流水线
+        expect: 降 L2，G5.C6 或 G5.C4 改为人工核对并附本地记录
+    evidence:
+      - capabilities.yaml 各组合下降级结果表
+      - log.jsonl 降级记录
+    status: red
+
+  - id: TC-138.S06
+    title: 交付前二十项自检任一项不通过即不得 done
+    kind: error
+    automation: unit
+    preconditions:
+      - 已具备一个接近 done 的事项目录
+    steps:
+      - action: 逐项注入 20 项自检违例（缺必填字段、缺阶段产物、证据缺三字段、attempt 与 log 不一致、缺人签、等级超上限、P0+P1 未清零、手册版本漂移等）
+        expect: preflight.py 每次返回非零退出码并指出具体检查项编号
+      - action: 修复全部违例后重跑
+        expect: 退出码 0，允许声明 done
+    assertions:
+      - 01 至 12 项可脚本化且全部实现
+      - 第 13 项为人工确认，第 14 项为脚本加交叉核对，第 15 至 20 项为脚本
+      - 第 20 项校验 process/handbook.version 与判定依据版本一致
+    failure_paths:
+      - trigger: 仅凭自然语言声明已完成
+        expect: 因缺证据与判定记录被拒绝
+    evidence:
+      - 20 项违例注入与退出码清单
+      - preflight.py 全绿输出
+    status: red

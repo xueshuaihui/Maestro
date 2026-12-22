@@ -2,12 +2,12 @@
 
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
-- 用例簇：61
-- 场景：262
-- 需求覆盖：91/91（未覆盖 0）
-- 自动化分层：{'integration': 178, 'contract': 45, 'client': 26, 'manual': 13}
-- 场景类型：{'happy': 91, 'error': 17, 'boundary': 62, 'state': 35, 'recovery': 22, 'concurrency': 17, 'permission': 14, 'nfr': 4}
-- 状态：{'red': 262}
+- 用例簇：69
+- 场景：310
+- 需求覆盖：99/99（未覆盖 0）
+- 自动化分层：{'integration': 211, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 4, 'unit': 2}
+- 场景类型：{'happy': 101, 'error': 28, 'boundary': 74, 'state': 36, 'recovery': 28, 'concurrency': 18, 'permission': 21, 'nfr': 4}
+- 状态：{'red': 310}
 
 ## 用例簇
 
@@ -70,6 +70,14 @@
 | TC-112 | 工作流库卡片与发布状态 | workflow | P06 | B | 5 | PRD-WF-001, PRD-WF-003 |
 | TC-113 | 工作流编辑器画布与节点约束 | workflow | P07 | A | 4 | PRD-WF-002, PRD-WF-003 |
 | TC-115 | 角色库定义与三方引用一致性 | workflow | P09 | A | 4 | PRD-ROLE-001, PRD-TEAM-002 |
+| TC-132 | A 需求驱动内置工作流 | workflow | P06 | B | 9 | PRD-WFW-001 |
+| TC-133 | B 用例驱动内置工作流 | workflow | P06 | B | 6 | PRD-WFW-002 |
+| TC-134 | C 问题驱动内置工作流 | workflow | P06 | B | 6 | PRD-WFW-003 |
+| TC-135 | D 合规与技术债内置工作流 | workflow | P06 | B | 5 | PRD-WFW-004 |
+| TC-136 | 内置工作流只读与采纳 | workflow | P06 | B | 5 | PRD-WFW-005 |
+| TC-137 | 内置岗位与工作流联动 | workflow | P07 | A | 6 | PRD-WFW-006 |
+| TC-138 | 门禁判定引擎与接管点 | workflow | P11 | A | 6 | PRD-WFW-007 |
+| TC-139 | 工作流库并发与断连恢复 | workflow | P06 | B | 5 | PRD-WFW-008 |
 | TC-005 | 新建需求五步向导与四种 Team/Workflow 组合 | workitem | P02 | B | 6 | PRD-WI-003, PRD-WF-001, PRD-TEAM-001 |
 | TC-128 | Work Item 生命周期九态与非法迁移 | workitem | P03 | A | 6 | PRD-WI-001, PRD-WI-002, PRD-WI-003 |
 | TC-017 | 并行开发任务的 Worktree、租约与依赖 | workspace | P20 | A | 5 | PRD-DEV-001, PRD-DEV-002, PRD-DEV-003, PRD-DEV-004, PRD-DEV-005, PRD-DEV-006, PRD-DEV-007 |
@@ -85,12 +93,12 @@
 | P03 | 10 | 2 | 3 | 1 |
 | P04 | 11 | 2 | 3 | 1 |
 | P05 | 5 | 1 | 2 | 0 |
-| P06 | 5 | 1 | 2 | 0 |
-| P07 | 4 | 1 | 1 | 0 |
+| P06 | 41 | 2 | 9 | 13 |
+| P07 | 10 | 1 | 3 | 2 |
 | P08 | 6 | 1 | 2 | 1 |
 | P09 | 4 | 1 | 1 | 0 |
 | P10 | 4 | 1 | 2 | 0 |
-| P11 | 15 | 3 | 3 | 4 |
+| P11 | 21 | 3 | 4 | 6 |
 | P12 | 10 | 1 | 4 | 2 |
 | P13 | 8 | 1 | 3 | 2 |
 | P14 | 16 | 1 | 5 | 4 |

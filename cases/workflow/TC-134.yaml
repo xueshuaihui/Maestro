@@ -1,0 +1,157 @@
+cluster: TC-134
+title: C 问题驱动内置工作流
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-003
+notes: >-
+  对应手册 C 主流程 I1 定级与止血→I2 修复验证→I3 RCA 与改进关闭。
+  S7 V4 紧急热修属 C 流程，门禁 I2→I3 串联，24h 内不出 RCA 视为 I3 fail。
+commands:
+  - workflow.list
+  - workflow.get
+events:
+  - asset.version.published
+scenarios:
+  - id: TC-134.S01
+    title: P1 故障从定级止血到 RCA 关闭正向闭环
+    kind: happy
+    automation: e2e
+    preconditions:
+      - 已 seed 内置 C 问题驱动工作流与 C/incident.yaml
+      - 故障按 T21 勾选式定级为 P1，止血已验证
+    steps:
+      - action: 在 P06 采纳内置 C 流程并关联故障单
+        expect: 门禁序列显示为 I1→I2→I3，且 S7 V4 热修标注 I2 与 I3 串联
+      - action: 执行 I1 定级与止血判定
+        expect: I1 四项检查通过，影响面 users、funds、data、duration 均非空
+      - action: 执行 I2 修复验证与 I3 RCA 判定
+        expect: 复现路径通过、影响面回归覆盖、监控观察不少于 60 分钟、双人复核，24h 内产出 C/rca.md
+    assertions:
+      - I1、I2、I3 均产出 gates/<GATE>.yaml 且 decision=pass
+      - C/rca.md 含不少于 5 个精确到分钟的时间节点与三层根因
+      - 改进项覆盖补监控、补用例、改流程三类且各带 owner、due、verify
+    failure_paths:
+      - trigger: 只验证修复点不做影响面回归
+        expect: I2.C2 判 fail，不得关闭故障
+    evidence:
+      - gates/I1.yaml、I2.yaml、I3.yaml
+      - C/incident.yaml 与 C/rca.md
+      - 真机客户端 C 流程详情截图
+    status: red
+
+  - id: TC-134.S02
+    title: 未定级即开修被 I1 拦截
+    kind: error
+    automation: integration
+    preconditions:
+      - C/incident.yaml 的 grade 为空或填写自由描述文本
+    steps:
+      - action: 执行 I1 定级与止血判定
+        expect: I1.C1 判 fail，转 R2 升级，禁止开始修复动作
+      - action: 按 T21 勾选命中项后重判
+        expect: I1.C1 转 pass
+    assertions:
+      - 定级必须为勾选式，不接受自由描述
+      - 未定级、止血未验证就宣布恢复均命中 I1 一票否决
+    failure_paths:
+      - trigger: P0 故障未在 30 分钟内同步业务方
+        expect: 命中 I1 一票否决「P0 未同步业务方」时 decision=terminate；未命中一票否决的 I1.C4 失败按 R2 升级
+    evidence:
+      - gates/I1.yaml
+      - C/incident.yaml 的 grade 与 notified_at 字段
+    status: red
+
+  - id: TC-134.S03
+    title: RCA 超过 24 小时触发 H15 且不得 done
+    kind: boundary
+    automation: integration
+    preconditions:
+      - created_at 减 incident_at 超过 24 小时且 C/rca.md 不存在
+    steps:
+      - action: 执行 I3 RCA 判定
+        expect: I3.C1 判 fail，转 R2 并生成 H15 升级单
+      - action: 尝试将事项标记为 done
+        expect: 被拒绝，I3 保持 fail
+    assertions:
+      - RCA 逾期时限按 24h 精确计算
+      - H15 超时默认动作为立即补件，本轮不得 done
+    failure_paths:
+      - trigger: 补写 RCA 但将 incident_at 改为当前时间
+        expect: 事件链校验发现时间篡改，判定仍失败并升级
+    evidence:
+      - gates/I3.yaml
+      - H15 升级单
+      - 事件链时间戳记录
+    status: red
+
+  - id: TC-134.S04
+    title: 根因停在个人疏忽命中一票否决并触发 H16
+    kind: error
+    automation: integration
+    preconditions:
+      - C/rca.md 中 root_cause.type 为 human_error 且未给出系统性原因
+    steps:
+      - action: 执行 I3 判定
+        expect: 命中 I3 一票否决「根因落在个人疏忽」，decision=terminate，同时按 I3.C6 失败动作 R2 生成 H16 升级单
+      - action: 补齐系统性原因后按新事项重判
+        expect: I3.C6 转 pass
+    assertions:
+      - 根因不得停留在个人，必须给出系统性原因
+      - H16 升级对象为研发负责人与手册 owner，超时默认挂 conditional、本轮不得 done
+      - 一票否决优先于放行，H16 超时默认动作不得使事项直接 done（手册 I3.C6 失败动作 R2 与 I3 一票否决在此并存，以 terminate 为准）
+    failure_paths:
+      - trigger: 同类故障 30 天内重复发生且无流程变更
+        expect: 命中 I3 一票否决并终止
+    evidence:
+      - gates/I3.yaml
+      - C/rca.md 根因分层段落
+      - H16 升级单
+    status: red
+
+  - id: TC-134.S05
+    title: 单人复核修复被 I2.C4 拦截
+    kind: permission
+    automation: integration
+    preconditions:
+      - C/incident.yaml 中 reviewers 少于 2，或复核人等于提交人
+    steps:
+      - action: 执行 I2 修复验证判定
+        expect: I2.C4 判 fail，转 R2 升级，禁止关闭故障
+      - action: 增加一名不同于提交人的复核人后重判
+        expect: I2.C4 转 pass
+    assertions:
+      - 复核人数量不少于 2 且均不等于提交人
+      - 未通过双人复核的线上修复不得视为验证完成
+    failure_paths:
+      - trigger: 监控未观察满 60 分钟即关闭
+        expect: 命中 I2 一票否决「监控未观察即关闭」时 terminate；仅 I2.C3 未达标按 R1 返工并阻断关闭
+    evidence:
+      - gates/I2.yaml
+      - C/incident.yaml 的 reviewers 字段
+    status: red
+
+  - id: TC-134.S06
+    title: P0 或 P1 故障期间误走 A 流程触发 H14 改道
+    kind: recovery
+    automation: client
+    preconditions:
+      - incident.status 为 open 且 grade 为 P0
+      - 另一事项仍在 A 需求驱动流程中推进
+    steps:
+      - action: 尝试继续推进该 A 流程事项
+        expect: 触发 H14，生成升级单并立即转 C 流程止血，原事项暂停
+      - action: 按 P0 30 分钟时限检查响应记录
+        expect: 超时默认动作执行，原事项保持暂停且 C 流程止血优先
+    assertions:
+      - P0 30 分钟、P1 2 小时响应时限按手册表求值
+      - 两套门禁不得在同一目录并行打架
+    failure_paths:
+      - trigger: 同一事项 S6 之后出现线上故障
+        expect: 不切主流程，而是另建 C 类型事项，原 A 事项继续走 A
+    evidence:
+      - H14 升级单
+      - 原事项暂停与新建 C 事项快照
+      - 客户端冲突提示截图
+    status: red

@@ -90,3 +90,11 @@ FR-ACP-004,docs/06 + docs/36,TASK-I2.0-002,TC-067;TC-068;TC-065
 FR-LOG-002,docs/37,TASK-I2.0-002;TASK-I2.0-004,TC-065;TC-074;TC-089;TC-070
 FR-EXPORT-001,docs/31 + docs/37 + docs/38,TASK-I2.0-009,TC-087;TC-088
 FR-UI-LOG-001,docs/03 + docs/37,TASK-I2.0-008,TC-084;TC-086
+PRD-WFW-001,docs/03 + docs/08 + docs/25,,TC-132
+PRD-WFW-002,docs/03 + docs/08 + docs/25,,TC-133
+PRD-WFW-003,docs/03 + docs/08 + docs/25,,TC-134
+PRD-WFW-004,docs/03 + docs/08 + docs/25,,TC-135
+PRD-WFW-005,docs/03 + docs/08 + docs/25,,TC-136
+PRD-WFW-006,docs/03 + docs/08 + docs/25,,TC-137
+PRD-WFW-007,docs/03 + docs/08 + docs/25,,TC-138
+PRD-WFW-008,docs/03 + docs/08 + docs/25,,TC-139

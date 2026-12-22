@@ -1,33 +1,35 @@
 {
   "generated_by": "scripts/case_lint.py",
-  "clusters": 61,
-  "scenarios": 262,
-  "requirements_total": 91,
-  "requirements_covered": 91,
+  "clusters": 69,
+  "scenarios": 310,
+  "requirements_total": 99,
+  "requirements_covered": 99,
   "requirements_uncovered": 0,
   "requirements_single_scenario": 0,
   "by_automation": {
-    "integration": 178,
-    "contract": 45,
-    "client": 26,
-    "manual": 13
+    "integration": 211,
+    "contract": 48,
+    "client": 32,
+    "manual": 13,
+    "e2e": 4,
+    "unit": 2
   },
   "by_kind": {
-    "happy": 91,
-    "error": 17,
-    "boundary": 62,
-    "state": 35,
-    "recovery": 22,
-    "concurrency": 17,
-    "permission": 14,
+    "happy": 101,
+    "error": 28,
+    "boundary": 74,
+    "state": 36,
+    "recovery": 28,
+    "concurrency": 18,
+    "permission": 21,
     "nfr": 4
   },
   "by_status": {
-    "red": 262
+    "red": 310
   },
   "by_tier": {
-    "B": 36,
-    "A": 25
+    "B": 42,
+    "A": 27
   },
   "page_matrix": {
     "P00": {
@@ -67,16 +69,16 @@
       "error": 0
     },
     "P06": {
-      "scenarios": 5,
-      "state_probe": 1,
-      "happy": 2,
-      "error": 0
+      "scenarios": 41,
+      "state_probe": 2,
+      "happy": 9,
+      "error": 13
     },
     "P07": {
-      "scenarios": 4,
+      "scenarios": 10,
       "state_probe": 1,
-      "happy": 1,
-      "error": 0
+      "happy": 3,
+      "error": 2
     },
     "P08": {
       "scenarios": 6,
@@ -97,10 +99,10 @@
       "error": 0
     },
     "P11": {
-      "scenarios": 15,
+      "scenarios": 21,
       "state_probe": 3,
-      "happy": 3,
-      "error": 4
+      "happy": 4,
+      "error": 6
     },
     "P12": {
       "scenarios": 10,

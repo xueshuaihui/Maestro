@@ -1,0 +1,134 @@
+cluster: TC-136
+title: 内置工作流只读与采纳
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-005
+notes: >-
+  沿用内置岗位范式：data/builtin-workflows/v1.0.0.json 幂等 seed、只读边界、
+  采纳生成用户草稿、拒绝不占幂等键、删除可按版本恢复。
+  卡片六项信息、九态与废弃不中断 Run 分别由 TC-112.S01、TC-112.S03、TC-112.S05 与 TC-130 覆盖，本簇只断言内置工作流特有行为。
+commands:
+  - workflow.list
+  - workflow.get
+  - workflow.create
+  - workflow.deprecate
+events:
+  - asset.version.published
+  - asset.version.deprecated
+scenarios:
+  - id: TC-136.S01
+    title: 内置定义只读边界与拒绝不占幂等键
+    kind: permission
+    automation: integration
+    preconditions:
+      - 内置 A 流程已发布且记录其定义 JSON 与节点边快照
+    steps:
+      - action: 在命令层通过 IPC 对内置定义执行工作流草稿更新与发布
+        expect: IPC 边界拒绝，返回内置只读错误，不修改内置定义行
+      - action: 使用同一幂等键重试被拒绝的调用后，再用该键执行合法采纳
+        expect: 合法采纳成功，未被先前拒绝调用占用幂等键
+    assertions:
+      - 内置定义、版本、节点与边零改动
+      - 所有参数与状态前置拒绝发生在 begin_persistent 之前
+      - 同 key 不同请求体返回 IDEMPOTENCY_CONFLICT
+    failure_paths:
+      - trigger: 尝试通过直接写库或废弃命令改动内置定义
+        expect: 守卫脚本比对 seed 哈希发现漂移并判 fail
+    evidence:
+      - 前后 DB 快照与哈希对比
+      - 幂等表记录断言
+    status: red
+
+  - id: TC-136.S02
+    title: 四条内置流程采纳生成独立草稿且与既有资产分组共存
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已 seed 内置 A、B、C、D 四条工作流
+      - 库中存在既有 WF-001 完整产品研发闭环与 WF-002 需求分析与 PRD 评审
+    steps:
+      - action: 在 P06 分别采纳内置 A、B、C、D 流程
+        expect: 各生成独立用户侧工作流定义、版本、节点与边，内置定义不变
+      - action: 编辑其中一个用户草稿并发布新版本
+        expect: 用户侧版本递增，既有原型内置资产 WF-001/WF-002 与其余内置定义均不受影响
+    assertions:
+      - 采纳后的草稿与内置定义不共享可变引用
+      - 四条手册内置流程与既有原型内置资产 WF-001/WF-002 均以内置只读标签呈现，用户采纳结果以用户草稿标签区分
+      - 四条内置定义哈希与采纳前逐字一致
+    failure_paths:
+      - trigger: 采纳时未指定目标名称或名称为空
+        expect: 入参层校验拒绝并保持原数据不变
+    evidence:
+      - 采纳前后资产库对比
+      - 四条内置定义哈希清单
+    status: red
+
+  - id: TC-136.S03
+    title: 采纳幂等重放与同键请求体冲突
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 内置 A 流程已发布
+    steps:
+      - action: 以同一幂等键与同一请求体重复采纳
+        expect: 返回首次存储结果，不产生重复草稿
+      - action: 以同一幂等键但不同请求体再次调用
+        expect: 返回 IDEMPOTENCY_CONFLICT
+    assertions:
+      - 同 key 同 body 重放幂等
+      - 同 key 不同 body 报冲突
+      - 并发采纳与发布冲突由 TC-139.S01/S03 专项覆盖
+    failure_paths:
+      - trigger: 冲突方以同幂等键与相同请求体重试
+        expect: 返回首次成功存储结果，不重复创建
+    evidence:
+      - 幂等表与资产版本表断言
+      - 两次采纳响应快照
+    status: red
+
+  - id: TC-136.S04
+    title: 删除内置定义后按 builtin_key 幂等恢复
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 已存在用户基于内置 A 流程采纳的草稿
+      - 备份内置定义 JSON 与 seed 版本
+    steps:
+      - action: 删除内置 A 定义并重新执行 seed
+        expect: 按 builtin_key 恢复内置 A 定义与版本
+      - action: 检查用户草稿
+        expect: 用户草稿与已发布版本保持不变
+    assertions:
+      - seed 幂等，重复执行不产生重复行
+      - 用户资产不受内置恢复影响
+    failure_paths:
+      - trigger: 恢复时 seed 数据版本高于已有内置版本
+        expect: 按新版本发布并保留旧版本供在跑 Run 引用
+    evidence:
+      - 删除、恢复前后 DB 快照
+      - 用户草稿完整性校验
+    status: red
+
+  - id: TC-136.S05
+    title: 内置定义只读徽标与采纳入口在无权限态禁用
+    kind: state
+    automation: client
+    preconditions:
+      - 构造 Permission Denied：当前用户无权限查看内置工作流
+      - 构造 Disabled：内置工作流只读
+    steps:
+      - action: 在无权限态查看内置工作流卡片
+        expect: 显示无权限文案与申请授权入口，不暴露内置定义正文
+      - action: 在只读态查看内置工作流详情
+        expect: 显示内置只读原因与采纳解除条件，编辑与发布入口禁用
+    assertions:
+      - 无权限与只读两种状态的文案与动作入口互不重复
+      - 只读态不出现可点击但无效的按钮
+    failure_paths:
+      - trigger: 从无权限恢复为可查看
+        expect: 自动重取当前页数据且保留用户已填筛选条件
+    evidence:
+      - 无权限态与只读态截图各一张
+    status: red

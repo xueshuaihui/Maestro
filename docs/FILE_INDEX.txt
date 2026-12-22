@@ -6,7 +6,7 @@
 #        repository root since the repo-root migration and are covered by the
 #        CI jobs and guards that own them, not by this index.
 
-File count: 841
+File count: 799
 
 00_文档治理与变更流程.md
 01_产品概述与范围.md
@@ -142,35 +142,19 @@ iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/SCENARIO-
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/SCENARIO-03-AC03.md
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/SUMMARY.md
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/SUPERSEDED-NOTE.md
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/backups/backup-v1_4_0-1796754029827246300.db
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/backups/backup-v1_4_0-1796754029827246300.db-shm
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/backups/backup-v1_4_0-1796754029827246300.db-wal
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/backups/backup-v1_4_0-1796754029827246300.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/diagnostics/failure-injection.db
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/diagnostics/failure-injection.db-shm
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/diagnostics/failure-injection.db-wal
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/diagnostics/failure-injection.db.unstartable
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/diagnostics/migrations/0001_initial.sql
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/maestro.db
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/maestro.db-shm
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/maestro.db-wal
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/migrations/0001_initial.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/migrations/0002_v1_1_to_v1_2.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/migrations/0003_v1_2_to_v1_3.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-005-backfill-20261208T1822Z/migrations/0004_v1_3_to_v1_4.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/ARCHIVE-MANIFEST.json
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753576319887600.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753576319887600.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753657087749500.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753657087749500.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753868594261900.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/backups/backup-v1_4_0-1796753868594261900.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/diagnostics/failure-injection.db
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/diagnostics/failure-injection.db-shm
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/diagnostics/failure-injection.db-wal
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/diagnostics/failure-injection.db.unstartable
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/diagnostics/migrations/0001_initial.sql
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/maestro.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/migrations/0001_initial.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/migrations/0002_v1_1_to_v1_2.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261208T175838Z/archive/after-016-20261208T1819Z/migrations/0003_v1_2_to_v1_3.sql
@@ -375,29 +359,19 @@ iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/SCENARIO-
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/SCENARIO-03-AC03.md
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/SUMMARY.md
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/PRE-PROFILE-STATE.json
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/backups/backup-v1_4_0-1796914842698046500.db
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/backups/backup-v1_4_0-1796914842698046500.db-shm
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/backups/backup-v1_4_0-1796914842698046500.db-wal
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/backups/backup-v1_4_0-1796914842698046500.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/diagnostics/failure-injection.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/diagnostics/failure-injection.db.unstartable
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/diagnostics/migrations/0001_initial.sql
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/maestro.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/migrations/0001_initial.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/migrations/0002_v1_1_to_v1_2.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/migrations/0003_v1_2_to_v1_3.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-005-backfill-20261210T1504Z/migrations/0004_v1_3_to_v1_4.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/ARCHIVE-MANIFEST.json
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914328192772700.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914328192772700.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914434744631200.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914434744631200.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914656841307200.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/backups/backup-v1_4_0-1796914656841307200.meta
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/diagnostics/failure-injection.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/diagnostics/failure-injection.db.unstartable
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/diagnostics/migrations/0001_initial.sql
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/maestro.db
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/migrations/0001_initial.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/migrations/0002_v1_1_to_v1_2.sql
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/archive/after-016-20261210T1459Z/migrations/0003_v1_2_to_v1_3.sql
@@ -464,27 +438,6 @@ iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scenarios
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scenarios/audit-spec-s01.json
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scenarios/audit-spec-s02.json
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scenarios/audit-spec-s03.json
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/B01-00-fresh.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/B01-01-migrated.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/B01-02-backup.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/B01-03-noop.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/B02-02-after-restart.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-01-initial-db.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-02-after-migrate.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-02b-backup.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-03-restore-dialog.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-03b-restore-checked.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S01-04-restored.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S02-01-baseline.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S02-02-injection-failed.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S02-02b-after-refresh.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S02-03-after-restart.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S03-00-baseline.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S03-01-restore-dialog.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S03-02-restore-checked.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S03-03-restored.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/S03-03b-replay.png
-iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/screenshots/launch-00-blank.png
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_check_meta.py
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_count_uia.py
 iterations/i1.1/TASK-I1.1-016/evidence/verifier/round-20261209T134557Z/scripts/_probe-forward.cmd
@@ -852,3 +805,5 @@ templates/subagent-task.md
 templates/task-card.md
 templates/task-execution-plan.yaml
 templates/test-record.md
+iterations/M3-lifecycle-plan.txt
+iterations/M3-lifecycle-log.md

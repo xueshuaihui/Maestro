@@ -1,0 +1,141 @@
+cluster: TC-135
+title: D 合规与技术债内置工作流
+domain: workflow
+page: P06
+tier: B
+requirement_ids:
+  - PRD-WFW-004
+notes: >-
+  对应手册 D 主流程 G1d→G4→G6→G7→E1。发布过 G7、归档在 S8 走 E1；
+  触发条件为 trigger ∈ {regulation, audit, security_fix, platform_rule} 或 item.debt=true。
+commands:
+  - workflow.list
+  - workflow.get
+events:
+  - asset.version.published
+scenarios:
+  - id: TC-135.S01
+    title: D 流程条款落位到证据归档正向闭环
+    kind: happy
+    automation: e2e
+    preconditions:
+      - 已 seed 内置 D 合规与技术债工作流
+      - D/clauses.yaml 条款逐条映射且三级分类与责任人、窗口齐全
+    steps:
+      - action: 在 P06 采纳内置 D 流程并用于新需求
+        expect: 门禁序列显示为 G1d→G4→G6→G7→E1，S8 标注归档阶段
+      - action: 依次执行 G1d、G4、G6、G7、E1 判定
+        expect: 五道门禁均产出 gates/<GATE>.yaml 且 decision=pass
+      - action: 检查 D/evidence/index.yaml 与 D/ledger.yaml
+        expect: 每条条款有满足 T18 的证据且台账含 next_review_date
+    assertions:
+      - 条款映射覆盖率等于 100%
+      - 每条证据含 version 与 ts 且 reviewer 不等于 producer
+      - 发布经 G7、归档经 E1，两者顺序与手册一致
+    failure_paths:
+      - trigger: 台账缺 next_review_date 但尚未导致到期未复查
+        expect: E1.C3 判 fail，按 R1 返工补齐 next_review_date 后重判
+    evidence:
+      - gates/G1d.yaml、G4.yaml、G6.yaml、G7.yaml、E1.yaml
+      - D/clauses.yaml、D/evidence/index.yaml、D/ledger.yaml
+      - 真机客户端 D 流程详情截图
+    status: red
+
+  - id: TC-135.S02
+    title: 条款未逐条落位或无责任人命中一票否决
+    kind: error
+    automation: integration
+    preconditions:
+      - 场景一：D/clauses.yaml 中存在 mapped_to 为空的条款，或必须项缺 owner
+      - 场景二：必须、应该、可选三级分类缺一类，或必须项缺 risk_if_not
+    steps:
+      - action: 对场景一执行 G1d 合规范围确认判定
+        expect: 命中 G1d 一票否决「条款未逐条落位」或「必须项无责任人」，decision=terminate
+      - action: 对场景二执行 G1d 判定
+        expect: G1d.C2 判 fail，按 R1 返工回 S1 补齐三级分类与后果
+      - action: 补齐映射、后果与责任人后重判
+        expect: G1d 转 pass
+    assertions:
+      - 必须、应该、可选三级分类齐全
+      - 必须项同时具备 risk_if_not、owner 与 window
+      - 一票否决与 R1 返工按触发条件分别判定，不得混用
+    failure_paths:
+      - trigger: 范围外需求未剔除
+        expect: 命中 G1d 一票否决并 terminate
+    evidence:
+      - gates/G1d.yaml
+      - D/clauses.yaml 校验结果
+    status: red
+
+  - id: TC-135.S03
+    title: 证据不可独立复核命中 E1 一票否决
+    kind: permission
+    automation: integration
+    preconditions:
+      - 场景一：D/evidence/index.yaml 中某条证据的 reviewer 等于 producer，或只有截图无 version 与 ts
+      - 场景二：证据文件可打开且三字段齐全，但某条条款证据映射遗漏
+    steps:
+      - action: 对场景一执行 E1 证据归档判定
+        expect: 命中 E1 一票否决「证据不可复核」或「只有截图无版本与时间」，decision=terminate，不得归档关闭
+      - action: 对场景二执行 E1 判定
+        expect: E1.C1 判 fail，按 R1 返工补齐条款证据映射
+      - action: 替换为独立复核人并补齐三字段后重判
+        expect: E1 全部检查项转 pass
+    assertions:
+      - reviewer 与 producer 必须为不同主体
+      - 证据文件必须可打开且含 ts、version、producer
+      - E1.C1/C2/C4 命中一票否决时 terminate，仅映射遗漏按 R1 返工
+    failure_paths:
+      - trigger: 台账未更新导致到期未复查
+        expect: 命中 E1 一票否决「台账未更新导致到期未复查」并 terminate；未导致到期未复查的台账缺项仅按 E1.C3 R1 返工
+    evidence:
+      - gates/E1.yaml
+      - D/evidence/index.yaml
+    status: red
+
+  - id: TC-135.S04
+    title: 以技术债之名塞入非必要需求命中一票否决
+    kind: boundary
+    automation: integration
+    preconditions:
+      - item.debt 为 true 且 D/clauses.yaml 的 out_of_scope 列表为空，夹带非必要需求
+    steps:
+      - action: 执行 G1d 判定
+        expect: 命中 G1d 一票否决，decision=terminate，进复审池
+      - action: 尝试通过人签放行
+        expect: 被拒绝，一票否决不可用签名绕过
+    assertions:
+      - 范围外需求必须显式列出并签字剔除
+      - 终止结论不得被 conditional 或人签替代
+    failure_paths:
+      - trigger: 合规条款解释存在歧义
+        expect: 转 H8 升级，超时默认按必须做处理
+    evidence:
+      - gates/G1d.yaml
+      - D/clauses.yaml 的 out_of_scope 段
+    status: red
+
+  - id: TC-135.S05
+    title: 不可逆动作受 L1 上限与 H2 逐次人批约束
+    kind: permission
+    automation: client
+    preconditions:
+      - item.yaml 中 drop_table、delete_data、permission_model_change、external_commitment 或 regulator_notice 任一为真
+    steps:
+      - action: 计算风险等级与自动化等级上限
+        expect: 判定为 R-极高，level 上限 L1，仅可出方案与补丁
+      - action: 请求执行不可逆动作
+        expect: 生成 H2 升级单（研发负责人与业务方逐次批准），超时默认不动
+      - action: 检查备份点与恢复演练记录
+        expect: 无备份点与 T14 恢复演练证据时执行被拒绝
+    assertions:
+      - 即使在 L3 也不得自行决定不可逆动作
+      - 对外公告、客户通知、监管回复只出草稿，发送交人（H5）
+    failure_paths:
+      - trigger: 请求等级高于风险上限
+        expect: 同时触发 H11，降为 L1 只出方案
+    evidence:
+      - H2 升级单
+      - item.yaml 与风险上限计算输出
+      - 客户端只读提案界面截图
+    status: red
