@@ -760,7 +760,7 @@ export function App({ client }: AppProps): JSX.Element {
       <Layout className="maestro-shell">
         <Layout.Sider width={236} theme="light" className="maestro-sider">
           <div className="maestro-brand">
-            <span className="maestro-brand-mark">M</span>
+            <img className="maestro-brand-mark" src="/maestro-mark.png" alt="" aria-hidden="true" />
             <span>Maestro</span>
           </div>
           <Menu

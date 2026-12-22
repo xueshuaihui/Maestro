@@ -92,14 +92,11 @@ body {
 }
 
 .maestro-shell .maestro-brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: var(--maestro-blue);
-  color: #ffffff;
-  font-size: 16px;
+  object-fit: cover;
 }
 
 .maestro-shell .maestro-nav .ant-menu-item-group-title {
