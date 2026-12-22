@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.setNodeRole"
+description = "Enables the workflow.setNodeRole command without any pre-configured scope."
+commands.allow = ["workflow.setNodeRole"]
+
+[[permission]]
+identifier = "deny-workflow.setNodeRole"
+description = "Denies the workflow.setNodeRole command without any pre-configured scope."
+commands.deny = ["workflow.setNodeRole"]

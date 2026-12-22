@@ -24,6 +24,7 @@ import {
   newIdempotencyKey,
   toAppError,
   type AppError,
+  type AssetView,
   type CliInstallationView,
   type ExecutionFailure,
   type ExecutionLogRecordView,
@@ -94,15 +95,26 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
   const [runFilter, setRunFilter] = useState<RunStateFilter>("all");
   const [logFilter, setLogFilter] = useState<LogEventFilter>("all");
   const [boardBusy, setBoardBusy] = useState(false);
+  // F3: bind the current work item revision to published workflow/team versions.
+  const [workflows, setWorkflows] = useState<readonly AssetView[]>([]);
+  const [teams, setTeams] = useState<readonly AssetView[]>([]);
+  const [bindItemId, setBindItemId] = useState<string | null>(null);
+  const [bindWorkflowVersionId, setBindWorkflowVersionId] = useState<string | null>(null);
+  const [bindTeamVersionId, setBindTeamVersionId] = useState<string | null>(null);
+  const [bindBusy, setBindBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const [page, cliPage] = await Promise.all([
+      const [page, cliPage, workflowPage, teamPage] = await Promise.all([
         client.listWorkItems(),
         client.listCli(),
+        client.listWorkflows({ pageSize: 50 }),
+        client.listTeams({ pageSize: 50 }),
       ]);
       setItems(page.items);
       setClis(cliPage.items);
+      setWorkflows(workflowPage.items.filter((entry) => entry.status === "published"));
+      setTeams(teamPage.items.filter((entry) => entry.status === "published"));
       setError(null);
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-d5-list-error"));
@@ -209,6 +221,35 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
     },
     [client, refresh, refreshRuns, selectedItemId],
   );
+
+  // F3: bind the current requirement revision to an already published
+  // workflow version and team version, refreshing both frozen snapshots.
+  const handleBindRevisions = useCallback(async () => {
+    if (bindItemId === null || bindWorkflowVersionId === null || bindTeamVersionId === null) {
+      setOutcome("state=FAILED message=选择需求、已发布工作流版本和已发布团队版本");
+      return;
+    }
+    setBindBusy(true);
+    try {
+      const bound = await client.bindWorkItemRevisions({
+        workItemId: bindItemId,
+        workflowVersionId: bindWorkflowVersionId,
+        teamVersionId: bindTeamVersionId,
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setOutcome(
+        `state=REVISIONS_BOUND work_item_id=${bound.work_item_id} work_item_revision_id=${bound.work_item_revision_id} workflow_version_id=${bound.workflow_version_id} team_version_id=${bound.team_version_id}`,
+      );
+      setError(null);
+      await refresh();
+    } catch (reason: unknown) {
+      const appError = toAppError(reason, "cid-f3-bind-error");
+      setError(appError);
+      setOutcome(`state=FAILED error_code=${appError.code} message=${appError.message}`);
+    } finally {
+      setBindBusy(false);
+    }
+  }, [bindItemId, bindTeamVersionId, bindWorkflowVersionId, client, refresh]);
 
   const handleDispatch = useCallback(async () => {
     if (!selectedItemId || !selectedCliId) {
@@ -485,6 +526,52 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             );
           })}
         </div>
+      </Card>
+
+      <Card title="绑定需求修订（工作流 + 团队）" style={{ marginBottom: 16 }} className="mv-card">
+        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+          <Typography.Text type="secondary">
+            将需求当前修订绑定到已发布的工作流版本与团队版本，并把两者的真实快照写入修订记录。
+          </Typography.Text>
+          <Select<string>
+            aria-label="绑定需求"
+            placeholder="选择一条需求"
+            value={bindItemId}
+            onChange={setBindItemId}
+            style={{ width: "100%", maxWidth: 520 }}
+            options={items.map((item) => ({
+              value: item.work_item_id,
+              label: `${item.title}（${item.work_item_id}）`,
+            }))}
+          />
+          <Select<string>
+            aria-label="绑定工作流版本"
+            placeholder="选择一个已发布的工作流版本"
+            value={bindWorkflowVersionId}
+            onChange={setBindWorkflowVersionId}
+            style={{ width: "100%", maxWidth: 520 }}
+            options={workflows.map((workflow) => ({
+              value: workflow.version_id,
+              label: `${workflow.name ?? workflow.asset_id}（${workflow.version_id}）`,
+            }))}
+          />
+          <Select<string>
+            aria-label="绑定团队版本"
+            placeholder="选择一个已发布的团队版本"
+            value={bindTeamVersionId}
+            onChange={setBindTeamVersionId}
+            style={{ width: "100%", maxWidth: 520 }}
+            options={teams.map((team) => ({
+              value: team.version_id,
+              label: `${team.name ?? team.asset_id}（${team.version_id}）`,
+            }))}
+          />
+          <Button type="primary" loading={bindBusy} disabled={bindBusy} onClick={() => void handleBindRevisions()}>
+            绑定修订
+          </Button>
+          {outcome.length > 0 ? <Typography.Text code>{outcome}</Typography.Text> : null}
+          {error !== null ? <Alert type="error" showIcon message={error.message} /> : null}
+        </Space>
       </Card>
 
       <Card title="新建需求" style={{ marginBottom: 16 }} className="mv-card">

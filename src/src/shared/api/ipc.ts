@@ -27,7 +27,9 @@ export const ALLOWED_COMMANDS = [
   "agentClient.list",
   "cli.list",
   "cli.scan",
+  "cli.register",
   "workItem.create",
+  "workItem.bindRevisions",
   "workItem.list",
   "workItem.setStatus",
   "role.create",
@@ -46,6 +48,7 @@ export const ALLOWED_COMMANDS = [
   "workflow.list",
   "workflow.get",
   "workflow.publish",
+  "workflow.setNodeRole",
   "workflow.validate",
   "iteration.create",
   "iteration.list",
@@ -3019,6 +3022,78 @@ export function toAppError(reason: unknown, correlationId: string): AppError {
   return { code, message, retryable, correlation_id: effectiveCorrelationId };
 }
 
+/** F3 (contract 1.11.0, additive): work item revision binding. */
+export interface BindWorkItemRevisionsParams {
+  readonly workItemId: string;
+  readonly workflowVersionId: string;
+  readonly teamVersionId: string;
+  readonly idempotencyKey: string;
+}
+export interface WorkItemBindingResult {
+  readonly work_item_id: string;
+  readonly work_item_revision_id: string;
+  readonly workflow_version_id: string;
+  readonly team_version_id: string;
+}
+/** F3: draft workflow node role assignment. */
+export interface SetWorkflowNodeRoleParams {
+  readonly workflowVersionId: string;
+  readonly nodeKey: string;
+  readonly requiredRoleVersionId: string;
+  readonly idempotencyKey: string;
+}
+export interface WorkflowNodeRoleResult {
+  readonly workflow_version_id: string;
+  readonly node_key: string;
+  readonly required_role_version_id: string;
+}
+/** F3: manual CLI registration. */
+export interface RegisterCliParams {
+  readonly cliKind: string;
+  readonly displayName: string;
+  readonly executablePath: string;
+  readonly idempotencyKey: string;
+}
+export interface CliRegistrationResult {
+  readonly installation_id: string;
+  readonly cli_kind: string;
+  readonly display_name: string;
+  readonly executable_path: string;
+  readonly source: string;
+  readonly enabled: boolean;
+}
+
+export function asWorkItemBindingResult(value: unknown): WorkItemBindingResult {
+  if (!isRecord(value)) throw new IpcContractError("WorkItemBindingResult must be an object");
+  return {
+    work_item_id: readString(value, "work_item_id"),
+    work_item_revision_id: readString(value, "work_item_revision_id"),
+    workflow_version_id: readString(value, "workflow_version_id"),
+    team_version_id: readString(value, "team_version_id"),
+  };
+}
+
+export function asWorkflowNodeRoleResult(value: unknown): WorkflowNodeRoleResult {
+  if (!isRecord(value)) throw new IpcContractError("WorkflowNodeRoleResult must be an object");
+  return {
+    workflow_version_id: readString(value, "workflow_version_id"),
+    node_key: readString(value, "node_key"),
+    required_role_version_id: readString(value, "required_role_version_id"),
+  };
+}
+
+export function asCliRegistrationResult(value: unknown): CliRegistrationResult {
+  if (!isRecord(value)) throw new IpcContractError("CliRegistrationResult must be an object");
+  return {
+    installation_id: readString(value, "installation_id"),
+    cli_kind: readString(value, "cli_kind"),
+    display_name: readString(value, "display_name"),
+    executable_path: readString(value, "executable_path"),
+    source: readString(value, "source"),
+    enabled: readBoolean(value, "enabled"),
+  };
+}
+
 export interface IpcClient {
   readonly getStatus: () => Promise<SystemStatusView>;
   readonly getVersion: () => Promise<VersionInfoView>;
@@ -3040,6 +3115,13 @@ export interface IpcClient {
   readonly createWorkItem: (params: CreateWorkItemParams) => Promise<WorkItemView>;
   readonly listWorkItems: (params?: ListWorkItemsParams) => Promise<WorkItemListView>;
   readonly setWorkItemStatus: (params: SetWorkItemStatusParams) => Promise<WorkItemView>;
+  readonly bindWorkItemRevisions: (
+    params: BindWorkItemRevisionsParams,
+  ) => Promise<WorkItemBindingResult>;
+  readonly setWorkflowNodeRole: (
+    params: SetWorkflowNodeRoleParams,
+  ) => Promise<WorkflowNodeRoleResult>;
+  readonly registerCli: (params: RegisterCliParams) => Promise<CliRegistrationResult>;
   readonly createRole: (params: CreateRoleParams) => Promise<AssetView>;
   readonly listRoles: (params?: ListAssetsParams) => Promise<AssetListView>;
   readonly getRole: (id: string) => Promise<AssetView>;
@@ -4185,6 +4267,57 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
     listBuiltinJobs: async () => {
       const raw = await call("builtinJob.list", {});
       return asBuiltinJobList(raw);
+    },
+    bindWorkItemRevisions: async (params) => {
+      if (
+        params.workItemId.trim().length === 0 ||
+        params.workflowVersionId.trim().length === 0 ||
+        params.teamVersionId.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "workItem.bindRevisions requires work_item_id, workflow_version_id and team_version_id",
+        );
+      }
+      return asWorkItemBindingResult(
+        await call("workItem.bindRevisions", {
+          work_item_id: params.workItemId,
+          workflow_version_id: params.workflowVersionId,
+          team_version_id: params.teamVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    setWorkflowNodeRole: async (params) => {
+      if (params.workflowVersionId.trim().length === 0 || params.nodeKey.trim().length === 0) {
+        throw new IpcContractError("workflow.setNodeRole requires workflow_version_id and node_key");
+      }
+      return asWorkflowNodeRoleResult(
+        await call("workflow.setNodeRole", {
+          workflow_version_id: params.workflowVersionId,
+          node_key: params.nodeKey,
+          required_role_version_id: params.requiredRoleVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    registerCli: async (params) => {
+      if (
+        params.cliKind.trim().length === 0 ||
+        params.displayName.trim().length === 0 ||
+        params.executablePath.trim().length === 0
+      ) {
+        throw new IpcContractError(
+          "cli.register requires cli_kind, display_name and executable_path",
+        );
+      }
+      return asCliRegistrationResult(
+        await call("cli.register", {
+          cli_kind: params.cliKind,
+          display_name: params.displayName,
+          executable_path: params.executablePath,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
     },
     removeTeamMember: async (params) => {
       if (params.teamVersionId.trim().length === 0) {

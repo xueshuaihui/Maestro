@@ -366,3 +366,18 @@ commands.allow = ["builtinJob.list"]
 identifier = "allow-team-remove-member"
 description = "Enables only the mutating team.removeMember command (S4-I, contract 1.10.0)."
 commands.allow = ["team.removeMember"]
+
+[[permission]]
+identifier = "allow-work-item-bind-revisions"
+description = "Enables only the mutating workItem.bindRevisions command (F3, contract 1.11.0)."
+commands.allow = ["workItem.bindRevisions"]
+
+[[permission]]
+identifier = "allow-workflow-set-node-role"
+description = "Enables only the mutating workflow.setNodeRole command (F3, contract 1.11.0)."
+commands.allow = ["workflow.setNodeRole"]
+
+[[permission]]
+identifier = "allow-cli-register"
+description = "Enables only the mutating cli.register command (F3, contract 1.11.0)."
+commands.allow = ["cli.register"]

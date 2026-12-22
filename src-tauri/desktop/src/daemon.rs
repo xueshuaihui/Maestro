@@ -44,6 +44,7 @@ use crate::defects::DefectRuntime;
 use crate::discovery::DiscoveryRuntime;
 use crate::dispatch::DispatchRuntime;
 use crate::employees::EmployeeRuntime;
+use crate::f3_capabilities::F3Runtime;
 use crate::runtime::{
     now_ms, rfc3339_from_ms, write_runtime_atomic, DaemonRuntime, HEARTBEAT_INTERVAL_MS,
     RUNTIME_SCHEMA,
@@ -739,6 +740,7 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let f3_capabilities = Arc::new(F3Runtime::new(db_root.join("maestro.db")));
     let tasks = Arc::new(TaskRuntime::new(
         db_root.join("maestro.db"),
         node.instance_id.clone(),
@@ -820,6 +822,7 @@ fn run(config: DaemonConfig) -> i32 {
                     assets: Arc::clone(&assets),
                     employees: Arc::clone(&employees),
                     builtin_jobs: Arc::clone(&builtin_jobs),
+                    f3_capabilities: Arc::clone(&f3_capabilities),
                     tasks: Arc::clone(&tasks),
                     workspaces: Arc::clone(&workspaces),
                     artifacts: Arc::clone(&artifacts),
@@ -860,6 +863,8 @@ struct NodeRef {
     /// S3-I/S4-I: built-in job catalog + adoption runtime (`builtinJob.list`,
     /// `builtinJob.adopt`).
     builtin_jobs: Arc<BuiltinJobsRuntime>,
+    /// F3 (contract 1.11.0, additive): binding / node role / manual CLI registration.
+    f3_capabilities: Arc<F3Runtime>,
     /// M2 D4: development iteration + task claim runtime.
     tasks: Arc<TaskRuntime>,
     /// M3 D1: repository + Git worktree workspace runtime.
@@ -3217,6 +3222,73 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // F3 (contract 1.11.0, additive): bind a work item revision to a
+        // published workflow + team version with full snapshots.
+        "workItem.bindRevisions" => {
+            match node.f3_capabilities.bind_revisions(&correlation_id, params) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "workItem.bindRevisions",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "workItem.bindRevisions",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        // F3: assign a role version to a draft workflow node before publish.
+        "workflow.setNodeRole" => match node.f3_capabilities.set_node_role(&correlation_id, params)
+        {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.setNodeRole",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.setNodeRole",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        // F3: manually register a local CLI executable for dispatch.
+        "cli.register" => match node.f3_capabilities.register_cli(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "cli.register",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "cli.register",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         other => error_envelope(
             id,
             "IPC_UNKNOWN_METHOD",
@@ -3278,6 +3350,7 @@ mod tests {
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
+            f3_capabilities: Arc::new(F3Runtime::new(dir.join("db-root").join("maestro.db"))),
             tasks: Arc::new(TaskRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),

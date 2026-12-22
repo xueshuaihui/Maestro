@@ -117,15 +117,15 @@ _events_doc = _yaml.safe_load((ROOT / 'contracts/events.yaml').read_text(encodin
 _lib_source = (ROOT / 'src-tauri/desktop/src/lib.rs').read_text(encoding='utf-8')
 _lib_match = _re.search(r'assert_eq!\(identity\.contract_version,\s*"([0-9.]+)"\)', _lib_source)
 _titles = _contract_schema['title'].rsplit(' ', 1)[-1]
-assert _commands_doc['contract_version'] == '1.10.0', 'commands.yaml version drift'
-assert _events_doc['contract_version'] == '1.10.0', 'events.yaml version drift'
-assert _titles == '1.10.0', 'ipc.schema.json title version drift'
-assert _lib_match is not None and _lib_match.group(1) == '1.10.0', 'desktop lib.rs assertion drift'
+assert _commands_doc['contract_version'] == '1.11.0', 'commands.yaml version drift'
+assert _events_doc['contract_version'] == '1.11.0', 'events.yaml version drift'
+assert _titles == '1.11.0', 'ipc.schema.json title version drift'
+assert _lib_match is not None and _lib_match.group(1) == '1.11.0', 'desktop lib.rs assertion drift'
 # M0 D6: one additive command (execution.dispatchPrompt) and one additive
 # $def (ExecutionDispatchRequest) were appended; these exact counts record the
 # new frozen baseline rather than relaxing any earlier assertion.
-assert len(_contract_schema['$defs']) == 252, '$defs count drifted'
-assert len(_commands_doc['commands']) == 151, 'command count drifted'
+assert len(_contract_schema['$defs']) == 258, '$defs count drifted'
+assert len(_commands_doc['commands']) == 154, 'command count drifted'
 assert len(_events_doc['events']) == 62, 'event count drifted'
 _status = _contract_schema['$defs']['SystemStatus']
 _expected_types = {

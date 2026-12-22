@@ -1,10 +1,15 @@
+import { useState } from "react";
 import type { JSX } from "react";
-import { Alert, Button, Empty, Skeleton, Table, Typography } from "@maestro/ui";
+import { Alert, Button, Card, Empty, Input, Select, Skeleton, Space, Table, Typography } from "@maestro/ui";
 
 import {
+  newIdempotencyKey,
   redactDiagnosticText,
+  toAppError,
   type AgentClientInstallationView,
+  type AppError,
   type CliInstallationView,
+  type IpcClient,
   type ScanMode,
 } from "../../shared/api/ipc.js";
 import {
@@ -17,7 +22,22 @@ import {
 export interface StartupCliPageProps {
   readonly snapshot: StartupScanSnapshot;
   readonly onRescan: (mode: ScanMode) => void;
+  readonly client?: IpcClient;
 }
+
+/** Kinds accepted by `cli.register` (same catalog as daemon discovery). */
+export const CLI_KIND_OPTIONS = [
+  "codebuddy",
+  "claude",
+  "codex",
+  "gemini",
+  "qwen",
+  "qwen-code",
+  "opencode",
+  "doubao",
+  "doubao-cli",
+  "dsh",
+] as const;
 
 interface StartupRow {
   readonly key: string;
@@ -71,7 +91,49 @@ export function buildStartupRows(data: StartupScanData): readonly StartupRow[] {
   return [...cliRows, ...agentRows];
 }
 
-export function StartupCliPage({ snapshot, onRescan }: StartupCliPageProps): JSX.Element {
+export function StartupCliPage({ snapshot, onRescan, client }: StartupCliPageProps): JSX.Element {
+  const [cliKind, setCliKind] = useState<string>("codebuddy");
+  const [displayName, setDisplayName] = useState("");
+  const [executablePath, setExecutablePath] = useState("");
+  const [registerBusy, setRegisterBusy] = useState(false);
+  const [registerOutcome, setRegisterOutcome] = useState<string | null>(null);
+  const [registerError, setRegisterError] = useState<AppError | null>(null);
+
+  const handleRegisterCli = async () => {
+    if (client === undefined) return;
+    if (displayName.trim().length === 0 || executablePath.trim().length === 0) {
+      setRegisterOutcome(null);
+      setRegisterError({
+        code: "IPC_INVALID_ARGUMENT",
+        message: "请填写 CLI 显示名称与可执行文件路径",
+        retryable: false,
+        correlation_id: "cid-cli-manual-form",
+      });
+      return;
+    }
+    setRegisterBusy(true);
+    setRegisterOutcome(null);
+    setRegisterError(null);
+    try {
+      const result = await client.registerCli({
+        cliKind,
+        displayName: displayName.trim(),
+        executablePath: executablePath.trim(),
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setRegisterOutcome(
+        `state=CLI_REGISTERED installation_id=${result.installation_id} cli_kind=${result.cli_kind} source=${result.source} enabled=${String(result.enabled)}`,
+      );
+      setDisplayName("");
+      setExecutablePath("");
+      onRescan("incremental");
+    } catch (reason: unknown) {
+      setRegisterError(toAppError(reason, "cid-cli-manual-error"));
+    } finally {
+      setRegisterBusy(false);
+    }
+  };
+
   const data = visibleStartupScanData(snapshot);
   const counters = data === null ? null : startupScanCounters(data);
   // Only installations that can actually be assigned are actionable here.
@@ -208,6 +270,51 @@ export function StartupCliPage({ snapshot, onRescan }: StartupCliPageProps): JSX
             </div>
           </section>
         </div>
+      )}
+
+      {client === undefined ? null : (
+        <Card className="mv-card" title="手工注册本机 CLI" style={{ marginTop: 15 }}>
+          <Space direction="vertical" style={{ width: "100%" }} size="middle">
+            <Typography.Text type="secondary">
+              扫描未覆盖的本地 CLI 可直接登记可执行文件路径；手工登记的记录在后续扫描中不会被删除。
+            </Typography.Text>
+            <Select<string>
+              aria-label="CLI 类型"
+              value={cliKind}
+              onChange={setCliKind}
+              style={{ width: "100%", maxWidth: 520 }}
+              options={CLI_KIND_OPTIONS.map((kind) => ({ value: kind, label: kind }))}
+            />
+            <Input
+              aria-label="CLI 显示名称"
+              placeholder="显示名称，如 Local CodeBuddy"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              style={{ maxWidth: 520 }}
+            />
+            <Input
+              aria-label="CLI 可执行文件路径"
+              placeholder="本机可执行文件路径，如 C:\\Tools\\codebuddy.cmd"
+              value={executablePath}
+              onChange={(event) => setExecutablePath(event.target.value)}
+              style={{ maxWidth: 520 }}
+            />
+            <Button type="primary" loading={registerBusy} disabled={registerBusy} onClick={() => void handleRegisterCli()}>
+              手工注册
+            </Button>
+            {registerOutcome === null ? null : (
+              <Alert type="success" showIcon message={registerOutcome} />
+            )}
+            {registerError === null ? null : (
+              <Alert
+                type="error"
+                showIcon
+                title={`${registerError.code}: ${redactDiagnosticText(registerError.message)}`}
+                description={`correlation_id=${registerError.correlation_id}`}
+              />
+            )}
+          </Space>
+        </Card>
       )}
     </section>
   );

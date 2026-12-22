@@ -809,6 +809,7 @@ export function App({ client }: AppProps): JSX.Element {
               <StartupCliPage
                 snapshot={startupScan}
                 onRescan={(mode) => void startStartupScan(mode)}
+                client={client}
               />
             ) : isDesignSystem ? (
               <DesignSystemPage />

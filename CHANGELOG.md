@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-23 后续修复（F3）
+
+- **F3 需求修订绑定 / 节点岗位版本 / 手工注册 CLI**：契约 1.10.0 → 1.11.0（154 命令 / 62 事件 / 258 `$defs`），additive 新增 `workItem.bindRevisions`、`workflow.setNodeRole`、`cli.register`，补齐 Tauri ACL 与界面入口（工作流库节点岗位、需求工作台绑定修订、启动与资源手工注册 CLI）。真机 GUI 全程不直接改数据库走通团队/工作流/需求/绑定/任务领取/分发链路，PASS，见 `evidence/followup-f3/README.md`。
+
 ## Unreleased — 2026-12-23 后续修复（F1）
 
 - **F2 ACP 文本收集与拒答展示**：`push_text()` 仅收 `agent_message_chunk`，prompt 回显不再被当作回答；拒答详情独立落执行日志并在结果卡显示。真机 run 14 验收 PASS，见 `evidence/followup-f2/README.md`。

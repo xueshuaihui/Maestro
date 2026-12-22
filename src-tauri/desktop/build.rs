@@ -273,6 +273,9 @@ fn main() {
             "builtinJob.adopt",
             "builtinJob.list",
             "team.removeMember",
+            "workItem.bindRevisions",
+            "workflow.setNodeRole",
+            "cli.register",
         ]),
     ))
     .expect("tauri build setup failed");

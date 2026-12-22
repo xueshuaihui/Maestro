@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workItem.bindRevisions"
+description = "Enables the workItem.bindRevisions command without any pre-configured scope."
+commands.allow = ["workItem.bindRevisions"]
+
+[[permission]]
+identifier = "deny-workItem.bindRevisions"
+description = "Denies the workItem.bindRevisions command without any pre-configured scope."
+commands.deny = ["workItem.bindRevisions"]

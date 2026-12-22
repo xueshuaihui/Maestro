@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { JSX } from "react";
-import { Alert, Button, Card, Input, Space, Table, Typography } from "@maestro/ui";
+import { Alert, Button, Card, Input, Select, Space, Table, Typography } from "@maestro/ui";
 
 import {
   newIdempotencyKey,
@@ -63,15 +63,25 @@ export function parseEdgesText(text: string): WorkflowEdgeInput[] {
  */
 export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.Element {
   const [workflows, setWorkflows] = useState<readonly AssetView[]>([]);
+  const [roles, setRoles] = useState<readonly AssetView[]>([]);
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
+  // F3: draft workflow node role assignment (frozen on publish).
+  const [nodeWorkflowId, setNodeWorkflowId] = useState<string | null>(null);
+  const [nodeKey, setNodeKey] = useState("");
+  const [nodeRoleVersionId, setNodeRoleVersionId] = useState<string | undefined>(undefined);
+  const [nodeBusy, setNodeBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const page = await client.listWorkflows({ pageSize: 50 });
+      const [page, rolePage] = await Promise.all([
+        client.listWorkflows({ pageSize: 50 }),
+        client.listRoles({ pageSize: 50 }),
+      ]);
       setWorkflows(page.items);
+      setRoles(rolePage.items.filter((role) => role.status === "published"));
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-workflow-refresh"));
     }
@@ -154,6 +164,40 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
     }
   };
 
+  // F3: set required_role_version_id on a draft workflow node before publish.
+  const handleSetNodeRole = async () => {
+    if (nodeWorkflowId === null || nodeKey.trim().length === 0) {
+      setOutcome(null);
+      setError({
+        code: "IPC_INVALID_ARGUMENT",
+        message: "选择草稿工作流并填写节点 key",
+        retryable: false,
+        correlation_id: "cid-workflow-node-form",
+      });
+      return;
+    }
+    setNodeBusy(true);
+    setError(null);
+    setOutcome(null);
+    try {
+      const result = await client.setWorkflowNodeRole({
+        workflowVersionId: nodeWorkflowId,
+        nodeKey: nodeKey.trim(),
+        requiredRoleVersionId: nodeRoleVersionId ?? "",
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setOutcome(
+        `state=NODE_ROLE_SET workflow_version_id=${result.workflow_version_id} node_key=${result.node_key} required_role_version_id=${result.required_role_version_id || "（已清空）"}`,
+      );
+    } catch (reason: unknown) {
+      setError(toAppError(reason, "cid-workflow-node-role"));
+    } finally {
+      setNodeBusy(false);
+    }
+  };
+
+  const draftWorkflows = workflows.filter((workflow) => workflow.status === "draft");
+
   const columns = [
     { title: "工作流 ID", dataIndex: "asset_id", key: "asset_id" },
     { title: "版本 ID", dataIndex: "version_id", key: "version_id" },
@@ -228,6 +272,47 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
           />
           <Button type="primary" disabled={busy} onClick={() => void handleCreate()}>
             新建工作流
+          </Button>
+        </Space>
+      </Card>
+
+      <Card className="mv-card" title="节点岗位版本（仅草稿可设置）" style={{ marginBottom: 16 }}>
+        <Space direction="vertical" style={{ width: "100%" }}>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            在发布前为草稿工作流节点绑定已发布的岗位版本；发布后版本不可变，绑定结果写入需求修订的工作流快照。
+          </Typography.Paragraph>
+          <Select<string>
+            aria-label="设置岗位的工作流草稿"
+            placeholder="选择草稿工作流版本"
+            value={nodeWorkflowId}
+            onChange={setNodeWorkflowId}
+            style={{ width: "100%", maxWidth: 520 }}
+            options={draftWorkflows.map((workflow) => ({
+              value: workflow.version_id,
+              label: `${workflow.name ?? workflow.asset_id}（${workflow.version_id}）`,
+            }))}
+          />
+          <Input
+            aria-label="节点 key"
+            placeholder="节点 key，如 plan"
+            value={nodeKey}
+            onChange={(event) => setNodeKey(event.target.value)}
+            style={{ maxWidth: 520 }}
+          />
+          <Select<string>
+            aria-label="节点所需岗位版本"
+            placeholder="选择已发布的岗位版本（留空表示清空）"
+            allowClear
+            value={nodeRoleVersionId ?? null}
+            onChange={(value) => setNodeRoleVersionId(value ?? undefined)}
+            style={{ width: "100%", maxWidth: 520 }}
+            options={roles.map((role) => ({
+              value: role.version_id,
+              label: `${role.name ?? role.asset_id}（${role.version_id}）`,
+            }))}
+          />
+          <Button type="primary" disabled={nodeBusy} onClick={() => void handleSetNodeRole()}>
+            设置节点岗位
           </Button>
         </Space>
       </Card>

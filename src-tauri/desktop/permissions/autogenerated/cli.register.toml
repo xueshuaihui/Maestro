@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cli.register"
+description = "Enables the cli.register command without any pre-configured scope."
+commands.allow = ["cli.register"]
+
+[[permission]]
+identifier = "deny-cli.register"
+description = "Denies the cli.register command without any pre-configured scope."
+commands.deny = ["cli.register"]

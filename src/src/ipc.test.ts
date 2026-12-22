@@ -87,7 +87,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the seventy-one implemented commands", () => {
+test("IPC allowlist contains exactly the seventy-four implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -102,7 +102,9 @@ test("IPC allowlist contains exactly the seventy-one implemented commands", () =
       "agentClient.list",
       "cli.list",
       "cli.scan",
+      "cli.register",
       "workItem.create",
+      "workItem.bindRevisions",
       "workItem.list",
       "workItem.setStatus",
       "role.create",
@@ -121,6 +123,7 @@ test("IPC allowlist contains exactly the seventy-one implemented commands", () =
       "workflow.list",
       "workflow.get",
       "workflow.publish",
+      "workflow.setNodeRole",
       "workflow.validate",
       "iteration.create",
       "iteration.list",
@@ -2900,4 +2903,111 @@ test("S4-I removeTeamMember sends snake_case args and validates wires", async ()
       }),
     IpcContractError,
   );
+});
+
+test("F3 additive facade methods validate and send snake_case wire args", async () => {
+  const seen: { command: string; args: unknown }[] = [];
+  const binding = {
+    work_item_id: "wi-f3",
+    work_item_revision_id: "wir-f3",
+    workflow_version_id: "wfver-f3",
+    team_version_id: "tv-f3",
+  };
+  const nodeRole = {
+    workflow_version_id: "wfver-f3",
+    node_key: "plan",
+    required_role_version_id: "builtin:product_manager:v1",
+  };
+  const cliRow = {
+    installation_id: "cli-manual-f3",
+    cli_kind: "codebuddy",
+    display_name: "Local CodeBuddy",
+    executable_path: "C://Tools//codebuddy.cmd",
+    source: "manual",
+    enabled: true,
+  };
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command === "workItem.bindRevisions") return binding;
+    if (command === "workflow.setNodeRole") return nodeRole;
+    return cliRow;
+  });
+
+  assert.deepEqual(
+    await client.bindWorkItemRevisions({
+      workItemId: binding.work_item_id,
+      workflowVersionId: binding.workflow_version_id,
+      teamVersionId: binding.team_version_id,
+      idempotencyKey: "idem-f3-bind-0001",
+    }),
+    binding,
+  );
+  assert.deepEqual(
+    await client.setWorkflowNodeRole({
+      workflowVersionId: nodeRole.workflow_version_id,
+      nodeKey: nodeRole.node_key,
+      requiredRoleVersionId: nodeRole.required_role_version_id,
+      idempotencyKey: "idem-f3-node-0001",
+    }),
+    nodeRole,
+  );
+  assert.deepEqual(
+    await client.registerCli({
+      cliKind: cliRow.cli_kind,
+      displayName: cliRow.display_name,
+      executablePath: cliRow.executable_path,
+      idempotencyKey: "idem-f3-cli-0001",
+    }),
+    cliRow,
+  );
+  assert.deepEqual(seen, [
+    {
+      command: "workItem.bindRevisions",
+      args: {
+        work_item_id: "wi-f3",
+        workflow_version_id: "wfver-f3",
+        team_version_id: "tv-f3",
+        idempotency_key: "idem-f3-bind-0001",
+      },
+    },
+    {
+      command: "workflow.setNodeRole",
+      args: {
+        workflow_version_id: "wfver-f3",
+        node_key: "plan",
+        required_role_version_id: "builtin:product_manager:v1",
+        idempotency_key: "idem-f3-node-0001",
+      },
+    },
+    {
+      command: "cli.register",
+      args: {
+        cli_kind: "codebuddy",
+        display_name: "Local CodeBuddy",
+        executable_path: "C://Tools//codebuddy.cmd",
+        idempotency_key: "idem-f3-cli-0001",
+      },
+    },
+  ]);
+  await assert.rejects(
+    () =>
+      client.bindWorkItemRevisions({
+        workItemId: "",
+        workflowVersionId: "wfver-f3",
+        teamVersionId: "tv-f3",
+        idempotencyKey: "idem-f3-bind-0002",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.setWorkflowNodeRole({
+        workflowVersionId: "wfver-f3",
+        nodeKey: "plan",
+        requiredRoleVersionId: "builtin:product_manager:v1",
+        idempotencyKey: "",
+      }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 3, "rejected calls must not reach the transport");
 });

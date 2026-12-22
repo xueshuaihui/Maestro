@@ -28,6 +28,9 @@ mod daemon;
 mod db;
 mod defects;
 mod employees;
+// F3 (contract 1.11.0, additive): work item revision binding, draft workflow
+// node role assignment, and manual CLI registration.
+mod f3_capabilities;
 mod tasks;
 mod workspaces;
 // TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
@@ -2676,6 +2679,96 @@ async fn team_remove_member(
     .await
 }
 
+// F3 additive commands (contract 1.11.0): bind a work item revision to
+// published workflow/team versions, set a draft workflow node's required
+// role version, and register a manual local CLI installation.
+#[command(rename = "workItem.bindRevisions", rename_all = "snake_case")]
+async fn work_item_bind_revisions(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    work_item_id: Option<String>,
+    workflow_version_id: Option<String>,
+    team_version_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("work_item_id", work_item_id),
+        ("workflow_version_id", workflow_version_id),
+        ("team_version_id", team_version_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workItem.bindRevisions",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.setNodeRole", rename_all = "snake_case")]
+async fn workflow_set_node_role(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    workflow_version_id: Option<String>,
+    node_key: Option<String>,
+    required_role_version_id: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("workflow_version_id", workflow_version_id),
+        ("node_key", node_key),
+        ("required_role_version_id", required_role_version_id),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.setNodeRole",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "cli.register", rename_all = "snake_case")]
+async fn cli_register(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    cli_kind: Option<String>,
+    display_name: Option<String>,
+    executable_path: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("cli_kind", cli_kind),
+        ("display_name", display_name),
+        ("executable_path", executable_path),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "cli.register",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 /// Runtime directory for the daemon publication.
 ///
 /// Windows: `%LOCALAPPDATA%\local.maestro.desktop\runtime\`. No extra ACL work
@@ -2785,7 +2878,10 @@ pub fn run() {
             execution_log_list,
             builtin_job_adopt,
             builtin_job_list,
-            team_remove_member
+            team_remove_member,
+            work_item_bind_revisions,
+            workflow_set_node_role,
+            cli_register
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -2815,7 +2911,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.10.0");
+        assert_eq!(identity.contract_version, "1.11.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }
@@ -3441,7 +3537,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 71] = [
+    const COMMANDS: [&str; 74] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -3513,10 +3609,13 @@ mod acl_tests {
         "builtinJob.adopt",
         "builtinJob.list",
         "team.removeMember",
+        "workItem.bindRevisions",
+        "workflow.setNodeRole",
+        "cli.register",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 71] = [
+    const ALIASES: [&str; 74] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -3588,6 +3687,9 @@ mod acl_tests {
         "allow-builtin-job-adopt",
         "allow-builtin-job-list",
         "allow-team-remove-member",
+        "allow-work-item-bind-revisions",
+        "allow-workflow-set-node-role",
+        "allow-cli-register",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -3812,8 +3914,8 @@ mod acl_tests {
         // Genuine negative: registering an extra handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member\n        ]",
-            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            db_extra\n        ]",
+            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register\n        ]",
+            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
@@ -3829,7 +3931,7 @@ mod acl_tests {
         // And a declared-but-unimplemented command can never be registered by
         // dropping one of the registered commands: the exact list is compared, not a subset.
         let narrowed = lib_rs.replace(
-            "            workflow_run_list,\n            execution_log_list,\n            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member\n        ]",
+            "            workflow_run_list,\n            execution_log_list,\n            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register\n        ]",
             "",
         );
         assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");
