@@ -188,9 +188,23 @@ $overrideDoc = Get-Content -LiteralPath $BundleOverride -Raw | ConvertFrom-Json
 if ($overrideDoc.bundle.windows.wix -and $overrideDoc.bundle.windows.wix.template) {
   $overrideDoc.bundle.windows.wix.template = (Resolve-Path -LiteralPath $WixTemplateFile).Path
 }
+# The WiX bundler derives the MSI ProductVersion from the app version and requires it to be
+# numeric (major.minor.patch[.build]); a semver pre-release such as 0.0.1-beat.1 is rejected
+# ("optional pre-release identifier in app version must be numeric-only..."). Keep the app
+# version untouched (tauri.conf.json is only read) and map the trailing numeric pre-release
+# identifier to the 4th MSI field: 0.0.1-beat.1 -> 0.0.1.1. Build metadata is dropped;
+# non-prerelease versions pass through unchanged.
+$appVersion = (Get-Content -LiteralPath (Join-Path $DesktopDir 'tauri.conf.json') -Raw | ConvertFrom-Json).version
+$semver = $appVersion -replace '\+[0-9A-Za-z.-]+$', ''
+if ($semver -match '^(\d+\.\d+\.\d+)-(.+)$') {
+  $core = $Matches[1]; $pre = $Matches[2]
+  if ($pre -match '(?:^|\.)(\d+)$') { $msiVersion = "$core.$($Matches[1])" } else { $msiVersion = $core }
+} else { $msiVersion = $semver }
+$overrideDoc.bundle.windows.wix | Add-Member -Force -NotePropertyName version -NotePropertyValue $msiVersion
 $ResolvedConfig = Join-Path $OutDir 'tauri.bundle.override.resolved.json'
 ($overrideDoc | ConvertTo-Json -Depth 32) | Set-Content -LiteralPath $ResolvedConfig -Encoding utf8
 Write-Host "    Per-user WiX template: $($overrideDoc.bundle.windows.wix.template)"
+Write-Host "    MSI ProductVersion: $msiVersion (app version: $appVersion)"
 
 Write-Step "tauri build --bundles msi (config override: $ResolvedConfig)"
 $env:TAURI_APP_PATH = $DesktopDir

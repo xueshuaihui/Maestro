@@ -90,6 +90,18 @@ It sets `bundle.active = true`, `bundle.targets = ["msi"]`, and — for the per-
 `bundle.targets = "msi"`; the override is the only injection point allowed (`--config`) because
 editing `tauri.conf.json` is outside 012's write scope.
 
+The override also pins `bundle.windows.wix.version = "0.0.1.1"`. The WiX bundler rejects
+non-numeric semver pre-release identifiers in the MSI `ProductVersion` (`optional pre-release
+identifier in app version must be numeric-only...`), and the release workflow merges this
+committed override as-is. The numeric value maps the app version `0.0.1-beat.1` to a 4-field
+Windows Installer version: the trailing numeric pre-release identifier becomes the 4th field
+(build metadata dropped; plain `0.0.1` stays `0.0.1`). `build-installer.ps1` re-derives the same
+mapping at run time from `tauri.conf.json` (read-only); `tests/test_installer_smoke.py` pins the
+committed value against the base app version so a version bump cannot silently drift. The app
+version itself (binary / Diagnostics, artifact file names) remains `0.0.1-beat.1`; only the MSI
+`ProductVersion` is numeric, which Windows Installer requires for upgrades (`0.0.1.1` >
+`0.0.1.0`).
+
 ## Why a custom WiX template (per-user install scope)
 
 `@tauri-apps/cli@2.13.0` has **no** per-user/scope knob for the WiX/MSI bundler. Confirmed against

@@ -180,7 +180,38 @@ def test_bundle_override_is_safe_subset():
     windows = bundle.get("windows", {})
     assert set(windows.keys()) <= {"wix"}, f"override windows keys too broad: {set(windows.keys())}"
     wix = windows.get("wix", {})
-    assert set(wix.keys()) <= {"template"}, f"override wix keys too broad: {set(wix.keys())}"
+    assert set(wix.keys()) <= {"template", "version"}, f"override wix keys too broad: {set(wix.keys())}"
+    # `version` is the optional numeric MSI ProductVersion override
+    # (major.minor.patch[.build], see tauri-utils WixConfig). It exists only because the WiX
+    # bundler rejects semver pre-release identifiers such as 0.0.1-beat.1.
+    if "version" in wix:
+        assert re.fullmatch(r"\d+\.\d+\.\d+(\.\d+)?", wix["version"]), \
+            f"override wix.version must be numeric major.minor.patch[.build]: {wix['version']!r}"
+
+
+def _expected_msi_version(app_version: str) -> str:
+    """Mapping used by the release pipeline and build-installer.ps1:
+    0.0.1-beat.1 -> 0.0.1.1, 0.0.1 -> 0.0.1, 0.0.2-rc.3 -> 0.0.2.3."""
+    semver = app_version.split("+", 1)[0]
+    if "-" in semver:
+        core, pre = semver.split("-", 1)
+        tail = pre.rsplit(".", 1)[-1]
+        return f"{core}.{tail}" if tail.isdigit() else core
+    return semver
+
+
+def test_wix_version_matches_app_version_mapping():
+    """The committed numeric MSI ProductVersion must stay in sync with the app version.
+
+    The release workflow deep-merges deploy/windows/tauri.bundle.override.json as-is, so the
+    numeric mapping is pinned here: a version bump that forgets to update wix.version fails
+    this offline guard instead of failing the Windows release job after the macOS jobs have
+    already published their assets.
+    """
+    base = json.loads(_read(ROOT / "src-tauri" / "desktop" / "tauri.conf.json"))
+    override = json.loads(_read(WIN / "tauri.bundle.override.json"))
+    assert override["bundle"]["windows"]["wix"].get("version") == _expected_msi_version(base["version"]), \
+        "override wix.version is out of sync with src-tauri/desktop/tauri.conf.json version"
 
 
 def test_install_scope_is_truly_per_user():

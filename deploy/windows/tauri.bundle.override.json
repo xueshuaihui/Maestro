@@ -4,7 +4,8 @@
     "targets": ["msi"],
     "windows": {
       "wix": {
-        "template": "wix/main.per-user.wxs"
+        "template": "wix/main.per-user.wxs",
+        "version": "0.0.1.1"
       }
     }
   }
