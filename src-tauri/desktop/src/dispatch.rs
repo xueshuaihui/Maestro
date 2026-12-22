@@ -588,6 +588,7 @@ fn finish_dispatch_after_acp(
                 "session_id": session.session_id,
                 "stop_reason": session.stop_reason,
                 "assistant_text": session.assistant_text,
+                "error_message": session.error_message,
                 "prompt": prompt,
                 "transcript_events": session.transcript.len(),
             });
@@ -1257,6 +1258,7 @@ mod tests {
                     session_id: session_id.to_string(),
                     assistant_text: text.to_string(),
                     stop_reason: Some("end_turn".to_string()),
+                    error_message: None,
                     protocol_version: Some(1),
                     transcript: vec![json!({"method": "session/update"})],
                 })),
@@ -1480,6 +1482,7 @@ mod tests {
                 session_id: format!("sess-{prompt}"),
                 assistant_text: format!("echo:{prompt}"),
                 stop_reason: Some("end_turn".to_string()),
+                error_message: None,
                 protocol_version: Some(1),
                 transcript: vec![json!({"method": "session/update"})],
             })
@@ -1686,6 +1689,7 @@ mod tests {
                 session_id: "sess-m1-d2-retry".to_string(),
                 assistant_text: format!("retry-ok:{prompt}"),
                 stop_reason: Some("end_turn".to_string()),
+                error_message: None,
                 protocol_version: Some(1),
                 transcript: vec![json!({"method": "session/update"})],
             })
@@ -1873,6 +1877,7 @@ mod tests {
                 session_id: format!("sess-slow-{prompt}"),
                 assistant_text: format!("slow-ok:{prompt}"),
                 stop_reason: Some("end_turn".to_string()),
+                error_message: None,
                 protocol_version: Some(1),
                 transcript: vec![json!({"method": "session/update"})],
             })
@@ -2059,6 +2064,7 @@ mod tests {
                 session_id: "sess-m1-d3-retry".to_string(),
                 assistant_text: format!("async-retry-ok:{prompt}"),
                 stop_reason: Some("end_turn".to_string()),
+                error_message: None,
                 protocol_version: Some(1),
                 transcript: vec![json!({"method": "session/update"})],
             })

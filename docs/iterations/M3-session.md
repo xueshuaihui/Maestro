@@ -303,3 +303,9 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **真机验收**：新编译发布二进制 `src-tauri/desktop/target/release/maestro-desktop.exe`（SHA256 `a4a8c9bacee...`）在真实数据目录上完成：岗位库 10 条内置只读 → 新建自建草稿（`state=ROLE_CREATED`）→ 发布（`state=ROLE_PUBLISHED`）→ 重启读回 11 条且自建岗位持久化。截图/UIA dump `f1-01` ~ `f1-11`，报告 `evidence/followup-f1/README.md`，门禁日志 `evidence/followup-f1/gates/`（前端 typecheck/lint/test/build、desktop fmt/clippy/test --lib、5 个 Python 守卫全部 rc=0）。
 - **边界**：本环境启动脚本触发沙箱对 `reg.exe` 的拦截提示（Python 平台探测），不影响应用启动与验收；该提示不作为产品缺陷。
 
+
+### 12.9 F2 ACP 文本收集与拒答展示修复（2026-12-23，看板 `rn2i7F`）
+- **结论：PASS**。`acp.rs::push_text()` 改为仅收集 `agent_message_chunk` 或无 `sessionUpdate` 的终态 result 文本，`user_message_chunk`（prompt 回显）不再进入 `assistant_text`；新增 `AcpSessionResult.error_message` 提取 prompt result 的 `_meta["codebuddy.ai/errorMessage"]` 等拒答详情，`dispatch.rs` 写入 `acp.prompt.completed` 日志，前端 `latestAssistantOutput()` 与需求工作台结果卡展示独立错误提示。
+- **真机验收**：新编译二进制（SHA256 `dfff8352…`）独立 daemon + GUI attach 分发 run `run-m0-b9e6e493b0075bd3-14`（completed，2.0s），日志 `assistant_text=""`、`stop_reason=refusal`、`error_message="Sandbox startup failed; …"`，结果卡显示「执行未产生回答：…」且无 prompt 回显。截图 `evidence/builtin-jobs-acceptance/f2-01` ~ `f2-08`，报告 `evidence/followup-f2/README.md`，门禁 `evidence/followup-f2/gates/` 全绿。
+- **边界**：本次 CodeBuddy 在 daemon 进程下返回 refusal 属外部工具链行为；模型回答回收由 F5 单独跟踪。
+

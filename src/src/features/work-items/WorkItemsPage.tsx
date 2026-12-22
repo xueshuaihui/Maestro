@@ -668,8 +668,15 @@ export function WorkItemsPage({ client }: WorkItemsPageProps): JSX.Element {
             <Typography.Text type="secondary">
               {`session_id=${recovered.session_id ?? "—"} occurred_at=${recovered.occurred_at ?? "—"}`}
             </Typography.Text>
+            {recovered.error_message !== null ? (
+              <Alert
+                type="error"
+                showIcon
+                message={`执行未产生回答：${recovered.error_message}`}
+              />
+            ) : null}
             <Typography.Paragraph>
-              {recovered.assistant_text ?? "（该次执行无可回收的输出文本）"}
+              {recovered.assistant_text ?? "（该次执行无可回收的回答文本）"}
             </Typography.Paragraph>
           </Space>
         )}

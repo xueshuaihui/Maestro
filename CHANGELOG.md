@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-23 后续修复（F1）
 
+- **F2 ACP 文本收集与拒答展示**：`push_text()` 仅收 `agent_message_chunk`，prompt 回显不再被当作回答；拒答详情独立落执行日志并在结果卡显示。真机 run 14 验收 PASS，见 `evidence/followup-f2/README.md`。
+
 - **F1 术语统一**：用户可见界面与产品文档中的「角色」统一为「岗位」（岗位库、岗位资格、所需岗位版本、内置岗位）；代码标识与线协议保持 `role.*` 不变。岗位库新增岗位名称/来源列，内置岗位只读标记与禁用发布，自建岗位可新建/发布。真机 GUI 验收与门禁 PASS，见 `evidence/followup-f1/README.md`。
 
 ## V0.0.1-beat.1 — 2026-12-22 内置岗位 prerelease（客户端版本 0.0.1-beat.1）

@@ -47,6 +47,9 @@ pub struct AcpSessionResult {
     pub session_id: String,
     pub assistant_text: String,
     pub stop_reason: Option<String>,
+    /// Agent-reported refusal/error detail (e.g. CodeBuddy `_meta` error).
+    /// Kept separate from `assistant_text` so an error is never shown as an answer.
+    pub error_message: Option<String>,
     pub protocol_version: Option<i64>,
     /// Raw notifications/responses observed during the prompt phase, used for
     /// the invocation log. Never returned on the IPC wire.
@@ -235,8 +238,9 @@ fn read_response<R: BufRead>(reader: &mut R, id: i64) -> Result<Value, AcpError>
 
 /// Extract assistant text from a `session/update` notification or a terminal
 /// result chunk. ACP agents send `sessionUpdate: "agent_message_chunk"` with
-/// `content: {type: "text", text: "..."}`; some also echo a text chunk in the
-/// prompt result. Both are collected, never invented.
+/// `content: {type: "text", text: "..."}`. Other update kinds (notably
+/// `user_message_chunk`, which echoes the prompt) are never assistant output;
+/// a terminal prompt result without `sessionUpdate` may still carry text.
 fn collect_text(value: &Value) -> String {
     let mut out = String::new();
     if let Some(update) = value
@@ -251,11 +255,14 @@ fn collect_text(value: &Value) -> String {
 }
 
 fn push_text(out: &mut String, value: &Value) {
-    let is_message = value
-        .get("sessionUpdate")
-        .and_then(Value::as_str)
-        .map(|kind| kind == "agent_message_chunk")
-        .unwrap_or(false);
+    let update_kind = value.get("sessionUpdate").and_then(Value::as_str);
+    let is_message = update_kind == Some("agent_message_chunk");
+    // A terminal prompt result has no `sessionUpdate`; legacy agents may put
+    // assistant text there. Any other update kind is not assistant output.
+    let is_terminal_result = update_kind.is_none() && value.get("result").is_some();
+    if !is_message && !is_terminal_result {
+        return;
+    }
     if let Some(content) = value.get("content") {
         if content.get("type").and_then(Value::as_str) == Some("text") {
             if let Some(text) = content.get("text").and_then(Value::as_str) {
@@ -264,12 +271,37 @@ fn push_text(out: &mut String, value: &Value) {
         }
     }
     // Some agents put the text directly on the update chunk. Only accept it
-    // when the chunk is explicitly a message/thought chunk.
+    // when the chunk is explicitly a message chunk.
     if is_message {
         if let Some(text) = value.get("text").and_then(Value::as_str) {
             out.push_str(text);
         }
     }
+}
+
+/// Extract agent-reported refusal/error detail from a prompt result. This is
+/// displayed as an error, never as `assistant_text`.
+fn collect_error_message(value: &Value) -> Option<String> {
+    let result = value.get("result").unwrap_or(value);
+    if let Some(meta) = result.get("_meta") {
+        for key in ["codebuddy.ai/errorMessage", "errorMessage", "error"] {
+            if let Some(message) = meta.get(key).and_then(Value::as_str) {
+                if !message.trim().is_empty() {
+                    return Some(message.to_string());
+                }
+            }
+        }
+    }
+    if let Some(message) = result
+        .get("error")
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    {
+        if !message.trim().is_empty() {
+            return Some(message.to_string());
+        }
+    }
+    None
 }
 
 fn collect_stop_reason(value: &Value) -> Option<String> {
@@ -344,6 +376,7 @@ pub fn drive_session<R: BufRead, W: Write>(
 
     let mut assistant_text = String::new();
     let mut stop_reason = None;
+    let mut error_message = None;
     let mut transcript = Vec::new();
     loop {
         let value = parse_line(&read_line(reader)?)?;
@@ -368,6 +401,9 @@ pub fn drive_session<R: BufRead, W: Write>(
         if let Some(reason) = collect_stop_reason(&value) {
             stop_reason = Some(reason);
         }
+        if let Some(message) = collect_error_message(&value) {
+            error_message = Some(message);
+        }
         if is_prompt_response {
             break;
         }
@@ -377,6 +413,7 @@ pub fn drive_session<R: BufRead, W: Write>(
         session_id,
         assistant_text,
         stop_reason,
+        error_message,
         protocol_version,
         transcript,
     })
@@ -446,6 +483,53 @@ mod tests {
         assert_eq!(prompt["params"]["sessionId"], "sess-d6");
         assert_eq!(prompt["params"]["prompt"][0]["type"], "text");
         assert_eq!(prompt["params"]["prompt"][0]["text"], "say hello");
+    }
+
+    #[test]
+    fn drive_session_ignores_user_message_chunk_echo() {
+        let values = vec![
+            json!({"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}),
+            json!({"jsonrpc":"2.0","id":2,"result":{"sessionId":"sess-echo"}}),
+            json!({"jsonrpc":"2.0","method":"session/update","params":{"update":{
+                "sessionUpdate":"user_message_chunk","content":{"type":"text","text":"say hello"}}}}),
+            json!({"jsonrpc":"2.0","method":"session/update","params":{"update":{
+                "sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"real answer"}}}}),
+            json!({"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}),
+        ];
+        let result = drive_session(
+            &mut ndjson(&values),
+            &mut Vec::new(),
+            Path::new("."),
+            "say hello",
+        )
+        .expect("drive_session");
+        assert_eq!(result.assistant_text, "real answer");
+        assert_eq!(result.error_message, None);
+    }
+
+    #[test]
+    fn drive_session_captures_refusal_without_prompt_echo_as_answer() {
+        let values = vec![
+            json!({"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}),
+            json!({"jsonrpc":"2.0","id":2,"result":{"sessionId":"sess-refusal"}}),
+            json!({"jsonrpc":"2.0","method":"session/update","params":{"update":{
+                "sessionUpdate":"user_message_chunk","content":{"type":"text","text":"say hello"}}}}),
+            json!({"jsonrpc":"2.0","id":3,"result":{"stopReason":"refusal","_meta":{
+                "codebuddy.ai/errorMessage":"agent-harness session/prompt error: Internal error (code=-32603)"}}}),
+        ];
+        let result = drive_session(
+            &mut ndjson(&values),
+            &mut Vec::new(),
+            Path::new("."),
+            "say hello",
+        )
+        .expect("drive_session");
+        assert_eq!(result.assistant_text, "");
+        assert_eq!(result.stop_reason.as_deref(), Some("refusal"));
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("agent-harness session/prompt error: Internal error (code=-32603)")
+        );
     }
 
     #[test]

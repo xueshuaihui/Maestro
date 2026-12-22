@@ -1281,6 +1281,8 @@ export interface RecoveredOutput {
   readonly assistant_text: string | null;
   readonly session_id: string | null;
   readonly stop_reason: string | null;
+  /** Additive F2: agent-reported refusal/error detail, never an answer. */
+  readonly error_message: string | null;
   readonly occurred_at: string | null;
 }
 
@@ -1307,6 +1309,7 @@ export function latestAssistantOutput(
     assistant_text: stringField("assistant_text"),
     session_id: stringField("session_id"),
     stop_reason: stringField("stop_reason"),
+    error_message: stringField("error_message"),
     occurred_at: latest.occurred_at,
   };
 }

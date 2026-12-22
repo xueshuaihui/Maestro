@@ -1886,6 +1886,25 @@ test("M0-D7 latestAssistantOutput recovers a real completion and picks the newes
   assert.equal(recovered?.workflow_run_id, D6_LOG.workflow_run_id);
 });
 
+test("F2 latestAssistantOutput surfaces refusal detail separately from answer text", () => {
+  const refusal = {
+    ...D6_LOG,
+    payload_json: {
+      assistant_text: "",
+      stop_reason: "refusal",
+      error_message: "agent-harness session/prompt error: Internal error (code=-32603)",
+    },
+  };
+  const recovered = latestAssistantOutput([refusal]);
+  assert.equal(
+    recovered?.error_message,
+    "agent-harness session/prompt error: Internal error (code=-32603)",
+  );
+  assert.equal(recovered?.assistant_text, "");
+  const malformed = { ...D6_LOG, payload_json: { error_message: 42 } };
+  assert.equal(latestAssistantOutput([malformed])?.error_message, null);
+});
+
 test("M0-D7 latestAssistantOutput ignores non-completion events and non-string fields", () => {
   const notCompletion = {
     ...D6_LOG,
