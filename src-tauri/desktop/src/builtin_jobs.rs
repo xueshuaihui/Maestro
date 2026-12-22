@@ -1425,4 +1425,125 @@ mod tests {
             "argument refusals must not create employees"
         );
     }
+
+    #[test]
+    fn s3_i_adopt_transaction_rolls_back_on_mid_write_failure() {
+        let fx = migrated("rollback");
+        let (_team_id, team_version_id) = create_team(&fx, "rollback", vec![]);
+        let tables = [
+            "employee_profiles",
+            "employee_role_qualifications",
+            "team_version_members",
+            "team_member_role_qualifications",
+        ];
+        let baseline: Vec<i64> = tables
+            .iter()
+            .map(|table| count(&fx.db_path, table))
+            .collect();
+        assert_eq!(
+            baseline,
+            vec![0, 0, 0, 0],
+            "a fresh migrated database starts with no employee/team rows"
+        );
+
+        // Force the fourth and final INSERT (team_member_role_qualifications)
+        // to abort, after the first three INSERTs have already executed inside
+        // the same transaction.
+        let connection = rusqlite::Connection::open(&fx.db_path).expect("open db");
+        connection
+            .execute(
+                "CREATE TRIGGER s3i_fail_member_qual \
+                 BEFORE INSERT ON team_member_role_qualifications \
+                 BEGIN SELECT RAISE(ABORT, 'forced mid-transaction failure'); END",
+                [],
+            )
+            .expect("create mid-write failure trigger");
+
+        let failed_key = key("rollback-midwrite");
+        let params = json!({
+            "job_key": "product_manager",
+            "team_version_id": team_version_id,
+            "idempotency_key": failed_key,
+        });
+        let error = fx
+            .builtin
+            .adopt("cid-rollback-fail", &params)
+            .expect_err("the trigger must fail the final INSERT and the whole transaction");
+        assert_eq!(
+            error.code, "DB_EVENT_APPEND_FAILED",
+            "unexpected mapped code: {} ({})",
+            error.code, error.message
+        );
+        assert!(
+            error
+                .message
+                .contains("forced mid-transaction failure"),
+            "unexpected failure message: {}",
+            error.message
+        );
+
+        // Steps 1-3 inserted rows inside the transaction, but the rollback must
+        // leave all four tables at the baseline (no half-written dirty rows).
+        let after_failure: Vec<i64> = tables
+            .iter()
+            .map(|table| count(&fx.db_path, table))
+            .collect();
+        assert_eq!(
+            after_failure, baseline,
+            "a mid-transaction failure must roll back all four tables to baseline"
+        );
+
+        // The failed call records its idempotency row as failed (not completed)
+        // with the mapped failure JSON.
+        let scoped =
+            scoped_idempotency_key(METHOD, &target_scope_for_path(&fx.db_path), &failed_key);
+        let (state, response_json): (String, Option<String>) = connection
+            .query_row(
+                "SELECT state, response_json FROM command_idempotency WHERE idempotency_key = ?1",
+                [scoped.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("failed adopt must keep its idempotency row");
+        assert_eq!(state, "failed", "rollback must be recorded as failed");
+        let stored_failure: Value =
+            serde_json::from_str(response_json.as_deref().expect("failed response_json"))
+                .expect("failed response_json must be JSON");
+        assert_eq!(stored_failure["code"], "DB_EVENT_APPEND_FAILED");
+        assert_eq!(stored_failure["retryable"], true);
+
+        // Drop the trigger and retry with the very same idempotency_key + body:
+        // a `failed` row is not a completed replay, so the retry re-begins the
+        // idempotency row and succeeds, creating exactly one row per table.
+        connection
+            .execute("DROP TRIGGER s3i_fail_member_qual", [])
+            .expect("drop failure trigger");
+        let retried = fx
+            .builtin
+            .adopt("cid-rollback-retry", &params)
+            .expect("retry with the same key must succeed after the trigger is gone");
+        assert_eq!(retried["job_key"], "product_manager");
+        assert_eq!(retried["role_id"], "builtin:product_manager");
+        assert_eq!(retried["team_version_id"], team_version_id);
+        let after_retry: Vec<i64> = tables
+            .iter()
+            .map(|table| count(&fx.db_path, table))
+            .collect();
+        assert_eq!(
+            after_retry,
+            vec![1, 1, 1, 1],
+            "the successful retry must create exactly one row in each table"
+        );
+        let (retry_state, retry_response): (String, Option<String>) = connection
+            .query_row(
+                "SELECT state, response_json FROM command_idempotency WHERE idempotency_key = ?1",
+                [scoped.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("retried adopt idempotency row");
+        assert_eq!(retry_state, "completed");
+        let stored_result: Value =
+            serde_json::from_str(retry_response.as_deref().expect("completed response_json"))
+                .expect("completed response_json must be JSON");
+        assert_eq!(stored_result, retried);
+    }
 }
