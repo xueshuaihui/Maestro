@@ -1,4 +1,5 @@
-//! S3-I built-in job adoption (`builtinJob.adopt`, contract 1.9.0).
+//! S3-I built-in job adoption (`builtinJob.adopt`, contract 1.9.0) and the
+//! S4-I read-only catalog (`builtinJob.list`, contract 1.10.0, additive).
 //!
 //! One additive mutating command adopts a seeded built-in job
 //! (`role_definitions.role_id = "builtin:<job_key>"`,
@@ -23,6 +24,12 @@
 //! completed `(key, request)` replay returns the stored result before the
 //! duplicate check, so an idempotent replay of an already-adopted job still
 //! succeeds.
+//!
+//! S4-I adds `builtinJob.list`: a pure read that returns one `BuiltinJobView`
+//! per `builtin_key` (its newest `version_no` joined with `role_definitions`),
+//! ordered by `builtin_key`, carrying the verbatim `prompt`, `execution_rules`
+//! and `skill_catalog` sections plus the parsed skills / capability arrays. It
+//! writes nothing and changes no existing table or event.
 
 use std::path::PathBuf;
 
@@ -81,18 +88,14 @@ impl BuiltinJobsRuntime {
         let object = params
             .as_object()
             .ok_or_else(|| invalid(correlation_id, "builtinJob.adopt requires an object"))?;
-        if let Some(extra) = object
-            .keys()
-            .find(|key| !ALLOWED.contains(&key.as_str()))
-        {
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
             return Err(invalid(
                 correlation_id,
                 &format!("BuiltinJobAdoptRequest has an undeclared field: {extra}"),
             ));
         }
         let job_key = optional_nonempty_str(object, "job_key", correlation_id)?;
-        let role_version_id =
-            optional_nonempty_str(object, "role_version_id", correlation_id)?;
+        let role_version_id = optional_nonempty_str(object, "role_version_id", correlation_id)?;
         if job_key.is_none() && role_version_id.is_none() {
             return Err(invalid(
                 correlation_id,
@@ -101,17 +104,11 @@ impl BuiltinJobsRuntime {
         }
         let team_version_id = required_str(object, "team_version_id", correlation_id)?;
         if team_version_id.trim().is_empty() {
-            return Err(invalid(
-                correlation_id,
-                "team_version_id must not be empty",
-            ));
+            return Err(invalid(correlation_id, "team_version_id must not be empty"));
         }
         let key = required_str(object, "idempotency_key", correlation_id)?;
         if key.trim().is_empty() {
-            return Err(invalid(
-                correlation_id,
-                "idempotency_key must not be empty",
-            ));
+            return Err(invalid(correlation_id, "idempotency_key must not be empty"));
         }
 
         let Some(db) = self.open() else {
@@ -121,19 +118,15 @@ impl BuiltinJobsRuntime {
         // --- Business preconditions, all before read_idempotency_row /
         // begin_persistent: a refusal never occupies the idempotency key. ---
         let role = resolve_builtin_role(&db, job_key, role_version_id, correlation_id)?;
-        let builtin_key = role.builtin_key.clone().ok_or_else(|| {
-            invalid(
-                correlation_id,
-                "role is not a built-in job",
-            )
-        })?;
+        let builtin_key = role
+            .builtin_key
+            .clone()
+            .ok_or_else(|| invalid(correlation_id, "role is not a built-in job"))?;
         let team_status = read_team_status(&db, team_version_id, correlation_id)?;
         if team_status != "draft" {
             return Err(invalid(
                 correlation_id,
-                &format!(
-                    "team version is not in draft state (status={team_status})"
-                ),
+                &format!("team version is not in draft state (status={team_status})"),
             ));
         }
 
@@ -182,8 +175,13 @@ impl BuiltinJobsRuntime {
         // Duplicate adoption is checked after the completed-replay branch so an
         // idempotent replay of the very request that adopted the job returns
         // its stored result instead of tripping over its own member row.
-        if already_adopted(&db, team_version_id, &role.role_version_id, &builtin_key, correlation_id)?
-        {
+        if already_adopted(
+            &db,
+            team_version_id,
+            &role.role_version_id,
+            &builtin_key,
+            correlation_id,
+        )? {
             return Err(invalid(
                 correlation_id,
                 "built-in job is already adopted into this team version",
@@ -282,17 +280,162 @@ impl BuiltinJobsRuntime {
             "team_version_id": team_version_id,
         });
         let response_text = response.to_string();
-        if let Err(error) = finish_persistent(
-            &db,
-            &scoped,
-            METHOD,
-            &hash,
-            &response_text,
-            STATE_COMPLETED,
-        ) {
+        if let Err(error) =
+            finish_persistent(&db, &scoped, METHOD, &hash, &response_text, STATE_COMPLETED)
+        {
             return Err(DbCommandError::from_db(error, correlation_id));
         }
         Ok(response)
+    }
+
+    /// `builtinJob.list`: read-only listing of the seeded built-in jobs.
+    ///
+    /// Returns one row per `builtin_key` (its latest `version_no` row joined
+    /// with the role definition), ordered by `builtin_key` ASC. Every row
+    /// carries the full three job sections (`prompt`, `execution_rules`,
+    /// `skill_catalog`) plus the definition, responsibility and the parsed
+    /// capability / skill arrays. Nothing is written.
+    pub fn list(&self, correlation_id: &str, params: &Value) -> Result<Value, DbCommandError> {
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "builtinJob.list requires an object"))?;
+        for key in object.keys() {
+            if key != "page_size" && key != "cursor" {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("ListRequest has an undeclared field: {key}"),
+                ));
+            }
+        }
+        let mut page_size: i64 = 50;
+        if let Some(value) = object.get("page_size") {
+            let size = value
+                .as_i64()
+                .ok_or_else(|| invalid(correlation_id, "page_size must be an integer"))?;
+            if !(1..=500).contains(&size) {
+                return Err(invalid(correlation_id, "page_size must be in 1..=500"));
+            }
+            page_size = size.min(100);
+        }
+        if let Some(value) = object.get("cursor") {
+            if !value.is_null() && !value.is_string() {
+                return Err(invalid(correlation_id, "cursor must be a string or null"));
+            }
+        }
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let rows = db
+            .with(|connection| {
+                let mut statement = connection
+                    .prepare(
+                        "SELECT rv.builtin_key, rd.name, rv.role_id, rv.role_version_id, \
+                         rd.status, rv.status, rv.description, rv.responsibility, \
+                         rv.capability_requirements_json, rv.skills_json, rv.prompt, \
+                         rv.execution_rules, rv.skill_catalog \
+                         FROM role_versions rv \
+                         JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                         WHERE rv.builtin_key IS NOT NULL AND rv.role_version_id = ( \
+                           SELECT latest.role_version_id FROM role_versions latest \
+                           WHERE latest.builtin_key = rv.builtin_key \
+                           ORDER BY latest.version_no DESC, latest.created_at DESC, \
+                                    latest.role_version_id DESC LIMIT 1 \
+                         ) \
+                         ORDER BY rv.builtin_key ASC LIMIT ?1",
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::EventReadFailed,
+                            "prepare built-in job list",
+                            error,
+                        )
+                    })?;
+                let mapped = statement
+                    .query_map([page_size], |row| {
+                        Ok(BuiltinJobListRow {
+                            job_key: row.get(0)?,
+                            name: row.get(1)?,
+                            role_id: row.get(2)?,
+                            role_version_id: row.get(3)?,
+                            role_status: row.get(4)?,
+                            version_status: row.get(5)?,
+                            definition: row.get(6)?,
+                            responsibility: row.get(7)?,
+                            capability_requirements_json: row.get(8)?,
+                            skills_json: row.get(9)?,
+                            prompt: row.get(10)?,
+                            execution_rules: row.get(11)?,
+                            skill_catalog: row.get(12)?,
+                        })
+                    })
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::EventReadFailed,
+                            "query built-in job list",
+                            error,
+                        )
+                    })?;
+                let mut out = Vec::new();
+                for row in mapped {
+                    out.push(row.map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::EventReadFailed,
+                            "read built-in job list row",
+                            error,
+                        )
+                    })?);
+                }
+                Ok::<Vec<BuiltinJobListRow>, DbError>(out)
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let items: Vec<Value> = rows.iter().map(builtin_job_list_view).collect();
+        Ok(json!({ "items": items }))
+    }
+}
+
+/// One row of the `builtinJob.list` query: the latest version of one
+/// `builtin_key` joined with its role definition.
+struct BuiltinJobListRow {
+    job_key: String,
+    name: String,
+    role_id: String,
+    role_version_id: String,
+    role_status: String,
+    version_status: String,
+    definition: String,
+    responsibility: String,
+    capability_requirements_json: String,
+    skills_json: String,
+    prompt: String,
+    execution_rules: String,
+    skill_catalog: String,
+}
+
+/// Wire shape of `$defs/BuiltinJobView` (13 declared fields, no extras).
+fn builtin_job_list_view(row: &BuiltinJobListRow) -> Value {
+    json!({
+        "job_key": row.job_key,
+        "name": row.name,
+        "role_id": row.role_id,
+        "role_version_id": row.role_version_id,
+        "role_status": row.role_status,
+        "version_status": row.version_status,
+        "definition": row.definition,
+        "responsibility": row.responsibility,
+        "capability_requirements": parse_json_array(&row.capability_requirements_json),
+        "skills": parse_json_array(&row.skills_json),
+        "prompt": row.prompt,
+        "execution_rules": row.execution_rules,
+        "skill_catalog": row.skill_catalog,
+    })
+}
+
+/// Parse a stored JSON array column; unreadable or non-array text falls back
+/// to an empty array so one malformed row never breaks the whole catalog.
+fn parse_json_array(text: &str) -> Value {
+    match serde_json::from_str::<Value>(text) {
+        Ok(value @ Value::Array(_)) => value,
+        _ => json!([]),
     }
 }
 
@@ -431,12 +574,7 @@ fn validate_builtin_row(row: &BuiltinRoleRow, correlation_id: &str) -> Result<()
         return Err(invalid(correlation_id, "role is not a built-in job"));
     }
     match row.role_status.as_str() {
-        "archived" => {
-            return Err(invalid(
-                correlation_id,
-                "built-in job role is archived",
-            ))
-        }
+        "archived" => return Err(invalid(correlation_id, "built-in job role is archived")),
         "deprecated" => {
             return Err(invalid(
                 correlation_id,
@@ -453,7 +591,9 @@ fn validate_builtin_row(row: &BuiltinRoleRow, correlation_id: &str) -> Result<()
         )),
         other => Err(invalid(
             correlation_id,
-            &format!("built-in job role version is not published (status={other}, treated as retired)"),
+            &format!(
+                "built-in job role version is not published (status={other}, treated as retired)"
+            ),
         )),
     }
 }
@@ -559,16 +699,10 @@ fn optional_nonempty_str<'a>(
         None => Ok(None),
         Some(value) => {
             let Some(text) = value.as_str() else {
-                return Err(invalid(
-                    correlation_id,
-                    &format!("{key} must be a string"),
-                ));
+                return Err(invalid(correlation_id, &format!("{key} must be a string")));
             };
             if text.trim().is_empty() {
-                return Err(invalid(
-                    correlation_id,
-                    &format!("{key} must not be empty"),
-                ));
+                return Err(invalid(correlation_id, &format!("{key} must not be empty")));
             }
             Ok(Some(text))
         }
@@ -677,11 +811,7 @@ mod tests {
     }
 
     fn probe_idempotency_rows(db_path: &std::path::Path, key: &str) -> i64 {
-        let scoped = scoped_idempotency_key(
-            METHOD,
-            &target_scope_for_path(db_path),
-            key,
-        );
+        let scoped = scoped_idempotency_key(METHOD, &target_scope_for_path(db_path), key);
         let connection = rusqlite::Connection::open(db_path).expect("open db");
         connection
             .query_row(
@@ -1336,7 +1466,11 @@ mod tests {
         let employees_before = count(&fx.db_path, "employee_profiles");
         let check = |result: Result<Value, DbCommandError>, fragment: &str, label: &str| {
             let error = result.expect_err(label);
-            assert_eq!(error.code, "IPC_INVALID_ARGUMENT", "{label}: {}", error.message);
+            assert_eq!(
+                error.code, "IPC_INVALID_ARGUMENT",
+                "{label}: {}",
+                error.message
+            );
             assert!(
                 error.message.contains(fragment),
                 "{label}: expected {fragment:?} in {:?}",
@@ -1475,9 +1609,7 @@ mod tests {
             error.code, error.message
         );
         assert!(
-            error
-                .message
-                .contains("forced mid-transaction failure"),
+            error.message.contains("forced mid-transaction failure"),
             "unexpected failure message: {}",
             error.message
         );
@@ -1545,5 +1677,737 @@ mod tests {
             serde_json::from_str(retry_response.as_deref().expect("completed response_json"))
                 .expect("completed response_json must be JSON");
         assert_eq!(stored_result, retried);
+    }
+
+    fn count_where(db_path: &std::path::Path, sql: &str, param: &str) -> i64 {
+        let connection = rusqlite::Connection::open(db_path).expect("open db");
+        connection
+            .query_row(sql, [param], |row| row.get(0))
+            .expect("count with param")
+    }
+
+    fn probe_remove_member_idempotency_rows(db_path: &std::path::Path, key: &str) -> i64 {
+        let scoped =
+            scoped_idempotency_key("team.removeMember", &target_scope_for_path(db_path), key);
+        count_where(
+            db_path,
+            "SELECT COUNT(*) FROM command_idempotency WHERE idempotency_key = ?1",
+            &scoped,
+        )
+    }
+
+    #[test]
+    fn s4_i_builtin_job_list_returns_ten_jobs_with_three_sections() {
+        let fx = migrated("s4i-list");
+        let listed = fx
+            .builtin
+            .list("cid-s4i-list", &json!({}))
+            .expect("builtinJob.list");
+        let items = listed["items"].as_array().expect("items array");
+        assert_eq!(items.len(), 10, "all ten built-in jobs must be listed");
+        assert_eq!(
+            listed.as_object().unwrap().len(),
+            1,
+            "BuiltinJobList has only items"
+        );
+
+        let manual: Value =
+            serde_json::from_str(include_str!("../../../data/builtin-jobs/v1.0.0.json"))
+                .expect("built-in job manual JSON");
+        let mut manual_by_key = std::collections::BTreeMap::new();
+        for job in manual.as_array().expect("manual array") {
+            manual_by_key.insert(job["job_key"].as_str().unwrap().to_string(), job.clone());
+        }
+        assert_eq!(manual_by_key.len(), 10);
+
+        let mut keys = Vec::new();
+        for item in items {
+            let object = item.as_object().expect("item object");
+            assert_eq!(
+                object.len(),
+                13,
+                "BuiltinJobView must expose exactly its 13 declared fields"
+            );
+            let job_key = item["job_key"].as_str().unwrap().to_string();
+            keys.push(job_key.clone());
+            let source = manual_by_key
+                .get(&job_key)
+                .unwrap_or_else(|| panic!("listed job {job_key} is not in the manual"));
+            assert_eq!(item["name"], source["name"]);
+            assert_eq!(item["role_id"], format!("builtin:{job_key}"));
+            assert_eq!(item["role_version_id"], format!("builtin:{job_key}:v1"));
+            assert_eq!(item["role_status"], "published");
+            assert_eq!(item["version_status"], "published");
+            assert_eq!(item["definition"], source["definition"]);
+            assert_eq!(item["responsibility"], source["responsibility"]);
+            assert_eq!(item["prompt"], source["prompt"]);
+            assert_eq!(item["execution_rules"], source["execution_rules"]);
+            assert_eq!(item["skill_catalog"], source["skill_catalog"]);
+            assert!(!item["prompt"].as_str().unwrap().is_empty());
+            assert!(!item["execution_rules"].as_str().unwrap().is_empty());
+            assert!(!item["skill_catalog"].as_str().unwrap().is_empty());
+            let skills = item["skills"].as_array().expect("skills array");
+            let capabilities = item["capability_requirements"]
+                .as_array()
+                .expect("capability_requirements array");
+            assert!(!skills.is_empty(), "{job_key}: skills must not be empty");
+            assert!(
+                !capabilities.is_empty(),
+                "{job_key}: capability_requirements must not be empty"
+            );
+            assert!(skills.iter().all(|entry| entry.is_string()));
+            assert!(capabilities.iter().all(|entry| entry.is_string()));
+
+            // The wire row equals the persisted latest role_versions row.
+            let connection = rusqlite::Connection::open(&fx.db_path).expect("open db");
+            let (name, description, prompt, rules, catalog): (
+                String,
+                String,
+                String,
+                String,
+                String,
+            ) = connection
+                .query_row(
+                    "SELECT rd.name, rv.description, rv.prompt, rv.execution_rules, rv.skill_catalog \
+                     FROM role_versions rv JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                     WHERE rv.builtin_key = ?1 ORDER BY rv.version_no DESC LIMIT 1",
+                    [job_key.as_str()],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+                )
+                .expect("persisted built-in job row");
+            assert_eq!(item["name"], name);
+            assert_eq!(item["definition"], description);
+            assert_eq!(item["prompt"], prompt);
+            assert_eq!(item["execution_rules"], rules);
+            assert_eq!(item["skill_catalog"], catalog);
+        }
+        let mut sorted = keys.clone();
+        sorted.sort();
+        assert_eq!(keys, sorted, "builtinJob.list must order by job_key ASC");
+        assert_eq!(keys.first().map(String::as_str), Some("backend_engineer"));
+
+        // page_size is honored (ListRequest: 1..=500) and defaults to all rows.
+        let paged = fx
+            .builtin
+            .list(
+                "cid-s4i-list-paged",
+                &json!({"page_size": 3, "cursor": null}),
+            )
+            .expect("builtinJob.list with page_size");
+        assert_eq!(paged["items"].as_array().unwrap().len(), 3);
+        let full = fx
+            .builtin
+            .list("cid-s4i-list-500", &json!({"page_size": 500}))
+            .expect("builtinJob.list with max page_size");
+        assert_eq!(full["items"].as_array().unwrap().len(), 10);
+
+        // A newer version_no row becomes the listed job (one row per key).
+        {
+            let connection = rusqlite::Connection::open(&fx.db_path).expect("open db");
+            connection
+                .execute(
+                    "INSERT INTO role_versions \
+                     (role_version_id, role_id, version_no, description, responsibility, skills_json, \
+                      capability_requirements_json, input_schema_json, output_schema_json, \
+                      acceptance_rules_json, status, created_at, prompt, execution_rules, \
+                      skill_catalog, builtin_key) \
+                     VALUES ('builtin:product_manager:v2', 'builtin:product_manager', 2, \
+                      'v2 definition', 'v2 responsibility', '[\"skill-v2\"]', '[\"cap-v2\"]', \
+                      '{}', '{}', '[]', 'published', '2026-12-22T00:00:00Z', 'v2 prompt', \
+                      'v2 rules', 'v2 catalog', 'product_manager')",
+                    [],
+                )
+                .expect("insert v2 built-in version");
+        }
+        let relisted = fx
+            .builtin
+            .list("cid-s4i-list-v2", &json!({}))
+            .expect("builtinJob.list after v2");
+        let relisted_items = relisted["items"].as_array().unwrap();
+        assert_eq!(relisted_items.len(), 10, "still one row per builtin_key");
+        let v2 = relisted_items
+            .iter()
+            .find(|item| item["job_key"] == "product_manager")
+            .expect("product_manager still listed");
+        assert_eq!(v2["role_version_id"], "builtin:product_manager:v2");
+        assert_eq!(v2["prompt"], "v2 prompt");
+        assert_eq!(v2["execution_rules"], "v2 rules");
+        assert_eq!(v2["skill_catalog"], "v2 catalog");
+        assert_eq!(v2["skills"], json!(["skill-v2"]));
+        assert_eq!(v2["capability_requirements"], json!(["cap-v2"]));
+        assert_eq!(v2["definition"], "v2 definition");
+
+        // Unreadable JSON columns fall back to an empty array.
+        {
+            let connection = rusqlite::Connection::open(&fx.db_path).expect("open db");
+            connection
+                .execute(
+                    "UPDATE role_versions SET skills_json = 'not json', \
+                     capability_requirements_json = '{\"not\":\"array\"}' \
+                     WHERE role_version_id = 'builtin:product_manager:v2'",
+                    [],
+                )
+                .expect("corrupt array columns");
+        }
+        let corrupted = fx
+            .builtin
+            .list("cid-s4i-list-corrupt", &json!({}))
+            .expect("builtinJob.list with corrupt arrays");
+        let v2 = corrupted["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["job_key"] == "product_manager")
+            .expect("product_manager listed");
+        assert_eq!(v2["skills"], json!([]));
+        assert_eq!(v2["capability_requirements"], json!([]));
+
+        // Argument validation mirrors ListRequest.
+        let check = |result: Result<Value, DbCommandError>, fragment: &str, label: &str| {
+            let error = result.expect_err(label);
+            assert_eq!(
+                error.code, "IPC_INVALID_ARGUMENT",
+                "{label}: unexpected code ({})",
+                error.message
+            );
+            assert!(
+                error.message.contains(fragment),
+                "{label}: expected {fragment:?} in {:?}",
+                error.message
+            );
+        };
+        check(
+            fx.builtin.list("cid-s4i-list-1", &json!("not an object")),
+            "requires an object",
+            "non-object",
+        );
+        check(
+            fx.builtin.list("cid-s4i-list-2", &json!({"unknown": true})),
+            "undeclared field",
+            "unknown field",
+        );
+        check(
+            fx.builtin.list("cid-s4i-list-3", &json!({"page_size": 0})),
+            "page_size",
+            "page_size 0",
+        );
+        check(
+            fx.builtin
+                .list("cid-s4i-list-4", &json!({"page_size": 501})),
+            "page_size",
+            "page_size 501",
+        );
+        check(
+            fx.builtin
+                .list("cid-s4i-list-5", &json!({"page_size": "5"})),
+            "page_size",
+            "page_size string",
+        );
+        check(
+            fx.builtin.list("cid-s4i-list-6", &json!({"cursor": 7})),
+            "cursor",
+            "cursor number",
+        );
+        // The read-only catalog never writes idempotency rows.
+        let idem_rows: i64 = rusqlite::Connection::open(&fx.db_path)
+            .expect("open db")
+            .query_row(
+                "SELECT COUNT(*) FROM command_idempotency WHERE command_name = 'builtinJob.list'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count idempotency rows");
+        assert_eq!(idem_rows, 0);
+    }
+
+    #[test]
+    fn s4_i_team_get_members_and_remove_member_keep_employee_and_templates() {
+        let fx = migrated("s4i-remove");
+        let (team_id, team_version_id) = create_team(&fx, "s4i-remove", vec![]);
+        // An empty draft team still reports an empty `members` array.
+        let empty = fx
+            .assets
+            .get(
+                AssetKind::Team,
+                "cid-s4i-team-get-empty",
+                &json!({"id": team_id}),
+            )
+            .expect("team.get empty");
+        assert_eq!(empty["members"], json!([]));
+
+        // A plain employee (no role qualification) and an adopted built-in job
+        // live in the same draft team so nullable and non-null role fields are
+        // both exercised.
+        let plain = fx
+            .employees
+            .create(
+                "cid-s4i-emp-plain",
+                &json!({
+                    "display_name": "Plain Member",
+                    "idempotency_key": key("s4i-emp-plain"),
+                }),
+            )
+            .expect("employee.create");
+        let plain_employee_id = plain["employee_id"].as_str().unwrap().to_string();
+        let (mixed_team_id, mixed_team_version) = create_team(
+            &fx,
+            "s4i-remove-mixed",
+            vec![json!({"employee_id": plain_employee_id, "priority": 10})],
+        );
+        let adopted = fx
+            .builtin
+            .adopt(
+                "cid-s4i-adopt",
+                &json!({
+                    "job_key": "backend_engineer",
+                    "team_version_id": mixed_team_version,
+                    "idempotency_key": key("s4i-adopt"),
+                }),
+            )
+            .expect("builtinJob.adopt");
+        let employee_id = adopted["employee_id"].as_str().unwrap().to_string();
+        let team_member_id = adopted["team_member_id"].as_str().unwrap().to_string();
+
+        // team.get carries `members` ordered by priority ASC, team_member_id ASC.
+        let got = fx
+            .assets
+            .get(
+                AssetKind::Team,
+                "cid-s4i-team-get-members",
+                &json!({"id": mixed_team_id}),
+            )
+            .expect("team.get with members");
+        let members = got["members"].as_array().expect("members array");
+        assert_eq!(members.len(), 2);
+        assert_eq!(members[0].as_object().unwrap().len(), 10);
+        assert_eq!(members[0]["employee_id"], plain_employee_id);
+        assert_eq!(members[0]["display_name"], "Plain Member");
+        assert_eq!(members[0]["priority"], 10);
+        assert_eq!(members[0]["is_backup"], false);
+        assert_eq!(members[0]["enabled"], true);
+        assert!(members[0]["role_version_id"].is_null());
+        assert!(members[0]["role_id"].is_null());
+        assert!(members[0]["job_key"].is_null());
+        assert!(members[0]["role_name"].is_null());
+        assert_eq!(members[1].as_object().unwrap().len(), 10);
+        assert_eq!(members[1]["team_member_id"], team_member_id);
+        assert_eq!(members[1]["employee_id"], employee_id);
+        assert_eq!(members[1]["display_name"], "后端开发工程师");
+        assert_eq!(members[1]["priority"], 100);
+        assert_eq!(members[1]["is_backup"], false);
+        assert_eq!(members[1]["enabled"], true);
+        assert_eq!(members[1]["role_version_id"], "builtin:backend_engineer:v1");
+        assert_eq!(members[1]["role_id"], "builtin:backend_engineer");
+        assert_eq!(members[1]["job_key"], "backend_engineer");
+        assert_eq!(members[1]["role_name"], "后端开发工程师");
+
+        // Only team.get is widened: team.list rows and non-team gets stay as-is.
+        let listed = fx
+            .assets
+            .list(AssetKind::Team, "cid-s4i-team-list", &json!({}))
+            .expect("team.list");
+        for item in listed["items"].as_array().unwrap() {
+            assert!(
+                item.get("members").is_none(),
+                "team.list must not be widened by S4-I"
+            );
+        }
+        let role_got = fx
+            .assets
+            .get(
+                AssetKind::Role,
+                "cid-s4i-role-get",
+                &json!({"id": "builtin:product_manager"}),
+            )
+            .expect("role.get");
+        assert!(role_got.get("members").is_none());
+
+        let tables = [
+            "role_definitions",
+            "role_versions",
+            "employee_profiles",
+            "employee_role_qualifications",
+            "team_version_members",
+            "team_member_role_qualifications",
+        ];
+        let baseline: Vec<i64> = tables.iter().map(|t| count(&fx.db_path, t)).collect();
+
+        let remove_key = key("s4i-remove");
+        let params = json!({
+            "team_version_id": mixed_team_version,
+            "team_member_id": team_member_id,
+            "idempotency_key": remove_key,
+        });
+        let removed = fx
+            .assets
+            .remove_member("cid-s4i-remove", &params)
+            .expect("team.removeMember");
+        assert_eq!(
+            removed,
+            json!({
+                "team_version_id": mixed_team_version,
+                "team_member_id": team_member_id,
+                "employee_id": employee_id,
+                "removed": true,
+            })
+        );
+        assert_eq!(removed.as_object().unwrap().len(), 4);
+
+        // Only the member row and its cascaded role qualification are gone;
+        // employee profiles, global role qualifications and built-in templates
+        // keep their exact row counts.
+        let after: Vec<i64> = tables.iter().map(|t| count(&fx.db_path, t)).collect();
+        assert_eq!(
+            after[0], baseline[0],
+            "role_definitions templates untouched"
+        );
+        assert_eq!(after[1], baseline[1], "role_versions templates untouched");
+        assert_eq!(after[2], baseline[2], "employee_profiles untouched");
+        assert_eq!(
+            after[3], baseline[3],
+            "employee_role_qualifications untouched"
+        );
+        assert_eq!(
+            after[4],
+            baseline[4] - 1,
+            "team_version_members loses exactly one row"
+        );
+        assert_eq!(
+            after[5],
+            baseline[5] - 1,
+            "team_member_role_qualifications cascades with the member"
+        );
+        assert_eq!(
+            count_where(
+                &fx.db_path,
+                "SELECT COUNT(*) FROM team_member_role_qualifications WHERE team_member_id = ?1",
+                &team_member_id,
+            ),
+            0
+        );
+        assert_eq!(
+            count_where(
+                &fx.db_path,
+                "SELECT COUNT(*) FROM employee_profiles WHERE employee_id = ?1",
+                &employee_id,
+            ),
+            1,
+            "the adopted employee profile must survive member removal"
+        );
+
+        // The built-in job template can still be adopted into another draft team.
+        let (_team_c, team_c_version) = create_team(&fx, "s4i-remove-c", vec![]);
+        let readopted = fx
+            .builtin
+            .adopt(
+                "cid-s4i-readopt",
+                &json!({
+                    "job_key": "backend_engineer",
+                    "team_version_id": team_c_version,
+                    "idempotency_key": key("s4i-readopt"),
+                }),
+            )
+            .expect("built-in template still adoptable after removal");
+        assert_eq!(readopted["role_version_id"], "builtin:backend_engineer:v1");
+
+        // team.get no longer lists the removed member.
+        let got_after = fx
+            .assets
+            .get(
+                AssetKind::Team,
+                "cid-s4i-team-get-after",
+                &json!({"id": mixed_team_id}),
+            )
+            .expect("team.get after removal");
+        let members_after = got_after["members"].as_array().unwrap();
+        assert_eq!(members_after.len(), 1);
+        assert_eq!(members_after[0]["employee_id"], plain_employee_id);
+        assert!(members_after
+            .iter()
+            .all(|member| member["team_member_id"] != team_member_id));
+
+        // Same key + same body replays the stored result even though the row
+        // is already gone, without touching any table again.
+        let before_replay: Vec<i64> = tables.iter().map(|t| count(&fx.db_path, t)).collect();
+        let replay = fx
+            .assets
+            .remove_member("cid-s4i-remove-replay", &params)
+            .expect("idempotent replay");
+        assert_eq!(replay, removed);
+        let after_replay: Vec<i64> = tables.iter().map(|t| count(&fx.db_path, t)).collect();
+        assert_eq!(after_replay, before_replay);
+
+        // Same key + a different body is an idempotency conflict; the other
+        // draft team still holds its (different) member row.
+        let conflict = fx
+            .assets
+            .remove_member(
+                "cid-s4i-remove-conflict",
+                &json!({
+                    "team_version_id": team_version_id,
+                    "team_member_id": team_member_id,
+                    "idempotency_key": remove_key,
+                }),
+            )
+            .expect_err("same key with a different body must conflict");
+        assert_eq!(conflict.code, "IDEMPOTENCY_CONFLICT");
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &remove_key),
+            1
+        );
+    }
+
+    #[test]
+    fn s4_i_remove_member_rejections_do_not_squat_the_idempotency_key() {
+        let fx = migrated("s4i-remove-reject");
+        let (_team_a_id, team_a_version) = create_team(&fx, "s4i-rr-a", vec![]);
+        let (team_b_id, team_b_version) = create_team(&fx, "s4i-rr-b", vec![]);
+        let adopted = fx
+            .builtin
+            .adopt(
+                "cid-s4i-rr-adopt",
+                &json!({
+                    "job_key": "qa_engineer",
+                    "team_version_id": team_b_version,
+                    "idempotency_key": key("s4i-rr-adopt"),
+                }),
+            )
+            .expect("builtinJob.adopt");
+        let employee_id = adopted["employee_id"].as_str().unwrap().to_string();
+        let team_member_id = adopted["team_member_id"].as_str().unwrap().to_string();
+
+        let members_before = count(&fx.db_path, "team_version_members");
+        let quals_before = count(&fx.db_path, "team_member_role_qualifications");
+        let check = |result: Result<Value, DbCommandError>, fragment: &str, label: &str| {
+            let error = result.expect_err(label);
+            assert_eq!(
+                error.code, "IPC_INVALID_ARGUMENT",
+                "{label}: unexpected code ({})",
+                error.message
+            );
+            assert!(
+                error.message.contains(fragment),
+                "{label}: expected {fragment:?} in {:?}",
+                error.message
+            );
+        };
+
+        // --- argument shape ---
+        check(
+            fx.assets
+                .remove_member("cid-s4i-rr-1", &json!("not an object")),
+            "requires an object",
+            "non-object",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-2",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "team_member_id": team_member_id,
+                    "idempotency_key": key("s4i-rr-extra"),
+                    "extra": true,
+                }),
+            ),
+            "undeclared field",
+            "extra field",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-3",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "team_member_id": team_member_id,
+                }),
+            ),
+            "idempotency_key",
+            "missing idempotency_key",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-4",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "team_member_id": team_member_id,
+                    "idempotency_key": "",
+                }),
+            ),
+            "idempotency_key",
+            "empty idempotency_key",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-5",
+                &json!({
+                    "team_member_id": team_member_id,
+                    "idempotency_key": key("s4i-rr-no-team"),
+                }),
+            ),
+            "team_version_id",
+            "missing team_version_id",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-6",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "idempotency_key": key("s4i-rr-no-member"),
+                }),
+            ),
+            "team_member_id",
+            "missing team_member_id",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-7",
+                &json!({
+                    "team_version_id": " ",
+                    "team_member_id": team_member_id,
+                    "idempotency_key": key("s4i-rr-blank-team"),
+                }),
+            ),
+            "team_version_id must not be empty",
+            "blank team_version_id",
+        );
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-8",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "team_member_id": "",
+                    "idempotency_key": key("s4i-rr-blank-member"),
+                }),
+            ),
+            "team_member_id must not be empty",
+            "blank team_member_id",
+        );
+
+        // --- unknown team version ---
+        let missing_team_key = key("s4i-rr-missing-team");
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-9",
+                &json!({
+                    "team_version_id": "tv-missing-team-0001",
+                    "team_member_id": team_member_id,
+                    "idempotency_key": missing_team_key,
+                }),
+            ),
+            "team version not found",
+            "unknown team version",
+        );
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &missing_team_key),
+            0
+        );
+
+        // --- member does not belong to this (draft) team version ---
+        let foreign_key = key("s4i-rr-foreign");
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-10",
+                &json!({
+                    "team_version_id": team_a_version,
+                    "team_member_id": team_member_id,
+                    "idempotency_key": foreign_key,
+                }),
+            ),
+            "team member not found in this team version",
+            "member from another team version",
+        );
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &foreign_key),
+            0
+        );
+        let missing_member_key = key("s4i-rr-missing-member");
+        check(
+            fx.assets.remove_member(
+                "cid-s4i-rr-11",
+                &json!({
+                    "team_version_id": team_b_version,
+                    "team_member_id": "tm-does-not-exist-0001",
+                    "idempotency_key": missing_member_key,
+                }),
+            ),
+            "team member not found in this team version",
+            "unknown team member",
+        );
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &missing_member_key),
+            0
+        );
+
+        // --- non-draft team version ---
+        fx.assets
+            .publish(
+                AssetKind::Team,
+                "cid-s4i-rr-publish",
+                &json!({
+                    "asset_id": team_b_id,
+                    "draft_version_id": team_b_version,
+                    "idempotency_key": key("s4i-rr-publish"),
+                }),
+            )
+            .expect("team.publish");
+        let non_draft_key = key("s4i-rr-non-draft");
+        let non_draft_body = json!({
+            "team_version_id": team_b_version,
+            "team_member_id": team_member_id,
+            "idempotency_key": non_draft_key,
+        });
+        check(
+            fx.assets.remove_member("cid-s4i-rr-12", &non_draft_body),
+            "not in draft state",
+            "non-draft team version",
+        );
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &non_draft_key),
+            0,
+            "a non-draft refusal must not occupy the key"
+        );
+
+        // Every refusal left the rows untouched.
+        assert_eq!(count(&fx.db_path, "team_version_members"), members_before);
+        assert_eq!(
+            count(&fx.db_path, "team_member_role_qualifications"),
+            quals_before
+        );
+
+        // Restore draft and reuse the exact refused key + body: it must now
+        // succeed, proving the refusal never occupied the key.
+        {
+            let connection = rusqlite::Connection::open(&fx.db_path).expect("open db");
+            connection
+                .execute(
+                    "UPDATE team_versions SET status = 'draft' WHERE team_version_id = ?1",
+                    [team_b_version.as_str()],
+                )
+                .expect("restore draft status");
+        }
+        let recovered = fx
+            .assets
+            .remove_member("cid-s4i-rr-recovered", &non_draft_body)
+            .expect("same key must succeed once the team is draft again");
+        assert_eq!(
+            recovered,
+            json!({
+                "team_version_id": team_b_version,
+                "team_member_id": team_member_id,
+                "employee_id": employee_id,
+                "removed": true,
+            })
+        );
+        assert_eq!(
+            probe_remove_member_idempotency_rows(&fx.db_path, &non_draft_key),
+            1
+        );
+        assert_eq!(
+            count(&fx.db_path, "team_version_members"),
+            members_before - 1
+        );
+        assert_eq!(
+            count(&fx.db_path, "team_member_role_qualifications"),
+            quals_before - 1
+        );
     }
 }

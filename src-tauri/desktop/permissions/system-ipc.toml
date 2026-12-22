@@ -356,3 +356,13 @@ commands.allow = ["executionLog.list"]
 identifier = "allow-builtin-job-adopt"
 description = "Enables only the mutating builtinJob.adopt command (S3-I, contract 1.9.0)."
 commands.allow = ["builtinJob.adopt"]
+
+[[permission]]
+identifier = "allow-builtin-job-list"
+description = "Enables only the read-only builtinJob.list command (S4-I, contract 1.10.0)."
+commands.allow = ["builtinJob.list"]
+
+[[permission]]
+identifier = "allow-team-remove-member"
+description = "Enables only the mutating team.removeMember command (S4-I, contract 1.10.0)."
+commands.allow = ["team.removeMember"]

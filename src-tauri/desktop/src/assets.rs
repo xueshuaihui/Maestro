@@ -20,6 +20,7 @@ use maestro_application::events as rule;
 use maestro_infrastructure::sqlite::{
     Db, DbConfig, DbError, DbErrorCode, EventRepository, NewEvent,
 };
+use rusqlite::OptionalExtension;
 use serde_json::{json, Value};
 
 use crate::db::{
@@ -754,13 +755,22 @@ impl AssetRuntime {
             return Err(invalid(correlation_id, "asset id does not exist"));
         };
         let version_id = version.unwrap_or_else(|| resolve_version_id(&db, kind, &id));
-        Ok(asset_view(
+        let mut view = asset_view(
             kind,
             &id,
             &version_id,
             &status,
             current_version_no(&db, kind, &id),
-        ))
+        );
+        if kind == AssetKind::Team {
+            // Contract 1.10.0 (S4-I, additive): `$defs/Asset` is
+            // additionalProperties:true, so `team.get` additionally carries the
+            // real member list of this team version (members of other assets
+            // and `team.list` are untouched).
+            view["members"] = team_members_view(&db, &version_id)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        }
+        Ok(view)
     }
 
     // ------------------------------------------------------------------
@@ -959,6 +969,170 @@ impl AssetRuntime {
             &response_text,
             STATE_COMPLETED,
         ) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        Ok(response)
+    }
+
+    // ------------------------------------------------------------------
+    // team.removeMember (contract 1.10.0, S4-I additive)
+    // ------------------------------------------------------------------
+    /// Remove one member row from a draft team version.
+    ///
+    /// Only the `team_version_members` row (and its
+    /// `team_member_role_qualifications` rows, via ON DELETE CASCADE) is
+    /// deleted. The employee profile, its global role qualifications and every
+    /// built-in job template (`role_definitions` / `role_versions`) are never
+    /// touched. Argument shape and the team existence / draft state are checked
+    /// before `read_idempotency_row` / `begin_persistent`, so a refused call
+    /// never occupies the caller's idempotency key; the membership check runs
+    /// after the completed-replay branch, so replaying the request that already
+    /// removed the member still returns its stored result.
+    pub fn remove_member(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        let method = "team.removeMember";
+        const ALLOWED: [&str; 3] = ["team_version_id", "team_member_id", "idempotency_key"];
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "team.removeMember requires an object"))?;
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("TeamRemoveMember has an undeclared field: {extra}"),
+            ));
+        }
+        let team_version_id = required_str(object, "team_version_id", correlation_id)?;
+        let team_member_id = required_str(object, "team_member_id", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if team_version_id.trim().is_empty() {
+            return Err(invalid(correlation_id, "team_version_id must not be empty"));
+        }
+        if team_member_id.trim().is_empty() {
+            return Err(invalid(correlation_id, "team_member_id must not be empty"));
+        }
+        if key.trim().is_empty() {
+            return Err(invalid(correlation_id, "idempotency_key must not be empty"));
+        }
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+
+        // --- Business preconditions before the idempotency row: a refused
+        // target never occupies the caller's key. ---
+        let team_status = read_team_status(&db, team_version_id, correlation_id)?;
+        if team_status != "draft" {
+            return Err(invalid(
+                correlation_id,
+                &format!("team version is not in draft state (status={team_status})"),
+            ));
+        }
+
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(method, &scope, key);
+        let business = json!({
+            "team_version_id": team_version_id,
+            "team_member_id": team_member_id,
+        });
+        let hash = request_hash(business);
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        format!("same idempotency_key was used with a different {method} request"),
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("completed {method} has no stored result"),
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    let stored: Value =
+                        serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!("stored {method} result is unreadable: {error}"),
+                                true,
+                                correlation_id,
+                            )
+                        })?;
+                    return Ok(stored);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+
+        let employee_id =
+            read_team_member_employee(&db, team_version_id, team_member_id, correlation_id)?;
+
+        if let Err(error) = begin_persistent(&db, &scoped, method, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+
+        let deleted = db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin tx", error)
+            })?;
+            let removed = tx
+                .execute(
+                    "DELETE FROM team_version_members \
+                     WHERE team_member_id = ?1 AND team_version_id = ?2",
+                    rusqlite::params![team_member_id, team_version_id],
+                )
+                .map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "delete team member", e)
+                })?;
+            tx.commit().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit tx", error)
+            })?;
+            Ok::<usize, DbError>(removed)
+        });
+        match deleted {
+            Err(error) => {
+                let failure = json!({
+                    "code": error.code().as_str(),
+                    "message": error.to_string(),
+                    "retryable": true,
+                })
+                .to_string();
+                let _ = finish_persistent(&db, &scoped, method, &hash, &failure, "failed");
+                return Err(DbCommandError::from_db(error, correlation_id));
+            }
+            Ok(0) => {
+                let failure = json!({
+                    "code": "IPC_INVALID_ARGUMENT",
+                    "message": "team member not found in this team version",
+                    "retryable": false,
+                })
+                .to_string();
+                let _ = finish_persistent(&db, &scoped, method, &hash, &failure, "failed");
+                return Err(invalid(
+                    correlation_id,
+                    "team member not found in this team version",
+                ));
+            }
+            Ok(_) => {}
+        }
+
+        let response = json!({
+            "team_version_id": team_version_id,
+            "team_member_id": team_member_id,
+            "employee_id": employee_id,
+            "removed": true,
+        });
+        let response_text = response.to_string();
+        if let Err(error) =
+            finish_persistent(&db, &scoped, method, &hash, &response_text, STATE_COMPLETED)
+        {
             return Err(DbCommandError::from_db(error, correlation_id));
         }
         Ok(response)
@@ -1280,6 +1454,121 @@ fn builtin_role(db: &Db, role_id: &str) -> Result<bool, DbError> {
             )),
         }
     })
+}
+
+/// Contract 1.10.0 (S4-I additive): the real member list of one team version
+/// for `team.get`'s `members` array. Every member carries its employee name,
+/// priority / backup / enabled flags and its first role qualification (ordered
+/// by `role_version_id`) joined to the role definition, so built-in members
+/// expose their `job_key`. A member without any qualification gets null role
+/// fields; all ten keys are always present.
+fn team_members_view(db: &Db, team_version_id: &str) -> Result<Value, DbError> {
+    let rows = db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT m.team_member_id, m.employee_id, p.display_name, m.priority, \
+                 m.is_backup, m.enabled, q.role_version_id, rv.role_id, \
+                 rv.builtin_key, rd.name \
+                 FROM team_version_members m \
+                 JOIN employee_profiles p ON p.employee_id = m.employee_id \
+                 LEFT JOIN team_member_role_qualifications q \
+                   ON q.team_member_id = m.team_member_id \
+                  AND q.role_version_id = ( \
+                    SELECT MIN(q2.role_version_id) \
+                    FROM team_member_role_qualifications q2 \
+                    WHERE q2.team_member_id = m.team_member_id) \
+                 LEFT JOIN role_versions rv ON rv.role_version_id = q.role_version_id \
+                 LEFT JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                 WHERE m.team_version_id = ?1 \
+                 ORDER BY m.priority ASC, m.team_member_id ASC",
+            )
+            .map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "prepare team members", e)
+            })?;
+        let mapped = statement
+            .query_map([team_version_id], |row| {
+                Ok(json!({
+                    "team_member_id": row.get::<_, String>(0)?,
+                    "employee_id": row.get::<_, String>(1)?,
+                    "display_name": row.get::<_, String>(2)?,
+                    "priority": row.get::<_, i64>(3)?,
+                    "is_backup": row.get::<_, i64>(4)? != 0,
+                    "enabled": row.get::<_, i64>(5)? != 0,
+                    "role_version_id": row.get::<_, Option<String>>(6)?,
+                    "role_id": row.get::<_, Option<String>>(7)?,
+                    "job_key": row.get::<_, Option<String>>(8)?,
+                    "role_name": row.get::<_, Option<String>>(9)?,
+                }))
+            })
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query team members", e))?;
+        let mut out = Vec::new();
+        for row in mapped {
+            out.push(row.map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "read team member row", e)
+            })?);
+        }
+        Ok::<Vec<Value>, DbError>(out)
+    })?;
+    Ok(Value::Array(rows))
+}
+
+/// Read the status of one team version; a missing version is
+/// `IPC_INVALID_ARGUMENT` "team version not found".
+fn read_team_status(
+    db: &Db,
+    team_version_id: &str,
+    correlation_id: &str,
+) -> Result<String, DbCommandError> {
+    let status = db
+        .with(|connection| {
+            connection
+                .query_row(
+                    "SELECT status FROM team_versions WHERE team_version_id = ?1",
+                    [team_version_id],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional()
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read team version", error)
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    match status {
+        Some(status) => Ok(status),
+        None => Err(invalid(correlation_id, "team version not found")),
+    }
+}
+
+/// Resolve the employee bound to one member row of this exact team version;
+/// a missing (or foreign-version) member is `IPC_INVALID_ARGUMENT`.
+fn read_team_member_employee(
+    db: &Db,
+    team_version_id: &str,
+    team_member_id: &str,
+    correlation_id: &str,
+) -> Result<String, DbCommandError> {
+    let employee_id = db
+        .with(|connection| {
+            connection
+                .query_row(
+                    "SELECT employee_id FROM team_version_members \
+                     WHERE team_member_id = ?1 AND team_version_id = ?2",
+                    rusqlite::params![team_member_id, team_version_id],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional()
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read team member", error)
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+    match employee_id {
+        Some(employee_id) => Ok(employee_id),
+        None => Err(invalid(
+            correlation_id,
+            "team member not found in this team version",
+        )),
+    }
 }
 
 fn invalid(correlation_id: &str, message: &str) -> DbCommandError {

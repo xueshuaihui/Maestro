@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://maestro.local/contracts/ipc.schema.json",
-  "title": "Maestro IPC Contract 1.9.0",
+  "title": "Maestro IPC Contract 1.10.0",
   "type": "object",
   "$defs": {
     "Id": {
@@ -6550,6 +6550,160 @@
         "team_version_id": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "BuiltinJobView": {
+      "description": "S4-I additive (contract 1.10.0): one built-in job from the latest role_versions row of its builtin_key joined with its role_definitions row. The three job sections (prompt, execution_rules, skill_catalog) are the verbatim seeded text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_key",
+        "name",
+        "role_id",
+        "role_version_id",
+        "role_status",
+        "version_status",
+        "definition",
+        "responsibility",
+        "capability_requirements",
+        "skills",
+        "prompt",
+        "execution_rules",
+        "skill_catalog"
+      ],
+      "properties": {
+        "job_key": {
+          "description": "role_versions.builtin_key",
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "description": "role_definitions.name",
+          "type": "string",
+          "minLength": 1
+        },
+        "role_id": {
+          "description": "role_versions.role_id (builtin:<job_key>)",
+          "type": "string",
+          "minLength": 1
+        },
+        "role_version_id": {
+          "description": "role_versions.role_version_id",
+          "type": "string",
+          "minLength": 1
+        },
+        "role_status": {
+          "description": "role_definitions.status",
+          "type": "string"
+        },
+        "version_status": {
+          "description": "role_versions.status",
+          "type": "string"
+        },
+        "definition": {
+          "description": "role_versions.description (the job definition)",
+          "type": "string"
+        },
+        "responsibility": {
+          "description": "role_versions.responsibility",
+          "type": "string"
+        },
+        "capability_requirements": {
+          "description": "role_versions.capability_requirements_json parsed as an array",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skills": {
+          "description": "role_versions.skills_json parsed as an array",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "prompt": {
+          "description": "role_versions.prompt",
+          "type": "string"
+        },
+        "execution_rules": {
+          "description": "role_versions.execution_rules",
+          "type": "string"
+        },
+        "skill_catalog": {
+          "description": "role_versions.skill_catalog",
+          "type": "string"
+        }
+      }
+    },
+    "BuiltinJobList": {
+      "description": "S4-I additive (contract 1.10.0): read-only built-in job catalog, one row per builtin_key ordered by job_key ascending.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BuiltinJobView"
+          }
+        }
+      }
+    },
+    "TeamRemoveMember": {
+      "description": "S4-I additive (contract 1.10.0): remove one member from a draft team version. Mutating: idempotency_key is required. Only the team_version_members row is deleted; the employee profile, its role qualifications and the built-in job templates are never touched.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "team_version_id",
+        "team_member_id",
+        "idempotency_key"
+      ],
+      "properties": {
+        "team_version_id": {
+          "description": "Draft team version that currently owns the member row.",
+          "type": "string",
+          "minLength": 1
+        },
+        "team_member_id": {
+          "description": "team_version_members.team_member_id to remove.",
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TeamRemoveMemberResult": {
+      "description": "S4-I additive (contract 1.10.0): the member row deleted by one team.removeMember transaction.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "team_version_id",
+        "team_member_id",
+        "employee_id",
+        "removed"
+      ],
+      "properties": {
+        "team_version_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "team_member_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "employee_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "removed": {
+          "description": "Always true for a completed removal.",
+          "type": "boolean"
         }
       }
     }

@@ -85,6 +85,8 @@ export const ALLOWED_COMMANDS = [
   "workflowRun.list",
   "executionLog.list",
   "builtinJob.adopt",
+  "builtinJob.list",
+  "team.removeMember",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */
@@ -418,6 +420,24 @@ export const WORK_ITEM_BOARD_TARGETS = ["draft", "running", "accepted"] as const
 export type WorkItemBoardTargetStatus = (typeof WORK_ITEM_BOARD_TARGETS)[number];
 
 /**
+ * Contract 1.10.0 (S4-I additive): one member row carried by `team.get`'s
+ * `members` array. `role_*` / `job_key` / `role_name` are null when the member
+ * has no role qualification yet.
+ */
+export interface TeamMemberView {
+  readonly team_member_id: string;
+  readonly employee_id: string;
+  readonly display_name: string;
+  readonly priority: number;
+  readonly is_backup: boolean;
+  readonly enabled: boolean;
+  readonly role_version_id: string | null;
+  readonly role_id: string | null;
+  readonly job_key: string | null;
+  readonly role_name: string | null;
+}
+
+/**
  * `$defs/Asset` from contract 1.7.0 (additionalProperties:true). M2 exposes
  * the frozen declared keys plus the real display fields the runtime returns.
  */
@@ -430,6 +450,8 @@ export interface AssetView {
   readonly superseded_by_version_id: string | null;
   readonly asset_type?: string;
   readonly version?: number;
+  /** Contract 1.10.0 additive: real member rows appended by `team.get` only. */
+  members?: readonly TeamMemberView[];
 }
 
 /** `$defs/AssetList`: exactly `items`. */
@@ -557,6 +579,147 @@ export function asBuiltinJobAdoptResult(value: unknown): BuiltinJobAdoptResultVi
   };
 }
 
+/**
+ * `$defs/BuiltinJobView` (contract 1.10.0, additionalProperties: false): one
+ * seeded built-in job with all three verbatim job sections.
+ */
+export interface BuiltinJobView {
+  readonly job_key: string;
+  readonly name: string;
+  readonly role_id: string;
+  readonly role_version_id: string;
+  readonly role_status: string;
+  readonly version_status: string;
+  readonly definition: string;
+  readonly responsibility: string;
+  readonly capability_requirements: readonly string[];
+  readonly skills: readonly string[];
+  readonly prompt: string;
+  readonly execution_rules: string;
+  readonly skill_catalog: string;
+}
+
+/** `$defs/BuiltinJobList` (contract 1.10.0): exactly `items`. */
+export interface BuiltinJobListView {
+  readonly items: readonly BuiltinJobView[];
+}
+
+/** Wire args of `team.removeMember` (`$defs/TeamRemoveMember`, contract 1.10.0). */
+export interface RemoveTeamMemberParams {
+  readonly teamVersionId: string;
+  readonly teamMemberId: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/TeamRemoveMemberResult` (contract 1.10.0, additionalProperties: false). */
+export interface TeamMemberRemovedView {
+  readonly team_version_id: string;
+  readonly team_member_id: string;
+  readonly employee_id: string;
+  readonly removed: boolean;
+}
+
+const BUILTIN_JOB_VIEW_FIELDS = [
+  "job_key",
+  "name",
+  "role_id",
+  "role_version_id",
+  "role_status",
+  "version_status",
+  "definition",
+  "responsibility",
+  "capability_requirements",
+  "skills",
+  "prompt",
+  "execution_rules",
+  "skill_catalog",
+] as const;
+
+function readStringArray(value: Record<string, unknown>, key: string): readonly string[] {
+  const field = value[key];
+  if (!Array.isArray(field) || field.some((entry) => typeof entry !== "string")) {
+    throw new IpcContractError(`${key} must be an array of strings`);
+  }
+  return [...(field as string[])];
+}
+
+/** Strict parser for `$defs/BuiltinJobView` (no undeclared fields). */
+export function asBuiltinJob(value: unknown): BuiltinJobView {
+  if (!isRecord(value)) throw new IpcContractError("BuiltinJobView must be an object");
+  for (const key of Object.keys(value)) {
+    if (!(BUILTIN_JOB_VIEW_FIELDS as readonly string[]).includes(key)) {
+      throw new IpcContractError(`BuiltinJobView has an undeclared field: ${key}`);
+    }
+  }
+  return {
+    job_key: readString(value, "job_key"),
+    name: readString(value, "name"),
+    role_id: readString(value, "role_id"),
+    role_version_id: readString(value, "role_version_id"),
+    role_status: readString(value, "role_status"),
+    version_status: readString(value, "version_status"),
+    definition: readString(value, "definition"),
+    responsibility: readString(value, "responsibility"),
+    capability_requirements: readStringArray(value, "capability_requirements"),
+    skills: readStringArray(value, "skills"),
+    prompt: readString(value, "prompt"),
+    execution_rules: readString(value, "execution_rules"),
+    skill_catalog: readString(value, "skill_catalog"),
+  };
+}
+
+/** Strict parser for `$defs/BuiltinJobList`: exactly `items`. */
+export function asBuiltinJobList(value: unknown): BuiltinJobListView {
+  if (!isRecord(value)) throw new IpcContractError("BuiltinJobList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") throw new IpcContractError(`BuiltinJobList has an undeclared field: ${key}`);
+  }
+  return { items: readArray(value, "items", asBuiltinJob) };
+}
+
+/** Strict parser for one `team.get` member row (`TeamMemberView`). */
+export function asTeamMember(value: unknown): TeamMemberView {
+  if (!isRecord(value)) throw new IpcContractError("TeamMemberView must be an object");
+  const priority = value["priority"];
+  if (typeof priority !== "number" || !Number.isInteger(priority)) {
+    throw new IpcContractError("TeamMemberView.priority must be an integer");
+  }
+  return {
+    team_member_id: readString(value, "team_member_id"),
+    employee_id: readString(value, "employee_id"),
+    display_name: readString(value, "display_name"),
+    priority,
+    is_backup: readBoolean(value, "is_backup"),
+    enabled: readBoolean(value, "enabled"),
+    role_version_id: readNullableString(value, "role_version_id"),
+    role_id: readNullableString(value, "role_id"),
+    job_key: readNullableString(value, "job_key"),
+    role_name: readNullableString(value, "role_name"),
+  };
+}
+
+const TEAM_MEMBER_REMOVED_FIELDS = [
+  "team_version_id",
+  "team_member_id",
+  "employee_id",
+  "removed",
+] as const;
+
+/** Strict parser for `$defs/TeamRemoveMemberResult` (no undeclared fields). */
+export function asTeamMemberRemoved(value: unknown): TeamMemberRemovedView {
+  if (!isRecord(value)) throw new IpcContractError("TeamRemoveMemberResult must be an object");
+  for (const key of Object.keys(value)) {
+    if (!(TEAM_MEMBER_REMOVED_FIELDS as readonly string[]).includes(key)) {
+      throw new IpcContractError(`TeamRemoveMemberResult has an undeclared field: ${key}`);
+    }
+  }
+  return {
+    team_version_id: readString(value, "team_version_id"),
+    team_member_id: readString(value, "team_member_id"),
+    employee_id: readString(value, "employee_id"),
+    removed: readBoolean(value, "removed"),
+  };
+}
 /** `$defs/OperationResult` (additionalProperties: true). */
 /** M2 D3: one workflow node as accepted by `workflow.create`. */
 export interface WorkflowNodeInput {
@@ -2132,6 +2295,11 @@ export function asAsset(value: unknown): AssetView {
     }
     view.version = version;
   }
+  const members = value["members"];
+  if (members !== undefined) {
+    if (!Array.isArray(members)) throw new IpcContractError("Asset.members must be an array");
+    view.members = members.map(asTeamMember);
+  }
   return view;
 }
 
@@ -2916,6 +3084,8 @@ export interface IpcClient {
   readonly listWorkflowRuns: (params?: ListWorkflowRunsParams) => Promise<WorkflowRunListView>;
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
   readonly adoptBuiltinJob: (params: AdoptBuiltinJobParams) => Promise<BuiltinJobAdoptResultView>;
+  readonly listBuiltinJobs: () => Promise<BuiltinJobListView>;
+  readonly removeTeamMember: (params: RemoveTeamMemberParams) => Promise<TeamMemberRemovedView>;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -3231,9 +3401,6 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
     createTeam: async (params) => {
       if (params.name.trim().length === 0) {
         throw new IpcContractError("team.create requires a non-empty name");
-      }
-      if (params.members.length === 0) {
-        throw new IpcContractError("team.create requires at least one member");
       }
       if (params.members.some((member) => member.employeeId.trim().length === 0)) {
         throw new IpcContractError("team.create members require a non-empty employee_id");
@@ -4000,6 +4167,25 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           ...(jobKey.trim().length > 0 ? { job_key: jobKey } : {}),
           ...(roleVersionId.trim().length > 0 ? { role_version_id: roleVersionId } : {}),
           team_version_id: params.teamVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    listBuiltinJobs: async () => {
+      const raw = await call("builtinJob.list", {});
+      return asBuiltinJobList(raw);
+    },
+    removeTeamMember: async (params) => {
+      if (params.teamVersionId.trim().length === 0) {
+        throw new IpcContractError("team.removeMember requires a team_version_id");
+      }
+      if (params.teamMemberId.trim().length === 0) {
+        throw new IpcContractError("team.removeMember requires a team_member_id");
+      }
+      return asTeamMemberRemoved(
+        await call("team.removeMember", {
+          team_version_id: params.teamVersionId,
+          team_member_id: params.teamMemberId,
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

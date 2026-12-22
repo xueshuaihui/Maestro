@@ -857,7 +857,8 @@ struct NodeRef {
     assets: Arc<AssetRuntime>,
     /// M2 D2: employee library runtime (`employee.*` commands).
     employees: Arc<EmployeeRuntime>,
-    /// S3-I: built-in job adoption runtime (`builtinJob.adopt`).
+    /// S3-I/S4-I: built-in job catalog + adoption runtime (`builtinJob.list`,
+    /// `builtinJob.adopt`).
     builtin_jobs: Arc<BuiltinJobsRuntime>,
     /// M2 D4: development iteration + task claim runtime.
     tasks: Arc<TaskRuntime>,
@@ -2214,6 +2215,28 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // S4-I (contract 1.10.0, additive): remove one member from a draft team
+        // version without touching the employee or the built-in job templates.
+        "team.removeMember" => match node.assets.remove_member(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "team.removeMember",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "team.removeMember",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         "employee.create" => match node.employees.create(&correlation_id, params) {
             Ok(result) => {
                 log(&attempt_log_line(
@@ -3166,6 +3189,27 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
             Err(error) => {
                 log(&attempt_log_line(
                     "builtinJob.adopt",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        // S4-I (contract 1.10.0, additive): read-only built-in job catalog.
+        "builtinJob.list" => match node.builtin_jobs.list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "builtinJob.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "builtinJob.list",
                     "error",
                     &error.code,
                     &correlation_id,

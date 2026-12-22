@@ -24,6 +24,8 @@ import {
   asAgentClientListResult,
   asAsset,
   asAssetList,
+  asBuiltinJob,
+  asBuiltinJobList,
   asEmployee,
   asEmployeeList,
   asCliListResult,
@@ -85,7 +87,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the sixty-nine implemented commands", () => {
+test("IPC allowlist contains exactly the seventy-one implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -158,6 +160,8 @@ test("IPC allowlist contains exactly the sixty-nine implemented commands", () =>
       "workflowRun.list",
       "executionLog.list",
       "builtinJob.adopt",
+      "builtinJob.list",
+      "team.removeMember",
     ],
   );
 });
@@ -1669,10 +1673,19 @@ test("M2-D2 team and employee commands validate and send snake_case args", async
   assert.equal(seen[7]!.args["idempotency_key"], "m2-emp-dis");
 
   const calls = seen.length;
-  await assert.rejects(
-    () => client.createTeam({ name: "X", members: [], idempotencyKey: "k" }),
-    IpcContractError,
-  );
+  const emptyTeam = await client.createTeam({
+    name: "Empty Team",
+    members: [],
+    idempotencyKey: "m2-team-empty",
+  });
+  assert.equal(emptyTeam.asset_id, M2_ASSET.asset_id);
+  assert.equal(seen.length, calls + 1, "an empty member list is allowed on the wire");
+  assert.equal(seen[calls]!.command, "team.create");
+  assert.equal(seen[calls]!.args["name"], "Empty Team");
+  assert.deepEqual(seen[calls]!.args["members"], []);
+  assert.equal(seen[calls]!.args["idempotency_key"], "m2-team-empty");
+
+  const callsAfterEmpty = seen.length;
   await assert.rejects(
     () => client.createTeam({ name: "X", members: [{ employeeId: " " }], idempotencyKey: "k" }),
     IpcContractError,
@@ -1685,7 +1698,7 @@ test("M2-D2 team and employee commands validate and send snake_case args", async
     () => client.disableEmployee({ id: "employee-1", idempotencyKey: "" }),
     IpcContractError,
   );
-  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+  assert.equal(seen.length, callsAfterEmpty, "invalid inputs never reach the transport");
 });
 
 test("M2-D1 role create/list/get/publish validate and send snake_case args", async () => {
@@ -2682,4 +2695,183 @@ test("S3-I builtinJob.adopt facade rides on an allowed command and validates wir
     IpcContractError,
   );
   assert.equal(seen.length, 1, "rejected calls must not reach the transport");
+});
+
+const S4_I_BUILTIN_JOB = {
+  job_key: "product_manager",
+  name: "产品经理",
+  role_id: "builtin:product_manager",
+  role_version_id: "builtin:product_manager:v1",
+  role_status: "published",
+  version_status: "published",
+  definition: "负责需求分析与产品规划",
+  responsibility: "需求调研与 PRD 撰写",
+  capability_requirements: ["用户同理心", "逻辑思维"],
+  skills: ["需求拆解与优先级排序", "PRD/BRD/MRD文档撰写"],
+  prompt: "你是产品经理",
+  execution_rules: "先澄清目标再给方案",
+  skill_catalog: "产品规划、用户研究",
+};
+
+const S4_I_TEAM_MEMBER = {
+  team_member_id: "tm-team-v1-0123456789abcdef-adopt-0123456789abcdef",
+  employee_id: "employee-0123456789abcdef",
+  display_name: "产品经理",
+  priority: 100,
+  is_backup: false,
+  enabled: true,
+  role_version_id: "builtin:product_manager:v1",
+  role_id: "builtin:product_manager",
+  job_key: "product_manager",
+  role_name: "产品经理",
+};
+
+test("S4-I builtinJob.list and team.removeMember are registered in ALLOWED_COMMANDS", () => {
+  assert.ok(ALLOWED_COMMANDS.includes("builtinJob.list"));
+  assert.ok(ALLOWED_COMMANDS.includes("team.removeMember"));
+});
+
+test("S4-I asBuiltinJob/asBuiltinJobList parse strictly and reject drift", () => {
+  assert.deepEqual(asBuiltinJob(S4_I_BUILTIN_JOB), S4_I_BUILTIN_JOB);
+  assert.deepEqual(asBuiltinJobList({ items: [S4_I_BUILTIN_JOB] }), { items: [S4_I_BUILTIN_JOB] });
+  assert.throws(() => asBuiltinJob({ ...S4_I_BUILTIN_JOB, invented: "no" }), IpcContractError);
+  assert.throws(() => asBuiltinJob({ ...S4_I_BUILTIN_JOB, prompt: 1 }), IpcContractError);
+  assert.throws(() => asBuiltinJob({ ...S4_I_BUILTIN_JOB, definition: undefined }), IpcContractError);
+  assert.throws(() => asBuiltinJob({ ...S4_I_BUILTIN_JOB, skills: "rust" }), IpcContractError);
+  assert.throws(() => asBuiltinJob({ ...S4_I_BUILTIN_JOB, capability_requirements: [1] }), IpcContractError);
+  assert.throws(() => asBuiltinJob("not an object"), IpcContractError);
+  assert.throws(() => asBuiltinJobList("not an object"), IpcContractError);
+  assert.throws(() => asBuiltinJobList({ items: [S4_I_BUILTIN_JOB], extra: 1 }), IpcContractError);
+  assert.throws(() => asBuiltinJobList({ items: "none" }), IpcContractError);
+});
+
+test("S4-I listBuiltinJobs rides on builtinJob.list and parses strictly", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "builtinJob.list") throw new Error(`unexpected command ${command}`);
+    return { items: [S4_I_BUILTIN_JOB] };
+  });
+  const listed = await client.listBuiltinJobs();
+  assert.deepEqual(listed, { items: [S4_I_BUILTIN_JOB] });
+  assert.deepEqual(seen, [{ command: "builtinJob.list", args: {} }]);
+
+  const malformed = createIpcClient(async () => ({ items: [{ ...S4_I_BUILTIN_JOB, prompt: 1 }] }));
+  await assert.rejects(() => malformed.listBuiltinJobs(), IpcContractError);
+  const notObject = createIpcClient(async () => "nope");
+  await assert.rejects(() => notObject.listBuiltinJobs(), IpcContractError);
+  const missingItems = createIpcClient(async () => ({}));
+  await assert.rejects(() => missingItems.listBuiltinJobs(), IpcContractError);
+});
+
+test("S4-I asAsset accepts the additive team.get members array and rejects bad shapes", () => {
+  const team = asAsset({ ...M2_ASSET, members: [S4_I_TEAM_MEMBER] });
+  assert.deepEqual(team.members, [S4_I_TEAM_MEMBER]);
+  assert.equal(asAsset(M2_ASSET).members, undefined);
+  assert.throws(() => asAsset({ ...M2_ASSET, members: "x" }), IpcContractError);
+  assert.throws(
+    () => asAsset({ ...M2_ASSET, members: [{ ...S4_I_TEAM_MEMBER, priority: "100" }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asAsset({ ...M2_ASSET, members: [{ ...S4_I_TEAM_MEMBER, enabled: 1 }] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asAsset({ ...M2_ASSET, members: [{ ...S4_I_TEAM_MEMBER, role_id: undefined }] }),
+    IpcContractError,
+  );
+  const unqualified = asAsset({
+    ...M2_ASSET,
+    members: [
+      {
+        ...S4_I_TEAM_MEMBER,
+        role_version_id: null,
+        role_id: null,
+        job_key: null,
+        role_name: null,
+      },
+    ],
+  });
+  assert.equal(unqualified.members?.[0]?.job_key, null);
+});
+
+test("S4-I removeTeamMember sends snake_case args and validates wires", async () => {
+  const result = {
+    team_version_id: "team-v1-0123456789abcdef",
+    team_member_id: S4_I_TEAM_MEMBER.team_member_id,
+    employee_id: S4_I_TEAM_MEMBER.employee_id,
+    removed: true,
+  };
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "team.removeMember") throw new Error(`unexpected command ${command}`);
+    return result;
+  });
+  const removed = await client.removeTeamMember({
+    teamVersionId: result.team_version_id,
+    teamMemberId: result.team_member_id,
+    idempotencyKey: "idem-s4i-remove-0001",
+  });
+  assert.deepEqual(removed, result);
+  assert.deepEqual(seen, [
+    {
+      command: "team.removeMember",
+      args: {
+        team_version_id: result.team_version_id,
+        team_member_id: result.team_member_id,
+        idempotency_key: "idem-s4i-remove-0001",
+      },
+    },
+  ]);
+  await assert.rejects(
+    () =>
+      client.removeTeamMember({
+        teamVersionId: "",
+        teamMemberId: result.team_member_id,
+        idempotencyKey: "idem-s4i-remove-0002",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.removeTeamMember({
+        teamVersionId: result.team_version_id,
+        teamMemberId: " ",
+        idempotencyKey: "idem-s4i-remove-0003",
+      }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.removeTeamMember({
+        teamVersionId: result.team_version_id,
+        teamMemberId: result.team_member_id,
+        idempotencyKey: "",
+      }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 1, "rejected calls must not reach the transport");
+
+  const extraField = createIpcClient(async () => ({ ...result, extra: 1 }));
+  await assert.rejects(
+    () =>
+      extraField.removeTeamMember({
+        teamVersionId: result.team_version_id,
+        teamMemberId: result.team_member_id,
+        idempotencyKey: "idem-s4i-remove-0004",
+      }),
+    IpcContractError,
+  );
+  const badRemoved = createIpcClient(async () => ({ ...result, removed: "yes" }));
+  await assert.rejects(
+    () =>
+      badRemoved.removeTeamMember({
+        teamVersionId: result.team_version_id,
+        teamMemberId: result.team_member_id,
+        idempotencyKey: "idem-s4i-remove-0005",
+      }),
+    IpcContractError,
+  );
 });

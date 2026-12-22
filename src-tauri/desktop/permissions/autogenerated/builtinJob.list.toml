@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-builtinJob.list"
+description = "Enables the builtinJob.list command without any pre-configured scope."
+commands.allow = ["builtinJob.list"]
+
+[[permission]]
+identifier = "deny-builtinJob.list"
+description = "Denies the builtinJob.list command without any pre-configured scope."
+commands.deny = ["builtinJob.list"]

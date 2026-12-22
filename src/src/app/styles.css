@@ -594,3 +594,47 @@ body {
   border-radius: 12px;
   box-shadow: var(--maestro-shadow);
 }
+
+/* S4-I built-in job detail: long verbatim sections stay readable and preserve
+   line breaks, scrolling inside their own box (never the shell/page). */
+.maestro-shell .mv-job-detail {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--maestro-line);
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+.maestro-shell .mv-job-detail section {
+  min-width: 0;
+}
+.maestro-shell .mv-job-detail .mv-kv {
+  margin: 0;
+}
+.maestro-shell .mv-job-detail .mv-kv dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.maestro-shell .mv-pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  background: #f7f9fc;
+  border: 1px solid var(--maestro-line);
+  border-radius: 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--maestro-text);
+}
+
+/* Wide tables scroll horizontally inside their card, not in the shell. */
+.maestro-shell .mv-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}

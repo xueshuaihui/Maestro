@@ -19,7 +19,11 @@
     "src/features/design-system/**/*.ts",
     "src/features/design-system/**/*.tsx",
     "src/features/startup-cli/**/*.ts",
-    "src/features/startup-cli/**/*.tsx"
+    "src/features/startup-cli/**/*.tsx",
+    "src/features/teams/**/*.ts",
+    "src/features/teams/**/*.tsx",
+    "src/features/iterations/**/*.ts",
+    "src/features/iterations/**/*.tsx"
   ],
   "exclude": []
 }

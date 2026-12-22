@@ -271,6 +271,8 @@ fn main() {
             "workflowRun.list",
             "executionLog.list",
             "builtinJob.adopt",
+            "builtinJob.list",
+            "team.removeMember",
         ]),
     ))
     .expect("tauri build setup failed");

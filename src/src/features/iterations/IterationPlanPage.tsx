@@ -6,6 +6,7 @@ import {
   newIdempotencyKey,
   toAppError,
   type AppError,
+  type DevelopmentTaskInput,
   type DevelopmentTaskView,
   type IpcClient,
   type IterationView,
@@ -22,12 +23,13 @@ interface IterationForm {
   readonly exitCriteria: string;
 }
 
-interface TaskForm {
+export interface TaskForm {
   readonly iterationId: string;
   readonly taskKey: string;
   readonly title: string;
   readonly acceptanceCriteria: string;
   readonly dependencyTaskKeys: string;
+  readonly requiredRoleVersionId: string;
 }
 
 const EMPTY_ITERATION: IterationForm = {
@@ -43,6 +45,7 @@ const EMPTY_TASK: TaskForm = {
   title: "",
   acceptanceCriteria: "",
   dependencyTaskKeys: "",
+  requiredRoleVersionId: "",
 };
 
 function splitCsv(text: string): string[] {
@@ -50,6 +53,25 @@ function splitCsv(text: string): string[] {
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
+}
+
+/**
+ * Map the task form to the `developmentTask.createBatch` task payload. Optional
+ * fields are omitted (never sent as empty strings) when left blank, so an empty
+ * 「所需角色版本」 does not become `required_role_version_id: ""`, while a filled
+ * value is trimmed and forwarded verbatim for the workflow node role match.
+ */
+export function buildTaskInput(form: TaskForm, iterationId: string): DevelopmentTaskInput {
+  const dependencies = splitCsv(form.dependencyTaskKeys);
+  const requiredRoleVersionId = form.requiredRoleVersionId.trim();
+  return {
+    taskKey: form.taskKey.trim(),
+    title: form.title.trim(),
+    iterationId,
+    acceptanceCriteria: splitCsv(form.acceptanceCriteria),
+    ...(dependencies.length > 0 ? { dependencyTaskKeys: dependencies } : {}),
+    ...(requiredRoleVersionId.length > 0 ? { requiredRoleVersionId } : {}),
+  };
 }
 
 /** Next state of the minimal iteration state machine, or null when terminal. */
@@ -229,19 +251,10 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
     setError(null);
     setOutcome(null);
     try {
-      const dependencies = splitCsv(taskForm.dependencyTaskKeys);
       const result = await client.createTaskBatch({
         workItemId,
         iterationId,
-        tasks: [
-          {
-            taskKey: taskForm.taskKey.trim(),
-            title: taskForm.title.trim(),
-            iterationId,
-            acceptanceCriteria: acceptance,
-            ...(dependencies.length > 0 ? { dependencyTaskKeys: dependencies } : {}),
-          },
-        ],
+        tasks: [buildTaskInput(taskForm, iterationId)],
         idempotencyKey: newIdempotencyKey(),
       });
       setOutcome(
@@ -520,6 +533,17 @@ export function IterationPlanPage({ client }: IterationPlanPageProps): JSX.Eleme
             value={taskForm.dependencyTaskKeys}
             onChange={(event) =>
               setTaskForm({ ...taskForm, dependencyTaskKeys: event.target.value })
+            }
+          />
+          <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="所需角色版本"
+            placeholder="所需角色版本 ID（required_role_version_id，可选）"
+            value={taskForm.requiredRoleVersionId}
+            onChange={(event) =>
+              setTaskForm({ ...taskForm, requiredRoleVersionId: event.target.value })
             }
           />
           <Button type="primary" disabled={busy} onClick={() => void handleCreateTask()}>
