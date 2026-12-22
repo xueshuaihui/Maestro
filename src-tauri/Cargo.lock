@@ -109,18 +109,18 @@ dependencies = [
 
 [[package]]
 name = "maestro-adapters"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "maestro-ports",
 ]
 
 [[package]]
 name = "maestro-application"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "maestro-daemon"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "maestro-adapters",
  "maestro-application",
@@ -129,11 +129,11 @@ dependencies = [
 
 [[package]]
 name = "maestro-domain"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "maestro-infrastructure"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "rusqlite",
  "sha2",
@@ -141,11 +141,11 @@ dependencies = [
 
 [[package]]
 name = "maestro-ipc"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "maestro-ports"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "pkg-config"

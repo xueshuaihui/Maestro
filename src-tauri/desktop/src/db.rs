@@ -2437,7 +2437,7 @@ mod tests {
             }
         }
         let legacy_db = open_main_db(&root);
-        let legacy_store = BackupStore::new(&root.path.join("backups")).unwrap();
+        let legacy_store = BackupStore::new(root.path.join("backups")).unwrap();
         let legacy_report = MigrationRunner::new(&legacy_db, &legacy_dir)
             .with_backups(legacy_store)
             .migrate(Some("1.4.0"))

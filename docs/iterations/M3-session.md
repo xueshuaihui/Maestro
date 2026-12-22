@@ -234,3 +234,39 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **纳入内容**：`a052884a`（分组侧栏 + 面包屑/搜索顶栏 + daemon/CLI badge）、`d0fc6586`（滚动收敛到内容区 + 侧栏固定 + 启动页过滤不可分配行）、`760945f1`（V3.2 组件设计系统 `mv-*` + 启动页/需求页/其余真实页页面结构对齐）、`fd7620b2`（启动 CLI 扫描前先迁移数据库）。三组 UI 改动此前仅在本地/真机验证、产物未重建，本次随标签移动一并进入正式产物。
 - **门禁复核**：发布前本地复核全绿——前端 `pnpm typecheck`/`lint`/`test`（37/37）/`build`；Rust `cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`；desktop 独立工作区 `cargo test`（含 supervisor_live 4 项）。
 - **不变项**：版本号 `0.0.1`、签名方案（macOS ad-hoc / Windows 未签名）、契约版本（1.7.0 / 148 命令 / 62 事件 / 246 `$defs`）均未改。回滚点：旧标签指向 `3d0239386faa3ade7aeda856a419efe0ea17d6b9`。
+
+## §12 内置岗位任务树（S1–S4）与 0.0.1-beat.1 发版准备（2026-12-22）
+
+### 12.1 背景与范围
+
+按负责人确认的「内置岗位」任务树（看板父任务 `rTIYGU`），依次完成 S1-I / S1-A → S2-I / S2-A → S3-I / S3-A → S4-I / S4-A；每个任务均按「实现 → 独立复核（或验收）→ 提交推送 → 更新看板状态」推进，契约严格 additive-only。任务树最终目标是把《互联网岗位 Agent 定义手册》的 10 个内置岗位落到角色库（只读模板），并打通「选用岗位 → 自动生成员工并加入团队草稿 → 成员可移除且不破坏模板 → 任务节点按所需角色版本匹配该员工」。
+
+### 12.2 分期交付与提交
+
+| 阶段 | 提交 | 交付要点 |
+| --- | --- | --- |
+| S1-I / S1-A | `d8cfea4`、`ca2d9bf` | `role_versions` 新增 `prompt` / `execution_rules` / `skill_catalog` 与可空 `builtin_key`；迁移 `0005_v1_4_to_v1_5.sql`（schema 1.4.0 → 1.5.0，幂等）；契约 1.7.0 → 1.8.0；同步被 schema/契约升版影响的测试断言。 |
+| S2-I / S2-A | `5cfdb4a`、`e6e82a9` | `data/builtin-jobs/v1.0.0.json` 10 岗位 × 9 字段；`db.migrate` 后事务内按 `builtin_key` 幂等 seed（删除内置角色可按新版本恢复，用户角色不受影响）；`role.publish` 在 IPC 边界拒绝内置角色且不占幂等键。 |
+| S3-I / S3-A | `d0f4b02`、`e09edf7` | 新增 `builtinJob.adopt`（契约 1.9.0，149 命令 / 248 `$defs`）：单事务写四表、校验岗位/团队状态与重复选用、拒绝不占幂等键、同 key 重放返回存储结果；补齐事务中途失败回滚测试与 rustfmt。 |
+| S4-I / S4-A | `642b2d7`（验收无代码改动） | 契约 1.10.0（151 命令 / 62 事件 / 252 `$defs`）：`builtinJob.list`、`team.get` 返回 `members`、`team.removeMember`；团队库内置岗位面板（10 岗位、只读详情三段、选用/重复禁用、成员表/移除）、零成员草稿、研发计划任务 `required_role_version_id` 输入。 |
+
+### 12.3 关键实现约束
+
+- **幂等**：所有新命令使用 `scoped_idempotency_key(method, scope, key)` + `request_hash`；参数/状态前置拒绝都发生在 `begin_persistent` 之前，不占用调用方幂等键；同 key 不同请求体返回 `IDEMPOTENCY_CONFLICT`。
+- **事务**：`builtinJob.adopt` 在单事务内写 `employee_profiles`、`employee_role_qualifications`、`team_version_members`、`team_member_role_qualifications`；`team.removeMember` 仅删 `team_version_members`（资格行外键级联删除），保留员工档案、内置岗位定义与版本。
+- **只读模板**：内置角色在 IPC 边界（`role.publish`）与 UI 详情层都只读；`team.publish` 等已有资产变化不修改内置角色定义。
+- **UI/无障碍**：沿用 V3.2 `mv-*` 组件类；侧栏固定、滚动仅在内容区；按钮/菜单 AX name 保持纯文本（图标 `aria-hidden`），真机脚本可用精确名称点击。
+
+### 12.4 真机验收摘要
+
+- **后端真机（`--daemon` + IPC）**：S3-I `builtinJob.adopt` 正/负向与幂等重放；S4-I `builtinJob.list` 10 岗位 13 字段升序、`team.get` members、`team.removeMember` 重放/冲突/级联/保留员工与模板/非 draft 拒绝，17 项 ALL PASS（脚本 `s4be_verify.py`，日志 `s4be-verify.log`）。
+- **S4-A 真机 GUI**（真实安装版 + UIA 精确名称驱动，截图 `evidence/builtin-jobs-s4/`，清单见 `README.md`）：启动 → 新建团队草稿 `team-948caad0ff6f65f9` → 查看产品经理只读详情 → 选用产品经理 `employee-e8ab0ed97d32c73a` → 10 岗位全部选用成功（成员数 1→10）→ 重复选用按钮禁用且点击无脏数据 → 不存在员工 ID 触发错误态并回滚 → 需求 `wi-948caad0ff121a18` → 迭代 `it-f02334a2476f36be` → 任务 `dt-0050d6f509f8f180-0`（`required_role_version_id=builtin:product_manager:v1`，`valid=true`）；JSON 回读产品经理成员资格与任务所需角色版本一致。侧栏固定/内容滚动/14 导航/AX 点击与启动扫描 smoke 均通过。
+- **遗留观察项（不阻断）**：错误态直接暴露底层 `DB_EVENT_APPEND_FAILED ... FOREIGN KEY constraint failed`（建议 `team.create` 入参层校验成员存在并返回 `IPC_INVALID_ARGUMENT`）；`tv-m0-skeleton` 系统骨架团队会出现在团队库「目标团队草稿」下拉（建议过滤）；工作项修订固定绑定 M0 骨架团队，GUI 暂无团队快照/节点执行者分配入口，领取资格校验由后端测试覆盖。
+
+### 12.5 0.0.1-beat.1 版本收敛与门禁
+
+- **版本载体**：`src/package.json`、`src-tauri/desktop/tauri.conf.json`、`src-tauri/Cargo.toml`（workspace.package）、`src-tauri/desktop/Cargo.toml` 全部改为 `0.0.1-beat.1`；两份 `Cargo.lock` 同步；`src-tauri/desktop/build.rs` 构建身份随 `CARGO_PKG_VERSION` 上报。`docs/iterations/**` 中历史 `0.0.1` 记录保持不变。
+- **门禁修复**：`src-tauri/desktop/src/db.rs` 的测试代码中 `BackupStore::new(&root.path.join("backups"))` 触发 `clippy::needless_borrows_for_generic_args`（S2-I 引入），本阶段去除多余借用使 desktop `clippy --all-targets -- -D warnings` 转绿。
+- **已执行门禁**：前端 `pnpm typecheck` / `lint` / `test`（核心 110 + 组件 63） / `build` 全绿；desktop `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test --lib`（124 passed）与 `cargo build --release` 全绿；Python 守卫 `test_document_contracts`（commands=151 / events=62 / $defs=252）、`test_schema_invariants`、`test_doc_encoding`、`test_task_readiness`、`test_client_validation_contracts` 全绿；`test_ci_plan_sync_guard` 因 `docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256` 既有失配为基线红灯（不改冻结证据）；根 workspace `cargo test --workspace` 因 `maestro-daemon` 在 Windows 上 `std::os::unix` 编译错误为既有基线红灯；desktop `supervisor_live` 3 项锁用例亦为既有基线失败。
+- **真机版本 smoke**：以 `0.0.1-beat.1` release 二进制启动真实桌面，`Dev / Diagnostics` 显示 Version `0.0.1-beat.1`、Contract Version `1.10.0`；启动与资源页扫描正常、Daemon 已连接（截图 `evidence/s5-version-smoke/`）。验收后已关闭并恢复本机应用数据与安装目录原备份。
+- **发布边界**：本次仅确认版本，tag push / GitHub Release 需负责人确认时机后执行；计划推送 annotated tag `v0.0.1-beat.1` 触发 `.github/workflows/release.yml`，产物为 macOS x64/aarch64 `.dmg`/`.app.tar.gz`、Windows x64 per-user `.msi` 与三份 `SHA256SUMS-0.0.1-beat.1-*`，不覆盖既有 `v0.0.1` Release。

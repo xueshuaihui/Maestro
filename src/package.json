@@ -1,6 +1,6 @@
 {
   "name": "@maestro/desktop-web",
-  "version": "0.0.1",
+  "version": "0.0.1-beat.1",
   "private": true,
   "type": "module",
   "description": "Maestro desktop front-end workspace (Tauri shell UI; no business data source).",

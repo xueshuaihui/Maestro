@@ -1843,18 +1843,18 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "maestro-adapters"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "maestro-ports",
 ]
 
 [[package]]
 name = "maestro-application"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "maestro-daemon"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "maestro-adapters",
  "maestro-application",
@@ -1863,7 +1863,7 @@ dependencies = [
 
 [[package]]
 name = "maestro-desktop"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "maestro-application",
  "maestro-daemon",
@@ -1879,7 +1879,7 @@ dependencies = [
 
 [[package]]
 name = "maestro-infrastructure"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 dependencies = [
  "rusqlite",
  "sha2 0.10.9",
@@ -1887,11 +1887,11 @@ dependencies = [
 
 [[package]]
 name = "maestro-ipc"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "maestro-ports"
-version = "0.0.1"
+version = "0.0.1-beat.1"
 
 [[package]]
 name = "markup5ever"

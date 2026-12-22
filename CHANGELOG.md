@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.0.1-beat.1 — 2026-12-22 内置岗位 prerelease（客户端版本 0.0.1-beat.1）
+
+- **版本**：产品版本 `0.0.1` → `0.0.1-beat.1`（合法 semver prerelease，规范化自旧写法 `0.0.1beat.1`）；对应 tag `v0.0.1-beat.1`，产物文件名版本字符串同步为 `0.0.1-beat.1`。`src/package.json`、`src-tauri/desktop/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/desktop/Cargo.toml` 及两份 `Cargo.lock` 同步；既有 `v0.0.1` 正式版保留不覆盖。
+- **S1-I 契约与 schema 升版（additive-only）**：`contracts/schema.sql` 的 `role_versions` 新增 `prompt` / `execution_rules` / `skill_catalog`（NOT NULL DEFAULT ''）与可空 `builtin_key`；迁移 `0005_v1_4_to_v1_5.sql` 幂等升 schema 1.4.0 → 1.5.0；契约 1.7.0 → 1.8.0，无删除、命令数不变。
+- **S2-I / S2-A 10 个内置岗位与只读边界**：`data/builtin-jobs/v1.0.0.json` 定义 10 个岗位 × 9 字段；`db.migrate` 成功后事务内按 `builtin_key` 幂等 seed 到 `role_definitions`（`builtin:<job_key>`）与 `role_versions`（version_no=1，published），删除内置角色可按新版本恢复且不触碰用户角色；`role.publish` 在 IPC 边界拒绝内置角色（`built-in roles are read-only`）且不占幂等键。
+- **S3-I / S3-A `builtinJob.adopt`（契约 1.9.0）**：单事务写入 `employee_profiles` / `employee_role_qualifications` / `team_version_members` / `team_member_role_qualifications`；校验岗位已发布且未归档/废弃、团队为 draft、同团队不重复选用；拒绝不占幂等键，同 key 重放返回存储结果；新增事务中途失败回滚测试（四表回滚、幂等行 failed、同 key 重试成功）。
+- **S4-I 团队搭建 UI 与命令（契约 1.10.0）**：新增 `builtinJob.list`（10 岗位 13 字段按 job_key 升序）、`team.get` 返回 `members`、`team.removeMember`（仅 draft、级联删成员资格、保留员工/角色/模板）；团队库页面提供内置岗位只读详情（prompt / execution_rules / skill_catalog 三段）、选用与重复禁用、成员表与移除、零成员草稿；研发计划新建任务支持可选 `required_role_version_id`。契约终态 1.10.0 / 151 命令 / 62 事件 / 252 `$defs`。
+- **S4-A 真机 GUI 验收**：实机走通启动 → 团队库新建草稿 → 选「产品经理」生成员工并加入团队 → 任务节点所需角色版本 `builtin:product_manager:v1`；10 岗位全部可选、三段只读、重复选用禁用、错误态回滚无脏数据；侧栏固定/仅内容区滚动/14 导航/AX 精确点击无回归（截图 `evidence/builtin-jobs-s4/`）。
+- **门禁**：前端 `pnpm typecheck` / `lint` / `test`（110 + 组件 63）/ `build` 全绿；desktop `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test --lib`（124 passed）与 `cargo build --release` 通过（并修复 S2-I 遗留的 `needless_borrows_for_generic_args` clippy 告警）；Python 守卫 `test_document_contracts` / `test_schema_invariants` / `test_doc_encoding` / `test_task_readiness` / `test_client_validation_contracts` 全绿（`test_ci_plan_sync_guard` 的 cargo-lock.sha256 失配为既有基线红灯）；真机 smoke 确认 Diagnostics 显示 Version `0.0.1-beat.1`、Contract `1.10.0`、启动扫描与 Daemon 连接正常（`evidence/s5-version-smoke/`）。
+- **发布**：推送 tag `v0.0.1-beat.1` 触发 `.github/workflows/release.yml`（macOS x64/aarch64 `.dmg`/`.app.tar.gz` + Windows x64 per-user `.msi` + 三份 SHA256SUMS；Release 非 draft，标记遵循 workflow 现有逻辑；签名沿用 macOS ad-hoc / Windows 未签名）。既有 `v0.0.1` Release 不覆盖。
+
 ## V0.0.1-ui-parity — 2026-12-20 对齐 V3.2 原型组件层与页面结构（不改发版产物）
 
 - **背景**：负责人反馈 UI 与 `docs/prototype/maestro_v3_2_prototype.html` 差距大。逐项比对确认差距分三层：外壳骨架（前序已对齐）、组件设计系统、页面结构与交互。本次按负责人确认的"组件 + 页面结构"范围对齐，数据缺口按"显示占位符"处理。
