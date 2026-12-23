@@ -914,7 +914,10 @@ impl DbRuntime {
                     .unwrap_or_default();
                 for (index, node) in nodes.iter().enumerate() {
                     let node_key = node.get("node_key").and_then(Value::as_str).unwrap_or("");
-                    let title = node.get("title").and_then(Value::as_str).unwrap_or(node_key);
+                    let title = node
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .unwrap_or(node_key);
                     let node_type = node
                         .get("node_type")
                         .and_then(Value::as_str)
@@ -969,7 +972,10 @@ impl DbRuntime {
                         .get("from_node_key")
                         .and_then(Value::as_str)
                         .unwrap_or("");
-                    let to = edge.get("to_node_key").and_then(Value::as_str).unwrap_or("");
+                    let to = edge
+                        .get("to_node_key")
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
                     let edge_id = format!("ed-{version_id}-{index}");
                     tx.execute(
                         "INSERT INTO workflow_edges \

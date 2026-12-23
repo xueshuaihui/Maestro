@@ -4180,7 +4180,12 @@ mod tests {
         let shared: Shared = Arc::new(Mutex::new(Seq::default()));
 
         let listed = dispatch(
-            &frame("t0ken-value", "builtinWorkflow.list", "cid-s2-list", json!({})),
+            &frame(
+                "t0ken-value",
+                "builtinWorkflow.list",
+                "cid-s2-list",
+                json!({}),
+            ),
             &node,
             &shared,
         );

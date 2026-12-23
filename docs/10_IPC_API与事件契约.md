@@ -111,3 +111,5 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 ## V1.12.0 内置工作流（S2-I）
 
 契约版本 **1.12.0**（additive-only）：新增 `builtinWorkflow.list`（只读，`ListRequest` → `BuiltinWorkflowList`）与 `builtinWorkflow.adopt`（mutating，`BuiltinWorkflowAdoptRequest` → `BuiltinWorkflowAdoptResult`，`idempotency_key` 必填），新增 4 个 `$defs`。规模：**156 IPC Commands / 62 Event Types / 262 JSON Schema `$defs`**。`workflow.updateDraft` 与 `workflow.deprecate` 已从「仅声明」补齐为真实 IPC 命令：内置工作流定义在 `publish` / `updateDraft` / `deprecate` 均于 `begin_persistent` 前只读拒绝且不占幂等键；`deprecate` 仅允许 published 版本并发出既有 `asset.version.deprecated` 事件。
+
+**S2-A 并发与命名约束（契约版本与计数不变：1.12.0 / 156 / 62 / 262）**：`builtinWorkflow.adopt` 与 `workflow.updateDraft` 改名在保存时校验工作流名称跨全部 `workflow_definitions` 唯一；冲突在 `begin_persistent` 之前以 `IPC_INVALID_ARGUMENT`（`a workflow with this name already exists`）拒绝且不占幂等键（重放已成功采纳自身仍返回存储结果）。同一守护进程内的 `builtinWorkflow.adopt` / `workflow.updateDraft` / `workflow.publish` / `workflow.deprecate` 串行执行（守护进程由跨进程实例锁唯一持有数据库），使乐观前置校验与写入原子：并发同名采纳仅一条成功，并发同幂等键不同请求体一条成功一条 `IDEMPOTENCY_CONFLICT`，并发同 `expected_version` 更新一条成功一条 `VERSION_CONFLICT`，同一草稿并发发布仅一条成功且只落一条 `asset.version.published`。

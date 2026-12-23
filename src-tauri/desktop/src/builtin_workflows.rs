@@ -26,6 +26,7 @@ use maestro_infrastructure::sqlite::{Db, DbConfig, DbError, DbErrorCode};
 use rusqlite::OptionalExtension;
 use serde_json::{json, Value};
 
+use crate::assets::lock_workflow_writes;
 use crate::db::{
     begin_persistent, finish_persistent, read_idempotency_row, request_hash,
     scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED,
@@ -194,6 +195,10 @@ impl BuiltinWorkflowsRuntime {
             return Err(invalid(correlation_id, "idempotency_key must not be empty"));
         }
 
+        // Serialise with updateDraft/publish/deprecate and with other adopts:
+        // the name-uniqueness and idempotency checks below must stay true until
+        // the adopt transaction commits (TC-139.S01 / TC-139.S02).
+        let _workflow_guard = lock_workflow_writes();
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
@@ -236,10 +241,7 @@ impl BuiltinWorkflowsRuntime {
             })
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         let Some(source) = source else {
-            return Err(invalid(
-                correlation_id,
-                "built-in workflow does not exist",
-            ));
+            return Err(invalid(correlation_id, "built-in workflow does not exist"));
         };
         if source.version_status != "published" || source.workflow_status != "published" {
             return Err(invalid(
@@ -274,7 +276,9 @@ impl BuiltinWorkflowsRuntime {
                         serde_json::from_str(response.as_str()).map_err(|error| {
                             DbCommandError::new(
                                 "IPC_ERROR",
-                                format!("stored builtinWorkflow.adopt result is unreadable: {error}"),
+                                format!(
+                                    "stored builtinWorkflow.adopt result is unreadable: {error}"
+                                ),
                                 true,
                                 correlation_id,
                             )
@@ -284,6 +288,30 @@ impl BuiltinWorkflowsRuntime {
             }
             Ok(None) => {}
             Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        // TC-139.S01: the target name must be unique across all workflow
+        // definitions. Checked after the replay branch (a replay of the very
+        // adopt that created the name must still return its stored result) and
+        // before begin_persistent, so a duplicate-name refusal leaves no
+        // idempotency row behind.
+        let name_taken: i64 = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM workflow_definitions WHERE name = ?1",
+                        [name],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "check workflow name", error)
+                    })
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        if name_taken > 0 {
+            return Err(invalid(
+                correlation_id,
+                "a workflow with this name already exists",
+            ));
         }
         if let Err(error) = begin_persistent(&db, &scoped, ADOPT_METHOD, &hash) {
             return Err(DbCommandError::from_db(error, correlation_id));
@@ -507,7 +535,8 @@ struct AdoptSource {
 }
 
 fn workflow_view(row: &BuiltinWorkflowRow, nodes: Vec<Value>, edges: Vec<Value>) -> Value {
-    let definition: Value = serde_json::from_str(&row.definition_json).unwrap_or_else(|_| json!({}));
+    let definition: Value =
+        serde_json::from_str(&row.definition_json).unwrap_or_else(|_| json!({}));
     let gates = definition
         .get("gates")
         .and_then(Value::as_array)
@@ -550,7 +579,11 @@ fn read_nodes(
                  FROM workflow_nodes WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow nodes", error)
+                DbError::sqlite(
+                    DbErrorCode::EventReadFailed,
+                    "prepare workflow nodes",
+                    error,
+                )
             })?;
         let mapped = statement
             .query_map([version_id], |row| {
@@ -597,7 +630,11 @@ fn read_edges(
                  FROM workflow_edges WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow edges", error)
+                DbError::sqlite(
+                    DbErrorCode::EventReadFailed,
+                    "prepare workflow edges",
+                    error,
+                )
             })?;
         let mapped = statement
             .query_map([version_id], |row| {
@@ -642,18 +679,9 @@ fn required_str<'a>(
 ) -> Result<&'a str, DbCommandError> {
     match object.get(key) {
         Some(Value::String(value)) if !value.trim().is_empty() => Ok(value),
-        Some(Value::String(_)) => Err(invalid(
-            correlation_id,
-            &format!("{key} must not be empty"),
-        )),
-        Some(_) => Err(invalid(
-            correlation_id,
-            &format!("{key} must be a string"),
-        )),
-        None => Err(invalid(
-            correlation_id,
-            &format!("{key} is required"),
-        )),
+        Some(Value::String(_)) => Err(invalid(correlation_id, &format!("{key} must not be empty"))),
+        Some(_) => Err(invalid(correlation_id, &format!("{key} must be a string"))),
+        None => Err(invalid(correlation_id, &format!("{key} is required"))),
     }
 }
 
@@ -742,7 +770,10 @@ mod tests {
     #[test]
     fn s2_i_list_seeds_four_builtin_workflows_with_nodes_edges_and_roles() {
         let fx = migrated("list");
-        let list = fx.builtin.list("cid-list", &json!({})).expect("builtinWorkflow.list");
+        let list = fx
+            .builtin
+            .list("cid-list", &json!({}))
+            .expect("builtinWorkflow.list");
         let items = list["items"].as_array().expect("items");
         assert_eq!(items.len(), 4);
         let keys: Vec<&str> = items
@@ -792,7 +823,10 @@ mod tests {
         );
         assert_eq!(b["gate_options"]["G3"]["croppable"], true);
         assert_eq!(b["gate_options"]["G5"]["optional"], true);
-        assert_eq!(find("c_incident_driven")["gates"], json!(["I1", "I2", "I3"]));
+        assert_eq!(
+            find("c_incident_driven")["gates"],
+            json!(["I1", "I2", "I3"])
+        );
         assert_eq!(
             find("d_compliance_debt_driven")["gates"],
             json!(["G1d", "G4", "G6", "G7", "E1"])
@@ -1023,10 +1057,7 @@ mod tests {
             )
             .expect_err("builtin publish must be rejected");
         assert!(err.message.contains("built-in workflows are read-only"));
-        assert_eq!(
-            idempotency_rows(&fx, "workflow.publish", &publish_key),
-            0
-        );
+        assert_eq!(idempotency_rows(&fx, "workflow.publish", &publish_key), 0);
 
         // updateDraft rejected before begin_persistent; the same key still
         // works for a legitimate updateDraft on a user workflow.
@@ -1149,7 +1180,9 @@ mod tests {
             .unwrap();
         let user_nodes = count(
             &fx,
-            &format!("SELECT COUNT(*) FROM workflow_nodes WHERE workflow_version_id = '{user_version}'"),
+            &format!(
+                "SELECT COUNT(*) FROM workflow_nodes WHERE workflow_version_id = '{user_version}'"
+            ),
         );
 
         // Simulate deletion of the built-in definition row only (history kept).
@@ -1342,5 +1375,370 @@ mod tests {
             "SELECT COUNT(*) FROM events WHERE event_type = 'asset.version.deprecated'",
         );
         assert_eq!(event_count, 1);
+    }
+
+    #[test]
+    fn s2_a_duplicate_workflow_names_are_rejected_before_occupying_the_key() {
+        let fx = migrated("dup-name");
+        let k1 = key("dup-first");
+        let first = fx
+            .builtin
+            .adopt(
+                "cid-dup-1",
+                &json!({
+                    "builtin_key": "a_requirement_driven",
+                    "name": "唯一名称",
+                    "idempotency_key": k1,
+                }),
+            )
+            .expect("first adopt");
+        let k2 = key("dup-second");
+        let dup = fx
+            .builtin
+            .adopt(
+                "cid-dup-2",
+                &json!({
+                    "builtin_key": "b_case_driven",
+                    "name": "唯一名称",
+                    "idempotency_key": k2,
+                }),
+            )
+            .expect_err("duplicate name must be refused");
+        assert_eq!(dup.code, "IPC_INVALID_ARGUMENT");
+        assert!(dup.message.contains("already exists"), "{}", dup.message);
+        // The refusal happened before begin_persistent: the caller's key is
+        // still free, and only one definition carries the name.
+        assert_eq!(idempotency_rows(&fx, ADOPT_METHOD, &k2), 0);
+        assert_eq!(
+            count(
+                &fx,
+                "SELECT COUNT(*) FROM workflow_definitions WHERE name = '唯一名称'"
+            ),
+            1
+        );
+        // Replaying the original adopt still returns its stored result even
+        // though the name now exists.
+        let replay = fx
+            .builtin
+            .adopt(
+                "cid-dup-1-replay",
+                &json!({
+                    "builtin_key": "a_requirement_driven",
+                    "name": "唯一名称",
+                    "idempotency_key": k1,
+                }),
+            )
+            .expect("replay must not be blocked by its own name");
+        assert_eq!(replay, first);
+        // A rename onto an existing name is rejected too, without a new version.
+        let created = fx
+            .assets
+            .create(
+                AssetKind::Workflow,
+                "cid-rename-create",
+                &json!({
+                    "name": "待改名流程",
+                    "description": "",
+                    "nodes": [{"node_key": "n1", "title": "N1", "node_type": "agent_task"}],
+                    "edges": [],
+                    "idempotency_key": key("rename-create"),
+                }),
+            )
+            .expect("create rename source");
+        let rename_key = key("rename-source");
+        let rename = fx
+            .assets
+            .update_workflow_draft(
+                "cid-rename",
+                &json!({
+                    "workflow_id": created["asset_id"],
+                    "expected_version": 1,
+                    "draft": {"name": "唯一名称"},
+                    "idempotency_key": rename_key,
+                }),
+            )
+            .expect_err("rename collision must be refused");
+        assert_eq!(rename.code, "IPC_INVALID_ARGUMENT");
+        assert_eq!(
+            count(
+                &fx,
+                &format!(
+                    "SELECT COUNT(*) FROM workflow_versions WHERE workflow_id = '{}'",
+                    created["asset_id"].as_str().unwrap()
+                )
+            ),
+            1
+        );
+    }
+
+    #[test]
+    fn s2_a_concurrent_same_name_adoptions_let_exactly_one_win() {
+        use std::sync::{Arc, Barrier};
+        let fx = migrated("conc-name");
+        let barrier = Arc::new(Barrier::new(2));
+        let mut handles = Vec::new();
+        for index in 0..2 {
+            let barrier = Arc::clone(&barrier);
+            let db_path = fx.db_path.clone();
+            let accept_key = key(&format!("conc-name-{index}"));
+            handles.push(std::thread::spawn(move || {
+                let runtime = BuiltinWorkflowsRuntime::new(db_path, "inst-conc".to_string());
+                barrier.wait();
+                let result = runtime.adopt(
+                    "cid-conc-name",
+                    &json!({
+                        "builtin_key": "d_compliance_debt_driven",
+                        "name": "并发同名流程",
+                        "idempotency_key": accept_key,
+                    }),
+                );
+                (result, accept_key)
+            }));
+        }
+        let mut wins = Vec::new();
+        let mut losses = Vec::new();
+        for handle in handles {
+            let (result, accept_key) = handle.join().expect("thread");
+            match result {
+                Ok(value) => wins.push((value, accept_key)),
+                Err(error) => losses.push((error, accept_key)),
+            }
+        }
+        assert_eq!(wins.len(), 1, "exactly one adoption must win");
+        assert_eq!(losses.len(), 1, "exactly one adoption must lose");
+        assert_eq!(losses[0].0.code, "IPC_INVALID_ARGUMENT");
+        assert!(losses[0].0.message.contains("already exists"));
+        // The loser wrote no idempotency row; the winner wrote one completed row.
+        assert_eq!(idempotency_rows(&fx, ADOPT_METHOD, &losses[0].1), 0);
+        assert_eq!(idempotency_rows(&fx, ADOPT_METHOD, &wins[0].1), 1);
+        assert_eq!(
+            count(
+                &fx,
+                "SELECT COUNT(*) FROM workflow_definitions WHERE name = '并发同名流程'"
+            ),
+            1
+        );
+        let winner_version = wins[0].0["workflow_version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(
+            count(
+                &fx,
+                &format!(
+                    "SELECT COUNT(*) FROM workflow_nodes WHERE workflow_version_id = '{winner_version}'"
+                )
+            ),
+            5
+        );
+        assert_eq!(
+            count(
+                &fx,
+                &format!(
+                    "SELECT COUNT(*) FROM workflow_edges WHERE workflow_version_id = '{winner_version}'"
+                )
+            ),
+            4
+        );
+    }
+
+    #[test]
+    fn s2_a_concurrent_same_key_different_body_conflicts_without_duplicate() {
+        use std::sync::{Arc, Barrier};
+        let fx = migrated("conc-key");
+        let shared_key = key("conc-shared");
+        let barrier = Arc::new(Barrier::new(2));
+        let bodies = [
+            ("b_case_driven", "并发同键甲"),
+            ("c_incident_driven", "并发同键乙"),
+        ];
+        let mut handles = Vec::new();
+        for (builtin_key, name) in bodies {
+            let barrier = Arc::clone(&barrier);
+            let db_path = fx.db_path.clone();
+            let shared_key = shared_key.clone();
+            handles.push(std::thread::spawn(move || {
+                let runtime = BuiltinWorkflowsRuntime::new(db_path, "inst-conc".to_string());
+                barrier.wait();
+                runtime.adopt(
+                    "cid-conc-key",
+                    &json!({
+                        "builtin_key": builtin_key,
+                        "name": name,
+                        "idempotency_key": shared_key,
+                    }),
+                )
+            }));
+        }
+        let results: Vec<_> = handles
+            .into_iter()
+            .map(|h| h.join().expect("thread"))
+            .collect();
+        let wins: Vec<_> = results.iter().filter(|r| r.is_ok()).collect();
+        let losses: Vec<_> = results.iter().filter(|r| r.is_err()).collect();
+        assert_eq!(wins.len(), 1, "exactly one request owns the key");
+        assert_eq!(losses.len(), 1);
+        assert_eq!(losses[0].as_ref().unwrap_err().code, "IDEMPOTENCY_CONFLICT");
+        assert_eq!(
+            count(
+                &fx,
+                "SELECT COUNT(*) FROM workflow_definitions WHERE name IN ('并发同键甲','并发同键乙')"
+            ),
+            1
+        );
+        assert_eq!(idempotency_rows(&fx, ADOPT_METHOD, &shared_key), 1);
+        let state: String = connection(&fx)
+            .query_row(
+                "SELECT state FROM command_idempotency WHERE idempotency_key LIKE ?1",
+                [format!("%{shared_key}%")],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(state, "completed");
+    }
+
+    #[test]
+    fn s2_a_concurrent_update_draft_with_same_expected_version_conflicts() {
+        use std::sync::{Arc, Barrier};
+        let fx = migrated("conc-version");
+        let created = fx
+            .assets
+            .create(
+                AssetKind::Workflow,
+                "cid-conc-create",
+                &json!({
+                    "name": "并发版本流程",
+                    "description": "",
+                    "nodes": [
+                        {"node_key": "a", "title": "A", "node_type": "agent_task"},
+                        {"node_key": "b", "title": "B", "node_type": "human_task"}
+                    ],
+                    "edges": [{"from_node_key": "a", "to_node_key": "b"}],
+                    "idempotency_key": key("conc-version-create"),
+                }),
+            )
+            .expect("create");
+        let workflow_id = created["asset_id"].as_str().unwrap().to_string();
+        let barrier = Arc::new(Barrier::new(2));
+        let mut handles = Vec::new();
+        for index in 0..2 {
+            let barrier = Arc::clone(&barrier);
+            let db_path = fx.db_path.clone();
+            let workflow_id = workflow_id.clone();
+            let request_key = key(&format!("conc-version-{index}"));
+            handles.push(std::thread::spawn(move || {
+                let runtime = AssetRuntime::new(db_path, "inst-conc".to_string());
+                barrier.wait();
+                let result = runtime.update_workflow_draft(
+                    "cid-conc-version",
+                    &json!({
+                        "workflow_id": workflow_id,
+                        "expected_version": 1,
+                        "draft": {"description": format!("竞争者 {index}")},
+                        "idempotency_key": request_key,
+                    }),
+                );
+                (result, request_key)
+            }));
+        }
+        let mut wins = Vec::new();
+        let mut losses = Vec::new();
+        for handle in handles {
+            let (result, request_key) = handle.join().expect("thread");
+            match result {
+                Ok(value) => wins.push((value, request_key)),
+                Err(error) => losses.push((error, request_key)),
+            }
+        }
+        assert_eq!(wins.len(), 1);
+        assert_eq!(losses.len(), 1);
+        assert_eq!(losses[0].0.code, "VERSION_CONFLICT");
+        assert_eq!(
+            idempotency_rows(&fx, "workflow.updateDraft", &losses[0].1),
+            0
+        );
+        let versions: Vec<i64> = connection(&fx)
+            .prepare("SELECT version_no FROM workflow_versions WHERE workflow_id = ?1 ORDER BY version_no")
+            .unwrap()
+            .query_map([workflow_id.as_str()], |row| row.get(0))
+            .unwrap()
+            .map(|row| row.unwrap())
+            .collect();
+        assert_eq!(versions, vec![1, 2]);
+        let v2 = wins[0].0["version_id"].as_str().unwrap().to_string();
+        assert_eq!(
+            count(
+                &fx,
+                &format!("SELECT COUNT(*) FROM workflow_nodes WHERE workflow_version_id = '{v2}'")
+            ),
+            2
+        );
+    }
+
+    #[test]
+    fn s2_a_concurrent_publish_of_one_draft_emits_a_single_event() {
+        use std::sync::{Arc, Barrier};
+        let fx = migrated("conc-publish");
+        let created = fx
+            .assets
+            .create(
+                AssetKind::Workflow,
+                "cid-conc-pub-create",
+                &json!({
+                    "name": "并发发布草稿",
+                    "description": "",
+                    "nodes": [{"node_key": "n1", "title": "N1", "node_type": "agent_task"}],
+                    "edges": [],
+                    "idempotency_key": key("conc-pub-create"),
+                }),
+            )
+            .expect("create");
+        let workflow_id = created["asset_id"].as_str().unwrap().to_string();
+        let version_id = created["version_id"].as_str().unwrap().to_string();
+        let barrier = Arc::new(Barrier::new(2));
+        let mut handles = Vec::new();
+        for index in 0..2 {
+            let barrier = Arc::clone(&barrier);
+            let db_path = fx.db_path.clone();
+            let workflow_id = workflow_id.clone();
+            let version_id = version_id.clone();
+            let publish_key = key(&format!("conc-pub-{index}"));
+            handles.push(std::thread::spawn(move || {
+                let runtime = AssetRuntime::new(db_path, "inst-conc".to_string());
+                barrier.wait();
+                runtime.publish(
+                    AssetKind::Workflow,
+                    "cid-conc-pub",
+                    &json!({
+                        "asset_id": workflow_id,
+                        "draft_version_id": version_id,
+                        "idempotency_key": publish_key,
+                    }),
+                )
+            }));
+        }
+        let results: Vec<_> = handles
+            .into_iter()
+            .map(|h| h.join().expect("thread"))
+            .collect();
+        assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1);
+        assert_eq!(
+            count(
+                &fx,
+                &format!(
+                    "SELECT COUNT(*) FROM events WHERE event_type = 'asset.version.published'                      AND aggregate_id = '{version_id}'"
+                )
+            ),
+            1
+        );
+        assert_eq!(
+            count(
+                &fx,
+                &format!(
+                    "SELECT COUNT(*) FROM workflow_versions WHERE workflow_version_id = '{version_id}'                      AND status = 'published'"
+                )
+            ),
+            1
+        );
     }
 }

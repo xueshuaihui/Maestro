@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S2-A（看板 `rY6OrA`）
+
+- **S2-A 真机后端验收（通过，96/96）**：新增独立验收脚本 `evidence/builtin-workflows-s2a/verify_backend_acceptance.py`，在隔离 runtime/db 上启动真实 `maestro-desktop.exe --daemon`（debug，契约 1.12.0 / schema 1.6.0），经真机 TCP IPC 覆盖 TC-136.S01~S04 与 TC-139.S01~S03：只读拒绝不占幂等键、四流程独立采纳与 WF-001/WF-002 共存、编辑发布新版本、幂等重放与冲突、删除内置定义后 seed 恢复、并发同名采纳、并发同键不同请求体、并发同 `expected_version` 更新与并发发布、重启持久化；证据 `evidence/builtin-workflows-s2a/`（`report.json` / `gate.json` / README）。两次独立运行均 96/96 PASS。
+- **验收发现并修复 2 处并发缺口**：① 并发两次同名采纳此前会各建一条同名草稿（无名称唯一校验、无写串行化）；② 同幂等键不同请求体并发采纳此前会双双成功并互相覆盖幂等行。现于 `assets.rs` 引入进程级 `WORKFLOW_WRITE_LOCK`，串行化 `builtinWorkflow.adopt` / `workflow.updateDraft` / `workflow.publish` / `workflow.deprecate`（守护进程单实例持库，串行化使乐观前置校验与写入原子）；`builtinWorkflow.adopt` 与 `workflow.updateDraft` 改名在保存时校验工作流名称跨全部定义唯一（冲突在 `begin_persistent` 前以 `IPC_INVALID_ARGUMENT: a workflow with this name already exists` 拒绝且不占幂等键；重放自身仍返回存储结果）。并发同名仅一条成功、同键不同体一条成功一条 `IDEMPOTENCY_CONFLICT`、同 `expected_version` 更新一条成功一条 `VERSION_CONFLICT`、同一草稿并发发布仅一条 `asset.version.published`。
+- **测试**：`builtin_workflows.rs` 新增 5 项（重复名拒绝不占键与改名冲突、并发同名唯一胜者、并发同键不同体冲突、并发同版本 `VERSION_CONFLICT`、并发发布单事件）；desktop lib **141 passed**（136 + 5）。契约不变（1.12.0 / 156 命令 / 62 事件 / 262 `$defs`），迁移不变（0006 / schema 1.6.0）。详见 `docs/iterations/M3-session.md` §13.5。
+
 ## Unreleased — 2026-12-23 内置工作流 S2-I（看板 `rysI5g`）
 
 - **契约 1.12.0（additive-only）**：新增 `builtinWorkflow.list` / `builtinWorkflow.adopt` 与 `BuiltinWorkflowView` / `BuiltinWorkflowList` / `BuiltinWorkflowAdoptRequest` / `BuiltinWorkflowAdoptResult`（156 命令 / 62 事件 / 262 `$defs`）；补齐并 expose `workflow.updateDraft` / `workflow.deprecate`（Tauri 78 命令，前端 allowlist 同步）。

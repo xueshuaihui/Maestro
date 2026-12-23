@@ -33,6 +33,23 @@ const EVENT_SOURCE: &str = "maestro-daemon";
 const PUBLISH_EVENT: &str = "asset.version.published";
 const PUBLISH_AGGREGATE: &str = "asset_version";
 
+/// Process-wide serialiser for workflow library writes (`builtinWorkflow.adopt`,
+/// `workflow.updateDraft`, `workflow.publish`, `workflow.deprecate`).
+///
+/// The daemon owns the database (cross-process instance lock) and serves every
+/// TCP connection on its own thread. Serialising these writes makes each
+/// optimistic precondition atomic with the write it guards — name uniqueness,
+/// `expected_version`, idempotency hash — so a concurrent caller observes the
+/// committed state and receives a stable conflict error instead of a UNIQUE
+/// constraint failure, a duplicate draft or a second published event.
+static WORKFLOW_WRITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub(crate) fn lock_workflow_writes() -> std::sync::MutexGuard<'static, ()> {
+    WORKFLOW_WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
+
 /// Which frozen asset family a call targets. The prefix is the command prefix
 /// (`role`, `team`, `workflow`) and doubles as the id prefix and `asset_type`
 /// carried on the frozen asset events.
@@ -808,6 +825,14 @@ impl AssetRuntime {
                 "asset_id, draft_version_id and idempotency_key must be non-empty",
             ));
         }
+        // S2-A (workflow concurrency): a workflow publish is serialised with
+        // adopt/updateDraft/deprecate so the draft guard below and the event
+        // append are atomic with respect to another session.
+        let _workflow_guard = if kind == AssetKind::Workflow {
+            Some(lock_workflow_writes())
+        } else {
+            None
+        };
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
@@ -1004,7 +1029,12 @@ impl AssetRuntime {
         let object = params
             .as_object()
             .ok_or_else(|| invalid(correlation_id, "workflow.updateDraft requires an object"))?;
-        const ALLOWED: [&str; 4] = ["workflow_id", "expected_version", "draft", "idempotency_key"];
+        const ALLOWED: [&str; 4] = [
+            "workflow_id",
+            "expected_version",
+            "draft",
+            "idempotency_key",
+        ];
         if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
             return Err(invalid(
                 correlation_id,
@@ -1085,7 +1115,10 @@ impl AssetRuntime {
                 }
                 let node_key = required_str(entry, "node_key", correlation_id)?;
                 if !seen.insert(node_key.to_string()) {
-                    return Err(invalid(correlation_id, "draft.nodes.node_key must be unique"));
+                    return Err(invalid(
+                        correlation_id,
+                        "draft.nodes.node_key must be unique",
+                    ));
                 }
                 let title = required_str(entry, "title", correlation_id)?;
                 let node_type = required_str(entry, "node_type", correlation_id)?;
@@ -1172,6 +1205,9 @@ impl AssetRuntime {
             draft_edges = Some(parsed);
         }
 
+        // Serialise with the other workflow writes: expected_version is read
+        // below and must still hold when the transaction commits.
+        let _workflow_guard = lock_workflow_writes();
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
@@ -1248,14 +1284,17 @@ impl AssetRuntime {
                             correlation_id,
                         ));
                     };
-                    let stored: Value = serde_json::from_str(response.as_str()).map_err(|error| {
-                        DbCommandError::new(
-                            "IPC_ERROR",
-                            format!("stored workflow.updateDraft result is unreadable: {error}"),
-                            true,
-                            correlation_id,
-                        )
-                    })?;
+                    let stored: Value =
+                        serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!(
+                                    "stored workflow.updateDraft result is unreadable: {error}"
+                                ),
+                                true,
+                                correlation_id,
+                            )
+                        })?;
                     return Ok(stored);
                 }
             }
@@ -1322,6 +1361,34 @@ impl AssetRuntime {
                 }
             }
         }
+        // TC-112 / TC-139.S01: workflow names are unique at save time. A rename
+        // that collides with another definition is rejected before the
+        // idempotency row is written, so the caller's key stays available.
+        let requested_name = draft
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&current_name);
+        if requested_name != current_name {
+            let taken: i64 = db
+                .with(|connection| {
+                    connection
+                        .query_row(
+                            "SELECT COUNT(*) FROM workflow_definitions WHERE name = ?1 AND workflow_id <> ?2",
+                            rusqlite::params![requested_name, workflow_id],
+                            |row| row.get(0),
+                        )
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "check workflow name", error)
+                        })
+                })
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+            if taken > 0 {
+                return Err(invalid(
+                    correlation_id,
+                    "a workflow with this name already exists",
+                ));
+            }
+        }
 
         if let Err(error) = begin_persistent(&db, &scoped, METHOD, &hash) {
             return Err(DbCommandError::from_db(error, correlation_id));
@@ -1342,7 +1409,11 @@ impl AssetRuntime {
 
         let written = db.with_mut(|connection| {
             let tx = connection.transaction().map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin updateDraft tx", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "begin updateDraft tx",
+                    error,
+                )
             })?;
             // Effective nodes/edges: supplied draft or copy of the previous version.
             let source_version_id: Option<String> = tx
@@ -1368,7 +1439,11 @@ impl AssetRuntime {
                              WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
                         )
                         .map_err(|error| {
-                            DbError::sqlite(DbErrorCode::EventReadFailed, "prepare copy nodes", error)
+                            DbError::sqlite(
+                                DbErrorCode::EventReadFailed,
+                                "prepare copy nodes",
+                                error,
+                            )
                         })?;
                     let rows = statement
                         .query_map([source], |row| {
@@ -1409,7 +1484,11 @@ impl AssetRuntime {
                              WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
                         )
                         .map_err(|error| {
-                            DbError::sqlite(DbErrorCode::EventReadFailed, "prepare copy edges", error)
+                            DbError::sqlite(
+                                DbErrorCode::EventReadFailed,
+                                "prepare copy edges",
+                                error,
+                            )
                         })?;
                     let rows = statement
                         .query_map([source], |row| {
@@ -1457,7 +1536,11 @@ impl AssetRuntime {
                 ],
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert draft version", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "insert draft version",
+                    error,
+                )
             })?;
             for (index, node) in nodes.iter().enumerate() {
                 let node_id = format!("nd-{new_version_id}-{index}");
@@ -1500,7 +1583,11 @@ impl AssetRuntime {
                 DbError::sqlite(DbErrorCode::EventAppendFailed, "update workflow def", error)
             })?;
             tx.commit().map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit updateDraft tx", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "commit updateDraft tx",
+                    error,
+                )
             })?;
             nodes.clear();
             Ok::<(), DbError>(())
@@ -1524,14 +1611,9 @@ impl AssetRuntime {
         );
         response["name"] = json!(new_name);
         let response_text = response.to_string();
-        if let Err(error) = finish_persistent(
-            &db,
-            &scoped,
-            METHOD,
-            &hash,
-            &response_text,
-            STATE_COMPLETED,
-        ) {
+        if let Err(error) =
+            finish_persistent(&db, &scoped, METHOD, &hash, &response_text, STATE_COMPLETED)
+        {
             return Err(DbCommandError::from_db(error, correlation_id));
         }
         Ok(response)
@@ -1601,6 +1683,9 @@ impl AssetRuntime {
             }
         };
 
+        // Serialise with the other workflow writes so two concurrent
+        // deprecate/publish calls observe each other's committed state.
+        let _workflow_guard = lock_workflow_writes();
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
@@ -1638,14 +1723,15 @@ impl AssetRuntime {
                             correlation_id,
                         ));
                     };
-                    let stored: Value = serde_json::from_str(response.as_str()).map_err(|error| {
-                        DbCommandError::new(
-                            "IPC_ERROR",
-                            format!("stored workflow.deprecate result is unreadable: {error}"),
-                            true,
-                            correlation_id,
-                        )
-                    })?;
+                    let stored: Value =
+                        serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!("stored workflow.deprecate result is unreadable: {error}"),
+                                true,
+                                correlation_id,
+                            )
+                        })?;
                     return Ok(stored);
                 }
             }
@@ -1686,9 +1772,7 @@ impl AssetRuntime {
         if expected_version != version_no {
             return Err(DbCommandError::new(
                 "VERSION_CONFLICT",
-                format!(
-                    "expected_version {expected_version} does not match version {version_no}"
-                ),
+                format!("expected_version {expected_version} does not match version {version_no}"),
                 false,
                 correlation_id,
             ));
@@ -1708,7 +1792,11 @@ impl AssetRuntime {
                 rusqlite::params![now, deprecated_by, superseded_by, version_id],
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "deprecate workflow version", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "deprecate workflow version",
+                    error,
+                )
             })?;
             tx.execute(
                 "UPDATE workflow_definitions SET status = 'deprecated', updated_at = ?1 \
@@ -1716,7 +1804,11 @@ impl AssetRuntime {
                 rusqlite::params![now, asset_id, version_id],
             )
             .map_err(|error| {
-                DbError::sqlite(DbErrorCode::EventAppendFailed, "deprecate workflow def", error)
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "deprecate workflow def",
+                    error,
+                )
             })?;
             tx.commit().map_err(|error| {
                 DbError::sqlite(DbErrorCode::EventAppendFailed, "commit deprecate tx", error)
@@ -1774,14 +1866,9 @@ impl AssetRuntime {
         response["deprecated_by"] = json!(deprecated_by);
         response["superseded_by_version_id"] = json!(superseded_by);
         let response_text = response.to_string();
-        if let Err(error) = finish_persistent(
-            &db,
-            &scoped,
-            METHOD,
-            &hash,
-            &response_text,
-            STATE_COMPLETED,
-        ) {
+        if let Err(error) =
+            finish_persistent(&db, &scoped, METHOD, &hash, &response_text, STATE_COMPLETED)
+        {
             return Err(DbCommandError::from_db(error, correlation_id));
         }
         Ok(response)
