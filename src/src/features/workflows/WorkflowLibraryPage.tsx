@@ -15,6 +15,8 @@ import {
 } from "../../shared/api/ipc.js";
 import {
   draftWorkflowOptions,
+  isBuiltinAsset,
+  isConflictError,
   isDaemonDisconnected,
   isPermissionDenied,
   type WorkflowTabKey,
@@ -24,9 +26,11 @@ import {
   GateWorkbenchPanel,
   NodeRoleBindingPanel,
   OfflineNotice,
+  WorkflowConflictAlert,
   WorkflowErrorAlert,
   WorkflowListPanel,
   WorkflowOutcomeAlert,
+  WorkflowRefreshingNotice,
 } from "./workflow-library-panels.js";
 
 export interface WorkflowLibraryPageProps {
@@ -94,7 +98,7 @@ export function WorkflowLibraryPage({
 
   // P06 built-in templates
   const [builtinWorkflows, setBuiltinWorkflows] = useState<readonly BuiltinWorkflowView[]>([]);
-  const [builtinLoading, setBuiltinLoading] = useState(false);
+  const [builtinLoading, setBuiltinLoading] = useState(true);
   const [builtinError, setBuiltinError] = useState<AppError | null>(null);
   const [selectedBuiltinKey, setSelectedBuiltinKey] = useState<string | null>(null);
   const [adoptName, setAdoptName] = useState("");
@@ -103,11 +107,14 @@ export function WorkflowLibraryPage({
 
   // Shared user workflows / roles / jobs
   const [workflows, setWorkflows] = useState<readonly AssetView[]>([]);
+  const [listLoading, setListLoading] = useState(true);
   const [roles, setRoles] = useState<readonly AssetView[]>([]);
   const [jobs, setJobs] = useState<readonly BuiltinJobView[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [conflictError, setConflictError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Create draft form
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
@@ -150,18 +157,24 @@ export function WorkflowLibraryPage({
   }, [client]);
 
   const refresh = useCallback(async () => {
+    setListLoading(true);
     try {
       const [page, rolePage, jobList] = await Promise.all([
         client.listWorkflows({ pageSize: 50 }),
         client.listRoles({ pageSize: 50 }),
         client.listBuiltinJobs(),
       ]);
-      setWorkflows(page.items);
+      // P06 user list shows user-owned workflows only; the 4 built-ins are
+      // rendered by the read-only built-in panel above (no duplicate rows with
+      // clickable publish/validate actions).
+      setWorkflows(page.items.filter((item) => !isBuiltinAsset(item)));
       setRoles(rolePage.items.filter((role) => role.status === "published"));
       setJobs(jobList.items);
       setError(null);
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-workflow-refresh"));
+    } finally {
+      setListLoading(false);
     }
   }, [client]);
 
@@ -169,6 +182,15 @@ export function WorkflowLibraryPage({
     void loadBuiltins();
     void refresh();
   }, [loadBuiltins, refresh]);
+
+  const recordActionError = useCallback((reason: unknown, cid: string) => {
+    const appError = toAppError(reason, cid);
+    if (isConflictError(appError)) {
+      setConflictError(appError);
+    } else {
+      setError(appError);
+    }
+  }, []);
 
   const loadUserDetail = useCallback(
     async (workflowId: string) => {
@@ -202,6 +224,40 @@ export function WorkflowLibraryPage({
     [client],
   );
 
+  const reconnect = useCallback(async () => {
+    await Promise.all([loadBuiltins(), refresh()]);
+    if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
+    if (userDetailId !== null) void loadUserDetail(userDetailId);
+  }, [
+    loadBuiltins,
+    refresh,
+    loadDraftDetail,
+    loadUserDetail,
+    selectedDraftId,
+    userDetailId,
+  ]);
+
+  // TC-139.S04: while disconnected keep polling so the page recovers on its own
+  // as soon as the daemon is reachable again; never re-submits a write.
+  useEffect(() => {
+    if (!offline) return undefined;
+    const timer = setInterval(() => {
+      void reconnect();
+    }, 3000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [offline, reconnect]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await reconnect();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reconnect]);
+
   useEffect(() => {
     if (userDetailId !== null) void loadUserDetail(userDetailId);
   }, [userDetailId, loadUserDetail]);
@@ -225,6 +281,7 @@ export function WorkflowLibraryPage({
     }
     setBusy(true);
     setError(null);
+    setConflictError(null);
     setOutcome(null);
     try {
       const nodes = parseNodesText(form.nodes);
@@ -242,7 +299,7 @@ export function WorkflowLibraryPage({
       setForm(EMPTY_FORM);
       await refresh();
     } catch (reason: unknown) {
-      setError(toAppError(reason, "cid-workflow-create"));
+      recordActionError(reason, "cid-workflow-create");
     } finally {
       setBusy(false);
     }
@@ -280,7 +337,7 @@ export function WorkflowLibraryPage({
       await refresh();
       if (userDetailId === workflow.asset_id) void loadUserDetail(workflow.asset_id);
     } catch (reason: unknown) {
-      setError(toAppError(reason, "cid-workflow-publish"));
+      recordActionError(reason, "cid-workflow-publish");
     } finally {
       setBusy(false);
     }
@@ -299,6 +356,7 @@ export function WorkflowLibraryPage({
     }
     setAdoptingKey(workflow.builtin_key);
     setError(null);
+    setConflictError(null);
     setOutcome(null);
     try {
       const adopted = await client.adoptBuiltinWorkflow({
@@ -311,7 +369,7 @@ export function WorkflowLibraryPage({
       );
       await refresh();
     } catch (reason: unknown) {
-      setError(toAppError(reason, "cid-workflow-adopt"));
+      recordActionError(reason, "cid-workflow-adopt");
     } finally {
       setAdoptingKey(null);
     }
@@ -329,6 +387,7 @@ export function WorkflowLibraryPage({
     }
     setBindBusy(true);
     setBindError(null);
+    setConflictError(null);
     setBindOutcome(null);
     try {
       const result = await client.setWorkflowNodeRole({
@@ -343,7 +402,12 @@ export function WorkflowLibraryPage({
       await refresh();
       await loadDraftDetail(selectedDraftId);
     } catch (reason: unknown) {
-      setBindError(toAppError(reason, "cid-workflow-node-role"));
+      const appError = toAppError(reason, "cid-workflow-node-role");
+      if (isConflictError(appError)) {
+        setConflictError(appError);
+      } else {
+        setBindError(appError);
+      }
     } finally {
       setBindBusy(false);
     }
@@ -374,12 +438,17 @@ export function WorkflowLibraryPage({
         workflows={workflows}
         busy={busy}
         offline={offline}
+        loading={listLoading}
+        onRetry={() => void handleRefresh()}
         onValidate={(workflow) => void handleValidate(workflow)}
         onPublish={(workflow) => void handlePublish(workflow)}
         onViewDetail={(workflow) => setUserDetailId(workflow.asset_id)}
         detail={userDetail}
         detailLoading={userDetailLoading}
         detailError={userDetailError}
+        onRetryDetail={() => {
+          if (userDetailId !== null) void loadUserDetail(userDetailId);
+        }}
       />
 
       <Card className="mv-card" title="新建工作流草稿" style={{ marginBottom: 16 }}>
@@ -464,15 +533,21 @@ export function WorkflowLibraryPage({
         S4-I · 内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台。
       </Typography.Paragraph>
 
+      <Space size="small" style={{ marginBottom: 12 }} wrap>
+        <Button onClick={() => void handleRefresh()} disabled={refreshing} aria-label="刷新工作流库">
+          {refreshing ? "刷新中…" : "↻ 刷新工作流库"}
+        </Button>
+      </Space>
       <OfflineNotice
         offline={offline}
         hasCache={workflows.length > 0 || builtinWorkflows.length > 0}
-        onReconnect={() => {
-          void loadBuiltins();
-          void refresh();
-          if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
-        }}
+        onReconnect={() => void reconnect()}
       />
+      <WorkflowRefreshingNotice
+        refreshing={refreshing}
+        hasData={workflows.length > 0 || builtinWorkflows.length > 0}
+      />
+      <WorkflowConflictAlert error={conflictError} />
       <WorkflowErrorAlert error={error} />
       <WorkflowOutcomeAlert text={outcome} />
 

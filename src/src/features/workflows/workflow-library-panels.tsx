@@ -79,6 +79,51 @@ export function WorkflowOutcomeAlert({ text }: WorkflowOutcomeAlertProps): JSX.E
   return <Alert type="success" showIcon title={text} style={{ marginBottom: 16 }} />;
 }
 
+export interface WorkflowRefreshingNoticeProps {
+  readonly refreshing: boolean;
+  readonly hasData: boolean;
+}
+
+/**
+ * TC-112.S03 Refreshing: existing data stays visible with an overlay hint,
+ * never the initial skeleton. Distinct copy/test id from Initial Loading.
+ */
+export function WorkflowRefreshingNotice({
+  refreshing,
+  hasData,
+}: WorkflowRefreshingNoticeProps): JSX.Element | null {
+  if (!refreshing || !hasData) return null;
+  return (
+    <Alert
+      data-testid="workflow-refreshing"
+      type="info"
+      showIcon
+      style={{ marginBottom: 16 }}
+      title="正在刷新…（保留上次加载的数据）"
+      description="旧数据保持可见并叠加刷新指示；刷新完成后列表与详情会替换为最新响应。"
+    />
+  );
+}
+
+export interface WorkflowConflictAlertProps {
+  readonly error: AppError | null;
+}
+
+/** TC-112.S03 Conflict: a distinct banner that keeps the user's local input. */
+export function WorkflowConflictAlert({ error }: WorkflowConflictAlertProps): JSX.Element | null {
+  if (error === null) return null;
+  return (
+    <Alert
+      data-testid="workflow-conflict"
+      type="warning"
+      showIcon
+      style={{ marginBottom: 16 }}
+      title="Conflict：同名或版本冲突，本地输入已保留"
+      description={`${error.code}: ${error.message}（correlation_id=${error.correlation_id}）。请修改名称或刷新后再试，系统不会覆盖已有工作流。`}
+    />
+  );
+}
+
 export interface OfflineNoticeProps {
   readonly offline: boolean;
   readonly hasCache: boolean;
@@ -326,6 +371,12 @@ export function BuiltinWorkflowsPanel({
           </span>
         </div>
 
+        {loading && workflows.length > 0 ? (
+          <span className="mv-muted" data-testid="builtin-refreshing">
+            正在刷新内置流程，保留上次列表…
+          </span>
+        ) : null}
+
         {loading && workflows.length === 0 ? (
           <StatePanel state="loading" />
         ) : error !== null && workflows.length === 0 ? (
@@ -340,7 +391,12 @@ export function BuiltinWorkflowsPanel({
             onRetry={onRetry}
           />
         ) : workflows.length === 0 ? (
-          <StatePanel state="empty" emptyLabel="暂无内置流程" emptyCount={0} onRetry={onRetry} />
+          <div>
+            <StatePanel state="empty" emptyLabel="暂无内置流程" emptyCount={0} />
+            <Button size="small" onClick={onRetry}>
+              重新加载内置流程
+            </Button>
+          </div>
         ) : (
           <Table
             rowKey="builtin_key"
@@ -484,12 +540,15 @@ export interface WorkflowListPanelProps {
   readonly workflows: readonly AssetView[];
   readonly busy: boolean;
   readonly offline: boolean;
+  readonly loading?: boolean;
+  readonly onRetry?: () => void;
   readonly onValidate: (workflow: AssetView) => void;
   readonly onPublish: (workflow: AssetView) => void;
   readonly onViewDetail: (workflow: AssetView) => void;
   readonly detail: AssetView | null;
   readonly detailLoading: boolean;
   readonly detailError: AppError | null;
+  readonly onRetryDetail?: () => void;
 }
 
 /** User workflow list + detail (nodes/edges/gates come from `workflow.get`). */
@@ -497,12 +556,15 @@ export function WorkflowListPanel({
   workflows,
   busy,
   offline,
+  loading = false,
+  onRetry,
   onValidate,
   onPublish,
   onViewDetail,
   detail,
   detailLoading,
   detailError,
+  onRetryDetail,
 }: WorkflowListPanelProps): JSX.Element {
   const columns = [
     {
@@ -569,17 +631,47 @@ export function WorkflowListPanel({
       data-testid="workflow-list-panel"
     >
       <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
-        <Table
-          rowKey="asset_id"
-          dataSource={workflows}
-          columns={columns}
-          pagination={false}
-          locale={{ emptyText: "暂无工作流，先新建草稿或采纳内置流程" }}
-        />
+        {loading && workflows.length === 0 ? (
+          <StatePanel state="loading" />
+        ) : workflows.length === 0 ? (
+          <div>
+            <StatePanel
+              state="empty"
+              emptyLabel="暂无工作流，先新建草稿或采纳内置流程"
+              emptyCount={0}
+            />
+            {onRetry === undefined ? null : (
+              <Button size="small" onClick={onRetry}>
+                重新加载工作流
+              </Button>
+            )}
+          </div>
+        ) : (
+          <Table
+            rowKey="asset_id"
+            dataSource={workflows}
+            columns={columns}
+            pagination={false}
+            locale={{ emptyText: "暂无工作流，先新建草稿或采纳内置流程" }}
+          />
+        )}
         {detailLoading ? (
           <StatePanel state="loading" />
         ) : detailError !== null ? (
-          <WorkflowErrorAlert error={detailError} />
+          <section data-testid="workflow-detail-partial" aria-label="列表可见但节点摘要加载失败">
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 8 }}
+              title="Partial Data：列表可见，但该工作流的节点摘要加载失败"
+              description={`${detailError.code}: ${detailError.message}（correlation_id=${detailError.correlation_id}）。缺失字段单独标注，不以空值或零值冒充。`}
+            />
+            {onRetryDetail === undefined ? null : (
+              <Button size="small" onClick={onRetryDetail}>
+                重试加载节点摘要
+              </Button>
+            )}
+          </section>
         ) : detail === null ? null : (
           <UserWorkflowDetail workflow={detail} />
         )}

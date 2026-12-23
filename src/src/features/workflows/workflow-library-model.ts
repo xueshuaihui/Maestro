@@ -106,6 +106,12 @@ export function isPermissionDenied(error: AppError | null): boolean {
   return /PERMISSION|FORBIDDEN|UNAUTHORIZED/i.test(error.code);
 }
 
+/** TC-112.S03 Conflict: conflict-class errors get their own banner, keeping local input. */
+export function isConflictError(error: AppError | null): boolean {
+  if (error === null) return false;
+  return /CONFLICT/i.test(error.code) || /already exists|already published|同名/i.test(error.message);
+}
+
 /** True when an asset row is a seeded built-in template. */
 export function isBuiltinAsset(asset: Pick<AssetView, "asset_id" | "builtin_key">): boolean {
   if (asset.asset_id.startsWith("builtin:")) return true;

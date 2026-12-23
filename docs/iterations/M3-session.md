@@ -432,3 +432,18 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **既有判据归属**：资格不匹配拒绝领取由 `builtin_jobs.rs` 的 claim 资格测试覆盖（任务 `required_role_version_id=builtin:<job_key>:v1`，未具资格成员 `IPC_INVALID_ARGUMENT: ... not qualified`）；「采纳 + 选用」单事务写四表与重复选用禁用由 `builtin_jobs.rs`（四表基线回滚、`already adopted`）与团队库页面测试（「已在本团队」+ 仅该行选用按钮 disabled）覆盖；岗位三段只读由本片 `workflow-library.test.tsx` 与团队库测试共同覆盖。
 - **测试与守卫**：`pnpm test` 通过（`tsc` 后 node 测试 118/118 + 组件测试 78/78，其中本片新增 13 组）；`pnpm lint` 0 错 0 警告；`pnpm typecheck` 通过；`cargo test --lib` 159/159 通过（含新增 S4-I 测试）。Python 守卫见下：`test_schema_invariants`、`test_document_contracts`、`test_doc_encoding`、`builtin_workflow_lint`、`case_lint --strict`、`docs/SHA256SUMS.txt` 全过。
 - **边界**：真实桌面端的逐屏 GUI 验收（P06/P07/P11 点击流、采纳与绑定落库截图、断连与无权限真实路径）由 S4-A 真机验收承担；`tsconfig.ui.json` 已把 `src/features/workflows` 纳入组件测试编译范围。
+
+### 13.9 S4-A 真机 GUI 验收与 P06 九态补全（看板 `rx96na`，2026-12-23）
+- **结论：PASS（真机核心链路全过；页面级自动重连与瞬时九态记为边界并由组件测试覆盖）**。对象为 S4-I 三页签（P06 / P07 / P11）与采纳、绑定、离线行为；release 客户端 `maestro-desktop.exe`（sha256 `0868d124…`），UIA 精确名称点击 + 剪贴板粘贴 + GDI 截图；证据 `evidence/builtin-workflows-s4a/README.md`、`gate.json`、`shots/`（27 张）、`records/{db_compare.json,nav_smoke.json}`、三份 DB 快照（`evidence/` 按 `.gitignore` 仅本机留证）。
+- **验收暴露并修复（提交随本片）**：
+  1. 用户工作流列表此前混入 4 条内置定义且带可点校验/发布按钮（与只读矛盾）：`WorkflowLibraryPage.refresh` 过滤 `!isBuiltinAsset`，用户列表 5→6→7 条，内置仅保留在「内置流程（4）」区。
+  2. 补齐 P06 九态缺口：`workflow-library-model.ts` 新增 `isConflictError`（`CONFLICT` 码 / `already exists` / `同名`）；`workflow-library-panels.tsx` 新增 `WorkflowRefreshingNotice`（旧数据可见 + `workflow-refreshing`）、`WorkflowConflictAlert`（`workflow-conflict`，标题「Conflict：同名或版本冲突，本地输入已保留」）、列表 loading/空态重载（`重新加载工作流`/`重新加载内置流程`）、`workflow-detail-partial`（列表可见但节点摘要失败 + `重试加载节点摘要`）、内置面板 `builtin-refreshing`；`WorkflowLibraryPage` 初值 loading=true、`refreshing` 状态与 `↻ 刷新工作流库` 按钮、冲突错误单独记录且成功/开始操作时清除、离线 3s 轮询 `reconnect` 并重取选中详情。
+  3. 新增第九组组件测试「S4-I / TC-112.S03 nine states」区分 refreshing / conflict / loading / empty / partial data，并覆盖空态重载按钮。
+- **真机已验证**：
+  - **采纳（TC-139.S05）**：真实点击采纳 A → `WORKFLOW_ADOPTED`（`SAAdoptFlow`/`workflow-583533444c08bcaa`）；同名重复 → Conflict 警示保留输入 + `IPC_INVALID_ARGUMENT: ... already exists`；列表/详情来自真实 `workflow.list`/`workflow.get`；DB 逐项与内置 A 相等（节点 11、边 11、`definition_json` 全等、`builtin_key=NULL`、`status=draft`）。
+  - **P07 绑定与 blocked**：剪贴板新建草稿 `s4a-bind-draft`（2 节点 1 边）→ `WORKFLOW_CREATED`；UI 完成 `plan→builtin:growth_marketing:v1`（三段岗位模板只读展示）、`review→builtin:qa_engineer:v1`（`NODE_ROLE_SET`，双节点就绪）；停机以 sqlite 夹具把 `plan` 指向 `builtin:ghost:v9` 重启后显示 `blocked 节点：1` 与 `岗位版本不存在：builtin:ghost:v9（节点所需岗位版本不可用）`，UI 改绑 `builtin:product_manager:v1` 恢复就绪，最终库 `plan=product_manager`、`review=qa_engineer`。
+  - **P11**：chips `流程 4 / 门禁 15 / 检查项 76 / 自动判定 75 / 人工签署 1 / 否决 15（35 项） / 升级单 17 / 能力 7 / 度量 8`、R1/R2/R3、人签 G6.C6、G1 判定口径、H1–H17、7 能力、8 度量逐屏截图且只读。
+  - **断连（TC-139.S04）**：仅杀 daemon 后点击刷新 → `Daemon 未连接：写操作已禁用` + 缓存可能过期 + `重新连接` + `DAEMON_UNAVAILABLE: ... (heartbeat_stale)`；采纳/新建按钮禁用、输入 `s4a offline adopt` 保留但禁用；断连与重连尝试期间 `definitions/versions/events` 始终 `11/11/396`（无重复采纳/发布，`asset.version.published` 保持 8 条）；因客户端 transport 缓存首启端点，页面轮询与手动重连不能挂接新 daemon（`shutdown_completed`），重启客户端后恢复（11 定义、列表 7、内置 4、`Maestro Daemon · 已连接`）。
+  - **回归**：14 个侧栏菜单项按 UIA 精确名称全部点击成功；内容区滚动前后侧栏位置固定 `(38,348)`；无权限真实入口与瞬时九态在 release GUI 不可稳定停帧，分别由组件测试（`builtin-workflow-permission-denied`、九态测试）为证；H11/H2 运行态由 S3-A 引擎用例覆盖（客户端仅 P11 只读升级单总览）。
+- **观察项（不阻断）**：侧栏 `Maestro Daemon · 已连接` 徽标未随页面离线态更新；daemon 异常退出后页面内无法自愈需重启客户端（建议后续由 supervisor 重建 daemon 并刷新端点）。
+- **守卫**：`pnpm test` 通过（`tsc` + node 118/118 + 组件 79/79，含九态新增）、`pnpm lint` 0、`pnpm typecheck`、`pnpm build` 通过；未改 Rust/契约/迁移（契约保持 1.12.0 / 156 / 62 / 262）；`docs/SHA256SUMS.txt` 重算后匹配；既有基线红灯不变。

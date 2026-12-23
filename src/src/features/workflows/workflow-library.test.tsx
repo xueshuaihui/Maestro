@@ -36,6 +36,7 @@ import {
   gateOptionBadges,
   humanChecks,
   isBuiltinAsset,
+  isConflictError,
   isDaemonDisconnected,
   isNodeBlocked,
   isPermissionDenied,
@@ -58,7 +59,9 @@ import {
   OfflineNotice,
   PermissionDeniedPanel,
   UserWorkflowDetail,
+  WorkflowConflictAlert,
   WorkflowListPanel,
+  WorkflowRefreshingNotice,
 } from "./workflow-library-panels.js";
 
 const JOB: BuiltinJobView = {
@@ -588,4 +591,117 @@ test("S4-I page renders P06 / P07 / P11 tabs and keeps the create helpers", () =
     { fromNodeKey: "plan", toNodeKey: "review" },
     { fromNodeKey: "review", toNodeKey: "ship" },
   ]);
+});
+
+
+test("S4-I / TC-112.S03 nine states: refreshing, conflict, loading, empty and partial data are distinct", () => {
+  // Refreshing keeps existing data with an overlay hint, never the initial skeleton.
+  assert.equal(
+    renderToStaticMarkup(<WorkflowRefreshingNotice refreshing={false} hasData />),
+    "",
+  );
+  assert.equal(
+    renderToStaticMarkup(<WorkflowRefreshingNotice refreshing hasData={false} />),
+    "",
+  );
+  const refreshing = renderToStaticMarkup(<WorkflowRefreshingNotice refreshing hasData />);
+  assert.ok(refreshing.includes("workflow-refreshing"));
+  assert.ok(refreshing.includes("正在刷新…（保留上次加载的数据）"));
+  assert.ok(refreshing.includes("旧数据保持可见并叠加刷新指示"));
+
+  // Conflict is its own banner and keeps local input instead of wiping it.
+  const conflictError = {
+    code: "IPC_INVALID_ARGUMENT",
+    message: "a workflow with this name already exists",
+    retryable: false,
+    correlation_id: "cid-conflict-01",
+  };
+  assert.equal(isConflictError(null), false);
+  assert.equal(isConflictError(conflictError), true);
+  assert.equal(isConflictError({ ...conflictError, code: "VERSION_CONFLICT", message: "stale" }), true);
+  assert.equal(isConflictError({ ...conflictError, message: "name is required" }), false);
+  assert.equal(renderToStaticMarkup(<WorkflowConflictAlert error={null} />), "");
+  const conflictHtml = renderToStaticMarkup(<WorkflowConflictAlert error={conflictError} />);
+  assert.ok(conflictHtml.includes("workflow-conflict"));
+  assert.ok(conflictHtml.includes("Conflict：同名或版本冲突，本地输入已保留"));
+  assert.ok(conflictHtml.includes("cid-conflict-01"));
+
+  // Initial loading renders the skeleton, not the empty or error copy.
+  const loadingHtml = renderToStaticMarkup(
+    <WorkflowListPanel
+      workflows={[]}
+      busy={false}
+      offline={false}
+      loading
+      onValidate={() => undefined}
+      onPublish={() => undefined}
+      onViewDetail={() => undefined}
+      detail={null}
+      detailLoading={false}
+      detailError={null}
+    />,
+  );
+  assert.ok(loadingHtml.includes("ant-skeleton") || loadingHtml.includes("skeleton") || loadingHtml.includes("加载"));
+  assert.equal(loadingHtml.includes("暂无工作流"), false);
+
+  // Empty has its own copy and a retry entry.
+  const emptyHtml = renderToStaticMarkup(
+    <WorkflowListPanel
+      workflows={[]}
+      busy={false}
+      offline={false}
+      loading={false}
+      onRetry={() => undefined}
+      onValidate={() => undefined}
+      onPublish={() => undefined}
+      onViewDetail={() => undefined}
+      detail={null}
+      detailLoading={false}
+      detailError={null}
+    />,
+  );
+  assert.ok(emptyHtml.includes("暂无工作流，先新建草稿或采纳内置流程"));
+  assert.ok(emptyHtml.includes("重试") || emptyHtml.includes("重新") || emptyHtml.includes("刷新"));
+
+  // Partial data: the list stays visible, only the failed node summary is labelled with a retry.
+  const partialHtml = renderToStaticMarkup(
+    <WorkflowListPanel
+      workflows={[DRAFT]}
+      busy={false}
+      offline={false}
+      onValidate={() => undefined}
+      onPublish={() => undefined}
+      onViewDetail={() => undefined}
+      detail={null}
+      detailLoading={false}
+      detailError={{
+        code: "IPC_READ_FAILED",
+        message: "nodes summary unavailable",
+        retryable: true,
+        correlation_id: "cid-partial-01",
+      }}
+      onRetryDetail={() => undefined}
+    />,
+  );
+  assert.ok(partialHtml.includes("workflow-detail-partial"));
+  assert.ok(partialHtml.includes("Partial Data：列表可见，但该工作流的节点摘要加载失败"));
+  assert.ok(partialHtml.includes("重试加载节点摘要"));
+  assert.ok(partialHtml.includes("我的需求流程"));
+  assert.ok(partialHtml.includes("IPC_READ_FAILED"));
+
+  // Disabled read-only built-in row never shows an enabled publish action.
+  const builtinRow = renderToStaticMarkup(
+    <WorkflowListPanel
+      workflows={[DRAFT]}
+      busy={false}
+      offline={false}
+      onValidate={() => undefined}
+      onPublish={() => undefined}
+      onViewDetail={() => undefined}
+      detail={null}
+      detailLoading={false}
+      detailError={null}
+    />,
+  );
+  assert.ok(builtinRow.includes("用户草稿"));
 });

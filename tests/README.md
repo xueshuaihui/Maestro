@@ -78,3 +78,8 @@ ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile �
 
 - `cd src && pnpm test`：含 `src/src/features/workflows/workflow-library.test.tsx`（生成目录与源资产逐字段漂移守卫、P06 只读徽标/只读详情/无权限隐藏/离线提示、P07 节点岗位 `blocked` 投影与三段只读模板、P11 门禁/76 检查项/人签/H1–H17/能力/度量）与 `src/src/ipc.test.ts` 的 `builtinWorkflow.list/adopt` 与 `workflow.get` 附加字段契约测试；`cd src-tauri/desktop && cargo test --lib` 覆盖 `s4_i_workflow_get_*`（节点岗位不可用 → `blocked` 指名版本，改绑恢复）。
 - `python scripts/gen_builtin_workflow_ui_data.py [--check]`：从 `data/builtin-workflows/v1.0.0.json` 生成/校验 `src/src/features/workflows/builtin-workflow-data.ts`。
+
+## 内置工作流 S4-A 真机 GUI 验收（本机留证，随 `evidence/` 被忽略）
+
+- `evidence/builtin-workflows-s4a/`：`README.md`（截图清单与判据结论）、`gate.json`、`shots/`（27 张 UIA 驱动截图）、`records/{db_compare.json,nav_smoke.json}`、`harness-scripts/`（UIA 驱动、剪贴板输入、采纳与新建脚本）、DB 快照 `maestro-pre.db`/`maestro-mid.db`/`maestro-post.db`；覆盖 P06 采纳/冲突/只读、P07 绑定与 blocked 夹具/改绑恢复、P11 全章节、断连写禁用与输入保留、重启恢复、14 导航与侧栏固定回归。
+- `cd src && pnpm test` 中 `workflow-library.test.tsx` 第九组「TC-112.S03 nine states」验证 Refreshing/Conflict/Loading/Empty/Partial Data 态与空态重载按钮；瞬时与无权限态以组件测试为证（真机边界见 `gate.json`）。

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S4-A 真机验收与 P06 九态补全（看板 `rx96na`）
+
+- **真机验收通过（release 客户端 + UIA 精确名称驱动，证据 `evidence/builtin-workflows-s4a/`）**：P06 内置只读与采纳（`WORKFLOW_ADOPTED`，采纳结果节点 11/边 11/`definition_json` 与内置 A 全等）、重复采纳 Conflict 保留输入、用户列表与内置分离；P07 新建草稿并绑定 `plan→builtin:growth_marketing:v1`、`review→builtin:qa_engineer:v1` 均 `NODE_ROLE_SET` 且三段岗位模板只读展示，`builtin:ghost:v9` 夹具显示 `blocked` 指名缺失版本，UI 改绑 `builtin:product_manager:v1` 恢复就绪；P11 全章节只读渲染（chips 4/15/76/75/1/15(35)/17/7/8、R1/R2/R3、G6.C6、G1 口径、H1–H17、7 能力、8 度量）。
+- **验收修复**：用户工作流列表过滤内置定义（不再混入 4 条内置并可点校验/发布）；P06 补齐 `isConflictError`/`WorkflowConflictAlert`（`workflow-conflict`）、`WorkflowRefreshingNotice`（`workflow-refreshing`）、空态重载（`重新加载工作流`/`重新加载内置流程`）、`workflow-detail-partial`（`重试加载节点摘要`）、`builtin-refreshing`、离线 3s 轮询重连并重取选中详情及「↻ 刷新工作流库」按钮；新增组件测试覆盖九态（`TC-112.S03`）。
+- **断连验证（TC-139.S04）**：仅杀 daemon 后显示「Daemon 未连接：写操作已禁用」+ 缓存可能过期提示 + `DAEMON_UNAVAILABLE`；写按钮禁用，已填 `s4a offline adopt` 保留且禁用；断连与重连尝试期间 `definitions/versions/events` 保持 `11/11/396`（`asset.version.published` 仍 8 条，无重复采纳/发布）。边界：客户端 transport 缓存首启 daemon 端点，页面轮询/重连按钮无法挂接新 daemon（`heartbeat_stale`/`shutdown_completed`），需重启客户端恢复；组件测试覆盖 mock 重连重取。
+- **测试**：`pnpm test`（node 118/118 + 组件 79/79）、`pnpm lint` 0、`pnpm typecheck`、`pnpm build` 通过；契约/迁移未改（1.12.0 / 156 / 62 / 262）。详见 `docs/iterations/M3-session.md` §13.9。
+
 ## Unreleased — 2026-12-23 内置工作流 S4-I 工作流库 / 门禁工作台 UI（看板 `r24kwy`）
 
 - **后端只读投影（契约仍为 1.12.0 / 156 / 62 / 262，未加命令/事件/`$defs`）**：`workflow.get` 在既有 `Asset` 上补充 `builtin_key`、`gates`、`gate_options`、`nodes`、`edges`，每个节点计算 `role_state`（`ready` / `blocked`）与 `role_block_reason`（岗位版本缺失、未发布或归档时指明具体版本）；新增 Rust 测试覆盖内置 A 节点就绪 → 岗位归档后 `blocked` → 改绑后恢复。
