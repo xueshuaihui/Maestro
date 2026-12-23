@@ -56,3 +56,21 @@ maestro-application = { path = "../crates/maestro-application" }
 # root workspace; the crate is already resolved in src-tauri/Cargo.lock, so the
 # root lock gains no package and this lock gains no registry package.
 maestro-ipc = { path = "../crates/maestro-ipc" }
+# UPD-001 (docs/48) runtime pack updater. Each crate below is covered by the
+# DOC-042 decision card UPD-DEP-01 (docs/49_UPD-DEP-01_更新器依赖决策卡.md):
+# Ed25519 verification must happen in-process (the key is pinned in this
+# binary), tar/gzip/zstd are the pack formats, and HTTP uses the platform TLS
+# stack so the app ships no second TLS implementation.
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+tar = "0.4"
+flate2 = "1"
+zstd = "0.13"
+reqwest = { version = "0.13", default-features = false, features = [
+    "blocking",
+    "native-tls",
+    "json",
+] }
+semver = "1"
+# base64 0.21 is already in this lock file (through tauri), so the signature
+# envelope decoding adds no new package.
+base64 = "0.21"

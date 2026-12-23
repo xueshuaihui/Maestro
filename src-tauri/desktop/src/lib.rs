@@ -34,6 +34,8 @@ mod employees;
 mod f3_capabilities;
 mod tasks;
 mod workspaces;
+// UPD-001 (docs/48): runtime pack updater (verify / stage / activate / roll back).
+mod update;
 // TASK-I1.1-013: the discovery runtime (scan orchestration + the four existing
 // discovery tables + the three cli.scan.* events). No new command surface lives
 // here; the three arms are dispatched in `daemon.rs` and proxied below.
@@ -2894,14 +2896,151 @@ fn runtime_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Box<dyn std
     Ok(base.join("runtime"))
 }
 
+/// Process-wide updater handle: the protocol handler and the boot guard must see
+/// exactly one engine, or two writers could disagree about `active.json`.
+#[derive(Clone)]
+struct UpdateState(std::sync::Arc<std::sync::Mutex<update::Engine>>);
+
+fn content_type(path: &str) -> &'static str {
+    match path.rsplit('.').next().unwrap_or_default() {
+        "html" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" | "map" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "wasm" => "application/wasm",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Serve one file out of an activated runtime pack. Returns `None` when the
+/// pack does not contain it, so the caller can fall back to the built-in assets.
+fn serve_from_pack(root: &std::path::Path, relative: &str) -> Option<Vec<u8>> {
+    let mut candidate = root.join(relative);
+    // Client-side routes have no extension: fall back to the pack's index.html.
+    if !candidate.is_file() && !relative.contains('.') {
+        candidate = root.join("index.html");
+    }
+    let canonical_root = root.canonicalize().ok()?;
+    let canonical = candidate.canonicalize().ok()?;
+    if !canonical.starts_with(&canonical_root) {
+        return None;
+    }
+    std::fs::read(canonical).ok()
+}
+
 pub fn run() {
     // The same binary is the daemon: `--daemon` never boots a window.
     if let Some(code) = daemon::maybe_run_from_args() {
         std::process::exit(code);
     }
+    // The same binary also verifies/activates packs from a terminal, which is
+    // how the update chain is tested without driving the GUI.
+    if let Some(code) = update::maybe_run_from_args() {
+        std::process::exit(code);
+    }
     tauri::Builder::default()
+        .register_uri_scheme_protocol("maestro", |ctx, request| {
+            let app = ctx.app_handle();
+            let state = app.state::<UpdateState>();
+            let raw_path = request.uri().path().trim_start_matches('/').to_string();
+            let path = if raw_path.is_empty() {
+                "index.html".to_string()
+            } else {
+                raw_path
+            };
+            let pack_root = {
+                let engine = match state.0.lock() {
+                    Ok(engine) => engine,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                engine.active().and_then(|pointer| engine.web_dir(&pointer))
+            };
+            if let Some(root) = pack_root {
+                if let Some(bytes) = serve_from_pack(&root, &path) {
+                    return tauri::http::Response::builder()
+                        .status(200)
+                        .header("Content-Type", content_type(&path))
+                        .header("Cache-Control", "no-store")
+                        .body(bytes)
+                        .expect("static response");
+                }
+            }
+            // No active pack, or the pack does not have this file: the assets
+            // compiled into the shell are the floor (docs/48 §3).
+            if let Some(asset) = app.asset_resolver().get(path.clone()) {
+                return tauri::http::Response::builder()
+                    .status(200)
+                    .header("Content-Type", asset.mime_type)
+                    .header("Cache-Control", "no-store")
+                    .body(asset.bytes)
+                    .expect("static response");
+            }
+            tauri::http::Response::builder()
+                .status(404)
+                .header("Content-Type", "text/plain; charset=utf-8")
+                .body(b"not found".to_vec())
+                .expect("static response")
+        })
+        .on_page_load(|webview, payload| {
+            if let tauri::webview::PageLoadEvent::Finished = payload.event() {
+                let app = webview.app_handle();
+                let state = app.state::<UpdateState>();
+                let engine = match state.0.lock() {
+                    Ok(engine) => engine,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                if let Err(err) = engine.confirm_boot() {
+                    eprintln!("[maestro-update] confirm_boot failed: {err}");
+                }
+            }
+        })
         .setup(|app| {
             let dir = runtime_dir(app.handle())?;
+            // The updater owns its own subtree of the runtime directory and is
+            // created before the window so the protocol handler always has it.
+            let data_dir = app
+                .path()
+                .app_local_data_dir()
+                .map_err(|err| format!("app_local_data_dir: {err}"))?;
+            let engine = update::Engine::new(&data_dir, None)
+                .map_err(|err| format!("updater init: {err}"))?;
+            let boot = engine
+                .prepare_boot()
+                .map_err(|err| format!("updater boot: {err}"))?;
+            if let Some(pointer) = &boot.promoted {
+                eprintln!(
+                    "[maestro-update] activated {} {}",
+                    pointer.release_id, pointer.runtime_version
+                );
+            }
+            if let Some(pointer) = &boot.rolled_back {
+                eprintln!("[maestro-update] rolled back to {}", pointer.release_id);
+            }
+            match &boot.active {
+                Some(pointer) => eprintln!(
+                    "[maestro-update] serving {} {}",
+                    pointer.release_id, pointer.runtime_version
+                ),
+                None => eprintln!("[maestro-update] serving built-in UI"),
+            }
+            let engine = std::sync::Arc::new(std::sync::Mutex::new(engine));
+            app.manage(UpdateState(std::sync::Arc::clone(&engine)));
+            // The window is created here rather than from tauri.conf.json so the
+            // URL can point at the `maestro://` scheme that serves the active pack.
+            let url = "maestro://localhost/index.html"
+                .parse()
+                .map_err(|err| format!("update url: {err}"))?;
+            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url))
+                .title("Maestro Desktop Client")
+                .inner_size(1280.0, 800.0)
+                .resizable(true)
+                .build()?;
             // One Supervisor instance is shared by the system bridge and the
             // db.* commands: exactly one 015 spawn gate for the whole app.
             let supervisor = Arc::new(Supervisor::new(dir));
@@ -4067,5 +4206,97 @@ mod acl_tests {
             registered_command_names(&narrowed).is_err(),
             "removing a command must be rejected by the invoke_handler guard"
         );
+    }
+}
+
+#[cfg(test)]
+mod update_serve_tests {
+    use super::*;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn pack_root(tag: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "maestro-upd-serve-{tag}-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("web/assets")).unwrap();
+        fs::write(root.join("web/index.html"), b"<html>pack</html>").unwrap();
+        fs::write(root.join("web/assets/app.js"), b"console.log(1)").unwrap();
+        root.join("web")
+    }
+
+    #[test]
+    fn serves_files_out_of_the_pack() {
+        let web = pack_root("file");
+        assert_eq!(
+            serve_from_pack(&web, "assets/app.js").unwrap(),
+            b"console.log(1)".to_vec()
+        );
+        let _ = fs::remove_dir_all(web.parent().unwrap());
+    }
+
+    #[test]
+    fn extensionless_routes_fall_back_to_the_pack_index() {
+        let web = pack_root("spa");
+        assert_eq!(
+            serve_from_pack(&web, "work/items").unwrap(),
+            b"<html>pack</html>".to_vec()
+        );
+        let _ = fs::remove_dir_all(web.parent().unwrap());
+    }
+
+    #[test]
+    fn missing_files_report_none_so_the_shell_assets_can_answer() {
+        let web = pack_root("missing");
+        assert!(serve_from_pack(&web, "assets/nope.js").is_none());
+        let _ = fs::remove_dir_all(web.parent().unwrap());
+    }
+
+    #[test]
+    fn traversal_never_leaves_the_pack() {
+        let web = pack_root("escape");
+        let outside = web.parent().unwrap().parent().unwrap().join("secret.txt");
+        fs::write(&outside, b"top secret").unwrap();
+        for attempt in [
+            "../secret.txt",
+            "../../secret.txt",
+            "assets/../../../secret.txt",
+            "..%2fsecret.txt",
+        ] {
+            assert!(
+                serve_from_pack(&web, attempt).is_none(),
+                "{attempt:?} must not be served"
+            );
+        }
+        let _ = fs::remove_dir_all(web.parent().unwrap());
+    }
+
+    #[test]
+    fn content_types_cover_the_binary_assets_tauri_must_render() {
+        assert_eq!(content_type("index.html"), "text/html; charset=utf-8");
+        assert_eq!(
+            content_type("assets/app.js"),
+            "text/javascript; charset=utf-8"
+        );
+        assert_eq!(content_type("x.css"), "text/css; charset=utf-8");
+        assert_eq!(content_type("a.woff2"), "font/woff2");
+        assert_eq!(content_type("a.png"), "image/png");
+        assert_eq!(content_type("noext"), "application/octet-stream");
+    }
+
+    #[test]
+    fn a_root_path_resolves_to_the_pack_index() {
+        let web: &Path = &pack_root("root");
+        assert_eq!(
+            serve_from_pack(web, "index.html").unwrap(),
+            b"<html>pack</html>".to_vec()
+        );
+        let _ = fs::remove_dir_all(web.parent().unwrap());
     }
 }

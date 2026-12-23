@@ -100,8 +100,57 @@ def detect_runtime_version(repo: Path) -> str:
 
 
 def detect_db_schema(repo: Path) -> str:
+    """Highest schema version reachable by the repo's migrations.
+
+    The desktop shell stamps `DB_SCHEMA_VERSION` from the same files at build
+    time (`src-tauri/desktop/build.rs`), so reading `docs/MANIFEST.md` here would
+    make the packer drift from the shell whenever the manifest lags a migration —
+    that produces packs the shell rejects with `UPD_DB_SCHEMA`. Mirror the
+    build-script rule, then fall back to the manifest only if migrations are
+    unreadable.
+    """
+    latest: tuple[int, str] | None = None
+    migrations = repo / "migrations"
+    if migrations.is_dir():
+        for path in sorted(migrations.glob("*.sql")):
+            name = path.name
+            digits = ""
+            for char in name:
+                if not char.isdigit():
+                    break
+                digits += char
+            if not digits:
+                continue
+            stem = name[: -len(".sql")] if name.endswith(".sql") else name
+            tail = stem.split("_", 1)[1] if "_" in stem else ""
+            if tail == "initial":
+                version = "1.2.0"
+            elif tail.startswith("v1_"):
+                target = tail.rsplit("_to_", 1)[-1]
+                parts = target[len("v1_"):].split("_") if target.startswith("v1_") else target.split("_")
+                minor = parts[0] if parts else ""
+                patch = parts[1] if len(parts) > 1 else "0"
+                version = f"1.{minor}.{patch}"
+            else:
+                continue
+            if latest is None or _semver_key(version) > _semver_key(latest[1]):
+                latest = (int(digits), version)
+    if latest is not None:
+        return latest[1]
     value = _read_first(repo / "docs/MANIFEST.md", r"^-\s*Database schema:\s*(\S+)\s*$")
     return value or "0.0.0"
+
+
+def _semver_key(version: str) -> tuple[int, ...]:
+    parts = []
+    for part in version.split("."):
+        digits = ""
+        for char in part:
+            if not char.isdigit():
+                break
+            digits += char
+        parts.append(int(digits or 0))
+    return tuple(parts)
 
 
 def validate_relative_path(rel: str) -> None:
