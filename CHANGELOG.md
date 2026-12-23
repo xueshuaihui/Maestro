@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-23 后续修复（F4）
+
+- **F4 GUI 自建 daemon 子进程 exit 5 定界**：`acp.rs` 增加失败有界诊断（spawn 元数据/退出码/stderr 尾部，逐次独立临时文件并清理），协议与 IPC 契约不变。沙箱内 `os.startfile` 启动仍复现 exit=5（stderr 空）；改由 `explorer.exe` ShellExecute 真正脱离工具链沙箱后，GUI 自建 daemon 正常拉起 ACP 并完成 `run-m0-8679902746ba6fe4-4`（completed，30.0s，`stop_reason=end_turn`，模型回答 `MAESTRO-F4-OK`）。结论：exit 5 属 WorkBuddy 工具链沙箱环境边界，非 Maestro 缺陷。PASS，见 `evidence/followup-f4/README.md`。
+
 ## Unreleased — 2026-12-23 后续修复（F3）
 
 - **F3 需求修订绑定 / 节点岗位版本 / 手工注册 CLI**：契约 1.10.0 → 1.11.0（154 命令 / 62 事件 / 258 `$defs`），additive 新增 `workItem.bindRevisions`、`workflow.setNodeRole`、`cli.register`，补齐 Tauri ACL 与界面入口（工作流库节点岗位、需求工作台绑定修订、启动与资源手工注册 CLI）。真机 GUI 全程不直接改数据库走通团队/工作流/需求/绑定/任务领取/分发链路，PASS，见 `evidence/followup-f3/README.md`。

@@ -10,7 +10,7 @@
 use std::io::{BufRead, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -86,11 +86,40 @@ impl AcpRunner for ProcessAcpRunner {
             .unwrap_or(false);
 
         let mut command = build_command(cli_path, is_script);
+        // F4 diagnostic: capture child stderr to a bounded temp file so an
+        // early exit (e.g. exit code 5) can be diagnosed without changing the
+        // ACP protocol or leaking diagnostics on the IPC wire. Each spawn gets
+        // its own file so concurrent runs in one daemon cannot interleave.
+        static ACP_DIAG_SEQ: AtomicU64 = AtomicU64::new(0);
+        let stderr_path = std::env::temp_dir().join(format!(
+            "maestro-acp-{}-{}.stderr",
+            std::process::id(),
+            ACP_DIAG_SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        let stderr_file = std::fs::File::create(&stderr_path).ok();
+        let stderr_redirection = stderr_file
+            .as_ref()
+            .and_then(|file| file.try_clone().ok())
+            .map(Stdio::from)
+            .unwrap_or(Stdio::null());
         command
             .current_dir(cwd)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null());
+            .stderr(stderr_redirection);
+        let spawn_description = format!("{command:?}");
+        let env_summary = [
+            "PATH",
+            "USERNAME",
+            "USERPROFILE",
+            "SESSIONNAME",
+            "TEMP",
+            "CODEBUDDY_API_KEY",
+        ]
+        .iter()
+        .map(|key| format!("{key}={}", std::env::var(key).is_ok()))
+        .collect::<Vec<_>>()
+        .join(" ");
         // Windows: never flash a console window when the daemon spawns the CLI.
         #[cfg(windows)]
         {
@@ -99,9 +128,24 @@ impl AcpRunner for ProcessAcpRunner {
             command.creation_flags(CREATE_NO_WINDOW);
         }
 
-        let mut child = command.spawn().map_err(|error| {
-            AcpError::Io(format!("spawn {} failed: {error}", cli_path.display()))
-        })?;
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                log_spawn_failure(
+                    &spawn_description,
+                    cwd,
+                    &env_summary,
+                    None,
+                    &format!("spawn {} failed: {error}", cli_path.display()),
+                    &stderr_path,
+                );
+                return Err(AcpError::Io(format!(
+                    "spawn {} failed: {error}",
+                    cli_path.display()
+                )));
+            }
+        };
+        drop(stderr_file);
         let stdin = child
             .stdin
             .take()
@@ -140,6 +184,26 @@ impl AcpRunner for ProcessAcpRunner {
         done.store(true, Ordering::Relaxed);
         let _ = watchdog.join();
         if let Ok(mut handle) = child.lock() {
+            if result.is_err() {
+                let exit = handle.try_wait().ok().flatten().map(|status| {
+                    status
+                        .code()
+                        .map(|code| code.to_string())
+                        .unwrap_or_else(|| "signal".to_string())
+                });
+                log_spawn_failure(
+                    &spawn_description,
+                    cwd,
+                    &env_summary,
+                    exit.as_deref(),
+                    &result
+                        .as_ref()
+                        .err()
+                        .map(AcpError::message)
+                        .unwrap_or_default(),
+                    &stderr_path,
+                );
+            }
             // Some ACP CLIs (e.g. CodeBuddy CN) keep the process alive after
             // `session/prompt` returns its terminal result, waiting for more
             // stdin. `drive_session` already has the final response, so the
@@ -151,11 +215,41 @@ impl AcpRunner for ProcessAcpRunner {
             }
             let _ = handle.wait();
         }
+        // Failure diagnostics already removed the file; a successful run removes
+        // it here so no per-spawn temp file is left behind.
+        let _ = std::fs::remove_file(&stderr_path);
         if timed_out.load(Ordering::Relaxed) {
             return Err(AcpError::Timeout { timeout_ms });
         }
         result
     }
+}
+
+/// Emit one bounded diagnostic line to the daemon's own stdout/stderr log for
+/// an ACP child that failed before producing a valid response. Never carries
+/// secrets or prompt text; only spawn metadata, exit status and stderr tail.
+fn log_spawn_failure(
+    spawn_description: &str,
+    cwd: &Path,
+    env_summary: &str,
+    exit_code: Option<&str>,
+    error: &str,
+    stderr_path: &Path,
+) {
+    let stderr_tail = std::fs::read(stderr_path)
+        .map(|bytes| {
+            let text = String::from_utf8_lossy(&bytes);
+            let tail: String = text.chars().rev().take(500).collect();
+            tail.chars().rev().collect::<String>()
+        })
+        .unwrap_or_default();
+    let _ = std::fs::remove_file(stderr_path);
+    eprintln!(
+        "[maestro-acp-diag] spawn={spawn_description} cwd={} exit={} env={env_summary} error={error} stderr_tail={}",
+        cwd.display(),
+        exit_code.unwrap_or("running"),
+        stderr_tail.replace(['\r', '\n'], " | ")
+    );
 }
 
 #[cfg(windows)]
