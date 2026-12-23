@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S3-I（看板 `rYbPYP`）
+
+- **门禁判定引擎（纯脚本、契约不变 1.12.0 / 156 / 62 / 262）**：新增 `scripts/workflow_engine/`（`asset/expr/documents/context/engine/capabilities/metrics/preflight_checks/case_baseline/samples`）与入口 `scripts/preflight.py`、`scripts/check_evidence_t18.py`：解析全部 76 条检查表达式与 35 条门禁否决触发器（受限表达式语法，无 `eval`），按事项目录只读取证并执行 T18 三字段校验（`ts/version/producer`，缺/不可读即该检查项 fail）；四态判定 `pass/conditional/reject/terminate`，一票否决优先于 R1/R2/R3 与人签；`conditional` 不伪造签名并附 24h 补件清单；R1 两次返工额度用尽开 H1、同一检查项连续 3 次失败开 H7 并挂 blocked（篡改 `gates/*.yaml` attempt 被拒绝）；R2 按检查项映射开 H15/H16/H9/H14/H8/H1，R3 写 `S7/gray.yaml.auto_rollbacks` 且失败开 H10；H1–H17 升级单逐字使用资产表中的 target/deadline_hours/timeout_default 与四节正文。
+- **能力与等级**：`process/capabilities.yaml` 7 项能力降级与证据链接，`item.level=min(风险上限, 能力上限)`；能力缺失走人工核对记录分支（G5.C4/G5.C6/G7.C3）或 G7.C2 一律 fail；请求等级超上限开 H11 且只写上限、不自我提权，不可逆动作/对外通知开 H2/H5。
+- **预检与度量**：`scripts/preflight.py` 实现 SC-01~SC-20（SC-13 人工确认、SC-14 脚本+cross_check、其余脚本），20 项违例注入均非零退出并输出 SC 编号；`metrics.compute_metrics` 只读计算 M-01~M-08；`case_baseline` 对 B 流程 red 场景阻断领取。
+- **测试**：`tests/test_builtin_workflow_engine.py` 26 组全过（TC-138.S01~S06、TC-132.S02~S07/S09、TC-133.S02~S05、TC-134.S02~S05、TC-135.S02~S05，含正向 A 流程 8 门禁全 pass + 预检 20/20）。详见 `docs/iterations/M3-session.md` §13.6 与 `docs/10_IPC_API与事件契约.md` S3-I 段。
+
 ## Unreleased — 2026-12-23 内置工作流 S2-A（看板 `rY6OrA`）
 
 - **S2-A 真机后端验收（通过，96/96）**：新增独立验收脚本 `evidence/builtin-workflows-s2a/verify_backend_acceptance.py`，在隔离 runtime/db 上启动真实 `maestro-desktop.exe --daemon`（debug，契约 1.12.0 / schema 1.6.0），经真机 TCP IPC 覆盖 TC-136.S01~S04 与 TC-139.S01~S03：只读拒绝不占幂等键、四流程独立采纳与 WF-001/WF-002 共存、编辑发布新版本、幂等重放与冲突、删除内置定义后 seed 恢复、并发同名采纳、并发同键不同请求体、并发同 `expected_version` 更新与并发发布、重启持久化；证据 `evidence/builtin-workflows-s2a/`（`report.json` / `gate.json` / README）。两次独立运行均 96/96 PASS。
