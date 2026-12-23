@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-23 FINAL 复审（看板 `rXl8sd`）
+
+- **FINAL 整体验收复审（通过）**：F1–F5 完成后重跑：纯 GUI（`explorer.exe` 启动、GUI 自建 daemon，零 SQL 写入）走通手工注册 CLI → 两节点工作流（plan=产品经理 / build=前端）→ 团队选用两岗位 → 需求绑定修订 → 迭代/任务与 2 正 2 负岗位资格领取 → 真实 ACP 分发 `run-m0-3c6ecb389af6cad0-1`（completed，6.0s，`stop_reason=end_turn`，模型 `deepseek-v4.1-flash`，回答 `MAESTRO-FR-OK`）→ 重启读回一致；AC-2 岗位内容四方一致，AC-3 门禁（前端 113+65、desktop lib 129、契约 154/62/258；既有基线红灯单列），AC-4 beat.1 产物校验和一致。复审报告 `evidence/final-rerun/README.md`，详见 `docs/iterations/M3-session.md` §12.13。
+- **测试修复**：`src-tauri/desktop/tests/supervisor_live.rs` 的 `tc025_tc106_live_daemon_bridge_delegation_and_shutdown` 硬编码契约版本 `1.10.0`，改为 `1.11.0`（F3 契约升版时遗漏），单测与整包重跑通过（仅余 3 项既有 lock 基线红灯）。
+- **发布说明**：已发布 `0.0.1-beat.1` 产物（tag `9bed7a8`）不含 F1–F5；如需交付修复需另切 prerelease（建议 `0.0.1-beat.2`，发布时间待负责人确认）。
+
 ## Unreleased — 2026-12-23 后续修复（F5）
 
 - **F5 模型回答回收**：非沙箱环境 CodeBuddy CN CLI 已恢复，真机 GUI 自建 daemon 分发 `run-m0-8679902746b05196-5` 终态 `completed`（7.0s，`stop_reason=end_turn`，模型 `deepseek-v4.1-flash`/`auto`，`assistant_text="MAESTRO-F5-OK"`，无错误码、`quota=null`）；重启 GUI 后点击会话记录读回一致。PASS，见 `evidence/followup-f5/README.md`。
@@ -12,9 +18,11 @@
 
 - **F3 需求修订绑定 / 节点岗位版本 / 手工注册 CLI**：契约 1.10.0 → 1.11.0（154 命令 / 62 事件 / 258 `$defs`），additive 新增 `workItem.bindRevisions`、`workflow.setNodeRole`、`cli.register`，补齐 Tauri ACL 与界面入口（工作流库节点岗位、需求工作台绑定修订、启动与资源手工注册 CLI）。真机 GUI 全程不直接改数据库走通团队/工作流/需求/绑定/任务领取/分发链路，PASS，见 `evidence/followup-f3/README.md`。
 
-## Unreleased — 2026-12-23 后续修复（F1）
+## Unreleased — 2026-12-23 后续修复（F2）
 
 - **F2 ACP 文本收集与拒答展示**：`push_text()` 仅收 `agent_message_chunk`，prompt 回显不再被当作回答；拒答详情独立落执行日志并在结果卡显示。真机 run 14 验收 PASS，见 `evidence/followup-f2/README.md`。
+
+## Unreleased — 2026-12-23 后续修复（F1）
 
 - **F1 术语统一**：用户可见界面与产品文档中的「角色」统一为「岗位」（岗位库、岗位资格、所需岗位版本、内置岗位）；代码标识与线协议保持 `role.*` 不变。岗位库新增岗位名称/来源列，内置岗位只读标记与禁用发布，自建岗位可新建/发布。真机 GUI 验收与门禁 PASS，见 `evidence/followup-f1/README.md`。
 
