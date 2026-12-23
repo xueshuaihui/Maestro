@@ -23,3 +23,12 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Update signing material (UPD-001 §13). The secret key is a signing credential:
+# committing it would let anyone publish a "valid" runtime pack to every install.
+# The public half is meant to be pinned in the shell and is NOT ignored.
+.devkeys/*.key.json
+
+# Scratch data dir for testing the updater against a local source
+# (MAESTRO_DATA_DIR=.devdata, UPD-001 §10.6).
+.devdata/
