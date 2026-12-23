@@ -885,8 +885,9 @@ def test_tc133_s05_red_cases_block_claim() -> None:
     check(raised, "ensure_ready raises")
     update_yaml(case_dir / "TC-999.yaml", scenarios=[{"id": "TC-999.S01", "status": "green"}])
     check(case_baseline.check_ready(case_dir)["ok"] is True, "all green allows claim")
-    real_red = case_baseline.red_scenarios(ROOT / "cases" / "workflow" / "TC-133.yaml")
-    check(real_red and all(item["id"].startswith("TC-133.") for item in real_red), "real TC-133 has red scenarios")
+    workflow_cases = [ROOT / "cases" / "workflow" / f"TC-{n}.yaml" for n in range(132, 140)]
+    real_ready = case_baseline.check_ready(workflow_cases)
+    check(real_ready["ok"] is True and not real_ready["red_ids"], "real TC-132~TC-139 scenarios are all green after FINAL acceptance")
 
 
 def test_tc134_s02_i1_grading_and_notify() -> None:

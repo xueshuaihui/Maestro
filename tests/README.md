@@ -83,3 +83,9 @@ ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile �
 
 - `evidence/builtin-workflows-s4a/`：`README.md`（截图清单与判据结论）、`gate.json`、`shots/`（27 张 UIA 驱动截图）、`records/{db_compare.json,nav_smoke.json}`、`harness-scripts/`（UIA 驱动、剪贴板输入、采纳与新建脚本）、DB 快照 `maestro-pre.db`/`maestro-mid.db`/`maestro-post.db`；覆盖 P06 采纳/冲突/只读、P07 绑定与 blocked 夹具/改绑恢复、P11 全章节、断连写禁用与输入保留、重启恢复、14 导航与侧栏固定回归。
 - `cd src && pnpm test` 中 `workflow-library.test.tsx` 第九组「TC-112.S03 nine states」验证 Refreshing/Conflict/Loading/Empty/Partial Data 态与空态重载按钮；瞬时与无权限态以组件测试为证（真机边界见 `gate.json`）。
+
+## 内置工作流 FINAL 整体验收（本机留证，随 `evidence/` 被忽略）
+
+- `python scripts/m4_builtin_workflows_demo.py`：FINAL 验收入口。在隔离 runtime/DB 上拉起真实 release 客户端 `--daemon`，真实 JSON-RPC 走通 A/B/C/D 四流程（`builtinWorkflow.list` → `adopt` → `workflow.get` → `setNodeRole` → `workItem.create` → 门禁正向 + 反例拦截 + T18/preflight + 幂等重放 + 内置哈希不变）与团队四表采纳/移除/重选；随后运行 18 项 Python/前端/Rust 守卫（日志写入 `--evidence-dir/gates/`），聚合 S2-A/S3-A/S4-A 与本次证据为 48 份 `scenarios/<TC-ID>/gate.json` 及顶层 `gate.json`/`report.json`。退出码 0 = 48/48 PASS 且无守卫失败；支持 `--skip-guards`（仅演示与聚合）、`--no-daemon`（仅聚合）、`--evidence-dir`、`--exe`。默认输出 `evidence/builtin-workflows-final/`。
+- `scripts/workflow_engine/demo_fixtures.py`：从 S3-A 独立验收脚本提取的 A/B/C/D 事项夹具构造与流程 runner（`write_a_docs/...`、`a_flow_run/...`、`patch_md/patch_yaml`、`run_preflight`），FINAL 演示输出 `demo/{A,B,C,D}/item_pass`、`item_block`、`t18.log`、`preflight.log`。
+- 验证证据：`evidence/builtin-workflows-final/README.md`、`gate.json`（48/48 PASS，373/373 检查）、`report.json`（64/64 演示检查、18 项守卫 rc=0）、`scenarios/`（48 份）、`gates/`（18 份守卫日志）。用例状态：`cases/workflow/TC-132..139` 48 场景已由 red 转 green（`cases/coverage.json` 同步）。

@@ -39,7 +39,7 @@ scenarios:
     evidence:
       - 前后 DB 快照与哈希对比
       - 幂等表记录断言
-    status: red
+    status: green
 
   - id: TC-136.S02
     title: 四条内置流程采纳生成独立草稿且与既有资产分组共存
@@ -63,7 +63,7 @@ scenarios:
     evidence:
       - 采纳前后资产库对比
       - 四条内置定义哈希清单
-    status: red
+    status: green
 
   - id: TC-136.S03
     title: 采纳幂等重放与同键请求体冲突
@@ -86,7 +86,7 @@ scenarios:
     evidence:
       - 幂等表与资产版本表断言
       - 两次采纳响应快照
-    status: red
+    status: green
 
   - id: TC-136.S04
     title: 删除内置定义后按 builtin_key 幂等恢复
@@ -109,7 +109,7 @@ scenarios:
     evidence:
       - 删除、恢复前后 DB 快照
       - 用户草稿完整性校验
-    status: red
+    status: green
 
   - id: TC-136.S05
     title: 内置定义只读徽标与采纳入口在无权限态禁用
@@ -131,4 +131,4 @@ scenarios:
         expect: 自动重取当前页数据且保留用户已填筛选条件
     evidence:
       - 无权限态与只读态截图各一张
-    status: red
+    status: green

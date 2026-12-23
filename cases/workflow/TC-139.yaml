@@ -38,7 +38,7 @@ scenarios:
     evidence:
       - 并发请求与响应快照
       - 资产表与事件表断言
-    status: red
+    status: green
 
   - id: TC-139.S02
     title: 并发采纳中同幂等键不同请求体返回冲突
@@ -61,7 +61,7 @@ scenarios:
     evidence:
       - 幂等表与请求哈希断言
       - 两次响应快照
-    status: red
+    status: green
 
   - id: TC-139.S03
     title: 过期 expected_version 并发发布被拒绝
@@ -84,7 +84,7 @@ scenarios:
     evidence:
       - 两次发布响应与版本表快照
       - 事件表断言
-    status: red
+    status: green
 
   - id: TC-139.S04
     title: Daemon 断连写操作禁用且恢复不重复提交
@@ -109,7 +109,7 @@ scenarios:
     evidence:
       - 断连、恢复两阶段截图
       - 事件表中采纳与发布次数断言
-    status: red
+    status: green
 
   - id: TC-139.S05
     title: 采纳内置流程后刷新列表与新草稿状态一致
@@ -131,4 +131,4 @@ scenarios:
     evidence:
       - 采纳前后列表截图
       - workflow.list 与 workflow.get 响应快照
-    status: red
+    status: green

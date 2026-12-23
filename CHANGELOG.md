@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 FINAL 整体验收（看板 `ryP6TS`）
+
+- **整体验收 PASS**：`scripts/m4_builtin_workflows_demo.py` 驱动 release 客户端真实 daemon（隔离 runtime/库，真实 JSON-RPC）走通库→详情→采纳→绑定内置岗位→新建需求→门禁放行/拦截：4 条内置流程读取与资产逐项相等、10 内置岗位可解析、团队采纳单事务写四表/重复拒绝/移除只保留档案/重选/幂等重放、四流程各自采纳独立草稿并校验 `workflow.get` 节点/边/门禁全等、`workflow.setNodeRole`、`workItem.create`+`list` 回读、正向全门禁 pass/skipped + T18 退出码 0 + preflight 20/20、每流程反例必拦（A G1 R1→H1/H7、B G2c R1、C I1 R2→H14、D G1d terminate）、内置定义哈希全程不变；64/64 演示检查通过。
+- **48 场景聚合**：`gate.json` `verdict=PASS`、48/48 场景 PASS、373/373 检查项；26 个继承 S3-A 场景级 gate、7 个由 S2-A report 分组、15 个由 M4/引擎/Rust/组件/S4-A 证据派生（每场景 `scenarios/<TC-ID>/gate.json`）。
+- **用例转绿**：`cases/workflow/TC-132..139` 共 48 个场景 `status: red→green`，`cases/coverage.json` 重生成（red 262 / green 48）；`tests/test_builtin_workflow_engine.py` 更新真实用例簇断言。
+- **守卫**：18 项全 rc=0（schema 1.12.0/156/62/262、document contracts、doc encoding 859 文件、task readiness、case library、workflow lint + self-test、engine 26/26、`case_lint --strict` 0 error/9 warning、UI 数据 --check、前端 typecheck/lint/test 118+79/build、cargo fmt/clippy/test --lib 159 passed）；`scripts/workflow_engine/demo_fixtures.py` 为提取的通用夹具模块；详见 `docs/iterations/M3-session.md` §13.10。
+
 ## Unreleased — 2026-12-23 内置工作流 S4-A 真机验收与 P06 九态补全（看板 `rx96na`）
 
 - **真机验收通过（release 客户端 + UIA 精确名称驱动，证据 `evidence/builtin-workflows-s4a/`）**：P06 内置只读与采纳（`WORKFLOW_ADOPTED`，采纳结果节点 11/边 11/`definition_json` 与内置 A 全等）、重复采纳 Conflict 保留输入、用户列表与内置分离；P07 新建草稿并绑定 `plan→builtin:growth_marketing:v1`、`review→builtin:qa_engineer:v1` 均 `NODE_ROLE_SET` 且三段岗位模板只读展示，`builtin:ghost:v9` 夹具显示 `blocked` 指名缺失版本，UI 改绑 `builtin:product_manager:v1` 恢复就绪；P11 全章节只读渲染（chips 4/15/76/75/1/15(35)/17/7/8、R1/R2/R3、G6.C6、G1 口径、H1–H17、7 能力、8 度量）。

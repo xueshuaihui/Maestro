@@ -41,7 +41,7 @@ scenarios:
     evidence:
       - 四份 gates/<GATE>.yaml 结论
       - 检查项总数 76 的统计输出
-    status: red
+    status: green
 
   - id: TC-138.S02
     title: attempt 额度用尽与连续修复失败升级
@@ -63,7 +63,7 @@ scenarios:
     evidence:
       - H1 与 H7 升级单
       - gates 与 log.jsonl 的 attempt 对账输出
-    status: red
+    status: green
 
   - id: TC-138.S03
     title: R1 返工 R2 升级 R3 回滚失败动作分发
@@ -85,7 +85,7 @@ scenarios:
     evidence:
       - 三类失败动作日志
       - S7/gray.yaml 的 auto_rollbacks 记录
-    status: red
+    status: green
 
   - id: TC-138.S04
     title: H1 至 H17 升级对象时限与超时默认动作一致
@@ -108,7 +108,7 @@ scenarios:
     evidence:
       - 17 条升级触发与表比对报告
       - 升级单样例集合
-    status: red
+    status: green
 
   - id: TC-138.S05
     title: 七项工程能力缺失按表降级
@@ -131,7 +131,7 @@ scenarios:
     evidence:
       - capabilities.yaml 各组合下降级结果表
       - log.jsonl 降级记录
-    status: red
+    status: green
 
   - id: TC-138.S06
     title: 交付前二十项自检任一项不通过即不得 done
@@ -154,4 +154,4 @@ scenarios:
     evidence:
       - 20 项违例注入与退出码清单
       - preflight.py 全绿输出
-    status: red
+    status: green

@@ -39,7 +39,7 @@ scenarios:
       - gates/I1.yaml、I2.yaml、I3.yaml
       - C/incident.yaml 与 C/rca.md
       - 真机客户端 C 流程详情截图
-    status: red
+    status: green
 
   - id: TC-134.S02
     title: 未定级即开修被 I1 拦截
@@ -61,7 +61,7 @@ scenarios:
     evidence:
       - gates/I1.yaml
       - C/incident.yaml 的 grade 与 notified_at 字段
-    status: red
+    status: green
 
   - id: TC-134.S03
     title: RCA 超过 24 小时触发 H15 且不得 done
@@ -84,7 +84,7 @@ scenarios:
       - gates/I3.yaml
       - H15 升级单
       - 事件链时间戳记录
-    status: red
+    status: green
 
   - id: TC-134.S04
     title: 根因停在个人疏忽命中一票否决并触发 H16
@@ -108,7 +108,7 @@ scenarios:
       - gates/I3.yaml
       - C/rca.md 根因分层段落
       - H16 升级单
-    status: red
+    status: green
 
   - id: TC-134.S05
     title: 单人复核修复被 I2.C4 拦截
@@ -130,7 +130,7 @@ scenarios:
     evidence:
       - gates/I2.yaml
       - C/incident.yaml 的 reviewers 字段
-    status: red
+    status: green
 
   - id: TC-134.S06
     title: P0 或 P1 故障期间误走 A 流程触发 H14 改道
@@ -154,4 +154,4 @@ scenarios:
       - H14 升级单
       - 原事项暂停与新建 C 事项快照
       - 客户端冲突提示截图
-    status: red
+    status: green

@@ -25,7 +25,8 @@
     "nfr": 4
   },
   "by_status": {
-    "red": 310
+    "red": 262,
+    "green": 48
   },
   "by_tier": {
     "B": 42,

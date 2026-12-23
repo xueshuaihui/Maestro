@@ -39,7 +39,7 @@ scenarios:
       - gates/G2c.yaml、G4.yaml、G6c.yaml、G7.yaml、G8.yaml
       - S2/cases.yaml 与 S6/exec.yaml
       - 真机客户端采纳与流程详情截图
-    status: red
+    status: green
 
   - id: TC-133.S02
     title: G2c.C2 四类用例缺一类被拦截
@@ -61,7 +61,7 @@ scenarios:
     evidence:
       - gates/G2c.yaml
       - S2/cases.yaml 分类统计
-    status: red
+    status: green
 
   - id: TC-133.S03
     title: 跳过 G5 时 G6c.C5 与 C6 完整承接
@@ -86,7 +86,7 @@ scenarios:
     evidence:
       - gates/G6c.yaml
       - S5/smoke.yaml、S5/migration.sql、S5/rollback.sh
-    status: red
+    status: green
 
   - id: TC-133.S04
     title: G6c.C4 跳过或标记通过未执行按 R2 升级
@@ -112,7 +112,7 @@ scenarios:
     evidence:
       - gates/G6c.yaml
       - S6/exec.yaml 执行明细
-    status: red
+    status: green
 
   - id: TC-133.S05
     title: 目标用例仍为 red 时禁止开工与领取
@@ -134,7 +134,7 @@ scenarios:
     evidence:
       - dor_precheck.py 输出
       - 用例状态变更记录
-    status: red
+    status: green
 
   - id: TC-133.S06
     title: B 流程只读与废弃版本处理
@@ -158,4 +158,4 @@ scenarios:
     evidence:
       - 废弃前后资产库对比
       - 运行中 Run 终态与向导可选列表
-    status: red
+    status: green

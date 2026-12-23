@@ -2472,12 +2472,7 @@ fn workflow_get_extras(db: &Db, version_id: &str) -> Result<Value, DbError> {
                 "SELECT definition_json, builtin_key FROM workflow_versions \
                  WHERE workflow_version_id = ?1",
                 [version_id],
-                |row| {
-                    Ok((
-                        row.get::<_, String>(0)?,
-                        row.get::<_, Option<String>>(1)?,
-                    ))
-                },
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
             )
             .optional()
             .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow version", e))
@@ -2571,7 +2566,9 @@ fn workflow_get_extras(db: &Db, version_id: &str) -> Result<Value, DbError> {
                 "SELECT from_node_key, to_node_key FROM workflow_edges \
                  WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
             )
-            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow edges", e))?;
+            .map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow edges", e)
+            })?;
         let mapped = statement
             .query_map([version_id], |row| {
                 Ok(json!({
@@ -2579,7 +2576,9 @@ fn workflow_get_extras(db: &Db, version_id: &str) -> Result<Value, DbError> {
                     "to_node_key": row.get::<_, String>(1)?,
                 }))
             })
-            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query workflow edges", e))?;
+            .map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "query workflow edges", e)
+            })?;
         let mut out = Vec::new();
         for row in mapped {
             out.push(row.map_err(|e| {

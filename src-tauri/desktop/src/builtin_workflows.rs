@@ -1830,10 +1830,7 @@ mod tests {
             )
             .expect("adopt builtin A");
         let workflow_id = adopted["workflow_id"].as_str().unwrap().to_string();
-        let version_id = adopted["workflow_version_id"]
-            .as_str()
-            .unwrap()
-            .to_string();
+        let version_id = adopted["workflow_version_id"].as_str().unwrap().to_string();
         assert_eq!(adopted["status"], "draft");
         let f3 = F3Runtime::new(fx.db_path.clone());
         let rebound = f3
@@ -1847,7 +1844,10 @@ mod tests {
                 }),
             )
             .expect("workflow.setNodeRole");
-        assert_eq!(rebound["required_role_version_id"], "builtin:backend_engineer:v1");
+        assert_eq!(
+            rebound["required_role_version_id"],
+            "builtin:backend_engineer:v1"
+        );
         let draft = fx
             .assets
             .get(
@@ -1862,7 +1862,10 @@ mod tests {
             .iter()
             .find(|node| node["node_key"] == first_key)
             .expect("rebound node present");
-        assert_eq!(recovered["required_role_version_id"], "builtin:backend_engineer:v1");
+        assert_eq!(
+            recovered["required_role_version_id"],
+            "builtin:backend_engineer:v1"
+        );
         assert_eq!(recovered["role_state"], "ready");
         assert!(recovered["role_block_reason"].is_null());
         // nodes that still point at the archived role remain blocked in the draft

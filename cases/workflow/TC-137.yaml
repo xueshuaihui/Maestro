@@ -39,7 +39,7 @@ scenarios:
     evidence:
       - 节点到内置岗位映射表
       - builtinJob.list 输出快照
-    status: red
+    status: green
 
   - id: TC-137.S02
     title: 采纳工作流并选用内置岗位单事务写四表
@@ -63,7 +63,7 @@ scenarios:
     evidence:
       - 四表事务前后快照
       - 事务失败回滚测试输出
-    status: red
+    status: green
 
   - id: TC-137.S03
     title: 节点所需角色版本与员工资格不匹配拒绝派发
@@ -86,7 +86,7 @@ scenarios:
     evidence:
       - IPC 负向与正向响应
       - employee_lease 表断言
-    status: red
+    status: green
 
   - id: TC-137.S04
     title: 同团队重复选用同一内置岗位被禁用
@@ -108,7 +108,7 @@ scenarios:
     evidence:
       - P07 禁用状态截图
       - 团队版本成员表前后对比
-    status: red
+    status: green
 
   - id: TC-137.S05
     title: 岗位三段内容只读注入节点模板
@@ -131,7 +131,7 @@ scenarios:
     evidence:
       - 节点模板渲染快照
       - 内置岗位与工作流定义哈希对比
-    status: red
+    status: green
 
   - id: TC-137.S06
     title: 岗位归档或不可用导致节点 blocked
@@ -153,4 +153,4 @@ scenarios:
     evidence:
       - 节点状态流转记录
       - blocked 原因文案与改绑后状态
-    status: red
+    status: green

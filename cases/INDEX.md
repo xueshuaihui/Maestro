@@ -7,7 +7,7 @@
 - 需求覆盖：99/99（未覆盖 0）
 - 自动化分层：{'integration': 211, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 4, 'unit': 2}
 - 场景类型：{'happy': 101, 'error': 28, 'boundary': 74, 'state': 36, 'recovery': 28, 'concurrency': 18, 'permission': 21, 'nfr': 4}
-- 状态：{'red': 310}
+- 状态：{'red': 262, 'green': 48}
 
 ## 用例簇
 

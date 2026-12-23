@@ -39,7 +39,7 @@ scenarios:
       - gates/G1d.yaml、G4.yaml、G6.yaml、G7.yaml、E1.yaml
       - D/clauses.yaml、D/evidence/index.yaml、D/ledger.yaml
       - 真机客户端 D 流程详情截图
-    status: red
+    status: green
 
   - id: TC-135.S02
     title: 条款未逐条落位或无责任人命中一票否决
@@ -65,7 +65,7 @@ scenarios:
     evidence:
       - gates/G1d.yaml
       - D/clauses.yaml 校验结果
-    status: red
+    status: green
 
   - id: TC-135.S03
     title: 证据不可独立复核命中 E1 一票否决
@@ -91,7 +91,7 @@ scenarios:
     evidence:
       - gates/E1.yaml
       - D/evidence/index.yaml
-    status: red
+    status: green
 
   - id: TC-135.S04
     title: 以技术债之名塞入非必要需求命中一票否决
@@ -113,7 +113,7 @@ scenarios:
     evidence:
       - gates/G1d.yaml
       - D/clauses.yaml 的 out_of_scope 段
-    status: red
+    status: green
 
   - id: TC-135.S05
     title: 不可逆动作受 L1 上限与 H2 逐次人批约束
@@ -138,4 +138,4 @@ scenarios:
       - H2 升级单
       - item.yaml 与风险上限计算输出
       - 客户端只读提案界面截图
-    status: red
+    status: green

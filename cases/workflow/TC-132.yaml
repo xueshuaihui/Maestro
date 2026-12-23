@@ -44,7 +44,7 @@ scenarios:
       - S9/retro.md 与 S9/actions.yaml
       - preflight.py 退出码 0 输出
       - 真机客户端 Run 终态截图
-    status: red
+    status: green
 
   - id: TC-132.S02
     title: G1.C1 需求卡缺字段触发 R1 返工
@@ -68,7 +68,7 @@ scenarios:
     evidence:
       - gates/G1.yaml 两次判定记录
       - log.jsonl 对应动作行
-    status: red
+    status: green
 
   - id: TC-132.S03
     title: G2.C5 涉敏需求缺合规前置审查按 R2 升级
@@ -92,7 +92,7 @@ scenarios:
     evidence:
       - gates/G2.yaml
       - 升级单与 item.yaml 的 sensitivity 段
-    status: red
+    status: green
 
   - id: TC-132.S04
     title: G4.C2 回滚方案缺节按 R1、完全无回滚按一票否决
@@ -117,7 +117,7 @@ scenarios:
     evidence:
       - gates/G4.yaml 两次结论
       - S4/rollback.md 内容检查结果
-    status: red
+    status: green
 
   - id: TC-132.S05
     title: G5.C2 冒烟未过命中一票否决且不可裁剪
@@ -138,7 +138,7 @@ scenarios:
     evidence:
       - gates/G5.yaml
       - S5/smoke.yaml
-    status: red
+    status: green
 
   - id: TC-132.S06
     title: G6.C6 人签缺失只能转 CONDITIONAL
@@ -160,7 +160,7 @@ scenarios:
         expect: 保持 conditional 并升级给 item.owner.human
     evidence:
       - gates/G6.yaml 的 approvals 与补件清单
-    status: red
+    status: green
 
   - id: TC-132.S07
     title: T18 证据缺版本或时间戳即判 fail
@@ -182,7 +182,7 @@ scenarios:
     evidence:
       - 证据校验脚本输出
       - 修复前后证据文件对比
-    status: red
+    status: green
 
   - id: TC-132.S08
     title: 内置岗位与 A 流程节点资格联动
@@ -206,7 +206,7 @@ scenarios:
     evidence:
       - 四张表事务前后快照
       - 节点提示词模板（workflow_nodes.instruction_template）渲染结果
-    status: red
+    status: green
 
   - id: TC-132.S09
     title: H11 请求等级超风险上限触发升级并停手
@@ -231,4 +231,4 @@ scenarios:
       - H11 升级单
       - item.yaml 与 log.jsonl
       - 客户端升级提示截图
-    status: red
+    status: green
