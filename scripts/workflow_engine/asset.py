@@ -52,6 +52,18 @@ def workflows_by_key(asset: dict[str, Any] | None = None) -> dict[str, dict[str,
     return {w["workflow_key"]: w for w in asset["workflows"]}
 
 
+def gate_skippable(workflow_key: str | None, gate_id: str, asset: dict[str, Any] | None = None) -> bool:
+    """True only when the workflow asset declares ``gate_id`` optional/croppable."""
+    if not workflow_key:
+        return False
+    wf = workflows_by_key(asset).get(str(workflow_key))
+    if not wf:
+        return False
+    options = wf.get("gate_options") if isinstance(wf.get("gate_options"), dict) else {}
+    entry = options.get(gate_id)
+    return isinstance(entry, dict) and bool(entry.get("optional") or entry.get("croppable"))
+
+
 def escalation_def(escalation_id: str, asset: dict[str, Any] | None = None) -> dict[str, Any] | None:
     asset = asset or load_asset()
     for esc in asset["escalations"]:

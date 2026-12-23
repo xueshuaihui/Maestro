@@ -17,7 +17,7 @@ from typing import Any
 
 from . import capabilities, documents
 from . import metrics as metrics_mod
-from .asset import WORKFLOW_GATES, checks_by_id, load_asset, self_check_defs
+from .asset import WORKFLOW_GATES, checks_by_id, gate_skippable, load_asset, self_check_defs
 from .context import parse_ts
 from .engine import is_evidence_path, read_gate_record, read_log
 
@@ -48,7 +48,9 @@ def _flow_gates(item: dict[str, Any]) -> list[str]:
 def _gate_skipped(item: dict[str, Any], gate_id: str) -> bool:
     options = item.get("gate_options") if isinstance(item.get("gate_options"), dict) else {}
     entry = options.get(gate_id)
-    return isinstance(entry, dict) and entry.get("skipped") is True
+    if not (isinstance(entry, dict) and entry.get("skipped") is True):
+        return False
+    return gate_skippable(item.get("workflow_key"), gate_id)
 
 
 def _flow_records(item_dir: Path, item: dict[str, Any]) -> dict[str, dict[str, Any]]:

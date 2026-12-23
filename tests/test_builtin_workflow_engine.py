@@ -639,11 +639,21 @@ def test_tc132_s05_g5_smoke_veto_and_uncroppable() -> None:
     result = engine.evaluate_gate(item, "G5", now=now)
     check(result["decision"] == "terminate", f"missing rollback expected terminate, got {result['decision']}")
     check(any(v["key"] == "R2" for v in result["vetoes"]), "G5 veto R2")
-    # green channel cannot crop G5.C2; skipping G5 is skipped not pass
+    # A flow declares no optional gate: gate_options cannot crop G5; green channel still judges G5.C2
     item = fresh_sample()
     update_yaml(item / "item.yaml", channel="green", gate_options={"G5": {"skipped": True}})
-    skipped = engine.evaluate_gate(item, "G5", now=now)
-    check(skipped["decision"] == "skipped", f"G5 skipped expected skipped, got {skipped['decision']}")
+    result = engine.evaluate_gate(item, "G5", now=now)
+    check(result["decision"] == "pass", f"A flow G5 must not be skippable, got {result['decision']}")
+    check(any(c["id"] == "G5.C2" and c["state"] == "pass" for c in result["checks"]), "G5.C2 judged despite skip flag")
+    check(gate_record(item, "G5")["decision"] == "pass", "G5 gate record written for A flow")
+    # B flow declares G5 optional: skipping is honored as skipped (not pass)
+    b_item = build_b_item(
+        TMP / "skip_g5_optional",
+        gate_options={"G5": {"skipped": True}},
+        smoke={"total": 12, "passed": 12, "pass_rate": 1.0, **t18(STAMP)},
+    )
+    skipped_b = engine.evaluate_gate(b_item, "G5", now=now)
+    check(skipped_b["decision"] == "skipped", f"B flow G5 optional skipped expected skipped, got {skipped_b['decision']}")
 
 
 def test_tc132_s06_conditional_supplement_expiry() -> None:
@@ -722,6 +732,8 @@ def test_tc132_s09_h11_level_exceed() -> None:
     check(meta["timeout_default"] == "降为 L1 只出方案", "H11 default")
     item_doc = documents.load_doc(item, "item.yaml")
     check(item_doc["level"] == "L2", f"item.level capped at L2, got {item_doc['level']}")
+    check(item_doc.get("status") == "escalated", f"item.status escalated, got {item_doc.get('status')}")
+    check(not engine.downstream_allowed(item, "G6", release=True)["allowed"], "escalated item stops downstream")
     log = engine.read_log(item)
     check(any(e.get("event") == "level.refused" for e in log), "level.refused logged")
     check(len([e for e in log if e.get("event") == "gate.evaluated"]) == log_before, "no downstream gate executed")
@@ -945,6 +957,20 @@ def test_tc134_s03_h15_rca_overdue() -> None:
     result = engine.evaluate_gate(item, "I3", now=now)
     check(findings(result)["I3.C1"]["state"] == "fail", "I3.C1 fails past 24h")
     check(any(e["id"] == "H15" for e in result["escalations"]), "H15 opened past 24h")
+    # tampered incident_at: after I1/I2 events, rewriting incident_at to now must not wash away RCA overdue
+    item = build_c_item(TMP / "c_i3_tamper", incident={"incident_at": "2026-12-21T10:00:00Z"})
+    (item / "C" / "rca.md").unlink()
+    t1 = dt.datetime(2026, 12, 21, 10, 30, tzinfo=dt.timezone.utc)
+    engine.evaluate_gate(item, "I1", now=t1)
+    engine.evaluate_gate(item, "I2", now=t1 + dt.timedelta(hours=1))
+    update_yaml(item / "C" / "incident.yaml", incident_at="2026-12-22T11:00:00Z")
+    write_md(item, "C/rca.md", {"timeline": [], **t18(STAMP)}, "## timeline\n\n补写。\n")
+    result = engine.evaluate_gate(item, "I3", now=now)
+    check(result["incident_at_tampered"] is True, "incident_at tamper detected")
+    check(findings(result)["I3.C1"]["state"] == "fail", "tampered incident_at keeps I3.C1 fail")
+    check(findings(result)["I3.C1"]["reason"] == "incident_at_tampered", "reason names tamper")
+    check(result["decision"] != "pass" and any(e["id"] == "H15" for e in result["escalations"]), "tamper still escalates H15")
+    check(gate_record(item, "I3").get("incident_at_tampered") is True, "gate record flags tamper")
 
 
 def test_tc134_s04_h16_root_cause() -> None:

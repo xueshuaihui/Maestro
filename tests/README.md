@@ -69,3 +69,7 @@ ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile �
 ## 内置工作流门禁判定引擎测试（S3-I）
 
 - `python tests/test_builtin_workflow_engine.py`：覆盖 `scripts/workflow_engine/`（76 检查项表达式求值、T18 三字段、四态判定与一票否决优先、attempt/H1/H7、R1/R2/R3 与 H1–H17 升级单、7 项能力降级与 H11、8 项只读度量、20 项 preflight 违例注入与退出码、B 流程 red 用例阻断），对应 `cases/workflow/TC-132..TC-135` 与 `TC-138` 的可脚本部分；入口脚本为 `scripts/preflight.py` 与 `scripts/check_evidence_t18.py`。
+
+## 内置工作流 S3-A 独立验收套件（本机留证，随 `evidence/` 被忽略）
+
+- `python evidence/builtin-workflows-s3a/verify_workflow_acceptance.py`：独立夹具验收 TC-132.S01~S09 / TC-133.S01~S06 / TC-134.S01~S06 / TC-135.S01~S05 共 26 场景、237 断言（正向放行 + 反例拦截 + 升级单/否决/停手），不复用 `workflow_engine.samples` 与 S3-I 单测辅助；退出码 0 表示全过。

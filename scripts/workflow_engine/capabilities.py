@@ -291,7 +291,8 @@ def apply_level(
         result["refused"] = False
 
     if persist:
-        _write_item_level(item_dir, result["level"])
+        extra = {"status": "escalated"} if (result["blocked"] or result["refused"]) else None
+        _write_item_level(item_dir, result["level"], extra)
         engine.append_log(
             item_dir,
             {

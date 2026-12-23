@@ -41,6 +41,7 @@ from . import documents, expr
 from .asset import (
     checks_for_gate,
     escalation_def,
+    gate_skippable,
     gates_by_id,
     load_asset,
     veto_for_gate,
@@ -488,6 +489,30 @@ def _resolve_workflow_key(item: dict[str, Any], workflow_key: str | None) -> str
     return str(key) if key else None
 
 
+def _incident_at_tampered(item_dir: Path, item: dict[str, Any]) -> bool:
+    """C-flow event-chain guard: ``incident_at`` may not move after logged events.
+
+    The 24h RCA deadline is measured from ``C/incident.yaml#incident_at``.  If a
+    rewrite moves that timestamp to "now" (after I1/I2 stage/gate events were
+    already recorded), the chain is broken; I3.C1 must stay failed (TC-134.S03).
+    """
+    from .context import parse_ts
+
+    incident = documents.load_doc(item_dir, "C/incident.yaml")
+    if not isinstance(incident, dict):
+        return False
+    incident_at = parse_ts(incident.get("incident_at"))
+    if incident_at is None:
+        return False
+    anchors: list[dt.datetime] = []
+    for entry in read_log(item_dir):
+        parsed = parse_ts(entry.get("ts"))
+        if parsed is not None:
+            anchors.append(parsed)
+    tolerance = dt.timedelta(minutes=1)
+    return any(incident_at > anchor + tolerance for anchor in anchors)
+
+
 def evaluate_gate(
     item_dir: Path | str,
     gate_id: str,
@@ -516,7 +541,10 @@ def evaluate_gate(
 
     gate_options = item.get("gate_options") if isinstance(item.get("gate_options"), dict) else {}
     option = gate_options.get(gate_id) if isinstance(gate_options.get(gate_id), dict) else {}
-    if option.get("skipped") is True:
+    if option.get("skipped") is True and gate_skippable(wf_key, gate_id, asset):
+        # Only gates declared optional/croppable in the workflow asset may be skipped
+        # (e.g. B flow G3/G5).  A flow declares no optional gate, so a green channel
+        # or a hand-edited gate_options entry can never crop G5.C2 / G5.C5.
         return {
             "gate_id": gate_id,
             "gate_name": gate_def.get("name", ""),
@@ -608,6 +636,17 @@ def evaluate_gate(
             if result["state"] == "fail":
                 result["consecutive_fails"] = consecutive.get(cid, 0) + 1
         check_results.append(result)
+
+    tampered = False
+    if wf_key == "c_incident_driven" and gate_id in ("I1", "I2", "I3"):
+        tampered = _incident_at_tampered(item_dir, item)
+    if tampered and gate_id == "I3":
+        for res in check_results:
+            if res["id"] == "I3.C1" and res["state"] == "pass":
+                res["state"] = "fail"
+                res["result"] = False
+                res["reason"] = "incident_at_tampered"
+                res["consecutive_fails"] = consecutive.get("I3.C1", 0) + 1
 
     check_states = {c["id"]: c["state"] for c in check_results}
 
@@ -826,6 +865,7 @@ def evaluate_gate(
         "producer": producer,
         "gate_file": f"gates/{gate_id}.yaml",
         "handbook_drift": handbook_drift,
+        "incident_at_tampered": tampered,
         "stage": gate_def.get("stage", ""),
         "check_states": check_states,
     }
@@ -978,6 +1018,8 @@ def evaluate_gate(
             "rework_steps": rework_steps,
             "stage_started_at": _stage_started_at(item_dir, gate_id, gate_def.get("stage", ""), stamp),
         }
+        if tampered:
+            record["incident_at_tampered"] = True
         _write_yaml(gate_file(item_dir, gate_id), record)
 
     return result
@@ -1043,9 +1085,16 @@ def downstream_allowed(
     """Whether the next stage (or a release action) may start after ``gate_id``."""
     item_dir = Path(item_dir)
     item = documents.load_doc(item_dir, "item.yaml") or {}
+    if str(item.get("status") or "").strip().lower() == "escalated":
+        return {
+            "allowed": False,
+            "decision": None,
+            "code": "ESCALATED",
+            "reason": "item 处于升级挂起（escalated），下游动作已停止，等待人工答复",
+        }
     gate_options = item.get("gate_options") if isinstance(item.get("gate_options"), dict) else {}
     option = gate_options.get(gate_id) if isinstance(gate_options.get(gate_id), dict) else {}
-    if option.get("skipped") is True:
+    if option.get("skipped") is True and gate_skippable(item.get("workflow_key"), gate_id):
         return {"allowed": True, "decision": "skipped", "code": "SKIPPED", "reason": "gate skipped by gate_options"}
     record = read_gate_record(item_dir, gate_id)
     if record is None:

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S3-A（看板 `riWAej`）
+
+- **S3-A 验收通过（独立验收 26/26 场景、237/237 断言）**：新增 `evidence/builtin-workflows-s3a/verify_workflow_acceptance.py`，不复用 `samples.py` 与 S3-I 单测夹具，从零构造 A/B/C/D 事项目录逐场景验证 TC-132.S01~S09、TC-133.S01~S06、TC-134.S01~S06、TC-135.S01~S05：正向流程全链路放行，反例逐项命中 R1 返工 / R2 升级 / 一票否决 terminate / `conditional` 缺签 / H1–H16 升级与 H2/H5/H11 停手；证据 `report.json`、`gate.json`、`acceptance.log`、`scenarios/<TC-ID>/gate.json` 26 份、`preflight/` 8 份、`gates/` 7 份本地留档（`evidence/` 按 `.gitignore` 不入库）。
+- **验收暴露并加固 3 处引擎边界**：① 仅资产声明 `gate_options[gate].optional/croppable` 的门禁（B 流程 G3/G5）可跳过，A/C/D 即使置 `skipped=true` 或走绿色通道也照常判定（`asset.gate_skippable`，`evaluate_gate`/`downstream_allowed`/`preflight_checks` 共用），堵住绕开 G5.C2/G5.C5 的旁路；② C 流程 `C/incident.yaml#incident_at` 晚于 `log.jsonl` 任一已记录事件 1 分钟以上即判篡改（`engine._incident_at_tampered`），I3 时把 I3.C1 改判 fail（`reason=incident_at_tampered`）并在结果与 `gates/I3.yaml` 落 `incident_at_tampered: true`，防止改晚 `incident_at` 洗白 RCA 逾期；③ `capabilities.apply_level(..., persist=True)` 在超限/拒绝（`blocked/refused`）时写 `item.status=escalated`，`downstream_allowed` 首查 `escalated` 即返回 `code=ESCALATED` 拒绝下游动作。
+- **测试**：`tests/test_builtin_workflow_engine.py` 同步更新 TC-132.S05/S09、TC-134.S03 断言，26/26 passed；守卫 `test_schema_invariants`（1.12.0 / 156 / 62 / 262）、`test_document_contracts`、`test_doc_encoding`（838 文件）、`builtin_workflow_lint`（`manifest_diff=0`）、`case_lint --strict`（0 error / 9 既有 warning）、`docs/SHA256SUMS.txt`（808 条 0 失配）全 rc=0。详见 `docs/iterations/M3-session.md` §13.7。
+
 ## Unreleased — 2026-12-23 迁移后置检查改为基线对比
 
 - **问题**：`0005_v1_4_to_v1_5.sql` 是纯 additive，但迁移后的 `PRAGMA foreign_key_check` 用绝对值判定，只要有一条**迁移前就存在**的悬挂引用就 `DB_MIGRATION_POSTCHECK_FAILED` → 恢复快照 → 版本退回 1.4.0。真实安装（`cli_installations.last_scan_id='d7-fixture'` 指向不存在的 `cli_scan_runs` 行，2026-12-17 M0-D7 证据夹具直接写库留下）因此永久无法升级，界面表现为启动扫描四张卡全「—」，根因是 `migrateDb()` 失败被汇总成 `SCAN_FAILED`。
