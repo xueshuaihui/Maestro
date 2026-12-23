@@ -820,6 +820,15 @@ impl AssetRuntime {
         {
             return Err(invalid(correlation_id, "built-in roles are read-only"));
         }
+        // S2-I: built-in workflow definitions are read-only at the IPC boundary.
+        // Checked before read_idempotency_row/begin_persistent so a refusal
+        // never occupies the caller's idempotency key.
+        if kind == AssetKind::Workflow
+            && builtin_workflow(&db, asset_id)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        {
+            return Err(invalid(correlation_id, "built-in workflows are read-only"));
+        }
         let scope = target_scope_for_path(&self.db_path);
         let scoped = scoped_idempotency_key(&method, &scope, key);
         let business = json!({ "asset_id": asset_id, "draft_version_id": version_id });
@@ -971,6 +980,804 @@ impl AssetRuntime {
             &db,
             &scoped,
             &method,
+            &hash,
+            &response_text,
+            STATE_COMPLETED,
+        ) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        Ok(response)
+    }
+
+    // ------------------------------------------------------------------
+    // workflow.updateDraft (contract 1.12.0, S2-I)
+    // ------------------------------------------------------------------
+    /// Create the next draft version of a user workflow with optimistic
+    /// concurrency on `expected_version`. Built-in workflow definitions are
+    /// rejected before `read_idempotency_row` / `begin_persistent`.
+    pub fn update_workflow_draft(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        const METHOD: &str = "workflow.updateDraft";
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workflow.updateDraft requires an object"))?;
+        const ALLOWED: [&str; 4] = ["workflow_id", "expected_version", "draft", "idempotency_key"];
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("WorkflowUpdate has an undeclared field: {extra}"),
+            ));
+        }
+        let workflow_id = required_str(object, "workflow_id", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        let expected_version = object
+            .get("expected_version")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| invalid(correlation_id, "expected_version must be an integer"))?;
+        if expected_version < 1 {
+            return Err(invalid(correlation_id, "expected_version must be >= 1"));
+        }
+        let draft = object
+            .get("draft")
+            .and_then(Value::as_object)
+            .ok_or_else(|| invalid(correlation_id, "draft must be an object"))?;
+        for key in draft.keys() {
+            if !["name", "description", "nodes", "edges"].contains(&key.as_str()) {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("draft has an undeclared field: {key}"),
+                ));
+            }
+        }
+        if let Some(name) = draft.get("name") {
+            let Some(text) = name.as_str() else {
+                return Err(invalid(correlation_id, "draft.name must be a string"));
+            };
+            if text.trim().is_empty() || text.len() > 500 {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.name must be 1..=500 characters",
+                ));
+            }
+        }
+        if let Some(description) = draft.get("description") {
+            if !description.is_string() {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.description must be a string",
+                ));
+            }
+        }
+        // Validate draft nodes / edges when provided.
+        let mut draft_nodes: Option<Vec<WorkflowNodeInput>> = None;
+        if let Some(nodes) = draft.get("nodes") {
+            let Some(array) = nodes.as_array() else {
+                return Err(invalid(correlation_id, "draft.nodes must be an array"));
+            };
+            if array.is_empty() {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.nodes must contain at least one node",
+                ));
+            }
+            let mut parsed = Vec::new();
+            let mut seen = std::collections::BTreeSet::new();
+            for node in array {
+                let entry = require_object_member(node, correlation_id, "draft.nodes entry")?;
+                for field in entry.keys() {
+                    if ![
+                        "node_key",
+                        "title",
+                        "node_type",
+                        "required_role_version_id",
+                        "instruction_template",
+                    ]
+                    .contains(&field.as_str())
+                    {
+                        return Err(invalid(
+                            correlation_id,
+                            &format!("draft.nodes entry has an undeclared field: {field}"),
+                        ));
+                    }
+                }
+                let node_key = required_str(entry, "node_key", correlation_id)?;
+                if !seen.insert(node_key.to_string()) {
+                    return Err(invalid(correlation_id, "draft.nodes.node_key must be unique"));
+                }
+                let title = required_str(entry, "title", correlation_id)?;
+                let node_type = required_str(entry, "node_type", correlation_id)?;
+                if ![
+                    "agent_task",
+                    "human_task",
+                    "approval",
+                    "condition",
+                    "integration_task",
+                ]
+                .contains(&node_type)
+                {
+                    return Err(invalid(
+                        correlation_id,
+                        "draft.nodes.node_type is not one of agent_task|human_task|approval|condition|integration_task",
+                    ));
+                }
+                let role = match entry.get("required_role_version_id") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(value)) if !value.trim().is_empty() => Some(value.clone()),
+                    Some(Value::String(_)) => {
+                        return Err(invalid(
+                            correlation_id,
+                            "required_role_version_id must not be empty",
+                        ))
+                    }
+                    Some(_) => {
+                        return Err(invalid(
+                            correlation_id,
+                            "required_role_version_id must be a string or null",
+                        ))
+                    }
+                };
+                let template = match entry.get("instruction_template") {
+                    None => String::new(),
+                    Some(Value::String(value)) => value.clone(),
+                    Some(_) => {
+                        return Err(invalid(
+                            correlation_id,
+                            "instruction_template must be a string",
+                        ))
+                    }
+                };
+                parsed.push(WorkflowNodeInput {
+                    node_key: node_key.to_string(),
+                    title: title.to_string(),
+                    node_type: node_type.to_string(),
+                    required_role_version_id: role,
+                    instruction_template: template,
+                });
+            }
+            draft_nodes = Some(parsed);
+        }
+        let mut draft_edges: Option<Vec<(String, String)>> = None;
+        if let Some(edges) = draft.get("edges") {
+            let Some(array) = edges.as_array() else {
+                return Err(invalid(correlation_id, "draft.edges must be an array"));
+            };
+            let mut parsed = Vec::new();
+            let mut pairs = std::collections::BTreeSet::new();
+            for edge in array {
+                let entry = require_object_member(edge, correlation_id, "draft.edges entry")?;
+                for field in entry.keys() {
+                    if !["from_node_key", "to_node_key"].contains(&field.as_str()) {
+                        return Err(invalid(
+                            correlation_id,
+                            &format!("draft.edges entry has an undeclared field: {field}"),
+                        ));
+                    }
+                }
+                let from = required_str(entry, "from_node_key", correlation_id)?;
+                let to = required_str(entry, "to_node_key", correlation_id)?;
+                if from == to {
+                    return Err(invalid(
+                        correlation_id,
+                        "draft.edges must not connect a node to itself",
+                    ));
+                }
+                if !pairs.insert((from.to_string(), to.to_string())) {
+                    return Err(invalid(correlation_id, "draft.edges must be unique"));
+                }
+                parsed.push((from.to_string(), to.to_string()));
+            }
+            draft_edges = Some(parsed);
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        // Built-in workflows are read-only, before idempotency.
+        if builtin_workflow(&db, workflow_id)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        {
+            return Err(invalid(correlation_id, "built-in workflows are read-only"));
+        }
+        // Existence is a stable precondition; reject before occupying the key.
+        let current = db
+            .with(|connection| {
+                match connection.query_row(
+                    "SELECT name FROM workflow_definitions WHERE workflow_id = ?1",
+                    [workflow_id],
+                    |row| row.get::<_, String>(0),
+                ) {
+                    Ok(name) => {
+                        let version_no: i64 = connection
+                            .query_row(
+                                "SELECT COALESCE(MAX(version_no), 0) FROM workflow_versions WHERE workflow_id = ?1",
+                                [workflow_id],
+                                |row| row.get(0),
+                            )
+                            .map_err(|error| {
+                                DbError::sqlite(DbErrorCode::EventReadFailed, "latest version", error)
+                            })?;
+                        let description: String = connection
+                            .query_row(
+                                "SELECT COALESCE(description, '') FROM workflow_versions \
+                                 WHERE workflow_id = ?1 ORDER BY version_no DESC LIMIT 1",
+                                [workflow_id],
+                                |row| row.get(0),
+                            )
+                            .unwrap_or_default();
+                        Ok(Some((name, description, version_no)))
+                    }
+                    Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                    Err(error) => Err(DbError::sqlite(
+                        DbErrorCode::EventReadFailed,
+                        "read workflow",
+                        error,
+                    )),
+                }
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((current_name, current_description, current_version_no)) = current else {
+            return Err(invalid(correlation_id, "workflow does not exist"));
+        };
+
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(METHOD, &scope, key);
+        let business = json!({
+            "workflow_id": workflow_id,
+            "expected_version": expected_version,
+            "draft": object.get("draft").cloned().unwrap_or(Value::Null),
+        });
+        let hash = request_hash(business);
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different workflow.updateDraft request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed workflow.updateDraft has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    let stored: Value = serde_json::from_str(response.as_str()).map_err(|error| {
+                        DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored workflow.updateDraft result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        )
+                    })?;
+                    return Ok(stored);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        // Optimistic concurrency only after the replay branch, so replaying a
+        // completed update still returns its stored result.
+        if expected_version != current_version_no {
+            return Err(DbCommandError::new(
+                "VERSION_CONFLICT",
+                format!(
+                    "expected_version {expected_version} does not match current workflow version {current_version_no}"
+                ),
+                false,
+                correlation_id,
+            ));
+        }
+        // Validate edge endpoints against the effective node set.
+        let effective_node_keys: std::collections::BTreeSet<String> = match &draft_nodes {
+            Some(nodes) => nodes.iter().map(|node| node.node_key.clone()).collect(),
+            None => db
+                .with(|connection| {
+                    let current_version: Option<String> = connection
+                        .query_row(
+                            "SELECT workflow_version_id FROM workflow_versions WHERE workflow_id = ?1 \
+                             ORDER BY version_no DESC LIMIT 1",
+                            [workflow_id],
+                            |row| row.get(0),
+                        )
+                        .optional()
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "current version", error)
+                        })?;
+                    let mut keys = std::collections::BTreeSet::new();
+                    if let Some(version) = current_version {
+                        let mut statement = connection
+                            .prepare("SELECT node_key FROM workflow_nodes WHERE workflow_version_id = ?1")
+                            .map_err(|error| {
+                                DbError::sqlite(DbErrorCode::EventReadFailed, "prepare node keys", error)
+                            })?;
+                        let rows = statement
+                            .query_map([version], |row| row.get::<_, String>(0))
+                            .map_err(|error| {
+                                DbError::sqlite(DbErrorCode::EventReadFailed, "query node keys", error)
+                            })?;
+                        for row in rows {
+                            keys.insert(row.map_err(|error| {
+                                DbError::sqlite(DbErrorCode::EventReadFailed, "read node key", error)
+                            })?);
+                        }
+                    }
+                    Ok::<std::collections::BTreeSet<String>, DbError>(keys)
+                })
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?,
+        };
+        if let Some(edges) = &draft_edges {
+            for (from, to) in edges {
+                if !effective_node_keys.contains(from) || !effective_node_keys.contains(to) {
+                    return Err(invalid(
+                        correlation_id,
+                        "draft.edges reference an unknown node_key",
+                    ));
+                }
+            }
+        }
+
+        if let Err(error) = begin_persistent(&db, &scoped, METHOD, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let now = rfc3339_from_ms(now_ms());
+        let new_version_no = current_version_no + 1;
+        let new_version_id = format!("workflow-{new_version_no}-{}", workflow_id);
+        let new_name = draft
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&current_name)
+            .to_string();
+        let new_description = draft
+            .get("description")
+            .and_then(Value::as_str)
+            .unwrap_or(&current_description)
+            .to_string();
+
+        let written = db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin updateDraft tx", error)
+            })?;
+            // Effective nodes/edges: supplied draft or copy of the previous version.
+            let source_version_id: Option<String> = tx
+                .query_row(
+                    "SELECT workflow_version_id FROM workflow_versions WHERE workflow_id = ?1 \
+                     ORDER BY version_no DESC LIMIT 1",
+                    [workflow_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "source version", error)
+                })?;
+            let mut nodes: Vec<WorkflowNodeInput> = if let Some(nodes) = draft_nodes.clone() {
+                nodes
+            } else {
+                let mut copied = Vec::new();
+                if let Some(source) = &source_version_id {
+                    let mut statement = tx
+                        .prepare(
+                            "SELECT node_key, title, node_type, required_role_version_id, \
+                             instruction_template FROM workflow_nodes \
+                             WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
+                        )
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "prepare copy nodes", error)
+                        })?;
+                    let rows = statement
+                        .query_map([source], |row| {
+                            Ok(WorkflowNodeInput {
+                                node_key: row.get(0)?,
+                                title: row.get(1)?,
+                                node_type: row.get(2)?,
+                                required_role_version_id: row.get(3)?,
+                                instruction_template: row.get(4)?,
+                            })
+                        })
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "query copy nodes", error)
+                        })?;
+                    for row in rows {
+                        copied.push(row.map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "read copy node", error)
+                        })?);
+                    }
+                }
+                copied
+            };
+            if nodes.is_empty() {
+                return Err(DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "updateDraft effective nodes",
+                    "workflow has no nodes",
+                ));
+            }
+            let edges: Vec<(String, String)> = if let Some(edges) = draft_edges.clone() {
+                edges
+            } else {
+                let mut copied = Vec::new();
+                if let Some(source) = &source_version_id {
+                    let mut statement = tx
+                        .prepare(
+                            "SELECT from_node_key, to_node_key FROM workflow_edges \
+                             WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
+                        )
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "prepare copy edges", error)
+                        })?;
+                    let rows = statement
+                        .query_map([source], |row| {
+                            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                        })
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "query copy edges", error)
+                        })?;
+                    for row in rows {
+                        copied.push(row.map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "read copy edge", error)
+                        })?);
+                    }
+                }
+                copied
+            };
+            let definition = json!({
+                "name": new_name,
+                "description": new_description,
+                "nodes": nodes.iter().map(|node| json!({
+                    "node_key": node.node_key,
+                    "title": node.title,
+                    "node_type": node.node_type,
+                    "required_role_version_id": node.required_role_version_id,
+                    "instruction_template": node.instruction_template,
+                })).collect::<Vec<_>>(),
+                "edges": edges.iter().map(|(from, to)| json!({
+                    "from_node_key": from,
+                    "to_node_key": to,
+                })).collect::<Vec<_>>(),
+            })
+            .to_string();
+            tx.execute(
+                "INSERT INTO workflow_versions \
+                 (workflow_version_id, workflow_id, version_no, description, definition_json, \
+                  max_rework_rounds, status, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, 3, 'draft', ?6)",
+                rusqlite::params![
+                    new_version_id,
+                    workflow_id,
+                    new_version_no,
+                    new_description,
+                    definition,
+                    now,
+                ],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert draft version", error)
+            })?;
+            for (index, node) in nodes.iter().enumerate() {
+                let node_id = format!("nd-{new_version_id}-{index}");
+                tx.execute(
+                    "INSERT INTO workflow_nodes \
+                     (node_definition_id, workflow_version_id, node_key, title, node_type, \
+                      required_role_version_id, instruction_template) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    rusqlite::params![
+                        node_id,
+                        new_version_id,
+                        node.node_key,
+                        node.title,
+                        node.node_type,
+                        node.required_role_version_id,
+                        node.instruction_template,
+                    ],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "insert draft node", error)
+                })?;
+            }
+            for (index, (from, to)) in edges.iter().enumerate() {
+                let edge_id = format!("ed-{new_version_id}-{index}");
+                tx.execute(
+                    "INSERT INTO workflow_edges \
+                     (edge_id, workflow_version_id, from_node_key, to_node_key) \
+                     VALUES (?1, ?2, ?3, ?4)",
+                    rusqlite::params![edge_id, new_version_id, from, to],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "insert draft edge", error)
+                })?;
+            }
+            tx.execute(
+                "UPDATE workflow_definitions SET name = ?1, updated_at = ?2 WHERE workflow_id = ?3",
+                rusqlite::params![new_name, now, workflow_id],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "update workflow def", error)
+            })?;
+            tx.commit().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit updateDraft tx", error)
+            })?;
+            nodes.clear();
+            Ok::<(), DbError>(())
+        });
+        if let Err(error) = written {
+            let failure = json!({
+                "code": error.code().as_str(),
+                "message": error.to_string(),
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(&db, &scoped, METHOD, &hash, &failure, "failed");
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let mut response = asset_view(
+            AssetKind::Workflow,
+            workflow_id,
+            &new_version_id,
+            "draft",
+            new_version_no,
+        );
+        response["name"] = json!(new_name);
+        let response_text = response.to_string();
+        if let Err(error) = finish_persistent(
+            &db,
+            &scoped,
+            METHOD,
+            &hash,
+            &response_text,
+            STATE_COMPLETED,
+        ) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        Ok(response)
+    }
+
+    // ------------------------------------------------------------------
+    // workflow.deprecate (contract 1.12.0, S2-I)
+    // ------------------------------------------------------------------
+    /// Deprecate one published user workflow version. Built-in workflow
+    /// definitions are rejected before `read_idempotency_row` /
+    /// `begin_persistent`, so a refusal never occupies the idempotency key.
+    pub fn deprecate_workflow(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        const METHOD: &str = "workflow.deprecate";
+        const EVENT: &str = "asset.version.deprecated";
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workflow.deprecate requires an object"))?;
+        const ALLOWED: [&str; 6] = [
+            "asset_id",
+            "version_id",
+            "reason",
+            "expected_version",
+            "superseded_by_version_id",
+            "idempotency_key",
+        ];
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("DeprecateAsset has an undeclared field: {extra}"),
+            ));
+        }
+        let asset_id = required_str(object, "asset_id", correlation_id)?;
+        let version_id = required_str(object, "version_id", correlation_id)?;
+        let reason = required_str(object, "reason", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        let expected_version = object
+            .get("expected_version")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| invalid(correlation_id, "expected_version must be an integer"))?;
+        if expected_version < 1 {
+            return Err(invalid(correlation_id, "expected_version must be >= 1"));
+        }
+        let superseded_by = match object.get("superseded_by_version_id") {
+            Some(Value::Null) => None,
+            Some(Value::String(value)) if !value.trim().is_empty() => Some(value.clone()),
+            Some(Value::String(_)) => {
+                return Err(invalid(
+                    correlation_id,
+                    "superseded_by_version_id must not be empty",
+                ))
+            }
+            Some(_) => {
+                return Err(invalid(
+                    correlation_id,
+                    "superseded_by_version_id must be a string or null",
+                ))
+            }
+            None => {
+                return Err(invalid(
+                    correlation_id,
+                    "superseded_by_version_id is required (string or null)",
+                ))
+            }
+        };
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        // Built-in workflows are read-only, before idempotency.
+        if builtin_workflow(&db, asset_id)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        {
+            return Err(invalid(correlation_id, "built-in workflows are read-only"));
+        }
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(METHOD, &scope, key);
+        let business = json!({
+            "asset_id": asset_id,
+            "version_id": version_id,
+            "reason": reason,
+            "expected_version": expected_version,
+            "superseded_by_version_id": superseded_by,
+        });
+        let hash = request_hash(business);
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different workflow.deprecate request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed workflow.deprecate has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    let stored: Value = serde_json::from_str(response.as_str()).map_err(|error| {
+                        DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored workflow.deprecate result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        )
+                    })?;
+                    return Ok(stored);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        // Version state precondition before begin_persistent (after replay branch).
+        let version_row = db
+            .with(|connection| {
+                match connection.query_row(
+                    "SELECT version_no, status FROM workflow_versions \
+                     WHERE workflow_version_id = ?1 AND workflow_id = ?2",
+                    rusqlite::params![version_id, asset_id],
+                    |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)),
+                ) {
+                    Ok(row) => Ok(Some(row)),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                    Err(error) => Err(DbError::sqlite(
+                        DbErrorCode::EventReadFailed,
+                        "read workflow version",
+                        error,
+                    )),
+                }
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((version_no, status)) = version_row else {
+            return Err(invalid(
+                correlation_id,
+                "version_id is not a version of this workflow",
+            ));
+        };
+        if status != "published" {
+            return Err(invalid(
+                correlation_id,
+                "only published asset versions may be deprecated",
+            ));
+        }
+        if expected_version != version_no {
+            return Err(DbCommandError::new(
+                "VERSION_CONFLICT",
+                format!(
+                    "expected_version {expected_version} does not match version {version_no}"
+                ),
+                false,
+                correlation_id,
+            ));
+        }
+        if let Err(error) = begin_persistent(&db, &scoped, METHOD, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let now = rfc3339_from_ms(now_ms());
+        let deprecated_by = "local-user";
+        let written = db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "begin deprecate tx", error)
+            })?;
+            tx.execute(
+                "UPDATE workflow_versions SET status = 'retired', deprecated_at = ?1, \
+                 deprecated_by = ?2, superseded_by_version_id = ?3 WHERE workflow_version_id = ?4",
+                rusqlite::params![now, deprecated_by, superseded_by, version_id],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "deprecate workflow version", error)
+            })?;
+            tx.execute(
+                "UPDATE workflow_definitions SET status = 'deprecated', updated_at = ?1 \
+                 WHERE workflow_id = ?2 AND current_version_id = ?3",
+                rusqlite::params![now, asset_id, version_id],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "deprecate workflow def", error)
+            })?;
+            tx.commit().map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "commit deprecate tx", error)
+            })?;
+            Ok::<(), DbError>(())
+        });
+        if let Err(error) = written {
+            let failure = json!({
+                "code": error.code().as_str(),
+                "message": error.to_string(),
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(&db, &scoped, METHOD, &hash, &failure, "failed");
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let event = NewEvent {
+            event_type: EVENT.to_string(),
+            aggregate_type: PUBLISH_AGGREGATE.to_string(),
+            aggregate_id: version_id.to_string(),
+            source: EVENT_SOURCE.to_string(),
+            correlation_id: Some(correlation_id.to_string()),
+            causation_id: None,
+            payload_json: json!({
+                "asset_type": "workflow",
+                "asset_id": asset_id,
+                "version_id": version_id,
+                "previous_status": "published",
+                "status": "deprecated",
+                "reason": reason,
+                "superseded_by_version_id": superseded_by,
+            })
+            .to_string(),
+            occurred_at: now.clone(),
+            recorded_at: now.clone(),
+            canonical_preimage: rule::canonical_preimage(
+                EVENT,
+                PUBLISH_AGGREGATE,
+                version_id,
+                Some("published"),
+                "deprecated",
+            ),
+        };
+        if let Err(error) = EventRepository::new(&db).append(&event) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let mut response = asset_view(
+            AssetKind::Workflow,
+            asset_id,
+            version_id,
+            "deprecated",
+            version_no,
+        );
+        response["deprecated_at"] = json!(now);
+        response["deprecated_by"] = json!(deprecated_by);
+        response["superseded_by_version_id"] = json!(superseded_by);
+        let response_text = response.to_string();
+        if let Err(error) = finish_persistent(
+            &db,
+            &scoped,
+            METHOD,
             &hash,
             &response_text,
             STATE_COMPLETED,
@@ -1460,6 +2267,38 @@ fn builtin_role(db: &Db, role_id: &str) -> Result<bool, DbError> {
             )),
         }
     })
+}
+
+/// S2-I: both built-in workflow signals are checked — the reserved id prefix
+/// and a non-null `builtin_key` on any version of the workflow.
+fn builtin_workflow(db: &Db, workflow_id: &str) -> Result<bool, DbError> {
+    if workflow_id.starts_with("builtin:") {
+        return Ok(true);
+    }
+    db.with(|connection| {
+        match connection.query_row(
+            "SELECT 1 FROM workflow_versions WHERE workflow_id = ?1 AND builtin_key IS NOT NULL LIMIT 1",
+            [workflow_id],
+            |row| row.get::<_, i64>(0),
+        ) {
+            Ok(_) => Ok(true),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(false),
+            Err(error) => Err(DbError::sqlite(
+                DbErrorCode::EventReadFailed,
+                "built-in workflow guard",
+                error,
+            )),
+        }
+    })
+}
+
+#[derive(Clone)]
+struct WorkflowNodeInput {
+    node_key: String,
+    title: String,
+    node_type: String,
+    required_role_version_id: Option<String>,
+    instruction_template: String,
 }
 
 /// Contract 1.10.0 (S4-I additive): the real member list of one team version

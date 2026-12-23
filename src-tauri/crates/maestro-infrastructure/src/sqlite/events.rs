@@ -322,7 +322,7 @@ mod tests {
         let dir = TempDir::new();
         let db = Db::open(&DbConfig::new(dir.path().join(format!("{tag}.db")))).expect("open");
         MigrationRunner::new(&db, repo_migrations())
-            .migrate(Some("1.5.0"))
+            .migrate(Some("1.6.0"))
             .expect("migrate");
         // The TempDir must outlive the handle for the sidecar assertions below.
         (dir, db)

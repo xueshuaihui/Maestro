@@ -90,6 +90,10 @@ export const ALLOWED_COMMANDS = [
   "builtinJob.adopt",
   "builtinJob.list",
   "team.removeMember",
+  "workflow.updateDraft",
+  "workflow.deprecate",
+  "builtinWorkflow.list",
+  "builtinWorkflow.adopt",
 ] as const;
 
 /** `$defs/EventReplay` bounds: `after_cursor >= 0`, `1 <= limit <= 1000`. */

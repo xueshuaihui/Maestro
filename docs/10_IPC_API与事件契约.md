@@ -107,3 +107,7 @@ Handshake 协商 Maestro IPC contract version。新增可选字段向后兼容�
 - `ended_at`: `string | null`（可选）——直接读自持久表 `workflow_runs.ended_at`，运行中缺省/null，终态（completed/failed）后为实际结束时间。
 
 `workflowRun.list` 与 `execution.dispatchPrompt`（含 `async` 接受快照 / `completed` 重放）均返回这两个字段；旧客户端忽略即可，旧持久化响应缺省字段时客户端必须容忍。前端据此派生耗时（`ended_at - started_at`）并展示终态/耗时/错误与状态、事件筛选，不在服务端合成时间或新增 `duration_ms` 字段。
+
+## V1.12.0 内置工作流（S2-I）
+
+契约版本 **1.12.0**（additive-only）：新增 `builtinWorkflow.list`（只读，`ListRequest` → `BuiltinWorkflowList`）与 `builtinWorkflow.adopt`（mutating，`BuiltinWorkflowAdoptRequest` → `BuiltinWorkflowAdoptResult`，`idempotency_key` 必填），新增 4 个 `$defs`。规模：**156 IPC Commands / 62 Event Types / 262 JSON Schema `$defs`**。`workflow.updateDraft` 与 `workflow.deprecate` 已从「仅声明」补齐为真实 IPC 命令：内置工作流定义在 `publish` / `updateDraft` / `deprecate` 均于 `begin_persistent` 前只读拒绝且不占幂等键；`deprecate` 仅允许 published 版本并发出既有 `asset.version.deprecated` 事件。

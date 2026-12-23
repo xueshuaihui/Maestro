@@ -381,3 +381,23 @@ commands.allow = ["workflow.setNodeRole"]
 identifier = "allow-cli-register"
 description = "Enables only the mutating cli.register command (F3, contract 1.11.0)."
 commands.allow = ["cli.register"]
+
+[[permission]]
+identifier = "allow-workflow-update-draft"
+description = "Enables only the mutating workflow.updateDraft command (S2-I, contract 1.12.0)."
+commands.allow = ["workflow.updateDraft"]
+
+[[permission]]
+identifier = "allow-workflow-deprecate"
+description = "Enables only the mutating workflow.deprecate command (S2-I, contract 1.12.0)."
+commands.allow = ["workflow.deprecate"]
+
+[[permission]]
+identifier = "allow-builtin-workflow-list"
+description = "Enables only the read-only builtinWorkflow.list command (S2-I, contract 1.12.0)."
+commands.allow = ["builtinWorkflow.list"]
+
+[[permission]]
+identifier = "allow-builtin-workflow-adopt"
+description = "Enables only the mutating builtinWorkflow.adopt command (S2-I, contract 1.12.0)."
+commands.allow = ["builtinWorkflow.adopt"]

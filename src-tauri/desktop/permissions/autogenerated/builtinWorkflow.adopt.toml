@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-builtinWorkflow.adopt"
+description = "Enables the builtinWorkflow.adopt command without any pre-configured scope."
+commands.allow = ["builtinWorkflow.adopt"]
+
+[[permission]]
+identifier = "deny-builtinWorkflow.adopt"
+description = "Denies the builtinWorkflow.adopt command without any pre-configured scope."
+commands.deny = ["builtinWorkflow.adopt"]

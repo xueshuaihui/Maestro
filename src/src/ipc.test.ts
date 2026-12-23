@@ -87,7 +87,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the seventy-four implemented commands", () => {
+test("IPC allowlist contains exactly the seventy-eight implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -165,6 +165,10 @@ test("IPC allowlist contains exactly the seventy-four implemented commands", () 
       "builtinJob.adopt",
       "builtinJob.list",
       "team.removeMember",
+      "workflow.updateDraft",
+      "workflow.deprecate",
+      "builtinWorkflow.list",
+      "builtinWorkflow.adopt",
     ],
   );
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S2-I（看板 `rysI5g`）
+
+- **契约 1.12.0（additive-only）**：新增 `builtinWorkflow.list` / `builtinWorkflow.adopt` 与 `BuiltinWorkflowView` / `BuiltinWorkflowList` / `BuiltinWorkflowAdoptRequest` / `BuiltinWorkflowAdoptResult`（156 命令 / 62 事件 / 262 `$defs`）；补齐并 expose `workflow.updateDraft` / `workflow.deprecate`（Tauri 78 命令，前端 allowlist 同步）。
+- **迁移 0006（schema 1.6.0）**：`workflow_versions` 新增 `builtin_key` 与废弃元数据列及索引，`contracts/schema.sql` 同步；`db.migrate` 后在事务内幂等 seed 4 条内置工作流（4 定义 / 4 版本 / 28 节点 / 25 边，节点角色全部解析到内置岗位），重复 migrate 零重复，删除后可按 `builtin_key` 恢复新版本且不影响用户草稿。
+- **只读边界与幂等**：内置工作流对 `workflow.publish` / `workflow.updateDraft` / `workflow.deprecate` 在 IPC 边界只读拒绝且不占幂等键；`builtinWorkflow.adopt` 生成独立草稿（`builtin_key = NULL`），同 key 同 body 重放返回存储结果、不同 body 返回 `IDEMPOTENCY_CONFLICT`；用户 `updateDraft` 校验 `expected_version`（过期 `VERSION_CONFLICT`），`deprecate` 落 `asset.version.deprecated` 事件。
+- **测试**：`builtin_workflows.rs` 6 项 + `daemon.rs` dispatch 往返 1 项；desktop 136 项、infra 76 项、`test_schema_invariants`、`test_document_contracts`（156/62/262）、前端 65 项全通过。详见 `docs/iterations/M3-session.md` §13.4。
+
 ## Unreleased — 2026-12-23 内置工作流 S1-A（看板 `rtYwJ5`）
 
 - **S1-A 验收通过**：对 S1-I 静态资产（提交 `64aa5e1`）做独立验收，31/31 项通过：JSON Schema 0 error、4 流程门禁序列与任务卡一致、15 门禁 76 检查项（A=44）计数逐项一致、检查项证据/失败动作/唯一 human 项 `G6.C6` conditional 合规、全部节点角色解析到 10 个内置岗位且无捏造角色、否决 `veto_ref`/`trigger_checks` 双向绑定无悬空、H1–H17 连续且 H15/H16 含「不得 done」、`doc_refs` 无悬空、manifest counts 一致、DAG 无环、清单计数 36/15/20/8/7/24/5 与 `SHA256SUMS` 806 条全匹配。

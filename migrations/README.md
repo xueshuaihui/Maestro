@@ -19,3 +19,6 @@
 
 ## V1.3.0 → V1.4.0
 `0004_v1_3_to_v1_4.sql` 新增 Execution Journal、Artifact Governance、Project Issue、Project Decision、Knowledge Entry/Version、Context Pack。迁移以单一 `BEGIN IMMEDIATE` 事务执行；升级前 SQLite Backup API 备份；升级后检查 `schema_meta=1.4.0`、`PRAGMA foreign_key_check`、Journal append-only triggers、approved Decision/Knowledge 不变量、索引和 FTS rebuild（如启用）。迁移失败必须整体回滚，不允许部分启动。执行日志正文 Blob 不在迁移中回填；历史 events/artifacts 保留原样，新增查询层按需关联。
+
+## V1.5.0 → V1.6.0
+`0006_v1_5_to_v1_6.sql` 在 `workflow_versions` 上新增可空列 `builtin_key`、`deprecated_at`、`deprecated_by`、`superseded_by_version_id` 及索引 `idx_workflow_versions_builtin_key`（additive-only，表数不变）；配合 `db.migrate` 后事务内幂等 seed 4 条内置工作流与 `builtinWorkflow.list` / `builtinWorkflow.adopt` 契约 1.12.0。

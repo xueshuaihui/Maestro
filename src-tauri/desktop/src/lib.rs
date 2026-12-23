@@ -23,6 +23,7 @@ mod assets;
 // S3-I: built-in job adoption runtime (`builtinJob.adopt`, contract 1.9.0)
 // over the existing employee / team membership / qualification tables.
 mod builtin_jobs;
+mod builtin_workflows;
 mod client;
 mod daemon;
 mod db;
@@ -1510,6 +1511,121 @@ async fn workflow_validate(
     .await
 }
 
+// S2-I (contract 1.12.0, additive): workflow draft editing / deprecation and
+// the built-in workflow catalog + adoption. The Tauri layer only proxies; the
+// daemon enforces read-only built-ins and idempotency.
+#[command(rename = "workflow.updateDraft", rename_all = "snake_case")]
+async fn workflow_update_draft(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    workflow_id: Option<String>,
+    expected_version: Option<i64>,
+    draft: Option<Value>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("workflow_id", workflow_id.map(Value::from)),
+        ("expected_version", expected_version.map(Value::from)),
+        ("draft", draft),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.updateDraft",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "workflow.deprecate", rename_all = "snake_case")]
+async fn workflow_deprecate(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    asset_id: Option<String>,
+    version_id: Option<String>,
+    reason: Option<String>,
+    expected_version: Option<i64>,
+    superseded_by_version_id: Option<Value>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("asset_id", asset_id.map(Value::from)),
+        ("version_id", version_id.map(Value::from)),
+        ("reason", reason.map(Value::from)),
+        ("expected_version", expected_version.map(Value::from)),
+        ("superseded_by_version_id", superseded_by_version_id),
+        ("idempotency_key", idempotency_key.map(Value::from)),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), value);
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "workflow.deprecate",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "builtinWorkflow.list", rename_all = "snake_case")]
+async fn builtin_workflow_list(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    page_size: Option<i64>,
+    cursor: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    if let Some(size) = page_size {
+        params.insert("page_size".to_string(), Value::from(size));
+    }
+    if let Some(value) = cursor {
+        params.insert("cursor".to_string(), Value::from(value));
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "builtinWorkflow.list",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
+#[command(rename = "builtinWorkflow.adopt", rename_all = "snake_case")]
+async fn builtin_workflow_adopt(
+    supervisor: tauri::State<'_, Arc<Supervisor>>,
+    builtin_key: Option<String>,
+    name: Option<String>,
+    idempotency_key: Option<String>,
+) -> Result<Value, CommandError> {
+    let cid = correlation_id();
+    let mut params = serde_json::Map::new();
+    for (key, value) in [
+        ("builtin_key", builtin_key),
+        ("name", name),
+        ("idempotency_key", idempotency_key),
+    ] {
+        if let Some(value) = value {
+            params.insert(key.to_string(), Value::from(value));
+        }
+    }
+    run_discovery_command(
+        Arc::clone(&supervisor),
+        "builtinWorkflow.adopt",
+        Value::Object(params),
+        cid,
+    )
+    .await
+}
+
 // M2 D4: development iteration + task claim runtime commands (additive,
 // contract 1.7.0). Register only commands already declared in the contract.
 #[command(rename = "iteration.create", rename_all = "snake_case")]
@@ -2881,7 +2997,11 @@ pub fn run() {
             team_remove_member,
             work_item_bind_revisions,
             workflow_set_node_role,
-            cli_register
+            cli_register,
+            workflow_update_draft,
+            workflow_deprecate,
+            builtin_workflow_list,
+            builtin_workflow_adopt
         ])
         .run(tauri::generate_context!())
         .expect("error while running Maestro Desktop Client");
@@ -2911,7 +3031,7 @@ mod tests {
         assert_eq!(identity.commit.len(), 40);
         assert!(identity.commit.chars().all(|c| c.is_ascii_hexdigit()));
         assert!(!identity.build_id.is_empty());
-        assert_eq!(identity.contract_version, "1.11.0");
+        assert_eq!(identity.contract_version, "1.12.0");
         assert_eq!(identity.data_source, "TAURI_IPC_REAL");
         assert_eq!(identity.mock_mode, "DISABLED");
     }
@@ -3537,7 +3657,7 @@ mod acl_tests {
     // `workflowRun.list` / `executionLog.list`).
     // `event.subscribe` is deliberately NOT here: it is declared in the
     // contract but unimplemented, so it stays unreachable.
-    const COMMANDS: [&str; 74] = [
+    const COMMANDS: [&str; 78] = [
         "system.getStatus",
         "system.getVersion",
         "system.shutdown",
@@ -3612,10 +3732,14 @@ mod acl_tests {
         "workItem.bindRevisions",
         "workflow.setNodeRole",
         "cli.register",
+        "workflow.updateDraft",
+        "workflow.deprecate",
+        "builtinWorkflow.list",
+        "builtinWorkflow.adopt",
     ];
     // The autogenerated identifiers contain a dot, which Tauri 2.11 rejects in
     // capability references; these aliases grant the same commands only.
-    const ALIASES: [&str; 74] = [
+    const ALIASES: [&str; 78] = [
         "allow-system-get-status",
         "allow-system-get-version",
         "allow-system-shutdown",
@@ -3690,6 +3814,10 @@ mod acl_tests {
         "allow-work-item-bind-revisions",
         "allow-workflow-set-node-role",
         "allow-cli-register",
+        "allow-workflow-update-draft",
+        "allow-workflow-deprecate",
+        "allow-builtin-workflow-list",
+        "allow-builtin-workflow-adopt",
     ];
 
     fn acl_allows(permissions: &[String], alias: &str) -> bool {
@@ -3914,8 +4042,8 @@ mod acl_tests {
         // Genuine negative: registering an extra handler *and* its command
         // attribute must be rejected, not silently accepted as a subset.
         let mut widened_handlers = lib_rs.replace(
-            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register\n        ]",
-            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register,\n            db_extra\n        ]",
+            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register,\n            workflow_update_draft,\n            workflow_deprecate,\n            builtin_workflow_list,\n            builtin_workflow_adopt\n        ]",
+            "            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register,\n            workflow_update_draft,\n            workflow_deprecate,\n            builtin_workflow_list,\n            builtin_workflow_adopt,\n            db_extra\n        ]",
         );
         assert_ne!(
             widened_handlers, lib_rs,
@@ -3931,7 +4059,7 @@ mod acl_tests {
         // And a declared-but-unimplemented command can never be registered by
         // dropping one of the registered commands: the exact list is compared, not a subset.
         let narrowed = lib_rs.replace(
-            "            workflow_run_list,\n            execution_log_list,\n            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register\n        ]",
+            "            workflow_run_list,\n            execution_log_list,\n            builtin_job_adopt,\n            builtin_job_list,\n            team_remove_member,\n            work_item_bind_revisions,\n            workflow_set_node_role,\n            cli_register,\n            workflow_update_draft,\n            workflow_deprecate,\n            builtin_workflow_list,\n            builtin_workflow_adopt\n        ]",
             "",
         );
         assert_ne!(narrowed, lib_rs, "the negative test must remove a handler");

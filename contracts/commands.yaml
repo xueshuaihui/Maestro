@@ -1,4 +1,4 @@
-contract_version: 1.11.0
+contract_version: 1.12.0
 transport: transport-neutral-json-rpc
 envelope_schema: ipc.schema.json#/$defs/CommandEnvelope
 success_schema: ipc.schema.json#/$defs/SuccessResponse
@@ -83,6 +83,18 @@ commands:
   idempotency_required: false
   params_schema: ipc.schema.json#/$defs/ListRequest
   result_schema: ipc.schema.json#/$defs/BuiltinJobList
+# S2-I (contract 1.12.0, additive-only): built-in workflow catalog and adoption.
+# No existing entry above was added to, reordered or semantically changed.
+- method: builtinWorkflow.adopt
+  mutating: true
+  idempotency_required: true
+  params_schema: ipc.schema.json#/$defs/BuiltinWorkflowAdoptRequest
+  result_schema: ipc.schema.json#/$defs/BuiltinWorkflowAdoptResult
+- method: builtinWorkflow.list
+  mutating: false
+  idempotency_required: false
+  params_schema: ipc.schema.json#/$defs/ListRequest
+  result_schema: ipc.schema.json#/$defs/BuiltinWorkflowList
 - method: cli.addPath
   mutating: true
   idempotency_required: true

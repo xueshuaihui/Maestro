@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-builtinWorkflow.list"
+description = "Enables the builtinWorkflow.list command without any pre-configured scope."
+commands.allow = ["builtinWorkflow.list"]
+
+[[permission]]
+identifier = "deny-builtinWorkflow.list"
+description = "Denies the builtinWorkflow.list command without any pre-configured scope."
+commands.deny = ["builtinWorkflow.list"]

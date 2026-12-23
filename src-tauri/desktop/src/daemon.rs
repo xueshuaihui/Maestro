@@ -38,6 +38,7 @@ use serde_json::{json, Map, Value};
 use crate::artifacts::ArtifactRuntime;
 use crate::assets::{AssetKind, AssetRuntime};
 use crate::builtin_jobs::BuiltinJobsRuntime;
+use crate::builtin_workflows::BuiltinWorkflowsRuntime;
 use crate::client::{json_to_value, value_to_json};
 use crate::db::{DbCommandError, DbRuntime};
 use crate::defects::DefectRuntime;
@@ -740,6 +741,10 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    let builtin_workflows = Arc::new(BuiltinWorkflowsRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let f3_capabilities = Arc::new(F3Runtime::new(db_root.join("maestro.db")));
     let tasks = Arc::new(TaskRuntime::new(
         db_root.join("maestro.db"),
@@ -822,6 +827,7 @@ fn run(config: DaemonConfig) -> i32 {
                     assets: Arc::clone(&assets),
                     employees: Arc::clone(&employees),
                     builtin_jobs: Arc::clone(&builtin_jobs),
+                    builtin_workflows: Arc::clone(&builtin_workflows),
                     f3_capabilities: Arc::clone(&f3_capabilities),
                     tasks: Arc::clone(&tasks),
                     workspaces: Arc::clone(&workspaces),
@@ -863,6 +869,9 @@ struct NodeRef {
     /// S3-I/S4-I: built-in job catalog + adoption runtime (`builtinJob.list`,
     /// `builtinJob.adopt`).
     builtin_jobs: Arc<BuiltinJobsRuntime>,
+    /// S2-I: built-in workflow catalog + adoption runtime
+    /// (`builtinWorkflow.list`, `builtinWorkflow.adopt`).
+    builtin_workflows: Arc<BuiltinWorkflowsRuntime>,
     /// F3 (contract 1.11.0, additive): binding / node role / manual CLI registration.
     f3_capabilities: Arc<F3Runtime>,
     /// M2 D4: development iteration + task claim runtime.
@@ -2419,6 +2428,88 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 }
             }
         }
+        "workflow.updateDraft" => {
+            match node.assets.update_workflow_draft(&correlation_id, params) {
+                Ok(result) => {
+                    log(&attempt_log_line(
+                        "workflow.updateDraft",
+                        "ok",
+                        "OK",
+                        &correlation_id,
+                    ));
+                    success_envelope(id, result)
+                }
+                Err(error) => {
+                    log(&attempt_log_line(
+                        "workflow.updateDraft",
+                        "error",
+                        &error.code,
+                        &correlation_id,
+                    ));
+                    db_error_envelope(id, &error)
+                }
+            }
+        }
+        "workflow.deprecate" => match node.assets.deprecate_workflow(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflow.deprecate",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflow.deprecate",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "builtinWorkflow.list" => match node.builtin_workflows.list(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "builtinWorkflow.list",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "builtinWorkflow.list",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "builtinWorkflow.adopt" => match node.builtin_workflows.adopt(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "builtinWorkflow.adopt",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "builtinWorkflow.adopt",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         "workflow.validate" => match node.assets.validate_workflow(&correlation_id, params) {
             Ok(result) => {
                 log(&attempt_log_line(
@@ -3350,6 +3441,10 @@ mod tests {
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
+            builtin_workflows: Arc::new(BuiltinWorkflowsRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
             f3_capabilities: Arc::new(F3Runtime::new(dir.join("db-root").join("maestro.db"))),
             tasks: Arc::new(TaskRuntime::new(
                 dir.join("db-root").join("maestro.db"),
@@ -3762,7 +3857,7 @@ mod tests {
             &shared,
         );
         assert_eq!(response["result"]["db_state"], "NOT_INITIALIZED");
-        assert_eq!(response["result"]["latest_schema_version"], "1.5.0");
+        assert_eq!(response["result"]["latest_schema_version"], "1.6.0");
         assert_eq!(response["result"]["backup_count"], 0);
         assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
         assert_eq!(response["result"]["idempotency_scope"], "session_only");
@@ -4076,6 +4171,84 @@ mod tests {
         assert_eq!(after["result"]["status"], "disabled");
     }
 
+    // S2-I: built-in workflow catalog + adopt + read-only refusal through the
+    // real daemon dispatch path.
+    #[test]
+    fn s2_i_builtin_workflow_dispatch_roundtrip() {
+        let dir = temp_dir("s2i-wf");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+
+        let listed = dispatch(
+            &frame("t0ken-value", "builtinWorkflow.list", "cid-s2-list", json!({})),
+            &node,
+            &shared,
+        );
+        let items = listed["result"]["items"].as_array().expect("items");
+        assert_eq!(items.len(), 4);
+        assert_eq!(items[0]["builtin_key"], "a_requirement_driven");
+
+        let adopted = dispatch(
+            &frame(
+                "t0ken-value",
+                "builtinWorkflow.adopt",
+                "cid-s2-adopt",
+                json!({
+                    "builtin_key": "a_requirement_driven",
+                    "name": "我的需求流程",
+                    "idempotency_key": "s2-adopt-key",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(adopted["result"]["status"], "draft");
+        let user_workflow_id = adopted["result"]["workflow_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let refused = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.updateDraft",
+                "cid-s2-refused",
+                json!({
+                    "workflow_id": "builtin:a_requirement_driven",
+                    "expected_version": 1,
+                    "draft": {"name": "hacked"},
+                    "idempotency_key": "s2-refused-key",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(refused["error"]["code"], "IPC_INVALID_ARGUMENT");
+        assert!(refused["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("built-in workflows are read-only"));
+
+        // The refused key was not occupied: the same key updates the user draft.
+        let updated = dispatch(
+            &frame(
+                "t0ken-value",
+                "workflow.updateDraft",
+                "cid-s2-update",
+                json!({
+                    "workflow_id": user_workflow_id,
+                    "expected_version": 1,
+                    "draft": {"name": "我的需求流程 v2"},
+                    "idempotency_key": "s2-refused-key",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(updated["result"]["version"], 2);
+        assert_eq!(updated["result"]["status"], "draft");
+    }
+
     // M2 D3: workflow library + validate through the real daemon dispatch path.
     #[test]
     fn m2_d3_workflow_through_dispatch() {
@@ -4113,7 +4286,20 @@ mod tests {
             &node,
             &shared,
         );
-        assert_eq!(listed["result"]["items"].as_array().map(Vec::len), Some(1));
+        let listed_items = listed["result"]["items"].as_array().expect("items array");
+        assert!(listed_items
+            .iter()
+            .any(|item| item["asset_id"].as_str() == Some(workflow_id.as_str())));
+        assert_eq!(
+            listed_items
+                .iter()
+                .filter(|item| item["asset_id"]
+                    .as_str()
+                    .is_some_and(|id| id.starts_with("builtin:")))
+                .count(),
+            4,
+            "the four seeded built-in workflows stay listed alongside user drafts"
+        );
 
         let validated = dispatch(
             &frame(

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "system-ipc",
-  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0), the three discovery commands agentClient.list / cli.list / cli.scan from TASK-I1.1-013 (contract 1.6.0), the two M0 D5 work item commands workItem.create / workItem.list (contract 1.7.0), the M0 D8 additive workItem.setStatus board-state command (contract 1.7.0), the three M0 D6 commands execution.dispatchPrompt / workflowRun.list / executionLog.list (contract 1.7.0), the eight M3 D1 repository/workspace commands (contract 1.7.0), the eight M3 D2 artifact/handoff commands (contract 1.7.0), and the eight M3 D3 defect/rework commands (contract 1.7.0), the S3-I additive built-in job adoption command builtinJob.adopt (contract 1.9.0), and the S4-I additive built-in job catalog read builtinJob.list plus draft-team member removal team.removeMember (contract 1.10.0), and the F3 additive commands workItem.bindRevisions / workflow.setNodeRole / cli.register (contract 1.11.0).",
+  "description": "No filesystem, shell, plugin or core API permission is granted. The only app commands exposed are the three system commands from TASK-I1.1-015, the four additive DB diagnostics commands from TASK-I1.1-016 (contract 1.5.0), the read-only event.replay diagnostics command from TASK-I1.1-006 (contract 1.6.0), the three discovery commands agentClient.list / cli.list / cli.scan from TASK-I1.1-013 (contract 1.6.0), the two M0 D5 work item commands workItem.create / workItem.list (contract 1.7.0), the M0 D8 additive workItem.setStatus board-state command (contract 1.7.0), the three M0 D6 commands execution.dispatchPrompt / workflowRun.list / executionLog.list (contract 1.7.0), the eight M3 D1 repository/workspace commands (contract 1.7.0), the eight M3 D2 artifact/handoff commands (contract 1.7.0), and the eight M3 D3 defect/rework commands (contract 1.7.0), the S3-I additive built-in job adoption command builtinJob.adopt (contract 1.9.0), and the S4-I additive built-in job catalog read builtinJob.list plus draft-team member removal team.removeMember (contract 1.10.0), the F3 additive commands workItem.bindRevisions / workflow.setNodeRole / cli.register (contract 1.11.0), and the S2-I additive commands workflow.updateDraft / workflow.deprecate / builtinWorkflow.list / builtinWorkflow.adopt (contract 1.12.0).",
   "windows": [
     "main"
   ],
@@ -79,6 +79,10 @@
     "allow-team-remove-member",
     "allow-work-item-bind-revisions",
     "allow-workflow-set-node-role",
-    "allow-cli-register"
+    "allow-cli-register",
+    "allow-workflow-update-draft",
+    "allow-workflow-deprecate",
+    "allow-builtin-workflow-list",
+    "allow-builtin-workflow-adopt"
   ]
 }

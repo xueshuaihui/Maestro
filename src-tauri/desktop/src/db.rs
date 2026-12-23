@@ -62,12 +62,12 @@ use sha2::{Digest, Sha256};
 
 use crate::runtime::{now_ms, rfc3339_from_ms};
 
-/// The five published migrations, embedded as the exact repository bytes.
+/// The six published migrations, embedded as the exact repository bytes.
 ///
 /// The bytes are written to `<app data>/migrations/` on first use and then
 /// verified by 005's checksum ledger. `tauri.conf.json` is deliberately not
 /// touched: bundle-resource changes would drag 002/015 packaging into scope.
-const PUBLISHED_MIGRATION_FILES: [(&str, &str); 5] = [
+const PUBLISHED_MIGRATION_FILES: [(&str, &str); 6] = [
     (
         "0001_initial.sql",
         include_str!("../../../migrations/0001_initial.sql"),
@@ -87,6 +87,10 @@ const PUBLISHED_MIGRATION_FILES: [(&str, &str); 5] = [
     (
         "0005_v1_4_to_v1_5.sql",
         include_str!("../../../migrations/0005_v1_4_to_v1_5.sql"),
+    ),
+    (
+        "0006_v1_5_to_v1_6.sql",
+        include_str!("../../../migrations/0006_v1_5_to_v1_6.sql"),
     ),
 ];
 
@@ -113,6 +117,11 @@ const ERROR: &str = "ERROR";
 /// Authoritative built-in job definitions, embedded exactly like the SQL
 /// migrations so the desktop binary has no runtime dependency on file paths.
 const BUILTIN_JOBS_JSON: &str = include_str!("../../../data/builtin-jobs/v1.0.0.json");
+
+/// Authoritative built-in workflow definitions (S2-I), embedded exactly like
+/// the migrations and the built-in jobs so the binary has no runtime path
+/// dependency. Seeded into the existing workflow tables after `0006`.
+const BUILTIN_WORKFLOWS_JSON: &str = include_str!("../../../data/builtin-workflows/v1.0.0.json");
 
 /// One of the 10 built-in jobs: 7 verbatim sections from the definition manual.
 #[derive(Debug, Deserialize)]
@@ -756,6 +765,241 @@ impl DbRuntime {
     }
 
     // ------------------------------------------------------------------
+    // Built-in workflows seed (S2-I), inside the db.migrate boundary after
+    // the built-in jobs seed so every required_role_version_id resolves.
+    // ------------------------------------------------------------------
+
+    /// Seed the 4 built-in workflows declared in
+    /// `data/builtin-workflows/v1.0.0.json`.
+    ///
+    /// Identification: `workflow_definitions.workflow_id` is
+    /// `builtin:<workflow_key>` and `workflow_versions.builtin_key` is
+    /// `<workflow_key>`; user-created workflows always have
+    /// `builtin_key = NULL` and are never touched. A `builtin_key` version
+    /// joined to a live definition means "already seeded"; orphan versions
+    /// with that key (a deleted built-in definition) drive version_no
+    /// increment so history and old Run snapshots survive recovery.
+    fn seed_builtin_workflows(&self, correlation_id: &str) -> Result<(), DbCommandError> {
+        let asset: Value = serde_json::from_str(BUILTIN_WORKFLOWS_JSON).map_err(|error| {
+            DbCommandError::new(
+                "IPC_ERROR",
+                format!("built-in workflow data is unreadable: {error}"),
+                false,
+                correlation_id,
+            )
+        })?;
+        let workflows = asset
+            .get("workflows")
+            .and_then(Value::as_array)
+            .ok_or_else(|| {
+                DbCommandError::new(
+                    "IPC_ERROR",
+                    "built-in workflow data has no workflows array",
+                    false,
+                    correlation_id,
+                )
+            })?;
+        let db = Db::open(&DbConfig::new(self.db_path.clone()))
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let now = rfc3339_from_ms(now_ms());
+        db.with_mut(|connection| {
+            let tx = connection.transaction().map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::MigrationFailed,
+                    "begin built-in workflow seed",
+                    error,
+                )
+            })?;
+            for workflow in workflows {
+                let builtin_key = workflow
+                    .get("workflow_key")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "built-in workflow has no workflow_key",
+                            "missing workflow_key",
+                        )
+                    })?;
+                let name = workflow
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or(builtin_key);
+                let description = workflow
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let workflow_id = format!("builtin:{builtin_key}");
+                let already_seeded: Option<String> = tx
+                    .query_row(
+                        "SELECT wv.workflow_id FROM workflow_versions wv \
+                         JOIN workflow_definitions wd ON wd.workflow_id = wv.workflow_id \
+                         WHERE wv.builtin_key = ?1 \
+                         ORDER BY wv.version_no DESC LIMIT 1",
+                        params![builtin_key],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "check built-in workflow seed",
+                            error,
+                        )
+                    })?;
+                if already_seeded.is_some() {
+                    continue;
+                }
+                let next_version: i64 = tx
+                    .query_row(
+                        "SELECT COALESCE(MAX(version_no), 0) + 1 FROM workflow_versions \
+                         WHERE builtin_key = ?1",
+                        params![builtin_key],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "next built-in workflow version",
+                            error,
+                        )
+                    })?;
+                let version_id = format!("builtin:{builtin_key}:v{next_version}");
+                let definition_json = workflow.to_string();
+                tx.execute(
+                    "INSERT INTO workflow_definitions \
+                     (workflow_id, name, status, current_version_id, created_at, updated_at) \
+                     VALUES (?1, ?2, 'published', ?3, ?4, ?4) \
+                     ON CONFLICT(workflow_id) DO UPDATE SET \
+                       name = excluded.name, status = 'published', \
+                       current_version_id = excluded.current_version_id, \
+                       updated_at = excluded.updated_at",
+                    params![workflow_id, name, version_id, now],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "insert built-in workflow",
+                        error,
+                    )
+                })?;
+                tx.execute(
+                    "INSERT INTO workflow_versions \
+                     (workflow_version_id, workflow_id, version_no, description, \
+                      definition_json, max_rework_rounds, status, created_at, published_at, \
+                      builtin_key) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, 3, 'published', ?6, ?6, ?7) \
+                     ON CONFLICT(workflow_version_id) DO NOTHING",
+                    params![
+                        version_id,
+                        workflow_id,
+                        next_version,
+                        description,
+                        definition_json,
+                        now,
+                        builtin_key,
+                    ],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::MigrationFailed,
+                        "insert built-in workflow version",
+                        error,
+                    )
+                })?;
+                let nodes = workflow
+                    .get("nodes")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                for (index, node) in nodes.iter().enumerate() {
+                    let node_key = node.get("node_key").and_then(Value::as_str).unwrap_or("");
+                    let title = node.get("title").and_then(Value::as_str).unwrap_or(node_key);
+                    let node_type = node
+                        .get("node_type")
+                        .and_then(Value::as_str)
+                        .unwrap_or("agent_task");
+                    let role_id = node
+                        .get("required_role_version_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_string);
+                    let template = node
+                        .get("instruction_template")
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    let node_config = serde_json::json!({
+                        "stage": node.get("stage").cloned().unwrap_or(Value::Null),
+                        "gate_id": node.get("gate_id").cloned().unwrap_or(Value::Null),
+                        "stage_card_id": node.get("stage_card_id").cloned().unwrap_or(Value::Null),
+                    })
+                    .to_string();
+                    let node_id = format!("nd-{version_id}-{index}");
+                    tx.execute(
+                        "INSERT INTO workflow_nodes \
+                         (node_definition_id, workflow_version_id, node_key, title, node_type, \
+                          required_role_version_id, instruction_template, node_config_json) \
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+                         ON CONFLICT(node_definition_id) DO NOTHING",
+                        params![
+                            node_id,
+                            version_id,
+                            node_key,
+                            title,
+                            node_type,
+                            role_id,
+                            template,
+                            node_config,
+                        ],
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "insert built-in workflow node",
+                            error,
+                        )
+                    })?;
+                }
+                let edges = workflow
+                    .get("edges")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                for (index, edge) in edges.iter().enumerate() {
+                    let from = edge
+                        .get("from_node_key")
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    let to = edge.get("to_node_key").and_then(Value::as_str).unwrap_or("");
+                    let edge_id = format!("ed-{version_id}-{index}");
+                    tx.execute(
+                        "INSERT INTO workflow_edges \
+                         (edge_id, workflow_version_id, from_node_key, to_node_key) \
+                         VALUES (?1, ?2, ?3, ?4) \
+                         ON CONFLICT(edge_id) DO NOTHING",
+                        params![edge_id, version_id, from, to],
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::MigrationFailed,
+                            "insert built-in workflow edge",
+                            error,
+                        )
+                    })?;
+                }
+            }
+            tx.commit().map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::MigrationFailed,
+                    "commit built-in workflow seed",
+                    error,
+                )
+            })?;
+            Ok(())
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))
+    }
+
+    // ------------------------------------------------------------------
     // db.migrate
     // ------------------------------------------------------------------
 
@@ -993,7 +1237,11 @@ impl DbRuntime {
         // successful migration; failure injection never seeds the main DB.
         // The seed is idempotent on builtin_key, including replay calls.
         if !injection {
-            if let Err(error) = self.seed_builtin_jobs(correlation_id) {
+            // Both seeds are idempotent; workflows depend on built-in jobs.
+            let seed_result = self
+                .seed_builtin_jobs(correlation_id)
+                .and_then(|()| self.seed_builtin_workflows(correlation_id));
+            if let Err(error) = seed_result {
                 // The idempotency record was already written; downgrade it so a
                 // replay cannot report success for a database without the seed.
                 let stored = serde_json::json!({
@@ -2468,10 +2716,10 @@ mod tests {
 
         let upgraded = runtime
             .migrate(&cid("seed-legacy"), "seed-legacy-key", "none")
-            .expect("upgrade 1.4.0 -> 1.5.0 with built-in seed");
+            .expect("upgrade 1.4.0 -> 1.6.0 with built-in seed");
         assert_eq!(upgraded.state, "MIGRATED");
-        assert_eq!(upgraded.schema_version.as_deref(), Some("1.5.0"));
-        assert_eq!(upgraded.applied_count, 1);
+        assert_eq!(upgraded.schema_version.as_deref(), Some("1.6.0"));
+        assert_eq!(upgraded.applied_count, 2);
 
         let db = open_main_db(&root);
         db.with(|connection| {
@@ -2530,8 +2778,8 @@ mod tests {
 
         assert_eq!(result.state, "MIGRATED");
         assert_eq!(result.target, "MAIN");
-        assert_eq!(result.schema_version.as_deref(), Some("1.5.0"));
-        assert_eq!(result.applied_count, 4);
+        assert_eq!(result.schema_version.as_deref(), Some("1.6.0"));
+        assert_eq!(result.applied_count, 5);
         assert_eq!(result.waived_count, 1);
         assert_eq!(
             result
@@ -2539,7 +2787,7 @@ mod tests {
                 .iter()
                 .map(|migration| migration.version)
                 .collect::<Vec<_>>(),
-            vec![1, 3, 4, 5]
+            vec![1, 3, 4, 5, 6]
         );
         assert_eq!(
             result
@@ -2567,7 +2815,7 @@ mod tests {
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.5.0")
+            Some("1.6.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk check"), 0);
         assert!(db
@@ -2578,7 +2826,7 @@ mod tests {
         assert_eq!(runtime.probe_state(), "READY");
         let status = runtime.get_status(&cid("status"));
         assert_eq!(status.db_state, "READY");
-        assert_eq!(status.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(status.schema_version.as_deref(), Some("1.6.0"));
         assert_eq!(status.idempotency_scope, "persistent");
         // The status projection and the real migration report agree on which
         // migrations were applied and which were waived. The *reason* text is
@@ -2619,7 +2867,7 @@ mod tests {
         assert_eq!(noop.state, "NOOP");
         assert_eq!(noop.applied_count, 0);
         assert_eq!(noop.waived_count, 1);
-        assert_eq!(noop.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(noop.schema_version.as_deref(), Some("1.6.0"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
 
         // Same key, same body: the recorded NOOP result is replayed with a new
@@ -2630,7 +2878,7 @@ mod tests {
         assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
         assert!(replay.replayed);
         assert_eq!(replay.applied_count, 0);
-        assert_eq!(replay.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(replay.schema_version.as_deref(), Some("1.6.0"));
         assert_eq!(replay.correlation_id, cid("noop-replay"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
     }
@@ -2650,7 +2898,7 @@ mod tests {
         let bytes = std::fs::read(&snapshot).expect("read snapshot");
         assert_eq!(sha256_hex(&bytes), first.snapshot_sha256);
         assert_eq!(bytes.len() as u64, first.snapshot_bytes);
-        assert_eq!(first.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(first.schema_version.as_deref(), Some("1.6.0"));
         // The public 005 seam loads the snapshot back, checksum included.
         let id = BackupId::new(first.backup_id.clone()).expect("backup id");
         BackupStore::new(&runtime.backup_dir)
@@ -2663,14 +2911,14 @@ mod tests {
                 &cid("restore"),
                 "restore-key-1",
                 &first.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("restore");
         assert_eq!(restored.state, "RESTORED");
         assert_eq!(restored.restored_backup_id, first.backup_id);
         assert!(!restored.pre_restore_backup_id.is_empty());
-        assert_eq!(restored.schema_version.as_deref(), Some("1.5.0"));
+        assert_eq!(restored.schema_version.as_deref(), Some("1.6.0"));
         assert_eq!(restored.restored_snapshot_sha256, first.snapshot_sha256);
         assert_eq!(restored.correlation_id, cid("restore"));
 
@@ -2692,7 +2940,7 @@ mod tests {
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.5.0")
+            Some("1.6.0")
         );
         assert_eq!(runtime.get_status(&cid("status")).backup_count, 2);
     }
@@ -2852,7 +3100,7 @@ mod tests {
                 &cid("recover"),
                 "recover-key",
                 &first.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("restore is the sanctioned recovery");
@@ -2899,7 +3147,7 @@ mod tests {
                 &cid("restore-1"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("restore");
@@ -2910,7 +3158,7 @@ mod tests {
                 &cid("restore-2"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("replay");
@@ -2934,7 +3182,7 @@ mod tests {
                 &cid("restore-ok"),
                 "conflict-key",
                 &first.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("first restore");
@@ -3260,7 +3508,7 @@ mod tests {
                 &cid("schema-restore"),
                 "schema-restore",
                 &backup.backup_id,
-                "1.5.0",
+                "1.6.0",
                 true,
             )
             .expect("restore");

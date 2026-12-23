@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.updateDraft"
+description = "Enables the workflow.updateDraft command without any pre-configured scope."
+commands.allow = ["workflow.updateDraft"]
+
+[[permission]]
+identifier = "deny-workflow.updateDraft"
+description = "Denies the workflow.updateDraft command without any pre-configured scope."
+commands.deny = ["workflow.updateDraft"]

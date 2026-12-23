@@ -207,8 +207,13 @@ CREATE TABLE IF NOT EXISTS workflow_versions (
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','retired')),
   created_at TEXT NOT NULL,
   published_at TEXT,
+  builtin_key TEXT,
+  deprecated_at TEXT,
+  deprecated_by TEXT,
+  superseded_by_version_id TEXT,
   UNIQUE(workflow_id,version_no)
 );
+CREATE INDEX IF NOT EXISTS idx_workflow_versions_builtin_key ON workflow_versions(builtin_key);
 CREATE TABLE IF NOT EXISTS workflow_nodes (
   node_definition_id TEXT PRIMARY KEY,
   workflow_version_id TEXT NOT NULL REFERENCES workflow_versions(workflow_version_id) ON DELETE CASCADE,
@@ -1524,4 +1529,4 @@ CREATE TRIGGER IF NOT EXISTS trg_project_issue_no_delete
 BEFORE DELETE ON project_issues
 BEGIN SELECT RAISE(ABORT,'project issue history cannot be deleted'); END;
 
-INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.5.0');
+INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.6.0');

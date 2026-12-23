@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workflow.deprecate"
+description = "Enables the workflow.deprecate command without any pre-configured scope."
+commands.allow = ["workflow.deprecate"]
+
+[[permission]]
+identifier = "deny-workflow.deprecate"
+description = "Denies the workflow.deprecate command without any pre-configured scope."
+commands.deny = ["workflow.deprecate"]

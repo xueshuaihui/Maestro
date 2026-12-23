@@ -276,6 +276,10 @@ fn main() {
             "workItem.bindRevisions",
             "workflow.setNodeRole",
             "cli.register",
+            "workflow.updateDraft",
+            "workflow.deprecate",
+            "builtinWorkflow.list",
+            "builtinWorkflow.adopt",
         ]),
     ))
     .expect("tauri build setup failed");
