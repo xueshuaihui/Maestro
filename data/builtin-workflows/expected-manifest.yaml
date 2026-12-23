@@ -1,0 +1,740 @@
+# Expected manifest for data/builtin-workflows/v1.0.0.json (S1-I).
+# Hand-authored expectation projection of the workflow handbook v2.0 rules as
+# traced by cases/workflow/TC-132..TC-139 and docs/08, docs/25, docs/26.
+# The handbook text itself is not tracked in this repository; this manifest is
+# the machine-checkable baseline that scripts/builtin_workflow_lint.py diffs against.
+manifest_schema: builtin-workflows-expected-manifest/1.0.0
+asset: data/builtin-workflows/v1.0.0.json
+jobs_asset: data/builtin-jobs/v1.0.0.json
+handbook:
+  name: 研发工作流程手册 · Agent 执行版
+  edition: v2.0
+  version: '2.0'
+  in_repo: false
+  derived_from:
+  - docs/03_信息架构与页面交互规格.md
+  - docs/08_工作流引擎设计.md
+  - docs/15_测试策略与验收计划.md
+  - docs/25_标准产品研发工作流与阶段门禁.md
+  - docs/26_结构化产物与交接契约.md
+  - data/builtin-jobs/v1.0.0.json
+  - cases/workflow/TC-132.yaml
+  - cases/workflow/TC-133.yaml
+  - cases/workflow/TC-134.yaml
+  - cases/workflow/TC-135.yaml
+  - cases/workflow/TC-136.yaml
+  - cases/workflow/TC-137.yaml
+  - cases/workflow/TC-138.yaml
+  - cases/workflow/TC-139.yaml
+counts:
+  workflows: 4
+  gates: 15
+  checks: 76
+  vetoes: 15
+  veto_items: 35
+  escalations: 17
+  stage_cards: 36
+  templates: 15
+  self_checks: 20
+  metrics: 8
+  capabilities: 7
+  terms: 24
+  rules: 5
+  failure_actions: 3
+  automation_levels: 3
+  risk_levels: 4
+workflow_gates:
+  a_requirement_driven:
+  - G1
+  - G2
+  - G3
+  - G4
+  - G5
+  - G6
+  - G7
+  - G8
+  b_case_driven:
+  - G1
+  - G2c
+  - G3
+  - G4
+  - G5
+  - G6c
+  - G7
+  - G8
+  c_incident_driven:
+  - I1
+  - I2
+  - I3
+  d_compliance_debt_driven:
+  - G1d
+  - G4
+  - G6
+  - G7
+  - E1
+workflow_gate_options:
+  a_requirement_driven: {}
+  b_case_driven:
+    G3:
+      croppable: true
+    G5:
+      optional: true
+  c_incident_driven: {}
+  d_compliance_debt_driven: {}
+gate_check_counts:
+  G1: 5
+  G2: 5
+  G2c: 4
+  G3: 5
+  G4: 5
+  G5: 6
+  G6: 6
+  G6c: 6
+  G7: 6
+  G8: 6
+  I1: 4
+  I2: 4
+  I3: 6
+  G1d: 4
+  E1: 4
+veto_gates:
+- G1
+- G2
+- G3
+- G4
+- G5
+- G6
+- G7
+- G8
+- G2c
+- G6c
+- I1
+- I2
+- I3
+- G1d
+- E1
+veto_items:
+  G1:
+  - 需求涉及违法违规或明确违反合规红线
+  - 需求无可验证目标且拒绝补充
+  G2:
+  - 验收标准不可测
+  - 无字段与权限矩阵
+  - 无埋点方案
+  - 核心价值假设仍待验证
+  G3:
+  - 关键接口或数据契约缺失且拒绝补充
+  - 评审结论不通过仍推进下游
+  G4:
+  - 无回滚方案
+  - 资金或权限写接口缺幂等与审计
+  - 关键路径零缓冲或无容量与性能估算
+  G5:
+  - 冒烟未过
+  - 无数据变更与回滚脚本
+  G6:
+  - 存在未关闭的阻断缺陷
+  - 测试证据与代码版本不一致
+  G7:
+  - 无监控或回滚预案即发布
+  - 未备份即执行不可逆变更
+  G8:
+  - 线上问题未闭环即归档
+  - 关键指标未观测即宣称发布成功
+  G2c:
+  - 只写正常流程或规则边界未穷举
+  G6c:
+  - 有用例未执行却标记通过
+  - 为通过而删改用例
+  - 线上缺陷无对应用例补充
+  - 跳 G5 却无冒烟或数据回滚脚本
+  I1:
+  - 未定级、止血未验证就宣布恢复
+  - P0 未同步业务方
+  I2:
+  - 监控未观察即关闭
+  I3:
+  - 根因落在个人疏忽
+  - 同类故障 30 天内重复发生且无流程变更
+  G1d:
+  - 条款未逐条落位
+  - 必须项无责任人
+  - 范围外需求未剔除
+  E1:
+  - 证据不可复核
+  - 只有截图无版本与时间
+  - 台账未更新导致到期未复查
+escalation_ids:
+- H1
+- H2
+- H3
+- H4
+- H5
+- H6
+- H7
+- H8
+- H9
+- H10
+- H11
+- H12
+- H13
+- H14
+- H15
+- H16
+- H17
+escalation_default_not_done:
+- H15
+- H16
+escalation_tables:
+- id: H1
+  target: 研发负责人与产品负责人
+  deadline_hours: 24
+  timeout_default: 缩范围且该 check 挂 blocked
+- id: H2
+  target: 研发负责人与业务方
+  deadline_hours: 4
+  timeout_default: 不动（保持当前状态）
+- id: H3
+  target: 研发负责人
+  deadline_hours: 4
+  timeout_default: 停在当前档（不发布）
+- id: H4
+  target: 产品负责人
+  deadline_hours: 24
+  timeout_default: 缩范围（不扩大范围）
+- id: H5
+  target: 业务负责人
+  deadline_hours: 12
+  timeout_default: 只出草稿（不发送）
+- id: H6
+  target: 手册 owner
+  deadline_hours: 48
+  timeout_default: 按现行版本执行（不动）
+- id: H7
+  target: 模块 owner
+  deadline_hours: 24
+  timeout_default: 不再自修并挂 blocked
+- id: H8
+  target: 合规/法务 owner
+  deadline_hours: 24
+  timeout_default: 按必须做处理
+- id: H9
+  target: 数据 owner 与合规 owner
+  deadline_hours: 4
+  timeout_default: 不动（不导出）
+- id: H10
+  target: 研发负责人与值班负责人
+  deadline_hours: 1
+  timeout_default: 暂停 L3 资格并回滚到上一稳定版本
+- id: H11
+  target: 研发负责人
+  deadline_hours: 4
+  timeout_default: 降为 L1 只出方案
+- id: H12
+  target: 研发负责人与业务方
+  deadline_hours: 4
+  timeout_default: 不动（不修改）
+- id: H13
+  target: 项目负责人
+  deadline_hours: 24
+  timeout_default: 停在当前档
+- id: H14
+  target: 值班负责人与研发负责人
+  deadline_hours: 0.5
+  timeout_default: 转 C 流程止血，原事项暂停
+- id: H15
+  target: 研发负责人
+  deadline_hours: 24
+  timeout_default: 立即补件，本轮不得 done
+- id: H16
+  target: 研发负责人与手册 owner
+  deadline_hours: 24
+  timeout_default: 挂 conditional，本轮不得 done
+- id: H17
+  target: 上一级负责人
+  deadline_hours: 72
+  timeout_default: 按该升级单声明超时默认动作执行（只取更保守项）
+capability_ids:
+- branch_protection
+- ci_pipeline
+- env_matrix
+- test_data
+- gray_release
+- monitoring
+- artifact_version
+capability_degrade:
+  branch_protection: G5.C6 改为人工核对并附本地记录
+  ci_pipeline: G5.C4 改为人工核对并附本地记录
+  env_matrix: 禁止 L3 自发布
+  test_data: 依赖测试数据的检查项改为人工核对并附本地记录
+  gray_release: G7.C3 改为人工核对，禁止 L3 自发布
+  monitoring: G7.C2 一律 fail
+  artifact_version: T14 不成立并全部事项降 L1
+metric_keys:
+- first_pass_rate
+- rework_rate
+- gate_cycle_time
+- escaped_defect_rate
+- escalation_resolution_rate
+- evidence_completeness
+- regression_automation_coverage
+- auto_rollback_success_rate
+self_check_automations:
+  SC-01: script
+  SC-02: script
+  SC-03: script
+  SC-04: script
+  SC-05: script
+  SC-06: script
+  SC-07: script
+  SC-08: script
+  SC-09: script
+  SC-10: script
+  SC-11: script
+  SC-12: script
+  SC-13: manual
+  SC-14: script+cross_check
+  SC-15: script
+  SC-16: script
+  SC-17: script
+  SC-18: script
+  SC-19: script
+  SC-20: script
+terms:
+- 门禁
+- 检查项
+- 一票否决
+- 四态判定
+- R1 返工
+- R2 升级
+- R3 回滚
+- 接管点
+- 升级单
+- attempt
+- 阶段卡
+- T18 证据三字段
+- 预检
+- 能力基线
+- 风险等级
+- 自动化等级
+- 灰度发布
+- 自动回滚
+- 故障定级
+- 止血
+- RCA
+- 紧急热修
+- 技术债
+- 手册版本
+rule_ids:
+- T08
+- T14
+- T15
+- T18
+- T21
+checks:
+  G1:
+  - id: G1.C1
+    title: 需求卡必填字段完整
+    automation: auto
+    failure_action: R1
+    evidence: S1/req-card.md
+  - id: G1.C2
+    title: 目标用户与使用场景明确
+    automation: auto
+    failure_action: R1
+    evidence: S1/req-card.md#target_user
+  - id: G1.C3
+    title: 业务目标与成功指标可度量
+    automation: auto
+    failure_action: R1
+    evidence: S1/req-card.md#success_metrics
+  - id: G1.C4
+    title: 范围与非目标明确
+    automation: auto
+    failure_action: R1
+    evidence: S1/req-card.md#out_of_scope
+  - id: G1.C5
+    title: 验收标准逐条可测试
+    automation: auto
+    failure_action: R1
+    evidence: S1/req-card.md#acceptance
+  G2:
+  - id: G2.C1
+    title: PRD 必要章节齐全
+    automation: auto
+    failure_action: R1
+    evidence: S2/prd.md
+  - id: G2.C2
+    title: 用户故事与主流程/异常流程齐全
+    automation: auto
+    failure_action: R1
+    evidence: S2/prd.md#stories
+  - id: G2.C3
+    title: 业务规则与数据对象明确
+    automation: auto
+    failure_action: R1
+    evidence: S2/prd.md#data
+  - id: G2.C4
+    title: 权限、隐私与非功能需求明确
+    automation: auto
+    failure_action: R1
+    evidence: S2/prd.md#permissions
+  - id: G2.C5
+    title: 涉敏需求合规前置审查文件存在
+    automation: auto
+    failure_action: R2
+    evidence: S2/compliance.md
+  G2c:
+  - id: G2c.C1
+    title: 用例基线文件已版本化
+    automation: auto
+    failure_action: R1
+    evidence: S2/cases.yaml
+  - id: G2c.C2
+    title: 四类用例齐备（正例/边界/异常/权限组合）
+    automation: auto
+    failure_action: R1
+    evidence: S2/cases.yaml#cases
+  - id: G2c.C3
+    title: 每条用例含 given/when/then 与可测断言且无模糊词
+    automation: auto
+    failure_action: R1
+    evidence: S2/cases.yaml#cases
+  - id: G2c.C4
+    title: 用例基线已冻结且版本未漂移
+    automation: auto
+    failure_action: R1
+    evidence: S2/cases.yaml#frozen
+  G3:
+  - id: G3.C1
+    title: 设计评审记录与结论齐全
+    automation: auto
+    failure_action: R1
+    evidence: S3/design-review.md
+  - id: G3.C2
+    title: 关键接口与数据契约明确
+    automation: auto
+    failure_action: R1
+    evidence: S3/contract.md
+  - id: G3.C3
+    title: 测试策略与验收映射明确
+    automation: auto
+    failure_action: R1
+    evidence: S3/design-review.md#test_strategy
+  - id: G3.C4
+    title: 风险与未决项已登记且含 owner
+    automation: auto
+    failure_action: R1
+    evidence: S3/design-review.md#risks
+  - id: G3.C5
+    title: 评审意见逐条闭环并附理由
+    automation: auto
+    failure_action: R1
+    evidence: S3/design-review.md#findings
+  G4:
+  - id: G4.C1
+    title: 技术方案与架构评审通过
+    automation: auto
+    failure_action: R1
+    evidence: S4/plan.md
+  - id: G4.C2
+    title: 回滚方案含触发条件、执行人、校验动作三节
+    automation: auto
+    failure_action: R1
+    evidence: S4/rollback.md
+  - id: G4.C3
+    title: 容量与性能估算存在
+    automation: auto
+    failure_action: R1
+    evidence: S4/capacity.md
+  - id: G4.C4
+    title: 资金或权限写接口具备幂等与审计
+    automation: auto
+    failure_action: R1
+    evidence: S4/plan.md#idempotent
+  - id: G4.C5
+    title: 关键路径缓冲与依赖明确
+    automation: auto
+    failure_action: R1
+    evidence: S4/plan.md#buffer_days
+  G5:
+  - id: G5.C1
+    title: 开发自测报告齐全
+    automation: auto
+    failure_action: R1
+    evidence: S5/self-test.md
+  - id: G5.C2
+    title: 冒烟通过（T15）
+    automation: auto
+    failure_action: R2
+    evidence: S5/smoke.yaml
+  - id: G5.C3
+    title: 代码评审通过且意见闭环
+    automation: auto
+    failure_action: R1
+    evidence: S5/self-test.md#code_review
+  - id: G5.C4
+    title: CI 流水线通过（缺 CI 时人工核对并附本地记录）
+    automation: auto
+    failure_action: R1
+    evidence: S5/ci.log
+  - id: G5.C5
+    title: 数据变更双脚本齐全（migration.sql 与 rollback.sh）
+    automation: auto
+    failure_action: R2
+    evidence: S5/rollback.sh
+  - id: G5.C6
+    title: 分支保护与变更范围受控（缺分支保护时人工核对并附本地记录）
+    automation: auto
+    failure_action: R1
+    evidence: S5/branch.txt
+  G6:
+  - id: G6.C1
+    title: 测试计划与范围齐全
+    automation: auto
+    failure_action: R1
+    evidence: S6/test-plan.md
+  - id: G6.C2
+    title: 基线用例全部执行
+    automation: auto
+    failure_action: R1
+    evidence: S6/test-report.md
+  - id: G6.C3
+    title: 缺陷关闭或接受风险（无未关闭 P0/P1）
+    automation: auto
+    failure_action: R1
+    evidence: S6/test-report.md#defects
+  - id: G6.C4
+    title: 回归范围覆盖影响面
+    automation: auto
+    failure_action: R1
+    evidence: S6/test-report.md#regression
+  - id: G6.C5
+    title: 性能与安全测试通过
+    automation: auto
+    failure_action: R1
+    evidence: S6/test-report.md#nfr
+  - id: G6.C6
+    title: 三方人签齐全（产品/测试/研发，T08）
+    automation: human
+    failure_action: conditional
+    evidence: gates/G6.yaml#approvals
+  G6c:
+  - id: G6c.C1
+    title: 用例执行记录齐全
+    automation: auto
+    failure_action: R1
+    evidence: S6/exec.yaml
+  - id: G6c.C2
+    title: 基线用例全部通过
+    automation: auto
+    failure_action: R1
+    evidence: S6/exec.yaml#pass_rate
+  - id: G6c.C3
+    title: 高频回归自动化覆盖率不低于 0.70
+    automation: auto
+    failure_action: R1
+    evidence: S6/exec.yaml#automation_coverage
+  - id: G6c.C4
+    title: 无用例跳过且无标记通过未执行
+    automation: auto
+    failure_action: R2
+    evidence: S6/exec.yaml#skipped
+  - id: G6c.C5
+    title: 冒烟通过（逐字承接 T15）
+    automation: auto
+    failure_action: R2
+    evidence: S5/smoke.yaml
+  - id: G6c.C6
+    title: 数据变更双脚本或显式 not_applicable 原因
+    automation: auto
+    failure_action: R2
+    evidence: S5/rollback.sh
+  G7:
+  - id: G7.C1
+    title: 发布清单与版本号明确
+    automation: auto
+    failure_action: R1
+    evidence: S7/release.md
+  - id: G7.C2
+    title: 监控与告警就绪（缺 monitoring 时一律 fail）
+    automation: auto
+    failure_action: R1
+    evidence: S7/monitoring.yaml
+  - id: G7.C3
+    title: 灰度与观察方案明确
+    automation: auto
+    failure_action: R1
+    evidence: S7/gray.yaml
+  - id: G7.C4
+    title: 回滚预案就绪且有效
+    automation: auto
+    failure_action: R1
+    evidence: S4/rollback.md#verified
+  - id: G7.C5
+    title: 数据备份点与恢复演练（T14）
+    automation: auto
+    failure_action: R1
+    evidence: process/backup.yaml
+  - id: G7.C6
+    title: 发布窗口与对外通知草稿就绪
+    automation: auto
+    failure_action: R1
+    evidence: S7/release.md#window
+  G8:
+  - id: G8.C1
+    title: 线上验证通过
+    automation: auto
+    failure_action: R1
+    evidence: S8/verify.md
+  - id: G8.C2
+    title: 关键指标观察达标
+    automation: auto
+    failure_action: R1
+    evidence: S8/verify.md#metrics_ok
+  - id: G8.C3
+    title: 发布记录与变更日志已更新
+    automation: auto
+    failure_action: R1
+    evidence: S7/release.md#changelog_updated
+  - id: G8.C4
+    title: 文档与台账已更新
+    automation: auto
+    failure_action: R1
+    evidence: S8/verify.md#docs_updated
+  - id: G8.C5
+    title: 复盘与改进项已登记
+    automation: auto
+    failure_action: R1
+    evidence: S9/retro.md
+  - id: G8.C6
+    title: 交付物归档清单完整
+    automation: auto
+    failure_action: R1
+    evidence: archive-manifest.yaml
+  I1:
+  - id: I1.C1
+    title: 故障按 T21 勾选式定级（P0–P3）
+    automation: auto
+    failure_action: R2
+    evidence: C/incident.yaml#grade
+  - id: I1.C2
+    title: 止血措施已执行且验证
+    automation: auto
+    failure_action: R2
+    evidence: C/incident.yaml#mitigation_verified
+  - id: I1.C3
+    title: 影响面四字段非空（users/funds/data/duration）
+    automation: auto
+    failure_action: R1
+    evidence: C/incident.yaml#impact
+  - id: I1.C4
+    title: 按时限同步业务方与相关方（P0 30 分钟 / P1 2 小时）
+    automation: auto
+    failure_action: R2
+    evidence: C/incident.yaml#notified_at
+  I2:
+  - id: I2.C1
+    title: 复现路径通过
+    automation: auto
+    failure_action: R1
+    evidence: C/fix-report.md#repro_passed
+  - id: I2.C2
+    title: 影响面回归覆盖
+    automation: auto
+    failure_action: R1
+    evidence: C/fix-report.md#impact_regression_covered
+  - id: I2.C3
+    title: 监控观察不少于 60 分钟
+    automation: auto
+    failure_action: R1
+    evidence: C/fix-report.md#observed_minutes
+  - id: I2.C4
+    title: 双人复核且复核人不同于提交人
+    automation: auto
+    failure_action: R2
+    evidence: C/incident.yaml#reviewers
+  I3:
+  - id: I3.C1
+    title: 24 小时内产出 C/rca.md
+    automation: auto
+    failure_action: R2
+    evidence: C/rca.md
+  - id: I3.C2
+    title: RCA 含不少于 5 个精确到分钟的时间节点
+    automation: auto
+    failure_action: R1
+    evidence: C/rca.md#timeline
+  - id: I3.C3
+    title: 三层根因齐全
+    automation: auto
+    failure_action: R1
+    evidence: C/rca.md#root_cause_layers
+  - id: I3.C4
+    title: 改进项覆盖补监控、补用例、改流程三类且各带 owner/due/verify
+    automation: auto
+    failure_action: R1
+    evidence: C/rca.md#actions
+  - id: I3.C5
+    title: 同类故障 30 天内重复发生须有流程变更
+    automation: auto
+    failure_action: R1
+    evidence: C/rca.md#process_changed
+  - id: I3.C6
+    title: 根因不得停在个人疏忽且须给出系统性原因
+    automation: auto
+    failure_action: R2
+    evidence: C/rca.md#root_cause
+  G1d:
+  - id: G1d.C1
+    title: 合规条款逐条落位（mapped_to 非空）
+    automation: auto
+    failure_action: R2
+    evidence: D/clauses.yaml#clauses
+  - id: G1d.C2
+    title: 必须/应该/可选三级分类齐全且必须项有 risk_if_not
+    automation: auto
+    failure_action: R1
+    evidence: D/clauses.yaml#clauses
+  - id: G1d.C3
+    title: 必须项具备 owner 与 window
+    automation: auto
+    failure_action: R2
+    evidence: D/clauses.yaml#owner
+  - id: G1d.C4
+    title: 范围外需求显式列出并签字剔除
+    automation: auto
+    failure_action: R2
+    evidence: D/clauses.yaml#out_of_scope
+  E1:
+  - id: E1.C1
+    title: 条款证据映射完整
+    automation: auto
+    failure_action: R1
+    evidence: D/evidence/index.yaml
+  - id: E1.C2
+    title: 证据文件可打开且含 T18 三字段
+    automation: auto
+    failure_action: R1
+    evidence: D/evidence/index.yaml#items
+  - id: E1.C3
+    title: 台账含 next_review_date 且未到期未复查
+    automation: auto
+    failure_action: R1
+    evidence: D/ledger.yaml#next_review_date
+  - id: E1.C4
+    title: 证据独立复核（reviewer 不同于 producer）
+    automation: auto
+    failure_action: R1
+    evidence: D/evidence/index.yaml#reviewer
+job_keys:
+- product_manager
+- ui_ux_designer
+- frontend_engineer
+- backend_engineer
+- qa_engineer
+- data_analyst
+- user_operations
+- content_operations
+- growth_marketing
+- technical_support

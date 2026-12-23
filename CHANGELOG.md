@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S1-I（看板 `riQu44`）
+
+- **内置工作流静态资产（S1-I）**：新增 `data/builtin-workflows/v1.0.0.json`（4 流程 / 15 门禁 / 76 检查项 / 15 道门禁一票否决共 35 条 / H1–H17 接管点 / 36 阶段卡 / 15 模板 / 20 自检 / 8 度量 / 7 能力基线 / 24 术语 / 5 规则），`expected-manifest.yaml` 预期清单与 `v1.0.0.schema.json`（JSON Schema 2020-12，闭合对象）。全部节点角色 `builtin:<job_key>:v1` 解析到 10 个内置岗位。
+- **校验**：新增 `scripts/builtin_workflow_lint.py`（schema + 结构不变量 + 岗位解析 + 文档引用 + manifest 逐字段对比，`manifest_diff=0`；11 项负向注入自测全检出）与 `tests/test_builtin_workflow_lint.py`。`case_lint --strict` 0 error，`test_document_contracts`/`test_schema_invariants`/`test_doc_encoding` 全绿。契约/迁移/运行时零改动；证据 `evidence/builtin-workflows-s1/README.md`，详见 `docs/iterations/M3-session.md` §13.2。
+- **边界**：手册 v2.0 原文未入库；资产按 `cases/workflow/TC-132~TC-139` 红线与 `docs/08`、`docs/25`、`docs/26`、`docs/15` 重构，预期清单为逐字段比对基准。
+
 ## Unreleased — 2026-12-23 FINAL 复审（看板 `rXl8sd`）
 
 - **FINAL 整体验收复审（通过）**：F1–F5 完成后重跑：纯 GUI（`explorer.exe` 启动、GUI 自建 daemon，零 SQL 写入）走通手工注册 CLI → 两节点工作流（plan=产品经理 / build=前端）→ 团队选用两岗位 → 需求绑定修订 → 迭代/任务与 2 正 2 负岗位资格领取 → 真实 ACP 分发 `run-m0-3c6ecb389af6cad0-1`（completed，6.0s，`stop_reason=end_turn`，模型 `deepseek-v4.1-flash`，回答 `MAESTRO-FR-OK`）→ 重启读回一致；AC-2 岗位内容四方一致，AC-3 门禁（前端 113+65、desktop lib 129、契约 154/62/258；既有基线红灯单列），AC-4 beat.1 产物校验和一致。复审报告 `evidence/final-rerun/README.md`，详见 `docs/iterations/M3-session.md` §12.13。

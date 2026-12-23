@@ -344,3 +344,18 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **AC-3（PASS\*）**：前端 typecheck/lint/test（113+65）/build 全绿；desktop fmt/clippy/test --lib（129 passed）/release build 通过；Python 9 项守卫全绿（契约 154/62/258、编码 789 文件）。**新发现并修复 1 处回归**：`desktop/tests/supervisor_live.rs` 的 tc025 用例硬编码契约 `1.10.0`，改为 `1.11.0` 后通过；既有基线红灯（`supervisor_live` 3 项 lock、root workspace unix 编译、`test_ci_plan_sync_guard`、`test_installer_smoke` 2 项、adapters unused import）单列。
 - **AC-4（PASS，附发布说明）**：版本字符串四处 `0.0.1-beat.1`；`evidence/s5-acceptance/release-v0.0.1-beat.1/` 5 个产物与 3 份 SHA256SUMS 一致、安装版 exe `0f8fe5d8…` 未变；但 F1–F5 未进入已发布 beat.1 产物，建议负责人确认后切 `0.0.1-beat.2`。
 - **看板**：`rXl8sd` 与父任务 `rTIYGU` 转 `done`。
+
+
+## §13 内置工作流任务树（TC-132~TC-139 红线基线，2026-12-23 起）
+
+### 13.1 背景与范围
+按看板父任务 `r1sFVO` 与 9 个子任务（S1-I / S1-A / S2-I / S2-A / S3-I / S3-A / S4-I / S4-A / FINAL）推进：把 4 条手册流程（A 需求驱动 / B 用例驱动 / C 问题驱动 / D 合规与技术债）内置为静态资产，实现 15 道门禁 76 检查项的四态判定、17 个接管点、内置岗位联动与工作流库/执行视图 UI。按「实现 → 验收 → 提交推送 → 看板转 done」逐片推进，契约保持 additive-only。绑定红线：`cases/workflow/TC-132.yaml` ~ `TC-139.yaml` 共 8 簇 48 场景。
+
+### 13.2 S1-I 静态资产与预期清单（看板 `riQu44`，2026-12-23）
+- **结论：PASS（本切片）。** 交付 `data/builtin-workflows/v1.0.0.json`（93,977 bytes，SHA256 `d8e96d6a…e46c5e7cc`）、`data/builtin-workflows/expected-manifest.yaml`（18,308 bytes，`af8103a7…a2021c`）、`data/builtin-workflows/v1.0.0.schema.json`（`84bc6ab4…cec2585`）、`scripts/builtin_workflow_lint.py`（`2bee2025…f94106d14`）、`tests/test_builtin_workflow_lint.py`。
+- **资产内容**：4 流程（A `G1→G2→G3→G4→G5→G6→G7→G8`；B `G1→G2c→(G3 可裁剪)→G4→G5(可选)→G6c→G7→G8`；C `I1→I2→I3`；D `G1d→G4→G6→G7→E1`，含 `gate_options`、DAG 节点/边、`instruction_template` 落点与阶段卡引用）；15 门禁 / 76 检查项（`G1 5、G2 5、G2c 4、G3 5、G4 5、G5 6、G6 6、G6c 6、G7 6、G8 6、I1 4、I2 4、I3 6、G1d 4、E1 4`，A=44）；每检查项绑定单一文件/字段证据、表达式、失败动作 R1/R2/R3（`G6.C6` 为 human/conditional）、规则引用 T08/T14/T15/T18/T21、否决引用；15 条门禁级一票否决（35 条文本）；H1–H17 接管点（升级对象/时限/保守超时默认，H15/H16「本轮不得 done」）；36 阶段卡、15 模板、20 自检（SC-13 manual、SC-14 script+cross_check、SC-20 手册版本）、8 度量、7 能力基线（含降级规则）、24 术语、5 规则。
+- **岗位解析**：所有节点 `required_role_version_id` 均为 `builtin:<job_key>:v1` 且可解析到 `data/builtin-jobs/v1.0.0.json` 的 10 个 `job_key`，无 architect 等捏造角色（lint `roles` 0 error）。
+- **校验**：`python scripts/builtin_workflow_lint.py --report evidence/builtin-workflows-s1/lint-report.json` → `PASS (manifest_diff=0, errors=0, warnings=0)`，`stages={"schema":0,"invariants":0,"roles":0,"docs":0,"manifest":0}`；`--self-test` 11 项负向注入全部检出；`tests/test_builtin_workflow_lint.py` rc=0；`scripts/case_lint.py --strict` rc=0（0 error / 7 既有 warning）；`test_document_contracts`（154/62/258）、`test_schema_invariants`、`test_doc_encoding`（794 文件）rc=0。
+- **用例映射**：TC-136.S02（4 流程定义 + 与 WF-001/WF-002 共存）、TC-137.S01（节点角色映射可解析）、TC-138.S04（H1–H17 表）、TC-138.S06（20 自检）、TC-132.S01（A=44 检查项）在资产与 manifest 中逐项固化。
+- **边界与说明（输入缺口）**：《研发工作流程手册 · Agent 执行版 v2.0》原文未随仓库/本机/资料库提供；本资产按 `cases/workflow/TC-132~TC-139` 红线与 `docs/08`、`docs/25`、`docs/26`、`docs/15` 已固化规则重构，`expected-manifest.yaml` 为逐字段预期清单，`manifest_diff=0` 指资产与该清单零差异。若后续提供手册原文，可在 `--handbook` 路径上增量比对，不需要改资产结构。S1-I 为纯静态产物：未改契约、未改 `data/builtin-jobs`、未新增迁移。
+- **证据**：`evidence/builtin-workflows-s1/README.md`、`lint-report.json`、`lint-selftest.log`、`gates/`（5 份守卫日志）、`gen_asset.py`。
