@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-23 后续修复（F5）
+
+- **F5 模型回答回收**：非沙箱环境 CodeBuddy CN CLI 已恢复，真机 GUI 自建 daemon 分发 `run-m0-8679902746b05196-5` 终态 `completed`（7.0s，`stop_reason=end_turn`，模型 `deepseek-v4.1-flash`/`auto`，`assistant_text="MAESTRO-F5-OK"`，无错误码、`quota=null`）；重启 GUI 后点击会话记录读回一致。PASS，见 `evidence/followup-f5/README.md`。
+
 ## Unreleased — 2026-12-23 后续修复（F4）
 
 - **F4 GUI 自建 daemon 子进程 exit 5 定界**：`acp.rs` 增加失败有界诊断（spawn 元数据/退出码/stderr 尾部，逐次独立临时文件并清理），协议与 IPC 契约不变。沙箱内 `os.startfile` 启动仍复现 exit=5（stderr 空）；改由 `explorer.exe` ShellExecute 真正脱离工具链沙箱后，GUI 自建 daemon 正常拉起 ACP 并完成 `run-m0-8679902746ba6fe4-4`（completed，30.0s，`stop_reason=end_turn`，模型回答 `MAESTRO-F4-OK`）。结论：exit 5 属 WorkBuddy 工具链沙箱环境边界，非 Maestro 缺陷。PASS，见 `evidence/followup-f4/README.md`。
