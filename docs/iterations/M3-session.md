@@ -359,3 +359,10 @@ M-S1 七步在真机全部 PASS，负责人反馈的三项现象均已闭环。�
 - **用例映射**：TC-136.S02（4 流程定义 + 与 WF-001/WF-002 共存）、TC-137.S01（节点角色映射可解析）、TC-138.S04（H1–H17 表）、TC-138.S06（20 自检）、TC-132.S01（A=44 检查项）在资产与 manifest 中逐项固化。
 - **边界与说明（输入缺口）**：《研发工作流程手册 · Agent 执行版 v2.0》原文未随仓库/本机/资料库提供；本资产按 `cases/workflow/TC-132~TC-139` 红线与 `docs/08`、`docs/25`、`docs/26`、`docs/15` 已固化规则重构，`expected-manifest.yaml` 为逐字段预期清单，`manifest_diff=0` 指资产与该清单零差异。若后续提供手册原文，可在 `--handbook` 路径上增量比对，不需要改资产结构。S1-I 为纯静态产物：未改契约、未改 `data/builtin-jobs`、未新增迁移。
 - **证据**：`evidence/builtin-workflows-s1/README.md`、`lint-report.json`、`lint-selftest.log`、`gates/`（5 份守卫日志）、`gen_asset.py`。
+
+### 13.3 S1-A 静态资产版本化与手册一致性验收（看板 `rtYwJ5`，2026-12-23）
+- **结论：PASS（31/31 项独立验收）。** 验收对象为 S1-I 提交 `64aa5e1` 的五项产物（`v1.0.0.json`、`expected-manifest.yaml`、`v1.0.0.schema.json`、`builtin_workflow_lint.py`、`test_builtin_workflow_lint.py`）。
+- **独立核验**：`evidence/builtin-workflows-s1a/verify_acceptance.py` 不复用 lint 结论，直接从资产与内置岗位/文档/用例读取：JSON Schema 2020-12 0 error；4 流程门禁序列（A `G1→G2→G3→G4→G5→G6→G7→G8`、B `G1→G2c→G3→G4→G5→G6c→G7→G8`、C `I1→I2→I3`、D `G1d→G4→G6→G7→E1`）与任务卡一致；15 门禁 76 检查项（A=44）逐门禁计数一致；检查项 id 唯一、单一证据路径、失败动作合法、唯一 human 项 `G6.C6` 为 conditional；全部节点角色 `builtin:<job_key>:v1` 可解析到 10 个内置岗位且无 architect 等捏造角色；`veto_ref`/`trigger_checks` 与否决项双向绑定 0 悬空；H1–H17 连续且 H15/H16 保守默认含「不得 done」；6 条 `doc_refs` 全部落盘存在；`expected-manifest.yaml` counts 与资产一致；4 条流程 DAG 边端点合法且无环；阶段卡 36 / 模板 15 / 自检 20 / 度量 8 / 能力 7 / 术语 24 / 规则 5 计数与唯一性通过；`docs/SHA256SUMS.txt` 806 条全匹配。
+- **守卫复跑**：`builtin_workflow_lint` PASS（`manifest_diff=0, errors=0, warnings=0`）；`--self-test` 11/11；`test_builtin_workflow_lint` rc=0；`case_lint --strict` rc=0（0 error / 7 既有 warning）；`test_document_contracts`（154/62/258）、`test_schema_invariants`、`test_doc_encoding`（797 文件）rc=0。
+- **证据**：`evidence/builtin-workflows-s1a/README.md`、`verify_acceptance.py`、`acceptance-report.json`、`acceptance.log`、`lint-report.json`、`lint.log`、`lint-selftest.log`、`gates/`（5 份日志）。
+- **遗留边界**：手册 v2.0 原文仍缺失，一致性基准为 `expected-manifest.yaml` + `cases/workflow/TC-132~TC-139`；手册原文到位后需回补逐字段复核（记为输入缺口，不阻塞当前切片）。

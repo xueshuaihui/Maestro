@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S1-A（看板 `rtYwJ5`）
+
+- **S1-A 验收通过**：对 S1-I 静态资产（提交 `64aa5e1`）做独立验收，31/31 项通过：JSON Schema 0 error、4 流程门禁序列与任务卡一致、15 门禁 76 检查项（A=44）计数逐项一致、检查项证据/失败动作/唯一 human 项 `G6.C6` conditional 合规、全部节点角色解析到 10 个内置岗位且无捏造角色、否决 `veto_ref`/`trigger_checks` 双向绑定无悬空、H1–H17 连续且 H15/H16 含「不得 done」、`doc_refs` 无悬空、manifest counts 一致、DAG 无环、清单计数 36/15/20/8/7/24/5 与 `SHA256SUMS` 806 条全匹配。
+- **守卫复跑**：`builtin_workflow_lint` PASS（`manifest_diff=0`）、`--self-test` 11/11、`test_builtin_workflow_lint`、`case_lint --strict`（0 error / 7 既有 warning）、`test_document_contracts`（154/62/258）、`test_schema_invariants`、`test_doc_encoding`（797 文件）全 rc=0。证据 `evidence/builtin-workflows-s1a/README.md`，详见 `docs/iterations/M3-session.md` §13.3。
+- **边界**：手册 v2.0 原文仍缺失，一致性基准为 `expected-manifest.yaml` 与 `TC-132~TC-139` 红线；原文到位后回补复核。
+
 ## Unreleased — 2026-12-23 内置工作流 S1-I（看板 `riQu44`）
 
 - **内置工作流静态资产（S1-I）**：新增 `data/builtin-workflows/v1.0.0.json`（4 流程 / 15 门禁 / 76 检查项 / 15 道门禁一票否决共 35 条 / H1–H17 接管点 / 36 阶段卡 / 15 模板 / 20 自检 / 8 度量 / 7 能力基线 / 24 术语 / 5 规则），`expected-manifest.yaml` 预期清单与 `v1.0.0.schema.json`（JSON Schema 2020-12，闭合对象）。全部节点角色 `builtin:<job_key>:v1` 解析到 10 个内置岗位。
