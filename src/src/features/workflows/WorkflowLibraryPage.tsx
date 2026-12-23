@@ -1,19 +1,38 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { JSX } from "react";
-import { Alert, Button, Card, Input, Select, Space, Table, Typography } from "@maestro/ui";
+import { Button, Card, Input, Space, Tabs, Typography } from "@maestro/ui";
 
 import {
   newIdempotencyKey,
   toAppError,
   type AppError,
   type AssetView,
+  type BuiltinJobView,
+  type BuiltinWorkflowView,
   type IpcClient,
   type WorkflowEdgeInput,
   type WorkflowNodeInput,
 } from "../../shared/api/ipc.js";
+import {
+  draftWorkflowOptions,
+  isDaemonDisconnected,
+  isPermissionDenied,
+  type WorkflowTabKey,
+} from "./workflow-library-model.js";
+import {
+  BuiltinWorkflowsPanel,
+  GateWorkbenchPanel,
+  NodeRoleBindingPanel,
+  OfflineNotice,
+  WorkflowErrorAlert,
+  WorkflowListPanel,
+  WorkflowOutcomeAlert,
+} from "./workflow-library-panels.js";
 
 export interface WorkflowLibraryPageProps {
   readonly client: IpcClient;
+  /** Test hook: initial tab (`p06` | `p07` | `p11`). */
+  readonly initialTab?: WorkflowTabKey;
 }
 
 interface CreateForm {
@@ -55,41 +74,143 @@ export function parseEdgesText(text: string): WorkflowEdgeInput[] {
 }
 
 /**
- * M2 D3 workflow template page.
+ * S4-I workflow library page (P06 / P07 / P11):
  *
- * Every row comes from a real `workflow.list`; creating calls the real
- * `workflow.create` (persists `workflow_nodes` / `workflow_edges`), 校验 calls
- * read-only `workflow.validate`, and 发布 calls `workflow.publish`.
+ * - P06 工作流库: built-in templates from `builtinWorkflow.list` (read-only
+ *   badge, read-only detail, adopt via `builtinWorkflow.adopt`) plus the user
+ *   workflow list from `workflow.list` (validate/publish/create) and detail from
+ *   `workflow.get`.
+ * - P07 节点与岗位: draft workflow nodes with the backend role projection
+ *   (`role_state` / `role_block_reason`), bind/rebind via
+ *   `workflow.setNodeRole`, read-only three-section built-in job template.
+ * - P11 门禁与接管工作台: read-only handbook baseline (gates, 76 checks,
+ *   evidence paths, human signature, H1–H17, capabilities, metrics).
  */
-export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.Element {
+export function WorkflowLibraryPage({
+  client,
+  initialTab = "p06",
+}: WorkflowLibraryPageProps): JSX.Element {
+  const [tab, setTab] = useState<WorkflowTabKey>(initialTab);
+
+  // P06 built-in templates
+  const [builtinWorkflows, setBuiltinWorkflows] = useState<readonly BuiltinWorkflowView[]>([]);
+  const [builtinLoading, setBuiltinLoading] = useState(false);
+  const [builtinError, setBuiltinError] = useState<AppError | null>(null);
+  const [selectedBuiltinKey, setSelectedBuiltinKey] = useState<string | null>(null);
+  const [adoptName, setAdoptName] = useState("");
+  const [adoptingKey, setAdoptingKey] = useState<string | null>(null);
+  const [permissionRequested, setPermissionRequested] = useState(false);
+
+  // Shared user workflows / roles / jobs
   const [workflows, setWorkflows] = useState<readonly AssetView[]>([]);
   const [roles, setRoles] = useState<readonly AssetView[]>([]);
-  const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
+  const [jobs, setJobs] = useState<readonly BuiltinJobView[]>([]);
   const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
-  // F3: draft workflow node role assignment (frozen on publish).
-  const [nodeWorkflowId, setNodeWorkflowId] = useState<string | null>(null);
-  const [nodeKey, setNodeKey] = useState("");
-  const [nodeRoleVersionId, setNodeRoleVersionId] = useState<string | undefined>(undefined);
-  const [nodeBusy, setNodeBusy] = useState(false);
+  const [outcome, setOutcome] = useState<string | null>(null);
+
+  // Create draft form
+  const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
+
+  // P06 user workflow detail
+  const [userDetailId, setUserDetailId] = useState<string | null>(null);
+  const [userDetail, setUserDetail] = useState<AssetView | null>(null);
+  const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const [userDetailError, setUserDetailError] = useState<AppError | null>(null);
+
+  // P07 node role binding
+  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
+  const [draftDetail, setDraftDetail] = useState<AssetView | null>(null);
+  const [draftDetailLoading, setDraftDetailLoading] = useState(false);
+  const [draftDetailError, setDraftDetailError] = useState<AppError | null>(null);
+  const [selectedNodeKey, setSelectedNodeKey] = useState<string | null>(null);
+  const [bindRoleVersionId, setBindRoleVersionId] = useState("");
+  const [bindBusy, setBindBusy] = useState(false);
+  const [bindOutcome, setBindOutcome] = useState<string | null>(null);
+  const [bindError, setBindError] = useState<AppError | null>(null);
+
+  const offline =
+    isDaemonDisconnected(error) ||
+    isDaemonDisconnected(builtinError) ||
+    isDaemonDisconnected(userDetailError) ||
+    isDaemonDisconnected(draftDetailError);
+
+  const loadBuiltins = useCallback(async () => {
+    setBuiltinLoading(true);
+    try {
+      const list = await client.listBuiltinWorkflows();
+      setBuiltinWorkflows(list.items);
+      setBuiltinError(null);
+      setSelectedBuiltinKey((current) => current ?? list.items[0]?.builtin_key ?? null);
+    } catch (reason: unknown) {
+      setBuiltinError(toAppError(reason, "cid-workflow-builtin-list"));
+    } finally {
+      setBuiltinLoading(false);
+    }
+  }, [client]);
 
   const refresh = useCallback(async () => {
     try {
-      const [page, rolePage] = await Promise.all([
+      const [page, rolePage, jobList] = await Promise.all([
         client.listWorkflows({ pageSize: 50 }),
         client.listRoles({ pageSize: 50 }),
+        client.listBuiltinJobs(),
       ]);
       setWorkflows(page.items);
       setRoles(rolePage.items.filter((role) => role.status === "published"));
+      setJobs(jobList.items);
+      setError(null);
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-workflow-refresh"));
     }
   }, [client]);
 
   useEffect(() => {
+    void loadBuiltins();
     void refresh();
-  }, [refresh]);
+  }, [loadBuiltins, refresh]);
+
+  const loadUserDetail = useCallback(
+    async (workflowId: string) => {
+      setUserDetailLoading(true);
+      try {
+        const asset = await client.getWorkflow(workflowId);
+        setUserDetail(asset);
+        setUserDetailError(null);
+      } catch (reason: unknown) {
+        setUserDetailError(toAppError(reason, "cid-workflow-detail"));
+      } finally {
+        setUserDetailLoading(false);
+      }
+    },
+    [client],
+  );
+
+  const loadDraftDetail = useCallback(
+    async (workflowId: string) => {
+      setDraftDetailLoading(true);
+      try {
+        const asset = await client.getWorkflow(workflowId);
+        setDraftDetail(asset);
+        setDraftDetailError(null);
+      } catch (reason: unknown) {
+        setDraftDetailError(toAppError(reason, "cid-workflow-draft-detail"));
+      } finally {
+        setDraftDetailLoading(false);
+      }
+    },
+    [client],
+  );
+
+  useEffect(() => {
+    if (userDetailId !== null) void loadUserDetail(userDetailId);
+  }, [userDetailId, loadUserDetail]);
+
+  useEffect(() => {
+    if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
+  }, [selectedDraftId, loadDraftDetail]);
+
+  const drafts = useMemo(() => draftWorkflowOptions(workflows), [workflows]);
 
   const handleCreate = async () => {
     if (form.name.trim().length === 0) {
@@ -157,6 +278,7 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
         `state=WORKFLOW_PUBLISHED asset_id=${published.asset_id} version_id=${published.version_id} status=${published.status}`,
       );
       await refresh();
+      if (userDetailId === workflow.asset_id) void loadUserDetail(workflow.asset_id);
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-workflow-publish"));
     } finally {
@@ -164,168 +286,205 @@ export function WorkflowLibraryPage({ client }: WorkflowLibraryPageProps): JSX.E
     }
   };
 
-  // F3: set required_role_version_id on a draft workflow node before publish.
-  const handleSetNodeRole = async () => {
-    if (nodeWorkflowId === null || nodeKey.trim().length === 0) {
+  const handleAdopt = async (workflow: BuiltinWorkflowView) => {
+    if (adoptName.trim().length === 0) {
       setOutcome(null);
       setError({
         code: "IPC_INVALID_ARGUMENT",
-        message: "选择草稿工作流并填写节点 key",
+        message: "采纳名称不能为空",
+        retryable: false,
+        correlation_id: "cid-workflow-adopt-form",
+      });
+      return;
+    }
+    setAdoptingKey(workflow.builtin_key);
+    setError(null);
+    setOutcome(null);
+    try {
+      const adopted = await client.adoptBuiltinWorkflow({
+        builtinKey: workflow.builtin_key,
+        name: adoptName.trim(),
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setOutcome(
+        `state=WORKFLOW_ADOPTED builtin_key=${adopted.builtin_key} workflow_id=${adopted.workflow_id} version_id=${adopted.workflow_version_id} name=${adopted.name} status=${adopted.status}`,
+      );
+      await refresh();
+    } catch (reason: unknown) {
+      setError(toAppError(reason, "cid-workflow-adopt"));
+    } finally {
+      setAdoptingKey(null);
+    }
+  };
+
+  const handleBind = async () => {
+    if (selectedDraftId === null || selectedNodeKey === null) {
+      setBindError({
+        code: "IPC_INVALID_ARGUMENT",
+        message: "选择草稿工作流与节点后再绑定岗位版本",
         retryable: false,
         correlation_id: "cid-workflow-node-form",
       });
       return;
     }
-    setNodeBusy(true);
-    setError(null);
-    setOutcome(null);
+    setBindBusy(true);
+    setBindError(null);
+    setBindOutcome(null);
     try {
       const result = await client.setWorkflowNodeRole({
-        workflowVersionId: nodeWorkflowId,
-        nodeKey: nodeKey.trim(),
-        requiredRoleVersionId: nodeRoleVersionId ?? "",
+        workflowVersionId: draftDetail?.version_id ?? selectedDraftId,
+        nodeKey: selectedNodeKey,
+        requiredRoleVersionId: bindRoleVersionId,
         idempotencyKey: newIdempotencyKey(),
       });
-      setOutcome(
+      setBindOutcome(
         `state=NODE_ROLE_SET workflow_version_id=${result.workflow_version_id} node_key=${result.node_key} required_role_version_id=${result.required_role_version_id || "（已清空）"}`,
       );
+      await refresh();
+      await loadDraftDetail(selectedDraftId);
     } catch (reason: unknown) {
-      setError(toAppError(reason, "cid-workflow-node-role"));
+      setBindError(toAppError(reason, "cid-workflow-node-role"));
     } finally {
-      setNodeBusy(false);
+      setBindBusy(false);
     }
   };
 
-  const draftWorkflows = workflows.filter((workflow) => workflow.status === "draft");
+  const p06 = (
+    <>
+      <BuiltinWorkflowsPanel
+        workflows={builtinWorkflows}
+        loading={builtinLoading}
+        error={builtinError}
+        permissionDenied={isPermissionDenied(builtinError)}
+        permissionRequested={permissionRequested}
+        onRequestPermission={() => setPermissionRequested(true)}
+        offline={offline}
+        selectedKey={selectedBuiltinKey}
+        onSelect={setSelectedBuiltinKey}
+        adoptName={adoptName}
+        onAdoptNameChange={setAdoptName}
+        adoptingKey={adoptingKey}
+        busy={busy || offline}
+        jobs={jobs}
+        onAdopt={(workflow) => void handleAdopt(workflow)}
+        onRetry={() => void loadBuiltins()}
+      />
 
-  const columns = [
-    { title: "工作流 ID", dataIndex: "asset_id", key: "asset_id" },
-    { title: "版本 ID", dataIndex: "version_id", key: "version_id" },
-    { title: "状态", dataIndex: "status", key: "status" },
-    {
-      title: "操作",
-      key: "actions",
-      render: (_value: unknown, workflow: AssetView) => (
-        <Space>
-          <Button size="small" disabled={busy} onClick={() => void handleValidate(workflow)}>
-            校验
-          </Button>
-          <Button
-            size="small"
-            disabled={busy || workflow.status !== "draft"}
-            onClick={() => void handlePublish(workflow)}
-          >
-            发布
-          </Button>
-        </Space>
-      ),
-    },
-  ];
-
-  return (
-    <section aria-label="工作流库" className="maestro-page">
-      <Typography.Title level={4}>工作流库</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        M2 D3 · 工作流草稿来自真实 <code>workflow.create</code>（节点/边落真实{" "}
-        <code>workflow_nodes</code>/<code>workflow_edges</code> 行），校验来自{" "}
-        <code>workflow.validate</code>，发布来自 <code>workflow.publish</code>。
-      </Typography.Paragraph>
-
-      {error === null ? null : (
-        <Alert
-          type="error"
-          showIcon
-          title={`${error.code}: ${error.message}`}
-          description={`correlation_id=${error.correlation_id}`}
-          style={{ marginBottom: 16 }}
-        />
-      )}
-      {outcome === null ? null : (
-        <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
-      )}
+      <WorkflowListPanel
+        workflows={workflows}
+        busy={busy}
+        offline={offline}
+        onValidate={(workflow) => void handleValidate(workflow)}
+        onPublish={(workflow) => void handlePublish(workflow)}
+        onViewDetail={(workflow) => setUserDetailId(workflow.asset_id)}
+        detail={userDetail}
+        detailLoading={userDetailLoading}
+        detailError={userDetailError}
+      />
 
       <Card className="mv-card" title="新建工作流草稿" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" style={{ width: "100%" }}>
+        <Space orientation="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="工作流名称"
             placeholder="名称（name）"
             value={form.name}
+            disabled={offline}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
           />
           <Input
             aria-label="工作流描述"
             placeholder="描述（description，可选）"
             value={form.description}
+            disabled={offline}
             onChange={(event) => setForm({ ...form, description: event.target.value })}
           />
           <Input
             aria-label="工作流节点"
             placeholder="节点 key:type 逗号分隔，如 plan:agent_task,review:human_task"
             value={form.nodes}
+            disabled={offline}
             onChange={(event) => setForm({ ...form, nodes: event.target.value })}
           />
           <Input
             aria-label="工作流边"
             placeholder="边 from>to 逗号分隔，如 plan>review"
             value={form.edges}
+            disabled={offline}
             onChange={(event) => setForm({ ...form, edges: event.target.value })}
           />
-          <Button type="primary" disabled={busy} onClick={() => void handleCreate()}>
+          <Button type="primary" disabled={busy || offline} onClick={() => void handleCreate()}>
             新建工作流
           </Button>
         </Space>
       </Card>
+    </>
+  );
 
-      <Card className="mv-card" title="节点岗位版本（仅草稿可设置）" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" style={{ width: "100%" }}>
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            在发布前为草稿工作流节点绑定已发布的岗位版本；发布后版本不可变，绑定结果写入需求修订的工作流快照。
-          </Typography.Paragraph>
-          <Select<string>
-            aria-label="设置岗位的工作流草稿"
-            placeholder="选择草稿工作流版本"
-            value={nodeWorkflowId}
-            onChange={setNodeWorkflowId}
-            style={{ width: "100%", maxWidth: 520 }}
-            options={draftWorkflows.map((workflow) => ({
-              value: workflow.version_id,
-              label: `${workflow.name ?? workflow.asset_id}（${workflow.version_id}）`,
-            }))}
-          />
-          <Input
-            aria-label="节点 key"
-            placeholder="节点 key，如 plan"
-            value={nodeKey}
-            onChange={(event) => setNodeKey(event.target.value)}
-            style={{ maxWidth: 520 }}
-          />
-          <Select<string>
-            aria-label="节点所需岗位版本"
-            placeholder="选择已发布的岗位版本（留空表示清空）"
-            allowClear
-            value={nodeRoleVersionId ?? null}
-            onChange={(value) => setNodeRoleVersionId(value ?? undefined)}
-            style={{ width: "100%", maxWidth: 520 }}
-            options={roles.map((role) => ({
-              value: role.version_id,
-              label: `${role.name ?? role.asset_id}（${role.version_id}）`,
-            }))}
-          />
-          <Button type="primary" disabled={nodeBusy} onClick={() => void handleSetNodeRole()}>
-            设置节点岗位
-          </Button>
-        </Space>
-      </Card>
+  const p07 = (
+    <NodeRoleBindingPanel
+      jobs={jobs}
+      roles={roles}
+      drafts={drafts}
+      selectedWorkflowId={selectedDraftId}
+      onSelectWorkflow={(workflowId) => {
+        setSelectedDraftId(workflowId);
+        setSelectedNodeKey(null);
+        setBindRoleVersionId("");
+        setDraftDetail(null);
+        setBindOutcome(null);
+        setBindError(null);
+      }}
+      detail={draftDetail}
+      detailLoading={draftDetailLoading}
+      detailError={draftDetailError}
+      selectedNodeKey={selectedNodeKey}
+      onSelectNode={(nodeKey) => {
+        setSelectedNodeKey(nodeKey);
+        const node = draftDetail?.nodes?.find((entry) => entry.node_key === nodeKey);
+        setBindRoleVersionId(node?.required_role_version_id ?? "");
+        setBindOutcome(null);
+      }}
+      bindRoleVersionId={bindRoleVersionId}
+      onBindRoleVersionChange={setBindRoleVersionId}
+      onBind={() => void handleBind()}
+      busy={bindBusy || offline}
+      offline={offline}
+      outcome={bindOutcome}
+      error={bindError}
+      onRetryDetail={() => {
+        if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
+      }}
+    />
+  );
 
-      <Card className="mv-card" title={`工作流列表（${workflows.length}）`}>
-        <Table
-          rowKey="asset_id"
-          dataSource={workflows}
-          columns={columns}
-          pagination={false}
-          locale={{ emptyText: "暂无工作流，先新建一个草稿" }}
-        />
-      </Card>
+  return (
+    <section aria-label="工作流库" className="maestro-page">
+      <Typography.Title level={4}>工作流库</Typography.Title>
+      <Typography.Paragraph type="secondary">
+        S4-I · 内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台。
+      </Typography.Paragraph>
+
+      <OfflineNotice
+        offline={offline}
+        hasCache={workflows.length > 0 || builtinWorkflows.length > 0}
+        onReconnect={() => {
+          void loadBuiltins();
+          void refresh();
+          if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
+        }}
+      />
+      <WorkflowErrorAlert error={error} />
+      <WorkflowOutcomeAlert text={outcome} />
+
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => setTab(key as WorkflowTabKey)}
+        items={[
+          { key: "p06", label: "工作流库（P06）", children: p06 },
+          { key: "p07", label: "节点与岗位（P07）", children: p07 },
+          { key: "p11", label: "门禁与接管工作台（P11）", children: <GateWorkbenchPanel /> },
+        ]}
+      />
     </section>
   );
 }

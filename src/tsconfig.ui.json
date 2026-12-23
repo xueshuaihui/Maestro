@@ -25,7 +25,9 @@
     "src/features/roles/**/*.ts",
     "src/features/roles/**/*.tsx",
     "src/features/iterations/**/*.ts",
-    "src/features/iterations/**/*.tsx"
+    "src/features/iterations/**/*.tsx",
+    "src/features/workflows/**/*.ts",
+    "src/features/workflows/**/*.tsx"
   ],
   "exclude": []
 }

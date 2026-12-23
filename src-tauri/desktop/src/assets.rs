@@ -793,6 +793,20 @@ impl AssetRuntime {
             view["members"] = team_members_view(&db, &version_id)
                 .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         }
+        if kind == AssetKind::Workflow {
+            // S4-I additive (`$defs/Asset` is additionalProperties:true): the
+            // real nodes/edges/gates of this workflow version plus a read-side
+            // role availability projection per node. P07 uses it to list draft
+            // nodes, show a blocked node with the exact role version id
+            // (TC-137.S06) and recover to ready after rebinding.
+            let extras = workflow_get_extras(&db, &version_id)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+            if let (Some(target), Some(extra)) = (view.as_object_mut(), extras.as_object()) {
+                for (key, value) in extra {
+                    target.insert(key.clone(), value.clone());
+                }
+            }
+        }
         Ok(view)
     }
 
@@ -2442,6 +2456,146 @@ fn team_members_view(db: &Db, team_version_id: &str) -> Result<Value, DbError> {
         Ok::<Vec<Value>, DbError>(out)
     })?;
     Ok(Value::Array(rows))
+}
+
+/// S4-I additive (Asset is additionalProperties:true): `workflow.get` carries
+/// the real nodes, edges, gates and gate_options of the workflow version and a
+/// read-side role availability projection per node. A node whose
+/// `required_role_version_id` is missing or whose role version / definition is
+/// not published is `blocked` with a reason naming the exact role version id;
+/// rebinding to an available published version makes it `ready` again
+/// (TC-137.S06). All fields are derived from persisted rows only.
+fn workflow_get_extras(db: &Db, version_id: &str) -> Result<Value, DbError> {
+    let version_row = db.with(|connection| {
+        connection
+            .query_row(
+                "SELECT definition_json, builtin_key FROM workflow_versions \
+                 WHERE workflow_version_id = ?1",
+                [version_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow version", e))
+    })?;
+    let (definition_json, builtin_key) = match version_row {
+        Some((definition_json, builtin_key)) => (definition_json, builtin_key),
+        None => (String::from("{}"), None),
+    };
+    let definition: Value = serde_json::from_str(&definition_json).unwrap_or_else(|_| json!({}));
+    let gates = definition
+        .get("gates")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let gate_options = definition
+        .get("gate_options")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+
+    let nodes = db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT n.node_key, n.title, n.node_type, n.required_role_version_id, \
+                 n.instruction_template, rv.status, rd.status \
+                 FROM workflow_nodes n \
+                 LEFT JOIN role_versions rv ON rv.role_version_id = n.required_role_version_id \
+                 LEFT JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                 WHERE n.workflow_version_id = ?1 ORDER BY n.rowid ASC",
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow nodes", e))?;
+        let mapped = statement
+            .query_map([version_id], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, Option<String>>(5)?,
+                    row.get::<_, Option<String>>(6)?,
+                ))
+            })
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query workflow nodes", e))?;
+        let mut out = Vec::new();
+        for row in mapped {
+            let (node_key, title, node_type, required, template, version_status, role_status) =
+                row.map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow node", e)
+                })?;
+            let mut role_state = "unassigned";
+            let mut role_block_reason: Option<String> = None;
+            if let Some(role_version_id) = required.as_deref() {
+                if !role_version_id.trim().is_empty() {
+                    match (version_status.as_deref(), role_status.as_deref()) {
+                        (Some("published"), Some("published")) => {
+                            role_state = "ready";
+                        }
+                        (None, _) => {
+                            role_state = "blocked";
+                            role_block_reason = Some(format!(
+                                "岗位版本不存在：{role_version_id}（节点所需岗位版本不可用）"
+                            ));
+                        }
+                        (vs_opt, rs_opt) => {
+                            role_state = "blocked";
+                            role_block_reason = Some(format!(
+                                "岗位版本不可用：{role_version_id}（version_status={}, role_status={}）",
+                                vs_opt.unwrap_or("missing"),
+                                rs_opt.unwrap_or("missing")
+                            ));
+                        }
+                    }
+                }
+            }
+            out.push(json!({
+                "node_key": node_key,
+                "title": title,
+                "node_type": node_type,
+                "required_role_version_id": required,
+                "instruction_template": template,
+                "role_state": role_state,
+                "role_block_reason": role_block_reason,
+            }));
+        }
+        Ok::<Vec<Value>, DbError>(out)
+    })?;
+
+    let edges = db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT from_node_key, to_node_key FROM workflow_edges \
+                 WHERE workflow_version_id = ?1 ORDER BY rowid ASC",
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare workflow edges", e))?;
+        let mapped = statement
+            .query_map([version_id], |row| {
+                Ok(json!({
+                    "from_node_key": row.get::<_, String>(0)?,
+                    "to_node_key": row.get::<_, String>(1)?,
+                }))
+            })
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query workflow edges", e))?;
+        let mut out = Vec::new();
+        for row in mapped {
+            out.push(row.map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow edge", e)
+            })?);
+        }
+        Ok::<Vec<Value>, DbError>(out)
+    })?;
+
+    Ok(json!({
+        "builtin_key": builtin_key,
+        "gates": gates,
+        "gate_options": gate_options,
+        "nodes": nodes,
+        "edges": edges,
+    }))
 }
 
 /// Read the status of one team version; a missing version is

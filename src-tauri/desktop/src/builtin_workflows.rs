@@ -1741,4 +1741,134 @@ mod tests {
             1
         );
     }
+
+    #[test]
+    fn s4_i_workflow_get_projects_nodes_edges_gates_and_blocks_unavailable_role_version() {
+        use crate::f3_capabilities::F3Runtime;
+
+        let fx = migrated("s4i-nodes");
+        // builtin A: workflow.get carries nodes/edges/gates and every node is ready
+        let a = fx
+            .assets
+            .get(
+                AssetKind::Workflow,
+                "cid-s4i-get-a",
+                &json!({"id": "builtin:a_requirement_driven"}),
+            )
+            .expect("workflow.get builtin A");
+        assert_eq!(a["builtin_key"], "a_requirement_driven");
+        let gates = a["gates"].as_array().expect("gates");
+        assert_eq!(gates.len(), 8);
+        assert_eq!(gates[0], "G1");
+        let nodes = a["nodes"].as_array().expect("nodes");
+        assert!(!nodes.is_empty());
+        for node in nodes {
+            let required = node["required_role_version_id"]
+                .as_str()
+                .expect("builtin node has a required role version");
+            assert!(required.starts_with("builtin:"), "{required}");
+            assert_eq!(node["role_state"], "ready", "node {}", node["node_key"]);
+            assert!(node["role_block_reason"].is_null());
+        }
+        let edges = a["edges"].as_array().expect("edges");
+        assert!(!edges.is_empty());
+        assert!(edges[0]["from_node_key"].is_string());
+        assert!(edges[0]["to_node_key"].is_string());
+
+        // Archive the role definition used by the first node: only those nodes
+        // become blocked and the reason names the exact role version id.
+        let first_node = &nodes[0];
+        let blocked_version = first_node["required_role_version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let first_key = first_node["node_key"].as_str().unwrap().to_string();
+        connection(&fx)
+            .execute(
+                "UPDATE role_definitions SET status = 'archived' \
+                 WHERE role_id = (SELECT role_id FROM role_versions WHERE role_version_id = ?1)",
+                rusqlite::params![blocked_version],
+            )
+            .expect("archive role definition");
+        let archived = fx
+            .assets
+            .get(
+                AssetKind::Workflow,
+                "cid-s4i-get-a2",
+                &json!({"id": "builtin:a_requirement_driven"}),
+            )
+            .expect("workflow.get after archive");
+        let archived_nodes = archived["nodes"].as_array().expect("nodes");
+        let blocked_node = archived_nodes
+            .iter()
+            .find(|node| node["node_key"] == first_key)
+            .expect("first node present");
+        assert_eq!(blocked_node["role_state"], "blocked");
+        let reason = blocked_node["role_block_reason"]
+            .as_str()
+            .expect("blocked reason");
+        assert!(reason.contains(&blocked_version), "reason {reason}");
+        assert!(
+            archived_nodes
+                .iter()
+                .filter(|node| node["required_role_version_id"] != blocked_version)
+                .all(|node| node["role_state"] == "ready"),
+            "unrelated nodes stay ready"
+        );
+
+        // Adopt A, rebind the node to an available builtin role version through
+        // the real workflow.setNodeRole command: the node recovers to ready.
+        let adopted = fx
+            .builtin
+            .adopt(
+                "cid-s4i-adopt",
+                &json!({
+                    "builtin_key": "a_requirement_driven",
+                    "name": format!("S4-I 节点绑定-{}", key("wf")),
+                    "idempotency_key": key("s4i-adopt"),
+                }),
+            )
+            .expect("adopt builtin A");
+        let workflow_id = adopted["workflow_id"].as_str().unwrap().to_string();
+        let version_id = adopted["workflow_version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(adopted["status"], "draft");
+        let f3 = F3Runtime::new(fx.db_path.clone());
+        let rebound = f3
+            .set_node_role(
+                "cid-s4i-set-node-role",
+                &json!({
+                    "workflow_version_id": version_id,
+                    "node_key": first_key,
+                    "required_role_version_id": "builtin:backend_engineer:v1",
+                    "idempotency_key": key("s4i-role"),
+                }),
+            )
+            .expect("workflow.setNodeRole");
+        assert_eq!(rebound["required_role_version_id"], "builtin:backend_engineer:v1");
+        let draft = fx
+            .assets
+            .get(
+                AssetKind::Workflow,
+                "cid-s4i-get-draft",
+                &json!({"id": workflow_id}),
+            )
+            .expect("workflow.get adopted draft");
+        assert!(draft["builtin_key"].is_null());
+        let draft_nodes = draft["nodes"].as_array().expect("draft nodes");
+        let recovered = draft_nodes
+            .iter()
+            .find(|node| node["node_key"] == first_key)
+            .expect("rebound node present");
+        assert_eq!(recovered["required_role_version_id"], "builtin:backend_engineer:v1");
+        assert_eq!(recovered["role_state"], "ready");
+        assert!(recovered["role_block_reason"].is_null());
+        // nodes that still point at the archived role remain blocked in the draft
+        assert!(draft_nodes
+            .iter()
+            .filter(|node| node["required_role_version_id"] == blocked_version)
+            .all(|node| node["role_state"] == "blocked"));
+    }
 }

@@ -461,6 +461,37 @@ export interface AssetView {
   readonly version?: number;
   /** Contract 1.10.0 additive: real member rows appended by `team.get` only. */
   members?: readonly TeamMemberView[];
+  /**
+   * S4-I additive (`Asset` is additionalProperties:true): `workflow.get` only
+   * carries the workflow's real nodes, edges, gates and gate_options plus a
+   * read-side role availability projection (`role_state` / `role_block_reason`).
+   */
+  nodes?: readonly WorkflowNodeView[];
+  edges?: readonly WorkflowEdgeView[];
+  gates?: readonly string[];
+  gate_options?: Readonly<Record<string, unknown>>;
+  builtin_key?: string | null;
+}
+
+/** One `workflow_nodes` row projected by `workflow.get` / `builtinWorkflow.list`. */
+export interface WorkflowNodeView {
+  readonly node_key: string;
+  readonly title: string;
+  readonly node_type: string;
+  readonly required_role_version_id: string | null;
+  readonly instruction_template?: string;
+  readonly node_config?: Readonly<Record<string, unknown>>;
+  /** S4-I projection: ready | blocked | unassigned (absent on builtinWorkflow.list). */
+  readonly role_state?: string;
+  /** S4-I projection: names the exact missing/unavailable role version when blocked. */
+  readonly role_block_reason?: string | null;
+}
+
+/** One `workflow_edges` row projected by `workflow.get` / `builtinWorkflow.list`. */
+export interface WorkflowEdgeView {
+  readonly from_node_key: string;
+  readonly to_node_key: string;
+  readonly dependency_mode?: string;
 }
 
 /** `$defs/AssetList`: exactly `items`. */
@@ -684,6 +715,143 @@ export function asBuiltinJobList(value: unknown): BuiltinJobListView {
     if (key !== "items") throw new IpcContractError(`BuiltinJobList has an undeclared field: ${key}`);
   }
   return { items: readArray(value, "items", asBuiltinJob) };
+}
+
+/** `$defs/BuiltinWorkflowView` (contract 1.12.0, additionalProperties: false). */
+export interface BuiltinWorkflowView {
+  readonly builtin_key: string;
+  readonly name: string;
+  readonly workflow_id: string;
+  readonly workflow_version_id: string;
+  readonly workflow_status: string;
+  readonly version_status: string;
+  readonly version_no: number;
+  readonly description: string;
+  readonly gates: readonly string[];
+  readonly gate_options: Readonly<Record<string, unknown>>;
+  readonly nodes: readonly WorkflowNodeView[];
+  readonly edges: readonly WorkflowEdgeView[];
+}
+
+/** `$defs/BuiltinWorkflowList` (contract 1.12.0): exactly `items`. */
+export interface BuiltinWorkflowListView {
+  readonly items: readonly BuiltinWorkflowView[];
+}
+
+/** Wire args of `builtinWorkflow.adopt` (`$defs/BuiltinWorkflowAdoptRequest`, contract 1.12.0). */
+export interface AdoptBuiltinWorkflowParams {
+  readonly builtinKey: string;
+  readonly name: string;
+  readonly idempotencyKey: string;
+}
+
+/** `$defs/BuiltinWorkflowAdoptResult` (contract 1.12.0, additionalProperties: false). */
+export interface BuiltinWorkflowAdoptResultView {
+  readonly workflow_id: string;
+  readonly workflow_version_id: string;
+  readonly builtin_key: string;
+  readonly name: string;
+  readonly status: string;
+  readonly version_no: number;
+}
+
+const BUILTIN_WORKFLOW_VIEW_FIELDS = [
+  "builtin_key",
+  "name",
+  "workflow_id",
+  "workflow_version_id",
+  "workflow_status",
+  "version_status",
+  "version_no",
+  "description",
+  "gates",
+  "gate_options",
+  "nodes",
+  "edges",
+] as const;
+
+/** Strict parser for `$defs/BuiltinWorkflowView` (no undeclared fields). */
+export function asBuiltinWorkflow(value: unknown): BuiltinWorkflowView {
+  if (!isRecord(value)) throw new IpcContractError("BuiltinWorkflowView must be an object");
+  for (const key of Object.keys(value)) {
+    if (!(BUILTIN_WORKFLOW_VIEW_FIELDS as readonly string[]).includes(key)) {
+      throw new IpcContractError(`BuiltinWorkflowView has an undeclared field: ${key}`);
+    }
+  }
+  const versionNo = value["version_no"];
+  if (typeof versionNo !== "number" || !Number.isInteger(versionNo) || versionNo < 1) {
+    throw new IpcContractError("BuiltinWorkflowView.version_no must be a positive integer");
+  }
+  const gateOptions = value["gate_options"];
+  if (!isRecord(gateOptions) || Array.isArray(gateOptions)) {
+    throw new IpcContractError("BuiltinWorkflowView.gate_options must be an object");
+  }
+  const nodes = value["nodes"];
+  if (!Array.isArray(nodes)) {
+    throw new IpcContractError("BuiltinWorkflowView.nodes must be an array");
+  }
+  const edges = value["edges"];
+  if (!Array.isArray(edges)) {
+    throw new IpcContractError("BuiltinWorkflowView.edges must be an array");
+  }
+  return {
+    builtin_key: readString(value, "builtin_key"),
+    name: readString(value, "name"),
+    workflow_id: readString(value, "workflow_id"),
+    workflow_version_id: readString(value, "workflow_version_id"),
+    workflow_status: readString(value, "workflow_status"),
+    version_status: readString(value, "version_status"),
+    version_no: versionNo,
+    description: readString(value, "description"),
+    gates: readStringArray(value, "gates"),
+    gate_options: gateOptions,
+    nodes: nodes.map(asWorkflowNode),
+    edges: edges.map(asWorkflowEdge),
+  };
+}
+
+/** Strict parser for `$defs/BuiltinWorkflowList`: exactly `items`. */
+export function asBuiltinWorkflowList(value: unknown): BuiltinWorkflowListView {
+  if (!isRecord(value)) throw new IpcContractError("BuiltinWorkflowList must be an object");
+  for (const key of Object.keys(value)) {
+    if (key !== "items") {
+      throw new IpcContractError(`BuiltinWorkflowList has an undeclared field: ${key}`);
+    }
+  }
+  return { items: readArray(value, "items", asBuiltinWorkflow) };
+}
+
+const BUILTIN_WORKFLOW_ADOPT_RESULT_FIELDS = [
+  "workflow_id",
+  "workflow_version_id",
+  "builtin_key",
+  "name",
+  "status",
+  "version_no",
+] as const;
+
+/** Strict parser for `$defs/BuiltinWorkflowAdoptResult` (no undeclared fields). */
+export function asBuiltinWorkflowAdoptResult(value: unknown): BuiltinWorkflowAdoptResultView {
+  if (!isRecord(value)) {
+    throw new IpcContractError("BuiltinWorkflowAdoptResult must be an object");
+  }
+  for (const key of Object.keys(value)) {
+    if (!(BUILTIN_WORKFLOW_ADOPT_RESULT_FIELDS as readonly string[]).includes(key)) {
+      throw new IpcContractError(`BuiltinWorkflowAdoptResult has an undeclared field: ${key}`);
+    }
+  }
+  const versionNo = value["version_no"];
+  if (typeof versionNo !== "number" || !Number.isInteger(versionNo) || versionNo < 1) {
+    throw new IpcContractError("BuiltinWorkflowAdoptResult.version_no must be a positive integer");
+  }
+  return {
+    workflow_id: readString(value, "workflow_id"),
+    workflow_version_id: readString(value, "workflow_version_id"),
+    builtin_key: readString(value, "builtin_key"),
+    name: readString(value, "name"),
+    status: readString(value, "status"),
+    version_no: versionNo,
+  };
 }
 
 /** Strict parser for one `team.get` member row (`TeamMemberView`). */
@@ -2318,6 +2486,103 @@ export function asAsset(value: unknown): AssetView {
     if (!Array.isArray(members)) throw new IpcContractError("Asset.members must be an array");
     view.members = members.map(asTeamMember);
   }
+  const nodes = value["nodes"];
+  if (nodes !== undefined) {
+    if (!Array.isArray(nodes)) throw new IpcContractError("Asset.nodes must be an array");
+    view.nodes = nodes.map(asWorkflowNode);
+  }
+  const edges = value["edges"];
+  if (edges !== undefined) {
+    if (!Array.isArray(edges)) throw new IpcContractError("Asset.edges must be an array");
+    view.edges = edges.map(asWorkflowEdge);
+  }
+  const gates = value["gates"];
+  if (gates !== undefined) {
+    if (!Array.isArray(gates) || gates.some((entry) => typeof entry !== "string")) {
+      throw new IpcContractError("Asset.gates must be an array of strings");
+    }
+    view.gates = [...(gates as string[])];
+  }
+  const gateOptions = value["gate_options"];
+  if (gateOptions !== undefined) {
+    if (!isRecord(gateOptions) || Array.isArray(gateOptions)) {
+      throw new IpcContractError("Asset.gate_options must be an object");
+    }
+    view.gate_options = gateOptions;
+  }
+  const builtinKey = value["builtin_key"];
+  if (builtinKey !== undefined && builtinKey !== null) {
+    if (typeof builtinKey !== "string") {
+      throw new IpcContractError("Asset.builtin_key must be a string or null");
+    }
+    view.builtin_key = builtinKey;
+  } else if (builtinKey === null) {
+    view.builtin_key = null;
+  }
+  return view;
+}
+
+/** Parser for one workflow node object (`workflow.get` or `builtinWorkflow.list`). */
+export function asWorkflowNode(value: unknown): WorkflowNodeView {
+  if (!isRecord(value)) throw new IpcContractError("WorkflowNodeView must be an object");
+  const nodeKey = readString(value, "node_key");
+  const title = readString(value, "title");
+  const nodeType = readString(value, "node_type");
+  const required = value["required_role_version_id"];
+  if (required !== null && required !== undefined && typeof required !== "string") {
+    throw new IpcContractError("required_role_version_id must be a string or null");
+  }
+  const view: { -readonly [K in keyof WorkflowNodeView]: WorkflowNodeView[K] } = {
+    node_key: nodeKey,
+    title,
+    node_type: nodeType,
+    required_role_version_id: typeof required === "string" ? required : null,
+  };
+  const template = value["instruction_template"];
+  if (template !== undefined) {
+    if (typeof template !== "string") {
+      throw new IpcContractError("instruction_template must be a string");
+    }
+    view.instruction_template = template;
+  }
+  const config = value["node_config"];
+  if (config !== undefined) {
+    if (!isRecord(config) || Array.isArray(config)) {
+      throw new IpcContractError("node_config must be an object");
+    }
+    view.node_config = config;
+  }
+  const roleState = value["role_state"];
+  if (roleState !== undefined) {
+    if (typeof roleState !== "string") throw new IpcContractError("role_state must be a string");
+    view.role_state = roleState;
+  }
+  const blockReason = value["role_block_reason"];
+  if (blockReason !== undefined) {
+    if (blockReason !== null && typeof blockReason !== "string") {
+      throw new IpcContractError("role_block_reason must be a string or null");
+    }
+    view.role_block_reason = blockReason;
+  }
+  return view;
+}
+
+/** Parser for one workflow edge object (`workflow.get` or `builtinWorkflow.list`). */
+export function asWorkflowEdge(value: unknown): WorkflowEdgeView {
+  if (!isRecord(value)) throw new IpcContractError("WorkflowEdgeView must be an object");
+  const from = readString(value, "from_node_key");
+  const to = readString(value, "to_node_key");
+  const view: { -readonly [K in keyof WorkflowEdgeView]: WorkflowEdgeView[K] } = {
+    from_node_key: from,
+    to_node_key: to,
+  };
+  const mode = value["dependency_mode"];
+  if (mode !== undefined) {
+    if (typeof mode !== "string") {
+      throw new IpcContractError("dependency_mode must be a string");
+    }
+    view.dependency_mode = mode;
+  }
   return view;
 }
 
@@ -3182,6 +3447,10 @@ export interface IpcClient {
   readonly listExecutionLog: (params: ListExecutionLogParams) => Promise<ExecutionLogListView>;
   readonly adoptBuiltinJob: (params: AdoptBuiltinJobParams) => Promise<BuiltinJobAdoptResultView>;
   readonly listBuiltinJobs: () => Promise<BuiltinJobListView>;
+  readonly listBuiltinWorkflows: () => Promise<BuiltinWorkflowListView>;
+  readonly adoptBuiltinWorkflow: (
+    params: AdoptBuiltinWorkflowParams,
+  ) => Promise<BuiltinWorkflowAdoptResultView>;
   readonly removeTeamMember: (params: RemoveTeamMemberParams) => Promise<TeamMemberRemovedView>;
 }
 
@@ -4271,6 +4540,25 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
     listBuiltinJobs: async () => {
       const raw = await call("builtinJob.list", {});
       return asBuiltinJobList(raw);
+    },
+    listBuiltinWorkflows: async () => {
+      const raw = await call("builtinWorkflow.list", {});
+      return asBuiltinWorkflowList(raw);
+    },
+    adoptBuiltinWorkflow: async (params) => {
+      if (params.builtinKey.trim().length === 0) {
+        throw new IpcContractError("builtinWorkflow.adopt requires builtin_key");
+      }
+      if (params.name.trim().length === 0) {
+        throw new IpcContractError("builtinWorkflow.adopt requires a non-empty name");
+      }
+      return asBuiltinWorkflowAdoptResult(
+        await call("builtinWorkflow.adopt", {
+          builtin_key: params.builtinKey,
+          name: params.name,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
     },
     bindWorkItemRevisions: async (params) => {
       if (

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-23 内置工作流 S4-I 工作流库 / 门禁工作台 UI（看板 `r24kwy`）
+
+- **后端只读投影（契约仍为 1.12.0 / 156 / 62 / 262，未加命令/事件/`$defs`）**：`workflow.get` 在既有 `Asset` 上补充 `builtin_key`、`gates`、`gate_options`、`nodes`、`edges`，每个节点计算 `role_state`（`ready` / `blocked`）与 `role_block_reason`（岗位版本缺失、未发布或归档时指明具体版本）；新增 Rust 测试覆盖内置 A 节点就绪 → 岗位归档后 `blocked` → 改绑后恢复。
+- **前端 IPC 契约**：`ipc.ts` 新增 `BuiltinWorkflowView`/`BuiltinWorkflowList`/`BuiltinWorkflowAdoptResult` 严格解析与 `listBuiltinWorkflows`/`adoptBuiltinWorkflow` 方法；`asAsset` 解析新附加字段（`gate_options`/`node_config` 拒绝数组、`version_no` 正整数）；`ipc.test.ts` 增 5 组契约测试。
+- **只读目录生成与漂移守卫**：新增 `scripts/gen_builtin_workflow_ui_data.py`（`--check`）生成 `src/src/features/workflows/builtin-workflow-data.ts`（4 流程 / 15 门禁 / 76 检查项 / 35 否决项 / 17 升级单 / 7 能力 / 8 度量 / 5 规则）；组件测试逐字段比对生成物与 `data/builtin-workflows/v1.0.0.json`。
+- **P06 / P07 / P11 页面**：`WorkflowLibraryPage` 改三页签——P06 内置流程只读徽标与只读详情、填名采纳、用户工作流校验/发布/详情/新建、无权限隐藏正文并提供申请入口（TC-136.S05）；P07 草稿节点岗位绑定、`blocked` 原因与改绑恢复、内置岗位三段只读模板（TC-137.S01~S06）；P11 门禁逐项判定口径/证据路径/人签 `G6.C6`/H1–H17 升级单/7 能力/8 度量。Daemon 断连保留缓存并禁用写操作（TC-139.S04）。
+- **测试**：`pnpm test` 118 + 78 通过（新增 13 组）、`pnpm lint`/`typecheck` 通过、`cargo test --lib` 159/159；详见 `docs/iterations/M3-session.md` §13.8。
+
 ## Unreleased — 2026-12-23 内置工作流 S3-A（看板 `riWAej`）
 
 - **S3-A 验收通过（独立验收 26/26 场景、237/237 断言）**：新增 `evidence/builtin-workflows-s3a/verify_workflow_acceptance.py`，不复用 `samples.py` 与 S3-I 单测夹具，从零构造 A/B/C/D 事项目录逐场景验证 TC-132.S01~S09、TC-133.S01~S06、TC-134.S01~S06、TC-135.S01~S05：正向流程全链路放行，反例逐项命中 R1 返工 / R2 升级 / 一票否决 terminate / `conditional` 缺签 / H1–H16 升级与 H2/H5/H11 停手；证据 `report.json`、`gate.json`、`acceptance.log`、`scenarios/<TC-ID>/gate.json` 26 份、`preflight/` 8 份、`gates/` 7 份本地留档（`evidence/` 按 `.gitignore` 不入库）。

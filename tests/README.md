@@ -73,3 +73,8 @@ ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile �
 ## 内置工作流 S3-A 独立验收套件（本机留证，随 `evidence/` 被忽略）
 
 - `python evidence/builtin-workflows-s3a/verify_workflow_acceptance.py`：独立夹具验收 TC-132.S01~S09 / TC-133.S01~S06 / TC-134.S01~S06 / TC-135.S01~S05 共 26 场景、237 断言（正向放行 + 反例拦截 + 升级单/否决/停手），不复用 `workflow_engine.samples` 与 S3-I 单测辅助；退出码 0 表示全过。
+
+## 内置工作流 S4-I 前端与只读投影测试
+
+- `cd src && pnpm test`：含 `src/src/features/workflows/workflow-library.test.tsx`（生成目录与源资产逐字段漂移守卫、P06 只读徽标/只读详情/无权限隐藏/离线提示、P07 节点岗位 `blocked` 投影与三段只读模板、P11 门禁/76 检查项/人签/H1–H17/能力/度量）与 `src/src/ipc.test.ts` 的 `builtinWorkflow.list/adopt` 与 `workflow.get` 附加字段契约测试；`cd src-tauri/desktop && cargo test --lib` 覆盖 `s4_i_workflow_get_*`（节点岗位不可用 → `blocked` 指名版本，改绑恢复）。
+- `python scripts/gen_builtin_workflow_ui_data.py [--check]`：从 `data/builtin-workflows/v1.0.0.json` 生成/校验 `src/src/features/workflows/builtin-workflow-data.ts`。

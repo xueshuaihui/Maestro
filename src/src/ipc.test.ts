@@ -26,6 +26,10 @@ import {
   asAssetList,
   asBuiltinJob,
   asBuiltinJobList,
+  asBuiltinWorkflow,
+  asBuiltinWorkflowList,
+  asWorkflowEdge,
+  asWorkflowNode,
   asEmployee,
   asEmployeeList,
   asCliListResult,
@@ -3014,4 +3018,200 @@ test("F3 additive facade methods validate and send snake_case wire args", async 
     IpcContractError,
   );
   assert.equal(seen.length, 3, "rejected calls must not reach the transport");
+});
+
+
+const S4_I_WORKFLOW_NODE = {
+  node_key: "S1",
+  title: "S1 需求准入",
+  node_type: "agent_task",
+  required_role_version_id: "builtin:product_manager:v1",
+  instruction_template: "按岗位模板执行",
+};
+
+const S4_I_WORKFLOW_EDGE = {
+  from_node_key: "S1",
+  to_node_key: "S2",
+};
+
+const S4_I_BUILTIN_WORKFLOW = {
+  builtin_key: "a_requirement_driven",
+  name: "A 需求驱动流程",
+  workflow_id: "builtin:a_requirement_driven",
+  workflow_version_id: "builtin:a_requirement_driven:v1",
+  workflow_status: "published",
+  version_status: "published",
+  version_no: 1,
+  description: "G1→G8",
+  gates: ["G1", "G2"],
+  gate_options: {},
+  nodes: [S4_I_WORKFLOW_NODE],
+  edges: [S4_I_WORKFLOW_EDGE],
+};
+
+const S4_I_BUILTIN_WORKFLOW_ADOPT = {
+  workflow_id: "workflow-0123456789abcdef",
+  workflow_version_id: "workflow-v1-0123456789abcdef",
+  builtin_key: "a_requirement_driven",
+  name: "我的 A 流程",
+  status: "draft",
+  version_no: 1,
+};
+
+test("S4-I asBuiltinWorkflow/asBuiltinWorkflowList parse strictly and reject drift", () => {
+  assert.deepEqual(asBuiltinWorkflow(S4_I_BUILTIN_WORKFLOW), S4_I_BUILTIN_WORKFLOW);
+  assert.deepEqual(asBuiltinWorkflowList({ items: [S4_I_BUILTIN_WORKFLOW] }), {
+    items: [S4_I_BUILTIN_WORKFLOW],
+  });
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, invented: "no" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, version_no: 0 }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, gates: [1] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, gate_options: [] }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, nodes: "none" }),
+    IpcContractError,
+  );
+  assert.throws(
+    () => asBuiltinWorkflow({ ...S4_I_BUILTIN_WORKFLOW, nodes: [{ node_key: "S1" }] }),
+    IpcContractError,
+  );
+  assert.throws(() => asBuiltinWorkflowList({ items: [S4_I_BUILTIN_WORKFLOW], extra: 1 }), IpcContractError);
+  assert.throws(() => asBuiltinWorkflowList("not an object"), IpcContractError);
+});
+
+test("S4-I listBuiltinWorkflows rides on builtinWorkflow.list and parses strictly", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "builtinWorkflow.list") throw new Error(`unexpected command ${command}`);
+    return { items: [S4_I_BUILTIN_WORKFLOW] };
+  });
+  const listed = await client.listBuiltinWorkflows();
+  assert.deepEqual(listed, { items: [S4_I_BUILTIN_WORKFLOW] });
+  assert.deepEqual(seen, [{ command: "builtinWorkflow.list", args: {} }]);
+
+  const malformed = createIpcClient(async () => ({ items: [{ ...S4_I_BUILTIN_WORKFLOW, version_no: 1.5 }] }));
+  await assert.rejects(() => malformed.listBuiltinWorkflows(), IpcContractError);
+  const missingItems = createIpcClient(async () => ({}));
+  await assert.rejects(() => missingItems.listBuiltinWorkflows(), IpcContractError);
+});
+
+test("S4-I adoptBuiltinWorkflow validates, sends snake_case and parses the stored result", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "builtinWorkflow.adopt") throw new Error(`unexpected command ${command}`);
+    return S4_I_BUILTIN_WORKFLOW_ADOPT;
+  });
+  const adopted = await client.adoptBuiltinWorkflow({
+    builtinKey: "a_requirement_driven",
+    name: "我的 A 流程",
+    idempotencyKey: "idem-s4i-adopt-0001",
+  });
+  assert.deepEqual(adopted, S4_I_BUILTIN_WORKFLOW_ADOPT);
+  assert.deepEqual(seen, [
+    {
+      command: "builtinWorkflow.adopt",
+      args: {
+        builtin_key: "a_requirement_driven",
+        name: "我的 A 流程",
+        idempotency_key: "idem-s4i-adopt-0001",
+      },
+    },
+  ]);
+  await assert.rejects(
+    () => client.adoptBuiltinWorkflow({ builtinKey: "", name: "x", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.adoptBuiltinWorkflow({ builtinKey: "a_requirement_driven", name: "  ", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.adoptBuiltinWorkflow({ builtinKey: "a_requirement_driven", name: "x", idempotencyKey: "" }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, 1, "rejected calls must not reach the transport");
+  const malformed = createIpcClient(async () => ({ ...S4_I_BUILTIN_WORKFLOW_ADOPT, extra: true }));
+  await assert.rejects(
+    () =>
+      malformed.adoptBuiltinWorkflow({
+        builtinKey: "a_requirement_driven",
+        name: "x",
+        idempotencyKey: "idem-s4i-adopt-0002",
+      }),
+    IpcContractError,
+  );
+});
+
+test("S4-I workflow.get extra fields parse nodes/edges/gates and blocked role projection", () => {
+  const blockedNode = {
+    ...S4_I_WORKFLOW_NODE,
+    role_state: "blocked",
+    role_block_reason: "角色版本不可用：builtin:product_manager:v1（version_status=published, role_status=archived）",
+  };
+  const asset = asAsset({
+    ...M2_ASSET,
+    builtin_key: null,
+    gates: ["G1", "G2"],
+    gate_options: { G5: { optional: true } },
+    nodes: [blockedNode],
+    edges: [S4_I_WORKFLOW_EDGE],
+  });
+  assert.deepEqual(asset.nodes, [blockedNode]);
+  assert.deepEqual(asset.edges, [S4_I_WORKFLOW_EDGE]);
+  assert.deepEqual(asset.gates, ["G1", "G2"]);
+  assert.deepEqual(asset.gate_options, { G5: { optional: true } });
+  assert.equal(asset.builtin_key, null);
+  assert.equal(asAsset(M2_ASSET).nodes, undefined);
+  assert.deepEqual(asWorkflowNode(S4_I_WORKFLOW_NODE), {
+    node_key: "S1",
+    title: "S1 需求准入",
+    node_type: "agent_task",
+    required_role_version_id: "builtin:product_manager:v1",
+    instruction_template: "按岗位模板执行",
+  });
+  assert.deepEqual(asWorkflowEdge(S4_I_WORKFLOW_EDGE), S4_I_WORKFLOW_EDGE);
+  assert.throws(() => asWorkflowNode({ ...S4_I_WORKFLOW_NODE, node_type: 1 }), IpcContractError);
+  assert.throws(
+    () => asWorkflowNode({ ...S4_I_WORKFLOW_NODE, role_block_reason: 1 }),
+    IpcContractError,
+  );
+  assert.throws(() => asWorkflowEdge({ ...S4_I_WORKFLOW_EDGE, dependency_mode: 1 }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, nodes: "x" }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, edges: [1] }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, gates: [1] }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, gate_options: [] }), IpcContractError);
+  assert.throws(() => asAsset({ ...M2_ASSET, builtin_key: 1 }), IpcContractError);
+});
+
+test("S4-I getWorkflow parses the additive workflow.get projection through the real command", async () => {
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    if (command !== "workflow.get") throw new Error(`unexpected command ${command}`);
+    return {
+      ...M2_ASSET,
+      nodes: [{ ...S4_I_WORKFLOW_NODE, role_state: "ready", role_block_reason: null }],
+      edges: [S4_I_WORKFLOW_EDGE],
+      gates: ["G1", "G2"],
+      gate_options: {},
+      builtin_key: null,
+    };
+  });
+  const workflow = await client.getWorkflow("workflow-12345678");
+  assert.equal(workflow.nodes?.[0]?.role_state, "ready");
+  assert.deepEqual(seen, [{ command: "workflow.get", args: { id: "workflow-12345678" } }]);
 });
