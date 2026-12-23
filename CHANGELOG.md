@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 2026-12-23 迁移后置检查改为基线对比
+
+- **问题**：`0005_v1_4_to_v1_5.sql` 是纯 additive，但迁移后的 `PRAGMA foreign_key_check` 用绝对值判定，只要有一条**迁移前就存在**的悬挂引用就 `DB_MIGRATION_POSTCHECK_FAILED` → 恢复快照 → 版本退回 1.4.0。真实安装（`cli_installations.last_scan_id='d7-fixture'` 指向不存在的 `cli_scan_runs` 行，2026-12-17 M0-D7 证据夹具直接写库留下）因此永久无法升级，界面表现为启动扫描四张卡全「—」，根因是 `migrateDb()` 失败被汇总成 `SCAN_FAILED`。
+- **改动**：`migrations.rs` 在 `apply_pending` 之前取一次基线，`post_check` 只对**本次新增**的悬挂引用 fail-closed；旧违规原样保留并写入 `MigrationReport.tolerated_foreign_key_violations`（不进 IPC 契约）。比较先按完整四元组精确匹配（可精确指认新行），再按 `(table,parent,fkid)` 计数匹配（0002 重建表导致 rowid 变化，避免把历史违规误判为新）；新增 `ForeignKeyViolation` 类型与 `Db::foreign_key_violation_detail()`，`foreign_key_violations()` 语义不变。
+- **可审计**：成功容忍时运维日志多一行 `command=db.migrate outcome=ok event=foreign_key_violations_tolerated count=… detail=…`，`db.migrate` 的 IPC 返回不变。
+- **测试**：`maestro-infrastructure` 78 通过（新增既有违规容忍、迁移新增违规仍失败两条）；desktop lib 146 通过（新增 1.4.0 脏库升级到 1.5.0 的命令级用例）。
+- **真机验证**：真实安装升级 `1.4.0 → 1.5.0`（`state=MIGRATED applied=1 waived=1`），旧悬挂引用保留，启动扫描出真实数字（发现 172 / 可用 1 / 异常 2 / 未分类 65→85），`DB_MIGRATION_POSTCHECK_FAILED` 横幅消失；运行时包 `rt-e2e-2` 仍生效。
+- **文档**：`docs/09_持久化数据模型.md` §5 明确基线对比语义与理由。
+
 ## Unreleased — 2026-12-23 内置工作流 S3-I（看板 `rYbPYP`）
 
 - **门禁判定引擎（纯脚本、契约不变 1.12.0 / 156 / 62 / 262）**：新增 `scripts/workflow_engine/`（`asset/expr/documents/context/engine/capabilities/metrics/preflight_checks/case_baseline/samples`）与入口 `scripts/preflight.py`、`scripts/check_evidence_t18.py`：解析全部 76 条检查表达式与 35 条门禁否决触发器（受限表达式语法，无 `eval`），按事项目录只读取证并执行 T18 三字段校验（`ts/version/producer`，缺/不可读即该检查项 fail）；四态判定 `pass/conditional/reject/terminate`，一票否决优先于 R1/R2/R3 与人签；`conditional` 不伪造签名并附 24h 补件清单；R1 两次返工额度用尽开 H1、同一检查项连续 3 次失败开 H7 并挂 blocked（篡改 `gates/*.yaml` attempt 被拒绝）；R2 按检查项映射开 H15/H16/H9/H14/H8/H1，R3 写 `S7/gray.yaml.auto_rollbacks` 且失败开 H10；H1–H17 升级单逐字使用资产表中的 target/deadline_hours/timeout_default 与四节正文。

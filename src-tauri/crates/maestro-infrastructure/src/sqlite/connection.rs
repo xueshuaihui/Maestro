@@ -43,6 +43,35 @@ impl DbConfig {
     }
 }
 
+/// One dangling reference reported by `PRAGMA foreign_key_check`.
+///
+/// Identity for comparison is `(table, parent, fkid)`, deliberately **without**
+/// `rowid`: a migration that rebuilds a table (0002 does) renumbers its rows, and
+/// a pre-existing violation must not look new just because its rowid moved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForeignKeyViolation {
+    pub table: String,
+    pub rowid: i64,
+    pub parent: String,
+    pub fkid: i64,
+}
+
+impl ForeignKeyViolation {
+    /// The part of a violation that survives a table rebuild.
+    pub fn identity(&self) -> (String, String, i64) {
+        (self.table.clone(), self.parent.clone(), self.fkid)
+    }
+
+    /// Operator-facing description; `rowid` is included because that is what a
+    /// human needs to find and fix the row.
+    pub fn describe(&self) -> String {
+        format!(
+            "{}.rowid={} -> {} (fk #{})",
+            self.table, self.rowid, self.parent, self.fkid
+        )
+    }
+}
+
 /// A live handle to the Maestro database.
 ///
 /// Cloning is cheap and shares the same connection, which is what the daemon
@@ -222,6 +251,19 @@ impl Db {
 
     /// Number of rows `PRAGMA foreign_key_check` reports. Zero means consistent.
     pub fn foreign_key_violations(&self) -> Result<usize, DbError> {
+        Ok(self.foreign_key_violation_detail()?.len())
+    }
+
+    /// Every row `PRAGMA foreign_key_check` reports, one entry per dangling
+    /// reference.
+    ///
+    /// The migration runner needs the rows, not the count: a database can carry
+    /// a dangling reference from long before the upgrade (a hand-inserted
+    /// fixture, an import), and a bare "count > 0 fails" rule would freeze that
+    /// database out of every future upgrade. Comparing the pre-migration set with
+    /// the post-migration set separates "this migration broke something" from
+    /// "this database was already like that".
+    pub fn foreign_key_violation_detail(&self) -> Result<Vec<ForeignKeyViolation>, DbError> {
         self.with(|connection| {
             let mut statement =
                 connection
@@ -240,19 +282,21 @@ impl Db {
                     error,
                 )
             })?;
-            let mut violations = 0usize;
-            while rows
-                .next()
-                .map_err(|error| {
-                    DbError::sqlite(
-                        DbErrorCode::PostCheckFailed,
-                        "PRAGMA foreign_key_check",
-                        error,
-                    )
-                })?
-                .is_some()
-            {
-                violations += 1;
+            let mut violations = Vec::new();
+            while let Some(row) = rows.next().map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::PostCheckFailed,
+                    "PRAGMA foreign_key_check",
+                    error,
+                )
+            })? {
+                // `PRAGMA foreign_key_check` returns (table, rowid, parent, fkid).
+                violations.push(ForeignKeyViolation {
+                    table: row.get::<_, String>(0).unwrap_or_default(),
+                    rowid: row.get::<_, i64>(1).unwrap_or(-1),
+                    parent: row.get::<_, String>(2).unwrap_or_default(),
+                    fkid: row.get::<_, i64>(3).unwrap_or(-1),
+                });
             }
             Ok(violations)
         })

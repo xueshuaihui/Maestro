@@ -48,7 +48,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 
 use super::backup::{now_iso8601, BackupRecord, BackupStore};
-use super::connection::{has_table, set_foreign_keys_on};
+use super::connection::{has_table, set_foreign_keys_on, ForeignKeyViolation};
 use super::{sha256_hex, Db, DbError, DbErrorCode};
 use crate::{MigrationEntry, MigrationManifest};
 
@@ -143,6 +143,10 @@ pub struct MigrationReport {
     pub schema_version: Option<String>,
     /// Snapshot taken before touching an existing database, if one was needed.
     pub pre_migration_backup: Option<BackupRecord>,
+    /// Dangling references that already existed when this run started and were
+    /// carried over unchanged. They are reported, not fixed, and they do not
+    /// block the upgrade; only violations this run introduced do.
+    pub tolerated_foreign_key_violations: Vec<ForeignKeyViolation>,
 }
 
 impl MigrationReport {
@@ -437,6 +441,7 @@ impl<'a> MigrationRunner<'a> {
                 waived,
                 schema_version,
                 pre_migration_backup: None,
+                tolerated_foreign_key_violations: Vec::new(),
             });
         }
 
@@ -456,9 +461,14 @@ impl<'a> MigrationRunner<'a> {
             }
         };
 
-        let result = self.apply_pending(&files, &pending, expected_schema_version);
+        // Baseline before the first migration touches the data, read through the
+        // same connection and the same PRAGMA the post-check will use, so the two
+        // sets are directly comparable.
+        let fk_baseline = self.db.foreign_key_violation_detail()?;
+
+        let result = self.apply_pending(&files, &pending, expected_schema_version, &fk_baseline);
         match result {
-            Ok(applied) => {
+            Ok((applied, tolerated)) => {
                 let schema_version = self.db.schema_version()?;
                 self.db.clear_unstartable()?;
                 Ok(MigrationReport {
@@ -466,6 +476,7 @@ impl<'a> MigrationRunner<'a> {
                     waived,
                     schema_version,
                     pre_migration_backup,
+                    tolerated_foreign_key_violations: tolerated,
                 })
             }
             Err(error) => {
@@ -493,7 +504,8 @@ impl<'a> MigrationRunner<'a> {
         files: &[MigrationFile],
         pending: &[&MigrationFile],
         expected_schema_version: Option<&str>,
-    ) -> Result<Vec<AppliedMigration>, DbError> {
+        fk_baseline: &[ForeignKeyViolation],
+    ) -> Result<(Vec<AppliedMigration>, Vec<ForeignKeyViolation>), DbError> {
         // The approved execution plan requires foreign key enforcement to be OFF
         // for the whole migration period: `0002` rebuilds tables (drop + recreate)
         // and a rebuild is exactly where enforcement aborts half-way. The PRAGMA
@@ -519,9 +531,9 @@ impl<'a> MigrationRunner<'a> {
         // Plan order: the consistency check runs while enforcement is still OFF
         // (it inspects the data regardless of the setting), and only after it is
         // clean is `foreign_keys` restored to ON.
-        self.post_check(files, expected_schema_version)?;
+        let tolerated = self.post_check(files, expected_schema_version, fk_baseline)?;
         set_foreign_keys_on_handle(self.db)?;
-        Ok(applied)
+        Ok((applied, tolerated))
     }
 
     /// Apply one migration, returning whether it carried its own transaction.
@@ -625,7 +637,8 @@ impl<'a> MigrationRunner<'a> {
         &self,
         files: &[MigrationFile],
         expected_schema_version: Option<&str>,
-    ) -> Result<(), DbError> {
+        fk_baseline: &[ForeignKeyViolation],
+    ) -> Result<Vec<ForeignKeyViolation>, DbError> {
         // Encodes the plan's order as an invariant instead of trusting the call
         // site: the consistency check must be the first thing that runs with the
         // migrated data, before enforcement is switched back on.
@@ -644,11 +657,31 @@ impl<'a> MigrationRunner<'a> {
             ));
         }
 
-        let violations = self.db.foreign_key_violations()?;
-        if violations > 0 {
+        // Compare against the pre-migration baseline. A dangling reference that
+        // was already there is this database's history (a hand-inserted fixture,
+        // an import), not damage done by this run; treating it as fatal freezes
+        // that database out of every future upgrade, which is exactly what
+        // happened to a real install on 2026-12-23 (`cli_installations` pointing
+        // at a `cli_scan_runs` row that never existed). New violations still fail
+        // closed, and tolerated ones are reported instead of hidden.
+        let violations = self.db.foreign_key_violation_detail()?;
+        let new_violations = introduced_violations(&violations, fk_baseline);
+        if !new_violations.is_empty() {
+            let shown = new_violations
+                .iter()
+                .take(5)
+                .map(ForeignKeyViolation::describe)
+                .collect::<Vec<_>>()
+                .join("; ");
             return Err(DbError::new(
                 DbErrorCode::PostCheckFailed,
-                format!("PRAGMA foreign_key_check reported {violations} violation(s)"),
+                format!(
+                    "PRAGMA foreign_key_check reported {} violation(s), {} of them new since the pre-migration baseline ({} pre-existing tolerated): {}",
+                    violations.len(),
+                    new_violations.len(),
+                    fk_baseline.len(),
+                    shown
+                ),
             ));
         }
 
@@ -673,7 +706,7 @@ impl<'a> MigrationRunner<'a> {
                 ));
             }
         }
-        Ok(())
+        Ok(violations)
     }
 
     fn check_expected_version(
@@ -738,6 +771,48 @@ impl<'a> MigrationRunner<'a> {
             }
         }
     }
+}
+
+/// Violations present after the migration that the baseline did not already have.
+///
+/// Two passes, because `rowid` is reliable for naming a row but not for matching
+/// one across a rebuild:
+///
+/// 1. Exact match on the whole tuple. For a table that no migration rebuilt this
+///    pins the new violation to the actual row, which is what an operator needs
+///    to fix it.
+/// 2. Count by identity `(table, parent, fkid)` for what is left. `0002` rebuilds
+///    tables (drop + recreate), so a pre-existing violation comes back with a
+///    different `rowid`; without this pass every upgrade of a V1.1 database would
+///    report its own history as new. Counts, not sets, so a migration that adds a
+///    second row dangling into the same missing parent still fails.
+fn introduced_violations(
+    after: &[ForeignKeyViolation],
+    baseline: &[ForeignKeyViolation],
+) -> Vec<ForeignKeyViolation> {
+    let mut unmatched: Vec<&ForeignKeyViolation> = baseline.iter().collect();
+    let mut candidates: Vec<&ForeignKeyViolation> = Vec::new();
+    for violation in after {
+        match unmatched.iter().position(|old| *old == violation) {
+            Some(index) => {
+                unmatched.remove(index);
+            }
+            None => candidates.push(violation),
+        }
+    }
+
+    let mut budget: BTreeMap<(String, String, i64), usize> = BTreeMap::new();
+    for violation in unmatched {
+        *budget.entry(violation.identity()).or_insert(0) += 1;
+    }
+    let mut introduced = Vec::new();
+    for violation in candidates {
+        match budget.get_mut(&violation.identity()) {
+            Some(remaining) if *remaining > 0 => *remaining -= 1,
+            _ => introduced.push(violation.clone()),
+        }
+    }
+    introduced
 }
 
 /// Remove `PRAGMA foreign_keys = ...` statements from a migration body.
@@ -977,7 +1052,10 @@ mod tests {
             .iter()
             .map(|applied| (applied.version, applied.self_transacting))
             .collect();
-        assert_eq!(shapes, vec![(1, false), (3, true), (4, true), (5, true), (6, true)]);
+        assert_eq!(
+            shapes,
+            vec![(1, false), (3, true), (4, true), (5, true), (6, true)]
+        );
 
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
@@ -1375,6 +1453,171 @@ mod tests {
             err.message()
         );
         assert!(db.is_marked_unstartable());
+    }
+
+    /// A two-step synthetic chain: bootstrap at 1.2.0, then one additive
+    /// migration to 1.3.0. Small enough to read, and it has a real foreign key,
+    /// which is all the post-check cares about.
+    fn write_bootstrap(migrations: &Path, rows: &str) {
+        std::fs::write(
+            migrations.join("0001_initial.sql"),
+            format!(
+                "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\
+                 INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '1.2.0');\
+                 CREATE TABLE parent (id INTEGER PRIMARY KEY);\
+                 CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parent(id));\
+                 {rows}"
+            ),
+        )
+        .expect("write 0001");
+    }
+
+    fn add_additive_migration(migrations: &Path) {
+        std::fs::write(
+            migrations.join("0003_v1_2_to_v1_3.sql"),
+            "BEGIN IMMEDIATE;\n\
+             ALTER TABLE child ADD COLUMN note TEXT;\n\
+             INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '1.3.0');\n\
+             COMMIT;\n",
+        )
+        .expect("write 0003");
+    }
+
+    #[test]
+    fn a_pre_existing_dangling_reference_does_not_freeze_later_upgrades() {
+        // The regression this guards: on 2026-12-23 a real install carried one
+        // hand-inserted `cli_installations` row pointing at a scan run that never
+        // existed. An absolute foreign_key_check made every future upgrade fail,
+        // the recovery path restored the snapshot, and the app sat on 1.4.0
+        // forever while the UI showed DB_MIGRATION_POSTCHECK_FAILED.
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let migrations = dir.path().join("migrations");
+        std::fs::create_dir_all(&migrations).expect("dir");
+        write_bootstrap(&migrations, "INSERT INTO parent (id) VALUES (1);");
+        MigrationRunner::new(&db, migrations.clone())
+            .with_backups(store.clone())
+            .migrate(Some("1.2.0"))
+            .expect("bootstrap");
+
+        // The damage predates this run. Enforcement has to be off to create it,
+        // which is exactly how the real row got in (written by a fixture script).
+        db.set_foreign_keys(false).expect("fk off");
+        db.with(|connection| {
+            connection
+                .execute("INSERT INTO child (id, parent_id) VALUES (2, 99)", [])
+                .map_err(|error| DbError::sqlite(DbErrorCode::MigrationFailed, "dirty row", error))
+        })
+        .expect("insert dangling row");
+        db.set_foreign_keys(true).expect("fk on");
+        assert_eq!(db.foreign_key_violations().expect("fk"), 1);
+
+        add_additive_migration(&migrations);
+        let report = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.3.0"))
+            .expect("an old dangling reference must not block a purely additive upgrade");
+
+        assert_eq!(report.schema_version.as_deref(), Some("1.3.0"));
+        assert_eq!(applied_versions(&report), vec![3]);
+        assert_eq!(
+            report.tolerated_foreign_key_violations.len(),
+            1,
+            "the carried-over violation must be reported, not silently dropped"
+        );
+        let tolerated = &report.tolerated_foreign_key_violations[0];
+        assert_eq!(tolerated.table, "child");
+        assert_eq!(tolerated.parent, "parent");
+        assert!(
+            tolerated.describe().contains("child.rowid="),
+            "the report must name the row an operator has to fix: {}",
+            tolerated.describe()
+        );
+        assert_eq!(
+            db.foreign_key_violations().expect("fk"),
+            1,
+            "tolerated means carried over, not repaired"
+        );
+        assert!(!db.is_marked_unstartable());
+        // Enforcement is restored only after the check ran; a tolerated violation
+        // must not leave the connection with foreign keys off.
+        let foreign_keys: i64 = db
+            .with(|connection| {
+                connection
+                    .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                    .map_err(|error| DbError::sqlite(DbErrorCode::PostCheckFailed, "pragma", error))
+            })
+            .expect("pragma");
+        assert_eq!(foreign_keys, 1);
+    }
+
+    #[test]
+    fn a_violation_introduced_by_the_migration_still_fails_the_post_check() {
+        // The baseline must not become a blanket waiver: a migration that adds a
+        // dangling reference has to fail even when the database already had one.
+        // Both violations share the identity `(child, parent, 0)`, so this also
+        // checks that the comparison counts multiplicity instead of comparing
+        // sets, and that the reported row is the new one (rowid 2), not the
+        // pre-existing row (rowid 3) that merely shares its identity.
+        let dir = TempDir::new();
+        let (db, store) = fixture(dir.path());
+        let migrations = dir.path().join("migrations");
+        std::fs::create_dir_all(&migrations).expect("dir");
+        write_bootstrap(
+            &migrations,
+            "INSERT INTO parent (id) VALUES (1);\
+             INSERT INTO parent (id) VALUES (2);\
+             INSERT INTO child (id, parent_id) VALUES (1, 1);\
+             INSERT INTO child (id, parent_id) VALUES (2, 2);",
+        );
+        MigrationRunner::new(&db, migrations.clone())
+            .with_backups(store.clone())
+            .migrate(Some("1.2.0"))
+            .expect("bootstrap");
+
+        db.set_foreign_keys(false).expect("fk off");
+        db.with(|connection| {
+            connection
+                .execute("INSERT INTO child (id, parent_id) VALUES (3, 99)", [])
+                .map_err(|error| DbError::sqlite(DbErrorCode::MigrationFailed, "dirty row", error))
+        })
+        .expect("insert dangling row");
+        db.set_foreign_keys(true).expect("fk on");
+
+        std::fs::write(
+            migrations.join("0003_v1_2_to_v1_3.sql"),
+            "PRAGMA foreign_keys = ON;\n\
+             BEGIN IMMEDIATE;\n\
+             DELETE FROM parent WHERE id = 2;\n\
+             COMMIT;\n",
+        )
+        .expect("write 0003");
+
+        let err = MigrationRunner::new(&db, migrations)
+            .with_backups(store.clone())
+            .migrate(Some("1.3.0"))
+            .expect_err("a newly introduced orphan must fail the post-check");
+        assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
+        assert!(
+            err.message().contains(
+                "2 violation(s), 1 of them new since the pre-migration baseline \
+                 (1 pre-existing tolerated)"
+            ),
+            "the message must separate old damage from new damage; got: {}",
+            err.message()
+        );
+        assert!(
+            err.message().contains("child.rowid=2 -> parent"),
+            "the new violation must be named; got: {}",
+            err.message()
+        );
+        // Fail closed end to end: the additive column is gone and the database is
+        // back at 1.2.0, restored from the snapshot taken before the run.
+        assert_eq!(
+            db.schema_version().expect("version").as_deref(),
+            Some("1.2.0")
+        );
+        assert!(err.message().contains("restored snapshot"));
     }
 
     #[test]

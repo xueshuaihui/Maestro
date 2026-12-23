@@ -1167,6 +1167,26 @@ impl DbRuntime {
             }
         };
 
+        // Tolerating pre-existing dangling references is a policy decision, so it
+        // must leave a trace in the operational log even though it succeeds. The
+        // IPC contract is unchanged: `db.migrate` still reports only counts and
+        // versions, and this line is what an operator greps when a database that
+        // already carried damage gets upgraded.
+        if !report.tolerated_foreign_key_violations.is_empty() {
+            let detail = report
+                .tolerated_foreign_key_violations
+                .iter()
+                .take(5)
+                .map(|violation| violation.describe())
+                .collect::<Vec<_>>()
+                .join("; ");
+            log(&format!(
+                "[maestro-daemon] command=db.migrate outcome=ok event=foreign_key_violations_tolerated \
+                 correlation_id={correlation_id} target={} count={} detail={detail}",
+                target_label,
+                report.tolerated_foreign_key_violations.len()
+            ));
+        }
         let applied: Vec<DbMigrationInfo> = report
             .applied
             .iter()
@@ -2762,6 +2782,95 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+
+    #[test]
+    fn s2_i_a_1_4_database_with_a_dangling_reference_still_upgrades() {
+        // Reproduces the real install of 2026-12-23: one hand-inserted
+        // `cli_installations` row pointing at a `cli_scan_runs` row that never
+        // existed. With an absolute post-check this database could never upgrade
+        // again; the command must reach MIGRATED and the pre-existing reference
+        // must survive untouched.
+        let root = TempRoot::new("fk-baseline-legacy");
+        let runtime = root.runtime();
+        let legacy_dir = root.path.join("legacy-migrations");
+        std::fs::create_dir_all(&legacy_dir).expect("create legacy migrations dir");
+        for &(file_name, sql) in &PUBLISHED_MIGRATION_FILES {
+            if ["0001_", "0003_", "0004_"]
+                .iter()
+                .any(|prefix| file_name.starts_with(prefix))
+            {
+                std::fs::write(legacy_dir.join(file_name), sql).unwrap();
+            }
+        }
+        let legacy_db = open_main_db(&root);
+        let legacy_store = BackupStore::new(root.path.join("backups")).unwrap();
+        let legacy_report = MigrationRunner::new(&legacy_db, &legacy_dir)
+            .with_backups(legacy_store)
+            .migrate(Some("1.4.0"))
+            .expect("build 1.4.0 legacy database");
+        assert_eq!(legacy_report.schema_version.as_deref(), Some("1.4.0"));
+        legacy_db
+            .with_mut(|connection| {
+                // Enforcement has to be OFF to create the damage; a PRAGMA issued
+                // inside a transaction is a silent no-op, hence the autocommit
+                // batch before BEGIN.
+                connection
+                    .execute_batch("PRAGMA foreign_keys = OFF;")
+                    .unwrap();
+                let tx = connection.transaction().unwrap();
+                let now = rfc3339_from_ms(now_ms());
+                tx.execute(
+                    "INSERT INTO cli_installations \
+                     (installation_id, cli_kind, display_name, executable_path, fingerprint, \
+                      source, last_scan_id, created_at, updated_at) \
+                     VALUES ('cli-legacy-dangling', 'codebuddy', 'Legacy', '/tmp/legacy', \
+                             'fp-legacy', 'manual', 'scan-never-existed', ?1, ?1)",
+                    params![now],
+                )
+                .unwrap();
+                tx.commit().unwrap();
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(legacy_db.foreign_key_violations().expect("fk"), 1);
+        drop(legacy_db);
+
+        let upgraded = runtime
+            .migrate(&cid("fk-baseline"), "fk-baseline-key", "none")
+            .expect("a pre-existing dangling reference must not block the upgrade");
+        assert_eq!(upgraded.state, "MIGRATED");
+        // The chain head moves with every migration; the point here is that this
+        // database reaches it instead of stalling on its old damage.
+        assert_eq!(
+            upgraded.schema_version.as_deref(),
+            Some(env!("MAESTRO_DB_SCHEMA_VERSION"))
+        );
+        // At least 0005: whatever the chain holds above 1.4.0 must all apply.
+        assert!(
+            upgraded.applied_count >= 1,
+            "a dirty 1.4.0 database must apply the rest of the chain, got {}",
+            upgraded.applied_count
+        );
+
+        // Tolerated, not repaired: the row and its dangling pointer are still
+        // exactly what the operator will need to fix, and the database opens.
+        let db = open_main_db(&root);
+        assert_eq!(db.foreign_key_violations().expect("fk"), 1);
+        let dangling: String = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT last_scan_id FROM cli_installations \
+                         WHERE installation_id = 'cli-legacy-dangling'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| DbError::sqlite(DbErrorCode::PostCheckFailed, "read", error))
+            })
+            .unwrap();
+        assert_eq!(dangling, "scan-never-existed");
+        assert!(!db.is_marked_unstartable());
     }
 
     // ------------------------------------------------------------------
