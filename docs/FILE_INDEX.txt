@@ -6,7 +6,7 @@
 #        repository root since the repo-root migration and are covered by the
 #        CI jobs and guards that own them, not by this index.
 
-File count: 801
+File count: 803
 
 00_文档治理与变更流程.md
 01_产品概述与范围.md
@@ -86,6 +86,7 @@ iterations/M1-session.md
 iterations/M2-session.md
 iterations/PROJECT_BOOTSTRAP-ledger.md
 iterations/REPLAN-2026-12-16-session.md
+iterations/PLAN-M4-002-iteration-plan.md
 iterations/i1.1/TASK-I1.1-001/PCR-001-toolchain-pinning.md
 iterations/i1.1/TASK-I1.1-001/PCR-002-client-harness-adapter-boundary.md
 iterations/i1.1/TASK-I1.1-001/TASK-EXECUTION-PLAN.yaml
