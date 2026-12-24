@@ -4,6 +4,7 @@ import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 
 import { App } from "./app/App.js";
 import { createIpcClient, type InvokeFn } from "./shared/api/ipc.js";
+import "@xyflow/react/dist/style.css";
 import "./app/styles.css";
 
 const invoke: InvokeFn = (command, args) => tauriInvoke(command, args);

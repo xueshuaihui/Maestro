@@ -221,6 +221,8 @@ export interface BuiltinWorkflowsPanelProps {
   readonly jobs: readonly BuiltinJobView[];
   readonly onAdopt: (workflow: BuiltinWorkflowView) => void;
   readonly onRetry: () => void;
+  /** Optional shortcut to open the interactive DAG canvas (P12). */
+  readonly onOpenCanvas?: (builtinKey: string) => void;
 }
 
 /**
@@ -244,6 +246,7 @@ export function BuiltinWorkflowsPanel({
   jobs,
   onAdopt,
   onRetry,
+  onOpenCanvas,
 }: BuiltinWorkflowsPanelProps): JSX.Element {
   if (permissionDenied) {
     return (
@@ -323,6 +326,15 @@ export function BuiltinWorkflowsPanel({
           >
             查看详情
           </Button>
+          {onOpenCanvas === undefined ? null : (
+            <Button
+              size="small"
+              aria-label={`查看${workflow.name}流程画布`}
+              onClick={() => onOpenCanvas(workflow.builtin_key)}
+            >
+              流程画布
+            </Button>
+          )}
           <Button
             type="primary"
             size="small"

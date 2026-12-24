@@ -635,3 +635,42 @@ body {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* P12 interactive workflow canvas: main graph + node detail aside. */
+.mv-canvas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 12px;
+  align-items: start;
+}
+.mv-canvas-main {
+  min-width: 0;
+  max-width: 100%;
+}
+.mv-canvas-aside {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--maestro-line);
+  border-radius: 8px;
+  background: #fafbfe;
+  max-height: 560px;
+  overflow-y: auto;
+}
+.mv-canvas-aside .mv-kv dt {
+  min-width: 92px;
+}
+@media (max-width: 960px) {
+  .mv-canvas-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.mv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

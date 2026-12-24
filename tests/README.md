@@ -89,3 +89,9 @@ ACP 测试分为 Adapter Mock、Linux/macOS/Windows CI 和真实 Host Profile �
 - `python scripts/m4_builtin_workflows_demo.py`：FINAL 验收入口。在隔离 runtime/DB 上拉起真实 release 客户端 `--daemon`，真实 JSON-RPC 走通 A/B/C/D 四流程（`builtinWorkflow.list` → `adopt` → `workflow.get` → `setNodeRole` → `workItem.create` → 门禁正向 + 反例拦截 + T18/preflight + 幂等重放 + 内置哈希不变）与团队四表采纳/移除/重选；随后运行 18 项 Python/前端/Rust 守卫（日志写入 `--evidence-dir/gates/`），聚合 S2-A/S3-A/S4-A 与本次证据为 48 份 `scenarios/<TC-ID>/gate.json` 及顶层 `gate.json`/`report.json`。退出码 0 = 48/48 PASS 且无守卫失败；支持 `--skip-guards`（仅演示与聚合）、`--no-daemon`（仅聚合）、`--evidence-dir`、`--exe`。默认输出 `evidence/builtin-workflows-final/`。
 - `scripts/workflow_engine/demo_fixtures.py`：从 S3-A 独立验收脚本提取的 A/B/C/D 事项夹具构造与流程 runner（`write_a_docs/...`、`a_flow_run/...`、`patch_md/patch_yaml`、`run_preflight`），FINAL 演示输出 `demo/{A,B,C,D}/item_pass`、`item_block`、`t18.log`、`preflight.log`。
 - 验证证据：`evidence/builtin-workflows-final/README.md`、`gate.json`（48/48 PASS，373/373 检查）、`report.json`（64/64 演示检查、18 项守卫 rc=0）、`scenarios/`（48 份）、`gates/`（18 份守卫日志）。用例状态：`cases/workflow/TC-132..139` 48 场景已由 red 转 green（`cases/coverage.json` 同步）。
+## 工作流可视化交互画布 P12（本机留证，随 `evidence/` 被忽略）
+
+- `src/src/features/workflows/workflow-canvas.tsx`：最长路径分层 DAG 布局（`layoutWorkflowGraph`）与 ReactFlow 画布组件（`WorkflowCanvasView`），支持缩放/平移/适应视图/重置/小地图/拖拽/点选节点；内置模板与草稿状态投影、门禁选项标签、sr-only 节点索引。
+- `src/src/features/workflows/workflow-canvas-panel.tsx`：P12 面板（内置流程 / 用户草稿双源切换、节点详情与只读岗位模板、P07 绑定入口）。
+- `src/src/features/workflows/workflow-canvas.test.tsx`：布局与画布组件测试（含并行层、环容错、空态、内置模板标签、P07 绑定入口）。
+- 真机证据：`evidence/workflow-canvas/README.md`、`gate.json`（18/18）、`shots/`（10 张）、`records/`、`harness-scripts/`、`maestro-pre.db`；验收对象为含 `@xyflow/react@13.1.0` 的 release 客户端 `maestro-desktop.exe`（sha256 `cac67a6b…`）。

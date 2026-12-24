@@ -573,15 +573,19 @@ test("S4-I P11 gate workbench renders the full handbook baseline from the catalo
   }
 });
 
-test("S4-I page renders P06 / P07 / P11 tabs and keeps the create helpers", () => {
+test("S4-I page renders P06 / P07 / P11 / P12 tabs and keeps the create helpers", () => {
   const html = renderToStaticMarkup(<WorkflowLibraryPage client={{} as never} />);
   assert.ok(html.includes("工作流库（P06）"));
   assert.ok(html.includes("节点与岗位（P07）"));
   assert.ok(html.includes("门禁与接管工作台（P11）"));
+  assert.ok(html.includes("流程画布（P12）"));
   assert.ok(html.includes("新建工作流草稿"));
 
   const p11 = renderToStaticMarkup(<WorkflowLibraryPage client={{} as never} initialTab="p11" />);
   assert.ok(p11.includes("gate-workbench-panel"));
+
+  const p12 = renderToStaticMarkup(<WorkflowLibraryPage client={{} as never} initialTab="p12" />);
+  assert.ok(p12.includes("workflow-canvas-panel"));
 
   assert.deepEqual(parseNodesText("plan:agent_task,review"), [
     { nodeKey: "plan", title: "plan", nodeType: "agent_task" },

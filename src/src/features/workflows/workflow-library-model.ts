@@ -20,7 +20,7 @@ import {
   type BuiltinWorkflowCatalogWorkflow,
 } from "./builtin-workflow-data.js";
 
-export type WorkflowTabKey = "p06" | "p07" | "p11";
+export type WorkflowTabKey = "p06" | "p07" | "p11" | "p12";
 
 export interface WorkflowBadge {
   readonly label: string;
@@ -151,6 +151,8 @@ export function roleStateLabel(state: string | undefined): string {
       return "blocked · 岗位版本不可用";
     case "unassigned":
       return "未绑定岗位版本";
+    case "builtin_template":
+      return "内置模板";
     default:
       return state ?? "未提供状态";
   }

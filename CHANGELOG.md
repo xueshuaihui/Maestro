@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-24 工作流可视化交互画布 P12（看板 `rMPIs8`）
+
+- **新增 P12 流程交互画布**：引入 `@xyflow/react@13.1.0`（MIT，许可证白名单通过），以真实 `nodes`/`edges` 自动分层绘制 DAG，支持缩放、平移、拖拽、适应视图、小地图、门禁选项标签、岗位就绪/blocked 状态与节点点选联动；内置模板显示中性「内置模板」状态。P06 内置行新增「流程画布」快捷入口，P07 新增「在流程画布查看当前草稿」，P12 草稿节点可一键跳回 P07 绑定岗位。契约与迁移不变（1.12.0 / 156 / 62 / 262，schema 1.6.0）。
+- **真机验收 PASS**：release 客户端 `maestro-desktop.exe`（sha256 `cac67a6b…`）UIA + 截图 18/18 检查通过，覆盖 A 并行分叉汇合、B 可裁剪/可选门禁、C I3 人工复核、D G1d/E1、草稿 `s4a-bind-draft` 画布与 P07 跳转、工具栏与侧栏回归；证据 `evidence/workflow-canvas/`。
+- **守卫**：Python 12 项、前端 typecheck/lint/test（node 118/118 + 组件 86/86）/build、Rust fmt/clippy/test --lib（159 passed）/build --release 全绿；新增 `scripts` 无变化，详见 `docs/iterations/M3-session.md` §13.11。
+
 ## Unreleased — 2026-12-23 内置工作流 FINAL 整体验收（看板 `ryP6TS`）
 
 - **整体验收 PASS**：`scripts/m4_builtin_workflows_demo.py` 驱动 release 客户端真实 daemon（隔离 runtime/库，真实 JSON-RPC）走通库→详情→采纳→绑定内置岗位→新建需求→门禁放行/拦截：4 条内置流程读取与资产逐项相等、10 内置岗位可解析、团队采纳单事务写四表/重复拒绝/移除只保留档案/重选/幂等重放、四流程各自采纳独立草稿并校验 `workflow.get` 节点/边/门禁全等、`workflow.setNodeRole`、`workItem.create`+`list` 回读、正向全门禁 pass/skipped + T18 退出码 0 + preflight 20/20、每流程反例必拦（A G1 R1→H1/H7、B G2c R1、C I1 R2→H14、D G1d terminate）、内置定义哈希全程不变；64/64 演示检查通过。

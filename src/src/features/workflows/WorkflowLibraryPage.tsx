@@ -21,6 +21,7 @@ import {
   isPermissionDenied,
   type WorkflowTabKey,
 } from "./workflow-library-model.js";
+import { WorkflowCanvasPanel, type WorkflowCanvasSource } from "./workflow-canvas-panel.js";
 import {
   BuiltinWorkflowsPanel,
   GateWorkbenchPanel,
@@ -95,6 +96,7 @@ export function WorkflowLibraryPage({
   initialTab = "p06",
 }: WorkflowLibraryPageProps): JSX.Element {
   const [tab, setTab] = useState<WorkflowTabKey>(initialTab);
+  const [canvasSource, setCanvasSource] = useState<WorkflowCanvasSource>("builtin");
 
   // P06 built-in templates
   const [builtinWorkflows, setBuiltinWorkflows] = useState<readonly BuiltinWorkflowView[]>([]);
@@ -413,6 +415,25 @@ export function WorkflowLibraryPage({
     }
   };
 
+  const openCanvasForBuiltin = useCallback((builtinKey: string) => {
+    setSelectedBuiltinKey(builtinKey);
+    setCanvasSource("builtin");
+    setSelectedNodeKey(null);
+    setTab("p12");
+  }, []);
+
+  const openBindingForCanvasNode = useCallback(
+    (nodeKey: string) => {
+      setCanvasSource("draft");
+      setSelectedNodeKey(nodeKey);
+      const node = draftDetail?.nodes?.find((entry) => entry.node_key === nodeKey);
+      setBindRoleVersionId(node?.required_role_version_id ?? "");
+      setBindOutcome(null);
+      setTab("p07");
+    },
+    [draftDetail],
+  );
+
   const p06 = (
     <>
       <BuiltinWorkflowsPanel
@@ -432,6 +453,7 @@ export function WorkflowLibraryPage({
         jobs={jobs}
         onAdopt={(workflow) => void handleAdopt(workflow)}
         onRetry={() => void loadBuiltins()}
+        onOpenCanvas={openCanvasForBuiltin}
       />
 
       <WorkflowListPanel
@@ -490,7 +512,21 @@ export function WorkflowLibraryPage({
   );
 
   const p07 = (
-    <NodeRoleBindingPanel
+    <>
+      <div style={{ marginBottom: 8 }}>
+        <Button
+          size="small"
+          aria-label="在流程画布查看当前草稿"
+          disabled={selectedDraftId === null}
+          onClick={() => {
+            setCanvasSource("draft");
+            setTab("p12");
+          }}
+        >
+          在流程画布查看当前草稿
+        </Button>
+      </div>
+      <NodeRoleBindingPanel
       jobs={jobs}
       roles={roles}
       drafts={drafts}
@@ -523,6 +559,41 @@ export function WorkflowLibraryPage({
       onRetryDetail={() => {
         if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
       }}
+      />
+    </>
+  );
+
+  const p12 = (
+    <WorkflowCanvasPanel
+      source={canvasSource}
+      onSourceChange={setCanvasSource}
+      builtinWorkflows={builtinWorkflows}
+      selectedBuiltinKey={selectedBuiltinKey}
+      onSelectBuiltinKey={(key) => {
+        setSelectedBuiltinKey(key);
+        setSelectedNodeKey(null);
+      }}
+      drafts={drafts}
+      selectedDraftId={selectedDraftId}
+      onSelectDraft={(id) => {
+        setSelectedDraftId(id);
+        setSelectedNodeKey(null);
+        setBindRoleVersionId("");
+        setDraftDetail(null);
+        setBindOutcome(null);
+        setBindError(null);
+      }}
+      draftDetail={draftDetail}
+      draftDetailLoading={draftDetailLoading}
+      draftDetailError={draftDetailError}
+      onRetryDetail={() => {
+        if (selectedDraftId !== null) void loadDraftDetail(selectedDraftId);
+      }}
+      jobs={jobs}
+      selectedNodeKey={selectedNodeKey}
+      onSelectNode={setSelectedNodeKey}
+      onOpenBinding={openBindingForCanvasNode}
+      offline={offline}
     />
   );
 
@@ -530,7 +601,7 @@ export function WorkflowLibraryPage({
     <section aria-label="工作流库" className="maestro-page">
       <Typography.Title level={4}>工作流库</Typography.Title>
       <Typography.Paragraph type="secondary">
-        S4-I · 内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台。
+        S4-I · 内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台、流程交互画布（P12）。
       </Typography.Paragraph>
 
       <Space size="small" style={{ marginBottom: 12 }} wrap>
@@ -558,6 +629,7 @@ export function WorkflowLibraryPage({
           { key: "p06", label: "工作流库（P06）", children: p06 },
           { key: "p07", label: "节点与岗位（P07）", children: p07 },
           { key: "p11", label: "门禁与接管工作台（P11）", children: <GateWorkbenchPanel /> },
+          { key: "p12", label: "流程画布（P12）", children: p12 },
         ]}
       />
     </section>
