@@ -505,7 +505,7 @@ export function WorkflowCanvasView({
           <span>蓝色边框：Agent / 就绪</span>
           <span>紫色边框：人工节点</span>
           <span>红色边框：blocked（岗位版本不可用）</span>
-          <span>点击节点可在右侧查看并联动 P07 岗位绑定</span>
+          <span>点击节点可在右侧查看并联动岗位绑定</span>
         </div>
       </ReactFlowProvider>
     </div>

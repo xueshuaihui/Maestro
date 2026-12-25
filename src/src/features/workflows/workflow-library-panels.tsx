@@ -901,7 +901,7 @@ export function NodeRoleBindingPanel({
   return (
     <Card
       className="mv-card"
-      title="P07 节点与岗位绑定"
+      title="节点与岗位绑定"
       style={{ marginBottom: 16 }}
       data-testid="node-role-binding-panel"
     >
@@ -1101,7 +1101,7 @@ export function GateWorkbenchPanel({
   return (
     <Card
       className="mv-card"
-      title="P11 门禁与接管工作台（内置手册基线 · 只读）"
+      title="门禁与接管工作台（内置手册基线 · 只读）"
       style={{ marginBottom: 16 }}
       data-testid="gate-workbench-panel"
     >

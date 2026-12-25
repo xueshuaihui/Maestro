@@ -601,7 +601,7 @@ export function WorkflowLibraryPage({
     <section aria-label="工作流库" className="maestro-page">
       <Typography.Title level={4}>工作流库</Typography.Title>
       <Typography.Paragraph type="secondary">
-        S4-I · 内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台、流程交互画布（P12）。
+        内置流程（只读模板 + 采纳）、用户工作流草稿、节点岗位版本绑定、门禁与接管工作台、流程交互画布。
       </Typography.Paragraph>
 
       <Space size="small" style={{ marginBottom: 12 }} wrap>
@@ -626,10 +626,10 @@ export function WorkflowLibraryPage({
         activeKey={tab}
         onChange={(key) => setTab(key as WorkflowTabKey)}
         items={[
-          { key: "p06", label: "工作流库（P06）", children: p06 },
-          { key: "p07", label: "节点与岗位（P07）", children: p07 },
-          { key: "p11", label: "门禁与接管工作台（P11）", children: <GateWorkbenchPanel /> },
-          { key: "p12", label: "流程画布（P12）", children: p12 },
+          { key: "p06", label: "工作流库", children: p06 },
+          { key: "p07", label: "节点与岗位", children: p07 },
+          { key: "p11", label: "门禁与接管工作台", children: <GateWorkbenchPanel /> },
+          { key: "p12", label: "流程画布", children: p12 },
         ]}
       />
     </section>

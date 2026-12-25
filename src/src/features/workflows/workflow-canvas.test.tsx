@@ -202,7 +202,8 @@ test("P12 panel: built-in canvas shows selected node detail and gate/role projec
       offline={false}
     />,
   );
-  assert.ok(html.includes("流程交互画布（P12）"));
+  assert.ok(html.includes("流程交互画布"));
+  assert.equal(html.includes("（P12）"), false);
   assert.ok(html.includes("内置流程（只读）"));
   assert.ok(html.includes("用户工作流草稿"));
   assert.ok(html.includes("分层：3 层"));
@@ -210,7 +211,7 @@ test("P12 panel: built-in canvas shows selected node detail and gate/role projec
   assert.ok(html.includes("builtin:ghost:v9"));
   assert.ok(html.includes("岗位版本不存在：builtin:ghost:v9"));
   assert.ok(html.includes("builtin:ghost:v9"));
-  assert.equal(html.includes("在 P07 绑定此节点岗位"), false);
+  assert.equal(html.includes("绑定此节点岗位"), false);
 });
 
 test("P12 panel: draft canvas offers P07 binding shortcut for the selected node", () => {
@@ -236,7 +237,7 @@ test("P12 panel: draft canvas offers P07 binding shortcut for the selected node"
     />,
   );
   assert.ok(html.includes("画布跳转绑定节点S4"));
-  assert.ok(html.includes("在 P07 绑定此节点岗位"));
+  assert.ok(html.includes("绑定此节点岗位"));
   assert.ok(html.includes("S4 技术方案与契约"));
   assert.ok(html.includes("G4"));
 });

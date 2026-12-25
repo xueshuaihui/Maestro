@@ -338,7 +338,7 @@ export function TeamLibraryPage({ client }: TeamLibraryPageProps): JSX.Element {
     <section aria-label="团队库" className="maestro-page">
       <Typography.Title level={4}>团队库</Typography.Title>
       <Typography.Paragraph type="secondary">
-        S4-I · 团队草稿来自真实 <code>team.create</code> / <code>team.get</code> /{" "}
+        团队草稿来自真实 <code>team.create</code> / <code>team.get</code> /{" "}
         <code>team.publish</code> / <code>team.removeMember</code>；内置岗位来自真实{" "}
         <code>builtinJob.list</code>，选用来自真实 <code>builtinJob.adopt</code>
         ；仅草稿团队可选用岗位与移除成员。

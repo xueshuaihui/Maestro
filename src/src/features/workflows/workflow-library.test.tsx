@@ -575,10 +575,12 @@ test("S4-I P11 gate workbench renders the full handbook baseline from the catalo
 
 test("S4-I page renders P06 / P07 / P11 / P12 tabs and keeps the create helpers", () => {
   const html = renderToStaticMarkup(<WorkflowLibraryPage client={{} as never} />);
-  assert.ok(html.includes("工作流库（P06）"));
-  assert.ok(html.includes("节点与岗位（P07）"));
-  assert.ok(html.includes("门禁与接管工作台（P11）"));
-  assert.ok(html.includes("流程画布（P12）"));
+  for (const label of ["工作流库", "节点与岗位", "门禁与接管工作台", "流程画布"]) {
+    assert.ok(html.includes(label));
+  }
+  for (const internal of ["（P06）", "（P07）", "（P11）", "（P12）"]) {
+    assert.equal(html.includes(internal), false);
+  }
   assert.ok(html.includes("新建工作流草稿"));
 
   const p11 = renderToStaticMarkup(<WorkflowLibraryPage client={{} as never} initialTab="p11" />);

@@ -92,11 +92,11 @@ export function WorkflowCanvasPanel({
   );
 
   return (
-    <Card className="mv-card" title="流程交互画布（P12）" style={{ marginBottom: 16 }} data-testid="workflow-canvas-panel">
+    <Card className="mv-card" title="流程交互画布" style={{ marginBottom: 16 }} data-testid="workflow-canvas-panel">
       <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
         <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
           直接读取内置流程定义或 `workflow.get` 的真实节点与边，自动分层绘制可缩放、可平移、可拖拽的 DAG 画布；
-          点选节点联动右侧门禁与岗位详情，草稿节点可一键跳转 P07 绑定岗位版本。
+          点选节点联动右侧门禁与岗位详情，草稿节点可一键跳转绑定岗位版本。
         </Typography.Paragraph>
 
         <Tabs
@@ -147,7 +147,7 @@ export function WorkflowCanvasPanel({
                   />
                   {draftDetail === null ? (
                     <span className="mv-muted mv-tiny">
-                      {drafts.length === 0 ? "暂无用户草稿：先在 P06 采纳内置流程或新建草稿" : "选择草稿以加载节点与边"}
+                      {drafts.length === 0 ? "暂无用户草稿：先采纳内置流程或新建草稿" : "选择草稿以加载节点与边"}
                     </span>
                   ) : (
                     <span className="mv-mono mv-tiny">
@@ -233,7 +233,7 @@ export function WorkflowCanvasPanel({
                     onClick={() => onOpenBinding(selectedNode.node_key)}
                     disabled={offline}
                   >
-                    在 P07 绑定此节点岗位
+                    绑定此节点岗位
                   </Button>
                 ) : null}
                 {boundJob === null ? null : (
