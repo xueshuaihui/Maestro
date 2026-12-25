@@ -98,3 +98,28 @@ PRD-WFW-005,docs/03 + docs/08 + docs/25,,TC-136
 PRD-WFW-006,docs/03 + docs/08 + docs/25,,TC-137
 PRD-WFW-007,docs/03 + docs/08 + docs/25,,TC-138
 PRD-WFW-008,docs/03 + docs/08 + docs/25,,TC-139
+ITER2-FR-UX-01,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-02,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-03,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-04,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-05,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-06,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-07,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-UX-08,docs/52 §3 UX + docs/53 §3.1,,TC-140
+ITER2-FR-EXE-01,docs/52 §3 EXE + docs/53 §3.2 + docs/04 §7,,TC-141
+ITER2-FR-EXE-02,docs/52 §3 EXE + docs/53 §3.2 + docs/04 §7,,TC-141
+ITER2-FR-EXE-03,docs/52 §3 EXE + docs/53 §3.2 + docs/04 §7,,TC-141
+ITER2-FR-EXE-04,docs/52 §3 EXE + docs/53 §3.2 + docs/04 §7,,TC-141
+ITER2-FR-EXE-05,docs/52 §3 EXE + docs/53 §3.2 + docs/04 §7,,TC-141
+ITER2-FR-SES-01,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-SES-02,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-SES-03,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-SES-04,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-SES-05,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-SES-06,docs/52 §3 SES + docs/53 §3.3 + docs/04 §15,,TC-142
+ITER2-FR-KNO-01,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-FR-KNO-02,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-FR-KNO-03,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-FR-KNO-04,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-FR-KNO-05,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-FR-KNO-06,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143

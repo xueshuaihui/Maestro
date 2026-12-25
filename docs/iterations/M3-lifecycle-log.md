@@ -52,3 +52,22 @@
   - PASS sha256sum -c SHA256SUMS.txt: 814 行全 OK，0 失败
   - PASS 迁移 0007 提案 dry-run: 基线 schema.sql 加载后顺序执行 §5.1/§5.2 DDL，exit=0，表 59→65、索引 42→50、schema_version 1.7.0、foreign_key_check 无输出
   - PASS 演示页自检: shot.py STATUS OK / scriptSyntax PASS / markupIntegrity PASS / consoleErrors 0 / brokenImages 0；13 页 106 次点击 errors=[] deadNav=[]
+
+## 2026-12-25T16:05Z · 第 2 轮评审修复（独立复核 + 追溯闭环 + 发布对账）
+
+- 触发：第 2 轮「独立审核 + 修复」；本轮不假设第 1 轮结论正确，对 52/53/demo 重新实测
+- 追溯闭环（第 1 轮遗留 P0-5 收口）：`cases/schema/case-cluster.schema.json` 的 `requirement_ids` 正则放宽为同时接受 `ITER<n>-FR-<域>-<两位序号>`（此前两位序号根本进不了 schema，是"补了 CSV 也补不成"的根因）；新增 `cases/planning/TC-140.yaml`（UX 8 条）、`cases/dispatch/TC-141.yaml`（EXE 5 条）、`cases/crosscut/TC-142.yaml`（SES 6 条）、`cases/crosscut/TC-143.yaml`（KNO 6 条），共 18 个场景；`contracts/traceability.csv` 追加 25 行（保持 BOM + CRLF，diff 恰为 +25 行）；`docs/15` 新增「V2.0 迭代验收用例（TC-140–TC-143）」段并更正头部悬空的 `TC-001..TC-131` → `TC-001..TC-143`；`cases/INDEX.md`、`cases/coverage.json` 由 `--write` 重算（簇 69→73、场景 310→328、需求覆盖 99/99→124/124）
+- 52/§7·§9 由"待补"改为"已登记（2026-12-25 完成）"并写明原子提交的必要性；03 §18 的「V3.2 原型覆盖 P00–P16 / 两个原型均为静态数据」陈旧引用改为原型沿革 + 现行演示
+- 53 新增（第 2 轮复核带出的 P1）：模板层 5 个守卫触发器（approved 不可改、`current_version_id` 只指本模板 approved、当前版本不可降级、历史不可删）；`knowledge_invalidations` 补 `trg_knowledge_invalidation_no_rewrite` / `_no_delete`（此前表只"标称 append-only"，实测 UPDATE/DELETE 均放行）；前向 FK 顺序陷阱写明「模板 NULL → 版本 → 回填指针」；§6 同步清单补 `src-tauri/desktop/src/db.rs` 的 `PUBLISHED_MIGRATION_FILES`（漏登记 0007 = 发布产物里没有迁移文件）与 `tests/test_schema_invariants.py`（第二个计数/版本守卫）；写命令标 mutating + `idempotency_key`；DoD 由"迁移可重复执行"改为 ledger 口径
+- 04 §7 内置执行器（内置 Adapter、Preflight 项、不写入 Employee/Team/Workflow 快照）+ §15 V2.0 增量对象；09 末节改为 V1.6.0 Snapshot（59 表 / 42 索引）+ 1.7.0 增量（59→65 表 / 42→50 索引 / 触发器 76→83）
+- demo（P1）：`nav()` 统一 `closeModal()`，修掉「演示路线第 3 步映射抽屉遮挡第 4–7 步」；`ldRevise` 空元素守卫；侧边栏执行器徽标首帧不再显示 5（健康数 4）；开工成功条的"3 条知识候选"硬编码改为按已审知识实测
+- 发布对账：V2.0 演示线上应用确认为 `app_17mpndhh9jr`（`maestro_v5_demo`），V4 内容误发布的 `app_17mpmca41m3` 已用归档件还原；两个应用最近 release 均 `finished`，`+export` 取回的 `index.html` 与本地文件 SHA-256 逐字节一致（v5 = `04872cb5…`，v4 = `80094d24…`）
+- 守卫复验（第 2 轮修复后）：
+  - PASS case_lint --strict: 0 error / 9 warning
+  - PASS test_document_contracts: commands=156 events=62 schema_defs=262 tasks=132 cards=132 requirements=124 tests=142 pages=30
+  - PASS test_doc_encoding: 852 files
+  - PASS test_case_library: case library guards green
+  - PASS sha256sum -c SHA256SUMS.txt: 812 行全 OK / 0 失败（同时清掉 09、10 两条历史重复行）
+  - PASS 迁移 0007 dry-run: 59→65 表 / 42→50 索引 / 触发器 76→83，`foreign_key_check` 无输出
+  - PASS 守卫触发器实测：模板层 5 条 + 失效判定 2 条逐项拒绝非法写、放行合法序列
+  - PASS demo: shot.py STATUS OK / consoleErrors 0；jsdom 探针「路线 1–7 步、开工→撤回 3→3→2 无残留、修订→撤销可逆、`ldRevise` 不抛异常」

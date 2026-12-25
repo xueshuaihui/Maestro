@@ -1,0 +1,149 @@
+cluster: TC-140
+title: 一句话开工与一句话修订（含 10 秒撤回与高级编辑降级）
+domain: planning
+page: P02
+tier: A
+prototype_ref: docs/prototype/maestro_v5_demo.html#launch
+requirement_ids:
+  - ITER2-FR-UX-01
+  - ITER2-FR-UX-02
+  - ITER2-FR-UX-03
+  - ITER2-FR-UX-04
+  - ITER2-FR-UX-05
+  - ITER2-FR-UX-06
+  - ITER2-FR-UX-07
+  - ITER2-FR-UX-08
+notes: >-
+  V2.0 把"建需求→组队→选流程→开工"的四段式压成一句话 + 一屏确认。
+  A 级：这条路径一旦把"自动推断"当成"自动决定"，用户会在不知情的情况下把需求开成错误的流程与团队，
+  因此本簇断言的重点不是"能不能开工"，而是"系统推断了什么必须被看见、能被一句话改掉、10 秒内能撤回"。
+  四检（目标/路线/人齐/环境）是唯一闸门，知识缺失只标黄不阻断。
+commands:
+  - workItem.create
+  - execution.createPlan
+  - execution.validatePlan
+  - execution.createRun
+events:
+  - execution.plan.validated
+  - workflow.run.created
+scenarios:
+  - id: TC-140.S01
+    title: 一句话生成可读草案并通过四检后开工
+    kind: happy
+    automation: integration
+    preconditions:
+      - 空资产库（仅内置起步团队与内置工作流）
+      - 已配置至少一个健康的内置执行器
+    steps:
+      - action: 在开工页输入"给结算模块加一个对账页面，下周上线"并提交
+        expect: 2s 内返回草案，明确标出判定流程为「需求驱动」、节点 9 个（其中 Agent 节点 8 个、人工审批 1 个）、执行人 7 名并注明"1 人兼 2 个节点"、将带入的知识 4 条
+      - action: 查看就绪四检
+        expect: 目标、路线、人齐、环境四项各有结论与依据；知识缺失（如有）只标黄，不参与阻断判定
+      - action: 点击开工
+        expect: 单次提交成功，返回 Run 号；需求、Work Item Revision、Run、Node Task、Assignment、映射快照一次性写入
+    assertions:
+      - 草案里的节点数、执行人数、知识条数与实际落库的 Node Task / Assignment / ContextPackItem 数量一致，不得一边显示 9 一边只落 8 个节点
+      - 四检的阻断结论只由目标/路线/人齐/环境四项产生，知识项不参与
+      - 开工成功后再次进入开工页，不会把上一次草案当成本次草案
+    failure_paths:
+      - trigger: 提交时 `draft_hash` 与草案已不一致（期间被其他窗口改过）
+        expect: 拒绝提交并提示刷新草案，不写入任何一条半份数据
+    evidence:
+      - 草案截图（含四检四行结论）
+      - 落库后的 Run / Node Task / Assignment 计数
+    status: red
+
+  - id: TC-140.S02
+    title: 五类一句话修订各自只改一处且可撤销
+    kind: happy
+    automation: integration
+    preconditions:
+      - 已生成"需求驱动"草案
+    steps:
+      - action: 输入"评审换成产品评审 B"
+        expect: 只改「谁来做」中对应节点一行，其余行不变；被改行有行级高亮
+      - action: 输入"加一条验收：灰度可回滚"
+        expect: 只追加一条验收，节点、执行人、工具分布均不变
+      - action: 输入"用 Codex 跑"
+        expect: 只改实现类节点的执行工具，会话与执行人不变
+      - action: 输入"这次不要归档"
+        expect: 只把归档/复盘节点标为跳过，其余节点保留
+      - action: 输入"换成问题驱动流程"
+        expect: 流程切换为问题驱动，节点与映射按新流程重算，并明确提示"映射已重算"
+      - action: 逐次点击撤销
+        expect: 每次回退到上一次修订前的草案，被改行高亮同时清除
+    assertions:
+      - 五类修订的落点互不串味：改验收不会动执行人，换工具不会动会话归属
+      - 撤销回到的是"上一版草案"而不是"初始草案"，且撤销后再次修订仍成立
+      - 无法解析的句子必须明确回"没接住"并说明支持哪五类，不允许静默改成别的东西
+    failure_paths:
+      - trigger: 句子里同时含两处意图（"评审换成 B 并且用 Codex 跑"）
+        expect: 要么两处都改并逐条列出，要么整体拒绝并说明只处理一处；不得只改其中一处却不告知
+      - trigger: 姓名带空格或英文（"产品评审 B"）
+        expect: 完整命中该员工，不截断成"产品评审"
+    evidence:
+      - 五次修订前后的草案 diff 与高亮截图
+    status: red
+
+  - id: TC-140.S03
+    title: 低置信时给候选流程而不阻断
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 输入信息不足以判别流程（例如"优化一下"）
+    steps:
+      - action: 提交该输入
+        expect: 判为低置信，给出 2 个候选流程并说明各自适用场景
+      - action: 不选择候选，直接查看四检
+        expect: 四检仍可评审，允许用默认候选继续；界面持续标注"置信度低"
+    assertions:
+      - 低置信只影响提示与默认值，不产生阻断，也不悄悄替用户选一个流程
+      - 判定口径可复现（线索分或次优分差），不是"感觉不可靠"
+    failure_paths:
+      - trigger: 用户选了第二个候选后再次修订
+        expect: 以已选流程为基准重算映射，不退回默认候选
+    evidence:
+      - 低置信草案截图与候选流程说明
+    status: red
+
+  - id: TC-140.S04
+    title: 10 秒撤回真的取消 Run 且保留草案
+    kind: recovery
+    automation: integration
+    preconditions:
+      - 已成功开工（存在 Run 号）
+    steps:
+      - action: 在 10 秒内点击成功条上的撤回
+        expect: Run 状态置为 cancelled 并从执行中心的活跃列表移除；草案仍可编辑；撤回动作写入审计
+      - action: 等待超过 10 秒后再看撤回入口
+        expect: 入口置灰关闭，点击无效并说明已超时
+      - action: 再次开工
+        expect: 生成新的 Run 号，不复用被取消的 Run
+    assertions:
+      - 撤回后执行中心不残留该 Run（不是仅把提示条隐藏）
+      - 撤回不删除草案、不删除已写入的知识候选
+      - 超时窗口以服务端时间校验，改本机时钟不能延长窗口
+    failure_paths:
+      - trigger: 撤回时 Run 已有节点进入 dispatched
+        expect: 按既有取消语义处理（取消未派发节点、已派发节点进入受控停止），并告知用户哪些节点需要人工确认
+    evidence:
+      - 撤回前后执行中心列表对比 + Run 状态字段
+    status: red
+
+  - id: TC-140.S05
+    title: 高级编辑（原五步向导）仍能完成等价创建
+    kind: state
+    automation: e2e
+    preconditions:
+      - 同一套 Project / Workflow / Team 资产
+    steps:
+      - action: 在开工页选择「高级编辑」
+        expect: 直接打开五步向导（需求信息→工作流→团队→节点执行人映射→预检确认），不是跳回需求列表
+      - action: 用向导创建同一需求
+        expect: 落库结果与一句话开工一致（同样的 Revision / Run / Node Task / Assignment），只是用户手工指定了每一步
+    assertions:
+      - 向导只是入口降级，能力不降级：一句话路径能做的事向导都能做
+      - 两条路径产出的 Work Item Revision 结构一致，可互相被下游消费
+    evidence:
+      - 两条路径落库结果的结构对比
+    status: red

@@ -2,12 +2,12 @@
 
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
-- 用例簇：69
-- 场景：310
-- 需求覆盖：99/99（未覆盖 0）
-- 自动化分层：{'integration': 211, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 4, 'unit': 2}
-- 场景类型：{'happy': 101, 'error': 28, 'boundary': 74, 'state': 36, 'recovery': 28, 'concurrency': 18, 'permission': 21, 'nfr': 4}
-- 状态：{'red': 262, 'green': 48}
+- 用例簇：73
+- 场景：328
+- 需求覆盖：124/124（未覆盖 0）
+- 自动化分层：{'integration': 227, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 6, 'unit': 2}
+- 场景类型：{'happy': 109, 'error': 29, 'boundary': 78, 'state': 39, 'recovery': 29, 'concurrency': 18, 'permission': 22, 'nfr': 4}
+- 状态：{'red': 280, 'green': 48}
 
 ## 用例簇
 
@@ -31,6 +31,8 @@
 | TC-081 | Context Pack 的可重现性 | crosscut | P29 | B | 4 | FR-CONTEXT-001 |
 | TC-120 | Decision 与 ADR 登记册 | crosscut | P27 | B | 3 | FR-DECISION-001 |
 | TC-126 | Issue 中心列表、九类动作与 Defect 分列 | crosscut | P26 | B | 4 | FR-ISSUE-001 |
+| TC-142 | 会话转录的保留口径与同行会话的隔离 | crosscut | P14 | A | 5 | ITER2-FR-SES-01, ITER2-FR-SES-02, ITER2-FR-SES-03, ITER2-FR-SES-04, ITER2-FR-SES-05, ITER2-FR-SES-06 |
+| TC-143 | 知识候选准入、失效传播与模板化复用 | crosscut | P28 | A | 4 | ITER2-FR-KNO-01, ITER2-FR-KNO-02, ITER2-FR-KNO-03, ITER2-FR-KNO-04, ITER2-FR-KNO-05, ITER2-FR-KNO-06 |
 | TC-019 | QA 缺陷创建与缺陷绑定 | defect | P21 | B | 3 | PRD-QA-001, PRD-QA-002 |
 | TC-020 | Rework Cycle：新一轮节点任务与 Attempt | defect | P21 | B | 3 | PRD-REWORK-001, PRD-REWORK-002 |
 | TC-021 | 返工多轮、超限与升级 | defect | P21 | B | 3 | PRD-REWORK-002, PRD-REWORK-003 |
@@ -43,6 +45,7 @@
 | TC-123 | 节点分配面板：候选、会话计划与两种保存 | dispatch | P12 | A | 6 | PRD-ASG-001, PRD-ASG-002, PRD-SES-001 |
 | TC-125 | 运行队列与人工干预的七个队列 | dispatch | P22 | A | 6 | PRD-DSP-001, PRD-DSP-002, PRD-REC-003 |
 | TC-131 | Node Task 的 skipped 分支与重放 | dispatch | P11 | A | 6 | PRD-DSP-001, PRD-WF-001 |
+| TC-141 | 内置执行器与执行工具四粒度切换、重派代价与终态 | dispatch | P15 | A | 4 | ITER2-FR-EXE-01, ITER2-FR-EXE-02, ITER2-FR-EXE-03, ITER2-FR-EXE-04, ITER2-FR-EXE-05 |
 | TC-046 | 通知 Inbox 的持久化、幂等与降级 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002, PRD-NOT-003, NFR-OBS-003 |
 | TC-127 | 通知中心聚合、过滤与批量操作 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002 |
 | TC-024 | 事件补拉、重复事件与投影一致性 | observability | P16 | A | 4 | PRD-EVT-001, PRD-OBS-001, PRD-OBS-002, NFR-OBS-001 |
@@ -56,6 +59,7 @@
 | TC-116 | 研发迭代看板与退出条件 | planning | P18 | B | 4 | PRD-PLAN-001, PRD-PLAN-002 |
 | TC-117 | 开发任务看板状态机与 Claim 语义 | planning | P19 | B | 5 | PRD-DEV-001, PRD-DEV-004 |
 | TC-129 | 资产失效与跨 Work Item 并发 | planning | P22 | A | 5 | PRD-EMP-001, PRD-ASG-001, PRD-DSP-001 |
+| TC-140 | 一句话开工与一句话修订（含 10 秒撤回与高级编辑降级） | planning | P02 | A | 5 | ITER2-FR-UX-01, ITER2-FR-UX-02, ITER2-FR-UX-03, ITER2-FR-UX-04, ITER2-FR-UX-05, ITER2-FR-UX-06, ITER2-FR-UX-07, ITER2-FR-UX-08 |
 | TC-035 | 数据库迁移：备份、原子升级与引用回填 | release | none | A | 4 | NFR-REL-001, NFR-REL-002, NFR-DATA-001 |
 | TC-045 | 开源合规交付物：SBOM、许可证与 NOTICE | release | none | B | 3 | NFR-MAINT-001 |
 | TC-087 | 导出清单校验与保留策略安全 | release | none | A | 3 | NFR-PRIVACY-001, FR-EXPORT-001 |
@@ -89,7 +93,7 @@
 | --- | --- | --- | --- | --- |
 | P00 | 24 | 1 | 8 | 5 |
 | P01 | 5 | 1 | 3 | 0 |
-| P02 | 14 | 1 | 6 | 3 |
+| P02 | 19 | 2 | 8 | 4 |
 | P03 | 10 | 2 | 3 | 1 |
 | P04 | 11 | 2 | 3 | 1 |
 | P05 | 5 | 1 | 2 | 0 |
@@ -101,8 +105,8 @@
 | P11 | 21 | 3 | 4 | 6 |
 | P12 | 10 | 1 | 4 | 2 |
 | P13 | 8 | 1 | 3 | 2 |
-| P14 | 16 | 1 | 5 | 4 |
-| P15 | 5 | 1 | 1 | 1 |
+| P14 | 21 | 2 | 7 | 4 |
+| P15 | 9 | 1 | 3 | 2 |
 | P16 | 9 | 1 | 3 | 2 |
 | P17 | 7 | 1 | 2 | 1 |
 | P18 | 4 | 1 | 1 | 0 |
@@ -115,5 +119,5 @@
 | P25 | 7 | 1 | 3 | 2 |
 | P26 | 7 | 1 | 2 | 0 |
 | P27 | 3 | 1 | 1 | 0 |
-| P28 | 4 | 1 | 1 | 0 |
+| P28 | 8 | 2 | 3 | 0 |
 | P29 | 4 | 1 | 1 | 0 |

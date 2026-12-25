@@ -16,7 +16,7 @@
  <div class="nav-label">运行与记录</div>
  <div class="nav" data-page="sessions">⇄ 会话记录</div>
  <div class="nav" data-page="knowledge">◇ 知识库</div>
- <div class="nav" data-page="executors">⌘ 执行器 <small id="cliCount">5</small></div>
+ <div class="nav" data-page="executors">⌘ 执行器 <small id="cliCount">4</small></div>
  <div class="nav" data-page="runs">◫ 执行中心</div>
  <div class="nav-label">团队资产</div>
  <div class="nav" data-page="teams">♟ 团队库</div>
@@ -124,7 +124,7 @@ runs.forEach(r=>r.tasks.forEach(t=>{if(!t.type)t.type=t.role?'agent':'human'}));
 let page='launch',activeWorkItem='WI-042',activeRun='RUN-042',workItemWizard={step:1,workflowMode:'existing',workflowId:'WF-001',newWorkflowName:'',newWorkflowRoles:['pm','arch','fe','be','qa'],teamMode:'existing',teamId:'TEAM-001',newTeamName:'',newTeamMembers:['EMP-001','EMP-002','EMP-003','EMP-004','EMP-005'],mapping:{},saveWorkflow:true,saveTeam:true,title:'',description:''};
 const $=s=>document.querySelector(s),getCli=id=>EXECS.find(x=>x.id===id),getEmp=id=>employees.find(x=>x.id===id),getRole=id=>roles.find(x=>x.id===id),getWF=id=>workflows.find(x=>x.id===id),getTeam=id=>teams.find(x=>x.id===id),getItem=id=>workItems.find(x=>x.id===id),getRun=id=>runs.find(x=>x.id===id),getSession=empId=>employeeSessions.find(x=>x.employeeId===empId),getRunForItem=itemId=>runs.find(r=>r.workItemId===itemId);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function nav(p){page=p;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));render()};document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>nav(n.dataset.page));
+function nav(p){closeModal();page=p;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));render()};document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>nav(n.dataset.page));
 function head(crumb,title,desc,action=''){ $('#crumb').textContent=crumb;return `<div class="head"><div><h1>${title}</h1><div class="sub">${desc}</div></div><div class="actions">${action}</div></div>`}
 function btn(t,fn,cls=''){return `<button class="btn ${cls}" onclick="${fn}">${t}</button>`}
 function render(){ $('#cliCount').textContent=EXECS.filter(c=>c.health==='healthy').length;$('#itemCount').textContent=workItems.length;const fn=({workitems:workItemsPage,runs:runsPage,teams:teamsPage,workflows:workflowsPage,employees:employeesPage,roles:rolesPage,records:recordsPage,settings:settingsPage}[page]||(typeof launchPage==='function'?launchPage:settingsPage));$('#view').innerHTML=fn(); }
@@ -472,7 +472,7 @@ function ldSuccess(){
   return `<div class="notice good" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <b>✓ 已开工</b><span class="mono">${L.run}</span>
     <span>需求、方案、映射一次提交</span>
-    <span class="tiny muted">将记录 ${agentCount} 段员工会话（不含人工审批节点）· 预计 3 条知识候选待审</span>
+    <span class="tiny muted">将记录 ${agentCount} 段员工会话（不含人工审批节点）· 带入 ${KD_OK().length} 条已审知识，会话结论只能进候选</span>
     <span style="flex:1"></span>
     ${btn('打开运行现场','nav(&#39;live&#39;)','sm')}
     ${revoke}
@@ -552,7 +552,7 @@ function ldFix(){
 }
 function flashCls(kind,id){return LD.flash&&LD.flash.kind===kind&&LD.flash.id===id?'flash-row':''}
 function ldRevise(){
-  const inp=$('#ldRev');const t=(inp.value||'').trim();if(!t)return;
+  const inp=$('#ldRev');if(!inp)return;const t=(inp.value||'').trim();if(!t)return;
   if(!LD.draft){LD.log='还没有草案，先写一句要做什么';inp.value='';render();toast(LD.log);return}
   const d=LD.draft;LD.undo=JSON.parse(JSON.stringify(d));
   let done='',flash=null;

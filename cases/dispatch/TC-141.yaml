@@ -1,0 +1,113 @@
+cluster: TC-141
+title: 内置执行器与执行工具四粒度切换、重派代价与终态
+domain: dispatch
+page: P15
+tier: A
+prototype_ref: docs/prototype/maestro_v5_demo.html#live
+requirement_ids:
+  - ITER2-FR-EXE-01
+  - ITER2-FR-EXE-02
+  - ITER2-FR-EXE-03
+  - ITER2-FR-EXE-04
+  - ITER2-FR-EXE-05
+notes: >-
+  内置执行器解决"新装即可开工"，但它是内置 Adapter，不是新的执行者类型：
+  Assignment 仍按 (employee, cli_fingerprint, adapter_id) 绑定，Lease、会话、检查点、产物、审计全部同构。
+  A 级：重派一旦写错终态，就会撞"一个 Node Task 只允许一个 live Assignment"的部分唯一索引，
+  要么写不进库，要么把旧记录删掉导致审计断链，所以终态与代价必须在同一条断言里说清。
+commands:
+  - task.get
+  - task.reassign
+  - task.retry
+  - attempt.get
+events:
+  - attempt.interrupted
+  - recovery.completed
+scenarios:
+  - id: TC-141.S01
+    title: 新装空环境用内置执行器一次开工成功
+    kind: happy
+    automation: integration
+    preconditions:
+      - 全新安装，未安装任何外部 CLI
+      - 项目、流程、团队使用内置起步资产
+    steps:
+      - action: 走一句话开工并确认执行工具分布
+        expect: 所有节点默认解析到内置执行器；界面标注"随应用提供 · 不可移除"；无任何"缺少 CLI"阻断
+      - action: 查看 Assignment 与 Attempt 记录
+        expect: “adapter_id”为内置 Adapter 的固定值，员工、会话、Lease、产物、审计字段与外部 CLI 完全同构
+    assertions:
+      - 内置执行器不写入 Employee / Team / Workflow 快照，只以 Adapter 身份出现在 CLI 目录与 Assignment 选择结果里
+      - 卸载/删除内置执行器在界面上不可达（无入口或被禁用并说明原因）
+    failure_paths:
+      - trigger: 内置执行器额度耗尽
+        expect: 自动策略降级到健康的外部 CLI，并在开工卡/运行现场提示"已降级"，不静默换工具
+    evidence:
+      - 空环境开工截图与 Assignment 的 adapter_id 记录
+    status: red
+
+  - id: TC-141.S02
+    title: 四粒度切换的作用域互不越界
+    kind: happy
+    automation: integration
+    preconditions:
+      - 系统偏好已设为内置执行器
+      - 本次草案已把某实现节点指定为外部 CLI
+    steps:
+      - action: 只改系统偏好（不改草案）
+        expect: 已生成的草案与已开工的 Run 不受影响，新开的草案才继承新偏好
+      - action: 只改本次草案的节点工具
+        expect: 只影响本次草案；系统偏好与其它草案不变
+      - action: 只改单节点并开工
+        expect: 落库的 Assignment 记录该节点自己的选择，其他节点仍按草案默认
+      - action: 对已 dispatched 的节点重派到另一工具
+        expect: 生成新 Assignment，旧 Assignment 置终态不再可写
+    assertions:
+      - 四种粒度各自只作用在自己的范围，回写路径可分辨（草案 / 偏好 / 节点 / Assignment）
+      - 任何一次切换都留审计：谁在何时把哪个节点从哪个工具改成哪个工具，依据是什么
+    evidence:
+      - 四种粒度切换后的生效范围对比表
+    status: red
+
+  - id: TC-141.S03
+    title: 重派时旧 Assignment 终态必须是 cancelled
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 该 Node Task 已存在一个 state=dispatched 的 live Assignment
+    steps:
+      - action: 发起重派并确认
+        expect: 旧 Assignment 置为 cancelled（不是 interrupted）并记 released_at；随后新建 assignment_no+1 的 prepared Assignment
+      - action: 查询该 Node Task 的 live Assignment 数量
+        expect: 恰好 1 条
+      - action: 让宿主流断（模拟断连）
+        expect: 此时 Assignment 置 interrupted，节点可原地恢复；若要换工具重派，必须先把该记录置 cancelled
+    assertions:
+      - live 集合（prepared/preflight_passed/locked/dispatched/dispatch_unknown/interrupted）内同一 Node Task 恒只有一条；旧记录留 interrupted 再建新 Assignment 会因部分唯一索引失败
+      - 旧 Assignment 不删除、不覆盖，审计链完整可回溯
+    failure_paths:
+      - trigger: 重派时旧记录仍在 live 集合（例如 interrupted）
+        expect: 系统先执行"移出 live 集合"这一步，失败则整体回滚，不允许留两条 live 记录
+    evidence:
+      - 重派前后 Assignment 行与 live 唯一索引的执行结果
+    status: red
+
+  - id: TC-141.S04
+    title: 已 dispatched 不可原地改工具，代价必须可见
+    kind: error
+    automation: e2e
+    preconditions:
+      - 目标节点已 dispatched
+    steps:
+      - action: 在节点上直接改执行工具
+        expect: 拒绝原地修改并说明"已派发节点只能重派"
+      - action: 打开"中止并重派"弹窗
+        expect: 明确列出四项代价：从头执行、新 Assignment、产物带过去、会话跟着员工与检查点
+      - action: 取消弹窗
+        expect: 节点状态、Assignment、会话均不变
+    assertions:
+      - 代价清单四项齐全且与实际行为一致（说"从头执行"就真的不续用旧 attempt 的中间态）
+      - 用户确认前不发生任何写入
+    evidence:
+      - 弹窗截图与取消前后的状态对比
+    status: red

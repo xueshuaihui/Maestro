@@ -352,7 +352,13 @@ def main() -> int:
             if isinstance(s, dict) and s.get("id"):
                 cluster_of_scenario[s["id"]] = doc.get("cluster")
     for rid, sids in sorted(req_scenarios.items()):
-        mapped = {x.strip() for x in str(reqs[rid].get("test_ids", "")).replace(",", ";").split(";") if x.strip()}
+        # A cluster may name a requirement that is not (yet) in traceability.csv; that is
+        # already reported as an error above. Skip the drift comparison here instead of
+        # raising KeyError and turning the whole gate into a traceback (round-2 review R2).
+        row = reqs.get(rid)
+        if row is None:
+            continue
+        mapped = {x.strip() for x in str(row.get("test_ids", "")).replace(",", ";").split(";") if x.strip()}
         claimed = {cluster_of_scenario.get(s) for s in sids}
         if mapped and not (claimed & mapped):
             warnings.append(

@@ -1,0 +1,123 @@
+cluster: TC-142
+title: 会话转录的保留口径与同行会话的隔离
+domain: crosscut
+page: P14
+tier: A
+prototype_ref: docs/prototype/maestro_v5_demo.html#sessions
+requirement_ids:
+  - ITER2-FR-SES-01
+  - ITER2-FR-SES-02
+  - ITER2-FR-SES-03
+  - ITER2-FR-SES-04
+  - ITER2-FR-SES-05
+  - ITER2-FR-SES-06
+notes: >-
+  会话转录是"事后能不能复盘"的唯一证据，也是最容易把不同项目的上下文搅在一起的地方。
+  A 级：转录一旦跨项目可读、或被当成可重放输入，就会把 A 项目的结论当成 B 项目的依据，
+  且会话关闭后的终态缺失会让"到底谁说完最后一句"永远无法回答。
+  同行会话是独立会话而不是转录里的一段，两者必须能被区分。
+commands:
+  - employeeSession.get
+  - attempt.get
+events:
+  - employee_session.state.changed
+  - attempt.state.changed
+scenarios:
+  - id: TC-142.S01
+    title: 转录按轮次落库且同一会话内 seq 严格递增
+    kind: happy
+    automation: integration
+    preconditions:
+      - 一个已开启的员工会话，存在至少两轮往返
+    steps:
+      - action: 查询该会话的转录
+        expect: 返回按 seq 递增的轮次列表，每轮带角色、时间、内容摘要与关联的 Assignment
+      - action: 重复写入同一 seq
+        expect: 被拒绝并报唯一约束（同一会话内 seq 不可重复），不静默覆盖
+    assertions:
+      - seq 唯一性由数据库约束保证，而不是靠写入方自觉
+      - 轮次与 Assignment / Attempt 可反查，转录不能成为孤立文本
+    failure_paths:
+      - trigger: 落库中途失败
+        expect: 该轮要么完整可见要么完全不可见，不留"只有用户侧没有回复"的半轮
+    evidence:
+      - 转录列表与 seq 唯一约束的拒绝记录
+    status: red
+
+  - id: TC-142.S02
+    title: 转录只在项目作用域内可见
+    kind: permission
+    automation: integration
+    preconditions:
+      - A、B 两个项目各有一个会话
+    steps:
+      - action: 在 B 项目上下文查询 A 项目的会话
+        expect: 拒绝并报无权限，不返回任何轮次内容（含摘要）
+      - action: 在 A 项目查询同一会话
+        expect: 正常返回
+    assertions:
+      - 隔离在服务端生效，不依赖前端隐藏
+      - 越权尝试写入审计（谁、何时、试图读哪个会话）
+    evidence:
+      - 跨项目查询的拒绝响应与审计记录
+    status: red
+
+  - id: TC-142.S03
+    title: 会话关闭必须落终态与收尾原因
+    kind: state
+    automation: integration
+    preconditions:
+      - 会话处于 active
+    steps:
+      - action: 正常关闭会话
+        expect: 状态置 closed，记录关闭时间、关闭发起方与收尾原因
+      - action: 查询该会话可做的操作
+        expect: 不再提供继续发送入口；只保留查看与（按权限）导出
+    assertions:
+      - 关闭后不存在"看起来还能说话但发不出去"的界面
+      - 关闭原因取值受枚举约束，不接受空值兜底
+    failure_paths:
+      - trigger: 关闭时会话仍有 pending 的轮次
+        expect: 明确阻止关闭或先让该轮落终态，不允许留 pending 轮次配 closed 会话
+    evidence:
+      - 关闭前后的状态字段与操作可用性
+    status: red
+
+  - id: TC-142.S04
+    title: 转录不可被当作可重放输入
+    kind: boundary
+    automation: integration
+    preconditions:
+      - 存在一份完整的会话转录
+    steps:
+      - action: 尝试把转录直接作为新 Run 的上下文输入
+        expect: 系统不提供该路径；进入上下文只能通过 Context Pack 构建
+      - action: 人工把转录文本贴进需求输入
+        expect: 按普通文本处理并重新做知识/资产匹配，不继承原会话的 Assignment 与产物授权
+    assertions:
+      - 转录与 Context Pack 是两种对象：前者是证据，后者是入参
+      - 任何"复用上次会话"的能力都必须经过 Context Pack 构建并留快照
+    evidence:
+      - 上下文构建入口的可用路径清单
+    status: red
+
+  - id: TC-142.S05
+    title: 同行会话是独立会话，不与转录混在一起
+    kind: happy
+    automation: integration
+    preconditions:
+      - 主会话进行中，员工发起了同行会话（peer session）
+    steps:
+      - action: 查看主会话转录
+        expect: 主转录中不出现同行会话的轮次内容，只出现"发起了同行会话"这一事件与指向它的引用
+      - action: 打开同行会话
+        expect: 独立展示，带自己的轮次、参与方与关闭状态；可回跳到主会话对应位置
+    assertions:
+      - 两者是不同对象、不同主键，同行会话的关闭不影响主会话的终态
+      - 同行会话与主会话的关联双向可查（主→同行、同行→主）
+    failure_paths:
+      - trigger: 同行会话未关闭就关闭主会话
+        expect: 明确提示仍有未关闭的同行会话，并按规则先落其终态或拒绝关闭
+    evidence:
+      - 主/同行会话的双向引用与状态独立性
+    status: red
