@@ -11,6 +11,7 @@ requirement_ids:
   - ITER2-FR-KNO-04
   - ITER2-FR-KNO-05
   - ITER2-FR-KNO-06
+  - ITER2-NFR-05
 notes: >-
   知识库最容易出的不是"没有知识"，而是"用错了知识还没人知道"。
   A 级：一条候选知识被默认注入下游、或一条失效知识仍在被引用，都会把错误结论规模化扩散。

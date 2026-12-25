@@ -10,6 +10,8 @@ requirement_ids:
   - ITER2-FR-EXE-03
   - ITER2-FR-EXE-04
   - ITER2-FR-EXE-05
+  - ITER2-NFR-02
+  - ITER2-NFR-05
 notes: >-
   内置执行器解决"新装即可开工"，但它是内置 Adapter，不是新的执行者类型：
   Assignment 仍按 (employee, cli_fingerprint, adapter_id) 绑定，Lease、会话、检查点、产物、审计全部同构。

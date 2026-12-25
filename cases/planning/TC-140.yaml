@@ -13,6 +13,9 @@ requirement_ids:
   - ITER2-FR-UX-06
   - ITER2-FR-UX-07
   - ITER2-FR-UX-08
+  - ITER2-NFR-01
+  - ITER2-NFR-04
+  - ITER2-NFR-07
 notes: >-
   V2.0 把"建需求→组队→选流程→开工"的四段式压成一句话 + 一屏确认。
   A 级：这条路径一旦把"自动推断"当成"自动决定"，用户会在不知情的情况下把需求开成错误的流程与团队，

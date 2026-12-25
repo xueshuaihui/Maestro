@@ -8,6 +8,7 @@ requirement_ids:
   - NFR-REL-001
   - NFR-REL-002
   - NFR-DATA-001
+  - ITER2-NFR-08
 notes: >-
   迁移是唯一"做错了无法重来"的操作。判据只有一条：
   升级后业务数据一条不丢、引用一条不断，失败了能退回去。

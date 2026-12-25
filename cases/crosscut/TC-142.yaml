@@ -11,6 +11,8 @@ requirement_ids:
   - ITER2-FR-SES-04
   - ITER2-FR-SES-05
   - ITER2-FR-SES-06
+  - ITER2-NFR-03
+  - ITER2-NFR-04
 notes: >-
   会话转录是"事后能不能复盘"的唯一证据，也是最容易把不同项目的上下文搅在一起的地方。
   A 级：转录一旦跨项目可读、或被当成可重放输入，就会把 A 项目的结论当成 B 项目的依据，

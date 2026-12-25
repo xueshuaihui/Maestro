@@ -123,3 +123,11 @@ ITER2-FR-KNO-03,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
 ITER2-FR-KNO-04,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
 ITER2-FR-KNO-05,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
 ITER2-FR-KNO-06,docs/52 §3 KNO + docs/53 §3.4 + docs/04 §15,,TC-143
+ITER2-NFR-01,docs/52 §4 + docs/53 §9,,TC-140
+ITER2-NFR-02,docs/52 §4 + docs/53 §9,,TC-141
+ITER2-NFR-03,docs/52 §4 + docs/53 §10,,TC-142
+ITER2-NFR-04,docs/52 §4 + docs/53 §6,,TC-140;TC-142
+ITER2-NFR-05,docs/52 §4 + docs/53 §10,,TC-141;TC-143
+ITER2-NFR-06,docs/52 §4 + docs/15 TC-051,,TC-051
+ITER2-NFR-07,docs/52 §4 + docs/53 §8,,TC-140
+ITER2-NFR-08,docs/52 §4 + docs/09 V2.0 增量,,TC-035

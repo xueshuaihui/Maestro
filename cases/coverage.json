@@ -2,8 +2,8 @@
   "generated_by": "scripts/case_lint.py",
   "clusters": 73,
   "scenarios": 328,
-  "requirements_total": 124,
-  "requirements_covered": 124,
+  "requirements_total": 132,
+  "requirements_covered": 132,
   "requirements_uncovered": 0,
   "requirements_single_scenario": 0,
   "by_automation": {

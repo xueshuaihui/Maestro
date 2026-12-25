@@ -472,7 +472,7 @@ function ldSuccess(){
   return `<div class="notice good" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <b>✓ 已开工</b><span class="mono">${L.run}</span>
     <span>需求、方案、映射一次提交</span>
-    <span class="tiny muted">将记录 ${agentCount} 段员工会话（不含人工审批节点）· 带入 ${KD_OK().length} 条已审知识，会话结论只能进候选</span>
+    <span class="tiny muted">会话预估 ${agentCount} 段（不含人工审批节点）· 已审知识带入 ${KD_OK().length} 条 · 知识候选预估 ${agentCount} 条（每段会话至多提 1 条，进候选池待审）</span>
     <span style="flex:1"></span>
     ${btn('打开运行现场','nav(&#39;live&#39;)','sm')}
     ${revoke}
@@ -560,8 +560,18 @@ function ldRevise(){
   let mFlow=t.match(/换成\s*(需求驱动|用例驱动|问题驱动|合规与治理|问题|需求|用例)/);
   if(mFlow){
     const fk={'需求驱动':'A','用例驱动':'B','问题驱动':'C','问题':'C','合规与治理':'D','需求':'A','用例':'B'}[mFlow[1]];
-    if(fk){const f=FLOWS[fk],nd=mkDraft(d.raw,fk);nd.acc=d.acc;Object.assign(d,nd);
-      flash={kind:'flow',id:fk,label:f.name};done='已换成「'+f.name+'」流程，节点映射已按新流程重算'}
+    if(fk){const f=FLOWS[fk],nd=mkDraft(d.raw,fk);
+      // 换流程只换"路线"：已设的执行策略、手工改过的标题、目录与验收都要留住，
+      // 单节点工具覆盖只保留在新流程里仍然存在的节点上（UX-03「只改一处」）。
+      nd.acc=d.acc;nd.policy=d.policy;nd.dir=d.dir;
+      if(!d.titleAuto){nd.title=d.title;nd.titleAuto=false}
+      const keep={},before=Object.keys(d.overrides||{}).length;
+      Object.keys(d.overrides||{}).forEach(k=>{if(nd.nodes.some(n=>n.id===k))keep[k]=d.overrides[k]});
+      nd.overrides=keep;
+      Object.assign(d,nd);
+      const kept=Object.keys(keep).length,dropped=before-kept;
+      flash={kind:'flow',id:fk,label:f.name};
+      done='已换成「'+f.name+'」流程，节点映射已按新流程重算'+(d.policy!=='auto'?'；执行策略保持「'+exName(d.policy)+'」':'')+(kept?'；保留 '+kept+' 个节点的工具覆盖':'')+(dropped?'；'+dropped+' 个覆盖随旧节点失效已清除':'')}
   }
   // 2. 换执行工具：用 Codex 跑 / 用内置执行器 / 用 Cursor …
   if(!done){
@@ -577,9 +587,18 @@ function ldRevise(){
     if(m2){const a=m2[1].trim();d.acc.push(a);flash={kind:'acc',id:'acc'+(d.acc.length-1),label:a};done='已加验收：'+a}
   }
   // 4. 跳过复盘 / 归档 / 审批节点：这次不要归档 …（归档/复盘优先于验收/审批节点）
-  if(!done&&/(不要|去掉|跳过)/.test(t)&&/(复盘|归档|验收|审批)/.test(t)){
-    const n=d.nodes.find(x=>/复盘|归档/.test(x.name))||d.nodes.find(x=>/验收|审批/.test(x.name));
-    if(n){d.nodes=d.nodes.filter(x=>x!==n);flash={kind:'node',id:n.id,label:n.name};done='已跳过「'+n.name+'」'}
+  if(!done&&/(不要|去掉|跳过|不做)/.test(t)){
+    // 不绑死节点名：从句子里的宾语找节点（名字或岗位名包含即命中），
+    // 命中不了就说清"这个流程里没有这个节点"，而不是一句笼统的"没接住"。
+    const mNode=t.match(/(?:不要|去掉|跳过|不做)(?:这次|这个|该|了)?\s*([^，。；]{1,8})/);
+    if(mNode){
+      const kw=mNode[1].replace(/^(的|都|再)/,'').trim();
+      const n=kw&&(d.nodes.find(x=>x.name.includes(kw))||d.nodes.find(x=>roleName(x.role).includes(kw)));
+      if(n){d.nodes=d.nodes.filter(x=>x!==n);flash={kind:'node',id:n.id,label:n.name};done='已跳过「'+n.name+'」'}
+      else if(kw&&/复盘|归档|验收|审批|评审|测试|文档|上线/.test(kw)){
+        done='当前流程「'+d.flow.name+'」里没有含「'+kw+'」的节点，可以先用「换流程」或点行内下拉改';
+      }
+    }
   }
   // 5. 换人：姓名允许带空格 / 英文 / 数字（产品评审 B、Cursor-架构师 …）
   if(!done){
@@ -740,7 +759,9 @@ function sessionsPage(){
 }
 function newPeer(){
   const others=employees.filter(e=>e.id!=='EMP-001');
+  const bindRun=(typeof activeRun!=='undefined'&&activeRun&&getRun(activeRun))||runs[0];
   openModal(`<h3>发起同行会话</h3><div class="sub">只允许同一 Work Item 内；有议题、有轮次上限、有预算；必须落结论，否则关闭即丢弃。</div>
+  <div class="kv"><span>绑定执行实例</span><b>${bindRun.id} · ${esc(bindRun.title)}</b></div>
   <div class="field"><label>议题（必填）</label><input id="npTopic" placeholder="例如：对账页能不能复用现有组件？"></div>
   <div class="grid two" style="gap:10px">
     <div class="field"><label>发起人</label><select id="npA" style="border:1px solid var(--line);border-radius:8px;padding:9px">${employees.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
@@ -762,8 +783,11 @@ function doNewPeer(){
   if(!(turns>=1&&turns<=12))return toast('轮次上限须在 1–12 之间');
   if(!(budget>=1&&budget<=16000))return toast('token 预算须在 1–16000 之间（硬上限 16k）');
   const id='P-0'+(22+SESSIONS.filter(s=>s.type==='peer').length);
-  SESSIONS.unshift({id,type:'peer',title:t,emp:a,peer:b,node:'N-FE',run:'RUN-042',state:'open',turns:0,
-    tokens:'0 / '+budget,outcome:'—',at:'刚刚',sealed:false});
+  // 绑定当前上下文：优先当前打开的执行实例，其次第一条；节点取该实例里正在执行的节点。
+  const curRun=(typeof activeRun!=='undefined'&&activeRun&&getRun(activeRun))||runs[0];
+  const curNode=(curRun.tasks.find(x=>x.state==='执行中')||curRun.tasks[0]||{}).id||'—';
+  SESSIONS.unshift({id,type:'peer',title:t,emp:a,peer:b,node:curNode,run:curRun.id,state:'open',turns:0,
+    maxTurns:turns,tokens:'0 / '+budget,outcome:'—',at:'刚刚',sealed:false});
   TURNS[id]=[{sp:'sys',text:'会话已创建 · 议题「'+t+'」· 上限 '+turns+' 轮 / '+budget+' token。任何结论都不会改变节点状态。',t:0}];
   SESS.active=id;closeModal();nav('sessions');toast('同行会话已创建');
 }
