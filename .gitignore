@@ -32,3 +32,6 @@ dist/
 # Scratch data dir for testing the updater against a local source
 # (MAESTRO_DATA_DIR=.devdata, UPD-001 §10.6).
 .devdata/
+
+# Machine-local scratch logs / helper scripts (never part of the source tree).
+.git_tmp/
