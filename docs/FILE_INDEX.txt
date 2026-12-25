@@ -6,7 +6,7 @@
 #        repository root since the repo-root migration and are covered by the
 #        CI jobs and guards that own them, not by this index.
 
-File count: 802
+File count: 806
 
 00_文档治理与变更流程.md
 01_产品概述与范围.md
@@ -59,6 +59,8 @@ File count: 802
 47_用例驱动开发机制.md
 48_动态更新与运行时热更新方案.md
 49_UPD-DEP-01_更新器依赖决策卡.md
+50_需求到开工的两式交互方案.md
+51_会话记录与知识沉淀设计.md
 MANIFEST.md
 iterations/I0.1-orchestration-session.md
 iterations/I0.1-session.md
@@ -641,6 +643,8 @@ iterations/i1.1/TASK-I1.1-017/TASK-EXECUTION-PLAN.yaml
 prototype/README.md
 prototype/maestro_v3_2_prototype.html
 prototype/maestro_v3_3_supplemental_pages.html
+prototype/maestro_ux002_launch.html
+prototype/maestro_v4_integrated.html
 quick-start.md
 references/技术资料与外部协议来源.md
 tasks/cards/TASK-I0.1-001.md
