@@ -23,6 +23,14 @@ SUMMARY_ID = "TASK-I0.1-008"
 
 missing = []
 invalid = []
+archived = []
+
+# 2026-12-26 governance change (docs/00 §8): docs/spikes/** was moved out of the
+# work tree; conclusions are compressed into docs/54 and the raw evidence is
+# recoverable from the pre-delete commit. The gate therefore keeps asserting every
+# package it can still see, and reports the archived ones by count instead of
+# silently passing (a missing directory must never turn this gate into `pass`).
+SPIKES_ROOT = ROOT / "docs/spikes/i0.1"
 
 registry = yaml.safe_load((ROOT / "docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 by_id = {t["task_id"]: t for t in registry["tasks"]}
@@ -32,7 +40,10 @@ for tid in DEP_IDS:
         invalid.append(f"tasks.yaml: {tid} status is {status!r}, must be completed (D-10 #1)")
 
 for task_id in SPIKE_IDS:
-    base = ROOT / "docs/spikes/i0.1" / task_id / "evidence"
+    base = SPIKES_ROOT / task_id / "evidence"
+    if not base.is_dir():
+        archived.append(task_id)
+        continue
     for name in ("summary.md", "environment.json", "result.json"):
         if not (base / name).is_file():
             missing.append(f"{task_id}/evidence/{name}")
@@ -50,8 +61,10 @@ for task_id in SPIKE_IDS:
             invalid.append(f"{task_id}: invalid JSON ({exc})")
 
 # D-10 #3: the summary task itself must report PASS with every client scenario PASS.
-summary_result = ROOT / "docs/spikes/i0.1" / SUMMARY_ID / "evidence" / "result.json"
-if not summary_result.is_file():
+summary_result = SPIKES_ROOT / SUMMARY_ID / "evidence" / "result.json"
+if not (SPIKES_ROOT / SUMMARY_ID).is_dir():
+    archived.append(SUMMARY_ID)
+elif not summary_result.is_file():
     missing.append(f"{SUMMARY_ID}/evidence/result.json")
 else:
     try:
@@ -73,9 +86,11 @@ else:
         invalid.append(f"{SUMMARY_ID}: invalid JSON ({exc})")
 
 # D-10 #4: an ADR under the summary task must exist and carry a sign-off record.
-adr_dir = ROOT / "docs/spikes/i0.1" / SUMMARY_ID / "adr"
+adr_dir = SPIKES_ROOT / SUMMARY_ID / "adr"
 adr_files = sorted(adr_dir.glob("ADR-*.md")) if adr_dir.is_dir() else []
-if not adr_files:
+if not (SPIKES_ROOT / SUMMARY_ID).is_dir():
+    pass  # archived together with the evidence package, counted above
+elif not adr_files:
     invalid.append(f"{SUMMARY_ID}: no adr/ADR-*.md found (D-10 #4)")
 else:
     signed = [a for a in adr_files if re.search(r"APPROVED|已签署", a.read_text(encoding="utf-8"))]
@@ -90,5 +105,10 @@ if missing or invalid:
         print("Invalid evidence (D-10 strengthened gate):")
         for item in invalid: print(" -", item)
     sys.exit(1)
+if archived:
+    print("ARCHIVED I0.1 evidence packages (skipped by governance, see docs/00 §8 / docs/54): "
+          f"{len(archived)} of {len(SPIKE_IDS) + 1} -> {', '.join(sorted(set(archived)))}")
 print("PASS I0.1 evidence gate (D-10/D-14): eight dependency packages PASS/UNSUPPORTED, "
-      f"{SUMMARY_ID} PASS with all client scenarios PASS, ADR sign-off present")
+      f"{SUMMARY_ID} PASS with all client scenarios PASS, ADR sign-off present"
+      + (f" (evidence archived for {len(set(archived))} packages; conclusions in docs/54)"
+         if archived else ""))

@@ -27,7 +27,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE_DIR = ROOT / "docs" / "tasks" / "state"
-DEFAULT_LEDGER = ROOT / "docs" / "iterations" / "PROC-001-migration-ledger.md"
+DEFAULT_LEDGER = ROOT / "docs" / "tasks" / "PROC-001-migration-ledger.md"
 SCHEMA_PATH = ROOT / ".maestro" / "schemas" / "task-state-event.schema.json"
 
 EXIT_PASS = 0
@@ -545,7 +545,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--ledger", default=str(DEFAULT_LEDGER),
-        help="migration ledger path (default: docs/iterations/PROC-001-migration-ledger.md)",
+        help="migration ledger path (default: docs/tasks/PROC-001-migration-ledger.md)",
     )
     parser.add_argument(
         "--changes-only", action="store_true",

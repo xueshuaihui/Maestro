@@ -138,5 +138,6 @@ powershell -ExecutionPolicy Bypass -File deploy/windows/smoke-uninstall.ps1 -Msi
 
 - 主支持系统：**Windows 11 x64**。macOS / Linux 打包在本迭代 **NOT_TESTED**（无对应主机），
   不得以 Windows 结果替代声称通过。
-- 真实客户端 GUI 验证（`CLIENT-TASK-I1.1-012-01` / `-02`）由独立 Client Operation Verifier 执行，
-  证据目录说明见 [迭代证据 README](iterations/i1.1/TASK-I1.1-012/README.md)。
+- 真实客户端 GUI 验证（`CLIENT-TASK-I1.1-012-01` / `-02`）由独立 Client Operation Verifier 执行。
+  该任务结论与复跑步骤见 [版本历史压缩总结 §3.3](54_版本历史压缩总结_V1.1-V2.0.md)（原始证据已按 2026-12-26 治理变更
+  归档，可用 `git show f932132b:docs/iterations/i1.1/TASK-I1.1-012/README.md` 取回）。

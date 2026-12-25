@@ -229,6 +229,12 @@ class TestReplayCLI(unittest.TestCase):
         )
 
     def test_replay_real_repo_reproducible_count(self):
+        pcr_corpus = sorted((REPO_ROOT / "docs").glob("iterations/**/PCR-*.md"))
+        if not pcr_corpus:
+            self.skipTest(
+                "PCR corpus archived 2026-12-26 (docs/iterations/** removed from "
+                "the work tree; conclusions in docs/54, originals in git history)"
+            )
         r = self._run("--replay", "--dry-run")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("REPLAY", r.stdout)

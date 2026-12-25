@@ -1,3 +1,0 @@
-captured_utc=2026-12-07T14:02:22Z
-EXE_ABSENT_AFTER_UNINSTALL
-install_dir_gone

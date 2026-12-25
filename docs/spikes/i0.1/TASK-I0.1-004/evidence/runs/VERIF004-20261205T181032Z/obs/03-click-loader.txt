@@ -1,2 +1,0 @@
-press[0] result=0
-press rc=0

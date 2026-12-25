@@ -1,2 +1,0 @@
-AXStaticText: v2-prompt-semantics.json
-AXStaticText: v1-prompt-semantics.json

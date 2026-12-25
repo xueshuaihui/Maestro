@@ -75,7 +75,7 @@ class StateValidateTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.state_dir = self.tmp / "docs" / "tasks" / "state"
-        self.ledger = self.tmp / "docs" / "iterations" / "PROC-001-migration-ledger.md"
+        self.ledger = self.tmp / "docs" / "tasks" / "PROC-001-migration-ledger.md"
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
         self.ledger.write_text("# migration ledger\n", encoding="utf-8")
@@ -208,7 +208,7 @@ class StateValidateTests(unittest.TestCase):
         self.assertEqual(code, 0, payload)
         self.assertTrue(payload["changes_only"]["state_only"])
         self.assertIn(
-            "docs/iterations/PROC-001-migration-ledger.md",
+            "docs/tasks/PROC-001-migration-ledger.md",
             payload["changes_only"]["changed_paths"],
         )
 

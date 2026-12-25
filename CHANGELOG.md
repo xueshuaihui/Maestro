@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 2026-12-26 历史沉积压缩：删除 docs/spikes + docs/iterations，发布压缩总结
+
+- **治理变更**：`docs/spikes/**` 与 `docs/iterations/**` 移出工作树（**2,169 文件 / 199,132 KB**，`docs/` 由 2,405 文件 / 202,736 KB 降到 238 文件 / 3,472 KB），证据留存策略由「库内长期留存」改为「库内压缩总结 + git 历史可追溯」，删除依据为项目负责人直接指令（历史流水被判定为检索噪声）。原始文件全部可用 `git show f932132b:<path>` 取回。
+- **新增 `docs/54_版本历史压缩总结_V1.1-V2.0.md`**：§1 版本时间线（I0.1 → I1.1 → REPLAN → M0–M3 → V2.0，含迁移链 0001–0006 与 PROC-001 账本要点）、§2 I0.1 九个 spike 的结论与被否方案、§3 I1.1 十七个任务逐条结论（001–017，含 008 零产出与 012 待复验）、§4 ADR-0001~0020 汇总与「取消内置执行器没有 ADR」这一事实、§5 教训与返工、§6 删除记录、四份单独搬出的活资产与取回命令。
+- **单独保留（未压缩）**：`docs/tasks/PROC-001-migration-ledger.md`、`docs/tasks/PROJECT_BOOTSTRAP-ledger.md`（运行脚本与 `.maestro` 的 `evidence_ref` 直接依赖）、`docs/tasks/ci/ci-plan.json`、`docs/tasks/ci/cargo-lock.sha256`（`ci.yml` 的活镜像），后者四个文件同步改了引用它们的脚本与测试。
+- **守卫改法（存在则校验、缺失则跳过并计数）**：`tests/test_i0_1_evidence.py`（打印 9 个证据包已归档）、`tests/test_client_validation_contracts.py`、`tests/test_git_collaboration_contract.py`、`tests/test_dor_precheck.py`（PCR 语料缺失时 skip）、`scripts/dor_precheck.py`（stderr 明确 ARCHIVED，避免 0/0 假绿）、`scripts/run_ci_plan.py`（`--plan` + 取回提示）、`scripts/docs_lifecycle.py`（不再 `mkdir` 复活已删目录）；`docs/quick-start.md` 的断链改指 `docs/54`。
+- **索引重建**：`docs/FILE_INDEX.txt`（`File count: 236`）与 `docs/SHA256SUMS.txt`（236 行）按磁盘实际内容重算。
+- **闸门**：`case_lint --strict` 0 error / 9 warning（簇 73 / 场景 330 / 需求 132/132）、`test_document_contracts`（156/62/262/132/132/132/142/30，本地链接全通）、`test_doc_encoding` 768 文件、`test_case_library`、`test_schema_invariants`、`test_i0_1_evidence`、`shasum -c` 236 行全 OK、`docs_lifecycle.py --verify` 5/5 PASS；demo 自检 13 页 / 7 步 / `errorCount: 0`。
+
 ## Unreleased — 2026-12-25 业务界面清理内部任务编号（看板 `rSiEkJ`）
 
 - **文案清理**：移除业务界面中暴露的开发计划编号（`P06` / `P07` / `P11` / `P12`、`S4-I`），工作流库四个页签改为「工作流库 / 节点与岗位 / 门禁与接管工作台 / 流程画布」，卡片标题、页面描述、空态提示、绑定按钮与画布图例同步改为纯业务语言；保留内置流程节点编号 `S1..S9`（业务数据）、代码内部 tab key 与注释。未改后端、契约与迁移（1.12.0 / 156 / 62 / 262，schema 1.6.0）。

@@ -595,7 +595,16 @@ def parse_pcr_index(docs_dir: Path) -> dict[str, list[tuple[str, set[str]]]]:
     docs = Path(docs_dir)
     if not docs.exists():
         return index
-    for path in sorted(docs.glob("iterations/**/PCR-*.md")):
+    pcr_docs = sorted(docs.glob("iterations/**/PCR-*.md"))
+    if not pcr_docs:
+        # 2026-12-26: docs/iterations/** was archived out of the work tree.
+        # The replay sample is then empty instead of silently scoring 0/0.
+        print(
+            "ARCHIVED: no PCR docs in docs/iterations/** "
+            "(conclusions in docs/54; originals via `git show f932132b:<path>`)",
+            file=sys.stderr,
+        )
+    for path in pcr_docs:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:  # pragma: no cover - defensive

@@ -1,3 +1,0 @@
-# at 2026-12-05T12:59:52Z
-$ pgrep -fl Maestro Spike Harness
-(rc=1)

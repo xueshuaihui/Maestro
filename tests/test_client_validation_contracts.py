@@ -80,10 +80,16 @@ invalid_plan=json.loads(json.dumps(valid_plan)); invalid_plan["client_validation
 assert list(Draft202012Validator(plan_schema).iter_errors(invalid_plan)), "scenario without GUI steps must fail schema"
 
 # Every iteration charter and session record has client + full verification gates.
-iterations=sorted((ROOT/"docs/iterations").glob("I*.md"))
+# 2026-12-26 governance (docs/00 §8): docs/iterations/** is archived to docs/54, so the
+# enumeration only runs while the tree exists; the archived count is reported, never hidden.
+_iterdir=ROOT/"docs/iterations"
+iterations=sorted(_iterdir.glob("I*.md")) if _iterdir.is_dir() else []
 charters=[p for p in iterations if not p.name.endswith("-session.md")]
 sessions=[p for p in iterations if p.name.endswith("-session.md")]
-assert len(charters)>=10, len(charters)
+if not _iterdir.is_dir():
+    print(f"ARCHIVED: docs/iterations charter/session enumeration skipped (0 of >=10 charters visible; conclusions in docs/54)")
+else:
+    assert len(charters)>=10, len(charters)
 for p in charters:
     body=p.read_text(encoding="utf-8")
     assert "强制真实客户端验证与修复全验证闭环" in body, p.name

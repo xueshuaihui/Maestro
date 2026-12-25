@@ -1,8 +1,0 @@
-# Maestro docs/ lifecycle cleanup plan (dry-run)
-# Generated: 2026-12-25T15:05:29.117004+00:00
-# Retention: docs/spikes/**/evidence/**, docs/spikes/**/adr/**, docs/tasks/**, docs/iterations/*.md, cases/**, contracts/**, CHANGELOG.md
-# Scope A: docs/spikes/** non-evidence/non-adr payloads
-# Scope B: docs/iterations/** binary extensions only
-
-## TOTAL: 0 files, 0 bytes (0.00 MB)
-

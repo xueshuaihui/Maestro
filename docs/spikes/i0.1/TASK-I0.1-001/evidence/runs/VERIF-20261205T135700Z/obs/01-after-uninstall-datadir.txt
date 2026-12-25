@@ -1,3 +1,0 @@
-# at 2026-12-05T13:57:37Z
-$ ls -ld /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001
-ls: /Users/xuesh/Library/Application Support/com.maestro.spike.i0.1-001: No such file or directory(rc=1)

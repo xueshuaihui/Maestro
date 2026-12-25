@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """docs/ lifecycle governance: whitelist-based archival cleanup.
 
+2026-12-26 governance change (see docs/00 §8 and docs/54):
+  the historical record repositories docs/spikes/** (953 files / 166M) and
+  docs/iterations/** (1218 files / 28M) were moved out of the work tree in one
+  reviewable commit; their conclusions live in
+  docs/54_版本历史压缩总结_V1.1-V2.0.md and the raw originals are recoverable
+  from the pre-delete commit via `git show <sha>:<path>`.
+  Retention policy therefore reads "compressed summary in-repo + git history",
+  not "raw operational records in-repo forever".
+
 Three-state lifecycle:
-  ACTIVE    -> detailed specs, task cards, active iteration artifacts
-  COMPLETED -> details frozen; a one-line archive summary is appended to the
-               iteration log (/docs/iterations/<ITER>-lifecycle-log.md); raw
-               operational records are never deleted
-  ARCHIVED  -> only whitelisted bulk payloads are removed by this script
+  ACTIVE    -> detailed specs, task cards, live baseline documents
+  COMPLETED -> details frozen; conclusion compressed into docs/54
+  ARCHIVED  -> bulk payloads / raw run records keep living in git history only
 
 Immutable retention list (never deleted by --apply):
-  - docs/*.md, docs/FILE_INDEX.txt, docs/SHA256SUMS.txt
+  - docs/*.md (incl. docs/54), docs/FILE_INDEX.txt, docs/SHA256SUMS.txt
   - docs/tasks/** (tasks.yaml, cards, state, event chain)
-  - docs/spikes/**/evidence/** and docs/spikes/**/adr/**
-  - docs/iterations/*-session.md, *-lifecycle-log.md, *-lifecycle-plan.txt
-  - docs/iterations/**/*.md, *.yaml, *.json, *.py, *.txt, *.sql, *.sh, *.ps1
-  - cases/**, contracts/**, evidence/**, CHANGELOG.md (outside docs/)
+  - docs/archive/**
+  - cases/**, contracts/**, migrations/**, evidence/**, CHANGELOG.md (outside docs/)
+
+Current state: both cleanup scopes are already empty, so --dry-run reports a
+zero-scope plan instead of failing. Reuse --apply only after the owner approves
+a new scope in docs/00 §8 (and log it in docs/54).
 
 Cleanup whitelist (both scopes are explicit and bounded):
   1. docs/spikes/<iter>/<task>/** except evidence/ and adr/ (build/run payloads)
@@ -158,8 +167,10 @@ def _format_report(plan: dict) -> str:
     lines = [
         "# Maestro docs/ lifecycle cleanup plan (dry-run)",
         f"# Generated: {datetime.now(timezone.utc).isoformat()}",
-        "# Retention: docs/spikes/**/evidence/**, docs/spikes/**/adr/**, "
-        "docs/tasks/**, docs/iterations/*.md, cases/**, contracts/**, CHANGELOG.md",
+        "# Retention: docs/*.md (incl. docs/54), docs/tasks/**, docs/archive/**,",
+        "#            cases/**, contracts/**, migrations/**, CHANGELOG.md",
+        "# Note: docs/spikes/** and docs/iterations/** were moved out of the work",
+        "#       tree on 2026-12-26; conclusions live in docs/54, originals in git history",
         "# Scope A: docs/spikes/** non-evidence/non-adr payloads",
         "# Scope B: docs/iterations/** binary extensions only",
         "",
@@ -264,6 +275,12 @@ def _append_lifecycle_log(plan: dict, freed: int, sha_removed: int, idx_removed:
         "- 可复核清单：`docs/iterations/M3-lifecycle-plan.txt`",
         "- 守卫复验：见文末同次记录或当次终端输出",
     ]
+    if not LIFECYCLE_LOG.parent.is_dir():
+        # Legacy iterations/ tree is archived; the entry goes to the caller's log
+        # (docs/54 追加节) instead of resurrecting a deleted directory.
+        print("lifecycle log archived: append this entry to docs/54 manually")
+        print("\n".join(lines))
+        return
     with LIFECYCLE_LOG.open("a", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
 
@@ -368,19 +385,20 @@ def main(argv: list[str] | None = None) -> int:
 def _finalize(plan: dict, removed_rel: set[str], freed: int, batches: int,
               plan_report: str) -> int:
     sha_removed, idx_removed = _prune_indices(removed_rel)
-    LIFECYCLE_LOG.parent.mkdir(parents=True, exist_ok=True)
-    if not LIFECYCLE_LOG.is_file():
-        LIFECYCLE_LOG.write_text("# docs/ lifecycle operation log\n", encoding="utf-8")
-    if not LIFECYCLE_PLAN.is_file():
-        LIFECYCLE_PLAN.write_text(plan_report, encoding="utf-8")
+    if LIFECYCLE_LOG.parent.is_dir():
+        if not LIFECYCLE_LOG.is_file():
+            LIFECYCLE_LOG.write_text("# docs/ lifecycle operation log\n", encoding="utf-8")
+        if not LIFECYCLE_PLAN.is_file():
+            LIFECYCLE_PLAN.write_text(plan_report, encoding="utf-8")
     _append_lifecycle_log(plan, freed, sha_removed, idx_removed)
     _sync_indices_for_lifecycle()
     guards = _run_guards()
-    with LIFECYCLE_LOG.open("a", encoding="utf-8") as fh:
-        fh.write("- 守卫明细：\n")
-        for line in guards:
-            fh.write(f"  - {line}\n")
-    _sync_indices_for_lifecycle()
+    if LIFECYCLE_LOG.parent.is_dir():
+        with LIFECYCLE_LOG.open("a", encoding="utf-8") as fh:
+            fh.write("- 守卫明细：\n")
+            for line in guards:
+                fh.write(f"  - {line}\n")
+        _sync_indices_for_lifecycle()
     print(f"APPLIED: {len(removed_rel)} files across {batches} directories, "
           f"freed {freed} bytes ({freed / 1e6:.2f} MB)")
     print(f"Indices: SHA256SUMS -{sha_removed}, FILE_INDEX -{idx_removed}")

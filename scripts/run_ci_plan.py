@@ -9,11 +9,15 @@ It does NOT replace the independent real-client gate: an implementer running thi
 records `HARNESS_OBSERVED` at best. Only the verifier can turn it into PASS.
 
 Usage:
-    python3 scripts/run_ci_plan.py            # run every step, stop on first failure
-    python3 scripts/run_ci_plan.py --keep-going
-    python3 scripts/run_ci_plan.py --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
-    python3 scripts/run_ci_plan.py --keep-going --tested-commit <sha> \
-        --out docs/iterations/i1.1/TASK-I1.1-001/evidence/ci-run.json
+    python3 scripts/run_ci_plan.py --plan <path/to/ci-plan.json>
+    python3 scripts/run_ci_plan.py --plan <plan> --keep-going
+    python3 scripts/run_ci_plan.py --plan <plan> --out evidence/ci-run.json
+    python3 scripts/run_ci_plan.py --plan <plan> --keep-going --tested-commit <sha>
+
+Note (2026-12-26, docs/00 §8): the historical default plan
+`docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json` was archived with the rest of
+docs/iterations/**. Pass --plan explicitly, or recover the archived plan with
+`git show f932132b:docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json`.
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]  # <repo>
 REPO = ROOT
-PLAN = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json"
+DEFAULT_PLAN = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json"  # archived 2026-12-26
 
 
 def run_step(step: dict, keep_going: bool) -> bool:
@@ -82,6 +86,11 @@ def main() -> int:
     parser.add_argument("--keep-going", action="store_true")
     parser.add_argument("--out", default=None)
     parser.add_argument(
+        "--plan",
+        default=None,
+        help="ci-plan.json to execute (default: the archived I1.1-001 plan, which no longer exists)",
+    )
+    parser.add_argument(
         "--tested-commit",
         default=None,
         help="commit SHA whose tree these results describe (recorded in the artifact)",
@@ -115,7 +124,14 @@ def main() -> int:
         else:
             print("[warn] --tested-commit omitted and git HEAD unreadable; artifact records null")
 
-    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    plan_path = Path(args.plan) if args.plan else DEFAULT_PLAN
+    if not plan_path.is_file():
+        print(f"[error] ci-plan not found: {plan_path}")
+        print("[error] the historical default plan was archived on 2026-12-26; "
+              "pass --plan <path>, or recover it with "
+              "'git show f932132b:docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json'")
+        return 2
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
     results = []
     failures = 0
     for step in plan["steps"]:
