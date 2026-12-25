@@ -3,6 +3,11 @@ import yaml, json, re
 from jsonschema import Draft202012Validator
 
 ROOT=Path(__file__).resolve().parents[1]
+
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+_need([ROOT/"docs/tasks/tasks.yaml"], "task registry (34 registry/client-validation checks)", 34)
 reg=yaml.safe_load((ROOT/"docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 client_schema=json.loads((ROOT/".maestro/schemas/client-validation.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(client_schema)

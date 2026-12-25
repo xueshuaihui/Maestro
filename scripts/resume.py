@@ -7,7 +7,7 @@ Authority:
     section 10 (single point of failure -> event chain + resume.py).
   * AGENT_EXECUTION_GUIDE.md — section 14 (single-machine recovery, 5 steps).
   * DOC-045 — takeover rule (lease, epoch+1, maintainer approval).
-  * docs/tasks/PROC-001-migration-ledger.md — claim/complete source of truth.
+  * ops/ledger/PROC-001-migration-ledger.md — claim/complete source of truth.
 
 This script is a strict **read-only** scene reconstructor. It never writes git
 state, never edits the ledger, never pushes. It parses unfinished claims from
@@ -535,7 +535,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--ledger", default=str(DEFAULT_LEDGER),
-        help="migration ledger path (default: docs/tasks/PROC-001-migration-ledger.md)",
+        help="migration ledger path (default: ops/ledger/PROC-001-migration-ledger.md)",
     )
     parser.add_argument(
         "--repo", default=str(DEFAULT_REPO),

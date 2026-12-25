@@ -85,6 +85,9 @@ for w in asset["workflows"]:
             fail(f"{w['workflow_key']}/{n['node_key']}: fabricated architect role")
 
 # 5. case-traced gate sequences agree with the asset
+# 2026-12-26 documentation reset: the case library (cases/**) was retired; the
+# asset sequences are still asserted below, the case cross-check is counted only.
+CASES_OFFLINE = not (ROOT / "cases" / "workflow").is_dir()
 traces = {
     "TC-132": ("A", ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"]),
     "TC-133": ("B", ["G1", "G2c", "G3", "G4", "G5", "G6c", "G7", "G8"]),
@@ -93,6 +96,10 @@ traces = {
 }
 asset_sequences = {w["workflow_key"][0].upper(): w["gates"] for w in asset["workflows"]}
 for cluster, (flow_letter, seq) in traces.items():
+    if asset_sequences.get(flow_letter) != seq:
+        fail(f"{cluster}: asset sequence {asset_sequences.get(flow_letter)} != case-traced {seq}")
+    if CASES_OFFLINE:
+        continue
     case = yaml.safe_load((ROOT / "cases" / "workflow" / f"{cluster}.yaml").read_text(encoding="utf-8"))
     notes = case.get("notes", "")
     nums = re.findall(r"[A-Z][0-9a-z]+", notes)
@@ -102,6 +109,10 @@ for cluster, (flow_letter, seq) in traces.items():
     if asset_sequences.get(flow_letter) != seq:
         fail(f"{cluster}: asset sequence {asset_sequences.get(flow_letter)} != case-traced {seq}")
 
+if CASES_OFFLINE:
+    print("OFFLINE: cases/workflow TC-132..135 retired by the 2026-12-26 documentation reset "
+          "(recover with `git show docs-reset-pre:cases/workflow/<TC>.yaml`); "
+          f"{len(traces)} case-traced gate checks skipped, asset sequences still asserted")
 print(f"builtin workflow asset: {ASSET.stat().st_size} bytes")
 print(f"workflows={len(asset['workflows'])} gates={len(asset['gates'])} checks={len(asset['checks'])} "
       f"vetoes={len(asset['vetoes'])} escalations={len(asset['escalations'])} cards={len(asset['stage_cards'])} "

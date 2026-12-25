@@ -4,7 +4,7 @@
 Three artefacts must never disagree:
 
   1. `.github/workflows/ci.yml` — what GitHub actually runs
-  2. `docs/tasks/ci/ci-plan.json` — what the real-client
+  2. `ops/ledger/ci-plan.json` — what the real-client
      verifier reads in the Harness UI and then reproduces by hand
   3. `docs/iterations/i1.1/TASK-I1.1-001/cargo-lock.sha256` — the digest of
      `src-tauri/Cargo.lock`
@@ -45,9 +45,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
 # 2026-12-26: docs/iterations/** was removed from the work tree; the ci-plan and
 # the Cargo.lock digest are live CI assets (they mirror .github/workflows/ci.yml),
-# so they moved to docs/tasks/ci/ instead of being compressed away.
-PLAN = ROOT / "docs/tasks/ci/ci-plan.json"
-DIGEST = ROOT / "docs/tasks/ci/cargo-lock.sha256"
+# so they live in ops/ledger/ (2026-12-26 documentation reset).
+PLAN = ROOT / "ops/ledger/ci-plan.json"
+DIGEST = ROOT / "ops/ledger/cargo-lock.sha256"
 LOCK = ROOT / "src-tauri/Cargo.lock"
 
 # Anchor set: the checks that must exist no matter what the workflow says.

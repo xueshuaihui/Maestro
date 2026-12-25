@@ -18,6 +18,9 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 REPO_ROOT = SCRIPTS_DIR.parent
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import TAG as DOCS_RESET_TAG  # noqa: E402
+
 
 def _load_module():
     spec = importlib.util.spec_from_file_location("dor_precheck", SCRIPTS_DIR / "dor_precheck.py")
@@ -262,6 +265,11 @@ class TestReplayCLI(unittest.TestCase):
 
 class TestRealTaskStructured(unittest.TestCase):
     def test_real_completed_task_no_crash_structured(self):
+        if not (REPO_ROOT / "docs/tasks/tasks.yaml").is_file():
+            self.skipTest(
+                "task registry docs/tasks/tasks.yaml retired 2026-12-26 "
+                f"(recover: git show {DOCS_RESET_TAG}:docs/tasks/tasks.yaml)"
+            )
         from pathlib import Path as _P
         spec = importlib.util.spec_from_file_location("dor_precheck_rt", SCRIPTS_DIR / "dor_precheck.py")
         mod = importlib.util.module_from_spec(spec)

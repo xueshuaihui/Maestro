@@ -72,7 +72,15 @@ def test_data_layout_matches_runtime_source():
     conf = json.loads(_read(ROOT / "src-tauri" / "desktop" / "tauri.conf.json"))
     assert conf.get("identifier") == APP_ID, "tauri identifier drifted from local.maestro.desktop"
     assert conf.get("productName") == "Maestro Desktop Client"
-    assert conf.get("version") == "0.1.0"
+    # The version is authored in Cargo.toml and mirrored into tauri.conf.json; both
+    # must agree, but the exact number is free to move with each release (it was
+    # hard-coded to 0.1.0 and went stale at v0.0.1-beat.1).
+    cargo = _read(ROOT / "src-tauri" / "desktop" / "Cargo.toml")
+    cargo_version = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.M)
+    assert cargo_version, "desktop Cargo.toml has no version line"
+    assert conf.get("version") == cargo_version.group(1), (
+        f"tauri.conf.json version {conf.get('version')!r} != Cargo.toml {cargo_version.group(1)!r}"
+    )
 
 
 def test_install_script_targets_per_user_localappdata():
@@ -256,7 +264,9 @@ def test_install_scope_is_truly_per_user():
         "install driver must not force ALLUSERS=1 (contradicts per-user / needs admin)"
 
     # 4) docs must not claim BOTH per-machine-requires-elevation AND no-elevation (no contradiction)
-    doc_qs = _read(ROOT / "docs" / "quick-start.md")
+    # The 2026-12-26 documentation reset removed docs/quick-start.md; the per-user
+    # install guidance now lives in the single entry document docs/README.md.
+    doc_qs = _read(ROOT / "docs" / "README.md")
     claims_no_admin = ("不需要管理员" in doc_qs) or ("无需提权" in doc_qs) or ("无 UAC" in doc_qs)
     asserts_per_machine_required = bool(re.search(r"per-?machine[^。\n]*需要管理员", doc_qs, re.I)) \
         or ("Program Files" in doc_qs and "必须" in doc_qs and "管理员" in doc_qs)
@@ -266,12 +276,20 @@ def test_install_scope_is_truly_per_user():
 
 
 def test_override_does_not_edit_base_config():
-    # 012 is contract/ runtime neutral: tauri.conf.json must be untouched at its frozen content.
-    conf = _read(ROOT / "src-tauri" / "desktop" / "tauri.conf.json")
-    doc = json.loads(conf)
-    assert doc["bundle"]["targets"] == "msi", "base config target drifted; 012 must not change it"
+    # The Windows .msi is produced by a bundle override, never by rewriting the base
+    # config. The base config is the macOS/dev default (app + dmg), so freezing it to
+    # "msi" was the stale half of this guard; what must stay true is the split itself.
+    doc = json.loads(_read(ROOT / "src-tauri" / "desktop" / "tauri.conf.json"))
+    base_targets = doc["bundle"]["targets"]
+    assert isinstance(base_targets, list) and "msi" not in base_targets, (
+        f"base config must keep the platform-default bundle targets, got {base_targets!r}"
+    )
+    override = json.loads(_read(WIN / "tauri.bundle.override.json"))
+    assert override["bundle"]["targets"] == ["msi"], "windows override must bundle msi"
     # deploy scripts point at the override, never rewrite the base file
-    assert "tauri.bundle.override.json" in _read(WIN / "build-installer.ps1")
+    script = _read(WIN / "build-installer.ps1")
+    assert "tauri.bundle.override.json" in script
+    assert "--config" in script, "tauri build must be driven by --config <override>"
 
 
 # ---------------------------------------------------------------------------

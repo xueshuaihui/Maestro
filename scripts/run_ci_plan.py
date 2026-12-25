@@ -15,9 +15,8 @@ Usage:
     python3 scripts/run_ci_plan.py --plan <plan> --keep-going --tested-commit <sha>
 
 Note (2026-12-26, docs/00 §8): the historical default plan
-`docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json` was archived with the rest of
-docs/iterations/**. Pass --plan explicitly, or recover the archived plan with
-`git show f932132b:docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json`.
+the CI plan lives at `ops/ledger/ci-plan.json` (moved out of the documentation
+tree on 2026-12-26). Pass --plan explicitly to use another plan file.
 """
 from __future__ import annotations
 
@@ -30,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]  # <repo>
 REPO = ROOT
-DEFAULT_PLAN = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json"  # archived 2026-12-26
+DEFAULT_PLAN = ROOT / "ops/ledger/ci-plan.json"
 
 
 def run_step(step: dict, keep_going: bool) -> bool:
@@ -129,7 +128,7 @@ def main() -> int:
         print(f"[error] ci-plan not found: {plan_path}")
         print("[error] the historical default plan was archived on 2026-12-26; "
               "pass --plan <path>, or recover it with "
-              "'git show f932132b:docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json'")
+              "'ops/ledger/ci-plan.json (or git show docs-reset-pre:docs/iterations/i1.1/TASK-I1.1-001/ci-plan.json)'")
         return 2
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     results = []

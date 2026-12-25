@@ -545,7 +545,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--ledger", default=str(DEFAULT_LEDGER),
-        help="migration ledger path (default: docs/tasks/PROC-001-migration-ledger.md)",
+        help="migration ledger path (default: ops/ledger/PROC-001-migration-ledger.md)",
     )
     parser.add_argument(
         "--changes-only", action="store_true",

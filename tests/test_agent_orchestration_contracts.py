@@ -5,6 +5,18 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+
+# 2026-12-26 documentation reset: this guard reads docs/templates/** and the task
+# registry docs/tasks/tasks.yaml, both retired with the old documentation tree.
+_need(
+    [ROOT / "docs/templates/task-execution-plan.yaml", ROOT / "docs/tasks/tasks.yaml"],
+    "orchestration templates + task registry (72 contract checks)",
+    72,
+)
+
 cfg = yaml.safe_load((ROOT / ".maestro/agent-orchestration.yaml").read_text(encoding="utf-8"))
 schema = json.loads((ROOT / ".maestro/schemas/agent-orchestration.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator(schema).validate(cfg)

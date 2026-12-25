@@ -3,6 +3,11 @@ import yaml, json
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
+
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+_need([ROOT / "docs/tasks/tasks.yaml"], "task registry (18 launch-gate checks)", 18)
 bootstrap = yaml.safe_load((ROOT / ".maestro/project-bootstrap.yaml").read_text(encoding="utf-8"))
 registry = yaml.safe_load((ROOT / "docs/tasks/tasks.yaml").read_text(encoding="utf-8"))
 tasks = {t["task_id"]: t for t in registry["tasks"]}

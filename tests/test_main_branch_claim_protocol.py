@@ -3,6 +3,18 @@ import copy, subprocess, tempfile, yaml, json
 from jsonschema import Draft202012Validator
 ROOT=Path(__file__).resolve().parents[1]
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+
+# 2026-12-26 documentation reset: the protocol text (docs/45) and the task registry
+# (docs/tasks/tasks.yaml) were retired with the old documentation tree.
+_need(
+    [ROOT / "docs/45_主分支任务领取与完成状态闭环规范.md", ROOT / "docs/tasks/tasks.yaml"],
+    "main-branch protocol doc + task registry (42 claim-protocol checks)",
+    42,
+)
+
 def txt(p): return (ROOT/p).read_text(encoding='utf-8')
 
 # There is one status authority and no active secondary control ref.

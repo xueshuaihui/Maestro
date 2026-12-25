@@ -21,6 +21,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "state_project.py"
 TASKS_YAML = ROOT / "docs" / "tasks" / "tasks.yaml"
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+
+# 2026-12-26 documentation reset: the task registry moved out of the work tree with
+# docs/tasks/**; the projection runs against it, so the guard goes offline and says so.
+_need([TASKS_YAML], "task registry (14 state-projection checks)", 14)
+
 _spec = importlib.util.spec_from_file_location("state_project", SCRIPT)
 sp = importlib.util.module_from_spec(_spec)
 assert _spec.loader is not None

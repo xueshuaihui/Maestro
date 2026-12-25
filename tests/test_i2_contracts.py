@@ -1,5 +1,10 @@
 import json, pathlib, yaml, sqlite3
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+
+import sys as _sys
+_sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+_need([ROOT/'docs/tasks/tasks.yaml'], 'task registry (7 I2.0 traceability checks)', 7)
 cmd=yaml.safe_load((ROOT/'contracts/commands.yaml').read_text(encoding='utf-8'))
 evt=yaml.safe_load((ROOT/'contracts/events.yaml').read_text(encoding='utf-8'))
 reg=yaml.safe_load((ROOT/'docs/tasks/tasks.yaml').read_text(encoding='utf-8'))

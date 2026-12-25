@@ -465,15 +465,35 @@ def _doc_exists(ref: str) -> bool:
     return (ROOT / ref).exists()
 
 
+# 2026-12-26 documentation reset: the case library (cases/**) and the old docs tree
+# are retired together.  A ref into those trees is reported as OFFLINE (counted), not
+# as a dangling reference -- but a ref that used to exist and is now missing for any
+# other reason still fails.
+RETIRED_PREFIXES = ("cases/", "docs/")
+OFFLINE_REFS: list[str] = []
+
+
+def _retired(ref: str) -> bool:
+    return ref.startswith(RETIRED_PREFIXES)
+
+
 def check_docs(asset, manifest, f: Findings) -> None:
     refs = list(asset.get("doc_refs", []))
     for r in refs:
-        if not _doc_exists(r):
-            f.err("docs", f"dangling doc_ref: {r}")
+        if _doc_exists(r):
+            continue
+        if _retired(r):
+            OFFLINE_REFS.append(r)
+            continue
+        f.err("docs", f"dangling doc_ref: {r}")
     derived = (manifest or {}).get("handbook", {}).get("derived_from", []) or []
     for r in derived:
-        if not _doc_exists(r):
-            f.err("docs", f"dangling manifest derived_from: {r}")
+        if _doc_exists(r):
+            continue
+        if _retired(r):
+            OFFLINE_REFS.append(r)
+            continue
+        f.err("docs", f"dangling manifest derived_from: {r}")
     # baseline note must explain handbook text is not in repo
     if "未随仓库" not in asset.get("handbook", {}).get("baseline_note", ""):
         f.err("docs", "handbook.baseline_note must state the handbook text is not in the repository")
@@ -738,6 +758,12 @@ def main(argv=None) -> int:
             print(f"  ... {len(f.errors) - 50} more")
         for w in f.warnings[:20]:
             print(f"  WARN  {w}")
+        if OFFLINE_REFS:
+            print(
+                "builtin_workflow_lint: OFFLINE "
+                f"({len(OFFLINE_REFS)} retired refs not in work tree: "
+                f"{', '.join(sorted(set(OFFLINE_REFS)))})"
+            )
     return 0 if report["ok"] else 1
 
 

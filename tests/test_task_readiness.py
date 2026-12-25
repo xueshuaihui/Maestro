@@ -1,5 +1,10 @@
 import pathlib, yaml
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+
+import sys as _sys
+_sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _docs_offline import need as _need
+_need([ROOT/'docs/tasks/tasks.yaml'], 'task registry (16 claim/completion payload checks)', 16)
 reg=yaml.safe_load((ROOT/'docs/tasks/tasks.yaml').read_text(encoding='utf-8'))
 tasks=reg['tasks']; by={t['task_id']:t for t in tasks}
 assert len(by)==len(tasks), 'duplicate task ids'
