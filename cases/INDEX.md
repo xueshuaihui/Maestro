@@ -3,11 +3,11 @@
 > 本文件由 `scripts/case_lint.py --write` 生成，请勿手工编辑。
 
 - 用例簇：73
-- 场景：328
+- 场景：330
 - 需求覆盖：132/132（未覆盖 0）
-- 自动化分层：{'integration': 227, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 6, 'unit': 2}
-- 场景类型：{'happy': 109, 'error': 29, 'boundary': 78, 'state': 39, 'recovery': 29, 'concurrency': 18, 'permission': 22, 'nfr': 4}
-- 状态：{'red': 280, 'green': 48}
+- 自动化分层：{'integration': 228, 'contract': 48, 'client': 32, 'manual': 13, 'e2e': 7, 'unit': 2}
+- 场景类型：{'happy': 110, 'error': 30, 'boundary': 78, 'state': 39, 'recovery': 29, 'concurrency': 18, 'permission': 22, 'nfr': 4}
+- 状态：{'red': 282, 'green': 48}
 
 ## 用例簇
 
@@ -45,7 +45,7 @@
 | TC-123 | 节点分配面板：候选、会话计划与两种保存 | dispatch | P12 | A | 6 | PRD-ASG-001, PRD-ASG-002, PRD-SES-001 |
 | TC-125 | 运行队列与人工干预的七个队列 | dispatch | P22 | A | 6 | PRD-DSP-001, PRD-DSP-002, PRD-REC-003 |
 | TC-131 | Node Task 的 skipped 分支与重放 | dispatch | P11 | A | 6 | PRD-DSP-001, PRD-WF-001 |
-| TC-141 | 内置执行器与执行工具四粒度切换、重派代价与终态 | dispatch | P15 | A | 4 | ITER2-FR-EXE-01, ITER2-FR-EXE-02, ITER2-FR-EXE-03, ITER2-FR-EXE-04, ITER2-FR-EXE-05, ITER2-NFR-02, ITER2-NFR-05 |
+| TC-141 | 本机 CLI 执行器目录、按能力自动解析与四粒度切换、重派代价与终态 | dispatch | P15 | A | 6 | ITER2-FR-EXE-01, ITER2-FR-EXE-02, ITER2-FR-EXE-03, ITER2-FR-EXE-04, ITER2-FR-EXE-05, ITER2-NFR-02, ITER2-NFR-05 |
 | TC-046 | 通知 Inbox 的持久化、幂等与降级 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002, PRD-NOT-003, NFR-OBS-003 |
 | TC-127 | 通知中心聚合、过滤与批量操作 | notification | P23 | B | 5 | PRD-NOT-001, PRD-NOT-002 |
 | TC-024 | 事件补拉、重复事件与投影一致性 | observability | P16 | A | 4 | PRD-EVT-001, PRD-OBS-001, PRD-OBS-002, NFR-OBS-001 |
@@ -106,7 +106,7 @@
 | P12 | 10 | 1 | 4 | 2 |
 | P13 | 8 | 1 | 3 | 2 |
 | P14 | 21 | 2 | 7 | 4 |
-| P15 | 9 | 1 | 3 | 2 |
+| P15 | 11 | 1 | 4 | 3 |
 | P16 | 9 | 1 | 3 | 2 |
 | P17 | 7 | 1 | 2 | 1 |
 | P18 | 4 | 1 | 1 | 0 |

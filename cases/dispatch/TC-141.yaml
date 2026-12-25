@@ -1,5 +1,5 @@
 cluster: TC-141
-title: 内置执行器与执行工具四粒度切换、重派代价与终态
+title: 本机 CLI 执行器目录、按能力自动解析与四粒度切换、重派代价与终态
 domain: dispatch
 page: P15
 tier: A
@@ -13,8 +13,11 @@ requirement_ids:
   - ITER2-NFR-02
   - ITER2-NFR-05
 notes: >-
-  内置执行器解决"新装即可开工"，但它是内置 Adapter，不是新的执行者类型：
-  Assignment 仍按 (employee, cli_fingerprint, adapter_id) 绑定，Lease、会话、检查点、产物、审计全部同构。
+  V2.0 取消内置执行器：执行器目录只由本机已接入的外部 CLI 构成，应用不带执行引擎，
+  也没有「回落到内置」这条路径——目录为空或全部不健康时四检 env 直接阻断开工。
+  Assignment 仍按 (employee, cli_fingerprint, adapter_id) 绑定，Lease、会话、检查点、
+  产物、审计与 V1.x 完全同构；Adapter 的能力位（是否有本地 IDE 上下文、可写工作区、
+  支持长任务）来自接入时探测，不是应用写死的常量。
   A 级：重派一旦写错终态，就会撞"一个 Node Task 只允许一个 live Assignment"的部分唯一索引，
   要么写不进库，要么把旧记录删掉导致审计断链，所以终态与代价必须在同一条断言里说清。
 commands:
@@ -27,34 +30,87 @@ events:
   - recovery.completed
 scenarios:
   - id: TC-141.S01
-    title: 新装空环境用内置执行器一次开工成功
+    title: 执行器目录只登记本机外部 CLI，默认值取上次开工所用
     kind: happy
     automation: integration
     preconditions:
-      - 全新安装，未安装任何外部 CLI
-      - 项目、流程、团队使用内置起步资产
+      - 本机已接入 3 个健康 CLI 与 2 个不健康 CLI（登录过期 / 未注册 Adapter）
+      - 该用户上一次开工时某实现节点用的是 Cursor Agent
     steps:
-      - action: 走一句话开工并确认执行工具分布
-        expect: 所有节点默认解析到内置执行器；界面标注"随应用提供 · 不可移除"；无任何"缺少 CLI"阻断
+      - action: 打开执行器页
+        expect: 列表只含 5 条本机 CLI；没有任何「随应用提供 · 不可移除」的条目标记；页头显示「3 个健康 / 共 5 个」
+      - action: 新建一句话开工草案
+        expect: 草案初始执行器取「上次开工用的执行器」，无历史时取第一个健康 CLI；随后按节点能力重新解析，不写死工具
+      - action: 查看某不健康 CLI
+        expect: 条目列出不可用原因（登录过期 / 未注册 Adapter），不参与自动解析，但仍可手动指定
       - action: 查看 Assignment 与 Attempt 记录
-        expect: “adapter_id”为内置 Adapter 的固定值，员工、会话、Lease、产物、审计字段与外部 CLI 完全同构
+        expect: “adapter_id”取自该 CLI 接入时登记的 Adapter；员工、会话、Lease、产物、审计字段与既有 CLI 完全同构
     assertions:
-      - 内置执行器不写入 Employee / Team / Workflow 快照，只以 Adapter 身份出现在 CLI 目录与 Assignment 选择结果里
-      - 卸载/删除内置执行器在界面上不可达（无入口或被禁用并说明原因）
-    failure_paths:
-      - trigger: 内置执行器额度耗尽
-        expect: 自动策略降级到健康的外部 CLI，并在开工卡/运行现场提示"已降级"，不静默换工具
+      - 执行器目录的每一条都能追到一次接入动作（扫描发现或手动添加命令 + 能力位探测），不存在应用自带的 Adapter 记录
+      - 执行器不写入 Employee / Team / Workflow 快照，只以 Adapter 身份出现在目录与 Assignment 选择结果里
+      - 界面上不存在删除应用内置执行器的入口，因为不存在该系统对象
     evidence:
-      - 空环境开工截图与 Assignment 的 adapter_id 记录
+      - 执行器页截图（5 条 / 3 健康）与 Assignment 的 adapter_id 记录
     status: red
 
   - id: TC-141.S02
+    title: 目录为空或全部不健康时 env 阻断，且不提供降级路径
+    kind: error
+    automation: e2e
+    preconditions:
+      - 本机没有任何健康 CLI（全新机器未接入，或全部登录过期）
+      - 已生成开工草案（目标、路线、人齐三项均通过）
+    steps:
+      - action: 打开草案
+        expect: 四检“环境就绪”不通过，明细写「执行器：0 个健康 / 共 M 个」，并显示「本机没有健康 CLI」；开工按钮置灰而不是点后 toast
+      - action: 尝试以快捷键或回车提交开工
+        expect: 提交被拒绝，不创建 Run、不写 Assignment；界面停留在草案并保持阻断说明
+      - action: 点「去接入」
+        expect: 跳到执行器页，给出「扫描本机 / 手动添加命令」两个入口；接入一个健康 CLI 后回流草案，env 自动转绿，无需重新生成草案
+      - action: 断网后重算草案
+        expect: Plan Resolver 为纯本地规则，草案与四检仍可算；但外部 CLI 全部不可达时 env 不通过、不可提交（离线不是绕过执行器检查的理由）
+    assertions:
+      - 目录为空或全部不健康时，系统不出现「降级到内置执行器」「先开工后补工具」任一替代路径
+      - 阻断态在三处一致：四检明细、开工按钮态、执行器页统计（均为 0 个健康 / 共 M 个）
+      - 每个节点在无可用工具时标红，并给出候选 CLI 与选择理由（而不是只给一句「环境未就绪」）
+    failure_paths:
+      - trigger: 用户手动把一个不健康 CLI 指定给节点后试图开工
+        expect: 该节点工具位标红、env 仍不通过；提示该 CLI 的具体不可用原因，不允许以「已手动指定」越过健康检查
+    evidence:
+      - 0 健康态的草案截图、置灰按钮态、接入后回流截图
+    status: red
+
+  - id: TC-141.S03
+    title: 自动解析按节点能力上浮，并在每行显示选择理由
+    kind: happy
+    automation: integration
+    preconditions:
+      - 本机 3 个健康 CLI：其中 1 个带本地 IDE 上下文（Cursor 类）、2 个只有命令行工作区
+      - 草案含 3 个实现类节点（前端 / 后端 / 集成）、5 个读写与测试类节点
+    steps:
+      - action: 以「自动」策略生成草案
+        expect: 3 个实现类节点落在带 IDE 上下文的那个 CLI；读写与测试类落在健康 CLI 里按能力排序靠前的一个；每行都写明理由（如「实现节点 · 优先有本地 IDE 上下文」）
+      - action: 手动把其中一个实现节点改到另一个 CLI
+        expect: 该节点工具与理由同时变化（变为「手动指定（单节点覆盖）」），其余节点不变；env 立即重算
+      - action: 把该节点恢复为自动
+        expect: 回到按能力解析的结果与原始理由；不残留覆盖记录
+      - action: 把草案策略改为「全部固定某 CLI」
+        expect: 全部节点改走该 CLI，每行理由变为「草案固定『X』」；此时不再按能力上浮
+    assertions:
+      - 解析顺序恒为 节点显式 > 草案固定 > 自动，三层覆盖互不越界
+      - 每行都能用一句话解释「为什么是这个工具」，理由与打分依据一致（IDE 上下文 / 可写文件 / 可恢复）
+      - 不存在「回落内置」路径：挑不到带 IDE 上下文的健康 CLI 时，按同一批健康 CLI 取次优并标注，节点拿不到任何工具则标红
+    evidence:
+      - 解析结果与理由对照表（8 个节点）、覆盖前后的理由变化
+    status: red
+
+  - id: TC-141.S04
     title: 四粒度切换的作用域互不越界
     kind: happy
     automation: integration
     preconditions:
-      - 系统偏好已设为内置执行器
-      - 本次草案已把某实现节点指定为外部 CLI
+      - 系统偏好已设为「自动」
+      - 本次草案已把某实现节点指定为 Cursor Agent
     steps:
       - action: 只改系统偏好（不改草案）
         expect: 已生成的草案与已开工的 Run 不受影响，新开的草案才继承新偏好
@@ -66,12 +122,12 @@ scenarios:
         expect: 生成新 Assignment，旧 Assignment 置终态不再可写
     assertions:
       - 四种粒度各自只作用在自己的范围，回写路径可分辨（草案 / 偏好 / 节点 / Assignment）
-      - 任何一次切换都留审计：谁在何时把哪个节点从哪个工具改成哪个工具，依据是什么
+      - 任何一次切换都留审计：谁在何时把哪个节点从哪个工具改成哪个工具，依据是什么（含自动解析的理由）
     evidence:
       - 四种粒度切换后的生效范围对比表
     status: red
 
-  - id: TC-141.S03
+  - id: TC-141.S05
     title: 重派时旧 Assignment 终态必须是 cancelled
     kind: boundary
     automation: integration
@@ -94,7 +150,7 @@ scenarios:
       - 重派前后 Assignment 行与 live 唯一索引的执行结果
     status: red
 
-  - id: TC-141.S04
+  - id: TC-141.S06
     title: 已 dispatched 不可原地改工具，代价必须可见
     kind: error
     automation: e2e
@@ -104,12 +160,13 @@ scenarios:
       - action: 在节点上直接改执行工具
         expect: 拒绝原地修改并说明"已派发节点只能重派"
       - action: 打开"中止并重派"弹窗
-        expect: 明确列出四项代价：从头执行、新 Assignment、产物带过去、会话跟着员工与检查点
+        expect: 明确列出四项代价：从头执行、新 Assignment、产物带过去、会话跟着员工与检查点；换到列表只含本机 CLI，不健康条目置灰并标原因
       - action: 取消弹窗
         expect: 节点状态、Assignment、会话均不变
     assertions:
       - 代价清单四项齐全且与实际行为一致（说"从头执行"就真的不续用旧 attempt 的中间态）
       - 用户确认前不发生任何写入
+      - 重派后的执行器同样必须是健康 CLI，不存在改到不健康工具上继续跑的路径
     evidence:
       - 弹窗截图与取消前后的状态对比
     status: red

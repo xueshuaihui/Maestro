@@ -1,22 +1,22 @@
 {
   "generated_by": "scripts/case_lint.py",
   "clusters": 73,
-  "scenarios": 328,
+  "scenarios": 330,
   "requirements_total": 132,
   "requirements_covered": 132,
   "requirements_uncovered": 0,
   "requirements_single_scenario": 0,
   "by_automation": {
-    "integration": 227,
+    "integration": 228,
     "contract": 48,
     "client": 32,
     "manual": 13,
-    "e2e": 6,
+    "e2e": 7,
     "unit": 2
   },
   "by_kind": {
-    "happy": 109,
-    "error": 29,
+    "happy": 110,
+    "error": 30,
     "boundary": 78,
     "state": 39,
     "recovery": 29,
@@ -25,7 +25,7 @@
     "nfr": 4
   },
   "by_status": {
-    "red": 280,
+    "red": 282,
     "green": 48
   },
   "by_tier": {
@@ -124,10 +124,10 @@
       "error": 4
     },
     "P15": {
-      "scenarios": 9,
+      "scenarios": 11,
       "state_probe": 1,
-      "happy": 3,
-      "error": 2
+      "happy": 4,
+      "error": 3
     },
     "P16": {
       "scenarios": 9,

@@ -16,7 +16,7 @@
  <div class="nav-label">运行与记录</div>
  <div class="nav" data-page="sessions">⇄ 会话记录</div>
  <div class="nav" data-page="knowledge">◇ 知识库</div>
- <div class="nav" data-page="executors">⌘ 执行器 <small id="cliCount">4</small></div>
+ <div class="nav" data-page="executors">⌘ 执行器 <small id="cliCount">3</small></div>
  <div class="nav" data-page="runs">◫ 执行中心</div>
  <div class="nav-label">团队资产</div>
  <div class="nav" data-page="teams">♟ 团队库</div>
@@ -34,22 +34,19 @@
 <script>
 /* 执行器统一目录（唯一数据源；getCli 与第二脚本的 ex/exName 均读这份） */
 const EXECS=[
-  {id:'builtin',name:'内置执行器',kind:'maestro.builtin',builtin:true,health:'healthy',auth:'平台凭证有效',quota:68,
+  {id:'dsh',name:'DeepSeek Harness',kind:'deepseek-harness',health:'healthy',auth:'已登录',quota:null,
    caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:false},
-   note:'随应用提供 · 沙箱内读写与执行 · 看不到本地未提交改动',recent:'11 分钟前',nodes:38},
-  {id:'dsh',name:'DeepSeek Harness',kind:'deepseek-harness',builtin:false,health:'healthy',auth:'已登录',quota:null,
-   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:false},
-   note:'1.8.2 · ACP/stdio · 员工会话常用宿主',recent:'今天 10:16',nodes:9},
-  {id:'cursor',name:'Cursor Agent',kind:'cursor-agent',builtin:false,health:'healthy',auth:'已登录',quota:null,
+   note:'1.8.2 · ACP/stdio · 本机已登录 · 无 IDE 上下文',recent:'今天 10:16',nodes:9},
+  {id:'cursor',name:'Cursor Agent',kind:'cursor-agent',health:'healthy',auth:'已登录',quota:null,
    caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
    note:'0.49.6 · 有本地 IDE 上下文与未提交改动',recent:'今天 09:12',nodes:12},
-  {id:'codex',name:'Codex CLI',kind:'codex',builtin:false,health:'healthy',auth:'已配置',quota:null,
+  {id:'codex',name:'Codex CLI',kind:'codex',health:'healthy',auth:'已配置',quota:null,
    caps:{files:true,terminal:true,net:false,resume:false,gui:false,ide:false},
    note:'0.2.1 · 沙箱模式，不支持会话恢复',recent:'昨天',nodes:4},
-  {id:'claude',name:'Claude Code',kind:'claude-code',builtin:false,health:'unhealthy',auth:'登录已过期',quota:null,
+  {id:'claude',name:'Claude Code',kind:'claude-code',health:'unhealthy',auth:'登录已过期',quota:null,
    caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
    note:'需要重新授权后才能使用',recent:'3 天前',nodes:0},
-  {id:'wb',name:'WorkBuddy CLI',kind:'workbuddy',builtin:false,health:'unhealthy',auth:'—',quota:null,
+  {id:'wb',name:'WorkBuddy CLI',kind:'workbuddy',health:'unhealthy',auth:'—',quota:null,
    caps:{files:true,terminal:false,net:true,resume:false,gui:false,ide:false},
    note:'已发现，但没有可用 Adapter，不能分配',recent:'—',nodes:0}
 ];
@@ -324,13 +321,32 @@ function mkDraft(raw,flowKey){
     policy:'auto',overrides:{},dir:'~/www/settlement',acc:f.acc.slice(),launched:false};
 }
 
+const ldHealthy=()=>EXECS.filter(e=>e.health==='healthy');
+function ldExecScore(e,node){
+  // 实现类节点（要改本地仓库、看未提交改动）最看 IDE 上下文与可执行命令；纯读写/测试类看文件读写与恢复能力。
+  if(node.local)return (e.caps.ide?4:0)+(e.caps.terminal?2:0)+(e.caps.resume?1:0)-(e.caps.files?0:3);
+  return (e.caps.files?2:0)+(e.caps.terminal?1:0)+(e.caps.resume?1:0);
+}
+function ldAutoPick(d,node){
+  const healthy=ldHealthy();
+  if(!healthy.length)return null;                       // 没有健康 CLI 就是不解析，不设兜底
+  return healthy.slice().sort((a,b)=>ldExecScore(b,node)-ldExecScore(a,node))[0];
+}
 function ldAutoExec(d,node){
   if(node.type!=='agent')return null;
   if(d.overrides[node.id])return ex(d.overrides[node.id]);
   if(d.policy!=='auto')return ex(d.policy);
-  const b=ex('builtin'), healthyExt=EXECS.filter(e=>!e.builtin&&e.health==='healthy');
-  if(node.local)return healthyExt[0]||(b.health==='healthy'?b:null);
-  return b.health==='healthy'?b:healthyExt[0]||null;
+  return ldAutoPick(d,node);
+}
+/* 每个节点为什么落到这个工具——必须能一句话解释，且会显示在抽屉与开工卡上 */
+function ldReason(d,node){
+  if(node.type!=='agent')return '人工节点 · 不分配执行工具';
+  if(d.overrides[node.id])return '手动指定（单节点覆盖）';
+  if(d.policy!=='auto')return '草案固定「'+exName(d.policy)+'」';
+  if(!ldHealthy().length)return '本机没有健康 CLI —— 开工会被阻断';
+  const t=ldAutoPick(d,node);
+  if(node.local)return t.caps.ide?'实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）':'实现类里没有带 IDE 上下文的健康 CLI，按能力取次优';
+  return '读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）';
 }
 function ldAgentNodes(d){return d.nodes.filter(n=>n.type==='agent')}
 function ldChecks(d){
@@ -342,16 +358,19 @@ function ldChecks(d){
   const miss=ldAgentNodes(d).filter(n=>!d.mapping[n.id]);
   out.push({k:'crew',name:'人齐',ok:miss.length===0,detail:miss.length?('缺 '+miss.map(n=>n.name).join('、')):(new Set(Object.values(d.mapping)).size+' 人已匹配')});
   const noTool=ldAgentNodes(d).filter(n=>!ldAutoExec(d,n));
-  const b=ex('builtin');
-  out.push({k:'env',name:'环境就绪',ok:noTool.length===0&&b.health!=='unhealthy',
-    detail:noTool.length?(noTool.length+' 个节点没有可执行的工具'):('内置执行器 '+(b.quota?'额度 '+b.quota+'%':'可用')+' · '+d.dir)});
+  const healthy=ldHealthy().length;
+  out.push({k:'env',name:'环境就绪',ok:healthy>0&&noTool.length===0,
+    detail:(healthy?'':'本机没有健康 CLI，开工不可提交 · ')
+      +'执行器：'+healthy+' 个健康 / 共 '+EXECS.length+' 个'
+      +(noTool.length?' · '+noTool.length+' 个节点没有可执行的工具':'')
+      +(healthy&&!noTool.length?' · '+d.dir:'')});
   return out;
 }
 const ldReady=d=>ldChecks(d).every(c=>c.ok);
 function ldCounts(d){
-  let b=0,e=0,m=0;
-  ldAgentNodes(d).forEach(n=>{const t=ldAutoExec(d,n); if(!t)m++; else if(t.builtin)b++; else e++});
-  return {b,e,m};
+  const by={};let m=0;
+  ldAgentNodes(d).forEach(n=>{const t=ldAutoExec(d,n); if(!t)m++; else by[t.id]=(by[t.id]||0)+1});
+  return {by,m,healthy:ldHealthy().length,total:EXECS.length};
 }
 function empById(id){return employees.find(x=>x.id===id)}
 function roleName(id){const r=roles.find(x=>x.id===id);return r?r.name:id}
@@ -407,7 +426,9 @@ function ldChat(d){
           ${Object.entries(d.mapping).slice(0,5).map(([nid,eid])=>`<span class="tag">${esc(empById(eid)?empById(eid).name:eid)}</span>`).join(' ')}${Object.keys(d.mapping).length>5?'<span class="tiny muted"> 等</span>':''}
           ${btn('看映射','ldMap()','sm')}</span></div>`);
         rows.push(`<div class="kv ${flashCls('tool',d.policy)}"><b>在哪跑</b><span>${d.policy==='auto'
-            ? `<span style="color:var(--green)">●</span> 自动 · 内置 ${c.b} 个 · 外部 ${c.e} 个（实现类节点）`
+            ? (c.healthy
+                ? `<span style="color:var(--green)">●</span> 自动 · 按节点能力上浮 · 执行器 ${c.healthy} 个健康 / 共 ${c.total} 个`
+                : `<span style="color:var(--red)">●</span> 本机没有健康 CLI · 开工不可提交 ${btn('去接入','nav(\'executors\')','sm')}`)
             : `<span style="color:${ex(d.policy).health==='healthy'?'var(--green)':'var(--red)'}">●</span> 全部固定 ${exName(d.policy)}${ex(d.policy).health==='healthy'?'':'（不可用）'}`}
           ${c.m?`<span class="badge red">${c.m} 个节点无工具</span>`:''} ${btn('换','ldPolicy()','sm')}</span></div>`);
         const ok=KD_OK();
@@ -445,12 +466,12 @@ function ldBoard(d){
     <div class="field"><label>工作目录</label><input value="${esc(d.dir)}" onchange="LD.draft.dir=this.value;render()"></div></section>`;
   const mid=`<section class="card pad"><b class="title">怎么做 / 谁来做 / 在哪跑</b>
     <div class="kv ${flashCls('flow',d.flowKey)}"><b>流程</b><span>${d.flow.name} · ${d.nodes.length} 节点 ${btn('换','ldFlow()','sm')}</span></div>
-    <div class="kv ${flashCls('tool',d.policy)}"><b>执行策略</b><span>${d.policy==='auto'?`自动 · 内置 ${c.b} · 外部 ${c.e}`:'全部固定 '+exName(d.policy)} ${btn('换','ldPolicy()','sm')}</span></div>
+    <div class="kv ${flashCls('tool',d.policy)}"><b>执行策略</b><span>${d.policy==='auto'?`自动 · 按能力解析（健康 ${c.healthy} / 共 ${c.total}）`:'全部固定 '+exName(d.policy)} ${btn('换','ldPolicy()','sm')}</span></div>
     <div class="kv"><b>知识</b><span>${ok.length} 条 ${btn('看','ldKnow()','sm')}</span></div>
     <div style="margin-top:10px">${d.nodes.map(n=>`<div class="node-map ${flashCls('person',n.id)} ${flashCls('node',n.id)}">
       <div><b>${esc(n.name)}</b><div class="tiny muted">${roleName(n.role)}${n.type==='approval'?' · 人工':''}</div></div>
       <div>${n.type==='approval'?'<span class="tiny muted">不分配员工</span>':`<span class="tag">${esc(empById(d.mapping[n.id])?empById(d.mapping[n.id]).name:'未分配')}</span>`}</div>
-      <div class="tiny">${n.type==='approval'?'<span class="muted">不适用</span>':(function(){const t=ldAutoExec(d,n);return t?`${t.builtin?'内置':'外部'} · ${esc(t.name)}`:'<span style="color:var(--red)">无可用工具</span>'})()}${d.overrides[n.id]?' <span class="badge purple">手动</span>':''}</div>
+      <div class="tiny">${n.type==='approval'?'<span class="muted">不适用</span>':(function(){const t=ldAutoExec(d,n);return t?`<b>${esc(t.name)}</b><div class="tiny muted">${esc(ldReason(d,n))}</div>`:'<span style="color:var(--red)">无可用工具</span>'})()}${d.overrides[n.id]?' <span class="badge purple">手动</span>':''}</div>
     </div>`).join('')}</div>
     <div class="tiny muted" style="margin-top:8px">${btn('看映射（可逐节点覆盖）','ldMap()','sm')}</div></section>`;
   const right=`<section class="card pad"><b class="title">就绪检查</b>
@@ -506,28 +527,28 @@ function ldFlow(){
 }
 function ldPolicy(){
   const c=ldCounts(LD.draft);
-  openModal(`<h3>执行策略</h3><div class="sub">默认用内置执行器；要在本地仓库现场改代码的节点自动上浮外部 CLI。只改默认值，单节点仍可覆盖。</div>
+  openModal(`<h3>执行策略</h3><div class="sub">默认按节点能力挑本机健康 CLI：实现类优先有本地 IDE 上下文的（Cursor 类）。只改默认值，单节点仍可覆盖；没有健康 CLI 就没有兜底。</div>
   <div class="checkrow" style="cursor:pointer" onclick="LD.draft.policy='auto';closeModal();render();toast('执行策略：自动')">
-    <span class="badge ${LD.draft.policy==='auto'?'green':''}">推荐</span><div><b>自动</b><div class="tiny muted">内置 ${c.b} · 外部 ${c.e}${c.m?' · 缺工具 '+c.m:''}</div></div></div>
+    <span class="badge ${LD.draft.policy==='auto'?'green':''}">推荐</span><div><b>自动（按能力上浮）</b><div class="tiny muted">健康 ${c.healthy} / 共 ${c.total}${c.m?' · 缺工具 '+c.m:''}${c.healthy?'':' · <span style="color:var(--red)">没有健康 CLI，会阻断开工</span>'}</div></div></div>
   ${EXECS.map(e=>`<div class="checkrow" style="cursor:pointer" onclick="LD.draft.policy='${e.id}';closeModal();render();toast('全部固定 ${e.name}')">
-    <span class="badge ${e.builtin?'blue':' '}">${e.builtin?'内置':'外部'}</span><div><b>全部固定 ${e.name}</b>
+    <span class="badge ${e.health==='healthy'?'purple':'red'}">外部</span><div><b>全部固定 ${e.name}</b>
     <div class="tiny muted">${e.note}${e.health!=='healthy'?' · <span style="color:var(--red)">当前不可用，会阻断开工</span>':''}</div></div></div>`).join('')}
   <div class="tiny muted" style="margin-top:8px">已开始的节点不能在这里改，只能在运行现场「重派」。</div>
   <div class="foot">${btn('取消','closeModal()')}</div>`);
 }
 function ldMap(){
   const d=LD.draft;
-  openModal(`<h3>节点执行人映射（本次需求）</h3><div class="sub">员工是执行者，执行工具是宿主；默认按「节点能力 × 工具能力 × 健康」解析。</div>
-  <table class="table"><thead><tr><th>节点</th><th>岗位</th><th>本次执行人</th><th>执行工具</th></tr></thead><tbody>
+  openModal(`<h3>节点执行人映射（本次需求）</h3><div class="sub">员工是执行者，执行工具是本机宿主；默认值来自「上次开工 + 按节点能力上浮」，每行都写明为什么选它。</div>
+  <table class="table"><thead><tr><th>节点</th><th>岗位</th><th>本次执行人</th><th>执行工具（含理由）</th></tr></thead><tbody>
   ${d.nodes.map(n=>`<tr><td><b>${esc(n.name)}</b><div class="tiny muted">${n.id}${n.local?' · 需本地上下文':''}</div></td><td>${roleName(n.role)}</td>
     <td>${n.type==='approval'?'<span class="tiny muted">人工审批</span>':`<select onchange="LD.draft.mapping['${n.id}']=this.value;render()" style="border:1px solid var(--line);border-radius:7px;padding:5px">
       <option value="">— 未分配 —</option>
       ${employees.filter(e=>e.roles.includes(n.role)).map(e=>`<option value="${e.id}" ${d.mapping[n.id]===e.id?'selected':''}>${e.name}</option>`).join('')}
     </select>`}</td>
     <td>${n.type==='approval'?'<span class="tiny muted">不适用</span>':`<select onchange="ldSetTool('${n.id}',this.value)" style="border:1px solid var(--line);border-radius:7px;padding:5px">
-      <option value="">自动（${ldAutoExec(d,n)?exName(ldAutoExec(d,n).id):'无可用'}）</option>
-      ${EXECS.map(e=>`<option value="${e.id}" ${d.overrides[n.id]===e.id?'selected':''} ${e.health!=='healthy'?'disabled':''}>${e.name}${e.builtin?'（内置）':''}${e.health!=='healthy'?'（不可用）':''}</option>`).join('')}
-    </select>`}</td></tr>`).join('')}
+      <option value="">自动（${ldAutoExec(d,n)?exName(ldAutoExec(d,n).id):'本机无健康 CLI'}）</option>
+      ${EXECS.map(e=>`<option value="${e.id}" ${d.overrides[n.id]===e.id?'selected':''} ${e.health!=='healthy'?'disabled':''}>${e.name}${e.health!=='healthy'?'（不可用）':''}</option>`).join('')}
+    </select><div class="tiny ${ldAutoExec(d,n)?'muted':''}" ${ldAutoExec(d,n)?'':'style="color:var(--red)"'}>${esc(ldReason(d,n))}</div>`}</td></tr>`).join('')}
   </tbody></table>
   <div class="tiny muted" style="margin-top:10px">换工具不换人：会话跟着员工走，用检查点与产物续接；已 dispatched 的节点只能「重派」（新 Assignment），不能原地改。</div>
   <div class="foot">${btn('全部用推荐','ldAllRec()')} ${btn('完成','closeModal()','primary')}</div>`);
@@ -573,10 +594,10 @@ function ldRevise(){
       flash={kind:'flow',id:fk,label:f.name};
       done='已换成「'+f.name+'」流程，节点映射已按新流程重算'+(d.policy!=='auto'?'；执行策略保持「'+exName(d.policy)+'」':'')+(kept?'；保留 '+kept+' 个节点的工具覆盖':'')+(dropped?'；'+dropped+' 个覆盖随旧节点失效已清除':'')}
   }
-  // 2. 换执行工具：用 Codex 跑 / 用内置执行器 / 用 Cursor …
+  // 2. 换执行工具：用 Codex 跑 / 用 Cursor / 全都用 DeepSeek Harness …
   if(!done){
-    let m=t.match(/用\s*(内置执行器|DeepSeek Harness|Cursor|Codex|Claude|WorkBuddy)/i);
-    if(m){const map={'内置执行器':'builtin','deepseek harness':'dsh','cursor':'cursor','codex':'codex','claude':'claude','workbuddy':'wb'};
+    let m=t.match(/用\s*(DeepSeek Harness|Cursor|Codex|Claude|WorkBuddy)/i);
+    if(m){const map={'deepseek harness':'dsh','cursor':'cursor','codex':'codex','claude':'claude','workbuddy':'wb'};
       const id=map[m[1].toLowerCase()];
       if(id){d.policy=id;flash={kind:'tool',id,label:exName(id)};
         done='执行策略：全部固定 '+exName(id)+(ex(id).health==='healthy'?'':'（当前不可用，会阻断）')}}
@@ -634,7 +655,7 @@ function ldLaunch(){
 
 /* ---------- 6. 运行现场：节点 × 人 × 工具 × 会话 × 重派 ---------- */
 const LIVE={runId:'RUN-042',reassign:{},tab:'nodes'};
-function toolOf(id){return ex(id)||ex('builtin');}
+function toolOf(id){return ex(id)||null;}
 function livePage(){
   const r=runs.find(x=>x.id===LIVE.runId)||runs[0];
   const tasks=r.tasks||[];
@@ -648,19 +669,20 @@ function livePage(){
     const emp=empById(t.employeeId||t.plannedEmployeeId);
     return {t,tool,re,s,peerCount,localNode,emp};
   });
-  const b=rows.filter(x=>x.tool&&x.tool.builtin).length,e=rows.filter(x=>x.tool&&!x.tool.builtin).length;
-  const drift=rows.filter(x=>x.localNode&&x.tool&&x.tool.builtin).length;
+  const withTool=rows.filter(x=>x.tool).length;
+  const noTool=rows.filter(x=>x.t.role&&!x.tool).length;
+  const drift=rows.filter(x=>x.localNode&&x.tool&&!x.tool.caps.ide).length;
   return `${head('运行 / 运行现场',r.title+' · '+r.id,
     `${r.workflowName} v${r.workflowVersion} · ${r.teamName} v${r.teamVersion} · 进度 ${r.progress}%`,
     btn('事件时间线',`showEvents('${r.id}')`)+btn('会话记录','nav(&#39;sessions&#39;)')+' '+btn('执行器','nav(&#39;executors&#39;)'))}
   <div class="grid four" style="margin-bottom:14px">
     <div class="card stat"><div class="muted tiny">运行中节点</div><b>${tasks.filter(t=>t.state==='执行中').length}</b></div>
-    <div class="card stat"><div class="muted tiny">内置执行器</div><b>${b}</b></div>
-    <div class="card stat"><div class="muted tiny">外部 CLI</div><b>${e}</b></div>
+    <div class="card stat"><div class="muted tiny">已解析到 CLI 的节点</div><b>${withTool}</b></div>
+    <div class="card stat"><div class="muted tiny">待解析 / 无工具</div><b style="color:${noTool?'var(--red)':'inherit'}">${noTool}</b></div>
     <div class="card stat"><div class="muted tiny">本地上下文缺口</div><b style="color:${drift?'var(--amber)':'inherit'}">${drift}</b></div>
   </div>
-  ${drift?`<div class="notice warn"><b>${drift} 个实现类节点正在内置执行器里跑</b>
-    <div class="sub">沙箱里看不到本地未提交改动。产物会标注执行环境；需要现场改代码时可在节点上「重派」到 Cursor。</div></div>`:''}
+  ${drift?`<div class="notice warn"><b>${drift} 个实现类节点落在没有 IDE 上下文的 CLI 上</b>
+    <div class="sub">看不到本地未提交改动，产物只能标执行环境。可在节点上「重派」到 Cursor 类 CLI，代价会写在弹窗里。</div></div>`:''}
   <section class="card pad">
     <div class="between"><b class="title" style="margin:0">节点 × 执行人 × 执行工具 × 会话</b>
       <span class="tiny muted">换工具不换人；已 dispatched 只能重派</span></div>
@@ -668,7 +690,7 @@ function livePage(){
     ${rows.map(x=>`<tr>
       <td><b>${esc(x.t.name)}</b><div class="tiny muted">${x.t.nodeId} · ${x.t.role?roleName(x.t.role):'人工节点'}${x.localNode?' · 需本地上下文':''}</div></td>
       <td>${x.emp?esc(x.emp.name):'—'}</td>
-      <td>${x.tool?`<span class="badge ${x.tool.builtin?'blue':'purple'}">${x.tool.builtin?'内置':'外部'}</span> ${esc(x.tool.name)}
+      <td>${x.tool?`<span class="badge purple">外部</span> ${esc(x.tool.name)}
         ${x.re?'<div class="tiny" style="color:var(--purple)">已重派 · Assignment #2</div>':'<div class="tiny muted">自动解析</div>'}`:(x.t.role?'<span class="tiny muted">待分配（任务启动时解析）</span>':'<span class="tiny muted">不适用（人工审批）</span>')}</td>
       <td>${x.s?`<span class="tag" style="cursor:pointer" onclick="nav(&#39;sessions&#39;);SESS.active=&#39;${x.s.id}&#39;;render()">${x.s.turns} 轮 · ${x.s.state==='open'?'进行中':'已封存'}</span>`:'<span class="tiny muted">未开始</span>'}
         ${x.peerCount?`<span class="badge amber" style="margin-left:4px">同行会话 ${x.peerCount}</span>`:''}</td>
@@ -680,7 +702,7 @@ function livePage(){
 function ldReassign(taskId){
   const r=runs.find(x=>x.id===LIVE.runId)||runs[0];
   const t=(r.tasks||[]).find(x=>x.id===taskId);if(!t)return;
-  const cur=LIVE.reassign[taskId]||t.cliId||'builtin';
+  const cur=LIVE.reassign[taskId]||t.cliId||(ldHealthy()[0]||{}).id||'';
   const running=t.state==='执行中';
   openModal(`<h3>重派「${esc(t.name)}」</h3>
     <div class="sub">${running?'该节点已 dispatched：不能原地改工具，会中止当前执行并新建 Assignment。':'该节点还未开始：可直接换工具。'}</div>
@@ -691,7 +713,7 @@ function ldReassign(taskId){
       <div>④ 会话跟着员工与检查点：员工与员工会话不变，靠检查点续接，不跨 CLI 复用 Host Session。</div></div></div>
     <div class="field"><label>换到</label>
       <select id="reTool" style="border:1px solid var(--line);border-radius:8px;padding:9px">
-      ${EXECS.map(e=>`<option value="${e.id}" ${e.id===cur?'selected':''} ${e.health!=='healthy'?'disabled':''}>${e.name}${e.builtin?'（内置）':''}${e.health!=='healthy'?'（不可用）':''}</option>`).join('')}
+      ${EXECS.map(e=>`<option value="${e.id}" ${e.id===cur?'selected':''} ${e.health!=='healthy'?'disabled':''}>${e.name}${e.health!=='healthy'?'（不可用）':''}</option>`).join('')}
       </select></div>
     <div class="foot">${btn('取消','closeModal()')} <button class="btn primary" onclick="ldDoReassign('${taskId}')">${running?'中止并重派':'确认重派'}</button></div>`);
 }
@@ -927,19 +949,20 @@ const EXEC={policy:'auto'};
 function executorsPage(){
   const c=ldCounts({nodes:[{id:'a',type:'agent',local:false},{id:'b',type:'agent',local:false},{id:'c',type:'agent',local:true},{id:'d',type:'agent',local:true}],overrides:{},policy:'auto'});
   const capCell=v=>v?'<span style="color:var(--green)">✓</span>':'<span class="muted">—</span>';
-  return `${head('运行 / 执行器','执行器与默认策略',
-    '内置执行器随应用提供，开箱可用；外部 CLI 是能力增强（本地 IDE 上下文、未提交改动）。默认内置，按节点上浮，随时可换。',
-    btn('重新扫描',`toast('扫描完成：'+EXECS.length+' 个执行器，'+EXECS.filter(c=>c.health==='healthy').length+' 个可用（演示）')`))}
+  const byId={};Object.keys(c.by).forEach(k=>byId[k]=c.by[k]);
+  return `${head('运行 / 执行器','本机执行器目录',
+    '执行器全部来自本机已接入的 CLI：扫描发现或手动添加命令，能力位与健康在接入时探测。应用自身不带执行引擎。',
+    btn('扫描本机',`toast('扫描完成：'+EXECS.length+' 个 CLI，'+EXECS.filter(c=>c.health==='healthy').length+' 个健康（演示）')`)+btn('手动添加命令',`toast('手动添加：填入命令与参数 → 探测能力位 → 落成一条 adapter 记录（演示）')`))}
   <div class="grid two" style="margin-bottom:14px">
     <section class="card pad"><b class="title">默认策略</b>
-      ${['auto','builtin','cursor'].map(p=>`<div class="checkrow" style="cursor:pointer" onclick="EXEC.policy='${p}';render()">
-        <span class="badge ${EXEC.policy===p?'green':''}">${p==='auto'?'推荐':p==='builtin'?'内置':'外部'}</span>
-        <div><b>${p==='auto'?'自动：内置优先，本地上下文上浮':p==='builtin'?'全部用内置执行器':'全部固定 Cursor Agent'}</b>
-        <div class="tiny muted">${p==='auto'?'普通节点用内置；实现、集成验证这类节点上浮到健康外部 CLI':p==='builtin'?'统一账单、统一沙箱；看不到本地未提交改动':p==='cursor'?'本地 IDE 上下文最好；没装 Cursor 的机器会阻断':''}</div></div></div>`).join('')}
+      ${['auto','cursor','codex'].map(p=>`<div class="checkrow" style="cursor:pointer" onclick="EXEC.policy='${p}';render()">
+        <span class="badge ${EXEC.policy===p?'green':'purple'}">${p==='auto'?'推荐':'外部'}</span>
+        <div><b>${p==='auto'?'自动：按节点能力挑健康 CLI':p==='cursor'?'全部固定 Cursor Agent':'全部固定 Codex CLI'}</b>
+        <div class="tiny muted">${p==='auto'?'实现/集成类优先带本地 IDE 上下文的 CLI，读写与测试类用任意健康 CLI；没有回落到内置的路径':p==='cursor'?'本地 IDE 上下文最好；没装 Cursor 的机器会阻断开工':p==='codex'?'命令行可写工作区；看不到 IDE 内的未提交改动':''}</div></div></div>`).join('')}
       <div class="notice good" style="margin-top:10px"><b>自动策略下的解析预览</b>
-        <div class="sub">4 个示例节点：内置 ${c.b} · 外部 ${c.e} · 无工具 ${c.m}。解析顺序＝节点显式 &gt; 草案固定 &gt; 自动。</div></div>
-      <div class="notice" style="margin-top:10px"><b>内置执行器的额度</b>
-        <div class="sub">按节点执行时长折算，随订阅额度；外部 CLI 走各自的账号与额度，Maestro 只记录用量。额度耗尽时自动策略会降级到健康外部 CLI，并在开工前提示。</div></div>
+        <div class="sub">4 个示例节点：实现 2 个 → ${['cursor','dsh'].filter(k=>byId[k]).map(k=>exName(k)+' '+byId[k]).join(' · ')||'无'}；其余 → 无工具 ${c.m}。解析顺序＝节点显式 &gt; 草案固定 &gt; 自动。</div></div>
+      <div class="notice ${c.healthy?'':'warn'}" style="margin-top:10px"><b>${c.healthy?'额度与账号都归各自的 CLI':'本机没有健康 CLI'}</b>
+        <div class="sub">${c.healthy?'Maestro 只记录用量，不代扣额度，也没有应用内额度池。':'四检的「环境就绪」不会通过，开工按钮置灰、不允许先开工后补工具。先扫描本机，或手动添加一条命令。'}</div></div>
     </section>
     <section class="card pad"><b class="title">切换的四个粒度</b>
       <table class="table"><thead><tr><th style="white-space:nowrap">粒度</th><th style="white-space:nowrap">位置</th><th>何时可切</th></tr></thead><tbody>
@@ -953,18 +976,19 @@ function executorsPage(){
     </section>
   </div>
   <section class="card pad">
-    <div class="between"><b class="title" style="margin:0">执行器清单</b><span class="tiny muted">内置执行器不可移除；外部 CLI 由扫描发现</span></div>
+    <div class="between"><b class="title" style="margin:0">执行器清单（${EXECS.length}）</b><span class="tiny muted">${c.healthy} 个健康 / 共 ${EXECS.length} 个 · 全部由本机接入</span></div>
     <table class="table" style="margin-top:10px"><thead><tr>
       <th>执行器</th><th>类型</th><th>文件</th><th>命令</th><th>网络</th><th>恢复</th><th>本地 IDE</th><th>健康</th><th>最近使用</th></tr></thead><tbody>
-    ${EXECS.map(e=>`<tr><td><b>${e.name}</b>${e.builtin?' <span class="badge blue">随应用提供</span>':''}
+    ${EXECS.map(e=>`<tr><td><b>${e.name}</b>
         <div class="tiny muted">${esc(e.note)}</div>
         ${e.quota?`<div class="progress" style="max-width:180px"><span style="width:${e.quota}%"></span></div><div class="tiny muted">额度剩余 ${e.quota}%</div>`:''}</td>
-      <td><span class="badge ${e.builtin?'blue':' '}">${e.builtin?'内置':'外部'}</span><div class="tiny muted">${e.kind}</div></td>
+      <td><span class="badge purple">本机 CLI</span><div class="tiny muted">${e.kind}</div></td>
       <td>${capCell(e.caps.files)}</td><td>${capCell(e.caps.terminal)}</td><td>${capCell(e.caps.net)}</td>
       <td>${capCell(e.caps.resume)}</td><td>${capCell(e.caps.ide)}</td>
       <td>${badgeState(e.health==='healthy'?'可用':'不可用')}<div class="tiny muted">${e.auth}</div></td>
       <td class="tiny">${e.recent}<div class="tiny muted">近 30 天 ${e.nodes} 节点</div></td></tr>`).join('')}
     </tbody></table>
+    <div class="tiny muted" style="margin-top:10px">接入引导：<b>扫描本机</b>（发现 PATH 与常见安装目录里的 agent CLI，探测版本/能力位/登录态）或 <b>手动添加命令</b>（填命令与参数，探测后落成 adapter 记录）。不健康条目不会参与自动解析，但仍可手动指定。</div>
   </section>`;
 }
 
@@ -972,7 +996,7 @@ function executorsPage(){
 const TOUR=[
   {id:1,title:'写一句要做什么',desc:'打开「开工」，输入一句话，或点示例。注意：生成方案不占执行器，也不建 Run。',
    go:()=>{LD.mode='chat';ldGenText('给结算模块加一个对账页面，下周上线')}},
-  {id:2,title:'看一眼草案：四检 + 在哪跑',desc:'草案自动给出流程、人和工具。默认内置执行器；实现类节点上浮到健康的外部 CLI。',
+   {id:2,title:'看一眼草案：四检 + 在哪跑',desc:'草案自动给出流程、人和工具。执行器按节点能力解析：实现类上浮到带本地 IDE 上下文的 CLI；四检的 env 直接报「N 个健康 / 共 M 个」。',
    go:()=>{ldGenText('给结算模块加一个对账页面，下周上线')}},
   {id:3,title:'逐节点覆盖执行工具',desc:'映射抽屉里每行都能换人、换工具。换工具不换人，会话跟着员工走。',
    go:()=>{ldGenText('给结算模块加一个对账页面，下周上线');ldMap()}},
@@ -982,7 +1006,7 @@ const TOUR=[
    go:()=>{nav('live')}},
   {id:6,title:'同行会话与知识审核',desc:'工种之间的会话有议题和预算，不改变节点状态；结论要变成知识必须走审核。',
    go:()=>{SESS.active='P-014';nav('sessions')}},
-  {id:7,title:'执行器与默认策略',desc:'内置执行器随应用提供；切换分系统偏好、本次草案、单节点、已开工重派四个粒度。',
+   {id:7,title:'执行器目录与解析理由',desc:'看执行器目录（全部来自本机已接入 CLI）→ 一个实现节点被自动解析到带 IDE 上下文的 CLI → 手动把它改到另一个 CLI → 理由随之变化。',
    go:()=>{nav('executors')}}
 ];
 function openTour(){
