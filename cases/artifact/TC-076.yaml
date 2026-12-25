@@ -3,7 +3,7 @@ title: Artifact Revision 生命周期与 Blob 崩溃一致性
 domain: artifact
 page: P25
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#artifacts
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#artifacts
 requirement_ids:
   - FR-ASSET-001
 notes: >-

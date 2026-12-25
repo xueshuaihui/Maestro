@@ -3,7 +3,7 @@ title: 工作流库卡片与发布状态
 domain: workflow
 page: P06
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workflows
 requirement_ids:
   - PRD-WF-001
   - PRD-WF-003

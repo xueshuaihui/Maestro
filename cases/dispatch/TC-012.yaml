@@ -3,7 +3,7 @@ title: Preflight/Start 锁定后 Assignment 不可原地覆盖
 domain: dispatch
 page: P11
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#runs
 requirement_ids:
   - PRD-ASG-002
 notes: >-

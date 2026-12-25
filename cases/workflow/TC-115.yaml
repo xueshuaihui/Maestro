@@ -3,7 +3,7 @@ title: 角色库定义与三方引用一致性
 domain: workflow
 page: P09
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#roles
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#roles
 requirement_ids:
   - PRD-ROLE-001
   - PRD-TEAM-002

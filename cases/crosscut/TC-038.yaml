@@ -3,7 +3,7 @@ title: 秘密脱敏：token、env 与私有推理不落盘
 domain: crosscut
 page: P13
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#runs
 requirement_ids:
   - NFR-PRIV-001
 notes: >-

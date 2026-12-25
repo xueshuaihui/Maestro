@@ -3,7 +3,7 @@ title: 资产快照与新版本不改变历史 Revision
 domain: asset
 page: P03
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workitems
 requirement_ids:
   - PRD-WI-002
   - PRD-TEAM-001

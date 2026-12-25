@@ -3,7 +3,7 @@ title: 设计系统在页面间的一致性
 domain: crosscut
 page: P00
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html
 requirement_ids:
   - PRD-UI-001
   - PRD-UI-002

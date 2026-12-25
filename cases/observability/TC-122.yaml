@@ -3,7 +3,7 @@ title: 执行中心 Run 列表与四类节点计数
 domain: observability
 page: P10
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#runs
 requirement_ids:
   - PRD-RUN-001
   - PRD-RUN-002

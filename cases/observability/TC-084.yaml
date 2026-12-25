@@ -3,7 +3,7 @@ title: 执行时间线与资产审核界面
 domain: observability
 page: P24
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#timeline
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#timeline
 requirement_ids:
   - FR-UI-ASSET-001
   - FR-UI-LOG-001

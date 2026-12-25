@@ -3,7 +3,7 @@ title: 五层状态分离与不可执行客户端如实呈现
 domain: startup
 page: P00
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#scan
 requirement_ids:
   - PRD-CLI-009
   - PRD-CLI-010

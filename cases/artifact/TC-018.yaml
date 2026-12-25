@@ -3,7 +3,7 @@ title: Artifact 交接与输出契约
 domain: artifact
 page: P16
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#records
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#records
 requirement_ids:
   - PRD-ART-001
   - PRD-HO-001

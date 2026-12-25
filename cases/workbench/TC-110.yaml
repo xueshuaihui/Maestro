@@ -3,7 +3,7 @@ title: 需求工作台：计数、列表与入口
 domain: workbench
 page: P01
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workitems
 requirement_ids:
   - PRD-WI-001
   - PRD-PROJ-001

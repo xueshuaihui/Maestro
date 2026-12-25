@@ -3,7 +3,7 @@ title: 角色覆盖不足时预检阻断确认
 domain: planning
 page: P02
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workitems
 requirement_ids:
   - PRD-PLAN-001
   - PRD-ROLE-001

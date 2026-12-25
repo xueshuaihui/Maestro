@@ -3,7 +3,7 @@ title: DAG 依赖、就绪解锁与失败阻断
 domain: workflow
 page: P11
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workflows
 requirement_ids:
   - PRD-RUN-001
   - PRD-RUN-002

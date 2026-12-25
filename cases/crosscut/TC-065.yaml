@@ -3,7 +3,7 @@ title: ACP 事件映射、accepted/completed 与取消竞态
 domain: crosscut
 page: P14
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#timeline
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#timeline
 requirement_ids:
   - FR-ACP-002
   - FR-ACP-004

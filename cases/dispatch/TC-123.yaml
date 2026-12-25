@@ -3,7 +3,7 @@ title: 节点分配面板：候选、会话计划与两种保存
 domain: dispatch
 page: P12
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#assign
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#assign
 requirement_ids:
   - PRD-ASG-001
   - PRD-ASG-002

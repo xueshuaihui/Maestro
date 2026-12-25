@@ -3,7 +3,7 @@ title: 员工档案与运行态汇总
 domain: workbench
 page: P08
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#employees
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#employees
 requirement_ids:
   - PRD-EMP-001
   - PRD-TEAM-001

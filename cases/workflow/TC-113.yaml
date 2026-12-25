@@ -3,7 +3,7 @@ title: 工作流编辑器画布与节点约束
 domain: workflow
 page: P07
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflow-editor
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workflow-editor
 requirement_ids:
   - PRD-WF-002
   - PRD-WF-003

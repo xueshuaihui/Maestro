@@ -3,7 +3,7 @@ title: Knowledge 审批门与作用域隔离
 domain: crosscut
 page: P28
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#knowledge
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#knowledge
 requirement_ids:
   - FR-KNOWLEDGE-001
 notes: >-

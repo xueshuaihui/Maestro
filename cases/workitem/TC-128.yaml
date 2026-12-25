@@ -3,7 +3,7 @@ title: Work Item 生命周期九态与非法迁移
 domain: workitem
 page: P03
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitem
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workitem
 requirement_ids:
   - PRD-WI-001
   - PRD-WI-002

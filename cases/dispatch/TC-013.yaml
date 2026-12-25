@@ -3,7 +3,7 @@ title: Agent Session 按需创建与 Host Binding 隔离
 domain: dispatch
 page: P14
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#runs
 requirement_ids:
   - PRD-SES-001
   - PRD-SES-002

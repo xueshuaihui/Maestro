@@ -3,7 +3,7 @@ title: 多来源发现、开放式签名与四类资源分类
 domain: startup
 page: P00
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#scan
 requirement_ids:
   - PRD-CLI-002
   - PRD-CLI-003

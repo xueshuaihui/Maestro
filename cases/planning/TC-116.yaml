@@ -3,7 +3,7 @@ title: 研发迭代看板与退出条件
 domain: planning
 page: P18
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#iterations
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#iterations
 requirement_ids:
   - PRD-PLAN-001
   - PRD-PLAN-002

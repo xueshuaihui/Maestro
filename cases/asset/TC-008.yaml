@@ -3,7 +3,7 @@ title: 团队库与团队编辑器的边界
 domain: asset
 page: P04
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#teams
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#teams
 requirement_ids:
   - PRD-TEAM-001
   - PRD-TEAM-002

@@ -3,7 +3,7 @@ title: 通知中心聚合、过滤与批量操作
 domain: notification
 page: P23
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#inbox
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#inbox
 requirement_ids:
   - PRD-NOT-001
   - PRD-NOT-002

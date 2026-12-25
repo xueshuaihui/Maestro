@@ -3,7 +3,7 @@ title: 新建需求五步向导与四种 Team/Workflow 组合
 domain: workitem
 page: P02
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workitems
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workitems
 requirement_ids:
   - PRD-WI-003
   - PRD-WF-001

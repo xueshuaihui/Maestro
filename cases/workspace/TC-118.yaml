@@ -3,7 +3,7 @@ title: 代码工作区面板与集成前置确认
 domain: workspace
 page: P20
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#workspaces
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#workspaces
 requirement_ids:
   - PRD-DEV-006
   - PRD-DEV-007

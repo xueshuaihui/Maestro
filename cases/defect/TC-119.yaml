@@ -3,7 +3,7 @@ title: 缺陷与返工管理界面
 domain: defect
 page: P21
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#defects
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#defects
 requirement_ids:
   - PRD-QA-002
   - PRD-REWORK-002

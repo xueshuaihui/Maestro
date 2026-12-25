@@ -3,7 +3,7 @@ title: 员工执行活动面板与五类宿主事件
 domain: observability
 page: P13
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#activity
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#activity
 requirement_ids:
   - PRD-SES-002
   - NFR-PRIV-001

@@ -32,12 +32,26 @@
 </div>
 <div id="modalback" class="modalback" onclick="if(event.target===this)closeModal()"><div id="modal" class="modal"></div></div><div id="toast" class="toast"></div>
 <script>
-const cliData=[
-{id:'builtin',name:'内置执行器',version:'1.0.0',path:'maestro://builtin',protocol:'Maestro Adapter / in-process',caps:['resume','stream','files','terminal'],available:true,builtin:true},
-{id:'dsh',name:'DeepSeek Harness',version:'1.8.2',path:'/usr/local/bin/dsh',protocol:'ACP / stdio',caps:['resume','stream','tools','files','terminal'],available:true},
-{id:'cursor',name:'Cursor Agent',version:'0.49.6',path:'/Applications/Cursor.app/.../cursor-agent',protocol:'ACP / local',caps:['resume','stream','files','terminal'],available:true},
-{id:'codex',name:'Codex CLI',version:'0.2.1',path:'~/.local/bin/codex',protocol:'stdio adapter',caps:['resume','tools','files','terminal'],available:true},
-{id:'workbuddy',name:'WorkBuddy CLI',version:'1.4.0',path:'~/.local/bin/workbuddy',protocol:'HTTP / SSE',caps:['stream','files'],available:false}
+/* 执行器统一目录（唯一数据源；getCli 与第二脚本的 ex/exName 均读这份） */
+const EXECS=[
+  {id:'builtin',name:'内置执行器',kind:'maestro.builtin',builtin:true,health:'healthy',auth:'平台凭证有效',quota:68,
+   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:false},
+   note:'随应用提供 · 沙箱内读写与执行 · 看不到本地未提交改动',recent:'11 分钟前',nodes:38},
+  {id:'dsh',name:'DeepSeek Harness',kind:'deepseek-harness',builtin:false,health:'healthy',auth:'已登录',quota:null,
+   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:false},
+   note:'1.8.2 · ACP/stdio · 员工会话常用宿主',recent:'今天 10:16',nodes:9},
+  {id:'cursor',name:'Cursor Agent',kind:'cursor-agent',builtin:false,health:'healthy',auth:'已登录',quota:null,
+   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
+   note:'0.49.6 · 有本地 IDE 上下文与未提交改动',recent:'今天 09:12',nodes:12},
+  {id:'codex',name:'Codex CLI',kind:'codex',builtin:false,health:'healthy',auth:'已配置',quota:null,
+   caps:{files:true,terminal:true,net:false,resume:false,gui:false,ide:false},
+   note:'0.2.1 · 沙箱模式，不支持会话恢复',recent:'昨天',nodes:4},
+  {id:'claude',name:'Claude Code',kind:'claude-code',builtin:false,health:'unhealthy',auth:'登录已过期',quota:null,
+   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
+   note:'需要重新授权后才能使用',recent:'3 天前',nodes:0},
+  {id:'wb',name:'WorkBuddy CLI',kind:'workbuddy',builtin:false,health:'unhealthy',auth:'—',quota:null,
+   caps:{files:true,terminal:false,net:true,resume:false,gui:false,ide:false},
+   note:'已发现，但没有可用 Adapter，不能分配',recent:'—',nodes:0}
 ];
 const roles=[
 {id:'pm',name:'产品经理',desc:'需求分析、PRD 编写与评审',caps:['文件读写','多轮会话']},
@@ -107,17 +121,15 @@ let runs=[
 {id:'T-044',nodeId:'N-GATE',name:'PRD 人工批准',role:null,deps:['N-PRD'],state:'待人工处理',plannedEmployeeId:null,employeeId:null,cliId:null,employeeSessionId:null,hostSessionId:null,attempt:0,activity:'等待用户批准 PRD 基线'}],events:[['昨天 15:20','需求执行方案创建','选择需求分析与 PRD 评审工作流 + 轻量产品小队'],['昨天 15:35','需求分析完成','产品分析和独立评审已汇总'],['今天 09:10','PRD 候选版本','PRD v1.0 等待人工批准']]}
 ];
 runs.forEach(r=>r.tasks.forEach(t=>{if(!t.type)t.type=t.role?'agent':'human'}));
-let page='scan',activeWorkItem='WI-042',activeRun='RUN-042',workItemWizard={step:1,workflowMode:'existing',workflowId:'WF-001',newWorkflowName:'',newWorkflowRoles:['pm','arch','fe','be','qa'],teamMode:'existing',teamId:'TEAM-001',newTeamName:'',newTeamMembers:['EMP-001','EMP-002','EMP-003','EMP-004','EMP-005'],mapping:{},saveWorkflow:true,saveTeam:true,title:'',description:''};
-const $=s=>document.querySelector(s),getCli=id=>cliData.find(x=>x.id===id),getEmp=id=>employees.find(x=>x.id===id),getRole=id=>roles.find(x=>x.id===id),getWF=id=>workflows.find(x=>x.id===id),getTeam=id=>teams.find(x=>x.id===id),getItem=id=>workItems.find(x=>x.id===id),getRun=id=>runs.find(x=>x.id===id),getSession=empId=>employeeSessions.find(x=>x.employeeId===empId),getRunForItem=itemId=>runs.find(r=>r.workItemId===itemId);
+let page='launch',activeWorkItem='WI-042',activeRun='RUN-042',workItemWizard={step:1,workflowMode:'existing',workflowId:'WF-001',newWorkflowName:'',newWorkflowRoles:['pm','arch','fe','be','qa'],teamMode:'existing',teamId:'TEAM-001',newTeamName:'',newTeamMembers:['EMP-001','EMP-002','EMP-003','EMP-004','EMP-005'],mapping:{},saveWorkflow:true,saveTeam:true,title:'',description:''};
+const $=s=>document.querySelector(s),getCli=id=>EXECS.find(x=>x.id===id),getEmp=id=>employees.find(x=>x.id===id),getRole=id=>roles.find(x=>x.id===id),getWF=id=>workflows.find(x=>x.id===id),getTeam=id=>teams.find(x=>x.id===id),getItem=id=>workItems.find(x=>x.id===id),getRun=id=>runs.find(x=>x.id===id),getSession=empId=>employeeSessions.find(x=>x.employeeId===empId),getRunForItem=itemId=>runs.find(r=>r.workItemId===itemId);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function nav(p){page=p;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));render()};document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>nav(n.dataset.page));
 function head(crumb,title,desc,action=''){ $('#crumb').textContent=crumb;return `<div class="head"><div><h1>${title}</h1><div class="sub">${desc}</div></div><div class="actions">${action}</div></div>`}
 function btn(t,fn,cls=''){return `<button class="btn ${cls}" onclick="${fn}">${t}</button>`}
-function render(){ $('#cliCount').textContent=cliData.filter(c=>c.available).length;$('#itemCount').textContent=workItems.length;$('#view').innerHTML=({scan:scanPage,workitems:workItemsPage,runs:runsPage,teams:teamsPage,workflows:workflowsPage,employees:employeesPage,roles:rolesPage,records:recordsPage,settings:settingsPage}[page]||scanPage)(); }
-function badgeState(s){let c=['执行中','运行中'].includes(s)?'blue':['已完成','可用','已验收','已发布','空闲'].includes(s)?'green':['已中断','待人工处理','待分配','等待依赖','待启动','需补齐'].includes(s)?'amber':['失败','不可用'].includes(s)?'red':' ';return `<span class="badge ${c}">${esc(s)}</span>`}
-function scanPage(){return `${head('启动初始化 / 本机 Agent CLI','本机 Agent CLI 扫描','应用启动首先扫描本机可用 Agent CLI。扫描结果进入本机执行资源池，不会创建员工、团队或员工会话。',btn('重新扫描','scanCli()','primary'))}<div class="notice"><b>启动检查已完成 · 发现 ${cliData.length} 个 CLI，${cliData.filter(c=>c.available).length} 个当前可用</b><div class="sub">检测 PATH、自定义路径、版本、协议接入能力、会话恢复能力和健康状态。</div></div><div class="grid two"><section class="card pad"><div class="between"><h3 class="title">扫描发现的 CLI</h3><span class="badge green">本机资源池</span></div><div class="scanlist">${cliData.map(c=>`<div class="cli-card"><div class="between"><b>${esc(c.name)}</b>${badgeState(c.available?'可用':'不可用')}</div><div class="tiny muted">${c.version} · ${c.protocol}</div><div class="mono">${esc(c.path)}</div><div class="pilllist" style="margin-top:8px">${c.caps.map(x=>`<span class="tag">${x}</span>`).join('')}</div><div style="margin-top:9px">${btn('重新检测',`checkCli('${c.id}')`,'sm')}</div></div>`).join('')}</div><p class="tiny muted">CLI 只在工作流节点实际分配任务时选择。员工和团队都不绑定 CLI。</p></section><section class="card pad"><h3 class="title">启动后准备顺序</h3><div class="progresslist"><div class="pstep"><i class="dot done"></i><div><b>1. Daemon 连接检查</b><div class="tiny muted">确认本机控制平面可用</div></div></div><div class="pstep"><i class="dot done"></i><div><b>2. Agent CLI 扫描</b><div class="tiny muted">发现路径、版本和能力</div></div></div><div class="pstep"><i class="dot done"></i><div><b>3. 读取团队和工作流资产</b><div class="tiny muted">检查可复用定义，不预启动任何员工</div></div></div><div class="pstep"><i class="dot"></i><div><b>4. 任务触发时按需分配</b><div class="tiny muted">节点 Ready 后，团队成员成为实际执行者并选择 CLI</div></div></div></div><div class="notice good" style="margin-top:14px"><b>核心：需求选择团队 + 工作流</b><div class="sub">工作流定义执行步骤，团队提供成员；启动后按节点把团队成员分配为执行者。</div></div>${btn('进入需求 / 任务','nav(\'workitems\')','primary')} ${btn('查看团队库','nav(\'teams\')')}</section></div>`}
-function scanCli(){toast('正在扫描本机 Agent CLI…');setTimeout(()=>{render();toast('扫描完成：CLI 资源池已更新（模拟）')},400)}function checkCli(id){toast(`${getCli(id).name} 健康检查完成（模拟）`)}
-function workItemsPage(){return `${head('工作入口 / 需求与任务','需求 / 任务','每个需求或任务选择一个工作流和一个团队。工作流定义怎么做，团队成员负责执行其中的节点。',btn('新建需求 / 任务','startWorkItemWizard()','primary'))}<div class="grid four"><div class="card stat"><div class="muted tiny">全部需求</div><b>${workItems.length}</b></div><div class="card stat"><div class="muted tiny">执行中</div><b>${workItems.filter(x=>x.state==='执行中').length}</b></div><div class="card stat"><div class="muted tiny">待人工处理</div><b>${runs.reduce((n,r)=>n+r.tasks.filter(t=>t.state==='待人工处理').length,0)}</b></div><div class="card stat"><div class="muted tiny">待验收</div><b>${workItems.filter(x=>x.state==='待验收').length}</b></div></div><div class="card" style="margin-top:15px"><table class="table"><thead><tr><th>需求 / 任务</th><th>执行工作流</th><th>执行团队</th><th>状态</th><th>创建时间</th><th></th></tr></thead><tbody>${workItems.map(w=>`<tr class="click" onclick="openWorkItem('${w.id}')"><td><b>${esc(w.title)}</b><div class="tiny muted">${w.id}</div></td><td>${esc(w.workflowSnapshot.name)} <span class="tiny muted">v${w.workflowSnapshot.version}</span></td><td>${esc(w.teamSnapshot.name)} <span class="tiny muted">v${w.teamSnapshot.version}</span></td><td>${badgeState(w.state)}</td><td>${w.created}</td><td><button class="btn sm" onclick="event.stopPropagation();openWorkItem('${w.id}')">打开 →</button></td></tr>`).join('')}</tbody></table></div>`}
+function render(){ $('#cliCount').textContent=EXECS.filter(c=>c.health==='healthy').length;$('#itemCount').textContent=workItems.length;const fn=({workitems:workItemsPage,runs:runsPage,teams:teamsPage,workflows:workflowsPage,employees:employeesPage,roles:rolesPage,records:recordsPage,settings:settingsPage}[page]||(typeof launchPage==='function'?launchPage:settingsPage));$('#view').innerHTML=fn(); }
+function badgeState(s){let c=['执行中','运行中'].includes(s)?'blue':['已完成','可用','已验收','已发布','空闲'].includes(s)?'green':['已中断','待人工处理','待分配','等待依赖','待启动','需补齐'].includes(s)?'amber':['失败','不可用','cancelled','已取消'].includes(s)?'red':' ';return `<span class="badge ${c}">${esc(s)}</span>`}
+function scanCli(){toast('正在扫描本机执行器…');setTimeout(()=>{render();toast('扫描完成：执行器目录已更新（模拟）')},400)}
 function startWorkItemWizard(){workItemWizard={step:1,workflowMode:'existing',workflowId:workflows[0]?.id||'',newWorkflowName:'',newWorkflowRoles:['pm','arch','fe','be','qa'],teamMode:'existing',teamId:teams[0]?.id||'',newTeamName:'',newTeamMembers:['EMP-001','EMP-002','EMP-003','EMP-004','EMP-005'],mapping:{},saveWorkflow:true,saveTeam:true,title:'',description:''};showWorkItemWizard()}
 function wizardWorkflow(){if(workItemWizard.workflowMode==='existing')return getWF(workItemWizard.workflowId);return {id:'WF-DRAFT',name:workItemWizard.newWorkflowName||'新工作流',version:'1.0',kind:'本次新建',desc:'本次需求创建的工作流定义',nodes:makeNodesFromRoles(workItemWizard.newWorkflowRoles)}}
 function wizardTeam(){if(workItemWizard.teamMode==='existing')return getTeam(workItemWizard.teamId);return {id:'TEAM-DRAFT',name:workItemWizard.newTeamName||'新团队',version:'1.0',kind:'本次新建',members:workItemWizard.newTeamMembers.map(id=>({employeeId:id,roles:getEmp(id)?.roles||[]}))}}
@@ -154,20 +166,20 @@ function newEmployee(){openModal(`<h3>创建员工档案</h3><p class="sub">只�
 function saveEmployee(){let name=$('#empName').value.trim();if(!name)return toast('请填写员工名称');let id='EMP-'+String(1+employees.length+1).padStart(3,'0');employees.push({id,name,title:$('#empTitle').value,roles:[...document.querySelectorAll('.empRole:checked')].map(x=>x.value),enabled:true});closeModal();render();toast('员工档案已创建；尚未绑定 CLI、团队或会话')}
 function employeeDetail(id){let e=getEmp(id),s=getSession(id),memberships=teams.filter(t=>t.members.some(m=>m.employeeId===id));openModal(`<h3>${esc(e.name)}</h3><p class="sub">${e.id} · 员工档案</p><div class="kv"><span>职务</span><b>${esc(e.title||'—')}</b></div><div class="kv"><span>角色资格</span><b>${e.roles.map(r=>getRole(r)?.name).join('、')||'未配置'}</b></div><div class="kv"><span>CLI 绑定</span><b>无；按工作流节点任务分配</b></div><div class="kv"><span>所属团队</span><b>${memberships.map(t=>t.name).join('、')||'无'}</b></div><div class="kv"><span>员工逻辑会话</span><b>${s?s.id:'首次实际执行任务时按需创建'}</b></div>${s?`<div class="kv"><span>宿主会话映射</span><div>${s.hosts.map(h=>`<div class="mono">${getCli(h.cliId)?.name}: ${h.hostSessionId} · ${h.status}</div>`).join('')}</div></div>`:''}<div class="foot"><button class="btn" onclick="closeModal()">关闭</button></div>`)}
 function rolesPage(){return `${head('团队资产 / 角色库','角色库','角色定义岗位职责和能力要求，工作流节点引用角色，团队成员通过角色资格匹配成为节点执行者。',btn('新建角色','editRole()','primary'))}<div class="grid two">${roles.map(r=>`<div class="card pad"><div class="between"><b>${r.name}</b><span class="badge purple">Role Definition</span></div><p class="sub">${r.desc}</p><div class="pilllist">${r.caps.map(c=>`<span class="tag">${c}</span>`).join('')}</div><div class="tiny muted" style="margin-top:10px">员工资格：${employees.filter(e=>e.roles.includes(r.id)).length} 人 · 团队覆盖：${teams.filter(t=>t.members.some(m=>m.roles.includes(r.id))).length} 个团队</div></div>`).join('')}</div>`}
-function editRole(){openModal(`<h3>角色定义</h3><p class="sub">原型中角色作为独立定义资产维护。正式产品应提供版本、提示词、技能和 I/O 契约编辑器。</p><div class="notice">当前角色库展示预置角色及其能力要求。V3.2 的核心交互重点是让工作流节点和团队成员通过 Role ID 匹配。</div><div class="foot"><button class="btn primary" onclick="closeModal()">完成</button></div>`)}
+function editRole(){openModal(`<h3>角色定义</h3><p class="sub">原型中角色作为独立定义资产维护。正式产品应提供版本、提示词、技能和 I/O 契约编辑器。</p><div class="notice">当前角色库展示预置角色及其能力要求：工作流节点通过 Role ID 声明岗位，团队成员按角色资格成为节点执行者。</div><div class="foot"><button class="btn primary" onclick="closeModal()">完成</button></div>`)}
 function runsPage(){return `${head('执行管理 / 执行中心','执行中心','从需求执行方案进入每个工作流节点。节点执行者来自团队；CLI 在任务实际启动前选择。',btn('查看需求 / 任务','nav(\'workitems\')','primary'))}<div class="card"><table class="table"><thead><tr><th>需求 / 任务</th><th>工作流</th><th>团队</th><th>状态</th><th>进度</th><th></th></tr></thead><tbody>${runs.map(r=>`<tr class="click" onclick="openRun('${r.id}')"><td><b>${esc(r.title)}</b><div class="tiny muted">${r.id} · ${r.workItemId}</div></td><td>${esc(r.workflowName)} · v${r.workflowVersion}</td><td>${esc(r.teamName)} · v${r.teamVersion}</td><td>${badgeState(r.state)}</td><td>${r.progress}%<div class="progress"><span style="width:${r.progress}%"></span></div></td><td><button class="btn sm" onclick="event.stopPropagation();openRun('${r.id}')">打开 →</button></td></tr>`).join('')}</tbody></table></div>${getRun(activeRun)?runDetail(getRun(activeRun)):''}`}
 function openRun(id){activeRun=id;page='runs';document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page==='runs'));render();setTimeout(()=>$('#runDetail')?.scrollIntoView({behavior:'smooth'}),25)}
 function runDetail(r){let item=getItem(r.workItemId);return `<section id="runDetail" style="margin-top:16px"><div class="head"><div><h2 style="font-size:18px;margin:0 0 4px">${esc(r.title)}</h2><div class="sub">${r.id} · ${r.workflowName} v${r.workflowVersion} · 团队 ${r.teamName} v${r.teamVersion}</div></div><div class="actions">${btn('查看需求','openWorkItem(\''+r.workItemId+'\')')} ${btn('事件时间线',`showEvents('${r.id}')`)} ${btn('暂停调度',`pauseRun('${r.id}')`)} ${btn('继续调度',`continueRun('${r.id}')`,'soft')}</div></div><div class="notice"><b>职责分工：</b>工作流节点声明角色要求；本次需求绑定的团队提供成员；节点进入 Ready 后，形成实际执行分配并选择 Agent CLI。</div><div class="card pad"><h3 class="title">团队执行流程</h3><div class="flow">${r.tasks.map((t,i)=>`${i?'<div class="arrow">→</div>':''}<div class="node ${t.state==='已完成'?'done':t.state==='执行中'?'run':t.state==='已中断'||t.state==='失败'?'fail':'wait'}" onclick="taskDetail('${r.id}','${t.id}')"><div class="between"><b>${esc(t.name)}</b>${badgeState(t.state)}</div><div class="tiny muted" style="margin-top:6px">${t.role?getRole(t.role)?.name:'人工节点'}</div><div style="margin-top:8px"><b>${getEmp(t.employeeId||t.plannedEmployeeId)?.name||'待分配'}</b></div><div class="tiny muted">${t.cliId?getCli(t.cliId)?.name:'未选择 CLI'}</div><div class="tiny muted">${t.employeeSessionId?'Session 已创建':'Session 尚未创建'}</div></div>`).join('')}</div></div><div class="card pad" style="margin-top:14px"><div class="between"><h3 class="title">节点执行清单</h3><span class="tiny muted">${r.tasks.filter(t=>t.state==='已完成').length}/${r.tasks.length} 完成</span></div><table class="table"><thead><tr><th>工作流节点</th><th>角色要求</th><th>团队执行成员</th><th>Agent CLI</th><th>员工会话</th><th>状态</th><th>操作</th></tr></thead><tbody>${r.tasks.map(t=>`<tr><td><b>${esc(t.name)}</b><div class="tiny muted">${t.id}</div></td><td>${t.role?getRole(t.role)?.name:'人工'}</td><td>${getEmp(t.employeeId||t.plannedEmployeeId)?.name||'—'}</td><td>${t.cliId?getCli(t.cliId)?.name:'未分配'}</td><td>${t.employeeSessionId?`<span class="mono">${t.employeeSessionId}</span>`:'未创建'}</td><td>${badgeState(t.state)}</td><td>${t.type==='human'?btn('详情',`taskDetail('${r.id}','${t.id}')`,'sm'):t.state==='待分配'||t.state==='Ready'?btn('分配执行',`assignTask('${r.id}','${t.id}')`,'sm primary'):t.state==='已分配待启动'?btn('修改 / 启动',`assignTask('${r.id}','${t.id}')`,'sm'):t.state==='已中断'?btn('恢复',`resumeTask('${r.id}','${t.id}')`,'sm soft'):btn('详情',`taskDetail('${r.id}','${t.id}')`,'sm')}</td></tr>`).join('')}</tbody></table></div><div class="grid two" style="margin-top:14px"><div class="card pad"><h3 class="title">当前员工活动</h3>${r.tasks.filter(t=>t.employeeId&&['执行中','已中断'].includes(t.state)).map(t=>`<div class="item"><div class="between"><b>${getEmp(t.employeeId)?.name}</b>${badgeState(t.state)}</div><div class="tiny muted">${t.name} · ${getCli(t.cliId)?.name}</div><div>${esc(t.activity)}</div><div class="mono">${t.employeeSessionId||'—'} / ${t.hostSessionId||'—'}</div></div>`).join('')||'<div class="empty">当前没有活跃员工任务</div>'}</div><div class="card pad"><h3 class="title">按需创建的员工会话</h3>${[...new Set(r.tasks.filter(t=>t.employeeSessionId).map(t=>t.employeeId))].map(eid=>{let s=getSession(eid);return `<div class="item"><b>${getEmp(eid)?.name}</b><div class="mono">Employee Session: ${s?.id}</div>${(s?.hosts||[]).map(h=>`<div class="tiny muted">${getCli(h.cliId)?.name}: ${h.hostSessionId} · ${h.status}</div>`).join('')}</div>`}).join('')||'<div class="empty">尚无员工会话。任务进入 Ready 并启动后才创建。</div>'}</div></div></section>`}
-function assignTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),item=getItem(r.workItemId),team=item.teamSnapshot;let candidates=eligibleMembers(team,t.role);if(!candidates.length)return toast('团队中没有符合该节点角色要求的成员，请编辑团队或本次执行人映射');let chosen=t.employeeId||t.plannedEmployeeId||candidates[0].employeeId;openModal(`<h3>分配工作流节点</h3><p class="sub">${esc(t.name)} · 角色要求：${getRole(t.role)?.name}</p><div class="notice">该节点的执行者必须来自本次需求绑定的团队。CLI 只在此节点任务级别选择；保存待启动分配不会创建员工会话。</div><div class="field"><label>团队执行成员</label><select id="taskEmployee">${candidates.map(m=>`<option value="${m.employeeId}" ${m.employeeId===chosen?'selected':''}>${getEmp(m.employeeId)?.name} · ${getEmp(m.employeeId)?.id}</option>`).join('')}</select></div><div class="field"><label>本节点使用的 Agent CLI</label><select id="taskCli">${cliData.filter(c=>c.available).map(c=>`<option value="${c.id}" ${c.id===t.cliId?'selected':''}>${c.name} · ${c.version} · ${c.protocol}</option>`).join('')}</select></div><div class="field"><label>执行目录</label><input id="taskWorkspace" value="~/workspace/${r.workItemId.toLowerCase()}" /></div><div class="notice good" id="sessionExplain">${sessionExplain(chosen,t.cliId||cliData.find(c=>c.available)?.id)}</div><div class="foot"><button class="btn" onclick="closeModal()">取消</button><button class="btn soft" onclick="saveTaskAssignment('${runId}','${taskId}',false)">保存待启动分配</button><button class="btn primary" onclick="saveTaskAssignment('${runId}','${taskId}',true)">保存并启动节点</button></div>`);$('#taskEmployee').onchange=()=>$('#sessionExplain').textContent=sessionExplain($('#taskEmployee').value,$('#taskCli').value);$('#taskCli').onchange=()=>$('#sessionExplain').textContent=sessionExplain($('#taskEmployee').value,$('#taskCli').value)}
-function sessionExplain(empId,cliId){let s=getSession(empId),c=getCli(cliId),binding=s?.hosts.slice().reverse().find(h=>h.cliId===cliId);if(!s)return `员工 ${getEmp(empId)?.name} 尚无 Employee Session。启动时才创建员工逻辑会话，并为 ${c?.name||'所选 CLI'} 创建 Host Session。`;if(binding&&c?.caps.includes('resume'))return `该员工已有逻辑会话和 ${c.name} 的宿主会话映射。启动时优先检查并唤醒/恢复该 Host Session。`;return `沿用员工的 Employee Session ID，为 ${c?.name||'所选 CLI'} 创建新的 Host Session Binding；不跨 CLI 复用 Host Session ID。`}
-function saveTaskAssignment(runId,taskId,startNow){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),item=getItem(r.workItemId),team=item.teamSnapshot,employeeId=$('#taskEmployee').value,cliId=$('#taskCli').value,c=getCli(cliId);if(!eligibleMembers(team,t.role).some(m=>m.employeeId===employeeId))return toast('所选员工不是本次执行团队中符合角色要求的成员');if(!c?.available)return toast('CLI 不可用，请重新扫描或选择其他 CLI');let occupied=runs.flatMap(x=>x.tasks).find(x=>x.employeeId===employeeId&&x.state==='执行中'&&x.id!==taskId);if(occupied)return toast(`员工正在执行“${occupied.name}”，同一员工会话默认串行`);t.employeeId=employeeId;t.cliId=cliId;t.assignmentState='prepared';t.state='已分配待启动';t.activity='已分配团队成员和 CLI，等待启动；尚未创建会话';r.events.unshift(['刚刚','节点执行分配',`${t.name} → ${getEmp(employeeId).name} + ${c.name}`]);closeModal();render();if(startNow)startTask(runId,taskId);else toast('已保存待启动分配；此时仍可修改执行成员或 CLI')}
-function startTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);if(!t.employeeId||!t.cliId)return toast('请先完成团队成员和 CLI 分配');let cli=getCli(t.cliId);if(!cli?.available)return toast('CLI 当前不可用');let occupied=runs.flatMap(x=>x.tasks).find(x=>x.employeeId===t.employeeId&&x.state==='执行中'&&x.id!==taskId);if(occupied)return toast(`员工被任务 ${occupied.name} 占用`);let s=getSession(t.employeeId);if(!s){s={employeeId:t.employeeId,id:'emp_sess_'+Math.random().toString(16).slice(2,9),status:'idle',hosts:[]};employeeSessions.push(s);r.events.unshift(['刚刚','创建员工逻辑会话',`${getEmp(t.employeeId).name} · ${s.id}`])}let h=s.hosts.slice().reverse().find(x=>x.cliId===t.cliId&&['空闲，可复用','中断，可恢复','活动中'].includes(x.status));let reused=!!h&&cli.caps.includes('resume');if(!reused){h={cliId:t.cliId,hostSessionId:'host_'+Math.random().toString(16).slice(2,9),status:'活动中',last:'刚刚'};s.hosts.push(h)}else{h.status='活动中';h.last='刚刚'}t.employeeSessionId=s.id;t.hostSessionId=h.hostSessionId;t.state='执行中';t.attempt++;t.activity=(reused?'唤醒 / 复用':'创建')+' Host Session，正在执行任务';s.status='active';r.state='执行中';r.events.unshift(['刚刚','节点启动',`${t.name} · ${getEmp(t.employeeId).name} · ${cli.name} · Attempt ${t.attempt}`]);let wi=getItem(r.workItemId);wi.state='执行中';render();toast('节点已启动；员工会话按需创建或唤醒（模拟）')}
+function assignTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),item=getItem(r.workItemId),team=item.teamSnapshot;let candidates=eligibleMembers(team,t.role);if(!candidates.length)return toast('团队中没有符合该节点角色要求的成员，请编辑团队或本次执行人映射');let chosen=t.employeeId||t.plannedEmployeeId||candidates[0].employeeId;openModal(`<h3>分配工作流节点</h3><p class="sub">${esc(t.name)} · 角色要求：${getRole(t.role)?.name}</p><div class="notice">该节点的执行者必须来自本次需求绑定的团队。CLI 只在此节点任务级别选择；保存待启动分配不会创建员工会话。</div><div class="field"><label>团队执行成员</label><select id="taskEmployee">${candidates.map(m=>`<option value="${m.employeeId}" ${m.employeeId===chosen?'selected':''}>${getEmp(m.employeeId)?.name} · ${getEmp(m.employeeId)?.id}</option>`).join('')}</select></div><div class="field"><label>本节点使用的 Agent CLI</label><select id="taskCli">${EXECS.filter(c=>c.health==='healthy').map(c=>`<option value="${c.id}" ${c.id===t.cliId?'selected':''}>${c.name} · ${esc(c.note)}</option>`).join('')}</select></div><div class="field"><label>执行目录</label><input id="taskWorkspace" value="~/workspace/${r.workItemId.toLowerCase()}" /></div><div class="notice good" id="sessionExplain">${sessionExplain(chosen,t.cliId||EXECS.find(c=>c.health==='healthy')?.id)}</div><div class="foot"><button class="btn" onclick="closeModal()">取消</button><button class="btn soft" onclick="saveTaskAssignment('${runId}','${taskId}',false)">保存待启动分配</button><button class="btn primary" onclick="saveTaskAssignment('${runId}','${taskId}',true)">保存并启动节点</button></div>`);$('#taskEmployee').onchange=()=>$('#sessionExplain').textContent=sessionExplain($('#taskEmployee').value,$('#taskCli').value);$('#taskCli').onchange=()=>$('#sessionExplain').textContent=sessionExplain($('#taskEmployee').value,$('#taskCli').value)}
+function sessionExplain(empId,cliId){let s=getSession(empId),c=getCli(cliId),binding=s?.hosts.slice().reverse().find(h=>h.cliId===cliId);if(!s)return `员工 ${getEmp(empId)?.name} 尚无 Employee Session。启动时才创建员工逻辑会话，并为 ${c?.name||'所选 CLI'} 创建 Host Session。`;if(binding&&c?.caps?.resume)return `该员工已有逻辑会话和 ${c.name} 的宿主会话映射。启动时优先检查并唤醒/恢复该 Host Session。`;return `沿用员工的 Employee Session ID，为 ${c?.name||'所选 CLI'} 创建新的 Host Session Binding；不跨 CLI 复用 Host Session ID。`}
+function saveTaskAssignment(runId,taskId,startNow){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),item=getItem(r.workItemId),team=item.teamSnapshot,employeeId=$('#taskEmployee').value,cliId=$('#taskCli').value,c=getCli(cliId);if(!eligibleMembers(team,t.role).some(m=>m.employeeId===employeeId))return toast('所选员工不是本次执行团队中符合角色要求的成员');if(!c||c.health!=='healthy')return toast('CLI 不可用，请重新扫描或选择其他 CLI');let occupied=runs.flatMap(x=>x.tasks).find(x=>x.employeeId===employeeId&&x.state==='执行中'&&x.id!==taskId);if(occupied)return toast(`员工正在执行“${occupied.name}”，同一员工会话默认串行`);t.employeeId=employeeId;t.cliId=cliId;t.assignmentState='prepared';t.state='已分配待启动';t.activity='已分配团队成员和 CLI，等待启动；尚未创建会话';r.events.unshift(['刚刚','节点执行分配',`${t.name} → ${getEmp(employeeId).name} + ${c.name}`]);closeModal();render();if(startNow)startTask(runId,taskId);else toast('已保存待启动分配；此时仍可修改执行成员或 CLI')}
+function startTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);if(!t.employeeId||!t.cliId)return toast('请先完成团队成员和 CLI 分配');let cli=getCli(t.cliId);if(!cli||cli.health!=='healthy')return toast('CLI 当前不可用');let occupied=runs.flatMap(x=>x.tasks).find(x=>x.employeeId===t.employeeId&&x.state==='执行中'&&x.id!==taskId);if(occupied)return toast(`员工被任务 ${occupied.name} 占用`);let s=getSession(t.employeeId);if(!s){s={employeeId:t.employeeId,id:'emp_sess_'+Math.random().toString(16).slice(2,9),status:'idle',hosts:[]};employeeSessions.push(s);r.events.unshift(['刚刚','创建员工逻辑会话',`${getEmp(t.employeeId).name} · ${s.id}`])}let h=s.hosts.slice().reverse().find(x=>x.cliId===t.cliId&&['空闲，可复用','中断，可恢复','活动中'].includes(x.status));let reused=!!h&&cli.caps.resume;if(!reused){h={cliId:t.cliId,hostSessionId:'host_'+Math.random().toString(16).slice(2,9),status:'活动中',last:'刚刚'};s.hosts.push(h)}else{h.status='活动中';h.last='刚刚'}t.employeeSessionId=s.id;t.hostSessionId=h.hostSessionId;t.state='执行中';t.attempt++;t.activity=(reused?'唤醒 / 复用':'创建')+' Host Session，正在执行任务';s.status='active';r.state='执行中';r.events.unshift(['刚刚','节点启动',`${t.name} · ${getEmp(t.employeeId).name} · ${cli.name} · Attempt ${t.attempt}`]);let wi=getItem(r.workItemId);wi.state='执行中';render();toast('节点已启动；员工会话按需创建或唤醒（模拟）')}
 function taskDetail(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);openModal(`<h3>${esc(t.name)}</h3><p class="sub">${t.id} · ${t.role?getRole(t.role)?.name:'人工处理'} · ${t.state}</p><div class="kv"><span>所属需求</span><b>${esc(r.title)}</b></div><div class="kv"><span>工作流</span><b>${esc(r.workflowName)} · v${r.workflowVersion}</b></div><div class="kv"><span>执行团队</span><b>${esc(r.teamName)} · v${r.teamVersion}</b></div><div class="kv"><span>节点执行成员</span><b>${getEmp(t.employeeId||t.plannedEmployeeId)?.name||'尚未分配'}</b></div><div class="kv"><span>任务级 CLI</span><b>${t.cliId?getCli(t.cliId)?.name:'尚未分配'}</b></div><div class="kv"><span>Employee Session ID</span><span class="mono">${t.employeeSessionId||'尚未创建'}</span></div><div class="kv"><span>Host Session ID</span><span class="mono">${t.hostSessionId||'尚未创建'}</span></div><div class="kv"><span>Attempt</span><b>${t.attempt}</b></div><div class="kv"><span>当前活动</span><b>${esc(t.activity)}</b></div><div class="notice">${t.employeeSessionId?'会话已建立，本次执行的成员、CLI 和宿主会话已固定。':t.cliId?'已保存节点执行分配，但尚未启动会话；仍可修改成员或 CLI。':'节点尚未分配执行成员和 CLI。'}</div><div class="foot"><button class="btn" onclick="closeModal()">关闭</button>${t.state==='待分配'?`<button class="btn primary" onclick="closeModal();assignTask('${runId}','${taskId}')">分配节点</button>`:''}${t.state==='已分配待启动'?`<button class="btn" onclick="closeModal();assignTask('${runId}','${taskId}')">修改分配</button><button class="btn primary" onclick="closeModal();startTask('${runId}','${taskId}')">启动节点</button>`:''}${t.state==='执行中'?`<button class="btn primary" onclick="completeTask('${runId}','${taskId}')">模拟完成节点</button><button class="btn danger" onclick="interruptTask('${runId}','${taskId}')">模拟中断</button>`:''}${t.state==='已中断'?`<button class="btn soft" onclick="closeModal();resumeTask('${runId}','${taskId}')">恢复节点</button>`:''}${t.type==='human'&&t.state==='待人工处理'?`<button class="btn primary" onclick="approveHumanTask('${runId}','${taskId}')">批准并继续</button>`:''}</div>`)}
 function approveHumanTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);if(!t||t.type!=='human'||t.state!=='待人工处理')return;t.state='已完成';t.activity='人工审批已通过';r.events.unshift(['刚刚','人工节点批准',t.name+' 已批准']);r.tasks.forEach(c=>{if(c.state==='等待依赖'&&c.deps.every(dep=>r.tasks.some(z=>z.nodeId===dep&&['已完成','已验收'].includes(z.state)))){c.state=c.type==='human'?'待人工处理':'待分配';c.activity=c.type==='human'?'上游完成，等待人工处理':'上游依赖满足，等待团队成员和 CLI 分配'}});if(r.tasks.every(x=>['已完成','已验收'].includes(x.state))){r.state='待验收';let wi=getItem(r.workItemId);wi.state='待验收'}closeModal();render();toast('人工节点已批准，工作流继续推进（模拟）')}
 function completeTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);if(!t||t.state!=='执行中')return;t.state='已完成';t.activity='节点产物已提交';let s=getSession(t.employeeId);if(s)s.status='idle';if(s){let h=s.hosts.find(x=>x.hostSessionId===t.hostSessionId);if(h){h.status='空闲，可复用';h.last='刚刚'}}r.tasks.forEach(c=>{if(c.state==='等待依赖'&&c.deps.every(dep=>r.tasks.some(z=>z.nodeId===dep&&['已完成','已验收'].includes(z.state)))){c.state=c.type==='human'?'待人工处理':'待分配';c.activity=c.type==='human'?'上游完成，等待人工处理':'上游依赖满足，等待团队成员和 CLI 分配'}});let done=r.tasks.filter(x=>x.state==='已完成').length;r.progress=Math.round(done/r.tasks.length*100);r.events.unshift(['刚刚','节点完成',t.name+' 已完成，调度器检查后续依赖']);if(r.tasks.every(x=>['已完成','已验收'].includes(x.state))){r.state='待验收';let wi=getItem(r.workItemId);wi.state='待验收'}render();toast('节点已完成；符合依赖的后续节点已解锁（模拟）')}
 function interruptTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId);t.state='已中断';t.activity='Agent 宿主连接中断，等待恢复';let s=getSession(t.employeeId);if(s){s.status='interrupted';let h=s.hosts.find(x=>x.hostSessionId===t.hostSessionId);if(h)h.status='中断，可恢复'}r.state='执行中';r.events.unshift(['刚刚','节点中断',t.name+' · 保留 Employee Session / Host Session 引用']);render();toast('节点已标记中断，保留原会话映射')}
-function resumeTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),s=getSession(t.employeeId);openModal(`<h3>恢复节点任务</h3><p class="sub">${esc(t.name)} · ${getEmp(t.employeeId)?.name}</p><div class="kv"><span>Employee Session ID</span><b class="mono">${s?.id||'缺失'}</b></div><div class="kv"><span>原 CLI</span><b>${getCli(t.cliId)?.name}</b></div><div class="kv"><span>原 Host Session ID</span><b class="mono">${t.hostSessionId}</b></div><div class="field"><label>恢复策略</label><select id="resumeCli"><option value="${t.cliId}">优先恢复原 CLI / Host Session</option>${cliData.filter(c=>c.available&&c.id!==t.cliId).map(c=>`<option value="${c.id}">改用 ${c.name}，通过检查点恢复</option>`).join('')}</select></div><div class="notice warn">使用原 CLI 且宿主支持恢复时，可以继续原 Attempt。更换 CLI 会创建新 Host Session 和新 Attempt，但保留员工身份与逻辑会话 ID。</div><div class="foot"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmResume('${runId}','${taskId}')">提交恢复</button></div>`)}
-function confirmResume(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),newCli=$('#resumeCli').value,c=getCli(newCli),s=getSession(t.employeeId);let same=newCli===t.cliId&&c.caps.includes('resume');let h=s.hosts.find(x=>x.cliId===newCli&&x.hostSessionId===t.hostSessionId);if(!same||!h){h={cliId:newCli,hostSessionId:'host_'+Math.random().toString(16).slice(2,9),status:'活动中',last:'刚刚'};s.hosts.push(h);t.attempt++;t.activity='通过检查点恢复，创建新 Host Session / Attempt'}else{t.activity='恢复原 Host Session，继续原 Attempt'}h.status='活动中';h.last='刚刚';t.cliId=newCli;t.hostSessionId=h.hostSessionId;t.employeeSessionId=s.id;t.state='执行中';s.status='active';r.state='执行中';r.events.unshift(['刚刚','节点恢复',t.name+' · '+c.name+' · '+t.activity]);closeModal();render();toast('恢复请求已提交（模拟）')}
+function resumeTask(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),s=getSession(t.employeeId);openModal(`<h3>恢复节点任务</h3><p class="sub">${esc(t.name)} · ${getEmp(t.employeeId)?.name}</p><div class="kv"><span>Employee Session ID</span><b class="mono">${s?.id||'缺失'}</b></div><div class="kv"><span>原 CLI</span><b>${getCli(t.cliId)?.name}</b></div><div class="kv"><span>原 Host Session ID</span><b class="mono">${t.hostSessionId}</b></div><div class="field"><label>恢复策略</label><select id="resumeCli"><option value="${t.cliId}">优先恢复原 CLI / Host Session</option>${EXECS.filter(c=>c.health==='healthy'&&c.id!==t.cliId).map(c=>`<option value="${c.id}">改用 ${c.name}，通过检查点恢复</option>`).join('')}</select></div><div class="notice warn">使用原 CLI 且宿主支持恢复时，可以继续原 Attempt。更换 CLI 会创建新 Host Session 和新 Attempt，但保留员工身份与逻辑会话 ID。</div><div class="foot"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmResume('${runId}','${taskId}')">提交恢复</button></div>`)}
+function confirmResume(runId,taskId){let r=getRun(runId),t=r.tasks.find(x=>x.id===taskId),newCli=$('#resumeCli').value,c=getCli(newCli),s=getSession(t.employeeId);let same=newCli===t.cliId&&c.caps.resume;let h=s.hosts.find(x=>x.cliId===newCli&&x.hostSessionId===t.hostSessionId);if(!same||!h){h={cliId:newCli,hostSessionId:'host_'+Math.random().toString(16).slice(2,9),status:'活动中',last:'刚刚'};s.hosts.push(h);t.attempt++;t.activity='通过检查点恢复，创建新 Host Session / Attempt'}else{t.activity='恢复原 Host Session，继续原 Attempt'}h.status='活动中';h.last='刚刚';t.cliId=newCli;t.hostSessionId=h.hostSessionId;t.employeeSessionId=s.id;t.state='执行中';s.status='active';r.state='执行中';r.events.unshift(['刚刚','节点恢复',t.name+' · '+c.name+' · '+t.activity]);closeModal();render();toast('恢复请求已提交（模拟）')}
 function showExecutionPlan(itemId){let item=getItem(itemId),r=getRunForItem(itemId);openModal(`<h3>本次需求执行方案</h3><p class="sub">${esc(item.title)}</p><div class="kv"><span>工作流快照</span><b>${esc(item.workflowSnapshot.name)} · v${item.workflowSnapshot.version}</b></div><div class="kv"><span>团队快照</span><b>${esc(item.teamSnapshot.name)} · v${item.teamSnapshot.version}</b></div><h4>节点执行人映射</h4>${r.tasks.map(t=>`<div class="kv"><span>${esc(t.name)}</span><b>${t.type==='human'?'人工处理':getEmp(t.plannedEmployeeId)?.name||'未映射'}</b></div>`).join('')}<div class="notice">该映射属于本次需求执行方案快照，不会因为团队库后续修改而自动变化。</div><div class="foot"><button class="btn" onclick="closeModal()">关闭</button></div>`)}
 function showEvents(runId){let r=getRun(runId);openModal(`<h3>${esc(r.title)} · 事件时间线</h3>${r.events.map(e=>`<div class="item"><b>${esc(e[1])}</b><div class="tiny muted">${esc(e[0])} · ${esc(e[2])}</div></div>`).join('')}<div class="foot"><button class="btn" onclick="closeModal()">关闭</button></div>`)}
 function pauseRun(id){let r=getRun(id);r.state='已暂停';r.events.unshift(['刚刚','调度暂停','不再派发新的节点；运行中的节点按安全策略处理']);render();toast('已暂停后续任务调度（模拟）')}
@@ -179,7 +191,7 @@ function openModal(html){$('#modal').innerHTML=html;$('#modalback').classList.ad
 function init(){render();setTimeout(()=>toast('启动扫描完成：本机 Agent CLI 已刷新（演示数据）'),300)}init();
 </script>
 <style>
-/* V4.0 增补样式 */
+/* 增补样式 */
 .kv b{font-weight:700}
 .kv span{color:#42506a}
 .checkrow > div{min-width:0}
@@ -191,29 +203,12 @@ select{font-size:11px;color:#42506a;background:#fff;max-width:210px}
 .notice .sub{font-size:11px;color:#5a6879;margin-top:4px;line-height:1.65}
 .btn[disabled]{cursor:not-allowed}
 td .badge{vertical-align:middle}
+.flash-row{background:var(--bluebg)!important;outline:2px solid #bcd4ff;border-radius:8px}
 </style>
 <script>
-/* ===================== V4.0 增补：开工 / 运行现场 / 会话 / 知识 / 执行器 ===================== */
-/* 复用 V3.2 的外壳、组件样式与既有数据（employees / roles / workflows / runs / cliData） */
+/* ===================== 开工 / 运行现场 / 会话 / 知识 / 执行器 ===================== */
+/* 既有数据：employees / roles / workflows / runs / employeeSessions；执行器目录为本段唯一数据源。 */
 
-/* ---------- 1. 执行器目录：内置执行器是默认 ---------- */
-const EXECS=[
-  {id:'builtin',name:'内置执行器',kind:'maestro.builtin',builtin:true,health:'healthy',auth:'平台凭证有效',quota:68,
-   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:false},
-   note:'随应用提供 · 沙箱内读写与执行 · 看不到本地未提交改动',recent:'11 分钟前',nodes:38},
-  {id:'cursor',name:'Cursor Agent',kind:'cursor-agent',builtin:false,health:'healthy',auth:'已登录',quota:null,
-   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
-   note:'0.49.6 · 有本地 IDE 上下文与未提交改动',recent:'今天 09:12',nodes:12},
-  {id:'codex',name:'Codex CLI',kind:'codex',builtin:false,health:'healthy',auth:'已配置',quota:null,
-   caps:{files:true,terminal:true,net:false,resume:false,gui:false,ide:false},
-   note:'0.2.1 · 沙箱模式，不支持会话恢复',recent:'昨天',nodes:4},
-  {id:'claude',name:'Claude Code',kind:'claude-code',builtin:false,health:'unhealthy',auth:'登录已过期',quota:null,
-   caps:{files:true,terminal:true,net:true,resume:true,gui:false,ide:true},
-   note:'需要重新授权后才能使用',recent:'3 天前',nodes:0},
-  {id:'wb',name:'WorkBuddy CLI',kind:'workbuddy',builtin:false,health:'unhealthy',auth:'—',quota:null,
-   caps:{files:true,terminal:false,net:true,resume:false,gui:false,ide:false},
-   note:'已发现，但没有可用 Adapter，不能分配',recent:'—',nodes:0}
-];
 const ex=id=>EXECS.find(x=>x.id===id);
 const exName=id=>{const e=ex(id);return e?e.name:'—'};
 
@@ -228,7 +223,7 @@ const KD=[
   {id:'K-004',kind:'business',cat:'业务口径',title:'退款冲正的时间归属',summary:'冲正单归属原交易所属交易日，不计入当日 GMV。',
    src:'会话结论',srcRef:'PEER-019（QA ↔ 后端）',ver:'v1',conf:.64,refs:0,state:'candidate',owner:'QA 工程师 A',by:null,at:'今天 10:24',why:'未审核，不进上下文'},
   {id:'K-005',kind:'skill',cat:'排查经验',title:'对账差异三类常见来源',summary:'时区偏移、手续费四舍五入、退款未回写——先按这三类分组再定位。',
-   src:'缺陷复盘',srcRef:'DEF-102 → RW-05',ver:'v2',conf:.88,refs:5,state:'stale',owner:'后端工程师 A',by:'Cursor-架构师',at:'11-30',why:'上游口径已变更，待复核'},
+   src:'缺陷复盘',srcRef:'DEF-102 → RW-05',ver:'v2',conf:.88,refs:5,state:'stale',owner:'后端工程师 A',by:'Cursor-架构师',at:'11-30',omission:'stale',judgedBy:'Cursor-架构师',judgedAt:'11-30',why:'上游口径已变更，待复核'},
   {id:'K-006',kind:'business',cat:'业务口径',title:'会员等级有效期按自然月',summary:'等级到期时间为自然月末 23:59:59，不按购买日顺延。',
    src:'人工撰写',srcRef:'—',ver:'v1',conf:.95,refs:8,state:'approved',owner:'小深',by:'产品评审 B',at:'12-02',why:'命中门禁「会员口径」'}
 ];
@@ -243,13 +238,13 @@ const KD_OK=()=>KD.filter(k=>k.state==='approved');
 
 /* ---------- 3. 会话：员工↔宿主、员工↔员工 ---------- */
 const SESSIONS=[
-  {id:'S-101',type:'host',title:'小深 · 需求准入',emp:'EMP-001',tool:'builtin',node:'N-PM',run:'RUN-042',
+  {id:'S-101',type:'host',title:'小深 · 需求准入',emp:'EMP-001',tool:'dsh',node:'N-PM',run:'RUN-042',
    state:'closed',turns:14,tokens:'7.8k / 12k',outcome:'交接 → 架构',at:'今天 09:20',sealed:true},
   {id:'S-102',type:'host',title:'架构师 · 技术方案',emp:'EMP-002',tool:'cursor',node:'N-ARCH',run:'RUN-042',
    state:'closed',turns:22,tokens:'13.1k / 20k',outcome:'交接 → 前端/后端',at:'今天 09:48',sealed:true},
-  {id:'S-103',type:'host',title:'前端 · 前端开发',emp:'EMP-003',tool:'cursor',node:'N-FE',run:'RUN-042',
+  {id:'S-103',type:'host',title:'前端 · 前端开发',emp:'EMP-003',tool:'dsh',node:'N-FE',run:'RUN-042',
    state:'open',turns:31,tokens:'18.6k / 24k',outcome:'—',at:'进行中',sealed:false},
-  {id:'S-104',type:'host',title:'后端 · 后端开发',emp:'EMP-004',tool:'builtin',node:'N-BE',run:'RUN-042',
+  {id:'S-104',type:'host',title:'后端 · 后端开发',emp:'EMP-004',tool:'cursor',node:'N-BE',run:'RUN-042',
    state:'open',turns:19,tokens:'9.2k / 16k',outcome:'—',at:'进行中',sealed:false},
   {id:'P-014',type:'peer',title:'对账页能不能复用现有组件？',emp:'EMP-003',peer:'EMP-002',node:'N-FE',run:'RUN-042',
    state:'closed',turns:4,tokens:'2.1k / 8k',outcome:'决策：复用 DataGrid + ExportMenu → K-002',at:'今天 10:06',sealed:true},
@@ -307,7 +302,8 @@ const FLOWS={
 };
 const FLOW_LIST=['A','B','C','D'];
 
-const LD={mode:'chat',raw:'',draft:null,launched:null,log:'',undo:null,flash:''};
+const LD={mode:'chat',raw:'',draft:null,launched:null,log:'',undo:null,flash:null};
+let revokeTimer=null;
 
 function mkDraft(raw,flowKey){
   const text=String(raw||'');
@@ -366,7 +362,7 @@ function launchPage(){
   const tabs=`<div class="tabs">
     <div class="tab ${LD.mode==='chat'?'active':''}" onclick="LD.mode='chat';render()">一句话开工</div>
     <div class="tab ${LD.mode==='board'?'active':''}" onclick="LD.mode='board';render()">一屏开工</div>
-    <div class="tab" onclick="LD.mode='chat';nav('workitems');toast('原五步向导保留为「高级编辑」，已从主路径降级')">高级编辑（原五步向导）</div>
+    <div class="tab" onclick="startWorkItemWizard()">高级编辑（原五步向导）</div>
   </div>`;
   return `${head('工作入口 / 开工','从一句话到团队开始干活','说清楚要做什么，系统给出方案、人和工具；看一眼就能开工。资产是开工后才沉淀的副产品。',btn('演示路线','openTour()','primary')+' '+btn('执行器设置','nav(&#39;executors&#39;)'))}
   <div class="card" style="display:flex;gap:12px;padding:9px 14px;margin-bottom:12px;align-items:center;flex-wrap:wrap;font-size:11px;color:#54627a">
@@ -405,12 +401,12 @@ function ldChat(d){
     <div style="margin-top:12px">
       ${(function(){
         const rows=[];
-        rows.push(`<div class="kv"><b>怎么做</b><span>${d.flow.name} · ${d.nodes.length} 个节点 ${d.nodes.filter(n=>n.type==='approval').length?'· 含人工审批':''}
+        rows.push(`<div class="kv ${flashCls('flow',d.flowKey)}"><b>怎么做</b><span>${d.flow.name} · ${d.nodes.length} 个节点 ${d.nodes.filter(n=>n.type==='approval').length?'· 含人工审批':''}
           ${btn('换','ldFlow()','sm')}</span></div>`);
-        rows.push(`<div class="kv"><b>谁来做</b><span>${new Set(Object.values(d.mapping)).size} 人：
+        rows.push(`<div class="kv ${flashCls('person',LD.flash&&LD.flash.id)}"><b>谁来做</b><span>${new Set(Object.values(d.mapping)).size} 人 · 覆盖 ${ldAgentNodes(d).length} 个 Agent 节点：
           ${Object.entries(d.mapping).slice(0,5).map(([nid,eid])=>`<span class="tag">${esc(empById(eid)?empById(eid).name:eid)}</span>`).join(' ')}${Object.keys(d.mapping).length>5?'<span class="tiny muted"> 等</span>':''}
           ${btn('看映射','ldMap()','sm')}</span></div>`);
-        rows.push(`<div class="kv"><b>在哪跑</b><span>${d.policy==='auto'
+        rows.push(`<div class="kv ${flashCls('tool',d.policy)}"><b>在哪跑</b><span>${d.policy==='auto'
             ? `<span style="color:var(--green)">●</span> 自动 · 内置 ${c.b} 个 · 外部 ${c.e} 个（实现类节点）`
             : `<span style="color:${ex(d.policy).health==='healthy'?'var(--green)':'var(--red)'}">●</span> 全部固定 ${exName(d.policy)}${ex(d.policy).health==='healthy'?'':'（不可用）'}`}
           ${c.m?`<span class="badge red">${c.m} 个节点无工具</span>`:''} ${btn('换','ldPolicy()','sm')}</span></div>`);
@@ -444,14 +440,14 @@ function ldBoard(d){
   const left=`<section class="card pad"><b class="title">做什么</b>
     <div class="field"><label>标题</label><input value="${esc(d.title)}" oninput="LD.draft.title=this.value;LD.draft.titleAuto=false" onchange="render()"></div>
     <div class="field"><label>验收（系统起草，可删改）</label>
-      ${d.acc.map((a,i)=>`<div class="checkrow"><span class="tag">${i+1}</span><div style="flex:1">${esc(a)}</div></div>`).join('')}
+      ${d.acc.map((a,i)=>`<div class="checkrow ${flashCls('acc','acc'+i)}"><span class="tag">${i+1}</span><div style="flex:1">${esc(a)}</div></div>`).join('')}
       <div class="tiny muted">来源：${d.flow.name} 模板</div></div>
     <div class="field"><label>工作目录</label><input value="${esc(d.dir)}" onchange="LD.draft.dir=this.value;render()"></div></section>`;
   const mid=`<section class="card pad"><b class="title">怎么做 / 谁来做 / 在哪跑</b>
-    <div class="kv"><b>流程</b><span>${d.flow.name} · ${d.nodes.length} 节点 ${btn('换','ldFlow()','sm')}</span></div>
-    <div class="kv"><b>执行策略</b><span>${d.policy==='auto'?`自动 · 内置 ${c.b} · 外部 ${c.e}`:'全部固定 '+exName(d.policy)} ${btn('换','ldPolicy()','sm')}</span></div>
+    <div class="kv ${flashCls('flow',d.flowKey)}"><b>流程</b><span>${d.flow.name} · ${d.nodes.length} 节点 ${btn('换','ldFlow()','sm')}</span></div>
+    <div class="kv ${flashCls('tool',d.policy)}"><b>执行策略</b><span>${d.policy==='auto'?`自动 · 内置 ${c.b} · 外部 ${c.e}`:'全部固定 '+exName(d.policy)} ${btn('换','ldPolicy()','sm')}</span></div>
     <div class="kv"><b>知识</b><span>${ok.length} 条 ${btn('看','ldKnow()','sm')}</span></div>
-    <div style="margin-top:10px">${d.nodes.map(n=>`<div class="node-map">
+    <div style="margin-top:10px">${d.nodes.map(n=>`<div class="node-map ${flashCls('person',n.id)} ${flashCls('node',n.id)}">
       <div><b>${esc(n.name)}</b><div class="tiny muted">${roleName(n.role)}${n.type==='approval'?' · 人工':''}</div></div>
       <div>${n.type==='approval'?'<span class="tiny muted">不分配员工</span>':`<span class="tag">${esc(empById(d.mapping[n.id])?empById(d.mapping[n.id]).name:'未分配')}</span>`}</div>
       <div class="tiny">${n.type==='approval'?'<span class="muted">不适用</span>':(function(){const t=ldAutoExec(d,n);return t?`${t.builtin?'内置':'外部'} · ${esc(t.name)}`:'<span style="color:var(--red)">无可用工具</span>'})()}${d.overrides[n.id]?' <span class="badge purple">手动</span>':''}</div>
@@ -466,14 +462,29 @@ function ldBoard(d){
   return (LD.launched?ldSuccess():'')+h;
 }
 function ldSuccess(){
+  const L=LD.launched;
+  const agentCount=LD.draft.nodes.filter(n=>n.type!=='approval').length;
+  const left=Math.max(0,Math.round(((L.expiresAt||Date.now())-Date.now())/1000));
+  const expired=left<=0;
+  const revoke=expired
+    ? '<button class="btn sm" disabled>撤回（已超时）</button>'
+    : btn('撤回（'+left+'s）','ldRevoke()','sm');
   return `<div class="notice good" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <b>✓ 已开工</b><span class="mono">${LD.launched.run}</span>
+    <b>✓ 已开工</b><span class="mono">${L.run}</span>
     <span>需求、方案、映射一次提交</span>
-    <span class="tiny muted">将记录 ${LD.draft.nodes.length} 段会话 · 预计 3 条知识候选待审</span>
+    <span class="tiny muted">将记录 ${agentCount} 段员工会话（不含人工审批节点）· 预计 3 条知识候选待审</span>
     <span style="flex:1"></span>
     ${btn('打开运行现场','nav(&#39;live&#39;)','sm')}
-    ${btn('撤回（10s）','LD.launched=null;render();toast(\'已撤回：Run 已取消，草案保持原样\')','sm')}
+    ${revoke}
   </div>`;
+}
+function ldRevoke(){
+  if(!LD.launched)return;
+  const run=runs.find(r=>r.id===LD.launched.run);
+  if(run){run.state='cancelled';runs=runs.filter(r=>r.id!==run.id)}
+  LD.launched=null;LD.undo=null;LD.flash=null;
+  if(revokeTimer){clearInterval(revokeTimer);revokeTimer=null}
+  render();toast('已撤回：Run '+(run?run.id:'')+' 已取消（cancelled，移出 live 集合），草案保持原样，撤回动作留痕');
 }
 function ldGenText(t){LD.raw=t;LD.draft=mkDraft(t,null);LD.launched=null;LD.log='';nav('launch');render()}
 function ldSeed(i){
@@ -539,61 +550,84 @@ function ldFix(){
   if(miss.length){ldMap();return}
   ldPolicy();
 }
+function flashCls(kind,id){return LD.flash&&LD.flash.kind===kind&&LD.flash.id===id?'flash-row':''}
 function ldRevise(){
   const inp=$('#ldRev');const t=(inp.value||'').trim();if(!t)return;
+  if(!LD.draft){LD.log='还没有草案，先写一句要做什么';inp.value='';render();toast(LD.log);return}
   const d=LD.draft;LD.undo=JSON.parse(JSON.stringify(d));
-  let done='';
-  let m=t.match(/用\s*(内置执行器|Cursor|Codex|Claude)/i);
-  if(!done&&m){
-    const map={'内置执行器':'builtin','cursor':'cursor','codex':'codex','claude':'claude'};
-    const id=map[m[1].toLowerCase()]||map[m[1]]||'builtin';
-    d.policy=id;done='执行策略：全部固定 '+exName(id)+(ex(id).health==='healthy'?'':'（当前不可用，会阻断）');
+  let done='',flash=null;
+  // 1. 换流程：换成问题驱动流程 / 换成需求驱动流程 …
+  let mFlow=t.match(/换成\s*(需求驱动|用例驱动|问题驱动|合规与治理|问题|需求|用例)/);
+  if(mFlow){
+    const fk={'需求驱动':'A','用例驱动':'B','问题驱动':'C','问题':'C','合规与治理':'D','需求':'A','用例':'B'}[mFlow[1]];
+    if(fk){const f=FLOWS[fk],nd=mkDraft(d.raw,fk);nd.acc=d.acc;Object.assign(d,nd);
+      flash={kind:'flow',id:fk,label:f.name};done='已换成「'+f.name+'」流程，节点映射已按新流程重算'}
   }
-  if(!done&&/(不要|去掉|跳过)/.test(t)&&/(复盘|归档)/.test(t)){
-    const n=d.nodes.find(x=>/复盘|归档/.test(x.name));
-    if(n){d.nodes=d.nodes.filter(x=>x!==n);done='已跳过「'+n.name+'」'}
+  // 2. 换执行工具：用 Codex 跑 / 用内置执行器 / 用 Cursor …
+  if(!done){
+    let m=t.match(/用\s*(内置执行器|DeepSeek Harness|Cursor|Codex|Claude|WorkBuddy)/i);
+    if(m){const map={'内置执行器':'builtin','deepseek harness':'dsh','cursor':'cursor','codex':'codex','claude':'claude','workbuddy':'wb'};
+      const id=map[m[1].toLowerCase()];
+      if(id){d.policy=id;flash={kind:'tool',id,label:exName(id)};
+        done='执行策略：全部固定 '+exName(id)+(ex(id).health==='healthy'?'':'（当前不可用，会阻断）')}}
   }
-  if(!done){const m2=t.match(/验收(?:加|增加|补)(?:一条)?[:：]?(.+)/);
-    if(m2){d.acc.push(m2[1].trim());done='已加验收：'+m2[1].trim()}}
-  if(!done){const m3=t.match(/(?:评审|测试|验收|执行人)?\s*换成\s*([\u4e00-\u9fa5A-Za-z0-9\-]+)/);
-    if(m3){const e=employees.find(x=>x.name===m3[1]);
-      if(e){const n=d.nodes.find(x=>x.type==='agent'&&e.roles.includes(x.role));
-        if(n){d.mapping[n.id]=e.id;done='已改：'+n.name+' → '+e.name}}}}
-  if(!done){done='这句我没接住。可以点行内下拉改，或展开成一屏逐项改。'}
-  LD.log=done;inp.value='';render();toast(done);
+  // 3. 加验收：兼容「加一条验收：…」与「验收加/补：…」两种语序
+  if(!done){
+    let m2=t.match(/(?:加|增加|补)(?:一条|一条新|条)?\s*验收[:：]\s*(.+)/)||t.match(/验收(?:加|增加|补)(?:一条)?[:：]?(.+)/);
+    if(m2){const a=m2[1].trim();d.acc.push(a);flash={kind:'acc',id:'acc'+(d.acc.length-1),label:a};done='已加验收：'+a}
+  }
+  // 4. 跳过复盘 / 归档 / 审批节点：这次不要归档 …（归档/复盘优先于验收/审批节点）
+  if(!done&&/(不要|去掉|跳过)/.test(t)&&/(复盘|归档|验收|审批)/.test(t)){
+    const n=d.nodes.find(x=>/复盘|归档/.test(x.name))||d.nodes.find(x=>/验收|审批/.test(x.name));
+    if(n){d.nodes=d.nodes.filter(x=>x!==n);flash={kind:'node',id:n.id,label:n.name};done='已跳过「'+n.name+'」'}
+  }
+  // 5. 换人：姓名允许带空格 / 英文 / 数字（产品评审 B、Cursor-架构师 …）
+  if(!done){
+    let m3=t.match(/(?:评审|测试|验收|执行人|QA|架构|前端|后端|产品)?\s*换成\s*([^\s，。:：].*)$/);
+    if(m3){
+      const name=m3[1].trim();
+      const e=employees.find(x=>x.name===name)||employees.find(x=>name.includes(x.name));
+      if(e){
+        const n=d.nodes.find(x=>x.type==='agent'&&e.roles.includes(x.role));
+        if(n){d.mapping[n.id]=e.id;flash={kind:'person',id:n.id,label:e.name};done='已改：'+n.name+' → '+e.name}
+      }
+    }
+  }
+  if(!done)done='这句我没接住。可以点行内下拉改，或展开成一屏逐项改。';
+  LD.log=done;LD.flash=flash;inp.value='';render();toast(done);
 }
-function ldUndo(){if(!LD.undo)return;LD.draft=LD.undo;LD.undo=null;LD.log='已撤销上一次改动';render();toast('已撤销')}
+function ldUndo(){if(!LD.undo)return;LD.draft=LD.undo;LD.undo=null;LD.flash=null;LD.log='已撤销上一次改动';render();toast('已撤销')}
 function ldLaunch(){
   const d=LD.draft;if(!d){toast('先写一句要做什么');return}if(!ldReady(d)){toast('还差阻断项：'+ldChecks(d).filter(c=>!c.ok).map(c=>c.name).join('、'));return}
-  LD.launched={run:'RUN-043'};
+  LD.launched={run:'RUN-043',expiresAt:Date.now()+10000};
   if(!runs.find(r=>r.id==='RUN-043')){
     runs.unshift({id:'RUN-043',workItemId:'WI-042',title:d.title,workflowName:d.flow.name,workflowVersion:'1.0',teamName:'本次小队',teamVersion:'1.0',
-      state:'执行中',progress:0,tasks:d.nodes.map((n,i)=>({id:'T-1'+i,nodeId:n.id,name:n.name,role:n.role,
+      state:'执行中',progress:0,tasks:d.nodes.map((n,i)=>({id:'T-1'+i,nodeId:n.id,name:n.name,role:n.role,type:n.type,
         deps:i?[d.nodes[i-1].id]:[],state:i===0?'执行中':'待启动',plannedEmployeeId:d.mapping[n.id],employeeId:d.mapping[n.id],
         cliId:(ldAutoExec(d,n)||{}).id,attempt:1,activity:i===0?'已派发':'—'}))});
   }
-  render();toast('已开工：需求、方案、映射一次提交');
+  if(revokeTimer)clearInterval(revokeTimer);
+  revokeTimer=setInterval(()=>{if(!LD.launched){clearInterval(revokeTimer);revokeTimer=null;return}
+    if(Date.now()>=LD.launched.expiresAt){render();clearInterval(revokeTimer);revokeTimer=null}
+    else render()},1000);
+  render();toast('已开工：需求、方案、映射一次提交；10 秒内可撤回');
 }
 
 /* ---------- 6. 运行现场：节点 × 人 × 工具 × 会话 × 重派 ---------- */
 const LIVE={runId:'RUN-042',reassign:{},tab:'nodes'};
-function toolOf(id){
-  const e=ex(id); if(e)return e;
-  const c=getCli(id);
-  if(c)return {id:c.id,name:c.name,builtin:!!c.builtin,health:c.available?'healthy':'unhealthy',quota:null,kind:c.protocol,note:c.version,caps:{}};
-  return ex('builtin');
-}
+function toolOf(id){return ex(id)||ex('builtin');}
 function livePage(){
   const r=runs.find(x=>x.id===LIVE.runId)||runs[0];
   const tasks=r.tasks||[];
   const rows=tasks.map(t=>{
-    const toolId=LIVE.reassign[t.id]||t.cliId||'builtin';
-    const tool=t.role?toolOf(toolId):null;
+    const toolId=LIVE.reassign[t.id]||t.cliId||null;
+    const tool=t.role?(toolId?toolOf(toolId):null):null;
     const re=LIVE.reassign[t.id];
     const s=SESSIONS.find(x=>x.node===t.nodeId&&x.type==='host');
     const peerCount=SESSIONS.filter(x=>x.type==='peer'&&x.node===t.nodeId).length;
     const localNode=['fe','be'].includes(t.role);
-    return {t,tool,re,s,peerCount,localNode};
+    const emp=empById(t.employeeId||t.plannedEmployeeId);
+    return {t,tool,re,s,peerCount,localNode,emp};
   });
   const b=rows.filter(x=>x.tool&&x.tool.builtin).length,e=rows.filter(x=>x.tool&&!x.tool.builtin).length;
   const drift=rows.filter(x=>x.localNode&&x.tool&&x.tool.builtin).length;
@@ -614,9 +648,9 @@ function livePage(){
     <table class="table" style="margin-top:10px"><thead><tr><th>节点</th><th>执行人</th><th>执行工具</th><th>会话</th><th>状态</th><th>操作</th></tr></thead><tbody>
     ${rows.map(x=>`<tr>
       <td><b>${esc(x.t.name)}</b><div class="tiny muted">${x.t.nodeId} · ${x.t.role?roleName(x.t.role):'人工节点'}${x.localNode?' · 需本地上下文':''}</div></td>
-      <td>${esc((empById(x.t.employeeId)||{}).name||'—')}</td>
+      <td>${x.emp?esc(x.emp.name):'—'}</td>
       <td>${x.tool?`<span class="badge ${x.tool.builtin?'blue':'purple'}">${x.tool.builtin?'内置':'外部'}</span> ${esc(x.tool.name)}
-        ${x.re?'<div class="tiny" style="color:var(--purple)">已重派 · Assignment #2</div>':'<div class="tiny muted">自动解析</div>'}`:'<span class="tiny muted">不适用（人工审批）</span>'}</td>
+        ${x.re?'<div class="tiny" style="color:var(--purple)">已重派 · Assignment #2</div>':'<div class="tiny muted">自动解析</div>'}`:(x.t.role?'<span class="tiny muted">待分配（任务启动时解析）</span>':'<span class="tiny muted">不适用（人工审批）</span>')}</td>
       <td>${x.s?`<span class="tag" style="cursor:pointer" onclick="nav(&#39;sessions&#39;);SESS.active=&#39;${x.s.id}&#39;;render()">${x.s.turns} 轮 · ${x.s.state==='open'?'进行中':'已封存'}</span>`:'<span class="tiny muted">未开始</span>'}
         ${x.peerCount?`<span class="badge amber" style="margin-left:4px">同行会话 ${x.peerCount}</span>`:''}</td>
       <td>${badgeState(x.t.state)}</td>
@@ -631,7 +665,11 @@ function ldReassign(taskId){
   const running=t.state==='执行中';
   openModal(`<h3>重派「${esc(t.name)}」</h3>
     <div class="sub">${running?'该节点已 dispatched：不能原地改工具，会中止当前执行并新建 Assignment。':'该节点还未开始：可直接换工具。'}</div>
-    <div class="notice warn" style="margin:12px 0"><b>代价</b><div class="sub">节点会从头执行；已产生的产物作为输入带过去，约 3–6 分钟 / 约 2.4k token 额度。执行人与会话不变，靠检查点续接。</div></div>
+    <div class="notice warn" style="margin:12px 0"><b>重派代价（四项）</b>
+      <div class="sub"><div>① 从头执行：旧 Attempt 结果作废，节点重新跑一遍（约 3–6 分钟 / 约 2.4k token 额度）；</div>
+      <div>② 新 Assignment：生成新 assignment_no（#2），旧 Assignment 先置 <b>cancelled</b> 移出 live 集合，不删不覆盖；</div>
+      <div>③ 产物带过去：已产生的产物作为输入随新 Assignment 带过去；</div>
+      <div>④ 会话跟着员工与检查点：员工与员工会话不变，靠检查点续接，不跨 CLI 复用 Host Session。</div></div></div>
     <div class="field"><label>换到</label>
       <select id="reTool" style="border:1px solid var(--line);border-radius:8px;padding:9px">
       ${EXECS.map(e=>`<option value="${e.id}" ${e.id===cur?'selected':''} ${e.health!=='healthy'?'disabled':''}>${e.name}${e.builtin?'（内置）':''}${e.health!=='healthy'?'（不可用）':''}</option>`).join('')}
@@ -640,7 +678,7 @@ function ldReassign(taskId){
 }
 function ldDoReassign(taskId){
   const v=$('#reTool').value;LIVE.reassign[taskId]=v;closeModal();render();
-  toast('已重派到 '+exName(v)+'（新 Assignment #2，旧 Assignment 置 interrupted）');
+  toast('已重派到 '+exName(v)+'：新 Assignment #2；旧 Assignment 置 cancelled（移出 live 集合）');
 }
 
 /* ---------- 7. 会话记录 ---------- */
@@ -679,7 +717,7 @@ function sessionsPage(){
         <span class="badge ${a.sealed?'green':'blue'}">${a.sealed?'已封存':'进行中'}</span></div>
         <div class="row" style="margin:10px 0;gap:10px;flex-wrap:wrap">
           <span class="tag">轮次 ${a.turns}</span><span class="tag">预算 ${a.tokens}</span>
-          <span class="tag">${a.type==='peer'?'上限 6 轮 / 8k':'上限 24 轮'}</span>
+          <span class="tag">${a.type==='peer'?'上限 12 轮 / 16k':'上限 24 轮'}</span>
           ${a.type==='peer'?`<span class="badge ${a.state==='escalated'?'amber':'purple'}">outcome：${esc(a.outcome)}</span>`:''}
         </div>
         <div style="max-height:420px;overflow:auto;border-top:1px solid var(--line);padding-top:10px">
@@ -692,23 +730,25 @@ function sessionsPage(){
         <div class="notice" style="margin:12px 0 0"><b>这段会话的边界</b>
           <div class="sub">不改变任何节点状态；不产生审批；跨 Work Item 不可见。结论要变成知识，必须走审核（见知识库）。</div></div>
         ${a.type==='peer'?`<div class="row" style="margin-top:10px">
-          ${a.state==='closed'?btn('沉淀为知识候选',`peerToKnowledge()`,'sm primary'):''}
+          ${a.state==='closed'?btn('沉淀为知识候选',`peerToKnowledge()`,'sm primary'):btn('关闭会话','openClosePeer()','sm primary')}
+          ${(a.state==='open'||a.state==='awaiting')?btn('升级到人','openEscalatePeer()','sm danger'):''}
           ${btn('查看相关知识','nav(&#39;knowledge&#39;)','sm')}
-          ${a.state==='escalated'?btn('看人工待办','toast(\'已跳转人工待办 #42（演示）\')','sm'):''}</div>`:''}`
+          ${a.state==='escalated'?btn('看人工待办','toast(\'已跳转人工待办 #43（演示）\')','sm'):''}</div>`:''}`
       :'<div class="empty">左侧选一段会话</div>'}
     </section>
   </div>`;
 }
 function newPeer(){
+  const others=employees.filter(e=>e.id!=='EMP-001');
   openModal(`<h3>发起同行会话</h3><div class="sub">只允许同一 Work Item 内；有议题、有轮次上限、有预算；必须落结论，否则关闭即丢弃。</div>
   <div class="field"><label>议题（必填）</label><input id="npTopic" placeholder="例如：对账页能不能复用现有组件？"></div>
   <div class="grid two" style="gap:10px">
     <div class="field"><label>发起人</label><select id="npA" style="border:1px solid var(--line);border-radius:8px;padding:9px">${employees.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
-    <div class="field"><label>对方</label><select id="npB" style="border:1px solid var(--line);border-radius:8px;padding:9px">${employees.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
+    <div class="field"><label>对方（另一名合格员工）</label><select id="npB" style="border:1px solid var(--line);border-radius:8px;padding:9px">${others.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
   </div>
   <div class="grid two" style="gap:10px">
-    <div class="field"><label>轮次上限</label><input id="npT" value="6"></div>
-    <div class="field"><label>token 预算</label><input id="npK" value="8000"></div>
+    <div class="field"><label>轮次上限（1–12）</label><input id="npT" value="6"></div>
+    <div class="field"><label>token 预算（1–16000）</label><input id="npK" value="8000"></div>
   </div>
   <div class="notice warn"><b>无共识会自动升级</b><div class="sub">连续两轮不收敛 → 生成人工待办，不允许 agent 之间反复对话消耗预算。</div></div>
   <div class="foot">${btn('取消','closeModal()')} <button class="btn primary" onclick="doNewPeer()">发起</button></div>`);
@@ -718,32 +758,86 @@ function doNewPeer(){
   if(!t){toast('议题必填：没有议题的会话一定会变成闲聊');return}
   const a=$('#npA').value,b=$('#npB').value;
   if(a===b){toast('发起人与对方不能是同一个员工');return}
+  const turns=parseInt($('#npT').value,10),budget=parseInt($('#npK').value,10);
+  if(!(turns>=1&&turns<=12))return toast('轮次上限须在 1–12 之间');
+  if(!(budget>=1&&budget<=16000))return toast('token 预算须在 1–16000 之间（硬上限 16k）');
   const id='P-0'+(22+SESSIONS.filter(s=>s.type==='peer').length);
   SESSIONS.unshift({id,type:'peer',title:t,emp:a,peer:b,node:'N-FE',run:'RUN-042',state:'open',turns:0,
-    tokens:'0 / '+($('#npK').value||'8000'),outcome:'—',at:'刚刚',sealed:false});
-  TURNS[id]=[{sp:'sys',text:'会话已创建 · 议题「'+t+'」· 上限 '+($('#npT').value||'6')+' 轮。任何结论都不会改变节点状态。',t:0}];
+    tokens:'0 / '+budget,outcome:'—',at:'刚刚',sealed:false});
+  TURNS[id]=[{sp:'sys',text:'会话已创建 · 议题「'+t+'」· 上限 '+turns+' 轮 / '+budget+' token。任何结论都不会改变节点状态。',t:0}];
   SESS.active=id;closeModal();nav('sessions');toast('同行会话已创建');
+}
+function openClosePeer(){
+  const a=sess(SESS.active);if(!a)return;
+  openModal(`<h3>关闭同行会话</h3><div class="sub">关闭必须落 outcome；选「none（丢弃）」不产生知识候选。</div>
+  <div class="field"><label>结论类型（必选）</label><select id="clOutcome" onchange="$('#clSummary').disabled=this.value==='none'">
+    <option value="" disabled selected>— 选择 outcome —</option>
+    <option value="decision">decision · 有明确决策</option>
+    <option value="info">info · 仅信息同步</option>
+    <option value="none">none · 丢弃，不留候选</option>
+    <option value="escalation">escalation · 升级人工判定</option>
+  </select></div>
+  <div class="field"><label>结论摘要（decision / escalation 必填）</label><textarea id="clSummary" placeholder="写清结论或待人工判定的问题"></textarea></div>
+  <div class="foot">${btn('取消','closeModal()')} <button class="btn primary" onclick="confirmClosePeer()">关闭会话</button></div>`);
+}
+function confirmClosePeer(){
+  const a=sess(SESS.active);if(!a)return;
+  const o=$('#clOutcome').value,sum=($('#clSummary').value||'').trim();
+  if(!o)return toast('关闭会话必须选择 outcome');
+  if((o==='decision'||o==='escalation')&&!sum)return toast('该结论类型必须填写结论摘要');
+  a.state='closed';a.sealed=true;
+  a.outcome=o==='none'?'none（丢弃，不产生候选）':(o+'：'+sum);
+  if(o==='escalation'){a.state='escalated';a.outcome='未收敛，已升级人工判定 → '+sum}
+  TURNS[a.id]=[...(TURNS[a.id]||[]),{sp:'sys',text:'会话已关闭 · outcome='+o+(sum?' · '+sum:'')+'。'+(o==='none'?'不产生知识候选。':'不改变节点状态。'),t:0}];
+  closeModal();render();toast(o==='none'?'会话已关闭：结论丢弃，未生成候选':'会话已关闭：outcome='+o);
+}
+function openEscalatePeer(){
+  const a=sess(SESS.active);if(!a)return;
+  const owners=employees.filter(e=>e.roles.includes('review')||e.roles.includes('pm'));
+  openModal(`<h3>升级到人（人工待办）</h3><div class="sub">连续两轮未收敛 → 生成人工待办并关闭会话，不再允许继续消耗预算。</div>
+  <div class="field"><label>判定人（岗位 owner）</label><select id="escOwner">${owners.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
+  <div class="field"><label>待判定问题</label><textarea id="escNote" placeholder="会话里没谈拢、需要人工拍板的点"></textarea></div>
+  <div class="foot">${btn('取消','closeModal()')} <button class="btn primary" onclick="confirmEscalatePeer()">生成待办并关闭</button></div>`);
+}
+function confirmEscalatePeer(){
+  const a=sess(SESS.active);if(!a)return;
+  const oid=$('#escOwner').value,note=($('#escNote').value||'').trim();
+  if(!oid)return toast('请选择判定人');
+  if(!note)return toast('请填写待判定问题');
+  const owner=(empById(oid)||{}).name||'—';
+  a.state='escalated';a.sealed=false;
+  a.outcome='未收敛，已升级给 '+owner+' 判定 → 待办 #43';
+  TURNS[a.id]=[...(TURNS[a.id]||[]),{sp:'sys',text:'连续 2 轮未收敛 · 已升级：生成人工待办 #43（指派 '+owner+'）· 会话关闭，outcome=escalation。',t:70}];
+  closeModal();render();toast('已升级：人工待办 #43，会话关闭');
 }
 
 /* ---------- 8. 知识库 ---------- */
 const KNOW={tab:'project',q:''};
 function knowledgePage(){
   const cand=KD.filter(k=>k.state==='candidate');
-  const proj=KD.filter(k=>k.kind==='business'||k.state==='stale');
-  const rows=KNOW.tab==='candidate'?cand:(KNOW.tab==='project'?proj:[]);
+  const projApproved=KD.filter(k=>k.state==='approved');
+  const projStale=KD.filter(k=>k.state==='stale');
+  const statusBadge=k=>k.state==='approved'?'<span class="badge green">已通过</span>':(k.state==='stale'?'<span class="badge red">过期</span>':'<span class="badge amber">待审</span>');
+  const rowHtml=k=>`<tr><td style="max-width:320px"><b>${esc(k.title)}</b><div class="tiny muted">${esc(k.summary)}</div></td>
+      <td><span class="badge ${k.kind==='business'?'green':'purple'}">${k.cat}</span></td>
+      <td>${k.src}<div class="tiny muted">${esc(k.srcRef)}</div></td>
+      <td>${k.ver} · ${Math.round(k.conf*100)}%</td><td>${k.refs} 次</td>
+      <td>${statusBadge(k)}</td>
+      <td>${k.state==='candidate'?btn('审核',`kdReview('${k.id}')`,'sm primary'):(k.state==='stale'?btn('复核',`kdReview('${k.id}')`,'sm'):btn('查看来源',`kdSource('${k.id}')`,'sm'))}</td></tr>`;
+  const headRow=`<table class="table" style="margin-top:10px"><thead><tr><th>条目</th><th>类别</th><th>来源</th><th>版本 / 置信</th><th>被引用</th><th>状态</th><th>操作</th></tr></thead><tbody>`;
   const stat=(t,v,extra='')=>`<div class="card stat"><div class="muted tiny">${t}</div><b ${extra}>${v}</b></div>`;
   return `${head('记录 / 知识库','业务知识与技能知识',
     '知识不是写出来的，是执行出来的：会话结论、交接摘要、缺陷复盘各自动生成候选，审核通过才会进上下文。',
     btn('看岗位技能基线',`KNOW.tab='tpl';render()`)+' '+btn('审核队列',`KNOW.tab='candidate';render()`,'primary'))}
   <div class="grid four" style="margin-bottom:14px">
     ${stat('待审候选',cand.length,'style="color:var(--amber)"')}
-    ${stat('已通过 · 项目内',KD.filter(k=>k.state==='approved').length)}
+    ${stat('已通过 · 项目内',projApproved.length)}
     ${stat('岗位技能模板',K_TPL.length)}
-    ${stat('已过期待复核',KD.filter(k=>k.state==='stale').length,'style="color:var(--red)"')}
+    ${stat('已过期待复核',projStale.length,'style="color:var(--red)"')}
   </div>
   <div class="tabs">
     <div class="tab ${KNOW.tab==='candidate'?'active':''}" onclick="KNOW.tab='candidate';render()">待审候选 ${cand.length}</div>
-    <div class="tab ${KNOW.tab==='project'?'active':''}" onclick="KNOW.tab='project';render()">项目实践 ${proj.length}</div>
+    <div class="tab ${KNOW.tab==='project'?'active':''}" onclick="KNOW.tab='project';render()">项目实践 ${projApproved.length}</div>
     <div class="tab ${KNOW.tab==='tpl'?'active':''}" onclick="KNOW.tab='tpl';render()">岗位技能基线 ${K_TPL.length}</div>
   </div>
   ${KNOW.tab==='tpl'?`<section class="card pad"><div class="between"><b class="title" style="margin:0">跨项目的岗位技能</b>
@@ -753,19 +847,18 @@ function knowledgePage(){
       <td>${roleName(t.role)}</td><td>${t.items} 条</td><td>${t.ver}</td><td>${t.refs} 个项目</td>
       <td>${btn('采纳到本项目','toast(\'已采纳为新项目知识（derived_from='+t.id+'），不覆盖既有版本\')','sm')}</td></tr>`).join('')}
     </tbody></table></section>`
-  :`<section class="card pad">
-    <div class="between"><b class="title" style="margin:0">${KNOW.tab==='candidate'?'待审候选（Agent 只能提，不能自批）':'项目实践（项目内已通过 + 过期待复核）'}</b>
+  :KNOW.tab==='candidate'?`<section class="card pad">
+    <div class="between"><b class="title" style="margin:0">待审候选（Agent 只能提，不能自批）</b>
       <span class="tiny muted">未审核不带入任何上下文</span></div>
-    <table class="table" style="margin-top:10px"><thead><tr><th>条目</th><th>类别</th><th>来源</th><th>版本 / 置信</th><th>被引用</th><th>状态</th><th>操作</th></tr></thead><tbody>
-    ${rows.map(k=>`<tr><td style="max-width:320px"><b>${esc(k.title)}</b><div class="tiny muted">${esc(k.summary)}</div></td>
-      <td><span class="badge ${k.kind==='business'?'green':'purple'}">${k.cat}</span></td>
-      <td>${k.src}<div class="tiny muted">${esc(k.srcRef)}</div></td>
-      <td>${k.ver} · ${Math.round(k.conf*100)}%</td><td>${k.refs} 次</td>
-      <td>${k.state==='approved'?'<span class="badge green">已通过</span>':(k.state==='stale'?'<span class="badge red">过期</span>':'<span class="badge amber">待审</span>')}</td>
-      <td>${k.state==='candidate'?btn('审核',`kdReview('${k.id}')`,'sm primary'):(k.state==='stale'?btn('复核',`kdReview('${k.id}')`,'sm'):btn('查看来源',`kdSource('${k.id}')`,'sm'))}</td></tr>`).join('')}
-    </tbody></table>
-    ${KNOW.tab==='project'?`<div class="notice" style="margin-top:12px"><b>过期是怎么判的</b>
-      <div class="sub">条目的 invalidation_conditions 命中，或它引用的产物版本已变更（source_hash 不匹配）→ 标 stale，自动从上下文里剔除，等人复核。</div></div>`:''}
+    ${headRow}${cand.map(rowHtml).join('')}</tbody></table>
+  </section>`
+  :`<section class="card pad">
+    <div class="between"><b class="title" style="margin:0">项目实践（已通过：业务口径 + 已采纳技能）</b>
+      <span class="tiny muted">只有审核通过的条目才会进上下文</span></div>
+    ${headRow}${projApproved.map(rowHtml).join('')}</tbody></table>
+    <div class="notice warn" style="margin-top:14px"><b>过期待复核（omission_reason=stale，已自动剔除上下文）</b>
+      <div class="sub">条目的 invalidation_conditions 命中，或它引用的产物版本已变更（source_hash 不匹配）→ 标 stale，等人复核；判定人与判定时间见条目详情。</div></div>
+    ${headRow}${projStale.map(rowHtml).join('')}</tbody></table>
   </section>`}`;
 }
 function kdReview(id){
@@ -774,7 +867,8 @@ function kdReview(id){
   <div class="sub">${k.cat} · ${k.src}（${esc(k.srcRef)}）· ${k.ver} · 置信 ${Math.round(k.conf*100)}%</div>
   <div class="notice" style="margin:12px 0"><b>内容</b><div class="sub">${esc(k.summary)}</div></div>
   <div class="grid two" style="gap:10px">
-    <div class="field"><label>审核人（岗位 owner）</label><select id="kdWho" style="border:1px solid var(--line);border-radius:8px;padding:9px">
+    <div class="field"><label>审核人（岗位 owner，必选）</label><select id="kdWho" style="border:1px solid var(--line);border-radius:8px;padding:9px">
+      <option value="" disabled selected>— 选择审核人 —</option>
       ${employees.map(e=>`<option value="${e.id}">${e.name} · ${e.roles.map(roleName).join('/')}</option>`).join('')}</select></div>
     <div class="field"><label>失效条件</label><input value="当财务确认口径变更时失效"></div>
   </div>
@@ -784,17 +878,23 @@ function kdReview(id){
 }
 function kdSet(id,state){
   const k=KD.find(x=>x.id===id);
-  if(state==='approved'){k.state='approved';k.by=(empById($('#kdWho').value)||{}).name||'—';k.at='今天';k.why='已审核，可进上下文'}
-  else{k.state='candidate';k.why='审核退回，需补充证据'}
-  closeModal();render();toast(state==='approved'?'已发布：审核人 '+k.by+'，下次开工即带入':'已退回候选');
+  const whoId=$('#kdWho').value;
+  if(!whoId)return toast('请选择审核人（岗位 owner），未选审核人不能提交');
+  const who=(empById(whoId)||{}).name||'—';
+  if(state==='approved'){k.state='approved';k.by=who;k.at='今天';k.why='已审核，可进上下文'}
+  else{k.state='candidate';k.by=who;k.why='审核退回，需补充证据'}
+  closeModal();render();toast(state==='approved'?'已发布：审核人 '+who+'，下次开工即带入':'已退回候选（审核人 '+who+'）');
 }
 function kdSource(id){
   const k=KD.find(x=>x.id===id);
+  const staleInfo=k.state==='stale'?`<div class="notice warn" style="margin-top:10px"><b>失效判定（omission_reason=stale）</b>
+      <div class="sub">已剔除上下文（included=0）· 判定人：${esc(k.judgedBy||k.by||'—')} · 判定时间：${esc(k.judgedAt||k.at||'—')} · 原因：${esc(k.why)}</div></div>`:'';
   openModal(`<h3>${esc(k.title)}</h3><div class="sub">这条知识从哪来、被谁用过</div>
   <div class="kv"><b>来源</b><span>${k.src} · ${esc(k.srcRef)}</span></div>
   <div class="kv"><b>版本</b><span>${k.ver} · 置信 ${Math.round(k.conf*100)}%</span></div>
   <div class="kv"><b>被引用</b><span>${k.refs} 次（WI-042 对账页、WI-039 结算改造…）</span></div>
   <div class="kv"><b>原文</b><span>${esc(k.summary)}</span></div>
+  ${staleInfo}
   <div class="foot">${btn('看来源会话',`closeModal();SESS.active='P-014';nav('sessions')`)} ${btn('关闭','closeModal()','primary')}</div>`);
 }
 
@@ -805,7 +905,7 @@ function executorsPage(){
   const capCell=v=>v?'<span style="color:var(--green)">✓</span>':'<span class="muted">—</span>';
   return `${head('运行 / 执行器','执行器与默认策略',
     '内置执行器随应用提供，开箱可用；外部 CLI 是能力增强（本地 IDE 上下文、未提交改动）。默认内置，按节点上浮，随时可换。',
-    btn('重新扫描','toast(\'扫描完成：5 个执行器，3 个可用（演示）\')'))}
+    btn('重新扫描',`toast('扫描完成：'+EXECS.length+' 个执行器，'+EXECS.filter(c=>c.health==='healthy').length+' 个可用（演示）')`))}
   <div class="grid two" style="margin-bottom:14px">
     <section class="card pad"><b class="title">默认策略</b>
       ${['auto','builtin','cursor'].map(p=>`<div class="checkrow" style="cursor:pointer" onclick="EXEC.policy='${p}';render()">
@@ -881,10 +981,10 @@ function peerToKnowledge(){
 }
 /* ---------- 10. 覆写 render，接入新页面 ---------- */
 function render(){
-  $('#cliCount').textContent=cliData.filter(c=>c.available).length;
+  $('#cliCount').textContent=EXECS.filter(c=>c.health==='healthy').length;
   $('#itemCount').textContent=workItems.length;
   const map={launch:launchPage,live:livePage,sessions:sessionsPage,knowledge:knowledgePage,executors:executorsPage,
-    scan:scanPage,workitems:workItemsPage,runs:runsPage,teams:teamsPage,workflows:workflowsPage,
+    workitems:workItemsPage,runs:runsPage,teams:teamsPage,workflows:workflowsPage,
     employees:employeesPage,roles:rolesPage,records:recordsPage,settings:settingsPage};
   $('#view').innerHTML=(map[page]||launchPage)();
 }

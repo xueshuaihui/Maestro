@@ -3,7 +3,7 @@ title: Decision 与 ADR 登记册
 domain: crosscut
 page: P27
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#decisions
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#decisions
 requirement_ids:
   - FR-DECISION-001
 notes: >-

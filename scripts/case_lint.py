@@ -186,6 +186,14 @@ def main() -> int:
         if page and page != "none" and pages and page not in pages:
             errors.append(f"{rel}: page {page} not declared in docs/03_信息架构与页面交互规格.md")
 
+        # prototype_ref must resolve to a file that actually ships (fragment ignored).
+        # Guards against pointing at renamed/moved prototypes, which no other guard catches.
+        pref = doc.get("prototype_ref")
+        if pref:
+            target = str(pref).split("#", 1)[0].strip()
+            if target and not (ROOT / target).is_file():
+                errors.append(f"{rel}: prototype_ref target does not exist: {target}")
+
         declared_cmds = doc.get("commands") or []
         declared_evs = doc.get("events") or []
         has_page = bool(page) and page != "none"

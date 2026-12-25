@@ -3,7 +3,7 @@ title: Rework Cycle：新一轮节点任务与 Attempt
 domain: defect
 page: P21
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#runs
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#runs
 requirement_ids:
   - PRD-REWORK-001
   - PRD-REWORK-002

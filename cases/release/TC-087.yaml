@@ -3,7 +3,7 @@ title: 导出清单校验与保留策略安全
 domain: release
 page: none
 tier: A
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#queue
 requirement_ids:
   - NFR-PRIVACY-001
   - FR-EXPORT-001

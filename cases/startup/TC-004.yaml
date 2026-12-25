@@ -3,7 +3,7 @@ title: Registry 持久化与扫描后的可执行操作集
 domain: startup
 page: P00
 tier: B
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#scan
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#scan
 requirement_ids:
   - PRD-CLI-005
   - PRD-CLI-006

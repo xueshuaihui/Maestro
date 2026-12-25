@@ -3,7 +3,7 @@ title: 开源合规交付物：SBOM、许可证与 NOTICE
 domain: release
 page: none
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#queue
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#queue
 requirement_ids:
   - NFR-MAINT-001
 notes: >-

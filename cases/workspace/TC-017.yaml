@@ -3,7 +3,7 @@ title: 并行开发任务的 Worktree、租约与依赖
 domain: workspace
 page: P20
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#workflows
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#workflows
 requirement_ids:
   - PRD-DEV-001
   - PRD-DEV-002

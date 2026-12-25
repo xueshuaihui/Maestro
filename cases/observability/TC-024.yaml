@@ -3,7 +3,7 @@ title: 事件补拉、重复事件与投影一致性
 domain: observability
 page: P16
 tier: A
-prototype_ref: docs/prototype/maestro_v3_2_prototype.html#records
+prototype_ref: docs/archive/2026-12-25/maestro_v3_2_prototype.html#records
 requirement_ids:
   - PRD-EVT-001
   - PRD-OBS-001

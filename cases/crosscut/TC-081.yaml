@@ -3,7 +3,7 @@ title: Context Pack 的可重现性
 domain: crosscut
 page: P29
 tier: B
-prototype_ref: docs/prototype/maestro_v3_3_supplemental_pages.html#context
+prototype_ref: docs/archive/2026-12-25/maestro_v3_3_supplemental_pages.html#context
 requirement_ids:
   - FR-CONTEXT-001
 notes: >-
