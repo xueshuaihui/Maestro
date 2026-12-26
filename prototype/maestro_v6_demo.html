@@ -380,15 +380,17 @@ const S={
   tour:null,
   pack:{budget:8000, picked:['K-001','K-002','K-003']},
   metrics:{start:Date.now(), clicks:0, inputs:0, fields:{}, frozen:null},   // ≤90s 口径（docs/01 §4）
-  teamGap:false,        // 构造 crew 红：团队只剩 QA
+  teamGap:false,        // 构造 crew 红：false | 'role:<岗位>'（单岗位无人）| 'all'（团队只剩 QA 的压力态）
   machine:'ready',      // 'empty' = 空机（0 CLI），见 docs/01 §5.1
   srcAcc:3,             // K-001 源产物的验收条数，改成 4 → stale（docs/10 §2C）
   candidates:{handoff:false, defect:false},
   log:[]
 };
 function poolFor(roles){
-  const base=EMPLOYEES.filter(e=>roles.some(r=>e.roles.includes(r)));
-  return S.teamGap ? base.filter(e=>e.roles.includes('qa')) : base;
+  let base=EMPLOYEES.filter(e=>roles.some(r=>e.roles.includes(r)));
+  if(S.teamGap==='all') return base.filter(e=>e.roles.includes('qa'));
+  if(S.teamGap && /^role:/.test(S.teamGap)) base=base.filter(e=>!e.roles.includes(S.teamGap.slice(5)));
+  return base;
 }
 
 const $=(sel,root)=> (root||document).querySelector(sel);
@@ -951,7 +953,8 @@ function pageDraft(){
   const redBtns='<div class="paths" id="redBtns">'
     +'<div class="path"><b>缺标题</b><div class="d">清空标题 → goal 红（还缺标题）</div><button class="btn sm" data-act="red" data-id="goal">构造</button></div>'
     +'<div class="path"><b>验收不足 2 条</b><div class="d">只留 1 条验收 → goal 红（验收不足）</div><button class="btn sm" data-act="red" data-id="acc">构造</button></div>'
-    +'<div class="path"><b>团队无匹配岗位</b><div class="d">团队只剩 QA → 前端/后端/架构无候选 → crew 红</div><button class="btn sm" data-act="red" data-id="crew">构造</button></div>'
+    +'<div class="path"><b>单岗位无人（默认）</b><div class="d">前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红</div><button class="btn sm" data-act="red" data-id="crew">构造</button></div>'
+    +'<div class="path"><b>压力态：团队只剩 QA</b><div class="d">前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗</div><button class="btn sm" data-act="red" data-id="crewAll">构造</button></div>'
     +'<div class="path"><b>0 健康 CLI</b><div class="d">5 条全不健康 → env 红（硬门，无兜底）</div><button class="btn sm" data-act="red" data-id="env">构造</button></div>'
     +'<button class="btn sm soft" data-act="red" data-id="reset" id="redReset">复原（四检回全绿）</button>'
   +'</div>';
@@ -1564,7 +1567,7 @@ const TOUR=[
    text:'看顶部「必填 0 · 输入 N 次 · 点击 N 次 · 已用 T 秒」随操作实时走；空机时这页是 env 红。',
    setup(){ S.plain=EXAMPLES[0]; }},
   {page:'draft', title:'③ 四检与四种红',
-   text:'点「缺标题 / 验收不足 / 团队无匹配岗位 / 0 健康 CLI」各构造一次：对应项变红、给具体原因、开工按钮禁用。',
+   text:'点「缺标题 / 验收不足 / 单岗位无人（前端岗位没人）/ 0 健康 CLI」各构造一次：对应项变红、给具体原因、开工按钮禁用；另有「压力态：团队只剩 QA」可看 7 节点缺岗。',
    setup(){ if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); }},
   {page:'draft', title:'④ 改一处 + 节点详情',
    text:'修订框写「再加一条验收：导出要带时间戳」，原句留痕；点任一节点「详情」看员工/CLI/会话/轮次/耗时/产物/事件。',
@@ -1626,7 +1629,8 @@ const ACTIONS={
     const d=S.draft; if(!d){ toast('先生成草案'); return; }
     if(id==='goal'){ d.title=''; toast('已清空标题 → goal 红','warn'); }
     else if(id==='acc'){ d.acc=[d.acc[0]||'导出结果与页面一致']; toast('验收只留 1 条 → goal 红','warn'); }
-    else if(id==='crew'){ S.teamGap=true; activeAgentNodes(d).forEach(n=>{ if(!poolFor(n.roles).length) delete d.mapping[n.id]; }); toast('团队只剩 QA → crew 红','warn'); }
+    else if(id==='crew'){ S.teamGap='role:fe'; activeAgentNodes(d).forEach(n=>{ if(!poolFor(n.roles).length) delete d.mapping[n.id]; }); toast('前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）','warn'); }
+    else if(id==='crewAll'){ S.teamGap='all'; activeAgentNodes(d).forEach(n=>{ if(!poolFor(n.roles).length) delete d.mapping[n.id]; }); toast('压力态：团队只剩 QA → 7 个节点缺岗（crew 红）','warn'); }
     else if(id==='env'){ allUnhealthy(true); toast('5 条 CLI 全部不健康 → env 红','warn'); }
     else if(id==='reset'){ S.teamGap=false; allUnhealthy(false); d.title=d.title||(d.raw.split(/[，。；\n]/)[0]||'对账页差异导出').slice(0,30);
       if(d.acc.length<2) d.acc=FLOWS[d.flowKey].acc.slice();
