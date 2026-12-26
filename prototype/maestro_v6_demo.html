@@ -174,6 +174,17 @@ table.tbl tr.sel td{background:#f8fbff}
 .notice.b{border-color:#bfdbfe; background:var(--acc-soft); color:#1e3a8a}
 /* tour */
 #tourRoot{position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:180; width:min(760px,calc(100% - 32px))}
+.metrics{display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin-bottom:12px}
+.metrics .lb{font-size:11.5px; color:var(--muted)}
+.metrics b{font-family:var(--mono); font-size:13px; color:var(--ink)}
+.metrics .sep2{width:1px; height:18px; background:var(--line)}
+.metrics .over b{color:var(--red)}
+.paths{display:grid; gap:8px}
+.path{border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff}
+.path b{font-size:12.5px}
+.path .d{font-size:11.5px; color:var(--muted); margin-top:2px}
+.mini{font-size:11.5px; color:var(--muted)}
+.tbl.sm td,.tbl.sm th{padding:6px 8px; font-size:11.8px}
 .tour{background:#0f172a; color:#e2e8f0; border-radius:14px; padding:12px 16px; box-shadow:0 18px 50px rgba(2,6,23,.42); display:flex; gap:14px; align-items:center}
 .tour .n{font-family:var(--mono); font-size:11px; color:#93c5fd; flex:0 0 auto}
 .tour .tx{flex:1; min-width:0}
@@ -220,7 +231,7 @@ hr.sep{border:none; border-top:1px solid var(--line); margin:14px 0}
    ========================================================================= */
 
 /* ---------------- 1. 数据（每个数字都能在 docs/04–07 找到依据） ---------------- */
-const DOC={ d4:'docs/04', d5:'docs/05', d6:'docs/06', d7:'docs/07', d2:'docs/02' };
+const DOC={ d1:'docs/01', d2:'docs/02', d4:'docs/04', d5:'docs/05', d6:'docs/06', d7:'docs/07', d9:'docs/09' };
 
 // 5 条本机外部 CLI：状态四列分开（docs/05 §2 表）
 const EXECUTORS=[
@@ -368,8 +379,17 @@ const S={
   modal:null,
   tour:null,
   pack:{budget:8000, picked:['K-001','K-002','K-003']},
+  metrics:{start:Date.now(), clicks:0, inputs:0, fields:{}, frozen:null},   // ≤90s 口径（docs/01 §4）
+  teamGap:false,        // 构造 crew 红：团队只剩 QA
+  machine:'ready',      // 'empty' = 空机（0 CLI），见 docs/01 §5.1
+  srcAcc:3,             // K-001 源产物的验收条数，改成 4 → stale（docs/10 §2C）
+  candidates:{handoff:false, defect:false},
   log:[]
 };
+function poolFor(roles){
+  const base=EMPLOYEES.filter(e=>roles.some(r=>e.roles.includes(r)));
+  return S.teamGap ? base.filter(e=>e.roles.includes('qa')) : base;
+}
 
 const $=(sel,root)=> (root||document).querySelector(sel);
 const $$=(sel,root)=> Array.from((root||document).querySelectorAll(sel));
@@ -458,7 +478,7 @@ function mkDraft(raw, flowKey){
   const load={}, mapping={};
   nodes.forEach(n=>{
     if(n.type!=='agent') return;
-    const pool=EMPLOYEES.filter(e=>n.roles.some(r=>e.roles.includes(r)));
+    const pool=poolFor(n.roles);
     pool.sort((a,b)=> (load[a.id]||0)-(load[b.id]||0) || EMPLOYEES.indexOf(a)-EMPLOYEES.indexOf(b));
     if(pool[0]){ mapping[n.id]=pool[0].id; load[pool[0].id]=(load[pool[0].id]||0)+1; }
   });
@@ -541,13 +561,49 @@ function ldRevise(text){
 }
 function mappingSnapshot(d){ const o={}; Object.keys(d.mapping).forEach(k=>o[k]=d.mapping[k]); return o; }
 
-/* ---------------- 4. 开工 / 撤回（docs/04 §6） ---------------- */
+/* ---------------- 4. 计时（≤90s 口径，docs/01 §4 / §5.1） ---------------- */
+function mstart(){ S.metrics={start:Date.now(), clicks:0, inputs:0, fields:{}, frozen:null}; }
+function mmark(field){
+  const m=S.metrics; if(!m || m.frozen) return;
+  if(field && !m.fields[field]){ m.fields[field]=1; m.inputs+=1; }
+}
+function mclicks(){ if(S.metrics && !S.metrics.frozen) S.metrics.clicks+=1; }
+function melapsed(){
+  const m=S.metrics;
+  if(m.frozen) return m.frozen.elapsed;
+  return Math.max(0,(Date.now()-m.start)/1000);
+}
+function metricsBar(){
+  const m=S.metrics;
+  const used=m.frozen? m.frozen.elapsed : melapsed();
+  const over=used>90;
+  return '<div class="metrics" id="metricsBar">'
+    +'<span class="lb">必填</span><b id="mReq">0</b>'
+    +'<span class="sep2"></span><span class="lb">输入</span><b id="mIn">'+(m.frozen?m.frozen.inputs:m.inputs)+'</b><span class="lb">次</span>'
+    +'<span class="sep2"></span><span class="lb">点击</span><b id="mClick">'+(m.frozen?m.frozen.clicks:m.clicks)+'</b><span class="lb">次</span>'
+    +'<span class="sep2"></span><span class="lb">已用</span><b id="mUsed">'+used.toFixed(1)+'</b><span class="lb">秒</span>'
+    +'<span class="sep2"></span><span class="lb">目标 ≤ 90 s</span>'
+    +(m.frozen? '<span class="badge g" id="mFrozen">已定格 · 提交时 '+m.frozen.elapsed.toFixed(1)+' s</span>' : '')
+    +(over? '<span class="badge r">超 90 s</span>':'')
+  +'</div>';
+}
+function tickMetrics(){
+  const el=$('#mUsed'); if(!el) return;
+  const m=S.metrics; if(m.frozen) return;
+  const used=melapsed();
+  el.textContent=used.toFixed(1);
+  const ei=$('#mIn'); if(ei) ei.textContent=String(m.inputs);
+  const ec=$('#mClick'); if(ec) ec.textContent=String(m.clicks);
+  const bar=$('#metricsBar'); if(bar) bar.classList.toggle('over', used>90);
+}
+
+/* ---------------- 5. 开工 / 撤回 / 10 秒边界（docs/04 §6，docs/10 §2A） ---------------- */
 function launch(){
   const d=S.draft;
   if(!d){ toast('还没有草案'); return; }
   const ck=ldChecks(d);
   if(!ck.every(c=>c.ok)){
-    toast('四检未全绿，不能开工：'+ck.filter(c=>!c.ok).map(c=>c.name).join('、'), 'err');
+    toast('四检未全绿，不能开工：'+ck.filter(c=>!c.ok).map(c=>c.name).join('、'),'err');
     return;
   }
   if(S.launched && !S.launched.undone){ toast('本次草案已经开工过；撤回或刷新后可重来'); return; }
@@ -558,8 +614,15 @@ function launch(){
     emp: n.type==='agent' ? d.mapping[n.id] : null,
     tool: n.type==='agent' ? (resolveExec(d,n).exec||{}).id : null,
     toolReason: n.type==='agent' ? resolveExec(d,n).reason : '人工节点 · 不分配执行工具',
-    state: n.skipped ? 'skipped' : (i===0 ? 'ready' : 'blocked'),
-    attempt:0, assignment_no:0, sessionId:null, deps: d.nodes.slice(0,i).map(x=>x.id).filter(id=>id==='N'+(i)) || []
+    state: n.skipped ? 'skipped' : (i===0 ? 'running' : 'blocked'),
+    dispatched: n.type==='agent' ? i<3 : false,          // 前三个节点已派发（用于演示重派两路径）
+    attempt: n.type==='agent' ? 1 : 0,
+    assignment_no: n.type==='agent' ? 1 : 0,
+    sessionId: n.type==='agent' ? 'S-2'+(10+i) : null,
+    hostSessionId: n.type==='agent' ? 'HS-'+hashStr(n.id+(resolveExec(d,n).exec||{id:'x'}).id) : null,
+    elapsedMs: n.type==='agent' ? (140000+ i*37000) : 0,
+    artifacts: n.type==='agent' ? artifactsFor(n, i) : ['审批意见（人工）'],
+    deps: []
   }));
   const run={ id:runId, workItemId:'WI-0'+idx, title:d.title, flowKey:d.flowKey, dir:d.dir,
               state:'ready', createdAt:new Date().toLocaleTimeString('zh-CN',{hour12:false}), nodes,
@@ -569,40 +632,122 @@ function launch(){
   const br=BROUGHT(d.flowKey);
   const fc=FLOWS[d.flowKey].forecast;
   const sessionsEst=activeAgentNodes(d).length;
-  S.launched={ runId, at:Date.now(), deadline:Date.now()+10000, undone:false,
-               sessionsEst, knowledgeBrought:br, candidates: fc.peer+fc.handoff };
-  S.log.push({t:'launch', runId});
+  const elapsed=melapsed();
+  S.metrics.frozen={ elapsed:+elapsed.toFixed(1), clicks:S.metrics.clicks, inputs:S.metrics.inputs };
+  S.launched={ runId, at:Date.now(), deadline:Date.now()+10000, undone:false, simElapsed:null,
+               sessionsEst, knowledgeBrought:br, candidates: fc.peer+fc.handoff,
+               metrics:{...S.metrics.frozen} };
+  S.log.push({t:'launch', runId, elapsed:+elapsed.toFixed(1)});
   startCountdown();
   render();
-  toast('已开工：需求、方案、映射一次提交 · 10 秒内可撤回', 'ok');
+  toast('已开工：需求、方案、映射一次提交 · 用时 '+elapsed.toFixed(1)+' s', elapsed<=90?'ok':'warn');
 }
 function undoLaunch(){
-  const L=S.launched; if(!L||L.undone) return;
-  if(Date.now()>L.deadline){ toast('撤回窗口已过（>10s），只能走「取消 Run」'); return; }
+  const L=S.launched; if(!L||L.undone) return false;
+  const wall=(Date.now()-L.at)/1000;
+  const elapsed=Math.max(wall, L.simElapsed==null? 0 : L.simElapsed);
+  if(elapsed>10){
+    toast('撤回失败：已过 '+elapsed.toFixed(1)+' s（>10 s 窗口），只能走「取消 Run」','err');
+    return false;
+  }
   L.undone=true;
   if(S.run) S.run.state='cancelled';
-  S.log.push({t:'undo', runId:L.runId});
+  S.log.push({t:'undo', runId:L.runId, elapsed:+elapsed.toFixed(1)});
   render();
-  toast('已撤回：'+L.runId+' → cancelled，草案原样保留，撤回动作留痕', 'ok');
+  toast('撤回成功：'+elapsed.toFixed(1)+' s ≤ 10 s · '+L.runId+' → cancelled，草案原样保留','ok');
+  return true;
 }
 let cdTimer=null;
 function startCountdown(){
   clearInterval(cdTimer);
   cdTimer=setInterval(()=>{
     const L=S.launched; if(!L) { clearInterval(cdTimer); return; }
-    const left=Math.max(0,Math.ceil((L.deadline-Date.now())/1000));
-    const el=$('#undoCount'); if(el) el.textContent=left>0? left+'s':'0s';
+    const wall=(Date.now()-L.at)/1000;
+    const elapsed=Math.max(wall, L.simElapsed==null? 0 : L.simElapsed);
+    const left=Math.max(0,10-elapsed);
+    const el=$('#undoCount'); if(el) el.textContent=(left>0? left.toFixed(1):'0.0')+'s';
     const btn=$('#undoBtn');
-    if(btn){ if(left<=0||L.undone){ btn.setAttribute('disabled',''); btn.textContent = L.undone?'已撤回':'窗口已过'; } }
-    if(left<=0) clearInterval(cdTimer);
-  },250);
+    if(btn){ if(L.undone){ btn.setAttribute('disabled',''); btn.textContent='已撤回'; }
+             else if(left<=0){ btn.removeAttribute('disabled'); btn.textContent='撤回（窗口已过→会失败）'; }
+             else btn.textContent='撤回（剩 '+left.toFixed(1)+'s）'; }
+    if(left<=0 && L.undone) clearInterval(cdTimer);
+  },120);
 }
-// 已审知识带入：只算 approved 且适用范围命中该流程（docs/07 §4）
 function BROUGHT(flowKey){
   return S.knowledge.filter(k=>k.state==='approved' && k.applies.includes(flowKey));
 }
+function artifactsFor(n,i){
+  const byRole={
+    pm:['需求草稿.md','准入结论（通过）'],
+    arch:['技术方案.md','接口契约 diff'],
+    fe:['对账页 diff（3 文件）','自测记录.json'],
+    be:['导出接口 diff（2 文件）','自测记录.json'],
+    qa:['验收报告.md','性能基线（5 万行 2.7 s）'],
+    ops:['发布记录.md','归档清单']
+  };
+  const key=n.roles[0];
+  return (byRole[key]||['节点输出（diff / 文档）']).concat(['事件：'+n.id+'/'+(i+1)]);
+}
+function fmtDur(ms){
+  const s=Math.round(ms/1000);
+  if(s<60) return s+' 秒';
+  return Math.floor(s/60)+' 分 '+(s%60)+' 秒';
+}
 
-/* ---------------- 5. 页面与导航 ---------------- */
+/* ---------------- 6. 节点事实：员工 / CLI / 会话 / 轮次 / 耗时 / 产物 / 事件（docs/01 §5.2） ---------------- */
+function nodeFacts(nodeId){
+  const d=S.draft; if(!d) return null;
+  const n=d.nodes.find(x=>x.id===nodeId); if(!n) return null;
+  const idx=d.nodes.indexOf(n);
+  const r=resolveExec(d,n);
+  const rn=S.run? S.run.nodes.find(x=>x.id===nodeId):null;
+  const empId=n.type==='agent'? d.mapping[n.id]||null : null;
+  const e=empId? emp(empId):null;
+  return {
+    id:n.id, name:n.name, type:n.type, idx,
+    emp: e? e.name+'（'+e.roles.map(x=>ROLE_NAME[x]).join('/')+'）' : (n.type==='approval'?'小深（人工审批人）':'无匹配岗位'),
+    cli: n.type==='approval' ? '—（人工节点不占 CLI）' : (r.exec? r.exec.name+' · v'+r.exec.ver+' · '+r.exec.note : '无可用工具'),
+    why: r.reason,
+    empSession: rn&&rn.sessionId? rn.sessionId : (n.type==='agent'? 'S-2'+(10+idx) : '—'),
+    hostSession: rn&&rn.hostSessionId? rn.hostSessionId : (n.type==='agent'? 'HS-'+hashStr(n.id+'auto') : '—'),
+    turns: n.type==='agent' ? (3+idx) : 0,
+    elapsed: rn? fmtDur(rn.elapsedMs||0) : fmtDur(140000+idx*37000),
+    attempt: rn? rn.attempt : (n.type==='agent'?1:0),
+    assignment_no: rn? rn.assignment_no : (n.type==='agent'?1:0),
+    state: rn? rn.state : 'ready',
+    artifacts: rn? rn.artifacts : (n.type==='agent'? artifactsFor(n,idx) : ['审批意见（人工）']),
+    events: [
+      {t:'t0', title:'派发到 '+(n.type==='agent'? (e? e.name:'—') : '人工审批'), detail:'assignment_no '+(rn? rn.assignment_no:1)+' · 工具 '+(r.exec? r.exec.name:'—')},
+      {t:'t0+2s', title:'创建宿主会话', detail:'宿主 session id '+((rn&&rn.hostSessionId)||'HS-'+hashStr(n.id+'auto'))+' · 员工会话 S-2'+(10+idx)+' 复用'},
+      {t:'t0+40s', title:'第 '+(n.type==='agent'? (3+idx):0)+' 轮转录', detail:'逐轮内容见「会话」页；每轮带 token 计数'},
+      {t:'t0+'+Math.round((140000+idx*37000)/1000)+'s', title:'产物交接', detail:(rn? (rn.artifacts||[]):artifactsFor(n,idx)).join(' · ')}
+    ]
+  };
+}
+function detailDialog(nodeId){
+  const f=nodeFacts(nodeId); if(!f){ toast('先有草案'); return; }
+  openModal(
+    '<div class="mh"><h3>节点详情 · '+esc(f.name)+'</h3>'+badge(NAV_STATE,f.state)
+      +'<span class="spacer" style="flex:1"></span><button class="btn sm" data-act="closeModal">关闭</button></div>'
+    +'<div class="mb"><div class="kv" id="nodeFacts">'
+      +'<div class="k">员工</div><div>'+esc(f.emp)+'</div>'
+      +'<div class="k">CLI</div><div>'+esc(f.cli)+'<div class="mini">解析理由：'+esc(f.why)+'</div></div>'
+      +'<div class="k">员工会话 ID</div><div class="mono" id="factEmpSess">'+esc(f.empSession)+'<span class="mini"> · 绑「员工 × 需求」，换 CLI 不变</span></div>'
+      +'<div class="k">宿主 session id</div><div class="mono" id="factHostSess">'+esc(f.hostSession)+'<span class="mini"> · 绑具体 CLI，换 CLI 会新建</span></div>'
+      +'<div class="k">轮次</div><div>'+f.turns+' 轮</div>'
+      +'<div class="k">耗时</div><div id="factElapsed">'+esc(f.elapsed)+'</div>'
+      +'<div class="k">attempt / assignment_no</div><div class="mono" id="factAttempt">'+f.attempt+' / '+f.assignment_no+'</div>'
+      +'<div class="k">产物</div><div>'+(f.artifacts||[]).map(a=>'<span class="badge n" style="margin:0 4px 4px 0">'+esc(a)+'</span>').join('')+'</div>'
+    +'</div>'
+    +'<div class="mini" style="margin:12px 0 6px">事件时间线</div>'
+    +'<div id="factEvents">'+f.events.map(e=>'<div class="item tiny" style="padding:6px 0; border-bottom:1px solid var(--line2)"><span class="mono muted">'+esc(e.t)+'</span> · <b>'+esc(e.title)+'</b><div class="muted">'+esc(e.detail)+'</div></div>').join('')+'</div>'
+    +'</div>'
+    +'<div class="mf"><button class="btn" data-act="closeModal">关闭</button>'
+    +(f.type==='agent'? '<button class="btn" data-act="openSess" data-id="'+(S.sessions[0]||{}).id+'">看会话转录</button>':'')+'</div>'
+  );
+}
+
+/* ---------------- 7. 页面与导航 ---------------- */
 const PAGES=[
   {id:'launch',    label:'开工 · 对话式',    ico:'✦', group:'开工'},
   {id:'draft',     label:'开工 · 草案与四检', ico:'☑', group:'开工'},
@@ -615,10 +760,19 @@ const PAGES=[
 ];
 const NAV_STATE={blocked:['阻塞','n'],ready:['就绪','b'],running:['执行中','b'],waiting_input:['等待输入','a'],
   review:['待评审','a'],succeeded:['成功','g'],failed:['失败','r'],interrupted:['中断','a'],
-  dispatch_unknown:['派发未知','r'],cancelled:['已取消','n'],skipped:['已跳过','n']};
+  dispatch_unknown:['派发未知','r'],cancelling:['取消中','a'],escalated:['已升级','a'],cancelled:['已取消','n'],skipped:['已跳过','n']};
 const SESS_STATE={open:['进行中','b'],closed:['已关闭','n'],escalated:['已升级','a'],error:['异常','r']};
 const KNOW_STATE={candidate:['待审','a'],in_review:['审核中','b'],approved:['已通过','g'],rejected:['已退回','r'],stale:['已过期','r'],deprecated:['已失效','n']};
+const HIT={
+  'K-001':'流程 A/C/D 命中 + 需求原文含「对账」（引用 6 次）',
+  'K-002':'流程 A 命中 + 主题同为「对账页」组件复用（引用 4 次）',
+  'K-003':'流程 A 命中 + 验收含性能口径「5 万行」（引用 3 次）',
+  'K-004':'流程 A/C 命中，但状态 candidate → 不进上下文',
+  'K-005':'流程 C 命中，但已 stale → 剔除',
+  'K-006':'流程 A 命中 + 与本次验收无冲突（引用 8 次）'
+};
 function badge(map,key){ const v=map[key]||[key,'n']; return '<span class="badge '+v[1]+'">'+esc(v[0])+'</span>'; }
+function hashStr(s){ let h=5381; for(let i=0;i<String(s).length;i++){ h=((h<<5)+h+String(s).charCodeAt(i))>>>0; } return h.toString(16).padStart(8,'0'); }
 
 function nav(page){
   if(!PAGES.some(p=>p.id===page)) page='launch';
@@ -669,23 +823,45 @@ function openModal(html, wide){ S.modal={html:'<div class="mask" id="mask"><div 
 function closeModal(){ S.modal=null; renderModal(); }
 
 /* ================= 页面 1：开工 · 对话式 ================= */
+const EXAMPLES=[
+  '对账页要支持差异导出，5 万行以内 3 秒出结果',
+  '线上对账任务偶发超时，需要定位并修复',
+  '把权限模型整改一遍，留痕可审计'
+];
+function launchChecks(){
+  const d=S.draft, ck=d? ldChecks(d):null, map={};
+  if(ck) ck.forEach(c=>{ map[c.k]=c; });
+  const hc=healthyList().length;
+  const chip=(k,label,txt,ok,tone)=>'<span class="badge '+(tone|| (ok?'g':'r'))+'" id="lc-'+k+'">'+label+' '+esc(txt)+'</span>';
+  return '<div class="row" id="launchChecks" style="margin:0 0 12px; gap:8px; flex-wrap:wrap">'
+    +'<span class="tiny muted">四检（开工页同源，随本机状态变）：</span>'
+    +chip('goal','goal', d? (d.title? '标题已抽到':'缺标题') : '待草案', d? !!d.title : false, d? null : 'n')
+    +chip('acc','acc', d? d.acc.length+' 条验收':'待草案', d? d.acc.length>=2 : false, d? null : 'n')
+    +chip('crew','crew', d? (map.crew&&map.crew.ok? (new Set(Object.values(d.mapping)).size)+' 人匹配':'缺岗位') : '待草案', d? !!(map.crew&&map.crew.ok) : false, d? null : 'n')
+    +chip('env','env', hc? hc+' 个健康 CLI':'0 个健康 CLI', hc>0)
+    +'</div>';
+}
 function pageLaunch(){
-  const examples=['对账页要支持差异导出，5 万行以内 3 秒出结果','线上对账任务偶发超时，需要定位并修复','把权限模型整改一遍，留痕可审计'];
+  const empty=S.machine==='empty';
   return ''
   +'<div class="head"><div class="grow"><h1>从一句话到可开工</h1>'
   +'<div class="sub">说清楚要做什么，系统给出流程、人、工具和四检；看一眼就能开工。资产是开工之后的副产品。 '+cite('docs/04 §1',DOC.d4)+'</div></div>'
   +'<button class="btn soft" data-act="tourStart">演示路线</button></div>'
+  +metricsBar()
+  +launchChecks()
+  +(empty? '<div class="notice r" id="emptyMachine" style="margin-bottom:12px"><b>空机：本机 0 个 CLI。</b>四检 env 直接红，开工按钮禁用、不产生 Run——先去接入至少 1 个 CLI。'
+      +' <button class="btn sm danger" data-act="go" data-id="setup">去接入</button></div>':'')
   +'<div class="split">'
     +'<div class="card pad">'
       +'<h3 class="title">一句话开工 <span class="badge n">1 句话 · 0 个必填 · 1 次提交</span></h3>'
-      +'<textarea id="plainInput" rows="4" placeholder="例如：对账页要支持差异导出，5 万行以内 3 秒出结果">'+esc(S.plain)+'</textarea>'
+      +'<textarea id="plainInput" rows="4" data-model="plain" placeholder="例如：对账页要支持差异导出，5 万行以内 3 秒出结果">'+esc(S.plain)+'</textarea>'
       +'<div class="row" style="margin-top:10px">'
         +'<button class="btn pri" id="genDraft" data-act="genDraft">生成开工方案</button>'
         +'<span class="hint">生成方案不占执行器，也不建 Run</span>'
       +'</div>'
       +'<hr class="sep">'
       +'<div class="tiny muted" style="margin-bottom:6px">示例（点一下填进去）</div>'
-      +'<div class="row">'+examples.map((x,i)=>'<button class="btn sm" data-act="useExample" data-id="'+i+'">'+esc(x.slice(0,14))+'…</button>').join('')+'</div>'
+      +'<div class="row">'+EXAMPLES.map((x,i)=>'<button class="btn sm" data-act="useExample" data-id="'+i+'">'+esc(x.slice(0,14))+'…</button>').join('')+'</div>'
       +'<div class="notice b" style="margin-top:14px"><b>第二式：</b>心里已经有完整方案时，用「开工 · 表单式」一屏落表，产出同一份草案，不是另一条流程。 '+cite('docs/04 §2',DOC.d4)+'</div>'
     +'</div>'
     +'<div class="grid">'
@@ -693,11 +869,11 @@ function pageLaunch(){
         +'<div class="kv" style="margin-top:4px">'
           +'<div class="k">流程 route</div><div>按关键词命中 4 条内置流程之一（A 需求驱动 / B 用例驱动 / C 问题驱动 / D 合规与治理）</div>'
           +'<div class="k">验收 acc</div><div>随流程给的默认验收清单，可删可加</div>'
-          +'<div class="k">人 crew</div><div>按节点角色要求在本次团队里匹配，负载均衡</div>'
+          +'<div class="k">人 crew</div><div>按节点角色要求在本次团队里匹配，负载均衡（团队缺岗位就红）</div>'
           +'<div class="k">工具 env</div><div>按节点能力解析到本机某个健康 CLI，每个都能一句话解释为什么是它</div>'
         +'</div></div>'
-      +'<div class="card pad"><h3 class="title">四检是门槛，不是提示</h3>'
-        +'<div class="tiny muted">goal / route / crew / env 四项全绿才可点开工；<b>env 是硬门</b>：0 个健康 CLI 直接阻断，没有兜底。知识不进四检——它不是能不能开工的条件，是开工后会怎样。 '+cite('docs/04 §4',DOC.d4)+'</div>'
+      +'<div class="card pad"><h3 class="title">计时口径就写在这页</h3>'
+        +'<div class="tiny muted">从打开本页到点下开工的用户操作时间，目标 ≤ 90 s；<b>首次接入 CLI 是否计入待定</b>（docs/01 §7）。上面的「已用」随操作实时走，提交时定格并写进成功条，所以这条口径能被当场验证。 '+cite('docs/01 §4–5',DOC.d1||'')+'</div>'
       +'</div>'
     +'</div>'
   +'</div>';
@@ -721,10 +897,13 @@ function pageDraft(){
     strip='<div class="strip" id="launchStrip">'
       +'<div class="t"><span>✓ 已开工</span><span class="mono" id="stripRunId">'+esc(L.runId)+'</span>'
         +'<span class="spacer" style="flex:1"></span>'
-        +'<span class="countdown">撤回窗口 <b id="undoCount">10s</b></span>'
-        +'<button class="btn sm" id="undoBtn" data-act="undo">撤回（10s）</button>'
+        +'<span class="countdown">撤回窗口 <b id="undoCount">10.0s</b></span>'
+        +'<button class="btn sm" id="ff99" data-act="ff" data-id="9.9">快进 9.9s</button>'
+        +'<button class="btn sm" id="ff101" data-act="ff" data-id="10.1">快进 10.1s</button>'
+        +'<button class="btn sm" id="undoBtn" data-act="undo">撤回</button>'
         +'<button class="btn sm soft" data-act="go" data-id="run">查看运行监控</button></div>'
       +'<div class="tiny muted" style="margin-top:6px">需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。 '+cite('docs/04 §6',DOC.d4)+'</div>'
+      +'<div class="tiny" style="margin-top:6px" id="stripMetrics">用时 <b>'+L.metrics.elapsed.toFixed(1)+' s</b>（目标 ≤ 90 s）· 必填 0 · 输入 '+L.metrics.inputs+' 次 · 点击 '+L.metrics.clicks+' 次</div>'
       +'<div class="meta">'
         +'<div><div class="k">会话预估</div><div class="v" id="estSessions">'+L.sessionsEst+' 个宿主会话</div><div class="tiny muted">每节点 1 个，节点启动时按需创建 · 预算 ≤24k token/会话 '+cite('docs/06 §2–3',DOC.d6)+'</div></div>'
         +'<div><div class="k">已审知识带入</div><div class="v" id="estKnowledge">'+br.length+' 条</div><div class="tiny muted" id="estKnowledgeIds">'+br.map(k=>k.id).join(' · ')+'</div></div>'
@@ -736,13 +915,15 @@ function pageDraft(){
     ? '<div class="notice a" id="undoneNotice" style="margin-bottom:12px">已撤回 <span class="mono">'+esc(S.launched.runId)+'</span> → <b>cancelled</b>；草案与验收原样保留，撤回动作已留痕。改完可以再开工（会生成新 Run）。</div>'
     : '';
 
-  // 节点表
   const nodeRows=d.nodes.map((n,i)=>{
     const r=resolveExec(d,n);
+    const cands = n.type==='agent'? poolFor(n.roles) : [];
     const empSel = n.type==='agent'
-      ? '<select id="emp-'+n.id+'" data-model="map" data-id="'+n.id+'">'
-          +EMPLOYEES.filter(e=>n.roles.some(x=>e.roles.includes(x))).map(e=>'<option value="'+e.id+'"'+(d.mapping[n.id]===e.id?' selected':'')+'>'+esc(e.name)+'</option>').join('')
-        +'</select>'
+      ? (cands.length
+          ? '<select id="emp-'+n.id+'" data-model="map" data-id="'+n.id+'">'
+              +cands.map(e=>'<option value="'+e.id+'"'+(d.mapping[n.id]===e.id?' selected':'')+'>'+esc(e.name)+'</option>').join('')
+            +'</select>'
+          : '<span class="badge r" id="emp-'+n.id+'">无匹配岗位</span>')
       : '<span class="tiny muted">人工节点（审批人：产品）</span>';
     const toolSel = n.type==='agent'
       ? '<select id="tool-'+n.id+'" data-model="tool" data-id="'+n.id+'">'
@@ -758,7 +939,7 @@ function pageDraft(){
       +'<div>'+empSel+'</div>'
       +'<div>'+toolSel+'</div>'
       +'<div><span class="badge '+badgeCls+'" id="toolBadge-'+n.id+'">'+esc(r.exec? r.exec.name : '无可用工具')+'</span></div>'
-      +'<div class="tiny muted mono">'+n.id+'</div>'
+      +'<div><button class="btn sm" data-act="detail" data-id="'+n.id+'" id="detail-'+n.id+'">详情</button></div>'
       +'<div class="why" id="why-'+n.id+'"><b>为什么是它：</b>'+esc(r.reason)+'</div>'
     +'</div>';
   }).join('');
@@ -767,10 +948,19 @@ function pageDraft(){
     ? '<div class="grid" style="gap:6px; margin-top:8px">'+d.revises.map(x=>'<div class="turn"><div class="who"><span class="badge b">原句</span><span class="mono">'+esc(x.at)+'</span></div><div class="txt">「'+esc(x.raw)+'」<br><span class="tiny muted">→ '+esc(x.effect)+'</span></div></div>').join('')+'</div>'
     : '<div class="tiny muted" style="margin-top:8px">还没有修订。改一句会在这里留痕（原句 + 生效结果）。</div>';
 
+  const redBtns='<div class="paths" id="redBtns">'
+    +'<div class="path"><b>缺标题</b><div class="d">清空标题 → goal 红（还缺标题）</div><button class="btn sm" data-act="red" data-id="goal">构造</button></div>'
+    +'<div class="path"><b>验收不足 2 条</b><div class="d">只留 1 条验收 → goal 红（验收不足）</div><button class="btn sm" data-act="red" data-id="acc">构造</button></div>'
+    +'<div class="path"><b>团队无匹配岗位</b><div class="d">团队只剩 QA → 前端/后端/架构无候选 → crew 红</div><button class="btn sm" data-act="red" data-id="crew">构造</button></div>'
+    +'<div class="path"><b>0 健康 CLI</b><div class="d">5 条全不健康 → env 红（硬门，无兜底）</div><button class="btn sm" data-act="red" data-id="env">构造</button></div>'
+    +'<button class="btn sm soft" data-act="red" data-id="reset" id="redReset">复原（四检回全绿）</button>'
+  +'</div>';
+
   return ''
   +'<div class="head"><div class="grow"><h1>草案与四检</h1>'
     +'<div class="sub">草案是建议，不是结论：流程/验收/人/工具都能改，四检实时重算。 '+cite('docs/04 §3–4',DOC.d4)+'</div></div>'
     +'<span class="badge '+(ok?'g':'a')+'" id="draftReadyBadge">'+(ok?'可开工':'未全绿')+'</span></div>'
+  +metricsBar()
   +strip
   +undone
   +(healthy===0 && !L ? '<div class="notice r" id="envFail" style="margin-bottom:12px"><b>env 阻断：</b>本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。 <button class="btn sm danger" data-act="go" data-id="executors">去接入</button></div>':'')
@@ -797,7 +987,7 @@ function pageDraft(){
       +'<div class="card pad">'
         +'<h3 class="title">节点 × 人 × 工具 <span class="tiny muted">9 节点 = 8 Agent + 1 人工；'+new Set(Object.values(d.mapping)).size+' 名执行人</span></h3>'
         +'<div class="nodes" id="nodeList">'+nodeRows+'</div>'
-        +'<div class="tiny muted" style="margin-top:8px">解析顺序：节点显式指定 &gt; 草案固定 &gt; 自动（按能力上浮）。改工具后「为什么是它」立即重算。 '+cite('docs/05 §3–4',DOC.d5)+'</div>'
+        +'<div class="tiny muted" style="margin-top:8px">解析顺序：节点显式指定 &gt; 草案固定 &gt; 自动（按能力上浮）。点「详情」看员工 / CLI / 会话 / 轮次 / 耗时 / 产物 / 事件时间线。 '+cite('docs/05 §3–4 · docs/01 §5.2',DOC.d5)+'</div>'
       +'</div>'
     +'</div>'
     +'<div class="grid">'
@@ -807,6 +997,7 @@ function pageDraft(){
       +'</div>'
       +'<div style="margin-top:12px"><button class="btn pri block" id="launchBtn" data-act="launch"'+(ok&&!L?'':' disabled')+'>开工 ⌘↵</button>'
       +'<div class="tiny muted" style="margin-top:6px">'+(L? '本次草案已开工；撤回后草案保留': (ok? '一次提交：需求 + 方案 + 映射 + 执行器计划':'四检未全绿，按钮禁用；不存在"先开工后补"'))+'</div></div></div>'
+      +'<div class="card pad"><h3 class="title">四种红都能当场构造 <span class="tiny muted">docs/10 §2A</span></h3>'+redBtns+'</div>'
       +'<div class="card pad"><h3 class="title">草案快照</h3>'
         +'<div class="kv">'
           +'<div class="k">流程</div><div>'+esc(FLOWS[d.flowKey].name)+' · '+esc(FLOWS[d.flowKey].wf)+'</div>'
@@ -821,73 +1012,61 @@ function pageDraft(){
   +'</div>';
 }
 
-/* ================= 页面 3：开工 · 表单式（五步） ================= */
-function wiz(){
-  if(!S.wizard){ S.wizard={step:1, title:'', desc:'', acc:FLOWS.A.acc.slice(), flowKey:'A', policy:'auto', mapping:{}, overrides:{}}; }
-  return S.wizard;
-}
-function wizDraft(){
-  const w=wiz();
-  const d=mkDraft(w.desc||w.title||'', w.flowKey);
-  d.title=w.title; d.acc=w.acc.filter(Boolean); d.policy=w.policy; d.overrides={...w.overrides};
-  Object.assign(d.mapping, w.mapping);
-  d.raw=(w.title||w.desc||'').trim()||'（表单式：没写标题）';
-  return d;
+/* ================= 页面 3：开工 · 表单式（一屏，docs/01 §4） ================= */
+function ensureDraftForForm(){
+  if(!S.draft) S.draft=mkDraft('');
+  return S.draft;
 }
 function pageWizard(){
-  const w=wiz(); const d=wizDraft(); const ck=ldChecks(d); const ok=ck.every(c=>c.ok);
-  const steps=['目标','路线','人','工具','提交'];
-  const head='<div class="head"><div class="grow"><h1>表单式 · 五步</h1>'
-    +'<div class="sub">第二式：一屏落表。它产出的还是同一份草案，不是另一条流程；每一步都可以留空（0 个必填）。 '+cite('docs/04 §2',DOC.d4)+'</div></div></div>';
-  const tabs='<div class="row" style="margin-bottom:12px">'+steps.map((s,i)=>{
-    const n=i+1; const cls = w.step===n? 'btn pri' : (w.step>n? 'btn soft':'btn');
-    return '<button class="'+cls+' sm" data-act="wizStep" data-id="'+n+'">'+n+' '+s+'</button>';
-  }).join('<span class="tiny muted">→</span>')+'</div>';
+  const d=ensureDraftForForm(); const ck=ldChecks(d); const ok=ck.every(c=>c.ok);
+  const rows=d.nodes.map((n,i)=>{
+    const cands=n.type==='agent'? poolFor(n.roles):[];
+    const r=resolveExec(d,n);
+    return '<tr>'
+      +'<td class="mono tiny">'+n.id+'</td><td class="tiny">'+esc(n.name)+'</td>'
+      +'<td>'+(n.type==='agent'
+        ? (cands.length? '<select data-model="map" data-id="'+n.id+'">'+cands.map(e=>'<option value="'+e.id+'"'+(d.mapping[n.id]===e.id?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select>':'<span class="badge r">无匹配岗位</span>')
+        : '<span class="tiny muted">人工</span>')+'</td>'
+      +'<td>'+(n.type==='agent'
+        ? '<select data-model="tool" data-id="'+n.id+'"><option value="auto"'+(d.policy==='auto'&&!d.overrides[n.id]?' selected':'')+'>自动</option>'
+          +S.executors.map(e=>'<option value="'+e.id+'"'+(d.overrides[n.id]===e.id?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select>'
+        : '<span class="tiny muted">—</span>')+'</td>'
+      +'<td class="tiny">'+(r.exec? esc(r.exec.name):'<span class="badge r">无</span>')+'</td>'
+      +'<td><button class="btn sm" data-act="detail" data-id="'+n.id+'">详情</button></td>'
+    +'</tr>';
+  }).join('');
 
-  let body='';
-  if(w.step===1){
-    body='<div class="card pad"><h3 class="title">目标</h3>'
-      +'<label class="field"><span>标题</span><input type="text" id="wizTitle" data-model="wizTitle" value="'+esc(w.title)+'" placeholder="没说清也可以下一步，四检会红"></label>'
-      +'<label class="field"><span>描述</span><textarea id="wizDesc" rows="3" data-model="wizDesc">'+esc(w.desc)+'</textarea></label>'
-      +'<label class="field"><span>验收（每条一行）</span><textarea id="wizAcc" rows="4" data-model="wizAcc">'+esc(w.acc.join('\n'))+'</textarea></label>'
-      +'<div class="tiny muted">goal 判据：标题 ≥6 字 且 验收 ≥2 条。 '+cite('docs/04 §4',DOC.d4)+'</div></div>';
-  } else if(w.step===2){
-    body='<div class="card pad"><h3 class="title">路线</h3><div class="grid g2">'
-      +Object.keys(FLOWS).map(k=>{const f=FLOWS[k];
-        return '<div class="card flat pad" style="border-color:'+(w.flowKey===k?'#93b4fb':'var(--line)')+'; background:'+(w.flowKey===k?'#f8fbff':'#fff')+'">'
-          +'<div class="row"><b>'+esc(f.name)+'</b><span class="badge n">'+esc(f.wf)+'</span>'+(w.flowKey===k?'<span class="badge b">已选</span>':'')+'</div>'
-          +'<div class="tiny muted" style="margin:6px 0">'+f.nodes.length+' 个节点'+(f.nodes.some(n=>n[3]==='approval')?' · 含人工审批':'')+'</div>'
-          +'<button class="btn sm" data-act="wizFlow" data-id="'+k+'">选它</button></div>';
-      }).join('')+'</div></div>';
-  } else if(w.step===3){
-    body='<div class="card pad"><h3 class="title">人</h3><div class="nodes">'
-      +d.nodes.map((n,i)=>'<div class="node"><div class="idx">'+(i+1)+'</div><div><div class="nm">'+esc(n.name)+'</div><div class="rl">'+n.roles.map(x=>ROLE_NAME[x]).join('/')+'</div></div>'
-        +'<div>'+(n.type==='agent'
-          ? '<select data-model="wizMap" data-id="'+n.id+'">'+EMPLOYEES.filter(e=>n.roles.some(x=>e.roles.includes(x))).map(e=>'<option value="'+e.id+'"'+(d.mapping[n.id]===e.id?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select>'
-          : '<span class="tiny muted">人工</span>')+'</div>'
-        +'<div class="tiny muted">'+(n.type==='agent'?esc((resolveExec(d,n).exec||{}).name||'无'):'—')+'</div>'
-        +'<div></div><div class="tiny muted mono">'+n.id+'</div></div>').join('')+'</div></div>';
-  } else if(w.step===4){
-    body='<div class="card pad"><h3 class="title">工具</h3>'
-      +'<label class="field"><span>草案级策略</span><select data-model="wizPolicy">'
-        +'<option value="auto"'+(w.policy==='auto'?' selected':'')+'>自动（按能力上浮）</option>'
-        +S.executors.map(e=>'<option value="'+e.id+'"'+(w.policy===e.id?' selected':'')+'>固定 '+esc(e.name)+'</option>').join('')
-      +'</select></label>'
-      +'<div class="tiny muted">健康 '+healthyList().length+' / 共 '+S.executors.length+'；0 个健康时 env 直接红，开工不可提交。 '+cite('docs/05 §6',DOC.d5)+'</div></div>';
-  } else {
-    body='<div class="card pad"><h3 class="title">提交</h3>'
-      +'<div class="kv" style="margin-bottom:10px"><div class="k">标题</div><div>'+esc(d.title||'（空）')+'</div>'
-      +'<div class="k">流程</div><div>'+esc(FLOWS[d.flowKey].name)+'</div>'
-      +'<div class="k">验收</div><div>'+d.acc.length+' 条</div>'
-      +'<div class="k">执行人</div><div>'+new Set(Object.values(d.mapping)).size+' 名</div></div>'
-      +'<div class="checks">'+ck.map(c=>'<div class="check '+(c.ok?'ok':'no')+'"><div class="ic">'+(c.ok?'✓':'!')+'</div><div><div class="nm">'+esc(c.name)+'</div><div class="dt">'+esc(c.detail)+'</div></div></div>').join('')+'</div>'
-      +'<div style="margin-top:12px"><button class="btn pri" data-act="wizSubmit"'+(ok?'':' disabled')+'>一次提交并开工</button>'
-      +(ok?'':' <span class="tiny muted">四检未全绿：缺什么回上一步补，或回对话式改一句</span>')+'</div></div>';
-  }
-  return head+tabs+body
-    +'<div class="row" style="margin-top:12px"><button class="btn" data-act="wizPrev" '+(w.step===1?'disabled':'')+'>上一步</button>'
-    +'<button class="btn" data-act="wizNext" '+(w.step===5?'disabled':'')+'>下一步</button>'
-    +'<span class="spacer" style="flex:1"></span><span class="tiny muted">第 '+w.step+' / 5 步 · 必填 0 个</span></div>';
+  return ''
+  +'<div class="head"><div class="grow"><h1>表单式 · 一屏落表</h1>'
+    +'<div class="sub">第二式：<b>一屏内填完，底部一次提交</b>；没有步骤条、没有「下一步」。它和对话式共用同一份草案对象——在这里改标题，回草案页看到的是同一份。 '+cite('docs/01 §4 · docs/04 §2',DOC.d4)+'</div></div>'
+    +'<span class="badge '+(ok?'g':'a')+'" id="wizReady">'+(ok?'可提交':'未全绿')+'</span></div>'
+  +metricsBar()
+  +'<div class="split">'
+    +'<div class="grid">'
+      +'<div class="card pad"><h3 class="title">目标与验收 <span class="tiny muted">必填 0 个</span></h3>'
+        +'<label class="field"><span>标题</span><input type="text" id="wizTitle" data-model="title" value="'+esc(d.title)+'" placeholder="留空也能提交表单，但 goal 会红"></label>'
+        +'<label class="field"><span>描述</span><textarea id="wizDesc" rows="2" data-model="plain">'+esc(S.plain)+'</textarea></label>'
+        +'<label class="field"><span>验收清单（每条一行，≥2 条）</span><textarea id="wizAcc" rows="4" data-model="acc">'+esc(d.acc.join('\n'))+'</textarea></label>'
+      +'</div>'
+      +'<div class="card pad"><h3 class="title">流程与执行器策略</h3>'
+        +'<div class="row" style="margin-bottom:8px">'+Object.keys(FLOWS).map(k=>'<button class="btn sm '+(d.flowKey===k?'pri':'')+'" data-act="wizFlow" data-id="'+k+'" id="wizFlow-'+k+'">'+esc(FLOWS[k].name)+'</button>').join('')+'</div>'
+        +'<label class="field"><span>草案级策略</span><select data-model="policy">'
+          +'<option value="auto"'+(d.policy==='auto'?' selected':'')+'>自动（按能力上浮）</option>'
+          +S.executors.map(e=>'<option value="'+e.id+'"'+(d.policy===e.id?' selected':'')+'>固定 '+esc(e.name)+'</option>').join('')
+        +'</select></label>'
+        +'<div class="mini">健康 '+healthyList().length+' / 共 '+S.executors.length+'；0 个健康 → env 红，提交按钮禁用。 '+cite('docs/05 §6',DOC.d5)+'</div>'
+      +'</div>'
+    +'</div>'
+    +'<div class="grid">'
+      +'<div class="card" style="overflow:auto"><div class="cardhead"><h3>节点映射（9 节点 / '+new Set(Object.values(d.mapping)).size+' 名执行人）</h3></div>'
+        +'<table class="tbl sm"><thead><tr><th>#</th><th>节点</th><th>执行人</th><th>工具</th><th>解析结果</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +'<div class="card pad"><h3 class="title">提交前看四检</h3><div class="checks">'
+        +ck.map(c=>'<div class="check '+(c.ok?'ok':'no')+'"><div class="ic">'+(c.ok?'✓':'!')+'</div><div><div class="nm">'+esc(c.name)+' <span class="kd">'+c.k+'</span></div><div class="dt">'+esc(c.detail)+'</div></div></div>').join('')
+      +'</div>'
+      +'<div style="margin-top:10px"><button class="btn pri block" id="wizSubmit" data-act="wizSubmit"'+(ok?'':' disabled')+'>一次提交并开工</button>'
+      +'<div class="tiny muted" style="margin-top:6px">'+(ok?'提交的是需求 + 方案 + 映射 + 执行器计划，一次事务':'四检未全绿：先把红的补上')+'</div></div></div>'
+    +'</div>'
+  +'</div>';
 }
 
 /* ================= 页面 4：运行监控 ================= */
@@ -899,18 +1078,27 @@ function pageRun(){
   }
   const cancelled = r.state==='cancelled';
   const rows=r.nodes.map((n,i)=>{
-    const st=NAV_STATE[n.state]||[n.state,'n'];
-    awaitPlaceholder();
-    const empName=n.emp? emp(n.emp).name : '—';
-    const toolName=n.tool? (exec(n.tool)||{}).name : '—';
+    const t=n.tool? exec(n.tool):null;
+    const dropped = t && !isUsable(t);
+    const e=n.emp? emp(n.emp):null;
+    const ops=[]
+      .concat('<button class="btn sm" data-act="detail" data-id="'+n.id+'" id="detail-'+n.id+'">详情</button>')
+      .concat(n.type==='approval'
+        ? ['<button class="btn sm" data-act="approveNode" data-id="'+n.id+'"'+(cancelled?' disabled':'')+'>批准</button>']
+        : [
+            '<button class="btn sm" data-act="reassign" data-id="'+n.id+'" id="reassign-'+n.id+'"'+(cancelled?' disabled':'')+'>重派</button>',
+            '<button class="btn sm" data-act="interrupt" data-id="'+n.id+'" id="interrupt-'+n.id+'"'+(cancelled||n.state==='interrupted'?' disabled':'')+'>中断</button>',
+            '<button class="btn sm" data-act="resume" data-id="'+n.id+'" id="resume-'+n.id+'"'+(cancelled||n.state!=='interrupted'?' disabled':'')+'>换 CLI 恢复</button>'
+          ]).join(' ');
     return '<div class="node" id="runNode-'+n.id+'">'
       +'<div class="idx">'+(i+1)+'</div>'
-      +'<div><div class="nm">'+esc(n.name)+' '+(n.type==='approval'?'<span class="badge p">人工</span>':'')+'</div>'
-        +'<div class="rl mono">'+esc(n.state)+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no+'</div></div>'
-      +'<div class="tiny">'+esc(empName)+'</div>'
-      +'<div class="tiny">'+esc(toolName)+'</div>'
+      +'<div><div class="nm">'+esc(n.name)+' '+(n.type==='approval'?'<span class="badge p">人工</span>':'')+(dropped?' <span class="badge r">CLI 掉线</span>':'')+'</div>'
+        +'<div class="rl mono">'+esc(n.state)+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no+' · '+(n.dispatched?'已派发':'未派发')+'</div></div>'
+      +'<div class="tiny">'+(e?esc(e.name):'—')+'</div>'
+      +'<div class="tiny">'+(t?esc(t.name):'—')+'<div class="mini mono">'+(n.sessionId||'—')+' / '+(n.hostSessionId||'—')+'</div></div>'
       +'<div>'+badge(NAV_STATE,n.state)+'</div>'
-      +'<div>'+(n.type==='agent'? '<button class="btn sm" id="reassign-'+n.id+'" data-act="reassign" data-id="'+n.id+'"'+(cancelled?' disabled':'')+'>重派</button>':'<button class="btn sm" data-act="approveNode" data-id="'+n.id+'"'+(cancelled?' disabled':'')+'>批准</button>')+'</div>'
+      +'<div class="tiny">'+fmtDur(n.elapsedMs||0)+'</div>'
+      +'<div class="row" style="gap:4px">'+ops+'</div>'
     +'</div>';
   }).join('');
   const evs=r.events.map(e=>'<div class="item tiny" style="padding:7px 0; border-bottom:1px solid var(--line2)"><span class="mono muted">'+esc(e.t)+'</span> · <b>'+esc(e.title)+'</b><div class="muted">'+esc(e.detail)+'</div></div>').join('');
@@ -921,47 +1109,114 @@ function pageRun(){
   +(cancelled?'<div class="notice a" style="margin-bottom:12px">该 Run 已撤回（cancelled）：草案保留，动作留痕；重新点开工会生成新 Run。</div>':'')
   +'<div class="split">'
     +'<div class="card pad"><h3 class="title">节点（9 节点 = 8 Agent + 1 人工）</h3><div class="nodes" id="runNodes">'+rows+'</div>'
-      +'<div class="tiny muted" style="margin-top:8px">状态值域取自 <span class="mono">node_tasks.state</span>（blocked / ready / running / waiting_input / review / succeeded / failed / interrupted / dispatch_unknown / cancelling / escalated / cancelled / skipped）。 '+cite('docs/02 §2.4',DOC.d2)+'</div></div>'
+      +'<div class="tiny muted" style="margin-top:8px">状态值域取自 <span class="mono">node_tasks.state</span>。掉线 CLI 上的节点不可继续使用（D 段判据）。 '+cite('docs/02 §2.4 · docs/10 §2D',DOC.d2)+'</div></div>'
     +'<div class="grid">'
       +'<div class="card pad"><h3 class="title">事件时间线</h3><div id="runEvents">'+evs+'</div></div>'
-      +'<div class="card pad"><h3 class="title">重派的代价</h3><div class="tiny muted">未 dispatched 可直接改工具；已 dispatched 必须先中止，<b>assignment_no + 1</b>。三种代价见弹窗。 '+cite('docs/05 §5',DOC.d5)+'</div></div>'
+      +'<div class="card pad"><h3 class="title">重派有两条路径 <span class="tiny muted">docs/10 §2D</span></h3>'
+        +'<div class="paths">'
+          +'<div class="path"><b>① 未派发：原地改</b><div class="d">直接换工具，<span class="mono">assignment_no</span> 不变，无副作用（N4 及以后节点是未派发态）</div></div>'
+          +'<div class="path"><b>② 已派发：先中止再建</b><div class="d">必须先把节点置 interrupted，再重派；<span class="mono">assignment_no + 1</span>（N1–N3 是已派发态）</div></div>'
+        +'</div>'
+        +'<div class="mini" style="margin-top:8px">换 CLI 恢复（中断后）：员工会话 ID 不变、宿主 session id 新建、<span class="mono">attempt + 1</span>。 '+cite('docs/10 §2B',DOC.d6)+'</div></div>'
+      +'<div class="card pad"><h3 class="title">知识候选的三个入口 <span class="tiny muted">docs/10 §2C</span></h3>'
+        +'<div class="paths">'
+          +'<div class="path"><b>交接摘要（HOF-231）</b><div class="d">N5 后端实现 → N6 集成验证 已完成交接</div><button class="btn sm" id="depositHandoff" data-act="depositFact" data-id="handoff">沉淀为候选（来源：交接摘要）</button></div>'
+          +'<div class="path"><b>缺陷关闭（DEF-221）</b><div class="d">对账页导出差 5 万行 OOM 已关闭</div><button class="btn sm" id="depositDefect" data-act="depositFact" data-id="defect">沉淀为候选（来源：缺陷复盘）</button></div>'
+          +'<div class="path"><b>同行会话关闭（P-021）</b><div class="d">在「会话」页关闭并沉淀（来源：会话结论）</div><button class="btn sm" data-act="go" data-id="sessions">去会话页</button></div>'
+        +'</div></div>'
     +'</div>'
   +'</div>';
 }
-function awaitPlaceholder(){ /* 占位：保持行渲染顺序，无副作用 */ }
 function reassignDialog(nodeId){
   const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
   const usable=S.executors.filter(isUsable);
+  const dispatched=!!n.dispatched;
+  const blocked = dispatched && n.state!=='interrupted';
   openModal(
     '<div class="mh"><h3>重派节点：'+esc(n.name)+'</h3><span class="spacer" style="flex:1"></span><button class="btn sm" data-act="closeModal">关闭</button></div>'
     +'<div class="mb">'
-      +'<div class="notice" style="margin-bottom:12px">当前：'+esc(n.emp?emp(n.emp).name:'—')+' · '+esc(n.tool?(exec(n.tool)||{}).name:'—')+' · assignment_no '+n.assignment_no+' · attempt '+n.attempt+'</div>'
-      +'<label class="field"><span>新的执行器（只列健康且可用的）</span><select id="reassignTool">'
-        +usable.map(e=>'<option value="'+e.id+'"'+(e.id===n.tool?' selected':'')+'>'+esc(e.name)+' · '+esc(e.note)+'</option>').join('')+'</select></label>'
-      +'<div class="grid" style="gap:8px">'
-        +'<label class="check ok" style="cursor:pointer"><input type="radio" name="reassignMode" value="restart" checked style="margin-top:3px"><div><div class="nm">从头执行</div><div class="dt">丢弃该节点已有产物，新建 attempt；assignment_no + 1。适用于"这版做错了"。</div></div></label>'
-        +'<label class="check" style="cursor:pointer"><input type="radio" name="reassignMode" value="carry" style="margin-top:3px"><div><div class="nm">产物带过</div><div class="dt">保留已产出的 diff / 文件，换工具继续；assignment_no + 1，attempt + 1。</div></div></label>'
-        +'<label class="check" style="cursor:pointer"><input type="radio" name="reassignMode" value="resume" style="margin-top:3px"><div><div class="nm">会话与检查点保留</div><div class="dt">员工会话 ID 不变；新 CLI 支持 resume 时唤醒原宿主会话，否则为它新建 Host Session Binding（不跨 CLI 复用）。 '+cite('docs/06 §1',DOC.d6)+'</div></div></label>'
+      +'<div class="notice '+(blocked?'a':'')+'" style="margin-bottom:12px" id="reassignPath">'
+        +(dispatched
+          ? '<b>路径 ②：已派发（assignment_no '+n.assignment_no+'）</b>——先中止再重派，提交后 <span class="mono">assignment_no + 1</span>。当前状态：<b>'+esc(n.state)+'</b>'+(blocked?'（还没中止，不能直接改）':'（已中止，可以重派）')
+          : '<b>路径 ①：未派发</b>——原地改工具，<span class="mono">assignment_no 保持 '+n.assignment_no+'</span>，不产生副作用。')
       +'</div>'
-      +'<div class="notice a" style="margin-top:12px">已 dispatched 的节点不能直接改：必须先中止（state → interrupted），再重派。</div>'
+      +'<label class="field"><span>新的执行器（只列健康且可用的）</span><select id="reassignTool">'
+        +usable.map(e=>'<option value="'+e.id+'"'+(e.id===n.tool?' selected':'')+'>'+esc(e.name)+' · '+esc(e.note)+'</option>').join('')
+      +'</select></label>'
+      +(dispatched? '<div class="paths">'
+        +'<label class="path" style="cursor:pointer"><input type="radio" name="reassignMode" value="restart" checked> <b>从头执行</b><div class="d">丢弃该节点已有产物，新建 attempt</div></label>'
+        +'<label class="path" style="cursor:pointer"><input type="radio" name="reassignMode" value="carry"> <b>产物带过</b><div class="d">保留 diff / 文件，换工具继续</div></label>'
+        +'<label class="path" style="cursor:pointer"><input type="radio" name="reassignMode" value="resume"> <b>会话与检查点保留</b><div class="d">员工会话 ID 不变；新 CLI 不支持 resume 时新建宿主绑定</div></label>'
+      +'</div>' : '<div class="mini">未派发节点没有产物与会话，所以只有「原地改」一种代价。</div>')
     +'</div>'
     +'<div class="mf"><button class="btn" data-act="closeModal">取消</button>'
-      +'<button class="btn pri" id="reassignConfirm" data-act="reassignConfirm" data-id="'+nodeId+'">提交重派</button></div>'
+      +'<button class="btn pri" id="reassignConfirm" data-act="reassignConfirm" data-id="'+nodeId+'"'+(blocked?' disabled':'')+'>提交重派</button></div>'
   );
 }
 function doReassign(nodeId){
   const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
+  const tool=($('#reassignTool')||{}).value; const e=exec(tool);
+  if(n.dispatched && n.state!=='interrupted'){ toast('已派发的节点不能直接改：先「中断」，再重派','err'); return; }
+  if(!n.dispatched){
+    n.tool=tool; n.state='ready'; n.reassigned=true; n.reassignInPlace=1;
+    r.events.unshift({t:'刚刚', title:'重派（原地）：'+n.name+' → '+e.name, detail:'未派发 · assignment_no 保持 '+n.assignment_no+' · attempt '+n.attempt});
+    closeModal(); render();
+    toast('原地改工具：assignment_no 保持 '+n.assignment_no,'ok');
+    return;
+  }
   const mode=($$('input[name=reassignMode]').find(x=>x.checked)||{}).value||'restart';
-  const tool=($('#reassignTool')||{}).value;
-  const e=exec(tool);
-  n.tool=tool; n.assignment_no+=1; n.attempt+=1; n.state='ready';
   const label={restart:'从头执行',carry:'产物带过',resume:'会话与检查点保留'}[mode];
+  n.tool=tool; n.assignment_no+=1; n.attempt+=1; n.state='ready'; n.reassigned=true;
   const detail = mode==='resume'
-    ? '沿用员工会话 ID，'+(e && e.caps.resume? '唤醒原宿主会话（resume 可用）':'为新 CLI 新建 Host Session Binding')+' · assignment_no '+n.assignment_no
-    : label+' · 新 attempt '+n.attempt+' · assignment_no '+n.assignment_no;
-  r.events.unshift({t:'刚刚', title:'重派：'+n.name+' → '+e.name, detail});
+    ? '沿用员工会话 '+(n.sessionId||'—')+'；'+(e&&e.caps.resume? '唤醒原宿主会话':'为新 CLI 新建宿主会话 '+(n.hostSessionId='HS-'+hashStr(n.id+tool)))+' · assignment_no '+n.assignment_no
+    : label+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no;
+  r.events.unshift({t:'刚刚', title:'重派（中止再建）：'+n.name+' → '+e.name, detail});
   closeModal(); render();
-  toast('已重派：'+label+' · assignment_no '+n.assignment_no, 'ok');
+  toast('已重派：'+label+' · assignment_no '+n.assignment_no,'ok');
+}
+function interruptNode(nodeId){
+  const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
+  n.state='interrupted';
+  r.events.unshift({t:'刚刚', title:'中止：'+n.name, detail:'state → interrupted · assignment_no '+n.assignment_no+' · 员工会话 '+(n.sessionId||'—')+' 保留'});
+  render(); toast('已中止：'+n.name+'（可换 CLI 恢复或重派）','warn');
+}
+function resumeDialog(nodeId){
+  const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
+  const usable=S.executors.filter(e=>isUsable(e)&&e.id!==n.tool);
+  openModal(
+    '<div class="mh"><h3>换 CLI 恢复：'+esc(n.name)+'</h3><span class="spacer" style="flex:1"></span><button class="btn sm" data-act="closeModal">关闭</button></div>'
+    +'<div class="mb">'
+      +'<div class="kv" style="margin-bottom:10px">'
+        +'<div class="k">员工会话 ID</div><div class="mono" id="resumeEmpSess">'+esc(n.sessionId||'—')+'<span class="mini"> · 不变</span></div>'
+        +'<div class="k">宿主 session id</div><div class="mono" id="resumeHostSess">'+esc(n.hostSessionId||'—')+'<span class="mini"> · 会新建</span></div>'
+        +'<div class="k">attempt</div><div class="mono">'+n.attempt+'<span class="mini"> → '+(n.attempt+1)+'</span></div>'
+      +'</div>'
+      +'<label class="field"><span>换到哪个健康 CLI</span><select id="resumeTool">'
+        +(usable.length? usable.map(e=>'<option value="'+e.id+'">'+esc(e.name)+' · '+esc(e.note)+'</option>').join('') : '<option value="">（没有别的健康 CLI）</option>')
+      +'</select></label>'
+      +'<div class="notice">恢复语义：员工会话 ID 与转录保留；宿主 session id 新建（不跨 CLI 复用）；<span class="mono">attempt + 1</span>，<span class="mono">assignment_no</span> 不变。 '+cite('docs/10 §2B · docs/06 §1',DOC.d6)+'</div>'
+    +'</div>'
+    +'<div class="mf"><button class="btn" data-act="closeModal">取消</button>'
+      +'<button class="btn pri" id="resumeConfirm" data-act="resumeConfirm" data-id="'+nodeId+'"'+(usable.length?'':' disabled')+'>恢复</button></div>'
+  );
+}
+function doResume(nodeId){
+  const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
+  const tool=($('#resumeTool')||{}).value; const e=exec(tool);
+  if(!e||!isUsable(e)){ toast('没有可用的健康 CLI','err'); return; }
+  const oldHost=n.hostSessionId;
+  const empBefore=n.sessionId;
+  n.tool=tool; n.attempt+=1; n.state='running';
+  n.hostSessionId='HS-'+hashStr(n.id+tool+n.attempt);
+  r.events.unshift({t:'刚刚', title:'换 CLI 恢复：'+n.name+' → '+e.name, detail:'员工会话 '+empBefore+' 不变 · 宿主 session id '+oldHost+' → '+n.hostSessionId+' · attempt '+n.attempt});
+  closeModal(); render();
+  toast('已恢复：员工会话不变 · 宿主会话已新建 · attempt '+n.attempt,'ok');
+}
+function approveNode(nodeId){
+  const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
+  n.state='succeeded';
+  r.events.unshift({t:'刚刚', title:'人工审批通过：'+n.name, detail:'审批人 小深 · outcome 已落'});
+  render(); toast('已批准：'+n.name,'ok');
 }
 
 /* ================= 页面 5：执行器 ================= */
@@ -1025,7 +1280,7 @@ function pageExecutors(){
       +'<div class="card pad"><h3 class="title">三处改工具，三个时机</h3>'
         +'<div class="kv"><div class="k">本次草案</div><div>开工卡「在哪跑」· 开工前</div>'
         +'<div class="k">单个节点</div><div>映射抽屉每行 · 开工前</div>'
-        +'<div class="k">已开工节点</div><div>运行现场「重派」· 开工后（assignment_no+1）</div></div></div>'
+        +'<div class="k">已开工节点</div><div>运行现场「重派 / 换 CLI 恢复」· 开工后</div></div></div>'
     +'</div>'
   +'</div>';
 }
@@ -1041,14 +1296,13 @@ function pageSessions(){
   const peers=S.sessions.filter(s=>s.type==='peer');
   const sealed=S.sessions.filter(s=>s.sealed).length;
   const row=s=>{
-    const st=badge(SESS_STATE,s.state);
     return '<tr id="sessRow-'+s.id+'"><td><b>'+esc(s.title)+'</b><div class="tiny muted mono">'+esc(s.id)+(s.node?' · 节点 '+esc(s.node):'')+' · statement: '+esc(s.state)+'</div></td>'
       +'<td class="tiny">'+(s.type==='peer'
           ? esc(emp(s.emp).name)+' ⇄ '+esc(emp(s.peer).name)
           : esc(emp(s.emp).name)+' · '+esc((exec(s.tool)||{}).name||s.tool))+'</td>'
       +'<td class="tiny">'+s.turns+' 轮</td>'
       +'<td style="width:110px">'+bar(s.used,s.budget)+'</td>'
-      +'<td>'+st+(s.sealed?' <span class="badge p">已封存</span>':'')+'</td>'
+      +'<td>'+badge(SESS_STATE,s.state)+(s.sealed?' <span class="badge p">已封存</span>':'')+'</td>'
       +'<td><button class="btn sm" data-act="openSess" data-id="'+s.id+'" id="open-'+s.id+'">打开</button></td></tr>';
   };
   return ''
@@ -1065,7 +1319,7 @@ function pageSessions(){
     +'<div style="overflow:auto"><table class="tbl"><thead><tr><th>会话</th><th>员工 · CLI</th><th>轮次</th><th>token（已用 / 预算）</th><th>状态</th><th></th></tr></thead><tbody>'+hosts.map(row).join('')+'</tbody></table></div></div>'
   +'<div class="card"><div class="cardhead"><h3>同行会话（工种间讨论）</h3><span class="spacer" style="flex:1"></span><span class="tiny muted">三个出口：收敛成决策 / 未收敛升级 / 无结论关闭</span></div>'
     +'<div style="overflow:auto"><table class="tbl"><thead><tr><th>会话</th><th>双方</th><th>轮次</th><th>token（已用 / 预算）</th><th>状态</th><th></th></tr></thead><tbody>'+peers.map(row).join('')+'</tbody></table></div></div>'
-  +'<div class="notice a" style="margin-top:12px"><b>配额感：</b>每条会话都带轮次与 token 预算（如 18.6k / 24k）。超预算不允许继续拉锯，必须收敛或升级——这是防止两个 agent 聊到天荒地老的闸。 '+cite('docs/06 §3',DOC.d6)+'</div>';
+  +'<div class="notice a" style="margin-top:12px"><b>配额感：</b>每条会话都带轮次与 token 预算（如 18.6k / 24k）。超预算不允许继续拉锯，必须收敛或升级。 '+cite('docs/06 §3',DOC.d6)+'</div>';
 }
 function sessionModal(id){
   const s=sessById(id); if(!s) return;
@@ -1081,13 +1335,13 @@ function sessionModal(id){
         +'<div class="k">轮次 / 预算</div><div>'+s.turns+' 轮 · '+kfmt(s.used)+' / '+kfmt(s.budget)+' token</div>'
         +'<div class="k">outcome</div><div id="sessOutcome">'+(s.outcome? esc(s.outcome) : '<span class="badge a">未落 outcome</span>')+'</div>'
       +'</div>'
-      +'<div class="tiny muted" style="margin-bottom:6px">逐轮转录 <span class="cite" title="'+esc(DOC.d6+' §6')+'">docs/06 §6（schema 里还没有轮次表，是硬缺口）</span></div>'
+      +'<div class="tiny muted" style="margin-bottom:6px">逐轮转录 '+cite('docs/06 §6',DOC.d6)+'</div>'
       +'<div class="turns" id="transcript">'
         +s.transcript.map(t=>'<div class="turn '+(t.role==='human'?'me':'')+'"><div class="who"><span class="badge '+(t.role==='human'?'b':'n')+'">'+esc(t.who)+'</span><span class="mono">'+(t.role==='human'?'人':'agent')+'</span></div><div class="txt">'+esc(t.txt)+'</div></div>').join('')
       +'</div>'
       +'<label class="field" style="margin-top:12px"><span>关闭会话必须落 outcome（不收空结论）</span>'
         +'<input type="text" id="closeOutcome" placeholder="例如：决策：复用 DataGrid + ExportMenu" '+(s.state!=='open'?'disabled':'')+'></label>'
-      +(s.sealed? '<div class="notice r">该会话已封存：只读，不能再追加轮次或改结论。要补结论请开新会话并引用它。</div>':'')
+      +(s.sealed? '<div class="notice r">该会话已封存：只读，不能再追加轮次或改结论。</div>':'')
     +'</div>'
     +'<div class="mf">'
       +'<button class="btn" data-act="turnAdd" data-id="'+s.id+'" id="turnAdd"'+(s.state==='open'&&!s.sealed?'':' disabled')+'>追加一轮</button>'
@@ -1110,19 +1364,42 @@ function newPeerModal(){
     +'<div class="mf"><button class="btn" data-act="closeModal">取消</button><button class="btn pri" id="peerCreate" data-act="peerCreate">发起（预算 8k）</button></div>'
   );
 }
+function nextKId(){
+  const maxN=S.knowledge.reduce((m,k)=>{const g=/^K-(\d+)$/.exec(k.id); return g? Math.max(m, Number(g[1])):m;},0);
+  return 'K-'+String(maxN+1).padStart(3,'0');
+}
 function deposit(s){
+  if(!s) return;
   if(s.type!=='peer'){ toast('只有同行会话的结论才沉淀（host 会话不沉淀）','err'); return; }
   if(s.state!=='closed'){ toast('会话还没关闭，暂不能沉淀','err'); return; }
   if(s.deposited || S.knowledge.some(k=>k.fromSess===s.id)){ toast('这段会话已经沉淀过了，去知识库看候选','err'); return; }
-  const maxN=S.knowledge.reduce((m,k)=>{const g=/^K-(\d+)$/.exec(k.id); return g? Math.max(m, Number(g[1])):m;},0);
-  const id='K-'+String(maxN+1).padStart(3,'0');
-  const entry={ id, lib:'skill', cat:'技能 · 协作结论', title:s.title.replace(/[？?]$/,''),
+  const id=nextKId();
+  S.knowledge.unshift({ id, lib:'skill', cat:'技能 · 协作结论', title:s.title.replace(/[？?]$/,''),
     summary:'（由会话结论生成）'+ (s.outcome||''), src:'会话结论', srcRef:s.id+'（'+emp(s.emp).name+' ⇄ '+emp(s.peer).name+'）',
     ver:'v1', conf:.70, refs:0, state:'candidate', owner:emp(s.emp).name, by:null, at:'刚刚',
-    tokens:240, applies:[S.draft?S.draft.flowKey:'A'], invalidation:'结论被新决策取代时失效', proposedBy:'agent', fromSess:s.id };
-  S.knowledge.unshift(entry); s.deposited=true;
+    tokens:240, applies:[S.draft?S.draft.flowKey:'A'], invalidation:'结论被新决策取代时失效', proposedBy:'agent', fromSess:s.id, source:'peer' });
+  s.deposited=true;
   render();
   toast('已生成知识候选 '+id+'：未审核不会进上下文','ok');
+}
+const FACT_SRC={
+  handoff:{title:'N5 后端实现 → N6 集成验证 交接摘要', cat:'技能 · 交接摘要', src:'交接摘要', srcRef:'HOF-231',
+           summary:'交接时保留导出接口的 2 个兼容约束与 3 条自测结论。', tokens:180, applies:['A'],
+           invalidation:'接口契约变更（导出签名变化）时失效'},
+  defect:{title:'对账页导出差 5 万行时 OOM（已关闭）', cat:'业务 · 缺陷复盘', src:'缺陷复盘', srcRef:'DEF-221',
+          summary:'根因是流式写出未分块；修复为分块 5000 行 flush。', tokens:210, applies:['A','C'],
+          invalidation:'数据量上限或写出实现变更时失效'}
+};
+function depositFact(kind){
+  const f=FACT_SRC[kind]; if(!f) return;
+  if(S.knowledge.some(k=>k.srcRef===f.srcRef)){ toast('这条'+f.src+'已经沉淀过了（来源 '+f.srcRef+'）','err'); return; }
+  const id=nextKId();
+  S.knowledge.unshift({ id, lib:kind==='defect'?'business':'skill', cat:f.cat, title:f.title, summary:f.summary,
+    src:f.src, srcRef:f.srcRef, ver:'v1', conf:.72, refs:0, state:'candidate', owner:'小深', by:null, at:'刚刚',
+    tokens:f.tokens, applies:f.applies, invalidation:f.invalidation, proposedBy:'agent', fromKind:kind, source:kind });
+  if(S.candidates) S.candidates[kind]=true;
+  render();
+  toast('已生成知识候选 '+id+'（来源：'+f.src+' · '+f.srcRef+'）','ok');
 }
 
 /* ================= 页面 7：知识 ================= */
@@ -1130,9 +1407,8 @@ function pageKnowledge(){
   const kTab=S.kTab||'business';
   const list=S.knowledge.filter(k=>k.lib===kTab);
   const cand=S.knowledge.filter(k=>k.state==='candidate').length;
-  const stale=S.knowledge.filter(k=>k.state==='stale').length;
+  const staleN=S.knowledge.filter(k=>k.state==='stale').length;
   const rows=list.map(k=>{
-    const st=badge(KNOW_STATE,k.state);
     const ops = k.state==='candidate'
       ? '<button class="btn sm" data-act="review" data-id="'+k.id+'" id="review-'+k.id+'">审核</button> '
         +'<button class="btn sm danger" data-act="selfApprove" data-id="'+k.id+'" id="self-'+k.id+'">Agent 自批</button>'
@@ -1143,16 +1419,12 @@ function pageKnowledge(){
       +'<td class="tiny">'+esc(k.src)+'<div class="tiny muted mono">'+esc(k.srcRef)+'</div></td>'
       +'<td class="tiny">'+esc(k.ver)+' · '+Math.round(k.conf*100)+'%</td>'
       +'<td class="tiny">'+k.refs+' 次</td>'
-      +'<td>'+st+'</td>'
+      +'<td>'+badge(KNOW_STATE,k.state)+(k.staleWhy?'<div class="mini">'+esc(k.staleWhy)+'</div>':'')+'</td>'
       +'<td class="tiny">'+ops+'</td></tr>';
   }).join('');
 
-  // ContextPack 预览
   const picked=S.pack.picked.filter(id=>kbyid(id));
-  const est=picked.reduce((a,id)=>a+kbyid(id).tokens,0);
   const budget=S.pack.budget;
-  const over=Math.max(0,est-budget);
-  const pct=Math.min(100,Math.round(est/budget*100));
 
   return ''
   +'<div class="head"><div class="grow"><h1>知识</h1>'
@@ -1161,7 +1433,7 @@ function pageKnowledge(){
     +'<div class="card stat"><div class="k">业务知识库</div><div class="v">'+S.knowledge.filter(k=>k.lib==='business'&&k.state==='approved').length+'<small> 已通过</small></div></div>'
     +'<div class="card stat"><div class="k">技能知识库</div><div class="v">'+S.knowledge.filter(k=>k.lib==='skill'&&k.state==='approved').length+'<small> 已通过</small></div></div>'
     +'<div class="card stat"><div class="k">待审候选</div><div class="v" id="candCount" style="color:var(--amber)">'+cand+'</div><div class="tiny muted">Agent 只能提，不能自批</div></div>'
-    +'<div class="card stat"><div class="k">已过期（已剔除上下文）</div><div class="v" style="color:var(--red)">'+stale+'</div></div>'
+    +'<div class="card stat"><div class="k">已过期（已剔除上下文）</div><div class="v" id="staleCount" style="color:var(--red)">'+staleN+'</div></div>'
   +'</div>'
   +'<div class="row" style="margin-bottom:10px">'
     +'<button class="btn '+(kTab==='business'?'pri':'')+'" id="tab-business" data-act="kTab" data-id="business">业务知识库 '+S.knowledge.filter(k=>k.lib==='business').length+'</button>'
@@ -1172,26 +1444,34 @@ function pageKnowledge(){
     +'<span class="spacer" style="flex:1"></span><span class="tiny muted">只有 approved 才进上下文</span></div>'
     +'<div style="overflow:auto"><table class="tbl"><thead><tr><th>条目</th><th>类别</th><th>来源</th><th>版本 / 置信</th><th>被引用</th><th>状态</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
   +'<div class="split">'
-    +'<div class="card pad"><h3 class="title">ContextPack 预览（进上下文要过预算）</h3>'
+    +'<div class="card pad"><h3 class="title">ContextPack 预览：每条为什么被带入 <span class="tiny muted">docs/01 §5.3</span></h3>'
       +'<label class="field"><span>token_budget</span><input type="number" id="packBudget" data-model="packBudget" value="'+budget+'" min="500" step="500"></label>'
-      +'<div class="grid" style="gap:6px; max-height:190px; overflow:auto">'
-        +S.knowledge.filter(k=>k.state==='approved').map(k=>'<label class="check ok" style="cursor:pointer"><input type="checkbox" data-model="packPick" data-id="'+k.id+'"'+(picked.includes(k.id)?' checked':'')+' style="margin-top:3px"><div><div class="nm">'+esc(k.id)+' · '+esc(k.title)+'</div><div class="dt">'+esc(esc(k.cat))+' · ~'+k.tokens+' token</div></div></label>').join('')
+      +'<div class="grid" style="gap:6px; max-height:170px; overflow:auto">'
+        +S.knowledge.filter(k=>k.state==='approved'||k.state==='stale').map(k=>'<label class="check '+(k.state==='approved'?'ok':'no')+'" style="cursor:pointer"><input type="checkbox" data-model="packPick" data-id="'+k.id+'"'+(picked.includes(k.id)?' checked':'')+' style="margin-top:3px"'+(k.state==='approved'?'':' disabled')+'><div><div class="nm">'+esc(k.id)+' · '+esc(k.title)+'</div><div class="dt">'+esc(k.cat)+' · ~'+k.tokens+' token · '+esc(k.state)+'</div></div></label>').join('')
       +'</div>'
-      +'<div style="margin-top:10px"><div class="bar '+(over?'bad':'')+'"><i style="width:'+pct+'%"></i></div>'
-        +'<div class="tiny muted" style="margin-top:4px">estimated_tokens <b id="packEst">'+est+'</b> / budget '+budget+(over?' · 超出 '+over+'，会截断并写 truncation_report':'')+'</div></div>'
-      +'<div class="row" style="margin-top:10px"><button class="btn pri" id="packPreview" data-act="packPreview">生成预览</button></div>'
+      +'<div class="row" style="margin-top:10px"><button class="btn pri" id="packPreview" data-act="packPreview">生成预览</button>'
+        +'<span class="mini">预览会列出每条：来源 / 适用范围 / 命中原因 / token，并单列剔除项</span></div>'
       +'<div id="packResult" style="margin-top:10px"></div>'
     +'</div>'
     +'<div class="grid">'
+      +'<div class="card pad"><h3 class="title">stale 构造：改源产物 → 自动剔除 <span class="tiny muted">docs/10 §2C</span></h3>'
+        +'<div class="mini">K-001 的源产物是「对账页 PRD v3」，当前验收 <b id="srcAcc">'+S.srcAcc+'</b> 条。</div>'
+        +'<div class="row" style="margin-top:8px">'
+          +'<button class="btn sm" data-act="bumpSrc" id="bumpSrc">改源产物：验收 3 → 4 条</button>'
+          +'<button class="btn sm soft" data-act="restoreSrc" id="restoreSrc">复原 3 条</button>'
+        +'</div>'
+        +'<div class="mini" style="margin-top:8px">命中 → K-001 自动 <span class="mono">stale</span>，立刻从 ContextPack 剔除，并写明是哪条、为什么。 '+cite('docs/07 §6',DOC.d7)+'</div>'
+        +'<div id="staleLog">'+(S.knowledge.filter(k=>k.state==='stale').map(k=>'<div class="notice r" style="margin-top:8px">'+esc(k.id)+' · '+esc(k.title)+'<div class="mini">'+esc(k.staleWhy||'失效条件命中')+'</div></div>').join('')||'')+'</div>'
+      +'</div>'
       +'<div class="card pad"><h3 class="title">审核规则（三条硬规则）</h3>'
         +'<div class="kv"><div class="k">1 只能提不能自批</div><div>Agent 提交的候选，必须由岗位 owner 审核</div>'
         +'<div class="k">2 审核人必选</div><div>未选审核人不能提交；同时填失效条件与意见</div>'
         +'<div class="k">3 未审不带入</div><div>candidate / stale 一律不出现在任何上下文里</div></div>'
-        +'<div class="tiny muted" style="margin-top:8px">'+cite('docs/07 §4',DOC.d7)+'</div></div>'
-      +'<div class="card pad"><h3 class="title">过期（stale）也是机制的一半</h3>'
-        +'<div class="tiny muted">失效条件命中，或它引用的产物版本变了（source_hash 不匹配）→ 标 stale 并<b>自动剔除上下文</b>，等人复核。留着错的条目继续用，比缺条目更糟。 '+cite('docs/07 §6',DOC.d7)+'</div>'
-        +(S.knowledge.filter(k=>k.state==='stale').map(k=>'<div class="notice r" style="margin-top:8px">'+esc(k.id)+' · '+esc(k.title)+'<div class="tiny">'+esc(k.staleWhy||'失效条件命中')+'</div></div>').join(''))
-      +'</div>'
+        +'<div class="mini" style="margin-top:8px">'+cite('docs/07 §4',DOC.d7)+'</div></div>'
+      +'<div class="card pad"><h3 class="title">候选的三个入口</h3>'
+        +'<div class="kv"><div class="k">peer 会话关闭</div><div>「会话」页 → 打开 P-021 → 关闭落 outcome → 沉淀（来源：会话结论）</div>'
+        +'<div class="k">交接完成</div><div>「运行监控」页 → 交接摘要 HOF-231 → 沉淀（来源：交接摘要）</div>'
+        +'<div class="k">缺陷关闭</div><div>「运行监控」页 → 缺陷 DEF-221 → 沉淀（来源：缺陷复盘）</div></div></div>'
     +'</div>'
   +'</div>';
 }
@@ -1202,6 +1482,7 @@ function reviewModal(id){
     +'<div class="mb">'
       +'<div class="sub" style="margin-bottom:8px">'+esc(k.cat)+' · '+esc(k.src)+'（'+esc(k.srcRef)+'）· '+esc(k.ver)+' · 置信 '+Math.round(k.conf*100)+'%</div>'
       +'<div class="notice" style="margin-bottom:12px"><b>内容</b><div class="sub">'+esc(k.summary)+'</div></div>'
+      +(k.staleWhy? '<div class="notice r" style="margin-bottom:12px">已标 stale：'+esc(k.staleWhy)+'</div>':'')
       +'<label class="field"><span>审核人（岗位 owner，必选）</span><select id="reviewWho">'
         +'<option value="">— 选择审核人 —</option>'
         +EMPLOYEES.map(e=>'<option value="'+e.id+'">'+esc(e.name)+' · '+e.roles.map(r=>ROLE_NAME[r]).join('/')+'</option>').join('')
@@ -1215,72 +1496,91 @@ function reviewModal(id){
   );
 }
 
-/* ================= 页面 8：接入与设置 ================= */
+/* ================= 页面 8：接入与设置（含空机首次接入，docs/01 §5.1） ================= */
+const SCAN_CANDIDATES=[
+  {id:'dsh',    kind:'PATH', path:'/usr/local/bin/dsh',    ver:'DeepSeek Harness 1.8.2', note:'无 IDE 上下文'},
+  {id:'cursor', kind:'PATH', path:'/Applications/Cursor.app/…/cursor-agent', ver:'Cursor Agent 0.49.6', note:'带 IDE 上下文'},
+  {id:'codex',  kind:'PATH', path:'/opt/codex/bin/codex',  ver:'Codex CLI 0.2.1', note:'无 resume / net'},
+  {id:'claude', kind:'PATH', path:'/usr/local/bin/claude',  ver:'Claude Code 2.0.1', note:'auth 已过期'},
+  {id:'wb',     kind:'PATH', path:'/usr/local/bin/workbuddy', ver:'WorkBuddy Code 1.4.0', note:'adapter 不支持'}
+];
 function pageSetup(){
-  const scanned = S.scanned;
+  const empty=S.machine==='empty';
+  const scanned=S.scanned;
   return ''
   +'<div class="head"><div class="grow"><h1>接入与设置</h1>'
-    +'<div class="sub">把本机已有的 CLI 接进来，是开工的前置；接不进来就只能看着四检 env 红。 '+cite('docs/05 §7',DOC.d5)+'</div></div></div>'
+    +'<div class="sub">把本机已有的 CLI 接进来，是开工的前置；接不进来就只能看着四检 env 红。 '+cite('docs/05 §7',DOC.d5)+'</div></div>'
+    +'<span class="badge '+(empty?'r':'g')+'" id="machineBadge">'+(empty?'空机 · 0 CLI':'演示机 · '+S.executors.length+' CLI')+'</span></div>'
   +'<div class="split">'
     +'<div class="grid">'
-      +'<div class="card pad"><h3 class="title">1 扫描本机</h3>'
-        +'<div class="tiny muted">扫已知安装目录 + PATH；结果四列（discovery / health / auth / adapter）分别记，不合并。</div>'
-        +'<div class="row" style="margin-top:10px"><button class="btn pri" id="scanBtn" data-act="scan">扫描本机 CLI</button>'
-        +'<span class="tiny muted" id="scanHint">'+(scanned? '已扫描 '+scanned.length+' 个候选，新增 0':'未扫描')+'</span></div>'
-        +(scanned? '<div class="grid" style="gap:6px; margin-top:10px">'+scanned.map(x=>'<div class="turn"><div class="who"><span class="badge b">'+esc(x.kind)+'</span><span class="mono">'+esc(x.path)+'</span></div><div class="txt">'+esc(x.ver)+' · '+esc(x.verdict)+'</div></div>').join('')+'</div>':'')
+      +'<div class="card pad"><h3 class="title">0 机器状态（空机首次接入）</h3>'
+        +'<div class="mini">空机 = 一个 CLI 都没有：开工页 env 直接红、按钮禁用、不产生 Run。接入 ≥1 个之后回开工，计时从头走。 '+cite('docs/01 §5.1',DOC.d1||'')+'</div>'
+        +'<div class="row" style="margin-top:10px">'
+          +'<button class="btn '+(empty?'pri':'')+'" id="machineEmpty" data-act="machine" data-id="empty">切到空机（0 CLI）</button>'
+          +'<button class="btn '+(empty?'':'pri')+'" id="machineReady" data-act="machine" data-id="ready">恢复演示机（5 CLI）</button>'
+        +'</div>'
+        +(empty? '<div class="notice a" style="margin-top:10px">现在是空机：<b>请扫码/扫描 → 接入 → 回开工</b>。这条路径就是「新装机器 → 接入 ≥1 个 CLI → 一句话 → 草案 → 开工」。</div>':'')
       +'</div>'
-      +'<div class="card pad"><h3 class="title">2 接入命令</h3>'
-        +'<div class="tiny muted" style="margin-bottom:8px">扫描只负责发现；接入要在本机把 CLI 注册成执行器（示例命令，演示不执行）。</div>'
-        +'<div class="code">maestro cli add --path /usr/local/bin/dsh --kind deepseek-harness\nmaestro cli probe --id dsh        # 探活 + 能力快照（files/terminal/net/resume/ide）\nmaestro cli list --health          # 四列状态分开列出</div>'
-        +'<div class="tiny muted" style="margin-top:8px">'+cite('docs/05 §8',DOC.d5)+'</div>'
+      +'<div class="card pad"><h3 class="title">1 扫描本机</h3>'
+        +'<div class="mini">扫已知安装目录 + PATH；结果四列（discovery / health / auth / adapter）分别记，不合并。</div>'
+        +'<div class="row" style="margin-top:10px"><button class="btn pri" id="scanBtn" data-act="scan">扫描本机 CLI</button>'
+        +'<span class="tiny muted" id="scanHint">'+(scanned? '已扫描 '+scanned.length+' 个候选':'未扫描')+'</span></div>'
+        +(scanned? '<table class="tbl sm" style="margin-top:10px"><thead><tr><th>CLI</th><th>路径</th><th>版本</th><th>结论</th><th></th></tr></thead><tbody>'
+            +scanned.map(x=>{
+              const adopted=!!exec(x.id);
+              return '<tr id="cand-'+x.id+'"><td><b>'+esc(x.ver.split(' ')[0])+'</b></td><td class="mono tiny">'+esc(x.path)+'</td><td class="tiny">'+esc(x.ver)+'</td>'
+                +'<td class="tiny">'+esc(x.note)+(adopted?' · <span class="badge g">已接入</span>':'')+'</td>'
+                +'<td>'+(adopted? '<span class="tiny muted">已接入</span>' : '<button class="btn sm" data-act="adopt" data-id="'+x.id+'" id="adopt-'+x.id+'">接入</button>')+'</td></tr>';
+            }).join('')+'</tbody></table>':'')
+        +(empty && scanned? '<div class="row" style="margin-top:10px"><button class="btn pri" data-act="go" data-id="launch" id="backToLaunch">回开工页（计时开始）</button></div>':'')
       +'</div>'
     +'</div>'
     +'<div class="grid">'
+      +'<div class="card pad"><h3 class="title">2 接入命令</h3>'
+        +'<div class="mini" style="margin-bottom:8px">扫描只负责发现；接入要在本机把 CLI 注册成执行器（示例命令，演示不执行）。</div>'
+        +'<div class="code">maestro cli add --path /usr/local/bin/dsh --kind deepseek-harness\nmaestro cli probe --id dsh        # 探活 + 能力快照（files/terminal/net/resume/ide）\nmaestro cli list --health          # 四列状态分开列出</div>'
+        +'<div class="mini" style="margin-top:8px">'+cite('docs/05 §8',DOC.d5)+'</div>'
+      +'</div>'
       +'<div class="card pad"><h3 class="title">3 目录维护</h3>'
-        +'<div class="grid" style="gap:6px">'+S.executors.map(e=>'<div class="row" style="justify-content:space-between; border-bottom:1px solid var(--line2); padding:6px 0">'
+        +'<div class="grid" style="gap:6px">'+(S.executors.length? S.executors.map(e=>'<div class="row" style="justify-content:space-between; border-bottom:1px solid var(--line2); padding:6px 0">'
           +'<div><b>'+esc(e.name)+'</b><div class="tiny muted mono">'+esc(e.path)+'</div></div>'
           +'<div class="row">'+stateCell('health',e.health)+stateCell('adapter',e.adapter)
-          +'<button class="btn sm" data-act="toggleExec" data-id="'+e.id+'">'+(e.health==='healthy'?'停用':'启用')+'</button></div></div>').join('')+'</div>'
+          +'<button class="btn sm" data-act="toggleExec" data-id="'+e.id+'">'+(e.health==='healthy'?'停用':'启用')+'</button></div></div>').join('') : '<div class="empty">目录为空（空机）</div>')+'</div>'
       +'</div>'
       +'<div class="card pad"><h3 class="title">没有内置执行器</h3>'
         +'<div class="notice r"><b>这条是硬口径：</b>应用自身不提供任何执行通道；执行器目录只由本机外部 CLI 构成。0 个健康 = 不可开工，<b>无兜底</b>。</div>'
-        +'<div class="tiny muted" style="margin-top:8px">待定：首次接入是否做成"一条命令"（影响 90 秒指标的分母）。 '+cite('docs/01 §7 / docs/05 §7',DOC.d5)+'</div>'
+        +'<div class="mini" style="margin-top:8px">待定：首次接入是否做成"一条命令"（影响 90 秒指标的分母）。 '+cite('docs/01 §7 / docs/05 §7',DOC.d5)+'</div>'
       +'</div>'
     +'</div>'
   +'</div>';
 }
 
-/* ================= 演示路线（8 步导览） ================= */
-const EXAMPLES=[
-  '对账页要支持差异导出，5 万行以内 3 秒出结果',
-  '线上对账任务偶发超时，需要定位并修复',
-  '把权限模型整改一遍，留痕可审计'
-];
+/* ================= 演示路线（8 步，每步自带状态） ================= */
 const TOUR=[
-  {page:'launch', title:'① 写一句要做什么',
-   text:'只收一句话，0 个必填项；生成方案不占执行器、不建 Run。',
-   setup(){ S.draft=null; S.launched=null; S.run=null; S.plain=EXAMPLES[0]; }},
-  {page:'draft', title:'② 草案与四检',
-   text:'流程 / 验收 / 人 / 工具都已给出，逐节点写清"为什么是它"；四检 goal·route·crew·env 是门槛不是提示。',
-   setup(){ if(!S.draft) S.draft=mkDraft(S.plain||EXAMPLES[0]); }},
-  {page:'draft', title:'③ 改一处（真命中原句）',
-   text:'在修订框写「再加一条验收：导出要带时间戳」，四检与节点表立即重算，原句与生效结果都留痕。',
-   setup(){ if(!S.draft) S.draft=mkDraft(S.plain||EXAMPLES[0]); setTimeout(()=>{const el=$('#reviseInput'); if(el){el.value='再加一条验收：导出要带时间戳'; el.focus();}},60); }},
-  {page:'draft', title:'④ 开工 + 10 秒撤回',
-   text:'四检全绿才可点开工；需求 + 方案 + 映射 + 执行器计划一次提交，10 秒内可撤回（Run→cancelled，草案保留）。',
-   setup(){ if(!S.draft) S.draft=mkDraft(S.plain||EXAMPLES[0]); if(!S.launched || S.launched.undone) launch(); }},
-  {page:'run', title:'⑤ 运行监控与重派的三种代价',
-   text:'9 节点 = 8 Agent + 1 人工；点任一节点「重派」，看从头执行 / 产物带过 / 会话与检查点保留的区别。',
+  {page:'setup', title:'① 空机：0 个 CLI',
+   text:'切到空机 → 回开工页看 env 红、按钮禁用；再回这里扫描 → 接入 cursor → 回开工，计时从头走。',
+   setup(){ S.machine='empty'; S.executors=[]; S.scanned=null; S.draft=null; S.launched=null; S.run=null; mstart(); }},
+  {page:'launch', title:'② 一句话 + 计时器',
+   text:'看顶部「必填 0 · 输入 N 次 · 点击 N 次 · 已用 T 秒」随操作实时走；空机时这页是 env 红。',
+   setup(){ S.plain=EXAMPLES[0]; }},
+  {page:'draft', title:'③ 四检与四种红',
+   text:'点「缺标题 / 验收不足 / 团队无匹配岗位 / 0 健康 CLI」各构造一次：对应项变红、给具体原因、开工按钮禁用。',
+   setup(){ if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); }},
+  {page:'draft', title:'④ 改一处 + 节点详情',
+   text:'修订框写「再加一条验收：导出要带时间戳」，原句留痕；点任一节点「详情」看员工/CLI/会话/轮次/耗时/产物/事件。',
+   setup(){ if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); setTimeout(()=>{const el=$('#reviseInput'); if(el){el.value='再加一条验收：导出要带时间戳'; el.focus();}},60); }},
+  {page:'wizard', title:'⑤ 第二式：一屏表单',
+   text:'标题/描述/验收/流程/映射/策略全在一屏，底部一次提交——没有步骤条，和对话式共用同一份草案。',
+   setup(){ if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); }},
+  {page:'draft', title:'⑥ 开工 + 10 秒边界',
+   text:'开工后点「快进 9.9s」再撤回 → 成功；再开工点「快进 10.1s」撤回 → 失败并提示只能取消 Run。',
+   setup(){ S.teamGap=false; if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); S.draft.title=S.draft.title||'对账页差异导出'; if(!S.launched||S.launched.undone) launch(); }},
+  {page:'run', title:'⑦ 运行现场：两条重派路径 + 换 CLI 恢复',
+   text:'N1–N3 已派发：先中断再重派（assignment_no+1）；N4 之后未派发：原地改（assignment_no 不变）。中断后「换 CLI 恢复」看员工会话不变、宿主 session id 新建、attempt+1。',
    setup(){ if(!S.run){ if(!S.draft) S.draft=mkDraft(EXAMPLES[0]); if(!S.launched||S.launched.undone) launch(); } }},
-  {page:'sessions', title:'⑥ 会话与知识候选',
-   text:'宿主会话（员工×需求）与同行会话（工种间）；打开 P-014 点「沉淀为知识候选」，再点一次会被拒；P-021 已沉淀过同样被拒。',
-   setup(){}},
-  {page:'knowledge', title:'⑦ 两个知识库 + stale + ContextPack',
-   text:'业务库/技能库分设；候选只能由岗位 owner 审核（Agent 自批会被拒）；stale 自动剔除；进上下文要过 token 预算。',
-   setup(){ S.kTab='business'; }},
-  {page:'executors', title:'⑧ 执行器与 env 阻断',
-   text:'只有 5 条本机外部 CLI，没有任何内置执行器；点「模拟：全部不健康」，回草案看 env 变红、开工禁用、不产生 Run。',
-   setup(){ S.allUnhealthy=false; }}
+  {page:'knowledge', title:'⑧ 三条候选入口 + stale + ContextPack 为什么带入',
+   text:'候选来自：peer 关闭 / 交接摘要 / 缺陷关闭；点「改源产物 3→4 条」→ K-001 自动 stale 并从 ContextPack 剔除；预览逐条给来源、适用范围、命中原因、token。',
+   setup(){ S.kTab='business'; }}
 ];
 function tourGo(i){
   if(i<0) i=0;
@@ -1304,8 +1604,6 @@ function renderTour(){
 }
 
 /* ================= 动作表 ================= */
-function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))>>>0; } return h.toString(16).padStart(8,'0'); }
-
 const ACTIONS={
   go:id=> nav(id),
   genDraft(){
@@ -1322,25 +1620,51 @@ const ACTIONS={
   regen(){ if(!S.draft) return; S.draft=mkDraft(S.draft.raw, S.draft.flowKey); S.launched=null; render(); toast('已按原句重新生成（之前的修改会丢）','ok'); },
   launch(){ launch(); },
   undo(){ undoLaunch(); },
+  ff(id){ const L=S.launched; if(!L){ toast('先开工'); return; } L.simElapsed=Number(id)||9.9; startCountdown(); render();
+    toast('已快进到 '+(Number(id)).toFixed(1)+' s：撤回窗口剩 '+Math.max(0,10-Number(id)).toFixed(1)+' s', Number(id)>10?'warn':'ok'); },
+  red(id){
+    const d=S.draft; if(!d){ toast('先生成草案'); return; }
+    if(id==='goal'){ d.title=''; toast('已清空标题 → goal 红','warn'); }
+    else if(id==='acc'){ d.acc=[d.acc[0]||'导出结果与页面一致']; toast('验收只留 1 条 → goal 红','warn'); }
+    else if(id==='crew'){ S.teamGap=true; activeAgentNodes(d).forEach(n=>{ if(!poolFor(n.roles).length) delete d.mapping[n.id]; }); toast('团队只剩 QA → crew 红','warn'); }
+    else if(id==='env'){ allUnhealthy(true); toast('5 条 CLI 全部不健康 → env 红','warn'); }
+    else if(id==='reset'){ S.teamGap=false; allUnhealthy(false); d.title=d.title||(d.raw.split(/[，。；\n]/)[0]||'对账页差异导出').slice(0,30);
+      if(d.acc.length<2) d.acc=FLOWS[d.flowKey].acc.slice();
+      activeAgentNodes(d).forEach(n=>{ if(!d.mapping[n.id] && poolFor(n.roles).length) d.mapping[n.id]=poolFor(n.roles)[0].id; });
+      S.launched=null; toast('已复原：四检回全绿','ok'); }
+    render();
+  },
+  detail(id){ detailDialog(id); },
   reassign(id){ reassignDialog(id); },
   reassignConfirm(id){ doReassign(id); },
-  approveNode(id){ const r=S.run; if(!r) return; const n=r.nodes.find(x=>x.id===id); n.state='succeeded'; r.events.unshift({t:'刚刚',title:'人工审批通过：'+n.name,detail:'审批人 小深 · outcome 已落'}); render(); toast('已批准：'+n.name,'ok'); },
-  toggleAllBad(){
-    if(!S.allUnhealthy){ S.healthBackup=S.executors.map(e=>e.health); S.executors.forEach(e=>e.health='unhealthy'); S.allUnhealthy=true; }
-    else { (S.healthBackup||[]).forEach((h,i)=>{ if(S.executors[i]) S.executors[i].health=h; }); S.allUnhealthy=false; }
-    render();
-    toast(S.allUnhealthy? '已模拟：5 条全部不健康 → env 必红':'已恢复各执行器原健康状态', S.allUnhealthy?'warn':'ok');
-  },
+  interrupt(id){ interruptNode(id); },
+  resume(id){ resumeDialog(id); },
+  resumeConfirm(id){ doResume(id); },
+  approveNode(id){ approveNode(id); },
+  toggleAllBad(){ allUnhealthy(!S.allUnhealthy); render();
+    toast(S.allUnhealthy? '已模拟：5 条全部不健康 → env 必红':'已恢复各执行器原健康状态', S.allUnhealthy?'warn':'ok'); },
   toggleExec(id){ const e=exec(id); if(!e) return; e.health = e.health==='healthy'? 'unhealthy':'healthy';
-    S.allUnhealthy = S.executors.every(x=>x.health==='unhealthy');
+    S.allUnhealthy = S.executors.length>0 && S.executors.every(x=>x.health==='unhealthy');
     render(); toast(e.name+' → '+e.health,'ok'); },
-  scan(){ S.scanned=[
-      {kind:'PATH', path:'/usr/local/bin/dsh', ver:'DeepSeek Harness 1.8.2', verdict:'已发现 · 已在目录中（health 健康 / adapter 可用）'},
-      {kind:'PATH', path:'/Applications/Cursor.app/…/cursor-agent', ver:'Cursor Agent 0.49.6', verdict:'已发现 · 已在目录中（带 IDE 上下文）'},
-      {kind:'PATH', path:'/opt/codex/bin/codex', ver:'Codex CLI 0.2.1', verdict:'已发现 · 已在目录中（无 resume / net）'},
-      {kind:'PATH', path:'/usr/local/bin/claude', ver:'Claude Code 2.0.1', verdict:'已发现 · auth 已过期，整条不可用'},
-      {kind:'PATH', path:'/usr/local/bin/workbuddy', ver:'WorkBuddy Code 1.4.0', verdict:'已发现 · adapter 不支持，不能接入'}
-    ]; render(); toast('扫描完成：5 个候选，新增 0（都已在目录中）','ok'); },
+  machine(kind){
+    S.machine=kind;
+    if(kind==='empty'){ S.executors=[]; S.scanned=null; S.draft=null; S.launched=null; S.run=null; mstart(); }
+    else { S.executors=EXECUTORS.map(x=>({...x, caps:{...x.caps}})); S.allUnhealthy=false; }
+    render(); toast(kind==='empty'? '已切到空机：0 CLI → 回开工页看 env 红':'已恢复演示机：5 CLI','ok');
+  },
+  scan(){ S.scanned=SCAN_CANDIDATES.slice(); render();
+    toast('扫描完成：5 个候选'+(S.machine==='empty'? ' · 逐个接入即可开工':''),'ok'); },
+  adopt(id){
+    const c=SCAN_CANDIDATES.find(x=>x.id===id); if(!c) return;
+    const base=EXECUTORS.find(x=>x.id===id); if(!base) return;
+    if(exec(id)){ toast('已接入过','warn'); return; }
+    S.executors.push({...base, caps:{...base.caps}});
+    const first=S.executors.filter(isUsable).length===1;
+    render();
+    toast('已接入 '+base.name+(first? '：健康 CLI 有 1 个了，回开工页即可开工（计时从接入后开始）':'') ,'ok');
+    if(first) mstart();
+  },
+  backToLaunch(){ nav('launch'); },
   kTab(id){ S.kTab=id; render(); },
   review(id){ reviewModal(id); },
   selfApprove(){ toast('拒绝：Agent 只能提，不能自批——必须由岗位 owner 审核（docs/07 §4）','err'); },
@@ -1349,7 +1673,7 @@ const ACTIONS={
     const inv=(($('#reviewInv')||{}).value||'').trim();
     if(!who){ toast('审核人必选：未选审核人不能提交','err'); return; }
     if(!inv){ toast('失效条件必填：不写就不知道该什么时候让它过期','err'); return; }
-    const k=kbyid(id); k.state='approved'; k.by=emp(who).name; k.invalidation=inv; k.at='刚刚';
+    const k=kbyid(id); k.state='approved'; k.by=emp(who).name; k.invalidation=inv; k.at='刚刚'; k.staleWhy='';
     closeModal(); render();
     toast('已通过：'+k.id+' 进入上下文（审核人 '+emp(who).name+'）','ok');
   },
@@ -1359,24 +1683,44 @@ const ACTIONS={
     closeModal(); render(); toast('已退回：'+k.id,'warn');
   },
   kSource(id){ const k=kbyid(id); if(!k) return; toast(k.id+' 来源：'+k.src+'（'+k.srcRef+'）','info'); },
+  bumpSrc(){
+    S.srcAcc=4;
+    const k=kbyid('K-001');
+    k.state='stale';
+    k.staleWhy='源产物「对账页 PRD v3」验收由 3 条改为 '+S.srcAcc+' 条 → source_hash 不匹配，自动剔除上下文';
+    S.pack.picked=S.pack.picked.filter(x=>x!=='K-001');
+    render(); toast('K-001 已 stale 并从 ContextPack 剔除（源产物变了）','warn');
+  },
+  restoreSrc(){
+    S.srcAcc=3;
+    const k=kbyid('K-001'); k.state='approved'; k.staleWhy='';
+    if(!S.pack.picked.includes('K-001')) S.pack.picked.unshift('K-001');
+    render(); toast('已复原：K-001 回到 approved','ok');
+  },
   packPreview(){
     const budget=Number(S.pack.budget)||8000;
-    let used=0; const lines=[]; const dropped=[];
+    let used=0; const inc=[]; const drop=[];
     S.pack.picked.forEach(id=>{
       const k=kbyid(id); if(!k) return;
-      if(k.state!=='approved'){ dropped.push(k.id+'（'+k.state+'，不进上下文）'); return; }
-      if(used+k.tokens<=budget){ used+=k.tokens; lines.push(k.id+' '+k.title+' '+k.ver); }
-      else dropped.push(k.id+'（超出预算，已截断）');
+      if(k.state!=='approved'){ drop.push({id, why:'状态 '+k.state+'（'+(k.staleWhy||'未审核或已失效')+'）'}); return; }
+      if(used+k.tokens<=budget){ used+=k.tokens; inc.push(k); }
+      else drop.push({id, why:'超出预算（'+k.tokens+' token，剩余 '+(budget-used)+'）'});
     });
-    const h=hashStr(lines.join('|')+'#'+used+'#'+budget);
+    S.knowledge.filter(k=>k.state==='stale' && !S.pack.picked.includes(k.id)).forEach(k=>{
+      drop.push({id:k.id, why:'状态 stale（'+esc(k.staleWhy||'已过期')+'）· 已自动从候选池剔除'});
+    });
+    const h=hashStr(inc.map(k=>k.id+k.ver).join('|')+'#'+used+'#'+budget);
+    const rows=inc.map(k=>'<tr><td class="mono tiny">'+esc(k.id)+'</td><td class="tiny">'+esc(k.src)+'<div class="mini mono">'+esc(k.srcRef)+'</div></td>'
+      +'<td class="tiny">'+esc(k.applies.join(' / '))+'</td><td class="tiny">'+esc(HIT[k.id]||'适用范围命中')+'</td><td class="tiny mono">'+k.tokens+'</td></tr>').join('');
     const box=$('#packResult');
-    if(box) box.innerHTML='<div class="notice b" id="packBox"><b>ContextPack 预览</b> · 纳入 '+lines.length+' 条 · estimated_tokens <b>'+used+'</b> / budget '+budget
-      +' · 截断 '+(dropped.length? dropped.length+' 条':'0 条')
-      +'<div class="tiny mono" style="margin-top:6px">content_hash '+h+'</div>'
-      +(dropped.length? '<div class="tiny" style="margin-top:6px">未纳入：'+esc(dropped.join('、'))+'</div>':'')
-      +'<div class="tiny muted" style="margin-top:6px">候选 / stale 一律不参与打包；超预算按引用次数从低到高截断。 '+cite('docs/07 §7',DOC.d7)+'</div></div>';
-    toast('已生成 ContextPack 预览：'+used+' / '+budget+' token','ok');
+    if(box) box.innerHTML='<div class="notice b" id="packBox"><b>ContextPack 预览</b> · 纳入 '+inc.length+' 条 · estimated_tokens <b>'+used+'</b> / budget '+budget
+      +' · 剔除 '+drop.length+' 条 <span class="mini mono">content_hash '+h+'</span></div>'
+      +'<table class="tbl sm" style="margin-top:8px"><thead><tr><th>条目</th><th>来源</th><th>适用范围</th><th>命中原因</th><th>token</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +(drop.length? '<div class="notice a" style="margin-top:8px" id="packDrop"><b>剔除 '+drop.length+' 条</b>'
+          +drop.map(d=>'<div class="mini">· '+esc(d.id)+'：'+esc(d.why)+'</div>').join('')+'</div>':'');
+    toast('已生成 ContextPack 预览：'+used+' / '+budget+' token · 剔除 '+drop.length+' 条','ok');
   },
+  depositFact(kind){ depositFact(kind); },
   newPeer(){ newPeerModal(); },
   peerCreate(){
     const a=(($('#peerA')||{}).value||''); const b=(($('#peerB')||{}).value||''); const topic=(($('#peerTopic')||{}).value||'').trim();
@@ -1413,12 +1757,11 @@ const ACTIONS={
     render(); sessionModal(id); toast('已升级：会话转 escalated，等人工判定','warn');
   },
   deposit(id){ deposit(sessById(id)); },
-  wizStep(n){ wiz().step=Number(n); render(); },
-  wizNext(){ const w=wiz(); if(w.step<5){ w.step++; render(); } },
-  wizPrev(){ const w=wiz(); if(w.step>1){ w.step--; render(); } },
-  wizFlow(k){ wiz().flowKey=k; render(); },
+  wizFlow(k){ ensureDraftForForm(); const nd=mkDraft(S.draft.raw, k);
+    Object.assign(S.draft,{flowKey:k, acc:nd.acc, nodes:nd.nodes, mapping:nd.mapping, overrides:{}, policy:'auto'});
+    S.teamGap=false; S.launched=null; render(); toast('已切流程：'+FLOWS[k].name,'ok'); },
   wizSubmit(){
-    const d=wizDraft(); S.draft=d;
+    const d=ensureDraftForForm();
     if(!ready(d)){ toast('四检未全绿：'+ldChecks(d).filter(c=>!c.ok).map(c=>c.name).join('、'),'err'); render(); return; }
     launch(); nav('draft');
   },
@@ -1429,6 +1772,10 @@ const ACTIONS={
   closeModal(){ closeModal(); },
   reset(){ location.reload(); }
 };
+function allUnhealthy(flag){
+  if(flag){ if(!S.healthBackup) S.healthBackup=S.executors.map(e=>e.health); S.executors.forEach(e=>e.health='unhealthy'); S.allUnhealthy=true; }
+  else { (S.healthBackup||[]).forEach((h,i)=>{ if(S.executors[i]) S.executors[i].health=h; }); S.allUnhealthy=false; }
+}
 function doRevise(t){
   if(!t||!String(t).trim()){ toast('说一句要改什么','err'); return; }
   if(ldRevise(t)){ render(); const el=$('#reviseInput'); if(el) el.value=''; }
@@ -1445,25 +1792,25 @@ document.addEventListener('click', ev=>{
   if(!fn){ console.error('[v6] 未定义动作 data-act='+act); return; }
   if(t.hasAttribute('disabled')) return;
   ev.preventDefault();
+  mclicks();
   try{ fn(id, t, ev); }catch(e){ console.error('[v6] 动作异常 '+act+': '+e.message); }
 });
 document.addEventListener('input', ev=>{
-  const t=ev.target;
-  if(t.dataset && t.dataset.model==='plain'){ S.plain=t.value; return; }
+  const t=ev.target; const m=t.dataset&&t.dataset.model;
+  if(!m) return;
+  if(m==='plain'){ S.plain=t.value; mmark('plain'); return; }
+  if(m==='title'){ if(S.draft){ S.draft.title=t.value; S.draft.titleAuto=false; S.launched=null; } mmark('title'); tickMetrics(); return; }
+  if(m==='acc'){ if(S.draft){ S.draft.acc=t.value.split('\n').map(x=>x.trim()).filter(Boolean); S.launched=null; } mmark('acc'); return; }
+  if(m==='packBudget'){ S.pack.budget=Math.max(500, Number(t.value)||8000); }
 });
 document.addEventListener('change', ev=>{
   const t=ev.target; const m=t.dataset&&t.dataset.model; const id=t.dataset&&t.dataset.id;
   if(!m) return;
   try{
-    if(m==='title'){ S.draft.title=t.value; S.draft.titleAuto=false; S.launched=null; render(); }
-    else if(m==='acc'){ S.draft.acc=t.value.split('\n').map(x=>x.trim()).filter(Boolean); S.launched=null; render(); }
-    else if(m==='map'){ S.draft.mapping[id]=t.value; render(); }
-    else if(m==='tool'){ if(t.value==='auto') delete S.draft.overrides[id]; else S.draft.overrides[id]=t.value; render(); }
-    else if(m==='wizTitle'){ wiz().title=t.value; }
-    else if(m==='wizDesc'){ wiz().desc=t.value; }
-    else if(m==='wizAcc'){ wiz().acc=t.value.split('\n').map(x=>x.trim()).filter(Boolean); }
-    else if(m==='wizMap'){ wiz().mapping[id]=t.value; }
-    else if(m==='wizPolicy'){ wiz().policy=t.value; render(); }
+    if(m==='title'||m==='acc'){ mmark(m); render(); }
+    else if(m==='map'){ S.draft.mapping[id]=t.value; mmark('map'); render(); }
+    else if(m==='policy'){ S.draft.policy=t.value; mmark('policy'); render(); }
+    else if(m==='tool'){ if(t.value==='auto') delete S.draft.overrides[id]; else S.draft.overrides[id]=t.value; mmark('tool'); render(); }
     else if(m==='packBudget'){ S.pack.budget=Math.max(500, Number(t.value)||8000); render(); }
     else if(m==='packPick'){
       const arr=S.pack.picked;
@@ -1482,14 +1829,18 @@ window.addEventListener('hashchange', ()=>{
   const p=(location.hash||'').replace(/^#\/?/,'');
   if(!p) return;
   if(PAGES.some(x=>x.id===p)){ if(p!==S.page){ S.page=p; render(); } }
-  else { nav('launch'); }          // 未知 hash 不留在死视图上
+  else { nav('launch'); }
 });
 window.addEventListener('error', e=>{ (window.__v6Errors=window.__v6Errors||[]).push(String(e.message||e)); });
 
+let mTimer=null;
 function init(){
   const p=(location.hash||'').replace(/^#\/?/,'');
   S.page = PAGES.some(x=>x.id===p)? p : 'launch';
+  mstart();
   render();
+  clearInterval(mTimer);
+  mTimer=setInterval(()=>{ tickMetrics(); }, 200);
 }
 
 /* 探针接口：只读快照，供自动化核对 */
@@ -1500,11 +1851,15 @@ window.__v6={
   draft:()=>S.draft,
   checks:()=> S.draft? ldChecks(S.draft):[],
   checksMap:()=>{ const o={}; (S.draft?ldChecks(S.draft):[]).forEach(c=>o[c.k]=c.ok); return o; },
+  checkReason:()=>{ const o={}; (S.draft?ldChecks(S.draft):[]).forEach(c=>o[c.k]=c.detail); return o; },
   ready:()=> !!S.draft && ready(S.draft),
   reason:nodeId=>{ if(!S.draft) return ''; const n=S.draft.nodes.find(x=>x.id===nodeId); return n? resolveExec(S.draft,n).reason : ''; },
   tool:nodeId=>{ if(!S.draft) return null; const n=S.draft.nodes.find(x=>x.id===nodeId); return n? (resolveExec(S.draft,n).exec||{}).id : null; },
   launched:()=>S.launched,
   run:()=>S.run,
+  runNode:id=> S.run? (S.run.nodes.find(n=>n.id===id)||null) : null,
+  facts:nodeId=> nodeFacts(nodeId),
+  metrics:()=> ({...S.metrics}),
   healthy:()=>healthyList().length,
   knowledge:()=>S.knowledge,
   candidates:()=>S.knowledge.filter(k=>k.state==='candidate').length,
