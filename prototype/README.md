@@ -49,10 +49,18 @@ cd docs && shasum -a 256 -c SHA256SUMS.txt
 
 只读探针 `window.__v6`：`pages()` / `page()` / `state()` / `draft()` / `checksMap()` / `checkReason()` / `ready()` / `reason(nodeId)` / `tool(nodeId)` / `launched()` / `run()` / `runNode(nodeId)` / `facts(nodeId)` / `metrics()` / `healthy()` / `knowledge()` / `candidates()` / `sessions()` / `errors()`。
 
-**探针现状：38 条全绿**（`/tmp/p2/a.js`–`f.js`，6 个场景文件：a 计时/两式/四红/10 s 边界 10 条；b 空机→接入 7 条；c 运行现场 5 条；d 会话与知识审核 5 条；e stale/ContextPack/路线 6 条；f 执行器/会话详情/cite/90 s/一次提交 5 条），console error 0。
+**探针现状：49 条全绿**（`prototype/probes/a..g.js`，7 个场景：a 计时/两式/四红/10 s 边界 10 条；b 空机→接入 7 条；c 运行现场 5 条；d 会话与知识审核 5 条；e stale/ContextPack/路线 6 条；f 执行器/会话详情/cite/90 s/一次提交 5 条；g 本轮补强 11 条），console error 0。
+
+```bash
+python3 prototype/probes/run_all.py            # 全跑，49/49
+python3 prototype/probes/run_all.py a g        # 只跑指定场景
+DOUBAO_SHOT=/path/to/shot.py python3 prototype/probes/run_all.py   # 指定自检器
+```
+
+每个关键控件带 `data-req="REQ-V2-NN"`（40 处，覆盖 `docs/12` 的 24 条需求）；审查方 `grep -o 'data-req="REQ-V2-[0-9][0-9]"'` 即可与文档逐条对齐。
 
 ## 发布对账（终版）
 
-- 文件：`prototype/maestro_v6_demo.html`，**1,880 行 / 134,669 B**，sha256 `de2c3d1e241a12a1dcdcd87fcef49418c7fa290ed21c19413339a7ad649c3104`
-- 线上：app `app_17mpndhh9jr` · release **`7723571130824625361`**（`status=finished`；`+export` 取回 `index.html` 与本地 `cmp` 逐字节一致，两侧 sha256 相同）
-- 上一条（已被本次覆盖）：release `7723554829864455131` / sha `490a70e0…`（crew 红仍是"团队无匹配岗位"的旧口径，勿引用）
+- 文件：`prototype/maestro_v6_demo.html`，**2,031 行 / 146,864 B**，sha256 `5e11a01064aa5b1a011c9ed6a6c350b15cdee9fedc38de00faaab8ef93cb30fa`
+- 线上：app `app_17mpndhh9jr` · release **`7723651428151397306`**（`status=finished`；`+export` 取回 `index.html` 与本地 `cmp` 逐字节一致，两侧 sha256 相同）
+- 上一条（已被本次覆盖）：release `7723571130824625361` / sha `de2c3d1e…`（crew 红已是单岗位无人，但耗时还是常量、ContextPack 无预算预设、弹窗无焦点管理）；再上一条 `7723554829864455131` / `490a70e0…` 已属旧口径，勿引用

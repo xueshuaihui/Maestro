@@ -163,6 +163,7 @@ table.tbl tr.sel td{background:#f8fbff}
 .mask{position:fixed; inset:0; background:rgba(15,23,42,.38); display:flex; align-items:flex-start; justify-content:center; padding:56px 16px; z-index:150; overflow:auto}
 .modal{background:#fff; border-radius:var(--r2); width:640px; max-width:100%; box-shadow:0 24px 60px rgba(15,23,42,.24); animation:pop .15s ease-out}
 .modal.wide{width:820px}
+.arrow{color:#94a3b8; margin:0 2px}
 .modal .mh{padding:14px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px}
 .modal .mh h3{font-size:14px}
 .modal .mb{padding:16px 18px}
@@ -384,6 +385,8 @@ const S={
   machine:'ready',      // 'empty' = 空机（0 CLI），见 docs/01 §5.1
   srcAcc:3,             // K-001 源产物的验收条数，改成 4 → stale（docs/10 §2C）
   candidates:{handoff:false, defect:false},
+  scanned:null,
+  adoptLog:[],          // 首次接入的成败记录（含错误码与修复指引，docs/05 §6）
   log:[]
 };
 function poolFor(roles){
@@ -579,12 +582,12 @@ function metricsBar(){
   const m=S.metrics;
   const used=m.frozen? m.frozen.elapsed : melapsed();
   const over=used>90;
-  return '<div class="metrics" id="metricsBar">'
+  return '<div class="metrics" id="metricsBar" data-req="REQ-V2-09" role="status" aria-label="开工计时">'
     +'<span class="lb">必填</span><b id="mReq">0</b>'
     +'<span class="sep2"></span><span class="lb">输入</span><b id="mIn">'+(m.frozen?m.frozen.inputs:m.inputs)+'</b><span class="lb">次</span>'
     +'<span class="sep2"></span><span class="lb">点击</span><b id="mClick">'+(m.frozen?m.frozen.clicks:m.clicks)+'</b><span class="lb">次</span>'
     +'<span class="sep2"></span><span class="lb">已用</span><b id="mUsed">'+used.toFixed(1)+'</b><span class="lb">秒</span>'
-    +'<span class="sep2"></span><span class="lb">目标 ≤ 90 s</span>'
+    +'<span class="sep2"></span><span class="lb" id="mGoal" title="口径标签，不是读数">目标 ≤ 90 s（标签）</span>'
     +(m.frozen? '<span class="badge g" id="mFrozen">已定格 · 提交时 '+m.frozen.elapsed.toFixed(1)+' s</span>' : '')
     +(over? '<span class="badge r">超 90 s</span>':'')
   +'</div>';
@@ -597,6 +600,11 @@ function tickMetrics(){
   const ei=$('#mIn'); if(ei) ei.textContent=String(m.inputs);
   const ec=$('#mClick'); if(ec) ec.textContent=String(m.clicks);
   const bar=$('#metricsBar'); if(bar) bar.classList.toggle('over', used>90);
+  $$('[data-elapsed-node]').forEach(el=>{
+    const id=el.getAttribute('data-elapsed-node');
+    const n=S.run && S.run.nodes.find(x=>x.id===id);
+    if(n) el.textContent=fmtDur(nodeElapsed(n));
+  });
 }
 
 /* ---------------- 5. 开工 / 撤回 / 10 秒边界（docs/04 §6，docs/10 §2A） ---------------- */
@@ -611,21 +619,32 @@ function launch(){
   if(S.launched && !S.launched.undone){ toast('本次草案已经开工过；撤回或刷新后可重来'); return; }
   const idx=42+ (S.run?1:0);
   const runId='RUN-0'+idx;
-  const nodes=d.nodes.map((n,i)=>({
-    id:n.id, name:n.name, role:n.roles[0], type:n.type, local:!!n.local, skipped:!!n.skipped,
-    emp: n.type==='agent' ? d.mapping[n.id] : null,
-    tool: n.type==='agent' ? (resolveExec(d,n).exec||{}).id : null,
-    toolReason: n.type==='agent' ? resolveExec(d,n).reason : '人工节点 · 不分配执行工具',
-    state: n.skipped ? 'skipped' : (i===0 ? 'running' : 'blocked'),
-    dispatched: n.type==='agent' ? i<3 : false,          // 前三个节点已派发（用于演示重派两路径）
-    attempt: n.type==='agent' ? 1 : 0,
-    assignment_no: n.type==='agent' ? 1 : 0,
-    sessionId: n.type==='agent' ? 'S-2'+(10+i) : null,
-    hostSessionId: n.type==='agent' ? 'HS-'+hashStr(n.id+(resolveExec(d,n).exec||{id:'x'}).id) : null,
-    elapsedMs: n.type==='agent' ? (140000+ i*37000) : 0,
-    artifacts: n.type==='agent' ? artifactsFor(n, i) : ['审批意见（人工）'],
-    deps: []
-  }));
+  const now=Date.now();
+  const nodes=d.nodes.map((n,i)=>{
+    const dispatched = n.type==='agent' ? i<3 : false;      // 前三个节点已派发（用于演示重派两路径）
+    const host = n.type==='agent' ? 'HS-'+hashStr(n.id+(resolveExec(d,n).exec||{id:'x'}).id) : null;
+    return {
+      id:n.id, name:n.name, role:n.roles[0], type:n.type, local:!!n.local, skipped:!!n.skipped,
+      emp: n.type==='agent' ? d.mapping[n.id] : null,
+      tool: n.type==='agent' ? (resolveExec(d,n).exec||{}).id : null,
+      toolReason: n.type==='agent' ? resolveExec(d,n).reason : '人工节点 · 不分配执行工具',
+      state: n.skipped ? 'skipped' : (i===0 ? 'running' : (dispatched ? 'running' : 'blocked')),
+      dispatched,
+      attempt: n.type==='agent' ? 1 : 0,
+      assignment_no: n.type==='agent' ? 1 : 0,
+      sessionId: n.type==='agent' ? 'S-2'+(10+i) : null,
+      hostSessionId: host,
+      hostHistory: host? [{attempt:1, tool:(resolveExec(d,n).exec||{}).id, host}] : [],   // 旧 → 新对照（docs/06 §1.1）
+      // 耗时不再存常量（docs/08 §6.4）：只存两个时间戳，耗时由 nodeElapsed() 派生
+      started_at: dispatched ? now-(140000+i*37000) : null,
+      finished_at: null,
+      turns: n.type==='agent' ? (3+i) : 0,                  // 随状态机变化：重派清零、恢复 +1
+      artifacts: n.type==='agent' ? artifactsFor(n, i) : ['审批意见（人工）'],
+      prevArtifacts: [],                                    // 上一 attempt 被丢弃的产物
+      carriedFrom: null,                                    // 产物带过时的 attempt 号
+      deps: []
+    };
+  });
   const run={ id:runId, workItemId:'WI-0'+idx, title:d.title, flowKey:d.flowKey, dir:d.dir,
               state:'ready', createdAt:new Date().toLocaleTimeString('zh-CN',{hour12:false}), nodes,
               events:[{t:'刚刚', title:'需求执行方案创建', detail:'流程 '+FLOWS[d.flowKey].wf+' v1 · 团队 本次需求 v1 · 固化节点执行人映射；尚未创建会话'}],
@@ -691,9 +710,20 @@ function artifactsFor(n,i){
   return (byRole[key]||['节点输出（diff / 文档）']).concat(['事件：'+n.id+'/'+(i+1)]);
 }
 function fmtDur(ms){
+  if(ms==null || isNaN(ms)) return '—';
   const s=Math.round(ms/1000);
   if(s<60) return s+' 秒';
   return Math.floor(s/60)+' 分 '+(s%60)+' 秒';
+}
+// 节点耗时一律派生（docs/08 §6.4）：started_at → finished_at ?? now；未起算 = null，显示「—」
+function nodeElapsed(n){
+  if(!n || n.started_at==null) return null;
+  return Math.max(0, (n.finished_at!=null? n.finished_at : Date.now()) - n.started_at);
+}
+function ts(ms){
+  if(ms==null) return '未起算';
+  const d=new Date(ms);
+  return d.toLocaleTimeString('zh-CN',{hour12:false})+'.'+String(Math.floor(d.getMilliseconds()/100))+'s';
 }
 
 /* ---------------- 6. 节点事实：员工 / CLI / 会话 / 轮次 / 耗时 / 产物 / 事件（docs/01 §5.2） ---------------- */
@@ -712,19 +742,36 @@ function nodeFacts(nodeId){
     why: r.reason,
     empSession: rn&&rn.sessionId? rn.sessionId : (n.type==='agent'? 'S-2'+(10+idx) : '—'),
     hostSession: rn&&rn.hostSessionId? rn.hostSessionId : (n.type==='agent'? 'HS-'+hashStr(n.id+'auto') : '—'),
-    turns: n.type==='agent' ? (3+idx) : 0,
-    elapsed: rn? fmtDur(rn.elapsedMs||0) : fmtDur(140000+idx*37000),
+    turns: rn? rn.turns : (n.type==='agent' ? (3+idx) : 0),
+    elapsed: rn? fmtDur(nodeElapsed(rn)) : '—',
+    elapsedMs: rn? nodeElapsed(rn) : null,
+    started_at: rn? rn.started_at : null,
+    finished_at: rn? rn.finished_at : null,
+    hostHistory: rn? (rn.hostHistory||[]) : [],
     attempt: rn? rn.attempt : (n.type==='agent'?1:0),
     assignment_no: rn? rn.assignment_no : (n.type==='agent'?1:0),
     state: rn? rn.state : 'ready',
     artifacts: rn? rn.artifacts : (n.type==='agent'? artifactsFor(n,idx) : ['审批意见（人工）']),
+    prevArtifacts: rn? (rn.prevArtifacts||[]) : [],
+    carriedFrom: rn? (rn.carriedFrom||null) : null,
     events: [
       {t:'t0', title:'派发到 '+(n.type==='agent'? (e? e.name:'—') : '人工审批'), detail:'assignment_no '+(rn? rn.assignment_no:1)+' · 工具 '+(r.exec? r.exec.name:'—')},
       {t:'t0+2s', title:'创建宿主会话', detail:'宿主 session id '+((rn&&rn.hostSessionId)||'HS-'+hashStr(n.id+'auto'))+' · 员工会话 S-2'+(10+idx)+' 复用'},
       {t:'t0+40s', title:'第 '+(n.type==='agent'? (3+idx):0)+' 轮转录', detail:'逐轮内容见「会话」页；每轮带 token 计数'},
-      {t:'t0+'+Math.round((140000+idx*37000)/1000)+'s', title:'产物交接', detail:(rn? (rn.artifacts||[]):artifactsFor(n,idx)).join(' · ')}
+      {t:'t0+'+Math.round(((rn&&nodeElapsed(rn))||0)/1000)+'s', title:'产物交接', detail:(rn? (rn.artifacts||[]):artifactsFor(n,idx)).join(' · ')||'（本次 attempt 还没有产物）'}
     ]
   };
+}
+// 宿主 session 旧 → 新并排（docs/06 §1.1：换 CLI 新建主机会话，员工会话不变）
+function hostChain(hist, cur){
+  const h=(hist||[]).slice();
+  if(!h.length) return '<span>'+esc(cur||'—')+'</span>';
+  const parts=h.map((x,i)=>{
+    const label=esc(x.host)+(x.tool? '<span class="mini">（'+esc(x.tool)+' · attempt '+x.attempt+'）</span>':'');
+    if(i<h.length-1) return '<span style="text-decoration:line-through;opacity:.55">'+label+'</span>';
+    return '<b>'+label+'</b>';
+  });
+  return parts.join('<span class="arrow"> → </span>');
 }
 function detailDialog(nodeId){
   const f=nodeFacts(nodeId); if(!f){ toast('先有草案'); return; }
@@ -735,11 +782,14 @@ function detailDialog(nodeId){
       +'<div class="k">员工</div><div>'+esc(f.emp)+'</div>'
       +'<div class="k">CLI</div><div>'+esc(f.cli)+'<div class="mini">解析理由：'+esc(f.why)+'</div></div>'
       +'<div class="k">员工会话 ID</div><div class="mono" id="factEmpSess">'+esc(f.empSession)+'<span class="mini"> · 绑「员工 × 需求」，换 CLI 不变</span></div>'
-      +'<div class="k">宿主 session id</div><div class="mono" id="factHostSess">'+esc(f.hostSession)+'<span class="mini"> · 绑具体 CLI，换 CLI 会新建</span></div>'
-      +'<div class="k">轮次</div><div>'+f.turns+' 轮</div>'
-      +'<div class="k">耗时</div><div id="factElapsed">'+esc(f.elapsed)+'</div>'
+      +'<div class="k">宿主 session id</div><div class="mono" id="factHostSess">'+hostChain(f.hostHistory, f.hostSession)+'<span class="mini"> · 绑具体 CLI，换 CLI 会新建；旧 → 新并排</span></div>'
+      +'<div class="k">轮次</div><div id="factTurns">'+f.turns+' 轮'+(f.turns===0?'<span class="mini"> · 本次 attempt 还没开轮（重派会清零）</span>':'')+'</div>'
+      +'<div class="k">耗时</div><div id="factElapsed">'+esc(f.elapsed)+(f.started_at!=null? '<span class="mini"> · 派生：started_at '+esc(ts(f.started_at))+' → '+(f.finished_at!=null? 'finished_at '+esc(ts(f.finished_at)) : '进行中（now−started_at）')+'</span>' : '<span class="mini"> · 未起算（还没派发，所以没有耗时）</span>')+'</div>'
       +'<div class="k">attempt / assignment_no</div><div class="mono" id="factAttempt">'+f.attempt+' / '+f.assignment_no+'</div>'
-      +'<div class="k">产物</div><div>'+(f.artifacts||[]).map(a=>'<span class="badge n" style="margin:0 4px 4px 0">'+esc(a)+'</span>').join('')+'</div>'
+      +'<div class="k">产物</div><div id="factArtifacts">'+((f.artifacts||[]).length? (f.carriedFrom? '<span class="badge a">上一 attempt 产物（attempt '+f.carriedFrom+'，已带过）</span><br>':'')
+          +(f.artifacts||[]).map(a=>'<span class="badge n" style="margin:0 4px 4px 0">'+esc(a)+'</span>').join('')
+          : '<span class="mini">本次 attempt 还没有产物</span>')
+        +((f.prevArtifacts||[]).length? '<div class="mini" style="margin-top:4px">上一 attempt 产物（已丢弃）：'+(f.prevArtifacts||[]).map(a=>esc(a)).join(' · ')+'</div>':'')+'</div>'
     +'</div>'
     +'<div class="mini" style="margin:12px 0 6px">事件时间线</div>'
     +'<div id="factEvents">'+f.events.map(e=>'<div class="item tiny" style="padding:6px 0; border-bottom:1px solid var(--line2)"><span class="mono muted">'+esc(e.t)+'</span> · <b>'+esc(e.title)+'</b><div class="muted">'+esc(e.detail)+'</div></div>').join('')+'</div>'
@@ -773,11 +823,23 @@ const HIT={
   'K-005':'流程 C 命中，但已 stale → 剔除',
   'K-006':'流程 A 命中 + 与本次验收无冲突（引用 8 次）'
 };
+// 命中原因按条目动态给（新批准的条目不能沿用"HIT 表里那句 candidate 不进上下文"）
+function hitFor(k){
+  if(k.freshApproved) return '本次新批准（'+(k.by||'岗位 owner')+' 审核通过）+ 流程 '+((k.applies||[]).join('/')||'—')+' 命中';
+  return HIT[k.id] || ('适用范围命中：'+((k.applies||[]).join('/')||'—'));
+}
 function badge(map,key){ const v=map[key]||[key,'n']; return '<span class="badge '+v[1]+'">'+esc(v[0])+'</span>'; }
 function hashStr(s){ let h=5381; for(let i=0;i<String(s).length;i++){ h=((h<<5)+h+String(s).charCodeAt(i))>>>0; } return h.toString(16).padStart(8,'0'); }
 
+// 每次进入开工页重新起算（空机页/已开工除外：空机要等接入后 mstart，已开工已定格）
+function enterLaunch(){
+  if(S.machine==='empty') return;
+  if(S.launched && !S.launched.undone) return;
+  mstart();
+}
 function nav(page){
   if(!PAGES.some(p=>p.id===page)) page='launch';
+  if(page==='launch') enterLaunch();
   S.page=page;
   if(location.hash!=='#/'+page) location.hash='#/'+page;
   render();
@@ -821,8 +883,26 @@ function renderView(){
   $('#view').innerHTML=(map[S.page]||pageLaunch)();
 }
 function renderModal(){ $('#modalRoot').innerHTML = S.modal? S.modal.html : ''; }
-function openModal(html, wide){ S.modal={html:'<div class="mask" id="mask"><div class="modal'+(wide?' wide':'')+'" id="modal">'+html+'</div></div>'}; renderModal(); }
-function closeModal(){ S.modal=null; renderModal(); }
+let modalReturnFocus=null;
+function modalPrimary(modal){ return modal? (modal.querySelector('.mf .btn.pri')||modal.querySelector('.btn.pri')||null) : null; }
+function focusFirstIn(modal){
+  if(!modal) return;
+  const target = modal.querySelector('[data-autofocus]') || modalPrimary(modal)
+    || modal.querySelector('input,select,textarea,button');
+  if(target && target.focus){ try{ target.focus(); }catch(e){} }
+}
+function openModal(html, wide){
+  const active=document.activeElement;
+  modalReturnFocus = (active && active!==document.body)? active : lastClickEl;   // 关闭后焦点回到触发元素
+  S.modal={html:'<div class="mask" id="mask"><div class="modal'+(wide?' wide':'')+'" id="modal" role="dialog" aria-modal="true" aria-label="详情" tabindex="-1" data-req="REQ-V2-24">'+html+'</div></div>'};
+  renderModal();
+  focusFirstIn($('#modal'));                                              // 打开时焦点入弹窗
+}
+function closeModal(){
+  S.modal=null; renderModal();
+  const back=modalReturnFocus; modalReturnFocus=null;
+  if(back && back.isConnected && back.focus){ try{ back.focus(); }catch(e){} }
+}
 
 /* ================= 页面 1：开工 · 对话式 ================= */
 const EXAMPLES=[
@@ -835,7 +915,7 @@ function launchChecks(){
   if(ck) ck.forEach(c=>{ map[c.k]=c; });
   const hc=healthyList().length;
   const chip=(k,label,txt,ok,tone)=>'<span class="badge '+(tone|| (ok?'g':'r'))+'" id="lc-'+k+'">'+label+' '+esc(txt)+'</span>';
-  return '<div class="row" id="launchChecks" style="margin:0 0 12px; gap:8px; flex-wrap:wrap">'
+  return '<div class="row" id="launchChecks" data-req="REQ-V2-03 REQ-V2-04" style="margin:0 0 12px; gap:8px; flex-wrap:wrap">'
     +'<span class="tiny muted">四检（开工页同源，随本机状态变）：</span>'
     +chip('goal','goal', d? (d.title? '标题已抽到':'缺标题') : '待草案', d? !!d.title : false, d? null : 'n')
     +chip('acc','acc', d? d.acc.length+' 条验收':'待草案', d? d.acc.length>=2 : false, d? null : 'n')
@@ -856,9 +936,9 @@ function pageLaunch(){
   +'<div class="split">'
     +'<div class="card pad">'
       +'<h3 class="title">一句话开工 <span class="badge n">1 句话 · 0 个必填 · 1 次提交</span></h3>'
-      +'<textarea id="plainInput" rows="4" data-model="plain" placeholder="例如：对账页要支持差异导出，5 万行以内 3 秒出结果">'+esc(S.plain)+'</textarea>'
+      +'<textarea id="plainInput" rows="4" data-model="plain" data-req="REQ-V2-01" placeholder="例如：对账页要支持差异导出，5 万行以内 3 秒出结果">'+esc(S.plain)+'</textarea>'
       +'<div class="row" style="margin-top:10px">'
-        +'<button class="btn pri" id="genDraft" data-act="genDraft">生成开工方案</button>'
+        +'<button class="btn pri" id="genDraft" data-act="genDraft" data-req="REQ-V2-01">生成开工方案</button>'
         +'<span class="hint">生成方案不占执行器，也不建 Run</span>'
       +'</div>'
       +'<hr class="sep">'
@@ -875,7 +955,7 @@ function pageLaunch(){
           +'<div class="k">工具 env</div><div>按节点能力解析到本机某个健康 CLI，每个都能一句话解释为什么是它</div>'
         +'</div></div>'
       +'<div class="card pad"><h3 class="title">计时口径就写在这页</h3>'
-        +'<div class="tiny muted">从打开本页到点下开工的用户操作时间，目标 ≤ 90 s；<b>首次接入 CLI 是否计入待定</b>（docs/01 §7）。上面的「已用」随操作实时走，提交时定格并写进成功条，所以这条口径能被当场验证。 '+cite('docs/01 §4–5',DOC.d1||'')+'</div>'
+        +'<div class="tiny muted">从打开本页到点下开工的用户操作时间，目标 ≤ 90 s；<b>首次接入 CLI 不计入</b>（已决，docs/01 §7）——接入另立「≤ 3 分钟」独立指标（docs/05 §6）。上面的「已用」随操作实时走，提交时定格并写进成功条，所以这条口径能被当场验证。 '+cite('docs/01 §4–5',DOC.d1||'')+'</div>'
       +'</div>'
     +'</div>'
   +'</div>';
@@ -896,13 +976,13 @@ function pageDraft(){
   let strip='';
   if(L){
     const br=L.knowledgeBrought;
-    strip='<div class="strip" id="launchStrip">'
+    strip='<div class="strip" id="launchStrip" data-req="REQ-V2-07">'
       +'<div class="t"><span>✓ 已开工</span><span class="mono" id="stripRunId">'+esc(L.runId)+'</span>'
         +'<span class="spacer" style="flex:1"></span>'
         +'<span class="countdown">撤回窗口 <b id="undoCount">10.0s</b></span>'
-        +'<button class="btn sm" id="ff99" data-act="ff" data-id="9.9">快进 9.9s</button>'
-        +'<button class="btn sm" id="ff101" data-act="ff" data-id="10.1">快进 10.1s</button>'
-        +'<button class="btn sm" id="undoBtn" data-act="undo">撤回</button>'
+        +'<button class="btn sm" id="ff99" data-act="ff" data-id="9.9" data-req="REQ-V2-08">快进 9.9s</button>'
+        +'<button class="btn sm" id="ff101" data-act="ff" data-id="10.1" data-req="REQ-V2-08">快进 10.1s</button>'
+        +'<button class="btn sm" id="undoBtn" data-act="undo" data-req="REQ-V2-08">撤回</button>'
         +'<button class="btn sm soft" data-act="go" data-id="run">查看运行监控</button></div>'
       +'<div class="tiny muted" style="margin-top:6px">需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。 '+cite('docs/04 §6',DOC.d4)+'</div>'
       +'<div class="tiny" style="margin-top:6px" id="stripMetrics">用时 <b>'+L.metrics.elapsed.toFixed(1)+' s</b>（目标 ≤ 90 s）· 必填 0 · 输入 '+L.metrics.inputs+' 次 · 点击 '+L.metrics.clicks+' 次</div>'
@@ -928,7 +1008,7 @@ function pageDraft(){
           : '<span class="badge r" id="emp-'+n.id+'">无匹配岗位</span>')
       : '<span class="tiny muted">人工节点（审批人：产品）</span>';
     const toolSel = n.type==='agent'
-      ? '<select id="tool-'+n.id+'" data-model="tool" data-id="'+n.id+'">'
+      ? '<select id="tool-'+n.id+'" data-model="tool" data-id="'+n.id+'" data-req="REQ-V2-10">'
           +'<option value="auto"'+(d.policy==='auto'&&!d.overrides[n.id]?' selected':'')+'>自动（按能力上浮）</option>'
           +S.executors.map(e=>'<option value="'+e.id+'"'+(d.overrides[n.id]===e.id?' selected':'')+'>'+esc(e.name)+(isUsable(e)?'':' · 不可用')+'</option>').join('')
         +'</select>'
@@ -941,7 +1021,7 @@ function pageDraft(){
       +'<div>'+empSel+'</div>'
       +'<div>'+toolSel+'</div>'
       +'<div><span class="badge '+badgeCls+'" id="toolBadge-'+n.id+'">'+esc(r.exec? r.exec.name : '无可用工具')+'</span></div>'
-      +'<div><button class="btn sm" data-act="detail" data-id="'+n.id+'" id="detail-'+n.id+'">详情</button></div>'
+      +'<div><button class="btn sm" data-act="detail" data-id="'+n.id+'" id="detail-'+n.id+'" data-req="REQ-V2-13">详情</button></div>'
       +'<div class="why" id="why-'+n.id+'"><b>为什么是它：</b>'+esc(r.reason)+'</div>'
     +'</div>';
   }).join('');
@@ -950,7 +1030,7 @@ function pageDraft(){
     ? '<div class="grid" style="gap:6px; margin-top:8px">'+d.revises.map(x=>'<div class="turn"><div class="who"><span class="badge b">原句</span><span class="mono">'+esc(x.at)+'</span></div><div class="txt">「'+esc(x.raw)+'」<br><span class="tiny muted">→ '+esc(x.effect)+'</span></div></div>').join('')+'</div>'
     : '<div class="tiny muted" style="margin-top:8px">还没有修订。改一句会在这里留痕（原句 + 生效结果）。</div>';
 
-  const redBtns='<div class="paths" id="redBtns">'
+  const redBtns='<div class="paths" id="redBtns" data-req="REQ-V2-05">'
     +'<div class="path"><b>缺标题</b><div class="d">清空标题 → goal 红（还缺标题）</div><button class="btn sm" data-act="red" data-id="goal">构造</button></div>'
     +'<div class="path"><b>验收不足 2 条</b><div class="d">只留 1 条验收 → goal 红（验收不足）</div><button class="btn sm" data-act="red" data-id="acc">构造</button></div>'
     +'<div class="path"><b>单岗位无人（默认）</b><div class="d">前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红</div><button class="btn sm" data-act="red" data-id="crew">构造</button></div>'
@@ -979,8 +1059,8 @@ function pageDraft(){
           +'<textarea id="draftAcc" rows="3" data-model="acc">'+esc(d.acc.join('\n'))+'</textarea></label>'
         +'<div class="row"><span class="hint">修订可以一句话说</span></div>'
         +'<div class="row" style="margin-top:6px">'
-          +'<input type="text" id="reviseInput" placeholder="例如：再加一条验收：导出要带时间戳" style="flex:1; min-width:240px">'
-          +'<button class="btn pri" id="reviseApply" data-act="revise">改这一处</button></div>'
+          +'<input type="text" id="reviseInput" data-req="REQ-V2-06" placeholder="例如：再加一条验收：导出要带时间戳" style="flex:1; min-width:240px">'
+          +'<button class="btn pri" id="reviseApply" data-act="revise" data-req="REQ-V2-06">改这一处</button></div>'
         +'<div class="row" style="margin-top:8px">'
           +['再加一条验收：导出要带时间戳','前端换成后端工程师 A','跳过节点：发布审批','这个节点用 Codex','走用例驱动']
             .map(x=>'<button class="btn sm" data-act="reviseUse" data-id="'+esc(x)+'">'+esc(x)+'</button>').join('')
@@ -998,9 +1078,9 @@ function pageDraft(){
         +ck.map(c=>'<div class="check '+(c.ok?'ok':'no')+'" id="check-'+c.k+'"><div class="ic">'+(c.ok?'✓':'!')+'</div>'
           +'<div><div class="nm">'+esc(c.name)+' <span class="kd">'+c.k+'</span></div><div class="dt">'+esc(c.detail)+'</div></div></div>').join('')
       +'</div>'
-      +'<div style="margin-top:12px"><button class="btn pri block" id="launchBtn" data-act="launch"'+(ok&&!L?'':' disabled')+'>开工 ⌘↵</button>'
+      +'<div style="margin-top:12px"><button class="btn pri block" id="launchBtn" data-act="launch" data-req="REQ-V2-04"'+(ok&&!L?'':' disabled')+'>开工 ⌘↵</button>'
       +'<div class="tiny muted" style="margin-top:6px">'+(L? '本次草案已开工；撤回后草案保留': (ok? '一次提交：需求 + 方案 + 映射 + 执行器计划':'四检未全绿，按钮禁用；不存在"先开工后补"'))+'</div></div></div>'
-      +'<div class="card pad"><h3 class="title">四种红都能当场构造 <span class="tiny muted">docs/10 §2A</span></h3>'+redBtns+'</div>'
+      +'<div class="card pad" data-req="REQ-V2-05"><h3 class="title">四种红都能当场构造 <span class="tiny muted">docs/10 §2A</span></h3>'+redBtns+'</div>'
       +'<div class="card pad"><h3 class="title">草案快照</h3>'
         +'<div class="kv">'
           +'<div class="k">流程</div><div>'+esc(FLOWS[d.flowKey].name)+' · '+esc(FLOWS[d.flowKey].wf)+'</div>'
@@ -1047,9 +1127,9 @@ function pageWizard(){
   +'<div class="split">'
     +'<div class="grid">'
       +'<div class="card pad"><h3 class="title">目标与验收 <span class="tiny muted">必填 0 个</span></h3>'
-        +'<label class="field"><span>标题</span><input type="text" id="wizTitle" data-model="title" value="'+esc(d.title)+'" placeholder="留空也能提交表单，但 goal 会红"></label>'
+        +'<label class="field"><span>标题</span><input type="text" id="wizTitle" data-model="title" data-req="REQ-V2-02" value="'+esc(d.title)+'" placeholder="留空也能提交表单，但 goal 会红"></label>'
         +'<label class="field"><span>描述</span><textarea id="wizDesc" rows="2" data-model="plain">'+esc(S.plain)+'</textarea></label>'
-        +'<label class="field"><span>验收清单（每条一行，≥2 条）</span><textarea id="wizAcc" rows="4" data-model="acc">'+esc(d.acc.join('\n'))+'</textarea></label>'
+        +'<label class="field"><span>验收清单（每条一行，≥2 条；表单式保留这一块，不另开一步）</span><textarea id="wizAcc" rows="4" data-model="acc" data-req="REQ-V2-02">'+esc(d.acc.join('\n'))+'</textarea></label>'
       +'</div>'
       +'<div class="card pad"><h3 class="title">流程与执行器策略</h3>'
         +'<div class="row" style="margin-bottom:8px">'+Object.keys(FLOWS).map(k=>'<button class="btn sm '+(d.flowKey===k?'pri':'')+'" data-act="wizFlow" data-id="'+k+'" id="wizFlow-'+k+'">'+esc(FLOWS[k].name)+'</button>').join('')+'</div>'
@@ -1066,7 +1146,7 @@ function pageWizard(){
       +'<div class="card pad"><h3 class="title">提交前看四检</h3><div class="checks">'
         +ck.map(c=>'<div class="check '+(c.ok?'ok':'no')+'"><div class="ic">'+(c.ok?'✓':'!')+'</div><div><div class="nm">'+esc(c.name)+' <span class="kd">'+c.k+'</span></div><div class="dt">'+esc(c.detail)+'</div></div></div>').join('')
       +'</div>'
-      +'<div style="margin-top:10px"><button class="btn pri block" id="wizSubmit" data-act="wizSubmit"'+(ok?'':' disabled')+'>一次提交并开工</button>'
+      +'<div style="margin-top:10px"><button class="btn pri block" id="wizSubmit" data-act="wizSubmit" data-req="REQ-V2-02"'+(ok?'':' disabled')+'>一次提交并开工</button>'
       +'<div class="tiny muted" style="margin-top:6px">'+(ok?'提交的是需求 + 方案 + 映射 + 执行器计划，一次事务':'四检未全绿：先把红的补上')+'</div></div></div>'
     +'</div>'
   +'</div>';
@@ -1089,18 +1169,18 @@ function pageRun(){
       .concat(n.type==='approval'
         ? ['<button class="btn sm" data-act="approveNode" data-id="'+n.id+'"'+(cancelled?' disabled':'')+'>批准</button>']
         : [
-            '<button class="btn sm" data-act="reassign" data-id="'+n.id+'" id="reassign-'+n.id+'"'+(cancelled?' disabled':'')+'>重派</button>',
-            '<button class="btn sm" data-act="interrupt" data-id="'+n.id+'" id="interrupt-'+n.id+'"'+(cancelled||n.state==='interrupted'?' disabled':'')+'>中断</button>',
-            '<button class="btn sm" data-act="resume" data-id="'+n.id+'" id="resume-'+n.id+'"'+(cancelled||n.state!=='interrupted'?' disabled':'')+'>换 CLI 恢复</button>'
+            '<button class="btn sm" data-act="reassign" data-id="'+n.id+'" id="reassign-'+n.id+'" data-req="REQ-V2-14"'+(cancelled?' disabled':'')+'>重派</button>',
+            '<button class="btn sm" data-act="interrupt" data-id="'+n.id+'" id="interrupt-'+n.id+'" data-req="REQ-V2-15"'+(cancelled||n.state==='interrupted'?' disabled':'')+'>中断</button>',
+            '<button class="btn sm" data-act="resume" data-id="'+n.id+'" id="resume-'+n.id+'" data-req="REQ-V2-15"'+(cancelled||n.state!=='interrupted'?' disabled':'')+'>换 CLI 恢复</button>'
           ]).join(' ');
     return '<div class="node" id="runNode-'+n.id+'">'
       +'<div class="idx">'+(i+1)+'</div>'
       +'<div><div class="nm">'+esc(n.name)+' '+(n.type==='approval'?'<span class="badge p">人工</span>':'')+(dropped?' <span class="badge r">CLI 掉线</span>':'')+'</div>'
-        +'<div class="rl mono">'+esc(n.state)+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no+' · '+(n.dispatched?'已派发':'未派发')+'</div></div>'
+        +'<div class="rl mono">'+esc(n.state)+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no+' · '+(n.dispatched?'已派发':'未派发')+' · '+n.turns+' 轮 · 产物 '+((n.artifacts||[]).length)+(((n.prevArtifacts||[]).length)?'（上一 attempt '+n.prevArtifacts.length+'）':'')+((n.carriedFrom)?'（带过）':'')+'</div></div>'
       +'<div class="tiny">'+(e?esc(e.name):'—')+'</div>'
       +'<div class="tiny">'+(t?esc(t.name):'—')+'<div class="mini mono">'+(n.sessionId||'—')+' / '+(n.hostSessionId||'—')+'</div></div>'
       +'<div>'+badge(NAV_STATE,n.state)+'</div>'
-      +'<div class="tiny">'+fmtDur(n.elapsedMs||0)+'</div>'
+      +'<div class="tiny" data-elapsed-node="'+n.id+'" id="el-'+n.id+'">'+fmtDur(nodeElapsed(n))+'</div>'
       +'<div class="row" style="gap:4px">'+ops+'</div>'
     +'</div>';
   }).join('');
@@ -1123,8 +1203,8 @@ function pageRun(){
         +'<div class="mini" style="margin-top:8px">换 CLI 恢复（中断后）：员工会话 ID 不变、宿主 session id 新建、<span class="mono">attempt + 1</span>。 '+cite('docs/10 §2B',DOC.d6)+'</div></div>'
       +'<div class="card pad"><h3 class="title">知识候选的三个入口 <span class="tiny muted">docs/10 §2C</span></h3>'
         +'<div class="paths">'
-          +'<div class="path"><b>交接摘要（HOF-231）</b><div class="d">N5 后端实现 → N6 集成验证 已完成交接</div><button class="btn sm" id="depositHandoff" data-act="depositFact" data-id="handoff">沉淀为候选（来源：交接摘要）</button></div>'
-          +'<div class="path"><b>缺陷关闭（DEF-221）</b><div class="d">对账页导出差 5 万行 OOM 已关闭</div><button class="btn sm" id="depositDefect" data-act="depositFact" data-id="defect">沉淀为候选（来源：缺陷复盘）</button></div>'
+          +'<div class="path"><b>交接摘要（HOF-231）</b><div class="d">N5 后端实现 → N6 集成验证 已完成交接</div><button class="btn sm" id="depositHandoff" data-act="depositFact" data-id="handoff" data-req="REQ-V2-20">沉淀为候选（来源：交接摘要）</button></div>'
+          +'<div class="path"><b>缺陷关闭（DEF-221）</b><div class="d">对账页导出差 5 万行 OOM 已关闭</div><button class="btn sm" id="depositDefect" data-act="depositFact" data-id="defect" data-req="REQ-V2-20">沉淀为候选（来源：缺陷复盘）</button></div>'
           +'<div class="path"><b>同行会话关闭（P-021）</b><div class="d">在「会话」页关闭并沉淀（来源：会话结论）</div><button class="btn sm" data-act="go" data-id="sessions">去会话页</button></div>'
         +'</div></div>'
     +'</div>'
@@ -1161,27 +1241,48 @@ function doReassign(nodeId){
   const tool=($('#reassignTool')||{}).value; const e=exec(tool);
   if(n.dispatched && n.state!=='interrupted'){ toast('已派发的节点不能直接改：先「中断」，再重派','err'); return; }
   if(!n.dispatched){
+    // 路径①：原地改 —— 没起算过，所以没有轮次/产物/耗时，全部保持 0 / 空 / —
     n.tool=tool; n.state='ready'; n.reassigned=true; n.reassignInPlace=1;
-    r.events.unshift({t:'刚刚', title:'重派（原地）：'+n.name+' → '+e.name, detail:'未派发 · assignment_no 保持 '+n.assignment_no+' · attempt '+n.attempt});
+    n.turns=0; n.started_at=null; n.finished_at=null; n.artifacts=[]; n.prevArtifacts=[]; n.carriedFrom=null;
+    r.events.unshift({t:'刚刚', title:'重派（原地）：'+n.name+' → '+e.name,
+      detail:'未派发 · assignment_no 保持 '+n.assignment_no+' · attempt '+n.attempt+' · 轮次 0 · 耗时未起算'});
     closeModal(); render();
-    toast('原地改工具：assignment_no 保持 '+n.assignment_no,'ok');
+    toast('原地改工具：assignment_no 保持 '+n.assignment_no+'（未起算，所以耗时/轮次都是空的）','ok');
     return;
   }
   const mode=($$('input[name=reassignMode]').find(x=>x.checked)||{}).value||'restart';
   const label={restart:'从头执行',carry:'产物带过',resume:'会话与检查点保留'}[mode];
+  const oldAttempt=n.attempt;
+  const keepArtifacts = mode!=='restart';
+  const before=(n.artifacts||[]).slice();
   n.tool=tool; n.assignment_no+=1; n.attempt+=1; n.state='ready'; n.reassigned=true;
-  const detail = mode==='resume'
-    ? '沿用员工会话 '+(n.sessionId||'—')+'；'+(e&&e.caps.resume? '唤醒原宿主会话':'为新 CLI 新建宿主会话 '+(n.hostSessionId='HS-'+hashStr(n.id+tool)))+' · assignment_no '+n.assignment_no
-    : label+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no;
+  n.turns=0;                                   // 轮次清零重启（新 attempt 从第 0 轮起）
+  if(keepArtifacts){
+    n.artifacts=before; n.carriedFrom=oldAttempt; n.prevArtifacts=[];
+    n.started_at=Date.now(); n.finished_at=null;          // 新 attempt 重新起算，耗时从头走
+  } else {
+    n.artifacts=[]; n.prevArtifacts=before; n.carriedFrom=null;
+    n.started_at=null; n.finished_at=null;               // 产物丢弃 + 耗时归零：等下次派发才起算
+  }
+  let hostNote='';
+  if(mode==='resume'){
+    if(e && e.caps.resume){ hostNote='唤醒原宿主会话 '+(n.hostSessionId||'—'); }
+    else { n.hostSessionId='HS-'+hashStr(n.id+tool+n.attempt); n.hostHistory=(n.hostHistory||[]).concat([{attempt:n.attempt, tool, host:n.hostSessionId}]); hostNote='为新 CLI 新建宿主会话 '+n.hostSessionId; }
+  }
+  const detail = '沿用员工会话 '+(n.sessionId||'—')+'；'+label+' · attempt '+n.attempt+' · assignment_no '+n.assignment_no
+    +' · 轮次 0 · 产物 '+(keepArtifacts? '上一 attempt '+before.length+' 个已带过' : '上一 attempt '+before.length+' 个已丢弃')
+    +' · 耗时 '+(keepArtifacts? '重新起算' : '归零待派发')+(hostNote? ' · '+hostNote : '');
   r.events.unshift({t:'刚刚', title:'重派（中止再建）：'+n.name+' → '+e.name, detail});
   closeModal(); render();
-  toast('已重派：'+label+' · assignment_no '+n.assignment_no,'ok');
+  toast('已重派：'+label+' · assignment_no '+n.assignment_no+' · 轮次清零 · 耗时'+(keepArtifacts?'重新起算':'归零'),'ok');
 }
 function interruptNode(nodeId){
   const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
   n.state='interrupted';
-  r.events.unshift({t:'刚刚', title:'中止：'+n.name, detail:'state → interrupted · assignment_no '+n.assignment_no+' · 员工会话 '+(n.sessionId||'—')+' 保留'});
-  render(); toast('已中止：'+n.name+'（可换 CLI 恢复或重派）','warn');
+  if(n.started_at!=null && n.finished_at==null) n.finished_at=Date.now();   // 中断即定格：耗时从此不再增长
+  r.events.unshift({t:'刚刚', title:'中止：'+n.name,
+    detail:'state → interrupted · 耗时定格 '+fmtDur(nodeElapsed(n))+' · assignment_no '+n.assignment_no+' · 员工会话 '+(n.sessionId||'—')+' 保留'});
+  render(); toast('已中止：'+n.name+' · 耗时定格 '+fmtDur(nodeElapsed(n))+'（可换 CLI 恢复或重派）','warn');
 }
 function resumeDialog(nodeId){
   const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
@@ -1211,9 +1312,13 @@ function doResume(nodeId){
   const empBefore=n.sessionId;
   n.tool=tool; n.attempt+=1; n.state='running';
   n.hostSessionId='HS-'+hashStr(n.id+tool+n.attempt);
-  r.events.unshift({t:'刚刚', title:'换 CLI 恢复：'+n.name+' → '+e.name, detail:'员工会话 '+empBefore+' 不变 · 宿主 session id '+oldHost+' → '+n.hostSessionId+' · attempt '+n.attempt});
+  n.hostHistory=(n.hostHistory||[]).concat([{attempt:n.attempt, tool, host:n.hostSessionId}]);   // 旧 → 新并排
+  n.finished_at=null;              // 继续走墙钟：started_at 不动，耗时从定格值继续累加（docs/08 §6.4）
+  n.turns+=1;                      // 员工会话不变 → 轮次继续往上加，不清零
+  r.events.unshift({t:'刚刚', title:'换 CLI 恢复：'+n.name+' → '+e.name,
+    detail:'员工会话 '+empBefore+' 不变 · 宿主 session id '+oldHost+' → '+n.hostSessionId+' · attempt '+n.attempt+' · 轮次 '+n.turns+' · 耗时继续累加'});
   closeModal(); render();
-  toast('已恢复：员工会话不变 · 宿主会话已新建 · attempt '+n.attempt,'ok');
+  toast('已恢复：员工会话不变 · 宿主会话已新建（旧 → 新可对照）· attempt '+n.attempt+' · 耗时继续走','ok');
 }
 function approveNode(nodeId){
   const r=S.run; const n=r.nodes.find(x=>x.id===nodeId); if(!n) return;
@@ -1256,7 +1361,7 @@ function pageExecutors(){
   return ''
   +'<div class="head"><div class="grow"><h1>执行器</h1>'
     +'<div class="sub">执行器 = 本机能跑起来的一个外部 CLI。<b>应用自身不带执行引擎</b>，没有"内置通道"，也没有回落。 '+cite('docs/05 §1',DOC.d5)+'</div></div>'
-    +'<button class="btn" data-act="toggleAllBad" id="toggleAllBad">'+(S.allUnhealthy?'恢复全部健康':'模拟：全部不健康')+'</button></div>'
+    +'<button class="btn" data-act="toggleAllBad" id="toggleAllBad" data-req="REQ-V2-11">'+(S.allUnhealthy?'恢复全部健康':'模拟：全部不健康')+'</button></div>'
   +(hc===0? '<div class="notice r" id="envBanner" style="margin-bottom:12px"><b>env FAIL：</b>本机 0 个健康 CLI → 四检 env 红 → 开工按钮禁用，<b>不会产生 Run</b>，无兜底。 <button class="btn sm danger" data-act="go" data-id="setup">去接入</button></div>':'')
   +'<div class="grid g4" style="margin-bottom:12px">'
     +'<div class="card stat"><div class="k">执行器总数</div><div class="v">'+S.executors.length+' <small>条，全部本机外部 CLI</small></div></div>'
@@ -1306,7 +1411,7 @@ function pageSessions(){
       +'<td class="tiny">'+s.turns+' 轮</td>'
       +'<td style="width:110px">'+bar(s.used,s.budget)+'</td>'
       +'<td>'+badge(SESS_STATE,s.state)+(s.sealed?' <span class="badge p">已封存</span>':'')+'</td>'
-      +'<td><button class="btn sm" data-act="openSess" data-id="'+s.id+'" id="open-'+s.id+'">打开</button></td></tr>';
+      +'<td><button class="btn sm" data-act="openSess" data-id="'+s.id+'" id="open-'+s.id+'" data-req="REQ-V2-16">打开</button></td></tr>';
   };
   return ''
   +'<div class="head"><div class="grow"><h1>会话</h1>'
@@ -1343,11 +1448,11 @@ function sessionModal(id){
         +s.transcript.map(t=>'<div class="turn '+(t.role==='human'?'me':'')+'"><div class="who"><span class="badge '+(t.role==='human'?'b':'n')+'">'+esc(t.who)+'</span><span class="mono">'+(t.role==='human'?'人':'agent')+'</span></div><div class="txt">'+esc(t.txt)+'</div></div>').join('')
       +'</div>'
       +'<label class="field" style="margin-top:12px"><span>关闭会话必须落 outcome（不收空结论）</span>'
-        +'<input type="text" id="closeOutcome" placeholder="例如：决策：复用 DataGrid + ExportMenu" '+(s.state!=='open'?'disabled':'')+'></label>'
+        +'<input type="text" id="closeOutcome" data-req="REQ-V2-18" placeholder="例如：决策：复用 DataGrid + ExportMenu" '+(s.state!=='open'?'disabled':'')+'></label>'
       +(s.sealed? '<div class="notice r">该会话已封存：只读，不能再追加轮次或改结论。</div>':'')
     +'</div>'
     +'<div class="mf">'
-      +'<button class="btn" data-act="turnAdd" data-id="'+s.id+'" id="turnAdd"'+(s.state==='open'&&!s.sealed?'':' disabled')+'>追加一轮</button>'
+      +'<button class="btn" data-act="turnAdd" data-id="'+s.id+'" id="turnAdd" data-req="REQ-V2-17"'+(s.state==='open'&&!s.sealed?'':' disabled')+'>追加一轮</button>'
       +'<button class="btn" data-act="escalate" data-id="'+s.id+'" id="escalateBtn"'+(canEscalate?'':' disabled')+'>两轮无结论 → 升级</button>'
       +'<button class="btn" data-act="closePeer" data-id="'+s.id+'" id="closePeer"'+(s.state==='open'&&!s.sealed?'':' disabled')+'>关闭并落 outcome</button>'
       +'<span class="spacer" style="flex:1"></span>'
@@ -1413,8 +1518,8 @@ function pageKnowledge(){
   const staleN=S.knowledge.filter(k=>k.state==='stale').length;
   const rows=list.map(k=>{
     const ops = k.state==='candidate'
-      ? '<button class="btn sm" data-act="review" data-id="'+k.id+'" id="review-'+k.id+'">审核</button> '
-        +'<button class="btn sm danger" data-act="selfApprove" data-id="'+k.id+'" id="self-'+k.id+'">Agent 自批</button>'
+      ? '<button class="btn sm" data-act="review" data-id="'+k.id+'" id="review-'+k.id+'" data-req="REQ-V2-21">审核</button> '
+        +'<button class="btn sm danger" data-act="selfApprove" data-id="'+k.id+'" id="self-'+k.id+'" data-req="REQ-V2-21">Agent 自批</button>'
       : (k.state==='stale'? '<button class="btn sm" data-act="review" data-id="'+k.id+'" id="review-'+k.id+'">复核</button>'
         : '<button class="btn sm" data-act="kSource" data-id="'+k.id+'">查看来源</button>');
     return '<tr id="kRow-'+k.id+'"><td style="max-width:320px"><b>'+esc(k.title)+'</b><div class="tiny muted">'+esc(k.summary)+'</div></td>'
@@ -1439,8 +1544,8 @@ function pageKnowledge(){
     +'<div class="card stat"><div class="k">已过期（已剔除上下文）</div><div class="v" id="staleCount" style="color:var(--red)">'+staleN+'</div></div>'
   +'</div>'
   +'<div class="row" style="margin-bottom:10px">'
-    +'<button class="btn '+(kTab==='business'?'pri':'')+'" id="tab-business" data-act="kTab" data-id="business">业务知识库 '+S.knowledge.filter(k=>k.lib==='business').length+'</button>'
-    +'<button class="btn '+(kTab==='skill'?'pri':'')+'" id="tab-skill" data-act="kTab" data-id="skill">技能知识库 '+S.knowledge.filter(k=>k.lib==='skill').length+'</button>'
+    +'<button class="btn '+(kTab==='business'?'pri':'')+'" id="tab-business" data-act="kTab" data-req="REQ-V2-19" data-id="business">业务知识库 '+S.knowledge.filter(k=>k.lib==='business').length+'</button>'
+    +'<button class="btn '+(kTab==='skill'?'pri':'')+'" id="tab-skill" data-act="kTab" data-req="REQ-V2-19" data-id="skill">技能知识库 '+S.knowledge.filter(k=>k.lib==='skill').length+'</button>'
     +'<span class="spacer" style="flex:1"></span><span class="tiny muted">两库分设：业务口径按项目；技能基线按岗位、跨项目</span>'
   +'</div>'
   +'<div class="card" style="margin-bottom:12px"><div class="cardhead"><h3>'+(kTab==='business'?'业务知识库（项目实践）':'技能知识库（岗位基线与协作结论）')+'</h3>'
@@ -1448,11 +1553,14 @@ function pageKnowledge(){
     +'<div style="overflow:auto"><table class="tbl"><thead><tr><th>条目</th><th>类别</th><th>来源</th><th>版本 / 置信</th><th>被引用</th><th>状态</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
   +'<div class="split">'
     +'<div class="card pad"><h3 class="title">ContextPack 预览：每条为什么被带入 <span class="tiny muted">docs/01 §5.3</span></h3>'
-      +'<label class="field"><span>token_budget</span><input type="number" id="packBudget" data-model="packBudget" value="'+budget+'" min="500" step="500"></label>'
+      +'<div class="row" style="gap:6px; margin-bottom:8px; flex-wrap:wrap">'
+        +[8000,2000,1000].map(b=>'<button class="btn sm'+(budget===b?' pri':'')+'" data-act="packBudget" data-id="'+b+'" id="packBudget-'+b+'">预算 '+b+'</button>').join('')
+        +'<span class="mini">预设点了就出预览：8000 全纳入 · 1000 会截断</span></div>'
+      +'<label class="field"><span>token_budget</span><input type="number" id="packBudget" data-model="packBudget" data-req="REQ-V2-23" value="'+budget+'" min="500" step="500"></label>'
       +'<div class="grid" style="gap:6px; max-height:170px; overflow:auto">'
         +S.knowledge.filter(k=>k.state==='approved'||k.state==='stale').map(k=>'<label class="check '+(k.state==='approved'?'ok':'no')+'" style="cursor:pointer"><input type="checkbox" data-model="packPick" data-id="'+k.id+'"'+(picked.includes(k.id)?' checked':'')+' style="margin-top:3px"'+(k.state==='approved'?'':' disabled')+'><div><div class="nm">'+esc(k.id)+' · '+esc(k.title)+'</div><div class="dt">'+esc(k.cat)+' · ~'+k.tokens+' token · '+esc(k.state)+'</div></div></label>').join('')
       +'</div>'
-      +'<div class="row" style="margin-top:10px"><button class="btn pri" id="packPreview" data-act="packPreview">生成预览</button>'
+      +'<div class="row" style="margin-top:10px"><button class="btn pri" id="packPreview" data-act="packPreview" data-req="REQ-V2-23">生成预览</button>'
         +'<span class="mini">预览会列出每条：来源 / 适用范围 / 命中原因 / token，并单列剔除项</span></div>'
       +'<div id="packResult" style="margin-top:10px"></div>'
     +'</div>'
@@ -1460,8 +1568,8 @@ function pageKnowledge(){
       +'<div class="card pad"><h3 class="title">stale 构造：改源产物 → 自动剔除 <span class="tiny muted">docs/10 §2C</span></h3>'
         +'<div class="mini">K-001 的源产物是「对账页 PRD v3」，当前验收 <b id="srcAcc">'+S.srcAcc+'</b> 条。</div>'
         +'<div class="row" style="margin-top:8px">'
-          +'<button class="btn sm" data-act="bumpSrc" id="bumpSrc">改源产物：验收 3 → 4 条</button>'
-          +'<button class="btn sm soft" data-act="restoreSrc" id="restoreSrc">复原 3 条</button>'
+          +'<button class="btn sm" data-act="bumpSrc" id="bumpSrc" data-req="REQ-V2-22">改源产物：验收 3 → 4 条</button>'
+          +'<button class="btn sm soft" data-act="restoreSrc" id="restoreSrc" data-req="REQ-V2-22">复原 3 条</button>'
         +'</div>'
         +'<div class="mini" style="margin-top:8px">命中 → K-001 自动 <span class="mono">stale</span>，立刻从 ContextPack 剔除，并写明是哪条、为什么。 '+cite('docs/07 §6',DOC.d7)+'</div>'
         +'<div id="staleLog">'+(S.knowledge.filter(k=>k.state==='stale').map(k=>'<div class="notice r" style="margin-top:8px">'+esc(k.id)+' · '+esc(k.title)+'<div class="mini">'+esc(k.staleWhy||'失效条件命中')+'</div></div>').join('')||'')+'</div>'
@@ -1486,7 +1594,7 @@ function reviewModal(id){
       +'<div class="sub" style="margin-bottom:8px">'+esc(k.cat)+' · '+esc(k.src)+'（'+esc(k.srcRef)+'）· '+esc(k.ver)+' · 置信 '+Math.round(k.conf*100)+'%</div>'
       +'<div class="notice" style="margin-bottom:12px"><b>内容</b><div class="sub">'+esc(k.summary)+'</div></div>'
       +(k.staleWhy? '<div class="notice r" style="margin-bottom:12px">已标 stale：'+esc(k.staleWhy)+'</div>':'')
-      +'<label class="field"><span>审核人（岗位 owner，必选）</span><select id="reviewWho">'
+      +'<label class="field"><span>审核人（岗位 owner，必选）</span><select id="reviewWho" data-req="REQ-V2-21">'
         +'<option value="">— 选择审核人 —</option>'
         +EMPLOYEES.map(e=>'<option value="'+e.id+'">'+esc(e.name)+' · '+e.roles.map(r=>ROLE_NAME[r]).join('/')+'</option>').join('')
       +'</select></label>'
@@ -1495,7 +1603,7 @@ function reviewModal(id){
       +'<div class="notice a">Agent 提交的候选不能自批；未选审核人不能提交。</div>'
     +'</div>'
     +'<div class="mf"><button class="btn" data-act="reviewReject" data-id="'+k.id+'" id="reviewReject">退回</button>'
-      +'<button class="btn pri" data-act="reviewApprove" data-id="'+k.id+'" id="reviewApprove">'+(k.state==='stale'?'确认仍有效':'通过并发布')+'</button></div>'
+      +'<button class="btn pri" data-act="reviewApprove" data-id="'+k.id+'" id="reviewApprove" data-req="REQ-V2-21">'+(k.state==='stale'?'确认仍有效':'通过并发布')+'</button></div>'
   );
 }
 
@@ -1526,16 +1634,18 @@ function pageSetup(){
       +'</div>'
       +'<div class="card pad"><h3 class="title">1 扫描本机</h3>'
         +'<div class="mini">扫已知安装目录 + PATH；结果四列（discovery / health / auth / adapter）分别记，不合并。</div>'
-        +'<div class="row" style="margin-top:10px"><button class="btn pri" id="scanBtn" data-act="scan">扫描本机 CLI</button>'
+        +'<div class="row" style="margin-top:10px"><button class="btn pri" id="scanBtn" data-act="scan" data-req="REQ-V2-12">扫描本机 CLI</button>'
         +'<span class="tiny muted" id="scanHint">'+(scanned? '已扫描 '+scanned.length+' 个候选':'未扫描')+'</span></div>'
         +(scanned? '<table class="tbl sm" style="margin-top:10px"><thead><tr><th>CLI</th><th>路径</th><th>版本</th><th>结论</th><th></th></tr></thead><tbody>'
             +scanned.map(x=>{
               const adopted=!!exec(x.id);
               return '<tr id="cand-'+x.id+'"><td><b>'+esc(x.ver.split(' ')[0])+'</b></td><td class="mono tiny">'+esc(x.path)+'</td><td class="tiny">'+esc(x.ver)+'</td>'
                 +'<td class="tiny">'+esc(x.note)+(adopted?' · <span class="badge g">已接入</span>':'')+'</td>'
-                +'<td>'+(adopted? '<span class="tiny muted">已接入</span>' : '<button class="btn sm" data-act="adopt" data-id="'+x.id+'" id="adopt-'+x.id+'">接入</button>')+'</td></tr>';
+                +'<td>'+(adopted? '<span class="tiny muted">已接入</span>' : '<button class="btn sm" data-act="adopt" data-id="'+x.id+'" id="adopt-'+x.id+'" data-req="REQ-V2-12">接入</button>')+'</td></tr>';
             }).join('')+'</tbody></table>':'')
         +(empty && scanned? '<div class="row" style="margin-top:10px"><button class="btn pri" data-act="go" data-id="launch" id="backToLaunch">回开工页（计时开始）</button></div>':'')
+        +((S.adoptLog||[]).length? '<div style="margin-top:10px" id="adoptLog"><div class="mini" style="margin-bottom:6px">接入结果（成功 / 失败都记，失败带错误码与修复指引）</div>'
+            +S.adoptLog.map(x=>'<div class="notice '+(x.ok?'':'r')+'" style="margin-bottom:6px"><b class="mono">'+esc(x.code)+'</b> · '+esc(x.id)+' <span class="mini muted">'+esc(x.at)+'</span><div class="mini">'+esc(x.hint)+'</div></div>').join('')+'</div>':'')
       +'</div>'
     +'</div>'
     +'<div class="grid">'
@@ -1552,7 +1662,7 @@ function pageSetup(){
       +'</div>'
       +'<div class="card pad"><h3 class="title">没有内置执行器</h3>'
         +'<div class="notice r"><b>这条是硬口径：</b>应用自身不提供任何执行通道；执行器目录只由本机外部 CLI 构成。0 个健康 = 不可开工，<b>无兜底</b>。</div>'
-        +'<div class="mini" style="margin-top:8px">待定：首次接入是否做成"一条命令"（影响 90 秒指标的分母）。 '+cite('docs/01 §7 / docs/05 §7',DOC.d5)+'</div>'
+        +'<div class="mini" style="margin-top:8px">已决：90 秒分母<b>不含</b>首次接入；接入单独计 **≤ 3 分钟（扫描 → 选定 → 可用）**，所以"三步一条命令"只是体验优化，不是指标前置。 '+cite('docs/01 §7 / docs/05 §6',DOC.d5)+'</div>'
       +'</div>'
     +'</div>'
   +'</div>';
@@ -1561,8 +1671,8 @@ function pageSetup(){
 /* ================= 演示路线（8 步，每步自带状态） ================= */
 const TOUR=[
   {page:'setup', title:'① 空机：0 个 CLI',
-   text:'切到空机 → 回开工页看 env 红、按钮禁用；再回这里扫描 → 接入 cursor → 回开工，计时从头走。',
-   setup(){ S.machine='empty'; S.executors=[]; S.scanned=null; S.draft=null; S.launched=null; S.run=null; mstart(); }},
+   text:'切到空机 → 回开工页看 env 红、按钮禁用；再回这里扫描 → 先点 claude / wb 看两种接入失败（错误码+修复指引）→ 接入 cursor → 回开工，计时从头走。',
+   setup(){ S.machine='empty'; S.executors=[]; S.scanned=null; S.adoptLog=[]; S.draft=null; S.launched=null; S.run=null; mstart(); }},
   {page:'launch', title:'② 一句话 + 计时器',
    text:'看顶部「必填 0 · 输入 N 次 · 点击 N 次 · 已用 T 秒」随操作实时走；空机时这页是 env 红。',
    setup(){ S.plain=EXAMPLES[0]; }},
@@ -1652,7 +1762,7 @@ const ACTIONS={
     render(); toast(e.name+' → '+e.health,'ok'); },
   machine(kind){
     S.machine=kind;
-    if(kind==='empty'){ S.executors=[]; S.scanned=null; S.draft=null; S.launched=null; S.run=null; mstart(); }
+    if(kind==='empty'){ S.executors=[]; S.scanned=null; S.adoptLog=[]; S.draft=null; S.launched=null; S.run=null; mstart(); }
     else { S.executors=EXECUTORS.map(x=>({...x, caps:{...x.caps}})); S.allUnhealthy=false; }
     render(); toast(kind==='empty'? '已切到空机：0 CLI → 回开工页看 env 红':'已恢复演示机：5 CLI','ok');
   },
@@ -1662,7 +1772,17 @@ const ACTIONS={
     const c=SCAN_CANDIDATES.find(x=>x.id===id); if(!c) return;
     const base=EXECUTORS.find(x=>x.id===id); if(!base) return;
     if(exec(id)){ toast('已接入过','warn'); return; }
+    // 失败路径（docs/05 §6）：auth 过期 / adapter 不支持 都要给错误码与修复指引，不能只演成功
+    if(id==='claude'){
+      adoptFail('claude','CLI_AUTH_EXPIRED','登录凭据已过期（auth=expired）。修复：在本机执行 `claude login` 重新授权 → 回本页「扫描本机 CLI」→ 再接入；未授权前该 CLI 不进执行器目录，也不计入健康 CLI。');
+      return;
+    }
+    if(id==='wb'){
+      adoptFail('wb','ADAPTER_UNSUPPORTED','本版本没有该 CLI 的 adapter（adapter=unsupported）。修复：等 adapter 发布；或用 `maestro cli add --adapter <社区 adapter 包>` 显式指定后再接入。adapter 缺失时即使 CLI 本身健康也不可用。');
+      return;
+    }
     S.executors.push({...base, caps:{...base.caps}});
+    S.adoptLog.unshift({id, ok:true, code:'OK', hint:'已接入：健康 CLI 从 '+Math.max(0,S.executors.filter(isUsable).length-1)+' → '+S.executors.filter(isUsable).length+' 个', at:new Date().toLocaleTimeString('zh-CN',{hour12:false})});
     const first=S.executors.filter(isUsable).length===1;
     render();
     toast('已接入 '+base.name+(first? '：健康 CLI 有 1 个了，回开工页即可开工（计时从接入后开始）':'') ,'ok');
@@ -1678,12 +1798,15 @@ const ACTIONS={
     if(!who){ toast('审核人必选：未选审核人不能提交','err'); return; }
     if(!inv){ toast('失效条件必填：不写就不知道该什么时候让它过期','err'); return; }
     const k=kbyid(id); k.state='approved'; k.by=emp(who).name; k.invalidation=inv; k.at='刚刚'; k.staleWhy='';
+    k.freshApproved=true;                                   // 本轮刚批准：预览里标「本次新批准」
+    if(!S.pack.picked.includes(k.id)) S.pack.picked.unshift(k.id);   // 批准即进入 ContextPack 候选池
     closeModal(); render();
-    toast('已通过：'+k.id+' 进入上下文（审核人 '+emp(who).name+'）','ok');
+    toast('已通过：'+k.id+' 进入上下文（审核人 '+emp(who).name+'）· 已加入 ContextPack 候选池，点「生成预览」可看它被带入','ok');
   },
   reviewReject(id){
     const who=(($('#reviewWho')||{}).value||'');
-    const k=kbyid(id); k.state='rejected'; k.by= who? emp(who).name : '未指定'; k.at='刚刚';
+    const k=kbyid(id); k.state='rejected'; k.by= who? emp(who).name : '未指定'; k.at='刚刚'; k.freshApproved=false;
+    S.pack.picked=S.pack.picked.filter(x=>x!==id);
     closeModal(); render(); toast('已退回：'+k.id,'warn');
   },
   kSource(id){ const k=kbyid(id); if(!k) return; toast(k.id+' 来源：'+k.src+'（'+k.srcRef+'）','info'); },
@@ -1701,6 +1824,7 @@ const ACTIONS={
     if(!S.pack.picked.includes('K-001')) S.pack.picked.unshift('K-001');
     render(); toast('已复原：K-001 回到 approved','ok');
   },
+  packBudget(id){ S.pack.budget=Math.max(500, Number(id)||8000); render(); ACTIONS.packPreview(); },
   packPreview(){
     const budget=Number(S.pack.budget)||8000;
     let used=0; const inc=[]; const drop=[];
@@ -1714,8 +1838,9 @@ const ACTIONS={
       drop.push({id:k.id, why:'状态 stale（'+esc(k.staleWhy||'已过期')+'）· 已自动从候选池剔除'});
     });
     const h=hashStr(inc.map(k=>k.id+k.ver).join('|')+'#'+used+'#'+budget);
-    const rows=inc.map(k=>'<tr><td class="mono tiny">'+esc(k.id)+'</td><td class="tiny">'+esc(k.src)+'<div class="mini mono">'+esc(k.srcRef)+'</div></td>'
-      +'<td class="tiny">'+esc(k.applies.join(' / '))+'</td><td class="tiny">'+esc(HIT[k.id]||'适用范围命中')+'</td><td class="tiny mono">'+k.tokens+'</td></tr>').join('');
+    const rows=inc.map(k=>'<tr id="packRow-'+k.id+'"><td class="mono tiny">'+esc(k.id)+(k.freshApproved?' <span class="badge g" id="packFresh-'+k.id+'">本次新批准</span>':'')+'</td>'
+      +'<td class="tiny">'+esc(k.src)+'<div class="mini mono">'+esc(k.srcRef)+'</div></td>'
+      +'<td class="tiny">'+esc(k.applies.join(' / '))+'</td><td class="tiny">'+esc(hitFor(k))+'</td><td class="tiny mono">'+k.tokens+'</td></tr>').join('');
     const box=$('#packResult');
     if(box) box.innerHTML='<div class="notice b" id="packBox"><b>ContextPack 预览</b> · 纳入 '+inc.length+' 条 · estimated_tokens <b>'+used+'</b> / budget '+budget
       +' · 剔除 '+drop.length+' 条 <span class="mini mono">content_hash '+h+'</span></div>'
@@ -1776,6 +1901,11 @@ const ACTIONS={
   closeModal(){ closeModal(); },
   reset(){ location.reload(); }
 };
+function adoptFail(id, code, hint){
+  S.adoptLog.unshift({id, ok:false, code, hint, at:new Date().toLocaleTimeString('zh-CN',{hour12:false})});
+  render();
+  toast('接入失败：'+code+'（'+(id==='claude'?'auth 已过期':'adapter 不支持')+'）· 修复指引见下方「接入结果」','err');
+}
 function allUnhealthy(flag){
   if(flag){ if(!S.healthBackup) S.healthBackup=S.executors.map(e=>e.health); S.executors.forEach(e=>e.health='unhealthy'); S.allUnhealthy=true; }
   else { (S.healthBackup||[]).forEach((h,i)=>{ if(S.executors[i]) S.executors[i].health=h; }); S.allUnhealthy=false; }
@@ -1786,7 +1916,10 @@ function doRevise(t){
 }
 
 /* ================= 事件绑定与初始化 ================= */
+let lastClickEl=null;
 document.addEventListener('click', ev=>{
+  const trig=ev.target.closest && ev.target.closest('button,[data-act]');
+  if(trig) lastClickEl=trig;
   const nv=ev.target.closest('.nav[data-page]');
   if(nv){ nav(nv.dataset.page); return; }
   const t=ev.target.closest('[data-act]');
@@ -1824,15 +1957,33 @@ document.addEventListener('change', ev=>{
   }catch(e){ console.error('[v6] change 处理异常: '+e.message); }
 });
 window.addEventListener('keydown', ev=>{
+  // 弹窗内：Esc 关闭、Enter 触发主按钮（textarea 里的 Enter 留给换行）
+  if(S.modal){
+    if(ev.key==='Escape'){ ev.preventDefault(); closeModal(); return; }
+    if(ev.key==='Enter' && !ev.metaKey && !ev.ctrlKey){
+      const tag=(ev.target&&ev.target.tagName||'').toLowerCase();
+      if(tag==='textarea') return;
+      const pri=modalPrimary($('#modal'));
+      if(pri){ ev.preventDefault(); pri.click(); return; }
+    }
+    if(ev.key==='Tab'){   // 焦点不出弹窗
+      const box=$('#modal'); if(!box) return;
+      const f=$$('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', box);
+      if(!f.length) return;
+      const first=f[0], last=f[f.length-1];
+      if(ev.shiftKey && document.activeElement===first){ ev.preventDefault(); last.focus(); }
+      else if(!ev.shiftKey && document.activeElement===last){ ev.preventDefault(); first.focus(); }
+    }
+    return;
+  }
   if((ev.metaKey||ev.ctrlKey) && ev.key==='Enter'){
     if(S.page==='draft' && S.draft && ready(S.draft)){ launch(); }
   }
-  if(ev.key==='Escape' && S.modal){ closeModal(); }
 });
 window.addEventListener('hashchange', ()=>{
   const p=(location.hash||'').replace(/^#\/?/,'');
   if(!p) return;
-  if(PAGES.some(x=>x.id===p)){ if(p!==S.page){ S.page=p; render(); } }
+  if(PAGES.some(x=>x.id===p)){ if(p!==S.page){ if(p==='launch') enterLaunch(); S.page=p; render(); } }
   else { nav('launch'); }
 });
 window.addEventListener('error', e=>{ (window.__v6Errors=window.__v6Errors||[]).push(String(e.message||e)); });

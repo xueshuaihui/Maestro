@@ -5,7 +5,7 @@ Two independent jobs, both fail-closed:
 1. Contracts (unchanged in spirit from the pre-reset guard): schema refs,
    duplicate ids, idempotency keys, the four contract-version carriers, the
    frozen counts, and the additive-only SystemStatus guard.
-2. The document set: exactly 13 flat files under docs/ (README + 00..11), each
+2. The document set: exactly 14 flat files under docs/ (README + 00..12), each
    with its required sections, three-state markers, resolvable local links, and
    an index/hash pair (FILE_INDEX.txt, SHA256SUMS.txt) that matches the tree.
 
@@ -171,7 +171,7 @@ if len(events) != 62:
     fail(f"event count drifted: {len(events)} != 62")
 
 # ------------------------------------------------------------ document set
-# README.md + 00..11 = 13 flat files. The set is closed: adding a file means
+# README.md + 00..12 = 14 flat files. The set is closed: adding a file means
 # editing this tuple and docs/README.md together.
 EXPECTED_DOCS = [
     "README.md",
@@ -187,6 +187,7 @@ EXPECTED_DOCS = [
     "09_契约与接口.md",
     "10_迭代计划与验收.md",
     "11_历史与决策记录.md",
+    "12_开发交接清单.md",
 ]
 INDEX_FILES = ["FILE_INDEX.txt", "SHA256SUMS.txt"]
 
@@ -197,7 +198,7 @@ if actual_md != sorted(EXPECTED_DOCS):
     fail(f"docs/ set mismatch: missing={missing} extra={extra}")
 for sub in ("spikes", "iterations", "tasks", "prototype", "archive"):
     if (DOCS / sub).exists():
-        fail(f"docs/{sub}/ must not exist (flat 13-file set)")
+        fail(f"docs/{sub}/ must not exist (flat 14-file set)")
 
 # Every numbered document must keep its headline sections, so a document cannot
 # be silently gutted to a stub that still passes "file exists".
@@ -214,6 +215,7 @@ REQUIRED_SECTIONS = {
     "09_契约与接口.md": ["契约版本", "方法分布", "覆盖率", "幂等", "加一个方法"],
     "10_迭代计划与验收.md": ["迭代切分", "验收清单", "守卫矩阵", "用例库"],
     "11_历史与决策记录.md": ["版本演进", "ADR", "新增的决策", "教训", "删除记录"],
+    "12_开发交接清单.md": ["怎么用", "需求清单", "空单元格", "复核"],
 }
 MARKERS = ("[已实现]", "[仅设计]", "[待定]")
 texts = {}
@@ -348,5 +350,5 @@ if errors:
     for error in errors:
         print(" -", error)
     sys.exit(1)
-print("PASS: contracts (156/62/262, four version carriers) + flat 13-file document set, "
+print("PASS: contracts (156/62/262, four version carriers) + flat 14-file document set, "
       "sections, three-state markers, local links, index/hash pair, prototype syntax")

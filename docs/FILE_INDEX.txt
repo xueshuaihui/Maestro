@@ -1,6 +1,6 @@
 # docs/ 文件索引（自动生成，勿手改；重建见 docs/README.md 维护规则 4）
 # 排序键：(路径深度, 路径)；不含本文件与 SHA256SUMS.txt
-File count: 13
+File count: 14
 00_项目现状.md
 01_产品范围与目标.md
 02_领域模型与状态机.md
@@ -13,4 +13,5 @@ File count: 13
 09_契约与接口.md
 10_迭代计划与验收.md
 11_历史与决策记录.md
+12_开发交接清单.md
 README.md

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""docs/ governance for the rebuilt flat document set (13 files).
+"""docs/ governance for the rebuilt flat document set (14 files).
 
 History: the previous version of this script managed a whitelist-based
 archival cleanup of docs/spikes/**, docs/iterations/** and docs/tasks/**.
 On 2026-12-26 the owner reset documentation governance: docs/ (232 files) and
 cases/ (78 files) were deleted, and docs/ now holds exactly
 
-    README.md  00_项目现状.md  01..11_*.md      (13 files, no subdirectories)
+    README.md  00_项目现状.md  01..12_*.md      (14 files, no subdirectories)
 
 So the only jobs left are the ones that still apply to a flat set:
 
@@ -54,6 +54,7 @@ EXPECTED = [
     "09_契约与接口.md",
     "10_迭代计划与验收.md",
     "11_历史与决策记录.md",
+    "12_开发交接清单.md",
 ]
 
 INDEX_HEADER = [
