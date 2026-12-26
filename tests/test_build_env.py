@@ -35,7 +35,9 @@ class BuildEnvTest(unittest.TestCase):
             env=run_env,
             capture_output=True,
             text=True,
-            timeout=30,
+            # 30s 不够：每次用例都用全新的 HOME，`pnpm store path` 在空 HOME 下首次
+            # 初始化 store（含 registry/config 探测）实测可到 30–60s，会周期性 timeout。
+            timeout=120,
         )
 
     def test_check_default(self):
@@ -59,7 +61,9 @@ class BuildEnvTest(unittest.TestCase):
             env=self.env,
             capture_output=True,
             text=True,
-            timeout=30,
+            # 30s 不够：每次用例都用全新的 HOME，`pnpm store path` 在空 HOME 下首次
+            # 初始化 store（含 registry/config 探测）实测可到 30–60s，会周期性 timeout。
+            timeout=120,
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), self.default_target)
