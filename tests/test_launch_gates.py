@@ -164,7 +164,29 @@ def main() -> int:
     ):
         check(token in page, f"V2-04.1 frontend live goal missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal gate")
+    # 8. V2-04.2 route gate: flow determined + nodes > 0 + approval marker,
+    #    draft snapshot lines match prototype 草案快照.
+    for token in (
+        "fn route_check(",
+        'name: "路线可跑"',
+        '"{} · {} 个节点{}"',
+        '" · 含人工审批"',
+        "route_check(plan.flow_key.as_deref(), route_flow_name, &route_nodes)",
+        '"未确定"',
+    ):
+        check(token in runtime, f"V2-04.2 backend route wording missing: {token}")
+    for token in (
+        'id="draftSnapshot"',
+        'id="snapFlow"',
+        'id="snapNodes"',
+        "`${draft.flowName} · ${draft.wf}`",
+        "`${draft.nodes.length} 个（Agent ${agentCount} / 人工 ${approvalCount}）`",
+        'id={`check-${check.k}`}',
+    ):
+        check(token in page, f"V2-04.2 frontend route/snapshot missing: {token}")
+    check("lc-route" not in page, "launch chips stay at four keys (prototype has no #lc-route)")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route gate")
     return 0
 
 

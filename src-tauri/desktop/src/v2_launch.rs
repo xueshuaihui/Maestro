@@ -72,18 +72,79 @@ pub const FLOWS: [FlowSpec; 4] = [
         key: "A",
         name: "需求驱动",
         wf: "WF-001",
-        kw: &["需求", "功能", "页面", "上线", "对账", "结算", "模块", "改造", "接口", "版本", "研发", "开发", "导出", "差异"],
-        acc: &["对账差异清单可导出", "5 万行以内 3 秒出结果", "有回归用例并通过"],
+        kw: &[
+            "需求", "功能", "页面", "上线", "对账", "结算", "模块", "改造", "接口", "版本", "研发",
+            "开发", "导出", "差异",
+        ],
+        acc: &[
+            "对账差异清单可导出",
+            "5 万行以内 3 秒出结果",
+            "有回归用例并通过",
+        ],
         nodes: &[
-            FlowNodeSpec { id: "N1", name: "需求准入", roles: &["pm"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N2", name: "PRD 基线", roles: &["pm"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N3", name: "技术方案与契约", roles: &["arch"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N4", name: "前端实现与自测", roles: &["fe"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N5", name: "后端实现与自测", roles: &["be"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N6", name: "集成验证", roles: &["be"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N7", name: "测试验收", roles: &["qa"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N8", name: "发布审批", roles: &["pm"], kind: "approval", local: false },
-            FlowNodeSpec { id: "N9", name: "发布后验收与归档", roles: &["ops"], kind: "agent", local: false },
+            FlowNodeSpec {
+                id: "N1",
+                name: "需求准入",
+                roles: &["pm"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N2",
+                name: "PRD 基线",
+                roles: &["pm"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N3",
+                name: "技术方案与契约",
+                roles: &["arch"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N4",
+                name: "前端实现与自测",
+                roles: &["fe"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N5",
+                name: "后端实现与自测",
+                roles: &["be"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N6",
+                name: "集成验证",
+                roles: &["be"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N7",
+                name: "测试验收",
+                roles: &["qa"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N8",
+                name: "发布审批",
+                roles: &["pm"],
+                kind: "approval",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N9",
+                name: "发布后验收与归档",
+                roles: &["ops"],
+                kind: "agent",
+                local: false,
+            },
         ],
     },
     FlowSpec {
@@ -91,40 +152,151 @@ pub const FLOWS: [FlowSpec; 4] = [
         name: "用例驱动",
         wf: "WF-002",
         kw: &["用例", "测试", "验收", "基线", "覆盖", "回归", "自动化"],
-        acc: &["用例基线与覆盖清单已冻结", "用例执行全部通过", "回归与证据已归档"],
+        acc: &[
+            "用例基线与覆盖清单已冻结",
+            "用例执行全部通过",
+            "回归与证据已归档",
+        ],
         nodes: &[
-            FlowNodeSpec { id: "N1", name: "需求准入", roles: &["pm"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N2", name: "用例基线", roles: &["qa"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N3", name: "技术方案与契约", roles: &["arch"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N4", name: "开发与自测", roles: &["fe", "be"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N5", name: "用例执行与验收", roles: &["qa"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N6", name: "发布审批", roles: &["pm"], kind: "approval", local: false },
+            FlowNodeSpec {
+                id: "N1",
+                name: "需求准入",
+                roles: &["pm"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N2",
+                name: "用例基线",
+                roles: &["qa"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N3",
+                name: "技术方案与契约",
+                roles: &["arch"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N4",
+                name: "开发与自测",
+                roles: &["fe", "be"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N5",
+                name: "用例执行与验收",
+                roles: &["qa"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N6",
+                name: "发布审批",
+                roles: &["pm"],
+                kind: "approval",
+                local: false,
+            },
         ],
     },
     FlowSpec {
         key: "C",
         name: "问题驱动",
         wf: "WF-003",
-        kw: &["问题", "故障", "线上", "缺陷", "报错", "超时", "修复", "稳定性", "事故"],
-        acc: &["问题根因已定位并留证", "修复方案经评审", "回归通过且无新增缺陷"],
+        kw: &[
+            "问题",
+            "故障",
+            "线上",
+            "缺陷",
+            "报错",
+            "超时",
+            "修复",
+            "稳定性",
+            "事故",
+        ],
+        acc: &[
+            "问题根因已定位并留证",
+            "修复方案经评审",
+            "回归通过且无新增缺陷",
+        ],
         nodes: &[
-            FlowNodeSpec { id: "N1", name: "问题复现与定位", roles: &["be"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N2", name: "修复实现", roles: &["be"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N3", name: "回归验证", roles: &["qa"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N4", name: "上线与观察", roles: &["pm"], kind: "agent", local: false },
+            FlowNodeSpec {
+                id: "N1",
+                name: "问题复现与定位",
+                roles: &["be"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N2",
+                name: "修复实现",
+                roles: &["be"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N3",
+                name: "回归验证",
+                roles: &["qa"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N4",
+                name: "上线与观察",
+                roles: &["pm"],
+                kind: "agent",
+                local: false,
+            },
         ],
     },
     FlowSpec {
         key: "D",
         name: "合规与治理",
         wf: "WF-002",
-        kw: &["合规", "审计", "权限", "治理", "技术债", "安全", "规范", "整改"],
+        kw: &[
+            "合规",
+            "审计",
+            "权限",
+            "治理",
+            "技术债",
+            "安全",
+            "规范",
+            "整改",
+        ],
         acc: &["整改清单与责任人对齐", "全部项通过复核", "留痕与证据归档"],
         nodes: &[
-            FlowNodeSpec { id: "N1", name: "治理范围确认", roles: &["pm"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N2", name: "独立复核", roles: &["review"], kind: "agent", local: false },
-            FlowNodeSpec { id: "N3", name: "整改实施", roles: &["be"], kind: "agent", local: true },
-            FlowNodeSpec { id: "N4", name: "验证与留痕", roles: &["qa"], kind: "agent", local: false },
+            FlowNodeSpec {
+                id: "N1",
+                name: "治理范围确认",
+                roles: &["pm"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N2",
+                name: "独立复核",
+                roles: &["review"],
+                kind: "agent",
+                local: false,
+            },
+            FlowNodeSpec {
+                id: "N3",
+                name: "整改实施",
+                roles: &["be"],
+                kind: "agent",
+                local: true,
+            },
+            FlowNodeSpec {
+                id: "N4",
+                name: "验证与留痕",
+                roles: &["qa"],
+                kind: "agent",
+                local: false,
+            },
         ],
     },
 ];
@@ -310,8 +482,7 @@ pub fn compute_crew(
             .filter(|member| {
                 member.role_keys.iter().any(|role| {
                     required.iter().any(|need| {
-                        role == need
-                            || (role_definition_for(need) == role_definition_for(role))
+                        role == need || (role_definition_for(need) == role_definition_for(role))
                     })
                 })
             })
@@ -367,10 +538,22 @@ fn parse_caps(snapshot: &Value) -> CapFlags {
     let keys = ["files", "terminal", "resume", "ide"];
     if keys.iter().any(|key| snapshot.get(*key).is_some()) {
         CapFlags {
-            files: snapshot.get("files").and_then(Value::as_bool).unwrap_or(false),
-            terminal: snapshot.get("terminal").and_then(Value::as_bool).unwrap_or(false),
-            resume: snapshot.get("resume").and_then(Value::as_bool).unwrap_or(false),
-            ide: snapshot.get("ide").and_then(Value::as_bool).unwrap_or(false),
+            files: snapshot
+                .get("files")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            terminal: snapshot
+                .get("terminal")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            resume: snapshot
+                .get("resume")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            ide: snapshot
+                .get("ide")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         }
     } else {
         CapFlags {
@@ -401,14 +584,29 @@ pub fn load_cli_catalog(db: &Db) -> Result<Vec<CliCandidate>, DbError> {
             .next()
             .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read cli catalog", e))?
         {
-            let id: String = row.get(0).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli id", e))?;
-            let kind: String = row.get(1).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli kind", e))?;
-            let name: String = row.get(2).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli name", e))?;
-            let discovery: String = row.get(3).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli discovery", e))?;
-            let health: String = row.get(4).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli health", e))?;
-            let adapter: String = row.get(5).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli adapter", e))?;
-            let snapshot_text: String = row.get(6).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli caps", e))?;
-            let snapshot: Value = serde_json::from_str(&snapshot_text).unwrap_or_else(|_| json!({}));
+            let id: String = row
+                .get(0)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli id", e))?;
+            let kind: String = row
+                .get(1)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli kind", e))?;
+            let name: String = row
+                .get(2)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli name", e))?;
+            let discovery: String = row
+                .get(3)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli discovery", e))?;
+            let health: String = row
+                .get(4)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli health", e))?;
+            let adapter: String = row
+                .get(5)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli adapter", e))?;
+            let snapshot_text: String = row
+                .get(6)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli caps", e))?;
+            let snapshot: Value =
+                serde_json::from_str(&snapshot_text).unwrap_or_else(|_| json!({}));
             let usable = discovery == "discovered" && health == "healthy" && adapter == "available";
             out.push(CliCandidate {
                 id,
@@ -442,7 +640,10 @@ pub fn score_for(caps: &CapFlags, local: bool) -> i32 {
 /// 0 healthy CLI → no node gets a tool and no fallback is synthesized.
 pub fn resolve_tools(db: &Db, nodes: &[Value]) -> Result<ToolResolution, DbError> {
     let catalog = load_cli_catalog(db)?;
-    let usable: Vec<&CliCandidate> = catalog.iter().filter(|candidate| candidate.usable).collect();
+    let usable: Vec<&CliCandidate> = catalog
+        .iter()
+        .filter(|candidate| candidate.usable)
+        .collect();
     let healthy = usable.len();
     let total = catalog.len();
     let mut names = serde_json::Map::new();
@@ -453,10 +654,7 @@ pub fn resolve_tools(db: &Db, nodes: &[Value]) -> Result<ToolResolution, DbError
             continue;
         };
         if node.get("type").and_then(Value::as_str) != Some("agent") {
-            reasons.insert(
-                node_id.to_string(),
-                json!("人工节点 · 不分配执行工具"),
-            );
+            reasons.insert(node_id.to_string(), json!("人工节点 · 不分配执行工具"));
             continue;
         }
         if usable.is_empty() {
@@ -471,7 +669,10 @@ pub fn resolve_tools(db: &Db, nodes: &[Value]) -> Result<ToolResolution, DbError
         let mut best: Option<(&CliCandidate, i32)> = None;
         for candidate in usable.iter().copied() {
             let score = score_for(&candidate.caps, local);
-            if best.map(|(_, best_score)| score > best_score).unwrap_or(true) {
+            if best
+                .map(|(_, best_score)| score > best_score)
+                .unwrap_or(true)
+            {
                 best = Some((candidate, score));
             }
         }
@@ -655,7 +856,9 @@ impl V2LaunchRuntime {
                         |row| row.get(0),
                     )
                     .optional()
-                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read work item", e))?;
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read work item", e)
+                    })?;
                 let wr: Option<String> = connection
                     .query_row(
                         "SELECT work_item_revision_id FROM work_item_revisions \
@@ -664,7 +867,9 @@ impl V2LaunchRuntime {
                         |row| row.get(0),
                     )
                     .optional()
-                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read revision", e))?;
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read revision", e)
+                    })?;
                 let wv: Option<String> = connection
                     .query_row(
                         "SELECT workflow_version_id FROM workflow_versions \
@@ -673,7 +878,9 @@ impl V2LaunchRuntime {
                         |row| row.get(0),
                     )
                     .optional()
-                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow version", e))?;
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read workflow version", e)
+                    })?;
                 let tv: Option<String> = connection
                     .query_row(
                         "SELECT team_version_id FROM team_versions \
@@ -682,7 +889,9 @@ impl V2LaunchRuntime {
                         |row| row.get(0),
                     )
                     .optional()
-                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read team version", e))?;
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read team version", e)
+                    })?;
                 Ok(wi.is_some() && wr.is_some() && wv.is_some() && tv.is_some())
             })
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
@@ -701,7 +910,9 @@ impl V2LaunchRuntime {
         let plan_id = format!("ep-{salt}");
         let raw_input = optional_str(object, "raw_input");
         let flow_override = optional_str(object, "flow_key").filter(|key| !key.is_empty());
-        let inferred = raw_input.as_deref().map(|raw| infer_draft(raw, flow_override.as_deref()));
+        let inferred = raw_input
+            .as_deref()
+            .map(|raw| infer_draft(raw, flow_override.as_deref()));
         let confidence = optional_str(object, "confidence").or_else(|| {
             inferred
                 .as_ref()
@@ -745,10 +956,7 @@ impl V2LaunchRuntime {
             .unwrap_or_default();
         let (auto_crew, auto_names) = compute_crew(&db, &team_version_id, &nodes)
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-        let crew_mapping = object
-            .get("crew_mapping")
-            .cloned()
-            .unwrap_or(auto_crew);
+        let crew_mapping = object.get("crew_mapping").cloned().unwrap_or(auto_crew);
         let crew_mapping_json = Some(crew_mapping.to_string());
         let tool_resolution = resolve_tools(&db, &nodes)
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
@@ -938,37 +1146,18 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
         .as_deref()
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_else(|| json!({}));
-    let node_count = draft
+    let route_nodes = draft
         .get("nodes")
         .and_then(Value::as_array)
-        .map(Vec::len)
-        .unwrap_or(0);
-    let has_approval = draft
-        .get("nodes")
-        .and_then(Value::as_array)
-        .map(|nodes| {
-            nodes.iter().any(|node| {
-                node.get("type").and_then(Value::as_str) == Some("approval")
-            })
-        })
-        .unwrap_or(false);
-    let flow_name = draft
+        .cloned()
+        .unwrap_or_default();
+    let route_flow_name = draft
         .get("flowName")
         .and_then(Value::as_str)
-        .or_else(|| plan.flow_key.as_deref())
+        .filter(|name| !name.is_empty())
+        .or_else(|| plan.flow_key.as_deref().filter(|key| !key.is_empty()))
         .unwrap_or("未确定");
-    let route_ok = plan
-        .flow_key
-        .as_deref()
-        .map(|key| !key.is_empty())
-        .unwrap_or(false)
-        && node_count > 0;
-    let route_detail = format!(
-        "{} · {} 个节点{}",
-        flow_name,
-        node_count,
-        if has_approval { " · 含人工审批" } else { "" }
-    );
+    let route = route_check(plan.flow_key.as_deref(), route_flow_name, &route_nodes);
     let crew_mapping: std::collections::HashMap<String, String> = plan
         .crew_mapping_json
         .as_deref()
@@ -994,15 +1183,17 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
                 .collect()
         })
         .unwrap_or_default();
-    let crew_ok = missing_nodes.is_empty()
-        && !crew_mapping.is_empty()
-        && draft.get("nodes").is_some();
+    let crew_ok =
+        missing_nodes.is_empty() && !crew_mapping.is_empty() && draft.get("nodes").is_some();
     let crew_detail = if !missing_nodes.is_empty() {
         format!("缺 {}", missing_nodes.join("、"))
     } else {
         format!(
             "{} 人已匹配",
-            crew_mapping.values().collect::<std::collections::HashSet<_>>().len()
+            crew_mapping
+                .values()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
         )
     };
     vec![
@@ -1012,12 +1203,7 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
             ok: goal_ok,
             detail: goal_detail,
         },
-        LaunchCheck {
-            k: "route",
-            name: "路线可跑",
-            ok: route_ok,
-            detail: route_detail,
-        },
+        route,
         LaunchCheck {
             k: "crew",
             name: "人齐",
@@ -1028,13 +1214,43 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
     ]
 }
 
+/// `docs/04 §4` route gate: the route is only runnable when a flow is
+/// determined and the draft carries at least one node; approval nodes are
+/// spelled out in the detail line exactly like prototype `ldChecks()`.
+fn route_check(flow_key: Option<&str>, flow_name: &str, nodes: &[Value]) -> LaunchCheck {
+    let node_count = nodes.len();
+    let has_approval = nodes
+        .iter()
+        .any(|node| node.get("type").and_then(Value::as_str) == Some("approval"));
+    let route_ok = flow_key.map(|key| !key.is_empty()).unwrap_or(false) && node_count > 0;
+    let route_detail = format!(
+        "{} · {} 个节点{}",
+        flow_name,
+        node_count,
+        if has_approval {
+            " · 含人工审批"
+        } else {
+            ""
+        }
+    );
+    LaunchCheck {
+        k: "route",
+        name: "路线可跑",
+        ok: route_ok,
+        detail: route_detail,
+    }
+}
+
 /// `docs/04 §4` env gate: at least one healthy CLI and every active agent node
 /// resolved to a tool. Wording matches prototype `ldChecks()`.
 fn env_check(db: &Db, draft: &Value) -> LaunchCheck {
     let catalog = load_cli_catalog(db).unwrap_or_default();
     let healthy = catalog.iter().filter(|candidate| candidate.usable).count();
     let total = catalog.len();
-    let tool_names = draft.get("tool_names").cloned().unwrap_or_else(|| json!({}));
+    let tool_names = draft
+        .get("tool_names")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     let no_tool = draft
         .get("nodes")
         .and_then(Value::as_array)
@@ -1109,7 +1325,13 @@ mod tests {
     #[test]
     fn v2_flow_keyword_hits_match_prototype() {
         let cases = [
-            ("对账页要支持差异导出，5 万行以内 3 秒出结果", "A", "需求驱动", 9, "高"),
+            (
+                "对账页要支持差异导出，5 万行以内 3 秒出结果",
+                "A",
+                "需求驱动",
+                9,
+                "高",
+            ),
             ("补齐回归用例基线", "B", "用例驱动", 6, "高"),
             ("线上接口超时故障修复", "C", "问题驱动", 4, "高"),
             ("权限整改与合规审计", "D", "合规与治理", 4, "高"),
@@ -1119,8 +1341,16 @@ mod tests {
             assert_eq!(draft["flowKey"], key, "flow for {raw}");
             assert_eq!(draft["flowName"], name, "name for {raw}");
             assert_eq!(draft["conf"], conf, "confidence for {raw}");
-            assert_eq!(draft["nodes"].as_array().unwrap().len(), nodes, "nodes for {raw}");
-            assert_eq!(draft["acc"].as_array().unwrap().len(), 3, "default acceptance for {raw}");
+            assert_eq!(
+                draft["nodes"].as_array().unwrap().len(),
+                nodes,
+                "nodes for {raw}"
+            );
+            assert_eq!(
+                draft["acc"].as_array().unwrap().len(),
+                3,
+                "default acceptance for {raw}"
+            );
         }
     }
 
@@ -1216,9 +1446,10 @@ mod crew_tests {
                    ('TM5','tv-test','E5',5,0,1),('TM6','tv-test','E6',6,0,1),
                    ('TM7','tv-test','E7',7,0,1);
         ";
-        db.with_mut(|conn| conn.execute_batch(seed).map_err(|e| {
-            DbError::sqlite(DbErrorCode::MigrationFailed, "seed crew", e)
-        }))
+        db.with_mut(|conn| {
+            conn.execute_batch(seed)
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "seed crew", e))
+        })
         .expect("seed crew");
 
         let nodes = infer_draft("对账页要支持差异导出", None);
@@ -1231,7 +1462,11 @@ mod crew_tests {
             .values()
             .filter_map(Value::as_str)
             .collect();
-        assert_eq!(distinct.len(), 7, "7 distinct employees cover 8 agent nodes");
+        assert_eq!(
+            distinct.len(),
+            7,
+            "7 distinct employees cover 8 agent nodes"
+        );
         assert_eq!(names["N1"], "小深");
         assert_eq!(names["N4"], "前端工程师 A");
         assert_eq!(mapping.get("N8"), None, "approval node has no employee");
@@ -1245,7 +1480,11 @@ mod crew_tests {
         })
         .expect("remove fe qualification");
         let (mapping, _) = compute_crew(&db, "tv-test", nodes).expect("compute crew again");
-        assert_eq!(mapping.get("N4"), None, "empty role is never silently filled");
+        assert_eq!(
+            mapping.get("N4"),
+            None,
+            "empty role is never silently filled"
+        );
     }
 }
 
@@ -1299,18 +1538,32 @@ mod tool_tests {
                '{\"files\":true,\"terminal\":true,\"resume\":true,\"ide\":true}',1,'t','t');
         ";
         db.with_mut(|conn| {
-            conn.execute_batch(seed).map_err(|e| {
-                DbError::sqlite(DbErrorCode::MigrationFailed, "seed executors", e)
-            })
+            conn.execute_batch(seed)
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "seed executors", e))
         })
         .expect("seed executors");
     }
 
     #[test]
     fn v2_tool_weights_match_docs_05_section_3() {
-        let cursor = CapFlags { files: true, terminal: true, resume: true, ide: true };
-        let dsh = CapFlags { files: true, terminal: true, resume: true, ide: false };
-        let codex = CapFlags { files: true, terminal: true, resume: false, ide: false };
+        let cursor = CapFlags {
+            files: true,
+            terminal: true,
+            resume: true,
+            ide: true,
+        };
+        let dsh = CapFlags {
+            files: true,
+            terminal: true,
+            resume: true,
+            ide: false,
+        };
+        let codex = CapFlags {
+            files: true,
+            terminal: true,
+            resume: false,
+            ide: false,
+        };
         let bare = CapFlags::default();
         assert_eq!(score_for(&cursor, true), 7);
         assert_eq!(score_for(&dsh, true), 3);
@@ -1328,7 +1581,10 @@ mod tool_tests {
         let draft = infer_draft("对账页要支持差异导出", None);
         let nodes = draft["nodes"].as_array().unwrap().clone();
         let resolved = resolve_tools(&db, &nodes).expect("resolve tools");
-        assert_eq!(resolved.healthy, 3, "claude unhealthy + wb no adapter are excluded");
+        assert_eq!(
+            resolved.healthy, 3,
+            "claude unhealthy + wb no adapter are excluded"
+        );
         assert_eq!(resolved.total, 5);
         assert_eq!(resolved.missing, 0);
         // Implementation node N4 -> cursor (7 > dsh 3 > codex 2).
@@ -1349,8 +1605,11 @@ mod tool_tests {
 
         // Remove cursor -> implementation node falls back to dsh with suboptimal wording.
         db.with_mut(|conn| {
-            conn.execute("DELETE FROM cli_installations WHERE installation_id='ex-cursor'", [])
-                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "delete cursor", e))
+            conn.execute(
+                "DELETE FROM cli_installations WHERE installation_id='ex-cursor'",
+                [],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "delete cursor", e))
         })
         .expect("delete cursor");
         let resolved = resolve_tools(&db, &nodes).expect("resolve tools again");
@@ -1370,9 +1629,72 @@ mod tool_tests {
         assert_eq!(resolved.healthy, 0);
         assert_eq!(resolved.missing, 8, "8 agent nodes have no tool");
         assert!(resolved.names.as_object().unwrap().is_empty());
-        assert_eq!(
-            resolved.reasons["N4"],
-            "本机没有健康 CLI —— 开工会被阻断"
-        );
+        assert_eq!(resolved.reasons["N4"], "本机没有健康 CLI —— 开工会被阻断");
+    }
+
+    #[test]
+    fn v2_route_gate_wording_and_approval_marker() {
+        // A/B carry an approval node; C/D do not -> suffix only when present.
+        let cases = [
+            (
+                "对账页要支持差异导出",
+                "A",
+                "需求驱动",
+                9,
+                true,
+                "需求驱动 · 9 个节点 · 含人工审批",
+            ),
+            (
+                "补齐回归用例基线",
+                "B",
+                "用例驱动",
+                6,
+                true,
+                "用例驱动 · 6 个节点 · 含人工审批",
+            ),
+            (
+                "线上接口超时故障修复",
+                "C",
+                "问题驱动",
+                4,
+                false,
+                "问题驱动 · 4 个节点",
+            ),
+            (
+                "权限整改与合规审计",
+                "D",
+                "合规与治理",
+                4,
+                false,
+                "合规与治理 · 4 个节点",
+            ),
+        ];
+        for (raw, key, name, count, approval, detail) in cases {
+            let draft = infer_draft(raw, None);
+            let nodes = draft["nodes"].as_array().unwrap();
+            let check = route_check(Some(key), name, nodes);
+            assert_eq!(check.k, "route");
+            assert_eq!(check.name, "路线可跑");
+            assert!(check.ok, "route must be green for {key}");
+            assert_eq!(nodes.len(), count);
+            assert_eq!(check.detail, detail);
+            assert_eq!(check.detail.ends_with(" · 含人工审批"), approval);
+        }
+
+        // Zero nodes with a flow -> route red, detail keeps flow name.
+        let zero = route_check(Some("A"), "需求驱动", &[]);
+        assert!(!zero.ok);
+        assert_eq!(zero.detail, "需求驱动 · 0 个节点");
+
+        // Undetermined flow key -> route red even with 9 nodes.
+        let nodes = infer_draft("对账页要支持差异导出", None)["nodes"]
+            .as_array()
+            .unwrap()
+            .clone();
+        let no_flow = route_check(Some(""), "未确定", &nodes);
+        assert!(!no_flow.ok);
+        assert_eq!(no_flow.detail, "未确定 · 9 个节点 · 含人工审批");
+        let missing = route_check(None, "未确定", &nodes);
+        assert!(!missing.ok);
     }
 }

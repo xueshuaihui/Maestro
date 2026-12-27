@@ -2643,7 +2643,10 @@ async fn execution_create_plan(
     let mut params = serde_json::Map::new();
     for (key, value) in [
         ("work_item_id", work_item_id.map(Value::from)),
-        ("work_item_revision_id", work_item_revision_id.map(Value::from)),
+        (
+            "work_item_revision_id",
+            work_item_revision_id.map(Value::from),
+        ),
         ("workflow_version_id", workflow_version_id.map(Value::from)),
         ("team_version_id", team_version_id.map(Value::from)),
         ("executor_mappings", executor_mappings),

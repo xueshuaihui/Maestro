@@ -75,6 +75,7 @@ ANCHOR_TOKENS = {
     "#check-env": "执行器：3 个健康 / 共 5 个",
     "#lc-goal": "goal 缺标题",
     "#check-goal": "目标可执行",
+    "#check-route": "路线可跑",
 }
 
 
@@ -227,6 +228,67 @@ def set_fixture_cli_unhealthy() -> None:
 @contextmanager
 def no_fixture():
     yield None
+
+
+def latest_plan_row() -> dict:
+    """Read the most recent execution_plans row (GUI fixtures for slice 04.2)."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        row = conn.execute(
+            "SELECT execution_plan_id, flow_key, draft_json FROM execution_plans "
+            "ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        if not row:
+            raise RuntimeError("no execution_plans row to use as route fixture")
+        return {"id": row[0], "flow_key": row[1], "draft_json": row[2]}
+    finally:
+        conn.close()
+
+
+def update_plan_row(plan_id: str, flow_key: str, draft_json: str) -> None:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            "UPDATE execution_plans SET flow_key = ?, draft_json = ? WHERE execution_plan_id = ?",
+            (flow_key, draft_json, plan_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def launch_client(
+    runner: harness.Runner,
+    binary: Path,
+    evidence: Path,
+    tag: str,
+    session: "GuiSession",
+) -> None:
+    """Relaunch the real client after a DB fixture, reusing the same GUI session."""
+    process = runner.popen(
+        [str(binary)],
+        cwd=str(ROOT),
+        stdout_path=str(evidence / "logs" / f"client-{tag}-stdout.log"),
+        stderr_path=str(evidence / "logs" / f"client-{tag}-stderr.log"),
+    )
+    _active_process.clear()
+    _active_process.append(process)
+    session.pid = process.pid
+    for _ in range(60):
+        if "AXWindow" in session.refresh() and "Maestro Daemon · 已连接" in session.dump:
+            break
+        time.sleep(0.5)
+    if "AXWindow" not in session.dump:
+        raise RuntimeError(f"real client AXWindow never appeared after relaunch ({tag})")
+
+
+def stop_client(runner: harness.Runner, binary: Path) -> None:
+    if _active_process:
+        harness.cleanup_process(runner, _active_process[0], binary)
+        _active_process.clear()
+    clear_stale_daemon_publication()
 
 
 def clear_stale_daemon_publication() -> None:
@@ -559,6 +621,125 @@ def run_gui_scenario(
         session.switch_dump = session.dump
         session.screenshot("v2-03.2-flow-switch.png")
         return
+    if slice_id == "04.2":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "路线可跑",
+            "需求驱动 · 9 个节点 · 含人工审批",
+            "需求驱动 · WF-001",
+            "9 个（Agent 8 / 人工 1）",
+            "可开工",
+        ])
+        session.dump_read(
+            ["路线可跑", "需求驱动 · 9 个节点 · 含人工审批", "需求驱动 · WF-001",
+             "9 个（Agent 8 / 人工 1）", "可开工"],
+            "route-flow-A",
+            absent=["未全绿"],
+        )
+        session.phase_dumps["A"] = session.dump
+        session.screenshot("v2-04.2-flow-A.png")
+
+        original = latest_plan_row()
+        # Fixture (a): flow determined + 0 nodes -> route red.
+        stop_client(runner, binary)
+        zero_draft = json.loads(original["draft_json"])
+        zero_draft["nodes"] = []
+        update_plan_row(
+            original["id"], original["flow_key"],
+            json.dumps(zero_draft, ensure_ascii=False),
+        )
+        launch_client(runner, binary, evidence, "zero", session)
+        session.press("需求工作台", [
+            "路线可跑", "需求驱动 · 0 个节点", "未全绿", "四检未全绿，按钮禁用",
+        ])
+        session.dump_read(
+            ["路线可跑", "需求驱动 · 0 个节点", "未全绿", "四检未全绿，按钮禁用"],
+            "route-red-zero-nodes",
+            absent=["需求驱动 · 9 个节点 · 含人工审批", "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.phase_dumps["zero"] = session.dump
+        session.screenshot("v2-04.2-route-red-zero-nodes.png")
+
+        # Fixture (b): no flow key / no flow name, 9 nodes -> route red.
+        stop_client(runner, binary)
+        noflow_draft = json.loads(original["draft_json"])
+        noflow_draft.pop("flowName", None)
+        noflow_draft["flowKey"] = ""
+        update_plan_row(
+            original["id"], "",
+            json.dumps(noflow_draft, ensure_ascii=False),
+        )
+        launch_client(runner, binary, evidence, "noflow", session)
+        session.press("需求工作台", [
+            "路线可跑", "未确定 · 9 个节点", "未全绿", "四检未全绿，按钮禁用",
+        ])
+        session.dump_read(
+            ["路线可跑", "未确定 · 9 个节点", "未全绿", "四检未全绿，按钮禁用"],
+            "route-red-no-flow",
+            absent=["需求驱动 · 9 个节点 · 含人工审批", "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.phase_dumps["noflow"] = session.dump
+        session.screenshot("v2-04.2-route-red-no-flow.png")
+
+        # Restore the real plan row, then switch B/C/D through the UI.
+        stop_client(runner, binary)
+        update_plan_row(original["id"], original["flow_key"], original["draft_json"])
+        launch_client(runner, binary, evidence, "restored", session)
+        session.press("需求工作台", [
+            "路线可跑", "需求驱动 · 9 个节点 · 含人工审批", "可开工",
+        ])
+        session.dump_read(
+            ["路线可跑", "需求驱动 · 9 个节点 · 含人工审批", "需求驱动 · WF-001",
+             "9 个（Agent 8 / 人工 1）", "可开工"],
+            "route-restored",
+            absent=["未全绿"],
+        )
+        session.press("用例驱动", [
+            "已切流程：用例驱动",
+            "用例驱动 · 6 个节点 · 含人工审批",
+            "用例驱动 · WF-002",
+            "6 个（Agent 5 / 人工 1）",
+            "可开工",
+        ])
+        session.dump_read(
+            ["路线可跑", "用例驱动 · 6 个节点 · 含人工审批", "用例驱动 · WF-002",
+             "6 个（Agent 5 / 人工 1）", "可开工"],
+            "route-flow-B",
+            absent=["需求驱动 · 9 个节点", "未全绿"],
+        )
+        session.phase_dumps["B"] = session.dump
+        session.screenshot("v2-04.2-flow-B.png")
+        session.press("问题驱动", [
+            "已切流程：问题驱动",
+            "问题驱动 · 4 个节点",
+            "问题驱动 · WF-003",
+            "4 个（Agent 4 / 人工 0）",
+            "可开工",
+        ])
+        session.dump_read(
+            ["路线可跑", "问题驱动 · 4 个节点", "问题驱动 · WF-003",
+             "4 个（Agent 4 / 人工 0）", "可开工"],
+            "route-flow-C",
+            absent=["问题驱动 · 4 个节点 · 含人工审批", "未全绿"],
+        )
+        session.phase_dumps["C"] = session.dump
+        session.screenshot("v2-04.2-flow-C.png")
+        session.press("合规与治理", [
+            "已切流程：合规与治理",
+            "合规与治理 · 4 个节点",
+            "合规与治理 · WF-002",
+            "4 个（Agent 4 / 人工 0）",
+            "可开工",
+        ])
+        session.dump_read(
+            ["路线可跑", "合规与治理 · 4 个节点", "合规与治理 · WF-002",
+             "4 个（Agent 4 / 人工 0）", "可开工"],
+            "route-flow-D",
+            absent=["合规与治理 · 4 个节点 · 含人工审批", "未全绿"],
+        )
+        session.phase_dumps["D"] = session.dump
+        session.screenshot("v2-04.2-flow-D.png")
+        return
     # Default: 03.1 contract/migration/dispatch path.
     session.type_into("一句话输入", INPUT)
     session.press("生成开工方案", ["草案与四检", "四检（开工页同源，随本机状态变）："])
@@ -702,6 +883,41 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "04.2":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "const d=window.__v6.state().draft;"
+            "const cards=Array.from(document.querySelectorAll('.card'));"
+            "const card=cards.find(c=>{const h=c.querySelector('h3'); return !!(h && h.innerText.trim()==='草案快照');});"
+            "const kv=card?Array.from(card.querySelectorAll('.kv > div')).map(x=>x.innerText.replace(/\\s+/g,' ').trim()):[];"
+            "const pick=k=>{const i=kv.indexOf(k); return i>=0?kv[i+1]:null;};"
+            "return {flowKey:d.flowKey, nodes:d.nodes.length,"
+            "agents:d.nodes.filter(n=>n.type==='agent').length,"
+            "approvals:d.nodes.filter(n=>n.type==='approval').length,"
+            "snapFlow:pick('流程'), snapNodes:pick('节点'),"
+            "checkRoute:$('#check-route')?$('#check-route').innerText.replace(/\\s+/g,' ').trim():null,"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btnDisabled:$('#launchBtn')?$('#launchBtn').hasAttribute('disabled'):null,"
+            "launchBtn:$('#launchBtn')?{disabled:$('#launchBtn').hasAttribute('disabled'),text:$('#launchBtn').innerText}:null,"
+            "checks:Array.from(document.querySelectorAll('#checks .check')).map(x=>x.innerText.replace(/\\s+/g,' '))};};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    $('#nav-launch').click();\n"
+            + "    R.lcRouteLaunch=!!$('#lc-route');\n"
+            + "    $('#nav-draft').click();\n"
+            + "    R.A=(()=>{const s=snap(); s.toast=toast(); s.lcRouteDraft=!!$('#lc-route'); return s;})();\n"
+            + "    const sw=k=>{"
+            "$('#nav-wizard').click();"
+            "$('#wizFlow-'+k).click();"
+            "const t=toast();"
+            "$('#nav-draft').click();"
+            "const s=snap(); s.toast=t; return s;};\n"
+            + "    R.B=sw('B'); R.C=sw('C'); R.D=sw('D');\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     return (
         "(() => {\n" + common
         + f"    R.draft=gen({json.dumps(INPUT, ensure_ascii=False)});\n"
@@ -750,6 +966,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "04.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "04.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -757,6 +975,20 @@ def compute_parity(
             found = "未全绿" if "未全绿" in dump else ("可开工" if "可开工" in dump else "")
             checks.append({"anchor": anchor, "status": "PASS" if found else "DIFF",
                            "readback": found or "未全绿|可开工"})
+            continue
+        if anchor == "#lc-route":
+            # Prototype `launchChecks()` renders exactly four chips
+            # (goal/acc/crew/env); `#lc-route` does not exist in the read-only
+            # prototype DOM. Parity therefore means both sides agree on absence;
+            # the route gate itself is compared via `#check-route`.
+            proto_lc_route = bool(
+                dom.get("lcRouteLaunch") or (dom.get("A") or {}).get("lcRouteDraft")
+            )
+            checks.append({
+                "anchor": anchor,
+                "status": "PASS" if not proto_lc_route else "DIFF",
+                "readback": "原型 DOM 无 #lc-route（launchChecks 固定 goal/acc/crew/env 四个 chip）；真机同样不渲染该 chip，route 以 #check-route 对照",
+            })
             continue
         token = ANCHOR_TOKENS.get(anchor, "")
         ok = False
@@ -769,7 +1001,7 @@ def compute_parity(
         checks.append({"anchor": anchor, "status": "PASS" if ok else "DIFF", "readback": token})
 
     launch = dom.get("launch", {})
-    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or {}
+    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or {}
     parity: dict = {
         "launch_stripe": {
             "prototype": launch.get("stripe"),
@@ -1039,6 +1271,80 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "04.2":
+        phase = phase_dumps or {}
+
+        def has2(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        real = {
+            "A": has2("A", "需求驱动 · 9 个节点 · 含人工审批")
+                and has2("A", "需求驱动 · WF-001")
+                and has2("A", "9 个（Agent 8 / 人工 1）")
+                and has2("A", "可开工"),
+            "B": has2("B", "已切流程：用例驱动")
+                and has2("B", "用例驱动 · 6 个节点 · 含人工审批")
+                and has2("B", "用例驱动 · WF-002")
+                and has2("B", "6 个（Agent 5 / 人工 1）")
+                and has2("B", "可开工"),
+            "C": has2("C", "已切流程：问题驱动")
+                and has2("C", "问题驱动 · 4 个节点")
+                and has2("C", "问题驱动 · WF-003")
+                and has2("C", "4 个（Agent 4 / 人工 0）")
+                and has2("C", "可开工")
+                and not has2("C", "问题驱动 · 4 个节点 · 含人工审批"),
+            "D": has2("D", "已切流程：合规与治理")
+                and has2("D", "合规与治理 · 4 个节点")
+                and has2("D", "合规与治理 · WF-002")
+                and has2("D", "4 个（Agent 4 / 人工 0）")
+                and has2("D", "可开工")
+                and not has2("D", "合规与治理 · 4 个节点 · 含人工审批"),
+            "zero_nodes": has2("zero", "需求驱动 · 0 个节点")
+                and has2("zero", "未全绿")
+                and has2("zero", "四检未全绿，按钮禁用"),
+            "no_flow": has2("noflow", "未确定 · 9 个节点")
+                and has2("noflow", "未全绿")
+                and has2("noflow", "四检未全绿，按钮禁用"),
+        }
+        proto = {key: dom.get(key) for key in ("A", "B", "C", "D")}
+        pa, pb, pc, pd = (proto.get(key) or {} for key in ("A", "B", "C", "D"))
+        parity["route_gate"] = {
+            "prototype": proto,
+            "real_client": real,
+            "anchor_resolution": {
+                "#lc-route": {
+                    "prototype_present": bool(
+                        dom.get("lcRouteLaunch") or (pa or {}).get("lcRouteDraft")
+                    ),
+                    "real_client_present": "lc-route" in (ROOT / "src/src/features/launch/LaunchWorkspacePage.tsx").read_text(encoding="utf-8"),
+                    "note": "只读原型的 launchChecks() 固定四个 chip（goal/acc/crew/env），没有 #lc-route；真机同样不渲染，route 检以 #check-route 与草案快照对照",
+                },
+            },
+            "match": (
+                pa.get("snapFlow") == "需求驱动 · WF-001"
+                and pa.get("snapNodes") == "9 个（Agent 8 / 人工 1）"
+                and "路线可跑" in (pa.get("checkRoute") or "")
+                and "需求驱动 · 9 个节点 · 含人工审批" in (pa.get("checkRoute") or "")
+                and pa.get("badge") == "可开工" and pa.get("btnDisabled") is False
+                and pb.get("snapFlow") == "用例驱动 · WF-002"
+                and pb.get("snapNodes") == "6 个（Agent 5 / 人工 1）"
+                and "用例驱动 · 6 个节点 · 含人工审批" in (pb.get("checkRoute") or "")
+                and pb.get("toast") == "已切流程：用例驱动"
+                and pc.get("snapFlow") == "问题驱动 · WF-003"
+                and pc.get("snapNodes") == "4 个（Agent 4 / 人工 0）"
+                and "问题驱动 · 4 个节点" in (pc.get("checkRoute") or "")
+                and "含人工审批" not in (pc.get("checkRoute") or "")
+                and pc.get("toast") == "已切流程：问题驱动"
+                and pd.get("snapFlow") == "合规与治理 · WF-002"
+                and pd.get("snapNodes") == "4 个（Agent 4 / 人工 0）"
+                and "合规与治理 · 4 个节点" in (pd.get("checkRoute") or "")
+                and "含人工审批" not in (pd.get("checkRoute") or "")
+                and pd.get("toast") == "已切流程：合规与治理"
+                and dom.get("lcRouteLaunch") is False
+                and pa.get("lcRouteDraft") is False
+                and all(real.values())
+            ),
+        }
     return checks, parity
 
 
@@ -1120,6 +1426,8 @@ def main() -> int:
         parity_keys += ("tool_resolution",)
     if slice_id == "04.1":
         parity_keys += ("goal_gate",)
+    if slice_id == "04.2":
+        parity_keys += ("route_gate",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

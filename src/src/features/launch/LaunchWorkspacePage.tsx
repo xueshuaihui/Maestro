@@ -407,6 +407,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   );
   const liveReady =
     draft.plan !== null && displayChecks.length > 0 && displayChecks.every((check) => check.ok);
+  const agentCount = draft.nodes.filter((node) => node.type === "agent").length;
+  const approvalCount = draft.nodes.filter((node) => node.type === "approval").length;
+  const executorCount = new Set(Object.values(draft.crewNames)).size;
 
   const chipFor = (key: string, label: string): string => {
     const check = displayChecks.find((item) => item.k === key);
@@ -624,6 +627,29 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     <div>{check.detail}</div>
                   </div>
                 ))}
+              </div>
+              <div id="draftSnapshot" style={{ marginTop: 12 }}>
+                <h4>草案快照</h4>
+                <div>
+                  <span>流程</span>
+                  <span id="snapFlow">{`${draft.flowName} · ${draft.wf}`}</span>
+                </div>
+                <div>
+                  <span>节点</span>
+                  <span id="snapNodes">{`${draft.nodes.length} 个（Agent ${agentCount} / 人工 ${approvalCount}）`}</span>
+                </div>
+                <div>
+                  <span>执行人</span>
+                  <span id="snapExecutors">{`${executorCount} 名`}</span>
+                </div>
+                <div>
+                  <span>工具策略</span>
+                  <span id="snapPolicy">自动（按能力上浮） · 覆盖 0 个节点</span>
+                </div>
+                <div>
+                  <span>跳过</span>
+                  <span id="snapSkipped">0 个</span>
+                </div>
               </div>
               <div style={{ marginTop: 12 }}>
                 <h3>
