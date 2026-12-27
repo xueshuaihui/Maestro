@@ -106,6 +106,7 @@ const EMPTY_DRAFT: DraftState = {
 
 const LAST_DRAFT_KEY = "maestro.v2.lastDraft";
 const LAST_PLAN_KEY = "maestro.v2.lastPlanId";
+const LAUNCH_BY_PLAN_KEY = "maestro.v2.launchByPlan";
 
 /** Frozen flow names and codes from `prototype/maestro_v6_demo.html` FLOWS. */
 const FLOW_TABS: readonly { readonly key: string; readonly name: string; readonly wf: string }[] = [
@@ -139,6 +140,7 @@ interface LaunchMetrics {
 }
 
 interface LaunchedState {
+  readonly planId: string;
   readonly runId: string;
   readonly runLabel: string;
   readonly state: string;
@@ -150,6 +152,49 @@ interface LaunchedState {
   readonly at: number;
   readonly simElapsedMs: number | null;
   readonly undone: boolean;
+}
+
+interface StoredLaunch {
+  readonly launched: LaunchedState;
+  readonly frozen: { readonly elapsed: number; readonly inputs: number; readonly clicks: number };
+}
+
+function readLaunchByPlan(): Record<string, StoredLaunch> {
+  try {
+    const raw = localStorage.getItem(LAUNCH_BY_PLAN_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as Record<string, StoredLaunch>;
+  } catch {
+    return {};
+  }
+}
+
+function writeLaunchByPlan(
+  planId: string,
+  launched: LaunchedState,
+  frozen: { readonly elapsed: number; readonly inputs: number; readonly clicks: number },
+): void {
+  try {
+    const map = readLaunchByPlan();
+    map[planId] = { launched, frozen };
+    localStorage.setItem(LAUNCH_BY_PLAN_KEY, JSON.stringify(map));
+  } catch {
+    // Storage is an optional UI restore hint; the DB run remains authoritative.
+  }
+}
+
+function removeLaunchByPlan(planId: string): void {
+  try {
+    const map = readLaunchByPlan();
+    if (planId in map) {
+      delete map[planId];
+      localStorage.setItem(LAUNCH_BY_PLAN_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // Ignore storage failures.
+  }
 }
 
 const CHIP_KEYS: readonly (readonly [string, string])[] = [
@@ -306,6 +351,13 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       setError(toAppError(new Error("说一句要做什么"), "cid-v2-launch"));
       return;
     }
+    const wasFrozen = metricsRef.current.frozen !== null;
+    let previousPlanId: string | null = null;
+    try {
+      previousPlanId = localStorage.getItem(LAST_PLAN_KEY);
+    } catch {
+      previousPlanId = null;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -407,6 +459,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       };
       setDraft(next);
       rememberDraft(next);
+      if (wasFrozen) {
+        metricsRef.current = { start: Date.now(), inputs: 0, clicks: 0, fields: {}, frozen: null };
+        if (previousPlanId) removeLaunchByPlan(previousPlanId);
+      }
       setLaunched(null);
       setOutcome(
         flowOverride
@@ -468,6 +524,20 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             ready: result.ready ?? false,
           });
           setPlain(saved.raw || "");
+          const stored = readLaunchByPlan()[savedId];
+          if (stored && stored.launched && stored.frozen && !stored.launched.undone) {
+            metricsRef.current = {
+              start: Date.now(),
+              inputs: stored.frozen.inputs,
+              clicks: stored.frozen.clicks,
+              fields: {},
+              frozen: stored.frozen,
+            };
+            setLaunched({
+              ...stored.launched,
+              planId: stored.launched.planId || savedId,
+            });
+          }
         } catch {
           // Daemon may still be starting after a cold relaunch; retry briefly.
           if (active && attempt < 20) {
@@ -516,6 +586,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
 
   const submitLaunch = useCallback(async () => {
     if (!draft.plan) return;
+    const planId = draft.plan.executionPlanId;
     if (!liveReady) {
       const reds = displayChecks.filter((check) => !check.ok).map((check) => check.name);
       setOutcome(`四检未全绿：${reds.join("、")}`);
@@ -538,8 +609,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           clicks: metrics.clicks,
         };
       }
+      const frozen = metrics.frozen;
       const forecast = FLOW_FORECAST[draft.flowKey] ?? { peer: 0, handoff: 0 };
-      setLaunched({
+      const nextLaunched: LaunchedState = {
+        planId,
         runId: run.workflow_run_id,
         runLabel,
         state: run.state,
@@ -547,11 +620,13 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         candidatesEst: run.candidates_est ?? 0,
         knowledgeBrought: [...(run.knowledge_brought ?? [])],
         forecast,
-        metrics: metrics.frozen,
+        metrics: frozen,
         at: Date.now(),
         simElapsedMs: null,
         undone: false,
-      });
+      };
+      setLaunched(nextLaunched);
+      writeLaunchByPlan(planId, nextLaunched, frozen);
       setOutcome(`已开工：${runLabel} · ${run.state}`);
     } catch (cause) {
       setError(toAppError(cause, "cid-v2-launch"));
@@ -587,6 +662,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       setLaunched((previous) =>
         previous ? { ...previous, undone: true, state: result.state } : previous,
       );
+      removeLaunchByPlan(launched.planId);
+      metricsRef.current = { start: Date.now(), inputs: 0, clicks: 0, fields: {}, frozen: null };
       setOutcome(
         result.message ??
           `撤回成功：${(elapsedMs / 1000).toFixed(1)} s ≤ 10 s · ${launched.runLabel} → cancelled，草案原样保留`,
@@ -896,6 +973,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             <span className="lb">已用</span><b id="mUsed">{metricsElapsed.toFixed(1)}</b><span className="lb">秒</span>
             <span className="sep2" />
             <span className="lb" id="mGoal" title="口径标签，不是读数">目标 ≤ 90 s（标签）</span>
+            {frozenMetrics ? (
+              <span className="badge g" id="mFrozen">{`已定格 · 提交时 ${frozenMetrics.elapsed.toFixed(1)} s`}</span>
+            ) : null}
             {metricsOver ? <span className="badge r">超 90 s</span> : null}
           </div>
           <Card title="从一句话到可开工" id="launchCard">

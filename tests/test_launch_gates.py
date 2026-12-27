@@ -608,7 +608,43 @@ def main() -> int:
         "metrics-bar-over-90",
     ):
         check(token in script, f"V2-09.1 slice script missing: {token}")
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar")
+    # 21. V2-09.2 frozen metrics: #mFrozen badge, strip metrics freeze, reentry
+    #     reset before launch, keep after launch, localStorage per-plan persistence.
+    for token in (
+        'id="mFrozen"',
+        "已定格 · 提交时 ${frozenMetrics.elapsed.toFixed(1)} s",
+        "const frozenMetrics = metricsRef.current.frozen;",
+        'const LAUNCH_BY_PLAN_KEY = "maestro.v2.launchByPlan";',
+        "function readLaunchByPlan()",
+        "function writeLaunchByPlan(",
+        "function removeLaunchByPlan(",
+        "writeLaunchByPlan(planId, nextLaunched, frozen)",
+        "const planId = draft.plan.executionPlanId;",
+        "readonly planId: string;",
+        "readLaunchByPlan()[savedId]",
+        "frozen: stored.frozen,",
+        "if (wasFrozen) {",
+        "if (previousPlanId) removeLaunchByPlan(previousPlanId);",
+        "removeLaunchByPlan(launched.planId);",
+        "已定格 · 提交时 ${",
+    ):
+        check(token in page, f"V2-09.2 frozen frontend missing: {token}")
+    reset_statement = "metricsRef.current = { start: Date.now(), inputs: 0, clicks: 0, fields: {}, frozen: null };"
+    check(page.count(reset_statement) >= 2, "V2-09.2 metrics reset missing (undo/generate)")
+    for token in (
+        'if slice_id == "09.2":',
+        'parity_keys += ("metrics_frozen",)',
+        '"metrics_reentry_reset"',
+        '"metrics_launch_frozen"',
+        '"metrics_frozen_stable"',
+        '"metrics_reentry_keeps_frozen"',
+        '"metrics_restart_keeps_frozen"',
+        'launch_client(runner, binary, evidence, "restart", session)',
+        "def parse_frozen_badge(",
+        "def parse_strip_metrics(",
+    ):
+        check(token in script, f"V2-09.2 slice script missing: {token}")
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics")
     return 0
 
 

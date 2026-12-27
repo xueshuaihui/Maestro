@@ -767,6 +767,21 @@ def parse_metrics_dump(dump: str) -> dict:
     return {}
 
 
+def parse_frozen_badge(dump: str) -> str | None:
+    match = re.search(r"V=\[已定格 · 提交时 (\d+\.\d) s\]", dump)
+    return match.group(1) if match else None
+
+
+def parse_strip_metrics(dump: str) -> dict:
+    match = re.search(
+        r"V=\[用时 (\d+\.\d) s（目标 ≤ 90 s）· 必填 0 · 输入 (\d+) 次 · 点击 (\d+) 次\]",
+        dump,
+    )
+    if not match:
+        return {}
+    return {"elapsed": match.group(1), "inputs": match.group(2), "clicks": match.group(3)}
+
+
 def run_gui_scenario(
     session: GuiSession,
     slice_id: str,
@@ -1221,6 +1236,15 @@ def run_gui_scenario(
         })
         return
     if slice_id == "09.1":
+        if "已定格 · 提交时" in session.dump:
+            # A previous run may have persisted an active launch; create a fresh
+            # draft and re-enter so the timing-bar slice always starts unlaunched.
+            session.type_into("一句话输入", "对账页要支持差异导出")
+            session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+            session.press("团队库", ["新建团队草稿"])
+            session.press("需求工作台", ["一句话开工", "生成开工方案"])
+            time.sleep(0.5)
+            session.refresh()
         session.dump_read(
             ["必填", "输入", "点击", "已用", "目标 ≤ 90 s（标签）"],
             "metrics-bar-initial",
@@ -1309,6 +1333,164 @@ def run_gui_scenario(
                 and m_over.get("over_badge") is True
                 and float(m_over.get("used") or "0") > 90.0
                 and m_over.get("inputs") == "2"
+            ) else "FAIL",
+        })
+        return
+    if slice_id == "09.2":
+        # Prepare a clean, unlaunched draft deterministically even when a
+        # previous run left a persisted launch in localStorage.
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        session.press("团队库", ["新建团队草稿"])
+        session.press("需求工作台", ["一句话开工", "生成开工方案"])
+        time.sleep(0.5)
+        session.refresh()
+
+        # Real step 1: draft with T1 elapsed, inputs/clicks counted.
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        time.sleep(0.5)
+        session.refresh()
+        drafted_metrics = parse_metrics_dump(session.dump)
+        drafted_badge = parse_frozen_badge(session.dump)
+        session.phase_dumps["drafted"] = session.dump
+        session.screenshot("v2-09.2-drafted.png")
+        session.steps.append({
+            "action": "metrics_frozen_readings", "target": "drafted-before-launch",
+            "readings": drafted_metrics, "frozen_badge": drafted_badge,
+            "verdict": "PASS" if (
+                drafted_metrics.get("inputs") == "1"
+                and int(drafted_metrics.get("clicks") or "0") >= 1
+                and re.match(r"^\d+\.\d$", str(drafted_metrics.get("used") or ""))
+                and float(drafted_metrics.get("used") or "0") > 0.0
+                and drafted_badge is None
+                and "✓ 已开工" not in session.dump
+            ) else "FAIL",
+        })
+
+        # Real step 2: leave and return before launch -> timer restarts at 0.
+        session.press("团队库", ["新建团队草稿"])
+        session.press("需求工作台", ["可开工", "开工 ⌘↵", "必填"])
+        time.sleep(0.5)
+        session.refresh()
+        reset_metrics = parse_metrics_dump(session.dump)
+        reset_badge = parse_frozen_badge(session.dump)
+        session.phase_dumps["reset"] = session.dump
+        session.screenshot("v2-09.2-reentered-reset.png")
+        session.steps.append({
+            "action": "metrics_reentry_reset", "target": "reenter-before-launch",
+            "readings": reset_metrics, "frozen_badge": reset_badge,
+            "verdict": "PASS" if (
+                reset_metrics.get("inputs") == "0"
+                and reset_metrics.get("clicks") == "0"
+                and reset_metrics.get("req") == "0"
+                and float(reset_metrics.get("used") or "99") < 2.0
+                and reset_badge is None
+                and "✓ 已开工" not in session.dump
+            ) else "FAIL",
+        })
+
+        # Real step 3: input + generate + launch -> freeze.
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        prelaunch_metrics = parse_metrics_dump(session.dump)
+        session.phase_dumps["prelaunch"] = session.dump
+        session.press("开工 ⌘↵", [
+            "✓ 已开工", "已定格 · 提交时", "撤回窗口 ", "用时 ",
+        ])
+        time.sleep(0.5)
+        session.refresh()
+        frozen_metrics = parse_metrics_dump(session.dump)
+        frozen_badge = parse_frozen_badge(session.dump)
+        strip_metrics = parse_strip_metrics(session.dump)
+        run_row = latest_run_row()
+        run_label = f"RUN-{int(run_row['run_no']):03d}"
+        session.phase_dumps["launched"] = session.dump
+        session.screenshot("v2-09.2-frozen.png")
+        session.steps.append({
+            "action": "metrics_launch_frozen", "target": "launch-freeze",
+            "readings": frozen_metrics, "frozen_badge": frozen_badge,
+            "strip_metrics": strip_metrics, "run_label": run_label,
+            "prelaunch_inputs": prelaunch_metrics.get("inputs"),
+            "prelaunch_clicks": prelaunch_metrics.get("clicks"),
+            "verdict": "PASS" if (
+                frozen_badge is not None
+                and strip_metrics.get("elapsed") == frozen_badge
+                and strip_metrics.get("inputs") == frozen_metrics.get("inputs")
+                and strip_metrics.get("clicks") == frozen_metrics.get("clicks")
+                and frozen_metrics.get("used") == frozen_badge
+                and frozen_metrics.get("inputs") == "1"
+                and int(frozen_metrics.get("clicks") or "0") >= 1
+                and run_label in session.dump
+                and f"已定格 · 提交时 {frozen_badge} s" in session.dump
+                and f"用时 {strip_metrics.get('elapsed')} s（目标 ≤ 90 s）· 必填 0 · 输入 {strip_metrics.get('inputs')} 次 · 点击 {strip_metrics.get('clicks')} 次" in session.dump
+            ) else "FAIL",
+        })
+
+        # Real step 4: wait 1.5 s -> frozen values unchanged.
+        time.sleep(1.6)
+        session.refresh()
+        stable_metrics = parse_metrics_dump(session.dump)
+        stable_badge = parse_frozen_badge(session.dump)
+        stable_strip = parse_strip_metrics(session.dump)
+        session.phase_dumps["stable"] = session.dump
+        session.screenshot("v2-09.2-after-1.5s.png")
+        session.steps.append({
+            "action": "metrics_frozen_stable", "target": "after-1.6s",
+            "readings": stable_metrics, "frozen_badge": stable_badge,
+            "strip_metrics": stable_strip,
+            "verdict": "PASS" if (
+                stable_badge == frozen_badge
+                and stable_metrics.get("used") == frozen_metrics.get("used")
+                and stable_metrics.get("inputs") == frozen_metrics.get("inputs")
+                and stable_metrics.get("clicks") == frozen_metrics.get("clicks")
+                and stable_strip == strip_metrics
+            ) else "FAIL",
+        })
+
+        # Real step 5: leave and return after launch -> frozen values kept.
+        session.press("团队库", ["新建团队草稿"])
+        session.press("需求工作台", ["已定格 · 提交时", "✓ 已开工", "用时 "])
+        time.sleep(0.5)
+        session.refresh()
+        reenter_metrics = parse_metrics_dump(session.dump)
+        reenter_badge = parse_frozen_badge(session.dump)
+        reenter_strip = parse_strip_metrics(session.dump)
+        session.phase_dumps["reentered"] = session.dump
+        session.screenshot("v2-09.2-reentered-kept.png")
+        session.steps.append({
+            "action": "metrics_reentry_keeps_frozen", "target": "reenter-after-launch",
+            "readings": reenter_metrics, "frozen_badge": reenter_badge,
+            "strip_metrics": reenter_strip,
+            "verdict": "PASS" if (
+                reenter_badge == frozen_badge
+                and reenter_metrics.get("used") == frozen_metrics.get("used")
+                and reenter_strip == strip_metrics
+                and run_label in session.dump
+            ) else "FAIL",
+        })
+
+        # Real step 6: restart the real client -> localStorage keeps launched+frozen.
+        stop_client(runner, binary)
+        launch_client(runner, binary, evidence, "restart", session)
+        session.press("需求工作台", ["已定格 · 提交时", "✓ 已开工", "用时 "])
+        time.sleep(0.5)
+        session.refresh()
+        restart_metrics = parse_metrics_dump(session.dump)
+        restart_badge = parse_frozen_badge(session.dump)
+        restart_strip = parse_strip_metrics(session.dump)
+        session.phase_dumps["restarted"] = session.dump
+        session.screenshot("v2-09.2-restarted.png")
+        session.steps.append({
+            "action": "metrics_restart_keeps_frozen", "target": "client-restart",
+            "readings": restart_metrics, "frozen_badge": restart_badge,
+            "strip_metrics": restart_strip, "run_label": run_label,
+            "verdict": "PASS" if (
+                restart_badge == frozen_badge
+                and restart_metrics.get("used") == frozen_metrics.get("used")
+                and restart_strip == strip_metrics
+                and run_label in session.dump
+                and "✓ 已开工" in session.dump
             ) else "FAIL",
         })
         return
@@ -2273,6 +2455,50 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "09.2":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(sel)=>{const el=document.querySelector(sel);"
+            "return el?el.innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const setVal=(sel,v)=>{const el=$(sel); if(!el) throw new Error('missing '+sel);"
+            "el.value=v; fire(el,'input'); fire(el,'change');};\n"
+            + "    const read=()=>({bar:txt('#metricsBar'),req:txt('#mReq'),inputs:txt('#mIn'),"
+            "clicks:txt('#mClick'),used:txt('#mUsed'),frozen:txt('#mFrozen'),goal:txt('#mGoal'),"
+            "strip:txt('#stripMetrics'),stripExists:!!$('#launchStrip'),runId:txt('#stripRunId'),"
+            "m:window.__v6.metrics()});\n"
+            + "    $('#nav-launch').click();\n"
+            + "    setVal('#plainInput','对账页要支持差异导出');\n"
+            + "    $('#genDraft').click();\n"
+            + "    await sleep(300);\n"
+            + "    const drafted=read();\n"
+            + "    $('#nav-draft').click(); $('#nav-launch').click();\n"
+            + "    await sleep(120);\n"
+            + "    const reentered=read();\n"
+            + "    setVal('#plainInput','对账页要支持差异导出');\n"
+            + "    $('#genDraft').click();\n"
+            + "    await sleep(300);\n"
+            + "    $('#launchBtn').click();\n"
+            + "    await sleep(200);\n"
+            + "    const launched=read();\n"
+            + "    await sleep(1600);\n"
+            + "    const after15s=read();\n"
+            + "    $('#nav-launch').click();\n"
+            + "    await sleep(150);\n"
+            + "    const reenteredLaunchPage=read();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    await sleep(150);\n"
+            + "    const reenteredLaunched=read();\n"
+            + "    R.draft={launchBtn:$('#launchBtn')?{disabled:$('#launchBtn').hasAttribute('disabled'),text:$('#launchBtn').innerText}:null,"
+            "checks:Array.from(document.querySelectorAll('#checks .check')).map(x=>x.innerText.replace(/\\s+/g,' ')),"
+            "draftTitle:$('#draftTitle')?$('#draftTitle').value:null,"
+            "draftAcc:$('#draftAcc')?$('#draftAcc').value:null};\n"
+            + "    R.metricsFrozen={drafted:drafted,reentered:reentered,launched:launched,"
+            "after15s:after15s,reenteredLaunchPage:reenteredLaunchPage,"
+            "reenteredLaunched:reenteredLaunched};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2531,6 +2757,8 @@ def compute_parity(
     if slice_id == "08.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "09.1" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "09.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -3366,6 +3594,148 @@ def compute_parity(
             "match": proto_ok and all(real.values()),
             "note": "四读数与目标标签两侧同构：必填恒 0；输入 0→1（一句话）→1（生成不增）→2（标题首次编辑 +1；同一字段再编辑不增）；点击随生成按钮 +1、标题编辑不增；已用读数格式 X.X 秒，真机真实等待至 90.4 s 出现「超 90 s」徽标且 >90.0，原型由探针把 start 拨回 95 s 并 render+350ms tick 得到同构态（真机 95 s 等待不必要）。#mGoal 的 title=「口径标签，不是读数」与 .metrics.over 红样式由 tests/test_launch_gates.py 第 20 段与截图 evidence/REQ-V2-09.1/screenshots/v2-09.1-over90.png 佐证（axctl dump 不暴露 class/title 属性）。",
         }
+    if slice_id == "09.2":
+        phase = phase_dumps or {}
+        pm = dom.get("metricsFrozen") or {}
+        p_drafted = pm.get("drafted") or {}
+        p_reset = pm.get("reentered") or {}
+        p_launched = pm.get("launched") or {}
+        p_stable = pm.get("after15s") or {}
+        p_reenter_page = pm.get("reenteredLaunchPage") or {}
+        p_reenter = pm.get("reenteredLaunched") or {}
+
+        def r_state(name):
+            text = phase.get(name, "")
+            return {
+                "metrics": parse_metrics_dump(text),
+                "frozen": parse_frozen_badge(text),
+                "strip": parse_strip_metrics(text),
+                "strip_exists": "✓ 已开工" in text and "撤回窗口" in text,
+                "run_label_present": bool(re.search(r"RUN-\d{3}", text)),
+            }
+
+        r_drafted = r_state("drafted")
+        r_reset = r_state("reset")
+        r_launched = r_state("launched")
+        r_stable = r_state("stable")
+        r_reenter = r_state("reentered")
+        r_restart = r_state("restarted")
+
+        def frozen_text_ok(value):
+            return bool(re.match(r"^已定格 · 提交时 \d+\.\d s$", str(value or "")))
+
+        def strip_text_ok(strip, bar):
+            return (
+                bool(strip)
+                and strip.get("elapsed") == bar.get("used")
+                and strip.get("inputs") == bar.get("inputs")
+                and strip.get("clicks") == bar.get("clicks")
+            )
+
+        launched_badge = r_launched["frozen"]
+        launched_strip = r_launched["strip"]
+        real = {
+            "drafted_before_launch": (
+                r_drafted["metrics"].get("inputs") == "1"
+                and int(r_drafted["metrics"].get("clicks") or "0") >= 1
+                and bool(re.match(r"^\d+\.\d$", str(r_drafted["metrics"].get("used") or "")))
+                and float(r_drafted["metrics"].get("used") or "0") > 0.0
+                and r_drafted["frozen"] is None
+                and not r_drafted["strip_exists"]
+            ),
+            "reentry_resets_before_launch": (
+                r_reset["metrics"].get("inputs") == "0"
+                and r_reset["metrics"].get("clicks") == "0"
+                and float(r_reset["metrics"].get("used") or "99") < 2.0
+                and r_reset["frozen"] is None
+                and not r_reset["strip_exists"]
+            ),
+            "launch_frozen_badge": bool(launched_badge)
+            and f"已定格 · 提交时 {launched_badge} s" in phase.get("launched", ""),
+            "launch_frozen_equals_strip": (
+                bool(launched_strip)
+                and launched_strip.get("elapsed") == launched_badge
+                and strip_text_ok(launched_strip, r_launched["metrics"])
+                and r_launched["strip_exists"]
+                and r_launched["run_label_present"]
+            ),
+            "frozen_stable_after_1_6s": (
+                r_stable["frozen"] == launched_badge
+                and r_stable["strip"] == launched_strip
+                and r_stable["metrics"].get("used") == r_launched["metrics"].get("used")
+                and r_stable["metrics"].get("inputs") == r_launched["metrics"].get("inputs")
+                and r_stable["metrics"].get("clicks") == r_launched["metrics"].get("clicks")
+            ),
+            "reenter_keeps_frozen": (
+                r_reenter["frozen"] == launched_badge
+                and r_reenter["strip"] == launched_strip
+                and r_reenter["metrics"].get("used") == r_launched["metrics"].get("used")
+                and r_reenter["strip_exists"]
+            ),
+            "restart_keeps_frozen": (
+                r_restart["frozen"] == launched_badge
+                and r_restart["strip"] == launched_strip
+                and r_restart["metrics"].get("used") == r_launched["metrics"].get("used")
+                and r_restart["strip_exists"]
+                and r_restart["run_label_present"]
+            ),
+        }
+        badge_match = re.match(
+            r"^已定格 · 提交时 (\d+\.\d) s$", str(p_launched.get("frozen") or "")
+        )
+        strip_match = re.match(
+            r"^用时 (\d+\.\d) s（目标 ≤ 90 s）· 必填 0 · 输入 (\d+) 次 · 点击 (\d+) 次$",
+            str(p_launched.get("strip") or ""),
+        )
+        pfrozen = ((p_launched.get("m") or {}).get("frozen") or {})
+        proto_ok = (
+            p_drafted.get("inputs") == "1"
+            and int(p_drafted.get("clicks") or "0") >= 1
+            and bool(re.match(r"^\d+\.\d$", str(p_drafted.get("used") or "")))
+            and p_drafted.get("frozen") is None
+            and p_drafted.get("stripExists") is False
+            and p_reset.get("inputs") == "0"
+            and p_reset.get("clicks") == "0"
+            and float(p_reset.get("used") or "99") < 2.0
+            and p_reset.get("frozen") is None
+            and p_reset.get("stripExists") is False
+            and frozen_text_ok(p_launched.get("frozen"))
+            and bool(pfrozen)
+            and p_launched.get("stripExists") is True
+            and bool(badge_match)
+            and bool(strip_match)
+            and badge_match.group(1) == strip_match.group(1)
+            and int(strip_match.group(2)) == int(pfrozen.get("inputs", -1))
+            and int(strip_match.group(3)) == int(pfrozen.get("clicks", -1))
+            and p_stable.get("frozen") == p_launched.get("frozen")
+            and p_stable.get("strip") == p_launched.get("strip")
+            and p_stable.get("used") == p_launched.get("used")
+            and p_reenter.get("frozen") == p_launched.get("frozen")
+            and p_reenter.get("strip") == p_launched.get("strip")
+            and p_reenter.get("used") == p_launched.get("used")
+            and p_reenter.get("stripExists") is True
+            and p_reenter_page.get("frozen") == p_launched.get("frozen")
+            and p_reenter_page.get("used") == p_launched.get("used")
+            and p_reenter_page.get("inputs") == p_launched.get("inputs")
+            and p_reenter_page.get("clicks") == p_launched.get("clicks")
+        )
+        parity["metrics_frozen"] = {
+            "prototype": {
+                "drafted": p_drafted, "reentered": p_reset, "launched": p_launched,
+                "after15s": p_stable, "reenteredLaunchPage": p_reenter_page,
+                "reenteredLaunched": p_reenter,
+            },
+            "real_client": {
+                **real,
+                "drafted": r_drafted, "reset": r_reset, "launched": r_launched,
+                "stable": r_stable, "reentered": r_reenter, "restarted": r_restart,
+            },
+            "match": proto_ok and all(real.values()) and (
+                launched_badge is not None
+                and launched_strip.get("elapsed") == launched_badge
+            ),
+            "note": "定格徽标「已定格 · 提交时 X.X s」与 strip「用时 X.X s（目标 ≤ 90 s）· 必填 0 · 输入 N 次 · 点击 N 次」两侧同构，数值取各自真实冻结时刻（原型约 0.5 s / 真机按实测），按同值关系与格式对照；未开工重进两侧均清零（已用 <2.0、输入/点击 0、无徽标无 strip）；已开工重进后计量条冻结值保持（原型在开工页校验计量条、回到草案页 strip 仍在且值相同；真机为单页，切走再回同时保留计量条与 strip）。原型为单会话内存态（无 localStorage），客户端重启后仍保持定格与 strip 为真机按任务要求新增的 localStorage 持久化（maestro.v2.launchByPlan 按 plan 存 launched+frozen），真机重启步骤已验证，原型侧无对应机制并在此说明。",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -3848,6 +4218,8 @@ def main() -> int:
         parity_keys += ("withdraw_expired",)
     if slice_id == "09.1":
         parity_keys += ("metrics_bar",)
+    if slice_id == "09.2":
+        parity_keys += ("metrics_frozen",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
