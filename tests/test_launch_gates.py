@@ -80,6 +80,12 @@ def main() -> int:
         '已生成草案：${flowName} · 置信 ${confidence}',
         '已切流程：${flowName}',
         '四检（开工页同源，随本机状态变）：',
+        'id="draftAcc"',
+        'id="reviseInput"',
+        'id="reviseApply"',
+        'id="check-acc"',
+        '验收不足 2 条',
+        'LAST_DRAFT_KEY',
     ):
         check(token in page, f"V2-03.2 frontend flow parity missing: {token}")
 

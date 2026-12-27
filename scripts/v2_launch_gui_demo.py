@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,7 @@ UPDATES_STATE = (
     Path.home() / "Library/Application Support/local.maestro.desktop/runtime/updates/state"
 )
 PACK_POINTERS = ("active.json", "boot.json")
+_active_process: list = []
 
 # Prototype FLOWS keyword sentences used by slice 03.2.
 FLOW_INPUTS = [
@@ -58,6 +60,10 @@ ANCHOR_TOKENS = {
     "#wizFlow-D": "合规与治理",
     "#nodeRow-N1..N9": "节点 × 人 × 工具 9 个节点 = 8 Agent + 1 人工审批",
     "#wizFlow-A/B/C/D": "切换流程（可改建议，非结论）",
+    "#lc-acc": "acc 3 条验收",
+    "#reviseInput": "一句话修订",
+    "#reviseApply": "改这一处",
+    "#check-acc": "3 条验收已就绪",
 }
 
 
@@ -71,6 +77,32 @@ def evidence_fields() -> dict[str, str]:
 
 def run(runner: harness.Runner, cmd: list[str], cwd: Path | None = None):
     return runner.run(cmd, cwd=str(cwd) if cwd else None)
+
+
+def clear_stale_daemon_publication() -> None:
+    """Clean crash evidence from a previous harness-killed client before launching.
+
+    The product deliberately blocks daemon respawn on a stale publication
+    (PCR-I1.1-015-003). This verification harness terminates the client between
+    scenarios, so before each launch it removes the publication only when its
+    recorded pid is provably dead, preserving the stale lock as evidence.
+    """
+    runtime = UPDATES_STATE.parent.parent
+    pub = runtime / "daemon.json"
+    if not pub.is_file():
+        return
+    try:
+        data = json.loads(pub.read_text(encoding="utf-8"))
+        pid = int(data.get("pid", 0))
+        if pid > 0:
+            os.kill(pid, 0)
+            return  # live daemon: do not touch
+    except (OSError, ValueError, TypeError):
+        pass
+    pub.unlink(missing_ok=True)
+    lock = runtime / "daemon.lock"
+    if lock.is_file():
+        lock.rename(runtime / f"daemon.lock.stale-{time.time_ns()}-{os.getpid()}-0")
 
 
 @contextmanager
@@ -106,6 +138,8 @@ class GuiSession:
         self.dump = ""
         self.flow_dumps: dict[str, str] = {}
         self.switch_dump = ""
+        self.reloaded_dump = ""
+        self.phase_dumps: dict[str, str] = {}
 
     def refresh(self) -> str:
         self.dump = run(self.runner, [self.axctl, "dump", str(self.pid), "80"]).stdout
@@ -181,8 +215,52 @@ class GuiSession:
         })
 
 
-def run_gui_scenario(session: GuiSession, slice_id: str) -> None:
+def run_gui_scenario(
+    session: GuiSession,
+    slice_id: str,
+    binary: Path,
+    runner: harness.Runner,
+    evidence: Path,
+) -> None:
     session.press("需求工作台", ["一句话开工", "生成开工方案"])
+    if slice_id == "03.3":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["acc 3 条验收", "3 条验收已就绪", "对账差异清单可导出"])
+        session.phase_dumps["default"] = session.dump
+        session.screenshot("v2-03.3-default.png")
+        session.type_into("一句话修订", "只留一条验收")
+        session.press("改这一处", ["acc 1 条验收", "验收不足 2 条", "未全绿"])
+        session.phase_dumps["one"] = session.dump
+        session.screenshot("v2-03.3-one-acc.png")
+        session.type_into("一句话修订", "再加一条验收：导出要带时间戳")
+        session.press("改这一处", ["acc 2 条验收", "2 条验收已就绪", "导出要带时间戳"])
+        session.phase_dumps["two"] = session.dump
+        session.screenshot("v2-03.3-two-acc.png")
+        # Relaunch real client: verify DB-backed draft survives reload.
+        old = runner.popen  # keep runner handle stable
+        harness.cleanup_process(runner, _active_process[0], binary)
+        clear_stale_daemon_publication()
+        process = old(
+            [str(binary)],
+            cwd=str(ROOT),
+            stdout_path=str(evidence / "logs" / "client-reload-stdout.log"),
+            stderr_path=str(evidence / "logs" / "client-reload-stderr.log"),
+        )
+        _active_process[0] = process
+        session.pid = process.pid
+        for _ in range(60):
+            if "AXWindow" in session.refresh() and "Maestro Daemon · 已连接" in session.dump:
+                break
+            time.sleep(0.5)
+        session.press("需求工作台", ["一句话开工", "生成开工方案"])
+        session.dump_read(["acc 2 条验收", "导出要带时间戳"], "restored-after-daemon")
+        session.dump_read(
+            ["acc 2 条验收", "导出要带时间戳", "2 条验收已就绪"],
+            "reload-persistence",
+        )
+        session.reloaded_dump = session.dump
+        session.screenshot("v2-03.3-reload.png")
+        return
     if slice_id == "03.2":
         for key, text, name, wf, count, conf in FLOW_INPUTS:
             session.type_into("一句话输入", text)
@@ -249,6 +327,7 @@ def prototype_probe_js(slice_id: str) -> str:
         acc:d.acc.slice(),
         toast:lastToast,
         draftReadyBadge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,
+        draftAcc:$('#draftAcc')?$('#draftAcc').value:null,
         checks:Array.from(document.querySelectorAll('#checks .check')).map(x=>x.innerText.replace(/\\s+/g,' ')),
         launchBtn:$('#launchBtn')?{disabled:$('#launchBtn').hasAttribute('disabled'),text:$('#launchBtn').innerText}:null,
         launchChecks:$('#launchChecks')?$('#launchChecks').innerText.replace(/\\s+/g,' '):null,
@@ -272,6 +351,19 @@ def prototype_probe_js(slice_id: str) -> str:
             "toast:ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null};\n"
             "  }catch(e){ R.error=e.message; }\n"
             "  return JSON.stringify(R);\n})()"
+        )
+    if slice_id == "03.3":
+        return (
+            "(() => {\n" + common
+            + "    R.initial=gen('对账页要支持差异导出');\n"
+            + "    const setAcc=v=>{const el=$('#draftAcc'); el.value=v; fire(el,'input'); fire(el,'change');"
+            "  const d=window.__v6.state().draft;"
+            "  return {acc:d.acc.slice(), chip:$('#lc-acc')?$('#lc-acc').innerText.replace(/\\s+/g,' '):null,"
+            "goalReason:window.__v6.checkReason().goal};};\n"
+            + "    R.one=setAcc('对账差异清单可导出');\n"
+            + "    R.two=setAcc('对账差异清单可导出\\n导出要带时间戳');\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
         )
     return (
         "(() => {\n" + common
@@ -308,9 +400,13 @@ def compute_parity(
     steps: list[dict],
     flow_dumps: dict[str, str],
     switch_dump: str,
+    reloaded_dump: str = "",
+    phase_dumps: dict[str, str] | None = None,
 ) -> tuple[list[dict], dict]:
     if slice_id == "03.2":
         dump = "\n".join([dump] + list(flow_dumps.values()) + [switch_dump])
+    if slice_id == "03.3" and phase_dumps:
+        dump = "\n".join([dump, reloaded_dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -325,7 +421,7 @@ def compute_parity(
         checks.append({"anchor": anchor, "status": "PASS" if ok else "DIFF", "readback": token})
 
     launch = dom.get("launch", {})
-    draft = dom.get("draft") or dom.get("flowA") or {}
+    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or {}
     parity: dict = {
         "launch_stripe": {
             "prototype": launch.get("stripe"),
@@ -413,6 +509,45 @@ def compute_parity(
     )
     parity["draft_title"]["match"] = parity["draft_title"]["real_client"]
     parity["draft_acceptance"]["match"] = parity["draft_acceptance"]["real_client"]
+    if slice_id == "03.3":
+        step_names = {
+            "default": "press:生成开工方案",
+            "one": "press:改这一处",
+            "restore": "press:改这一处",
+        }
+        first_revise = next((s for s in steps if s["action"] + ":" + s.get("target", "") == step_names["one"]), None)
+        second_revise = next((s for s in reversed(steps) if s["action"] + ":" + s.get("target", "") == step_names["restore"]), None)
+        reload_step = next((s for s in steps if s["action"] + ":" + s.get("target", "") == "dump_read:reload-persistence"), None)
+        parity["acceptance_edits"] = {
+            "prototype": {
+                "initial": dom.get("initial", {}).get("acc"),
+                "one": dom.get("one", {}),
+                "two": dom.get("two", {}),
+            },
+            "real_client": {
+                "default": "acc 3 条验收" in dump and "3 条验收已就绪" in dump,
+                "one": "acc 1 条验收" in dump and "验收不足 2 条" in dump,
+                "two": "acc 2 条验收" in dump and "2 条验收已就绪" in dump and "导出要带时间戳" in dump,
+                "reload": "acc 2 条验收" in reloaded_dump and "导出要带时间戳" in reloaded_dump,
+            },
+            "steps": {
+                "default": step_by_target.get(("press", "生成开工方案"), {}).get("verdict"),
+                "one": first_revise["verdict"] if first_revise else None,
+                "two": second_revise["verdict"] if second_revise else None,
+                "reload": reload_step["verdict"] if reload_step else None,
+            },
+            "match": (
+                len(dom.get("initial", {}).get("acc") or []) == 3
+                and len(dom.get("one", {}).get("acc") or []) == 1
+                and dom.get("one", {}).get("goalReason") == "验收不足 2 条"
+                and len(dom.get("two", {}).get("acc") or []) == 2
+                and "导出要带时间戳" in (dom.get("two", {}).get("acc") or [])
+                and "acc 3 条验收" in dump and "acc 1 条验收" in dump
+                and "验收不足 2 条" in dump and "acc 2 条验收" in dump
+                and "acc 2 条验收" in reloaded_dump and "导出要带时间戳" in reloaded_dump
+                and all(s["verdict"] == "PASS" for s in steps)
+            ),
+        }
     return checks, parity
 
 
@@ -444,6 +579,7 @@ def main() -> int:
         raise SystemExit(f"release client missing: {binary}")
 
     pack_stashed = False
+    clear_stale_daemon_publication()
     with builtin_ui_only() as pack_stashed:
         process = runner.popen(
             [str(binary)],
@@ -451,15 +587,17 @@ def main() -> int:
             stdout_path=str(evidence / "logs" / "client-stdout.log"),
             stderr_path=str(evidence / "logs" / "client-stderr.log"),
         )
+        _active_process.clear()
+        _active_process.append(process)
         try:
             session = GuiSession(runner, axctl, keyctl, process.pid, evidence)
             for _ in range(60):
-                if "AXWindow" in session.refresh():
+                if "AXWindow" in session.refresh() and "Maestro Daemon · 已连接" in session.dump:
                     break
                 time.sleep(0.5)
             if "AXWindow" not in session.dump:
                 raise RuntimeError("real client AXWindow never appeared")
-            run_gui_scenario(session, slice_id)
+            run_gui_scenario(session, slice_id, binary, runner, evidence)
             (evidence / "logs" / f"axdump-{slice_id}.txt").write_text(session.dump, encoding="utf-8")
         finally:
             harness.cleanup_process(runner, process, binary)
@@ -467,7 +605,8 @@ def main() -> int:
     proto = prototype_check(runner, slice_id, evidence)
     checks, parity = compute_parity(
         slice_id, proto.get("dom", {}), session.dump, session.steps,
-        session.flow_dumps, session.switch_dump,
+        session.flow_dumps, session.switch_dump, session.reloaded_dump,
+        session.phase_dumps,
     )
     parity_keys = (
         "launch_stripe", "launch_checks_label", "launch_btn",
@@ -475,6 +614,8 @@ def main() -> int:
     )
     if slice_id == "03.2":
         parity_keys += ("flows", "flow_switch")
+    if slice_id == "03.3":
+        parity_keys += ("acceptance_edits",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

@@ -52,6 +52,10 @@ interface DraftState {
   readonly candidates: readonly string[];
   readonly nodes: readonly DraftNodeView[];
   readonly plan: ExecutionPlanView | null;
+  readonly workItemId: string;
+  readonly workItemRevisionId: string;
+  readonly workflowVersionId: string;
+  readonly teamVersionId: string;
   readonly checks: readonly LaunchCheckView[];
   readonly ready: boolean;
 }
@@ -67,9 +71,16 @@ const EMPTY_DRAFT: DraftState = {
   candidates: [],
   nodes: [],
   plan: null,
+  workItemId: "",
+  workItemRevisionId: "",
+  workflowVersionId: "",
+  teamVersionId: "",
   checks: [],
   ready: false,
 };
+
+const LAST_DRAFT_KEY = "maestro.v2.lastDraft";
+const LAST_PLAN_KEY = "maestro.v2.lastPlanId";
 
 /** Frozen flow names and codes from `prototype/maestro_v6_demo.html` FLOWS. */
 const FLOW_TABS: readonly { readonly key: string; readonly name: string; readonly wf: string }[] = [
@@ -100,6 +111,73 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState("");
+  const [reviseText, setReviseText] = useState("");
+
+  const rememberDraft = useCallback((value: DraftState) => {
+    if (!value.plan) return;
+    try {
+      localStorage.setItem(LAST_PLAN_KEY, value.plan.executionPlanId);
+      localStorage.setItem(LAST_DRAFT_KEY, JSON.stringify({
+        raw: value.raw,
+        title: value.title,
+        acceptance: value.acceptance,
+        flowKey: value.flowKey,
+        flowName: value.flowName,
+        wf: value.wf,
+        confidence: value.confidence,
+        candidates: value.candidates,
+        nodes: value.nodes,
+        plan: value.plan,
+        workItemId: value.workItemId,
+        workItemRevisionId: value.workItemRevisionId,
+        workflowVersionId: value.workflowVersionId,
+        teamVersionId: value.teamVersionId,
+      }));
+    } catch {
+      // Storage is an optional UI restore hint; the DB plan remains authoritative.
+    }
+  }, []);
+
+  const persistDraft = useCallback(async (
+    state: DraftState,
+    nextTitle: string,
+    nextAcceptance: readonly string[],
+    toast?: string,
+  ) => {
+    if (!state.plan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const plan = await client.createExecutionPlan({
+        workItemId: state.workItemId,
+        workItemRevisionId: state.workItemRevisionId,
+        workflowVersionId: state.workflowVersionId,
+        teamVersionId: state.teamVersionId,
+        executorMappings: [],
+        idempotencyKey: newIdempotencyKey(),
+        rawInput: state.raw,
+        flowKey: state.flowKey,
+        title: nextTitle,
+        acceptance: [...nextAcceptance],
+      });
+      const validation = await client.validatePlan(plan.executionPlanId);
+      const next: DraftState = {
+        ...state,
+        plan,
+        title: nextTitle,
+        acceptance: [...nextAcceptance],
+        checks: [...(validation.checks ?? [])],
+        ready: validation.ready ?? false,
+      };
+      setDraft(next);
+      rememberDraft(next);
+      if (toast) setOutcome(toast);
+    } catch (cause) {
+      setError(toAppError(cause, "cid-v2-launch"));
+    } finally {
+      setBusy(false);
+    }
+  }, [client, rememberDraft]);
 
   const generate = useCallback(async (flowOverride?: string) => {
     const raw = plain.trim();
@@ -161,7 +239,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       const flowKey = payload.flowKey || plan.flowKey || "A";
       const flowName = payload.flowName || FLOW_TABS.find((f) => f.key === flowKey)?.name || "";
       const confidence = payload.conf || plan.confidence || "";
-      setDraft({
+      const next: DraftState = {
         raw,
         title: payload.title || plan.title || "",
         acceptance: payload.acc || plan.acceptance || [],
@@ -172,9 +250,16 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         candidates: payload.cands || [],
         nodes: payload.nodes || [],
         plan,
+        workItemId: workItem.work_item_id,
+        workItemRevisionId:
+          workItem.current_revision_id || `wr-${workItem.work_item_id}`,
+        workflowVersionId,
+        teamVersionId,
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
-      });
+      };
+      setDraft(next);
+      rememberDraft(next);
       setOutcome(
         flowOverride
           ? `已切流程：${flowName}`
@@ -185,7 +270,43 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     } finally {
       setBusy(false);
     }
-  }, [client, plain]);
+  }, [client, plain, rememberDraft]);
+
+  // Restore last draft after a client reload, re-validating against the real DB
+  // plan id so the UI never shows edits that were not persisted.
+  useEffect(() => {
+    let active = true;
+    try {
+      const savedId = localStorage.getItem(LAST_PLAN_KEY);
+      const rawSaved = localStorage.getItem(LAST_DRAFT_KEY);
+      if (!savedId || !rawSaved) return;
+      const saved = JSON.parse(rawSaved) as Partial<DraftState>;
+      if (!saved.plan || saved.plan.executionPlanId !== savedId) return;
+      const restore = async (attempt: number): Promise<void> => {
+        if (!active) return;
+        try {
+          const result = await client.validatePlan(savedId);
+          if (!active) return;
+          setDraft((previous) => previous.plan ? previous : {
+            ...EMPTY_DRAFT,
+            ...saved,
+            checks: [...(result.checks ?? [])],
+            ready: result.ready ?? false,
+          });
+          setPlain(saved.raw || "");
+        } catch {
+          // Daemon may still be starting after a cold relaunch; retry briefly.
+          if (active && attempt < 20) {
+            window.setTimeout(() => { void restore(attempt + 1); }, 500);
+          }
+        }
+      };
+      void restore(0);
+    } catch {
+      // Ignore malformed local hint.
+    }
+    return () => { active = false; };
+  }, [client]);
 
   useEffect(() => {
     if (draft.plan) {
@@ -201,12 +322,47 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
 
   const chipFor = (key: string, label: string): string => {
     const check = draft.checks.find((item) => item.k === key);
+    if (key === "acc") {
+      return draft.plan ? `${label} ${draft.acceptance.length} 条验收` : `${label} 待草案`;
+    }
     if (!check) return `${label} 待草案`;
     if (key === "goal") return `${label} ${draft.title ? "标题已抽到" : check.detail}`;
-    if (key === "acc") return `${label} ${draft.acceptance.length} 条验收`;
     if (key === "crew") return `${label} ${check.detail}`;
     return `${label} ${check.detail}`;
   };
+
+  const applyRevise = useCallback(() => {
+    const text = reviseText.trim();
+    if (!draft.plan) {
+      setError(toAppError(new Error("先写一句话生成草案"), "cid-v2-launch"));
+      return;
+    }
+    if (!text) {
+      setError(toAppError(new Error("说一句要改什么"), "cid-v2-launch"));
+      return;
+    }
+    let nextAcceptance = [...draft.acceptance];
+    let effect = "";
+    const add = /再加(?:一条|两条)?验收[:：]?\s*(.+)$/.exec(text);
+    const del = /删(?:掉|除|一条)?验收[:：]?\s*(.+)$/.exec(text);
+    if (add?.[1]) {
+      const line = add[1].trim();
+      nextAcceptance = [...nextAcceptance, line];
+      effect = `加验收：${line}`;
+    } else if (del?.[1]) {
+      const line = del[1].trim();
+      nextAcceptance = nextAcceptance.filter((item) => item !== line);
+      effect = `删验收：${line}`;
+    } else if (/只留一条验收|验收不足/.test(text)) {
+      nextAcceptance = [draft.acceptance[0] || "导出结果与页面一致"];
+      effect = "验收只留 1 条 → goal 红";
+    } else {
+      setError(toAppError(new Error("未命中修订规则；支持「再加一条验收：…」「删一条验收：…」"), "cid-v2-launch"));
+      return;
+    }
+    setReviseText("");
+    void persistDraft(draft, draft.title, nextAcceptance, `已改一处：${effect}`);
+  }, [draft, persistDraft, reviseText]);
 
   return (
     <div className="maestro-page" data-req="REQ-V2-03 REQ-V2-04">
@@ -249,7 +405,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   key={key}
                   id={`lc-${key}`}
                   data-ok={
-                    draft.checks.find((item) => item.k === key)?.ok ? "true" : "false"
+                    (key === "acc"
+                      ? draft.acceptance.length >= 2
+                      : Boolean(draft.checks.find((item) => item.k === key)?.ok))
+                      ? "true" : "false"
                   }
                 >
                   {chipFor(key, label)}
@@ -327,7 +486,33 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     }))
                   }
                   style={{ width: "100%" }}
+                  onBlur={() => {
+                    const next = draft.acceptance.map((item) => item.trim()).filter(Boolean);
+                    if (next.join("\n") !== draft.acceptance.join("\n")) {
+                      void persistDraft(draft, draft.title, next);
+                    }
+                  }}
                 />
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <input
+                  id="reviseInput"
+                  aria-label="一句话修订"
+                  title="一句话修订"
+                  type="text"
+                  placeholder="例如：再加一条验收：导出要带时间戳"
+                  value={reviseText}
+                  onChange={(event) => setReviseText(event.target.value)}
+                  style={{ minWidth: 260, marginRight: 6 }}
+                />
+                <Button id="reviseApply" size="small" type="primary" disabled={busy} onClick={applyRevise}>
+                  改这一处
+                </Button>
+              </div>
+              <div id="check-acc" style={{ marginTop: 8 }}>
+                {draft.acceptance.length >= 2
+                  ? `${draft.acceptance.length} 条验收已就绪`
+                  : "验收不足 2 条"}
               </div>
               <div id="checks" style={{ marginTop: 12 }}>
                 {draft.checks.map((check) => (
