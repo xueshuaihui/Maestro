@@ -1060,6 +1060,23 @@
           "items": {
             "type": "object"
           }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["k", "name", "ok", "detail"],
+            "properties": {
+              "k": {"type": "string"},
+              "name": {"type": "string"},
+              "ok": {"type": "boolean"},
+              "detail": {"type": "string"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "ready": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -1178,6 +1195,39 @@
           }
         },
         "idempotency_key": {
+          "type": "string"
+        },
+        "raw_input": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flow_key": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "crew_mapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "tool_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "draft_json": {
           "type": "string"
         }
       },
@@ -2605,6 +2655,24 @@
           "type": "string"
         },
         "snapshot_hash": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "flow_key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "draft_json": {
           "type": "string"
         }
       },

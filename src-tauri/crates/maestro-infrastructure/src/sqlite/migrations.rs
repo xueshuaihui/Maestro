@@ -87,6 +87,8 @@ pub const PUBLISHED_MIGRATIONS: &[(u32, Option<&str>, &str)] = &[
     // 0006_v1_5_to_v1_6.sql — built-in workflow identity (builtin_key) and
     // deprecation metadata on workflow_versions.
     (6, Some("1.5.0"), "1.6.0"),
+    // 0007_v1_6_to_v1_7.sql — V2.0 one-line launch execution plans and draft confidence.
+    (7, Some("1.6.0"), "1.7.0"),
 ];
 
 /// The version a database reaches after every applicable migration.
@@ -989,13 +991,13 @@ mod tests {
     fn loads_every_published_migration_in_order() {
         let files = load_migrations(&repo_migrations()).expect("load");
         let versions: Vec<u32> = files.iter().map(|file| file.version).collect();
-        assert_eq!(versions, vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!(versions, vec![1, 2, 3, 4, 5, 6, 7]);
         // preflight_v1_2.sql sits next to the migrations and is not one.
         assert!(files
             .iter()
             .all(|file| !file.file_name.starts_with("preflight")));
         assert!(files.iter().all(|file| file.checksum.len() == 64));
-        assert_eq!(latest_published_version(), "1.6.0");
+        assert_eq!(latest_published_version(), "1.7.0");
         // The declaration table must not drift from the directory. (Checked here
         // rather than in load_migrations: a partial directory is legitimate for
         // tooling and tests, but the shipped set must match exactly.)
@@ -1036,13 +1038,13 @@ mod tests {
 
         assert_eq!(
             applied_versions(&report),
-            vec![1, 3, 4, 5, 6],
+            vec![1, 3, 4, 5, 6, 7],
             "0002 upgrades V1.1 databases; 0001 already produced its result"
         );
         assert_eq!(waived_versions(&report), vec![2]);
         assert!(report.waived[0].reason.contains("upgrades from 1.1.0"));
 
-        assert_eq!(report.schema_version.as_deref(), Some("1.6.0"));
+        assert_eq!(report.schema_version.as_deref(), Some("1.7.0"));
         assert!(report.pre_migration_backup.is_none());
 
         // 0001 is wrapped by the runner; 0003/0004/0005 carry their own
@@ -1054,12 +1056,12 @@ mod tests {
             .collect();
         assert_eq!(
             shapes,
-            vec![(1, false), (3, true), (4, true), (5, true), (6, true)]
+            vec![(1, false), (3, true), (4, true), (5, true), (6, true), (7, true)]
         );
 
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.6.0")
+            Some("1.7.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk"), 0);
         // Enforcement is restored only after the post-commit check passed.
@@ -1140,11 +1142,11 @@ mod tests {
 
         assert_eq!(
             applied_versions(&report),
-            vec![2, 3, 4, 5, 6],
+            vec![2, 3, 4, 5, 6, 7],
             "a V1.1 database needs the data upgrade, not a second bootstrap"
         );
         assert_eq!(waived_versions(&report), vec![1]);
-        assert_eq!(report.schema_version.as_deref(), Some("1.6.0"));
+        assert_eq!(report.schema_version.as_deref(), Some("1.7.0"));
         // It already held data, so it must have been snapshotted first.
         let snapshot = report
             .pre_migration_backup
@@ -1158,7 +1160,7 @@ mod tests {
         let dir = TempDir::new();
         let (db, store) = fixture(dir.path());
         let first = runner(&db, &store).migrate(Some("1.6.0")).expect("first");
-        assert_eq!(first.applied.len(), 5);
+        assert_eq!(first.applied.len(), 6);
 
         let second = runner(&db, &store).migrate(Some("1.6.0")).expect("second");
         assert!(second.is_noop(), "nothing must be re-applied");
@@ -1760,7 +1762,7 @@ mod tests {
         let reopened = Db::open(&DbConfig::new(&path)).expect("reopen database");
         assert_eq!(
             reopened.schema_version().expect("version").as_deref(),
-            Some("1.6.0"),
+            Some("1.7.0"),
             "schema version must survive the restart"
         );
         let title: String = reopened

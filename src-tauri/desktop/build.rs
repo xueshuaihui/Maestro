@@ -267,6 +267,8 @@ fn main() {
             "rework.get",
             "rework.list",
             "rework.transition",
+            "execution.createPlan",
+            "execution.validatePlan",
             "execution.dispatchPrompt",
             "workflowRun.list",
             "executionLog.list",

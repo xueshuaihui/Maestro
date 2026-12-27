@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""V2.0 one-line launch: contract, migration, dispatch and four-gate assertions.
+
+Authority: docs/04 §3-§4, docs/12 REQ-V2-03..05, contracts/commands.yaml,
+migrations/0007_v1_6_to_v1_7.sql, prototype/probes/a.js (A2/A3/A4).
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def main() -> int:
+    # 1. Contract: both commands are declared and additive $defs carry V2 fields.
+    commands = (ROOT / "contracts/commands.yaml").read_text(encoding="utf-8")
+    for method in ("execution.createPlan", "execution.validatePlan"):
+        check(f"- method: {method}" in commands, f"{method} missing in commands.yaml")
+    schema = json.loads((ROOT / "contracts/ipc.schema.json").read_text(encoding="utf-8"))
+    defs = schema["$defs"]
+    check("checks" in defs["ValidationResult"]["properties"], "ValidationResult.checks missing")
+    check("ready" in defs["ValidationResult"]["properties"], "ValidationResult.ready missing")
+    for field in ("raw_input", "title", "acceptance", "flow_key", "confidence", "crew_mapping", "tool_reasons", "draft_json"):
+        check(field in defs["ExecutionPlanCreate"]["properties"], f"ExecutionPlanCreate.{field} missing")
+    check("confidence" in defs["ExecutionPlan"]["properties"], "ExecutionPlan.confidence missing")
+
+    # 2. Migration 0007: real SQLite upgrade from 1.6.0 snapshot.
+    conn = sqlite3.connect(":memory:")
+    conn.executescript((ROOT / "contracts/schema.sql").read_text(encoding="utf-8"))
+    conn.executescript((ROOT / "migrations/0007_v1_6_to_v1_7.sql").read_text(encoding="utf-8"))
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(execution_plans)")}
+    for field in ("execution_plan_id", "confidence", "flow_key", "title", "acceptance_json", "draft_json"):
+        check(field in columns, f"execution_plans.{field} missing after 0007")
+    version = conn.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()[0]
+    check(version == "1.7.0", f"schema_version drifted: {version}")
+    check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "foreign_key_check failed")
+    conn.close()
+
+    # 3. Dispatch branches exist in the real daemon (three-state = measured code).
+    daemon = (ROOT / "src-tauri/desktop/src/daemon.rs").read_text(encoding="utf-8")
+    for method in ("execution.createPlan", "execution.validatePlan"):
+        check(f'"{method}" =>' in daemon, f"{method} has no daemon dispatch branch")
+    runtime = (ROOT / "src-tauri/desktop/src/v2_launch.rs").read_text(encoding="utf-8")
+    check("pub fn create_plan(" in runtime, "create_plan method missing")
+    check("pub fn validate_plan(" in runtime, "validate_plan method missing")
+    check('pub const GATE_KEYS: [&str; 4] = ["goal", "route", "crew", "env"]' in runtime,
+          "four gate keys must be goal/route/crew/env")
+
+    # 4. Frontend client exposes both commands.
+    ipc = (ROOT / "src/src/shared/api/ipc.ts").read_text(encoding="utf-8")
+    check('"execution.createPlan"' in ipc and '"execution.validatePlan"' in ipc,
+          "frontend ALLOWED_COMMANDS missing V2 launch commands")
+
+    print("PASS: V2.0 launch contract / 0007 migration / daemon dispatch / frontend client")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

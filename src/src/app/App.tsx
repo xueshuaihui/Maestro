@@ -30,6 +30,7 @@ import {
 import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
 import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
+import { LaunchWorkspacePage } from "../features/launch/LaunchWorkspacePage.js";
 import { WorkItemsPage } from "../features/work-items/WorkItemsPage.js";
 import { RoleLibraryPage } from "../features/roles/RoleLibraryPage.js";
 import { TeamLibraryPage } from "../features/teams/TeamLibraryPage.js";
@@ -814,7 +815,7 @@ export function App({ client }: AppProps): JSX.Element {
             ) : isDesignSystem ? (
               <DesignSystemPage />
             ) : isWorkItems ? (
-              <WorkItemsPage client={client} />
+              <LaunchWorkspacePage client={client} />
             ) : isRoles ? (
               <RoleLibraryPage client={client} />
             ) : isTeams ? (

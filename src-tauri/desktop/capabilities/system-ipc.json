@@ -71,6 +71,8 @@
     "allow-rework-get",
     "allow-rework-list",
     "allow-rework-transition",
+    "allow-execution-create-plan",
+    "allow-execution-validate-plan",
     "allow-execution-dispatch-prompt",
     "allow-workflow-run-list",
     "allow-execution-log-list",

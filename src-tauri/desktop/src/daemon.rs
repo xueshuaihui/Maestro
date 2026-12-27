@@ -51,6 +51,7 @@ use crate::runtime::{
     RUNTIME_SCHEMA,
 };
 use crate::tasks::TaskRuntime;
+use crate::v2_launch::V2LaunchRuntime;
 use crate::work_items::WorkItemRuntime;
 use crate::workspaces::WorkspaceRuntime;
 use maestro_ipc::constant_time_eq;
@@ -762,6 +763,11 @@ fn run(config: DaemonConfig) -> i32 {
         db_root.join("maestro.db"),
         node.instance_id.clone(),
     ));
+    // V2.0: one-line launch plans + four-gate validation share the same db.
+    let v2_launch = Arc::new(V2LaunchRuntime::new(
+        db_root.join("maestro.db"),
+        node.instance_id.clone(),
+    ));
     let reclaimed = event_store.reclaim_dead_leases(&lock_cid);
     log(&format!(
         "[maestro-daemon] command=outbox.recovery outcome=ok reclaimed={reclaimed} instance_id={} {}",
@@ -833,6 +839,7 @@ fn run(config: DaemonConfig) -> i32 {
                     workspaces: Arc::clone(&workspaces),
                     artifacts: Arc::clone(&artifacts),
                     defects: Arc::clone(&defects),
+                    v2_launch: Arc::clone(&v2_launch),
                 });
                 let shared = Arc::clone(&shared);
                 thread::spawn(move || serve(stream, &node, &shared));
@@ -882,6 +889,8 @@ struct NodeRef {
     artifacts: Arc<ArtifactRuntime>,
     /// M3 D3: defect + rework cycle runtime.
     defects: Arc<DefectRuntime>,
+    /// V2.0 one-line launch (`execution.createPlan` / `execution.validatePlan`).
+    v2_launch: Arc<V2LaunchRuntime>,
 }
 
 fn publish(node: &Node, shared: &Shared, port: u16, stopped: bool) -> std::io::Result<()> {
@@ -3207,6 +3216,47 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // V2.0: one-line launch plan creation and four-gate validation.
+        "execution.createPlan" => match node.v2_launch.create_plan(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "execution.createPlan",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "execution.createPlan",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
+        "execution.validatePlan" => match node.v2_launch.validate_plan(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "execution.validatePlan",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "execution.validatePlan",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;
@@ -3459,6 +3509,10 @@ mod tests {
                 "inst-1".to_string(),
             )),
             defects: Arc::new(DefectRuntime::new(
+                dir.join("db-root").join("maestro.db"),
+                "inst-1".to_string(),
+            )),
+            v2_launch: Arc::new(V2LaunchRuntime::new(
                 dir.join("db-root").join("maestro.db"),
                 "inst-1".to_string(),
             )),
@@ -3857,7 +3911,7 @@ mod tests {
             &shared,
         );
         assert_eq!(response["result"]["db_state"], "NOT_INITIALIZED");
-        assert_eq!(response["result"]["latest_schema_version"], "1.6.0");
+        assert_eq!(response["result"]["latest_schema_version"], "1.7.0");
         assert_eq!(response["result"]["backup_count"], 0);
         assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
         assert_eq!(response["result"]["idempotency_scope"], "session_only");

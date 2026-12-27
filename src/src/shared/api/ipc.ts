@@ -84,6 +84,8 @@ export const ALLOWED_COMMANDS = [
   "rework.get",
   "rework.list",
   "rework.transition",
+  "execution.createPlan",
+  "execution.validatePlan",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -921,11 +923,13 @@ export interface CreateWorkflowParams {
   readonly idempotencyKey: string;
 }
 
-/** `$defs/ValidationResult` from contract 1.7.0. */
+/** `$defs/ValidationResult` from contract 1.7.0 (V2.0 additive checks/ready). */
 export interface ValidationResultView {
   readonly valid: boolean;
   readonly errors: readonly Record<string, unknown>[];
   readonly warnings: readonly Record<string, unknown>[];
+  readonly ready?: boolean;
+  readonly checks?: readonly LaunchCheckView[];
 }
 
 /** `$defs/Iteration` from contract 1.7.0 (M2 D4). */
@@ -3452,6 +3456,49 @@ export interface IpcClient {
     params: AdoptBuiltinWorkflowParams,
   ) => Promise<BuiltinWorkflowAdoptResultView>;
   readonly removeTeamMember: (params: RemoveTeamMemberParams) => Promise<TeamMemberRemovedView>;
+  readonly createExecutionPlan: (
+    params: CreateExecutionPlanParams,
+  ) => Promise<ExecutionPlanView>;
+  readonly validatePlan: (id: string) => Promise<ValidationResultView>;
+}
+
+/** V2.0 additive fields on the declared `ExecutionPlanCreate` contract. */
+export interface CreateExecutionPlanParams {
+  readonly workItemId: string;
+  readonly workItemRevisionId: string;
+  readonly workflowVersionId: string;
+  readonly teamVersionId: string;
+  readonly executorMappings: readonly unknown[];
+  readonly idempotencyKey: string;
+  readonly rawInput?: string;
+  readonly title?: string;
+  readonly acceptance?: readonly string[];
+  readonly flowKey?: string;
+  readonly confidence?: string;
+  readonly crewMapping?: Readonly<Record<string, string>>;
+  readonly toolReasons?: Readonly<Record<string, string>>;
+  readonly draftJson?: string;
+}
+
+export interface ExecutionPlanView {
+  readonly executionPlanId: string;
+  readonly workItemRevisionId: string;
+  readonly workflowVersionId: string;
+  readonly teamVersionId: string;
+  readonly state: string;
+  readonly snapshotHash?: string | undefined;
+  readonly confidence?: string | undefined;
+  readonly flowKey?: string | undefined;
+  readonly title?: string | undefined;
+  readonly acceptance?: readonly string[] | undefined;
+  readonly draftJson?: string | undefined;
+}
+
+export interface LaunchCheckView {
+  readonly k: string;
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail: string;
 }
 
 function requireIdempotencyKey(idempotencyKey: string): string {
@@ -4625,6 +4672,62 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );
+    },
+    createExecutionPlan: async (params) => {
+      const raw = await call("execution.createPlan", {
+        work_item_id: params.workItemId,
+        work_item_revision_id: params.workItemRevisionId,
+        workflow_version_id: params.workflowVersionId,
+        team_version_id: params.teamVersionId,
+        executor_mappings: params.executorMappings,
+        idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        ...(params.rawInput !== undefined ? { raw_input: params.rawInput } : {}),
+        ...(params.title !== undefined ? { title: params.title } : {}),
+        ...(params.acceptance !== undefined ? { acceptance: params.acceptance } : {}),
+        ...(params.flowKey !== undefined ? { flow_key: params.flowKey } : {}),
+        ...(params.confidence !== undefined ? { confidence: params.confidence } : {}),
+        ...(params.crewMapping !== undefined ? { crew_mapping: params.crewMapping } : {}),
+        ...(params.toolReasons !== undefined ? { tool_reasons: params.toolReasons } : {}),
+        ...(params.draftJson !== undefined ? { draft_json: params.draftJson } : {}),
+      });
+      if (!isRecord(raw)) throw new IpcContractError("execution.createPlan must return an object");
+      const value = raw;
+      return {
+        executionPlanId: readString(value, "execution_plan_id"),
+        workItemRevisionId: readString(value, "work_item_revision_id"),
+        workflowVersionId: readString(value, "workflow_version_id"),
+        teamVersionId: readString(value, "team_version_id"),
+        state: readString(value, "state"),
+        snapshotHash: readOptionalString(value, "snapshot_hash"),
+        confidence: readOptionalString(value, "confidence"),
+        flowKey: readOptionalString(value, "flow_key"),
+        title: readOptionalString(value, "title"),
+        acceptance: Array.isArray(value.acceptance)
+          ? value.acceptance.filter((item): item is string => typeof item === "string")
+          : undefined,
+        draftJson: readOptionalString(value, "draft_json"),
+      };
+    },
+    validatePlan: async (id) => {
+      const raw = await call("execution.validatePlan", { id });
+      if (!isRecord(raw)) throw new IpcContractError("execution.validatePlan must return an object");
+      const value = raw;
+      const checks = (Array.isArray(value.checks) ? value.checks : []).map((entry) => {
+        if (!isRecord(entry)) throw new IpcContractError("execution.validatePlan.checks must contain objects");
+        return {
+          k: readString(entry, "k"),
+          name: readString(entry, "name"),
+          ok: readBoolean(entry, "ok"),
+          detail: readString(entry, "detail"),
+        };
+      });
+      return {
+        valid: readBoolean(value, "valid"),
+        ready: typeof value.ready === "boolean" ? value.ready : readBoolean(value, "valid"),
+        errors: Array.isArray(value.errors) ? value.errors.filter(isRecord) : [],
+        warnings: Array.isArray(value.warnings) ? value.warnings.filter(isRecord) : [],
+        checks,
+      };
     },
   };
 }

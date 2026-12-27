@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-execution.createPlan"
+description = "Enables the execution.createPlan command without any pre-configured scope."
+commands.allow = ["execution.createPlan"]
+
+[[permission]]
+identifier = "deny-execution.createPlan"
+description = "Denies the execution.createPlan command without any pre-configured scope."
+commands.deny = ["execution.createPlan"]

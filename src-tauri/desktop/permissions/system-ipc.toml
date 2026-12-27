@@ -338,6 +338,16 @@ description = "Enables only the mutating rework.transition command (M3 D3, contr
 commands.allow = ["rework.transition"]
 
 [[permission]]
+identifier = "allow-execution-create-plan"
+description = "Enables only the mutating execution.createPlan command (V2.0, contract 1.12.0)."
+commands.allow = ["execution.createPlan"]
+
+[[permission]]
+identifier = "allow-execution-validate-plan"
+description = "Enables only the read-only execution.validatePlan command (V2.0, contract 1.12.0)."
+commands.allow = ["execution.validatePlan"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]
