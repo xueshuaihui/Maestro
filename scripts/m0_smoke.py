@@ -98,6 +98,15 @@ case "key":
     let map: [String: CGKeyCode] = ["Return": 36, "Tab": 48, "Space": 49, "Escape": 53, "Down": 125, "Up": 126]
     guard args.count >= 3, let code = map[args[2]] else { exit(2) }
     postKey(code, true); usleep(3000); postKey(code, false)
+case "cmdreturn":
+    // Cmd+Return: keyboard submit shortcut for the launch gate (⌘↵).
+    guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 36, keyDown: true),
+          let up = CGEvent(keyboardEventSource: keySource, virtualKey: 36, keyDown: false) else { exit(1) }
+    down.flags = .maskCommand
+    up.flags = .maskCommand
+    down.post(tap: .cghidEventTap)
+    usleep(3000)
+    up.post(tap: .cghidEventTap)
 case "selectall":
     // Cmd+A: select the focused field's current content before replacing it.
     guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 0, keyDown: true),

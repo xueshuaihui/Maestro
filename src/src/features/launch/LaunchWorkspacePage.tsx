@@ -70,6 +70,7 @@ interface DraftState {
   readonly teamVersionId: string;
   readonly checks: readonly LaunchCheckView[];
   readonly ready: boolean;
+  readonly workItemVersion: number;
 }
 
 const EMPTY_DRAFT: DraftState = {
@@ -94,6 +95,7 @@ const EMPTY_DRAFT: DraftState = {
   teamVersionId: "",
   checks: [],
   ready: false,
+  workItemVersion: 1,
 };
 
 const LAST_DRAFT_KEY = "maestro.v2.lastDraft";
@@ -169,6 +171,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         workItemRevisionId: value.workItemRevisionId,
         workflowVersionId: value.workflowVersionId,
         teamVersionId: value.teamVersionId,
+        workItemVersion: value.workItemVersion,
       }));
     } catch {
       // Storage is an optional UI restore hint; the DB plan remains authoritative.
@@ -319,6 +322,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         teamVersionId,
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
+        workItemVersion: workItem.version ?? 1,
       };
       setDraft(next);
       rememberDraft(next);
@@ -374,6 +378,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           setDraft((previous) => previous.plan ? previous : {
             ...EMPTY_DRAFT,
             ...saved,
+            workItemVersion: saved.workItemVersion ?? 1,
             checks: [...(result.checks ?? [])],
             ready: result.ready ?? false,
           });
@@ -415,6 +420,48 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const approvalCount = draft.nodes.filter((node) => node.type === "approval").length;
   const executorCount = new Set(Object.values(draft.crewNames)).size;
   const healthyNow = draft.plan ? draft.envHealthy : cliCatalog.healthy;
+
+  useEffect(() => {
+    // Once the draft is fully green again, a stale red-rejection outcome
+    // from an earlier shortcut attempt must not linger on screen.
+    if (liveReady) {
+      setOutcome((prev) => (prev.startsWith("四检未全绿") ? "" : prev));
+    }
+  }, [liveReady]);
+
+  const submitLaunch = useCallback(async () => {
+    if (!draft.plan) return;
+    if (!liveReady) {
+      const reds = displayChecks.filter((check) => !check.ok).map((check) => check.name);
+      setOutcome(`四检未全绿：${reds.join("、")}`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const run = await client.createExecutionRun({
+        planId: draft.plan.executionPlanId,
+        expectedRevision: draft.workItemVersion,
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setOutcome(`已开工：RUN-${run.run_no} · ${run.state}`);
+    } catch (cause) {
+      setError(toAppError(cause, "cid-v2-launch"));
+    } finally {
+      setBusy(false);
+    }
+  }, [client, displayChecks, draft.plan, draft.workItemVersion, liveReady]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        void submitLaunch();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [submitLaunch]);
 
   const chipFor = (key: string, label: string): string => {
     const check = displayChecks.find((item) => item.k === key);
@@ -572,6 +619,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             </div>
           </Card>
           {draft.plan !== null ? (
+            <>
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
               {healthyNow === 0 ? (
                 <div id="envFail" role="alert" style={{ marginBottom: 8 }}>
@@ -747,7 +795,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 block
                 id="launchBtn"
                 disabled={!liveReady}
+                loading={busy}
                 style={{ marginTop: 12 }}
+                onClick={() => void submitLaunch()}
               >
                 开工 ⌘↵
               </Button>
@@ -757,6 +807,12 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   : "四检未全绿，按钮禁用；不存在\"先开工后补\""}
               </div>
             </Card>
+            <Card title="知识不进四检" id="knowledgeNotGates" style={{ marginTop: 16 }}>
+              <Typography.Paragraph>
+                知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。
+              </Typography.Paragraph>
+            </Card>
+            </>
           ) : null}
         </div>
       )}

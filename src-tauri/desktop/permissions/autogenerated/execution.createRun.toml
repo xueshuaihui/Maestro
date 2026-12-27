@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-execution.createRun"
+description = "Enables the execution.createRun command without any pre-configured scope."
+commands.allow = ["execution.createRun"]
+
+[[permission]]
+identifier = "deny-execution.createRun"
+description = "Denies the execution.createRun command without any pre-configured scope."
+commands.deny = ["execution.createRun"]

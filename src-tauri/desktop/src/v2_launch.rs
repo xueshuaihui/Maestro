@@ -9,18 +9,25 @@
 
 use std::path::PathBuf;
 
-use maestro_infrastructure::sqlite::{Db, DbConfig, DbError, DbErrorCode};
+use maestro_application::events as rule;
+use maestro_infrastructure::sqlite::{
+    Db, DbConfig, DbError, DbErrorCode, EventRepository, NewEvent,
+};
 use rusqlite::OptionalExtension;
 use serde_json::{json, Value};
 
 use crate::db::{
     begin_persistent, finish_persistent, read_idempotency_row, request_hash,
-    scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED,
+    scoped_idempotency_key, target_scope_for_path, DbCommandError, STATE_COMPLETED, STATE_FAILED,
 };
 use crate::runtime::{now_ms, rfc3339_from_ms};
 
 const METHOD_CREATE: &str = "execution.createPlan";
 const METHOD_VALIDATE: &str = "execution.validatePlan";
+const METHOD_CREATE_RUN: &str = "execution.createRun";
+const EVENT_SOURCE: &str = "maestro-daemon";
+const RUN_CREATED: &str = "workflow.run.created";
+const RUN_AGGREGATE: &str = "workflow_run";
 
 /// The four gate keys, in the frozen prototype order (`docs/04 §4`).
 pub const GATE_KEYS: [&str; 4] = ["goal", "route", "crew", "env"];
@@ -718,6 +725,8 @@ pub struct V2LaunchRuntime {
 #[derive(Debug, Clone)]
 struct StoredPlan {
     execution_plan_id: String,
+    work_item_id: String,
+    project_id: String,
     work_item_revision_id: String,
     workflow_version_id: String,
     team_version_id: String,
@@ -730,6 +739,45 @@ struct StoredPlan {
     crew_mapping_json: Option<String>,
     tool_reasons_json: Option<String>,
     draft_json: Option<String>,
+}
+
+/// Load one `execution_plans` row joined to its Work Item (for `project_id`).
+fn load_plan(db: &Db, id: &str) -> Result<Option<StoredPlan>, DbError> {
+    db.with(|connection| {
+        connection
+            .query_row(
+                "SELECT ep.execution_plan_id, ep.work_item_id, wi.project_id, \
+                        ep.work_item_revision_id, ep.workflow_version_id, \
+                        ep.team_version_id, ep.state, ep.snapshot_hash, ep.confidence, \
+                        ep.flow_key, ep.title, ep.acceptance_json, ep.crew_mapping_json, \
+                        ep.tool_reasons_json, ep.draft_json \
+                 FROM execution_plans ep \
+                 JOIN work_items wi ON wi.work_item_id = ep.work_item_id \
+                 WHERE ep.execution_plan_id = ?1",
+                rusqlite::params![id],
+                |row| {
+                    Ok(StoredPlan {
+                        execution_plan_id: row.get(0)?,
+                        work_item_id: row.get(1)?,
+                        project_id: row.get(2)?,
+                        work_item_revision_id: row.get(3)?,
+                        workflow_version_id: row.get(4)?,
+                        team_version_id: row.get(5)?,
+                        state: row.get(6)?,
+                        snapshot_hash: row.get(7)?,
+                        confidence: row.get(8)?,
+                        flow_key: row.get(9)?,
+                        title: row.get(10)?,
+                        acceptance_json: row.get(11)?,
+                        crew_mapping_json: row.get(12)?,
+                        tool_reasons_json: row.get(13)?,
+                        draft_json: row.get(14)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read plan", e))
+    })
 }
 
 impl V2LaunchRuntime {
@@ -1051,6 +1099,350 @@ impl V2LaunchRuntime {
         Ok(response)
     }
 
+    /// `execution.createRun`: the only launch submit entry.
+    ///
+    /// Re-evaluates all four gates against the stored plan (and live CLI /
+    /// team state) before creating anything: a caller that bypasses the
+    /// disabled UI button still gets rejected when any gate is red, and no
+    /// `workflow_runs` row is written. Only an all-green plan creates a Run
+    /// and flips `execution_plans.state` to `launched`.
+    pub fn create_run(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        const ALLOWED: [&str; 3] = ["plan_id", "expected_revision", "idempotency_key"];
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "execution.createRun requires an object"))?;
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("ExecutionRunCreate has an undeclared field: {extra}"),
+            ));
+        }
+        let plan_id = required_str(object, "plan_id", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if plan_id.trim().is_empty() || key.trim().is_empty() {
+            return Err(invalid(
+                correlation_id,
+                "plan_id and idempotency_key must not be empty",
+            ));
+        }
+        let expected_revision = object
+            .get("expected_revision")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| invalid(correlation_id, "expected_revision must be an integer"))?;
+        if expected_revision < 1 {
+            return Err(invalid(
+                correlation_id,
+                "expected_revision must be a positive integer",
+            ));
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(METHOD_CREATE_RUN, &scope, key);
+        let business = json!({
+            "plan_id": plan_id,
+            "expected_revision": expected_revision,
+        });
+        let hash = request_hash(business);
+
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different execution.createRun request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed execution.createRun has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    return serde_json::from_str(response.as_str()).map_err(|error| {
+                        DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored execution.createRun result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        )
+                    });
+                }
+                if row.state == STATE_FAILED {
+                    return Err(DbCommandError::new(
+                        "IPC_ERROR",
+                        "same idempotency_key previously failed; use a new key to retry",
+                        false,
+                        correlation_id,
+                    ));
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+
+        let plan = load_plan(&db, plan_id)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some(plan) = plan else {
+            return Err(DbCommandError::new(
+                "EXECUTION_PLAN_NOT_FOUND",
+                "execution plan does not exist",
+                true,
+                correlation_id,
+            ));
+        };
+
+        // Secondary four-gate validation: never trust the UI's disabled flag.
+        let checks = evaluate_checks(&db, &plan);
+        let red_names: Vec<&str> = checks
+            .iter()
+            .filter(|check| !check.ok)
+            .map(|check| check.name)
+            .collect();
+        if !red_names.is_empty() {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                format!("四检未全绿：{}", red_names.join("、")),
+                false,
+                correlation_id,
+            ));
+        }
+        if plan.state == "launched" {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                "本次草案已经开工过；撤回或刷新后可重来",
+                false,
+                correlation_id,
+            ));
+        }
+
+        // The workflow_runs insert trigger requires the exact workflow/team
+        // snapshot recorded on the work item revision; use that snapshot
+        // rather than the plan row's copy.
+        let revision_snapshot = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT work_item_id, workflow_version_id, team_version_id \
+                         FROM work_item_revisions WHERE work_item_revision_id = ?1",
+                        rusqlite::params![plan.work_item_revision_id],
+                        |row| {
+                            Ok((
+                                row.get::<_, String>(0)?,
+                                row.get::<_, String>(1)?,
+                                row.get::<_, String>(2)?,
+                            ))
+                        },
+                    )
+                    .optional()
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read revision snapshot", e)
+                    })
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((revision_work_item_id, run_workflow_version_id, run_team_version_id)) =
+            revision_snapshot
+        else {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                format!(
+                    "work item revision {} does not exist",
+                    plan.work_item_revision_id
+                ),
+                false,
+                correlation_id,
+            ));
+        };
+        if revision_work_item_id != plan.work_item_id {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                "work item revision does not belong to this plan's work item",
+                false,
+                correlation_id,
+            ));
+        }
+
+        let work_item_id = plan.work_item_id.clone();
+        let current_revision = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT current_revision_no FROM work_items WHERE work_item_id = ?1",
+                        rusqlite::params![work_item_id],
+                        |row| row.get::<_, i64>(0),
+                    )
+                    .optional()
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read work item revision", e)
+                    })
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        if current_revision != Some(expected_revision) {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                format!(
+                    "expected_revision {expected_revision} does not match current work item revision {}",
+                    current_revision
+                        .map(|value| value.to_string())
+                        .unwrap_or_else(|| "missing".to_string())
+                ),
+                true,
+                correlation_id,
+            ));
+        }
+
+        if let Err(error) = begin_persistent(&db, &scoped, METHOD_CREATE_RUN, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let stamp_ms = now_ms();
+        let now = rfc3339_from_ms(stamp_ms);
+        let salt = format!("{:016x}", stamp_ms ^ hash_salt(&self.instance_id));
+        let written = db.with_mut(|connection| {
+            let tx = connection
+                .transaction()
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "begin run tx", e))?;
+            let run_no: i64 = tx
+                .query_row(
+                    "SELECT COALESCE(MAX(run_no), 0) + 1 FROM workflow_runs WHERE work_item_id = ?1",
+                    rusqlite::params![work_item_id],
+                    |row| row.get(0),
+                )
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query run_no", e))?;
+            let workflow_run_id = format!("run-v2-{salt}-{run_no}");
+            let stream_id = format!("workflow-run:{workflow_run_id}");
+            tx.execute(
+                "INSERT INTO workflow_runs \
+                 (workflow_run_id, work_item_id, work_item_revision_id, workflow_version_id, \
+                  team_version_id, state, run_no, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'created', ?6, ?7)",
+                rusqlite::params![
+                    workflow_run_id,
+                    work_item_id,
+                    plan.work_item_revision_id,
+                    run_workflow_version_id,
+                    run_team_version_id,
+                    run_no,
+                    now.as_str(),
+                ],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "insert workflow_run", e))?;
+            tx.execute(
+                "INSERT INTO execution_streams \
+                 (stream_id, project_id, stream_type, stream_key, work_item_id, workflow_run_id, \
+                  next_seq, created_at, updated_at) \
+                 VALUES (?1, ?2, 'workflow_run', ?1, ?3, ?4, 1, ?5, ?5)",
+                rusqlite::params![
+                    stream_id,
+                    plan.project_id,
+                    work_item_id,
+                    workflow_run_id,
+                    now.as_str(),
+                ],
+            )
+            .map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert execution_stream", e)
+            })?;
+            tx.execute(
+                "UPDATE execution_plans SET state = 'launched', updated_at = ?2 \
+                 WHERE execution_plan_id = ?1",
+                rusqlite::params![plan.execution_plan_id, now.as_str()],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "mark plan launched", e))?;
+            tx.commit()
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "commit run tx", e))?;
+            Ok::<(String, String, i64), DbError>((workflow_run_id, stream_id, run_no))
+        });
+        let (workflow_run_id, _stream_id, run_no) = match written {
+            Ok(values) => values,
+            Err(error) => {
+                let command_error = DbCommandError::from_db(error, correlation_id);
+                let failure = json!({
+                    "code": command_error.code,
+                    "message": command_error.message,
+                    "retryable": command_error.retryable,
+                })
+                .to_string();
+                let _ = finish_persistent(
+                    &db,
+                    &scoped,
+                    METHOD_CREATE_RUN,
+                    &hash,
+                    &failure,
+                    STATE_FAILED,
+                );
+                return Err(command_error);
+            }
+        };
+
+        let event = NewEvent {
+            event_type: RUN_CREATED.to_string(),
+            aggregate_type: RUN_AGGREGATE.to_string(),
+            aggregate_id: workflow_run_id.clone(),
+            source: EVENT_SOURCE.to_string(),
+            correlation_id: Some(correlation_id.to_string()),
+            causation_id: None,
+            payload_json: json!({
+                "workflow_run_id": workflow_run_id,
+                "work_item_id": work_item_id,
+            })
+            .to_string(),
+            occurred_at: now.clone(),
+            recorded_at: now,
+            canonical_preimage: rule::canonical_preimage(
+                RUN_CREATED,
+                RUN_AGGREGATE,
+                &workflow_run_id,
+                None,
+                "created",
+            ),
+        };
+        if let Err(error) = EventRepository::new(&db).append(&event) {
+            let command_error = DbCommandError::from_db(error, correlation_id);
+            let failure = json!({
+                "code": command_error.code,
+                "message": command_error.message,
+                "retryable": command_error.retryable,
+            })
+            .to_string();
+            let _ = finish_persistent(
+                &db,
+                &scoped,
+                METHOD_CREATE_RUN,
+                &hash,
+                &failure,
+                STATE_FAILED,
+            );
+            return Err(command_error);
+        }
+
+        let response = json!({
+            "workflow_run_id": workflow_run_id,
+            "work_item_id": work_item_id,
+            "state": "created",
+            "run_no": run_no,
+        });
+        finish_persistent(
+            &db,
+            &scoped,
+            METHOD_CREATE_RUN,
+            &hash,
+            &response.to_string(),
+            STATE_COMPLETED,
+        )
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        Ok(response)
+    }
+
     /// `execution.validatePlan`: four-gate validation of a stored plan.
     pub fn validate_plan(
         &self,
@@ -1072,38 +1464,8 @@ impl V2LaunchRuntime {
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
-        let plan = db
-            .with(|connection| {
-                connection
-                    .query_row(
-                        "SELECT execution_plan_id, work_item_revision_id, workflow_version_id, \
-                                team_version_id, state, snapshot_hash, confidence, flow_key, \
-                                title, acceptance_json, crew_mapping_json, tool_reasons_json, \
-                                draft_json \
-                         FROM execution_plans WHERE execution_plan_id = ?1",
-                        rusqlite::params![id],
-                        |row| {
-                            Ok(StoredPlan {
-                                execution_plan_id: row.get(0)?,
-                                work_item_revision_id: row.get(1)?,
-                                workflow_version_id: row.get(2)?,
-                                team_version_id: row.get(3)?,
-                                state: row.get(4)?,
-                                snapshot_hash: row.get(5)?,
-                                confidence: row.get(6)?,
-                                flow_key: row.get(7)?,
-                                title: row.get(8)?,
-                                acceptance_json: row.get(9)?,
-                                crew_mapping_json: row.get(10)?,
-                                tool_reasons_json: row.get(11)?,
-                                draft_json: row.get(12)?,
-                            })
-                        },
-                    )
-                    .optional()
-                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read plan", e))
-            })
-            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let plan =
+            load_plan(&db, id).map_err(|error| DbCommandError::from_db(error, correlation_id))?;
         let Some(plan) = plan else {
             return Err(DbCommandError::new(
                 "EXECUTION_PLAN_NOT_FOUND",
@@ -1850,5 +2212,295 @@ mod tool_tests {
             zero_no_nodes.detail,
             "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个"
         );
+    }
+
+    fn seed_submit_fixture(db: &Db) -> String {
+        let seed = "\
+            INSERT INTO projects (project_id, name, workspace_root, created_at, updated_at)
+            VALUES ('p-test','Submit Gate','/tmp','t','t');
+            INSERT INTO workflow_definitions (workflow_id, name, status, created_at, updated_at)
+            VALUES ('wf-test','WF Test','published','t','t');
+            INSERT INTO workflow_versions (workflow_version_id, workflow_id, version_no, status, created_at, published_at)
+            VALUES ('wv-test','wf-test',1,'published','t','t');
+            INSERT INTO team_definitions (team_id, name, status, created_at, updated_at)
+            VALUES ('team-test','Submit Gate Team','published','t','t');
+            INSERT INTO team_versions (team_version_id, team_id, version_no, description, status, created_at, published_at)
+            VALUES ('tv-test','team-test',1,'','published','t','t');
+            INSERT INTO role_definitions (role_id, name, status, current_version_id, created_at, updated_at)
+            VALUES ('builtin:product_manager','产品经理','published',NULL,'t','t'),
+                   ('builtin:backend_engineer','后端开发工程师','published',NULL,'t','t'),
+                   ('builtin:frontend_engineer','前端开发工程师','published',NULL,'t','t'),
+                   ('builtin:qa_engineer','质量测试工程师','published',NULL,'t','t'),
+                   ('builtin:technical_support','技术支持工程师','published',NULL,'t','t');
+            INSERT INTO employee_profiles (employee_id, display_name, enabled, created_at, updated_at)
+            VALUES ('E1','小深',1,'t','t'),('E2','架构师',1,'t','t'),('E3','前端工程师 A',1,'t','t'),
+                   ('E4','后端工程师 A',1,'t','t'),('E5','QA 工程师 A',1,'t','t'),
+                   ('E6','评审 B',1,'t','t'),('E7','发布经理 C',1,'t','t');
+            INSERT INTO employee_role_qualifications (employee_id, role_id, qualification_source, granted_at)
+            VALUES ('E1','builtin:product_manager','test','t'),
+                   ('E2','builtin:backend_engineer','test','t'),
+                   ('E3','builtin:frontend_engineer','test','t'),
+                   ('E4','builtin:backend_engineer','test','t'),
+                   ('E5','builtin:qa_engineer','test','t'),
+                   ('E6','builtin:product_manager','test','t'),
+                   ('E7','builtin:technical_support','test','t');
+            INSERT INTO team_version_members (team_member_id, team_version_id, employee_id, priority, is_backup, enabled)
+            VALUES ('TM1','tv-test','E1',1,0,1),('TM2','tv-test','E2',2,0,1),
+                   ('TM3','tv-test','E3',3,0,1),('TM4','tv-test','E4',4,0,1),
+                   ('TM5','tv-test','E5',5,0,1),('TM6','tv-test','E6',6,0,1),
+                   ('TM7','tv-test','E7',7,0,1);
+            INSERT INTO work_items (work_item_id, project_id, title, status, current_revision_no, priority, created_at, updated_at)
+            VALUES ('wi-test','p-test','对账页要支持差异导出','draft',1,'normal','t','t');
+            INSERT INTO work_item_revisions (work_item_revision_id, work_item_id, revision_no, title,
+              workflow_version_id, team_version_id, workflow_snapshot_json, team_snapshot_json,
+              executor_plan_json, created_at)
+            VALUES ('wir-test','wi-test',1,'对账页要支持差异导出','wv-test','tv-test','{}','{}','{}','t');
+        ";
+        db.with_mut(|conn| {
+            conn.execute_batch(seed).map_err(|e| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "seed submit fixture", e)
+            })
+        })
+        .expect("seed submit fixture");
+
+        seed_prototype_executors(db);
+        let mut draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().cloned().unwrap_or_default();
+        let (crew, crew_names) = compute_crew(db, "tv-test", &nodes).expect("crew for submit");
+        let resolved = resolve_tools(db, &nodes).expect("tools for submit");
+        if let Some(map) = draft.as_object_mut() {
+            map.insert("crew_mapping".to_string(), crew.clone());
+            map.insert("crew_names".to_string(), crew_names);
+            map.insert("tool_names".to_string(), resolved.names.clone());
+            map.insert("tool_reasons".to_string(), resolved.reasons.clone());
+            map.insert("env_healthy".to_string(), json!(resolved.healthy));
+            map.insert("env_total".to_string(), json!(resolved.total));
+        }
+        let acceptance = draft["acc"].clone();
+        db.with_mut(|conn| {
+            conn.execute(
+                "INSERT INTO execution_plans (execution_plan_id, work_item_id, work_item_revision_id, \
+                    workflow_version_id, team_version_id, state, snapshot_hash, confidence, flow_key, \
+                    title, acceptance_json, crew_mapping_json, tool_reasons_json, draft_json, \
+                    created_at, updated_at) \
+                 VALUES ('ep-test','wi-test','wir-test','wv-test','tv-test','draft','hash','高','A', \
+                    '对账页要支持差异导出', ?1, ?2, ?3, ?4, 't', 't')",
+                rusqlite::params![
+                    acceptance.to_string(),
+                    crew.to_string(),
+                    resolved.reasons.to_string(),
+                    draft.to_string(),
+                ],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "insert plan fixture", e))
+        })
+        .expect("insert plan fixture");
+        "ep-test".to_string()
+    }
+
+    fn run_count(db: &Db) -> i64 {
+        db.with(|connection| {
+            connection
+                .query_row("SELECT COUNT(*) FROM workflow_runs", [], |row| row.get(0))
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "count runs", e))
+        })
+        .expect("count runs")
+    }
+
+    fn plan_state(db: &Db, id: &str) -> String {
+        db.with(|connection| {
+            connection
+                .query_row(
+                    "SELECT state FROM execution_plans WHERE execution_plan_id = ?1",
+                    rusqlite::params![id],
+                    |row| row.get(0),
+                )
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "plan state", e))
+        })
+        .expect("plan state")
+    }
+
+    #[test]
+    fn v2_submit_gate_rechecks_gates_and_creates_run_once() {
+        let (path, db) = migrated_db();
+        let plan_id = seed_submit_fixture(&db);
+        let runtime = V2LaunchRuntime::new(path, "v2-submit-test".to_string());
+
+        // 1. All green: backend submit creates exactly one Run and marks the plan.
+        let ok = runtime
+            .create_run(
+                "cid-submit-green",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-green"}),
+            )
+            .expect("all-green submit succeeds");
+        assert_eq!(ok["work_item_id"], "wi-test");
+        assert_eq!(ok["state"], "created");
+        assert_eq!(ok["run_no"], 1);
+        let run_id = ok["workflow_run_id"].as_str().unwrap().to_string();
+        assert!(run_id.starts_with("run-v2-"));
+        assert_eq!(run_count(&db), 1);
+        assert_eq!(plan_state(&db, &plan_id), "launched");
+        let created_events: i64 = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM events WHERE event_type='workflow.run.created' AND aggregate_id=?1",
+                        rusqlite::params![run_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "count events", e))
+            })
+            .expect("count events");
+        assert_eq!(
+            created_events, 1,
+            "workflow.run.created event recorded once"
+        );
+
+        // 2. Same idempotency key replays the stored Run, never a second row.
+        let replay = runtime
+            .create_run(
+                "cid-submit-replay",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-green"}),
+            )
+            .expect("idempotent replay");
+        assert_eq!(replay["workflow_run_id"], run_id);
+        assert_eq!(run_count(&db), 1);
+
+        // 3. A fresh key cannot launch an already launched plan twice.
+        let again = runtime
+            .create_run(
+                "cid-submit-again",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-again"}),
+            )
+            .expect_err("launched plan must not create a second run");
+        assert!(again.message.contains("已经开工过"), "{}", again.message);
+        assert_eq!(run_count(&db), 1);
+
+        // 4. Bypass attempt with a red env gate (all CLI unhealthy) is rejected
+        //    server-side and writes no Run; the plan stays draft.
+        db.with_mut(|conn| {
+            conn.execute(
+                "UPDATE execution_plans SET state='draft' WHERE execution_plan_id='ep-test'",
+                [],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "reset plan", e))?;
+            conn.execute("UPDATE cli_installations SET health_state='unhealthy'", [])
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "all unhealthy", e))
+        })
+        .expect("reset plan + unhealthy cli");
+        let rejected = runtime
+            .create_run(
+                "cid-submit-red-env",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-red-env"}),
+            )
+            .expect_err("red env must be rejected server-side");
+        assert_eq!(rejected.code, "IPC_INVALID_ARGUMENT");
+        assert_eq!(rejected.message, "四检未全绿：环境就绪");
+        assert_eq!(run_count(&db), 1, "rejected submit must not create a Run");
+        assert_eq!(plan_state(&db, &plan_id), "draft");
+
+        // 4b. Red route gate (0 nodes) is also rejected before any Run write.
+        let mut zero_nodes =
+            serde_json::from_str::<Value>(&seed_draft_json(&db)).expect("parse valid draft");
+        zero_nodes["nodes"] = json!([]);
+        db.with_mut(|conn| {
+            conn.execute("UPDATE cli_installations SET health_state='healthy'", [])
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "restore cli", e))?;
+            conn.execute(
+                "UPDATE execution_plans SET draft_json = ?2 WHERE execution_plan_id = ?1",
+                rusqlite::params![plan_id, zero_nodes.to_string()],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "empty nodes", e))
+        })
+        .expect("restore cli + empty nodes");
+        let no_route = runtime
+            .create_run(
+                "cid-submit-red-route",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-red-route"}),
+            )
+            .expect_err("red route must be rejected");
+        assert!(
+            no_route.message.contains("四检未全绿"),
+            "{}",
+            no_route.message
+        );
+        assert!(
+            no_route.message.contains("路线可跑"),
+            "{}",
+            no_route.message
+        );
+        assert_eq!(run_count(&db), 1);
+
+        // 5. Stale expected_revision is rejected before touching runs.
+        let restored_draft = seed_draft_json(&db);
+        db.with_mut(|conn| {
+            conn.execute(
+                "UPDATE execution_plans SET draft_json = ?2 WHERE execution_plan_id = ?1",
+                rusqlite::params![plan_id, restored_draft],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "restore draft", e))
+        })
+        .expect("restore draft");
+        let stale = runtime
+            .create_run(
+                "cid-submit-stale",
+                &json!({"plan_id": plan_id, "expected_revision": 7, "idempotency_key": "k-stale"}),
+            )
+            .expect_err("stale revision must be rejected");
+        assert!(
+            stale.message.contains("expected_revision 7"),
+            "{}",
+            stale.message
+        );
+        assert_eq!(run_count(&db), 1);
+
+        // 6. Unknown fields / missing plan are strict contract errors.
+        let extra = runtime
+            .create_run(
+                "cid-submit-extra",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-x", "force": true}),
+            )
+            .expect_err("undeclared field rejected");
+        assert!(
+            extra.message.contains("undeclared field"),
+            "{}",
+            extra.message
+        );
+        let missing = runtime
+            .create_run(
+                "cid-submit-missing",
+                &json!({"plan_id": "ep-nope", "expected_revision": 1, "idempotency_key": "k-missing"}),
+            )
+            .expect_err("missing plan rejected");
+        assert_eq!(missing.code, "EXECUTION_PLAN_NOT_FOUND");
+        assert_eq!(run_count(&db), 1);
+    }
+
+    fn seed_draft_json(db: &Db) -> String {
+        // Rebuild a valid all-green draft_json from the stored plan columns.
+        let (crew, reasons): (String, String) = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT crew_mapping_json, tool_reasons_json FROM execution_plans \
+                         WHERE execution_plan_id='ep-test'",
+                        [],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read plan", e))
+            })
+            .expect("read plan json");
+        let mut draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().cloned().unwrap_or_default();
+        let resolved = resolve_tools(db, &nodes).expect("resolve tools restore");
+        if let Some(map) = draft.as_object_mut() {
+            map.insert("crew_mapping".to_string(), json!(crew));
+            map.insert("crew_names".to_string(), json!({}));
+            map.insert("tool_names".to_string(), resolved.names.clone());
+            map.insert("tool_reasons".to_string(), json!(reasons));
+            map.insert("env_healthy".to_string(), json!(resolved.healthy));
+            map.insert("env_total".to_string(), json!(resolved.total));
+        }
+        draft.to_string()
     }
 }

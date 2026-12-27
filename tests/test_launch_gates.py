@@ -227,7 +227,60 @@ def main() -> int:
     ):
         check(token in page, f"V2-04.4 frontend env banner missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate")
+    # 11. V2-04.5 aggregate submit gate: four-check summary decides ready,
+    #     backend createRun re-validates (secondary check) and refuses to make
+    #     a Run when any gate is red; knowledge is not a gate.
+    check("- method: execution.createRun" in commands, "execution.createRun missing in commands.yaml")
+    check("ExecutionRunCreate" in defs and "WorkflowRun" in defs,
+          "execution.createRun schema $defs missing")
+    check('"execution.createRun" =>' in daemon, "execution.createRun has no daemon dispatch branch")
+    check("pub fn create_run(" in runtime, "create_run method missing")
+    for token in (
+        "const METHOD_CREATE_RUN: &str = \"execution.createRun\";",
+        "let checks = evaluate_checks(&db, &plan);",
+        "let red_names: Vec<&str> = checks",
+        "format!(\"四检未全绿：{}\", red_names.join(\"、\"))",
+        "if !red_names.is_empty() {",
+        "if plan.state == \"launched\" {",
+        "INSERT INTO workflow_runs",
+        "SET state = 'launched'",
+        "expected_revision {expected_revision} does not match current work item revision",
+        "workflow.run.created",
+    ):
+        check(token in runtime, f"V2-04.5 backend submit gate missing: {token}")
+    validate_body = runtime.split("pub fn validate_plan(", 1)[1]
+    check("let ready = checks.iter().all(|check| check.ok);" in validate_body,
+          "validatePlan.ready must aggregate all four checks")
+    create_run_body = runtime.split("pub fn create_run(", 1)[1].split("pub fn validate_plan(", 1)[0]
+    check("evaluate_checks(&db, &plan)" in create_run_body,
+          "createRun must re-evaluate the four gates server-side (bypass guard)")
+    check('"IPC_INVALID_ARGUMENT"' in create_run_body,
+          "createRun rejection must use the stable IPC_INVALID_ARGUMENT code")
+    check('"execution.createRun" in ipc', "frontend ALLOWED_COMMANDS missing execution.createRun")
+    check("readonly createExecutionRun:" in ipc, "IpcClient.createExecutionRun missing")
+    check("asWorkflowRun(raw)" in ipc, "createExecutionRun must parse WorkflowRun strictly")
+    for token in (
+        "知识不进四检",
+        "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
+        "const submitLaunch = useCallback(async () => {",
+        "四检未全绿：${reds.join(\"、\")}",
+        "四检未全绿，按钮禁用；不存在\\\"先开工后补\\\"",
+        "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        "client.createExecutionRun({",
+        "expectedRevision: draft.workItemVersion",
+        "(event.metaKey || event.ctrlKey) && event.key === \"Enter\"",
+        "onClick={() => void submitLaunch()}",
+    ):
+        check(token in page, f"V2-04.5 frontend submit gate missing: {token}")
+    # Knowledge is not one of the four gates: no fifth key is rendered or evaluated.
+    for bogus in ('"knowledge"', '"knowledgeBase"', '"candidate"'):
+        check(bogus not in runtime.split("pub const GATE_KEYS", 1)[1].split("];", 1)[0],
+              f"knowledge must not enter the four gates: {bogus}")
+    lib_rs = (ROOT / "src-tauri/desktop/src/lib.rs").read_text(encoding="utf-8")
+    check('"execution.createRun",' in lib_rs and "async fn execution_create_run(" in lib_rs,
+          "execution.createRun Tauri command not registered")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate")
     return 0
 
 

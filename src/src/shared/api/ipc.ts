@@ -86,6 +86,7 @@ export const ALLOWED_COMMANDS = [
   "rework.transition",
   "execution.createPlan",
   "execution.validatePlan",
+  "execution.createRun",
   "execution.dispatchPrompt",
   "workflowRun.list",
   "executionLog.list",
@@ -3460,6 +3461,14 @@ export interface IpcClient {
     params: CreateExecutionPlanParams,
   ) => Promise<ExecutionPlanView>;
   readonly validatePlan: (id: string) => Promise<ValidationResultView>;
+  readonly createExecutionRun: (params: CreateExecutionRunParams) => Promise<WorkflowRunView>;
+}
+
+/** Wire args of the frozen `ExecutionRunCreate` contract (V2.0 submit gate). */
+export interface CreateExecutionRunParams {
+  readonly planId: string;
+  readonly expectedRevision: number;
+  readonly idempotencyKey: string;
 }
 
 /** V2.0 additive fields on the declared `ExecutionPlanCreate` contract. */
@@ -4728,6 +4737,20 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         warnings: Array.isArray(value.warnings) ? value.warnings.filter(isRecord) : [],
         checks,
       };
+    },
+    createExecutionRun: async (params) => {
+      if (params.planId.trim().length === 0) {
+        throw new IpcContractError("execution.createRun requires a plan_id");
+      }
+      if (!Number.isInteger(params.expectedRevision) || params.expectedRevision < 1) {
+        throw new IpcContractError("execution.createRun requires a positive integer expected_revision");
+      }
+      const raw = await call("execution.createRun", {
+        plan_id: params.planId,
+        expected_revision: params.expectedRevision,
+        idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+      });
+      return asWorkflowRun(raw);
     },
   };
 }

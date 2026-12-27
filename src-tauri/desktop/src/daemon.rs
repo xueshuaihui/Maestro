@@ -3257,6 +3257,28 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // V2.0 submit gate: execution.createRun re-runs the four gates and
+        // only creates a WorkflowRun when every gate is green.
+        "execution.createRun" => match node.v2_launch.create_run(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "execution.createRun",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "execution.createRun",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;

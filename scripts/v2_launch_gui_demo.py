@@ -13,6 +13,7 @@ import json
 import os
 import sqlite3
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -79,6 +80,7 @@ ANCHOR_TOKENS = {
     "#nodeRow-N4": "前端实现与自测",
     "#envFail": "env 阻断：",
     "#launchBtn": "开工 ⌘↵",
+    "知识不进四检卡": "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
 }
 
 
@@ -250,6 +252,79 @@ def set_fixture_cli_healthy() -> None:
         conn.close()
 
 
+def clear_knowledge_tables() -> dict:
+    """Empty the knowledge base and candidate versions (not a launch gate).
+
+    Used by slice 04.5 to prove that an empty knowledge base and zero
+    reviewed candidates never block the four gates: counts are recorded
+    before/after and restored is not needed because the rows are fixtures.
+    """
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        entries = int(conn.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0])
+        candidates = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM knowledge_versions WHERE state = 'candidate'"
+            ).fetchone()[0]
+        )
+        conn.execute("DELETE FROM knowledge_versions")
+        conn.execute("DELETE FROM knowledge_entries")
+        conn.commit()
+        entries_after = int(conn.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0])
+        candidates_after = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM knowledge_versions WHERE state = 'candidate'"
+            ).fetchone()[0]
+        )
+        return {
+            "entries_before": entries,
+            "candidates_before": candidates,
+            "entries_after": entries_after,
+            "candidates_after": candidates_after,
+        }
+    finally:
+        conn.close()
+
+
+def work_item_revision_no(plan_id: str) -> int:
+    """Current optimistic revision of the Work Item behind a plan row."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        row = conn.execute(
+            "SELECT wi.current_revision_no FROM work_items wi "
+            "JOIN execution_plans ep ON ep.work_item_id = wi.work_item_id "
+            "WHERE ep.execution_plan_id = ?",
+            (plan_id,),
+        ).fetchone()
+        if not row:
+            raise RuntimeError(f"no work item for plan {plan_id}")
+        return int(row[0])
+    finally:
+        conn.close()
+
+
+def ipc_call(method: str, params: dict, cid: str) -> dict:
+    """One direct loopback JSON-RPC call to the real daemon (bypasses the UI)."""
+    runtime = UPDATES_STATE.parent.parent
+    record = json.loads((runtime / "daemon.json").read_text(encoding="utf-8"))
+    envelope = {
+        "auth": record["token"],
+        "request": {"jsonrpc": "2.0", "id": cid, "method": method, "params": params},
+    }
+    with socket.create_connection(("127.0.0.1", int(record["port"])), timeout=10) as sock:
+        sock.sendall((json.dumps(envelope) + "\n").encode())
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+    shell = json.loads(data.decode())
+    return shell.get("response", shell)
+
+
 def workflow_run_count() -> int:
     db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
     conn = sqlite3.connect(str(db_path))
@@ -415,6 +490,23 @@ class GuiSession:
         self.steps.append({
             "action": "press", "target": target, "exit": result.returncode,
             "expect_contains": expects, "missing": missing,
+            "verdict": "PASS" if result.returncode == 0 and not missing else "FAIL",
+        })
+
+    def shortcut(self, key: str, expects: list[str], label: str) -> None:
+        """Send a real keyboard shortcut (e.g. Cmd+Return) to the client."""
+        run(self.runner, [str(self.keyctl), "activate", str(self.pid)])
+        result = run(self.runner, [str(self.keyctl), key])
+        missing: list[str] = expects
+        for _ in range(20):
+            time.sleep(0.5)
+            self.refresh()
+            missing = [token for token in expects if token not in self.dump]
+            if not missing:
+                break
+        self.steps.append({
+            "action": "shortcut", "target": label, "key": key,
+            "exit": result.returncode, "expect_contains": expects, "missing": missing,
             "verdict": "PASS" if result.returncode == 0 and not missing else "FAIL",
         })
 
@@ -723,6 +815,217 @@ def run_gui_scenario(
         )
         session.phase_dumps["restored"] = session.dump
         session.screenshot("v2-04.4-env-restored.png")
+        return
+    if slice_id == "04.5":
+        # 1) Full green: four gates all ok, button enabled, knowledge card shown.
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "可开工", "开工 ⌘↵",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+            "知识不进四检",
+            "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
+            "目标可执行", "路线可跑", "人齐", "环境就绪",
+        ])
+        session.dump_read(
+            ["可开工", "开工 ⌘↵", "一次提交：需求 + 方案 + 映射 + 执行器计划",
+             "知识不进四检", "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
+             "目标可执行", "路线可跑", "人齐", "环境就绪", "执行器：3 个健康 / 共 5 个"],
+            "four-gates-green",
+            absent=["未全绿", "四检未全绿，按钮禁用", "env 阻断："],
+        )
+        session.phase_dumps["green"] = session.dump
+        session.screenshot("v2-04.5-green.png")
+
+        # 2) goal 红: clear the title through the real GUI, then try the ⌘↵ shortcut.
+        session.type_into("草案标题", "")
+        session.dump_read(
+            ["未全绿", "四检未全绿，按钮禁用；不存在\"先开工后补\"", "还缺标题"],
+            "goal-red",
+            absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.screenshot("v2-04.5-goal-red.png")
+        session.shortcut("cmdreturn", ["四检未全绿：目标可执行"], "goal-red-hotkey")
+        session.phase_dumps["goal"] = session.dump
+        session.type_into("草案标题", "对账页差异导出")
+        session.dump_read(
+            ["可开工", "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            "goal-restored",
+            absent=["未全绿"],
+        )
+
+        # 3) route 红: mutate the stored plan to 0 nodes, relaunch the real client.
+        original = latest_plan_row()
+        stop_client(runner, binary)
+        zero_draft = json.loads(original["draft_json"])
+        zero_draft["nodes"] = []
+        update_plan_row(
+            original["id"], original["flow_key"],
+            json.dumps(zero_draft, ensure_ascii=False),
+        )
+        launch_client(runner, binary, evidence, "route-red", session)
+        session.press("需求工作台", [
+            "未全绿", "需求驱动 · 0 个节点", "路线可跑",
+            "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+        ])
+        session.dump_read(
+            ["未全绿", "需求驱动 · 0 个节点",
+             "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+            "route-red",
+            absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.screenshot("v2-04.5-route-red.png")
+        session.shortcut("cmdreturn", ["四检未全绿：路线可跑"], "route-red-hotkey")
+        session.phase_dumps["route"] = session.dump
+
+        # Restore the real plan row, relaunch, back to all green.
+        stop_client(runner, binary)
+        update_plan_row(original["id"], original["flow_key"], original["draft_json"])
+        launch_client(runner, binary, evidence, "restored", session)
+        session.press("需求工作台", [
+            "可开工", "需求驱动 · 9 个节点 · 含人工审批",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        ])
+        session.dump_read(
+            ["可开工", "需求驱动 · 9 个节点 · 含人工审批",
+             "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            "route-restored",
+            absent=["未全绿"],
+        )
+
+        # 4) crew 红: frontend qualification removed, regenerate.
+        set_fe_qualification(False)
+        try:
+            session.type_into("一句话输入", "对账页要支持差异导出")
+            session.press("生成开工方案", [
+                "crew 缺岗位", "缺 前端实现与自测", "未全绿",
+                "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+            ])
+            session.dump_read(
+                ["未全绿", "缺 前端实现与自测",
+                 "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+                "crew-red",
+                absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            )
+            session.screenshot("v2-04.5-crew-red.png")
+            session.shortcut("cmdreturn", ["四检未全绿：人齐"], "crew-red-hotkey")
+            session.phase_dumps["crew"] = session.dump
+        finally:
+            set_fe_qualification(True)
+
+        # 5) env 红: all five CLI unhealthy, regenerate.
+        set_fixture_cli_unhealthy()
+        try:
+            session.type_into("一句话输入", "对账页要支持差异导出")
+            session.press("生成开工方案", [
+                "env 0 个健康 CLI", "env 阻断：", "未全绿",
+                "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+            ])
+            session.dump_read(
+                ["env 0 个健康 CLI", "env 阻断：", "未全绿",
+                 "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+                "env-red",
+                absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            )
+            session.screenshot("v2-04.5-env-red.png")
+            session.shortcut("cmdreturn", ["四检未全绿：环境就绪"], "env-red-hotkey")
+            session.phase_dumps["env"] = session.dump
+        finally:
+            set_fixture_cli_healthy()
+
+        # 6) Empty knowledge base + zero candidates, then back to all green.
+        cleared = clear_knowledge_tables()
+        session.steps.append({
+            "action": "knowledge_clear", "target": "knowledge_entries+candidates",
+            **cleared,
+            "verdict": "PASS" if cleared["entries_after"] == 0 and cleared["candidates_after"] == 0 else "FAIL",
+        })
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "可开工", "一次提交：需求 + 方案 + 映射 + 执行器计划",
+            "知识不进四检",
+            "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
+        ])
+        session.dump_read(
+            ["可开工", "一次提交：需求 + 方案 + 映射 + 执行器计划",
+             "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。"],
+            "restored-with-empty-knowledge",
+            absent=["未全绿", "四检未全绿，按钮禁用"],
+        )
+        session.phase_dumps["restored"] = session.dump
+        session.screenshot("v2-04.5-restored-green.png")
+
+        # 7) Bypass the UI: call execution.createRun directly while env is red
+        #    (CLI fixture toggled unhealthy) -> backend secondary check rejects
+        #    and no Run row is written.
+        green_plan = latest_plan_row()
+        expected_rev = work_item_revision_no(green_plan["id"])
+        set_fixture_cli_unhealthy()
+        runs_before_bypass = workflow_run_count()
+        bypass = ipc_call(
+            "execution.createRun",
+            {
+                "plan_id": green_plan["id"],
+                "expected_revision": expected_rev,
+                "idempotency_key": f"v2-045-bypass-{time.time_ns()}",
+            },
+            "cid-v2-045-bypass",
+        )
+        runs_after_bypass = workflow_run_count()
+        set_fixture_cli_healthy()
+        bypass_error = bypass.get("error") if isinstance(bypass, dict) else None
+        bypass_message = str((bypass_error or {}).get("message", "")) if isinstance(bypass_error, dict) else ""
+        session.steps.append({
+            "action": "ipc_bypass_submit", "target": "execution.createRun",
+            "plan_id": green_plan["id"], "expected_revision": expected_rev,
+            "error": bypass_error, "response": bypass,
+            "runs_before": runs_before_bypass, "runs_after": runs_after_bypass,
+            "verdict": "PASS" if (
+                "四检未全绿：环境就绪" in bypass_message
+                and runs_before_bypass == runs_after_bypass
+            ) else "FAIL",
+        })
+
+        # 8) Same backend entry with all gates green creates exactly one Run,
+        #    and a replay with the same idempotency key returns the same Run.
+        runs_before_green = workflow_run_count()
+        green_key = f"v2-045-green-{time.time_ns()}"
+        green_submit = ipc_call(
+            "execution.createRun",
+            {
+                "plan_id": green_plan["id"],
+                "expected_revision": expected_rev,
+                "idempotency_key": green_key,
+            },
+            "cid-v2-045-green",
+        )
+        runs_after_green = workflow_run_count()
+        replay = ipc_call(
+            "execution.createRun",
+            {
+                "plan_id": green_plan["id"],
+                "expected_revision": expected_rev,
+                "idempotency_key": green_key,
+            },
+            "cid-v2-045-replay",
+        )
+        runs_after_replay = workflow_run_count()
+        green_result = green_submit.get("result") if isinstance(green_submit, dict) else None
+        replay_result = replay.get("result") if isinstance(replay, dict) else None
+        green_run_id = str((green_result or {}).get("workflow_run_id", ""))
+        session.steps.append({
+            "action": "ipc_submit_green", "target": "execution.createRun",
+            "result": green_result, "replay_result": replay_result,
+            "response": green_submit, "replay_response": replay,
+            "runs_before": runs_before_green, "runs_after": runs_after_green,
+            "runs_after_replay": runs_after_replay,
+            "verdict": "PASS" if (
+                green_run_id.startswith("run-v2-")
+                and (green_result or {}).get("state") == "created"
+                and runs_after_green == runs_before_green + 1
+                and (replay_result or {}).get("workflow_run_id") == green_run_id
+                and runs_after_replay == runs_after_green
+            ) else "FAIL",
+        })
         return
     if slice_id == "03.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
@@ -1092,6 +1395,47 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "04.5":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const checks=Array.from(document.querySelectorAll('#checks .check'));"
+            "const redNames=checks.filter(x=>x.classList.contains('no'))"
+            ".map(x=>{const nm=x.querySelector('.nm'); return nm?nm.innerText.replace(/\\s+/g,' ').trim().split(' ')[0].trim():'';});"
+            "const btn=$('#launchBtn');"
+            "const hint=btn&&btn.nextElementSibling?btn.nextElementSibling.innerText.replace(/\\s+/g,' ').trim():null;"
+            "const cards=Array.from(document.querySelectorAll('.card'));"
+            "const kcard=cards.find(c=>{const h=c.querySelector('h3'); return !!(h && h.innerText.trim()==='知识不进四检');});"
+            "return {checkKeys:checks.map(x=>x.id.replace('check-','')),"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btn:btn?{disabled:btn.hasAttribute('disabled'),text:btn.innerText}:null,"
+            "hint:hint,"
+            "knowledgeCard:kcard?kcard.innerText.replace(/\\s+/g,' ').trim():null,"
+            "redNames:redNames,"
+            "expectedToast:redNames.length?('四检未全绿：'+redNames.join('、')):null,"
+            "toast:toast()};};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    R.green=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=goal]').click();\n"
+            + "    R.goal=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=reset]').click();\n"
+            + "    $('[data-act=red][data-id=crew]').click();\n"
+            + "    R.crew=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=reset]').click();\n"
+            + "    $('[data-act=red][data-id=env]').click();\n"
+            + "    R.env=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=reset]').click();\n"
+            + "    R.restored=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "04.3":
         return (
             "(() => {\n" + common
@@ -1176,6 +1520,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "04.4" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "04.5" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -1209,7 +1555,7 @@ def compute_parity(
         checks.append({"anchor": anchor, "status": "PASS" if ok else "DIFF", "readback": token})
 
     launch = dom.get("launch", {})
-    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or {}
+    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or dom.get("gen") or {}
     parity: dict = {
         "launch_stripe": {
             "prototype": launch.get("stripe"),
@@ -1658,6 +2004,94 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "04.5":
+        phase = phase_dumps or {}
+
+        def has5(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        hint_ready = "一次提交：需求 + 方案 + 映射 + 执行器计划"
+        hint_not_ready = '四检未全绿，按钮禁用；不存在"先开工后补"'
+        knowledge = "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。"
+        pg = dom.get("green") or {}
+        pgoal = dom.get("goal") or {}
+        pcrew = dom.get("crew") or {}
+        penv = dom.get("env") or {}
+        prest = dom.get("restored") or {}
+        k_step = next((x for x in steps if x.get("action") == "knowledge_clear"), None)
+        bypass_step = next((x for x in steps if x.get("action") == "ipc_bypass_submit"), None)
+        submit_step = next((x for x in steps if x.get("action") == "ipc_submit_green"), None)
+        badge_ready = "V=[可开工]"
+        badge_red = "V=[未全绿]"
+        real = {
+            "green": badge_ready in phase.get("green", "") and has5("green", hint_ready)
+                and has5("green", "知识不进四检") and has5("green", knowledge)
+                and all(k in phase.get("green", "") for k in ("目标可执行", "路线可跑", "人齐", "环境就绪"))
+                and not has5("green", hint_not_ready),
+            "goal_red": badge_red in phase.get("goal", "") and has5("goal", hint_not_ready)
+                and has5("goal", "还缺标题") and has5("goal", "四检未全绿：目标可执行")
+                and not has5("goal", hint_ready),
+            "crew_red": badge_red in phase.get("crew", "") and has5("crew", hint_not_ready)
+                and has5("crew", "缺 前端实现与自测") and has5("crew", "四检未全绿：人齐")
+                and badge_ready not in phase.get("crew", ""),
+            "env_red": badge_red in phase.get("env", "") and has5("env", hint_not_ready)
+                and has5("env", "四检未全绿：环境就绪")
+                and badge_ready not in phase.get("env", ""),
+            "route_red": badge_red in phase.get("route", "") and has5("route", hint_not_ready)
+                and has5("route", "需求驱动 · 0 个节点") and has5("route", "四检未全绿：路线可跑")
+                and badge_ready not in phase.get("route", ""),
+            "restored_with_empty_knowledge": badge_ready in phase.get("restored", "")
+                and has5("restored", hint_ready) and has5("restored", "知识不进四检")
+                and has5("restored", knowledge) and not has5("restored", hint_not_ready),
+            "knowledge_cleared": (
+                k_step is not None
+                and k_step.get("entries_after") == 0
+                and k_step.get("candidates_after") == 0
+            ),
+            "bypass_rejected_no_run": (
+                bypass_step is not None
+                and bypass_step.get("verdict") == "PASS"
+                and bypass_step.get("runs_before") == bypass_step.get("runs_after")
+            ),
+            "green_submit_creates_run": (
+                submit_step is not None and submit_step.get("verdict") == "PASS"
+            ),
+        }
+        proto_ok = (
+            pg.get("checkKeys") == ["goal", "route", "crew", "env"]
+            and pg.get("badge") == "可开工"
+            and (pg.get("btn") or {}).get("disabled") is False
+            and (pg.get("btn") or {}).get("text") == "开工 ⌘↵"
+            and pg.get("hint") == hint_ready
+            and knowledge in (pg.get("knowledgeCard") or "")
+            and pgoal.get("badge") == "未全绿"
+            and (pgoal.get("btn") or {}).get("disabled") is True
+            and pgoal.get("hint") == hint_not_ready
+            and pgoal.get("expectedToast") == "四检未全绿：目标可执行"
+            and pcrew.get("badge") == "未全绿"
+            and (pcrew.get("btn") or {}).get("disabled") is True
+            and pcrew.get("hint") == hint_not_ready
+            and pcrew.get("expectedToast") == "四检未全绿：人齐"
+            and penv.get("badge") == "未全绿"
+            and (penv.get("btn") or {}).get("disabled") is True
+            and penv.get("hint") == hint_not_ready
+            and penv.get("expectedToast") == "四检未全绿：环境就绪"
+            and prest.get("badge") == "可开工"
+            and (prest.get("btn") or {}).get("disabled") is False
+            and prest.get("hint") == hint_ready
+        )
+        parity["four_gate"] = {
+            "prototype": {
+                "green": pg, "goal": pgoal, "crew": pcrew, "env": penv, "restored": prest,
+            },
+            "real_client": real,
+            "steps": {
+                "knowledge_clear": k_step,
+                "bypass_submit": bypass_step,
+                "green_submit": submit_step,
+            },
+            "match": proto_ok and all(real.values()),
+        }
     return checks, parity
 
 
@@ -1688,8 +2122,8 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
-    fixture = seed_standard_team() if slice_id in ("03.4", "04.3") else None
-    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4") else no_fixture()
+    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5") else None
+    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5") else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
     cli_fixture = None
@@ -1745,6 +2179,8 @@ def main() -> int:
         parity_keys += ("crew_gate",)
     if slice_id == "04.4":
         parity_keys += ("env_gate",)
+    if slice_id == "04.5":
+        parity_keys += ("four_gate",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
