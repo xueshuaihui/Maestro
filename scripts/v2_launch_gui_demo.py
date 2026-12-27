@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,9 @@ ANCHOR_TOKENS = {
     "#reviseInput": "一句话修订",
     "#reviseApply": "改这一处",
     "#check-acc": "3 条验收已就绪",
+    "#lc-crew": "crew 7 人匹配",
+    "#check-crew": "7 人已匹配",
+    "#emp-N1..N9": "人工节点（审批人：产品）",
 }
 
 
@@ -77,6 +81,77 @@ def evidence_fields() -> dict[str, str]:
 
 def run(runner: harness.Runner, cmd: list[str], cwd: Path | None = None):
     return runner.run(cmd, cwd=str(cwd) if cwd else None)
+
+
+SEED_TEAM_VERSION = "tv-v2-standard"
+SEED_EMPLOYEES = [
+    ("E1-v2", "小深", "builtin:product_manager"),
+    ("E2-v2", "架构师", "builtin:backend_engineer"),
+    ("E3-v2", "前端工程师 A", "builtin:frontend_engineer"),
+    ("E4-v2", "后端工程师 A", "builtin:backend_engineer"),
+    ("E5-v2", "QA 工程师 A", "builtin:qa_engineer"),
+    ("E6-v2", "评审 B", "builtin:product_manager"),
+    ("E7-v2", "发布经理 C", "builtin:technical_support"),
+]
+
+
+def seed_standard_team() -> dict:
+    """Create a real 7-employee standard team in the live app DB as a GUI fixture."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO team_definitions (team_id,name,status,created_at,updated_at) "
+            "VALUES ('team-v2-standard','V2 标准团队','published','t','t')"
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO team_versions "
+            "(team_version_id,team_id,version_no,description,status,created_at,published_at) "
+            "VALUES (?, 'team-v2-standard', 1, '', 'published','t','t')",
+            (SEED_TEAM_VERSION,),
+        )
+        for idx, (emp_id, name, role_id) in enumerate(SEED_EMPLOYEES, start=1):
+            conn.execute(
+                "INSERT OR IGNORE INTO employee_profiles "
+                "(employee_id,display_name,enabled,created_at,updated_at) VALUES (?,?,1,'t','t')",
+                (emp_id, name),
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO employee_role_qualifications "
+                "(employee_id,role_id,qualification_source,granted_at) VALUES (?,?,'v2-fixture','t')",
+                (emp_id, role_id),
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO team_version_members "
+                "(team_member_id,team_version_id,employee_id,priority,is_backup,enabled) "
+                "VALUES (?,?,?,?,0,1)",
+                (f"tm-v2-{idx}", SEED_TEAM_VERSION, emp_id, idx),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"team_version": SEED_TEAM_VERSION, "employees": len(SEED_EMPLOYEES)}
+
+
+def set_fe_qualification(enabled: bool) -> None:
+    """Temporarily remove / restore the FE role qualification to test gap handling."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        if enabled:
+            conn.execute(
+                "INSERT OR IGNORE INTO employee_role_qualifications "
+                "(employee_id,role_id,qualification_source,granted_at) "
+                "VALUES ('E3-v2','builtin:frontend_engineer','v2-fixture','t')"
+            )
+        else:
+            conn.execute(
+                "DELETE FROM employee_role_qualifications "
+                "WHERE employee_id='E3-v2' AND role_id='builtin:frontend_engineer'"
+            )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def clear_stale_daemon_publication() -> None:
@@ -196,13 +271,17 @@ class GuiSession:
             "verdict": "PASS" if focused and typed.returncode == 0 and value in self.dump else "FAIL",
         })
 
-    def dump_read(self, expects: list[str], label: str) -> None:
+    def dump_read(
+        self, expects: list[str], label: str, absent: list[str] | None = None
+    ) -> None:
         self.refresh()
         missing = [token for token in expects if token not in self.dump]
+        unexpected = [token for token in (absent or []) if token in self.dump]
         self.steps.append({
             "action": "dump_read", "target": label,
             "expect_contains": expects, "missing": missing,
-            "verdict": "PASS" if not missing else "FAIL",
+            "expect_absent": absent or [], "unexpected": unexpected,
+            "verdict": "PASS" if not missing and not unexpected else "FAIL",
         })
 
     def screenshot(self, name: str) -> None:
@@ -260,6 +339,27 @@ def run_gui_scenario(
         )
         session.reloaded_dump = session.dump
         session.screenshot("v2-03.3-reload.png")
+        return
+    if slice_id == "03.4":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "crew 7 人匹配", "7 人已匹配", "前端工程师 A", "人工节点（审批人：产品）",
+        ])
+        session.dump_read(
+            ["节点 × 人 × 工具 9 个节点 = 8 Agent + 1 人工审批", "小深", "发布经理 C"],
+            "full-team-mapping",
+            absent=["无匹配岗位"],
+        )
+        session.phase_dumps["full"] = session.dump
+        session.screenshot("v2-03.4-full-team.png")
+        set_fe_qualification(False)
+        try:
+            session.type_into("一句话输入", "对账页要支持差异导出")
+            session.press("生成开工方案", ["crew 缺岗位", "无匹配岗位", "缺 前端实现与自测"])
+            session.phase_dumps["gap"] = session.dump
+            session.screenshot("v2-03.4-missing-fe.png")
+        finally:
+            set_fe_qualification(True)
         return
     if slice_id == "03.2":
         for key, text, name, wf, count, conf in FLOW_INPUTS:
@@ -365,6 +465,25 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "03.4":
+        return (
+            "(() => {\n" + common
+            + "    R.full=gen('对账页要支持差异导出');\n"
+            + "    R.fullEmps=Array.from(document.querySelectorAll('#nodeList [id^=emp-]'))"
+            ".map(x=>x.innerText.replace(/\\s+/g,' ').trim());\n"
+            + "    R.fullCheckCrew=window.__v6.checkReason().crew;\n"
+            + "    R.fullApproval=$('#emp-N8')?$('#emp-N8').innerText.replace(/\\s+/g,' ').trim():null;\n"
+            + "    $('#nav-launch').click();\n"
+            + "    R.fullCrewChip=$('#lc-crew')?$('#lc-crew').innerText.replace(/\\s+/g,' '):null;\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=crew]').click();\n"
+            + "    R.gap={reason:window.__v6.checkReason().crew,"
+            "badge:$('#emp-N4')?$('#emp-N4').innerText.replace(/\\s+/g,' ').trim():null};\n"
+            + "    $('#nav-launch').click();\n"
+            + "    R.gapChip=$('#lc-crew')?$('#lc-crew').innerText.replace(/\\s+/g,' '):null;\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     return (
         "(() => {\n" + common
         + f"    R.draft=gen({json.dumps(INPUT, ensure_ascii=False)});\n"
@@ -407,6 +526,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(flow_dumps.values()) + [switch_dump])
     if slice_id == "03.3" and phase_dumps:
         dump = "\n".join([dump, reloaded_dump] + list(phase_dumps.values()))
+    if slice_id == "03.4" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -421,7 +542,7 @@ def compute_parity(
         checks.append({"anchor": anchor, "status": "PASS" if ok else "DIFF", "readback": token})
 
     launch = dom.get("launch", {})
-    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or {}
+    draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or {}
     parity: dict = {
         "launch_stripe": {
             "prototype": launch.get("stripe"),
@@ -548,6 +669,47 @@ def compute_parity(
                 and all(s["verdict"] == "PASS" for s in steps)
             ),
         }
+    if slice_id == "03.4":
+        full_dump = phase_dumps.get("full", "") if phase_dumps else ""
+        gap_dump = phase_dumps.get("gap", "") if phase_dumps else ""
+        full_step = next((s for s in steps if s.get("target") == "full-team-mapping"), None)
+        gap_step = next((s for s in steps if s.get("target") == "生成开工方案" and "crew 缺岗位" in (s.get("expect_contains") or [])), None)
+        proto_gap = dom.get("gap", {})
+        parity["crew_mapping"] = {
+            "prototype": {
+                "chip": dom.get("fullCrewChip"),
+                "checkCrew": dom.get("fullCheckCrew"),
+                "approvalsNode": "人工节点（审批人：产品）",
+                "gapChip": dom.get("gapChip"),
+                "gapReason": proto_gap.get("reason"),
+                "gapBadge": proto_gap.get("badge"),
+            },
+            "real_client": {
+                "full_chip": "crew 7 人匹配" in full_dump,
+                "full_check": "7 人已匹配" in full_dump,
+                "approval_node": "人工节点（审批人：产品）" in full_dump,
+                "no_gap_in_full": "无匹配岗位" not in full_dump,
+                "gap_chip": "crew 缺岗位" in gap_dump,
+                "gap_reason": "缺 前端实现与自测" in gap_dump,
+                "gap_badge": "无匹配岗位" in gap_dump,
+                "full_step": full_step["verdict"] if full_step else None,
+                "gap_step": gap_step["verdict"] if gap_step else None,
+            },
+            "match": (
+                dom.get("fullCrewChip") == "crew 7 人匹配"
+                and dom.get("fullCheckCrew") == "7 人已匹配"
+                and proto_gap.get("reason") == "缺 前端实现与自测"
+                and "crew 7 人匹配" in full_dump
+                and "7 人已匹配" in full_dump
+                and "人工节点（审批人：产品）" in full_dump
+                and "无匹配岗位" not in full_dump
+                and "crew 缺岗位" in gap_dump
+                and "缺 前端实现与自测" in gap_dump
+                and "无匹配岗位" in gap_dump
+                and full_step is not None and full_step["verdict"] == "PASS"
+                and gap_step is not None and gap_step["verdict"] == "PASS"
+            ),
+        }
     return checks, parity
 
 
@@ -578,6 +740,7 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
+    fixture = seed_standard_team() if slice_id == "03.4" else None
     pack_stashed = False
     clear_stale_daemon_publication()
     with builtin_ui_only() as pack_stashed:
@@ -616,6 +779,8 @@ def main() -> int:
         parity_keys += ("flows", "flow_switch")
     if slice_id == "03.3":
         parity_keys += ("acceptance_edits",)
+    if slice_id == "03.4":
+        parity_keys += ("crew_mapping",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
@@ -647,6 +812,7 @@ def main() -> int:
         "binary": str(binary),
         "axctl_source": axctl_source,
         "builtin_ui_only": pack_stashed,
+        "fixture": fixture,
         "steps": session.steps,
         "prototype": proto,
         "anchors": checks,

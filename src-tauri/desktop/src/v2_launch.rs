@@ -210,6 +210,129 @@ pub fn infer_draft(raw: &str, flow_override: Option<&str>) -> Value {
     })
 }
 
+/// Map a prototype role key to the real role definition id in `role_definitions`.
+fn role_definition_for(key: &str) -> Option<&'static str> {
+    match key {
+        "pm" | "review" => Some("builtin:product_manager"),
+        "arch" | "be" => Some("builtin:backend_engineer"),
+        "fe" => Some("builtin:frontend_engineer"),
+        "qa" => Some("builtin:qa_engineer"),
+        "ops" => Some("builtin:technical_support"),
+        _ => None,
+    }
+}
+
+struct TeamCandidate {
+    employee_id: String,
+    display_name: String,
+    role_keys: Vec<&'static str>,
+    priority: i64,
+}
+
+/// Compute node -> employee mapping from the real bound team, with load
+/// balancing and no silent filling of empty roles (`docs/04 §3`).
+pub fn compute_crew(
+    db: &Db,
+    team_version_id: &str,
+    nodes: &[Value],
+) -> Result<(Value, Value), DbError> {
+    let members = db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT m.employee_id, e.display_name, q.role_id, m.priority \
+                 FROM team_version_members m \
+                 JOIN employee_profiles e ON e.employee_id = m.employee_id \
+                 LEFT JOIN employee_role_qualifications q ON q.employee_id = m.employee_id \
+                 WHERE m.team_version_id = ?1 AND m.enabled = 1 AND e.enabled = 1 \
+                 ORDER BY m.priority ASC, m.employee_id ASC",
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare crew", e))?;
+        let mut rows = statement
+            .query(rusqlite::params![team_version_id])
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query crew", e))?;
+        let mut by_employee: std::collections::BTreeMap<String, TeamCandidate> =
+            std::collections::BTreeMap::new();
+        while let Some(row) = rows
+            .next()
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read crew", e))?
+        {
+            let employee_id: String = row
+                .get(0)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "crew id", e))?;
+            let display_name: String = row
+                .get(1)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "crew name", e))?;
+            let role_id: Option<String> = row
+                .get(2)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "crew role", e))?;
+            let priority: i64 = row
+                .get(3)
+                .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "crew priority", e))?;
+            let entry = by_employee
+                .entry(employee_id.clone())
+                .or_insert_with(|| TeamCandidate {
+                    employee_id,
+                    display_name,
+                    role_keys: Vec::new(),
+                    priority,
+                });
+            if let Some(role_id) = role_id {
+                if let Some(key) = ["pm", "arch", "fe", "be", "qa", "review", "ops"]
+                    .iter()
+                    .copied()
+                    .find(|key| role_definition_for(key) == Some(role_id.as_str()))
+                {
+                    if !entry.role_keys.contains(&key) {
+                        entry.role_keys.push(key);
+                    }
+                }
+            }
+        }
+        Ok(by_employee.into_values().collect::<Vec<_>>())
+    })?;
+    let mut load: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut mapping = serde_json::Map::new();
+    let mut names = serde_json::Map::new();
+    for node in nodes {
+        if node.get("type").and_then(Value::as_str) != Some("agent") {
+            continue;
+        }
+        let Some(node_id) = node.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let required: Vec<&str> = node
+            .get("roles")
+            .and_then(Value::as_array)
+            .map(|roles| roles.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let mut candidates: Vec<&TeamCandidate> = members
+            .iter()
+            .filter(|member| {
+                member.role_keys.iter().any(|role| {
+                    required.iter().any(|need| {
+                        role == need
+                            || (role_definition_for(need) == role_definition_for(role))
+                    })
+                })
+            })
+            .collect();
+        candidates.sort_by(|a, b| {
+            load.get(&a.employee_id)
+                .copied()
+                .unwrap_or(0)
+                .cmp(&load.get(&b.employee_id).copied().unwrap_or(0))
+                .then_with(|| a.priority.cmp(&b.priority))
+                .then_with(|| a.employee_id.cmp(&b.employee_id))
+        });
+        if let Some(chosen) = candidates.first() {
+            mapping.insert(node_id.to_string(), json!(chosen.employee_id));
+            names.insert(node_id.to_string(), json!(chosen.display_name));
+            *load.entry(chosen.employee_id.clone()).or_insert(0) += 1;
+        }
+    }
+    Ok((Value::Object(mapping), Value::Object(names)))
+}
+
 /// Runtime access for V2.0 launch commands.
 pub struct V2LaunchRuntime {
     db_path: PathBuf,
@@ -441,13 +564,24 @@ impl V2LaunchRuntime {
                 .unwrap_or_else(|| json!([]))
         });
         let acceptance_json = Some(acceptance.to_string());
-        let crew_mapping_json = Some(
+        let mut draft = inferred.unwrap_or_else(|| {
             object
-                .get("crew_mapping")
-                .cloned()
+                .get("draft_json")
+                .and_then(|value| serde_json::from_str::<Value>(&value.to_string()).ok())
                 .unwrap_or_else(|| json!({}))
-                .to_string(),
-        );
+        });
+        let nodes = draft
+            .get("nodes")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let (auto_crew, auto_names) = compute_crew(&db, &team_version_id, &nodes)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let crew_mapping = object
+            .get("crew_mapping")
+            .cloned()
+            .unwrap_or(auto_crew);
+        let crew_mapping_json = Some(crew_mapping.to_string());
         let tool_reasons_json = Some(
             object
                 .get("tool_reasons")
@@ -455,12 +589,6 @@ impl V2LaunchRuntime {
                 .unwrap_or_else(|| json!({}))
                 .to_string(),
         );
-        let mut draft = inferred.unwrap_or_else(|| {
-            object
-                .get("draft_json")
-                .and_then(|value| serde_json::from_str::<Value>(&value.to_string()).ok())
-                .unwrap_or_else(|| json!({}))
-        });
         if let Some(map) = draft.as_object_mut() {
             if let Some(title) = &title {
                 map.insert("title".to_string(), json!(title));
@@ -470,7 +598,8 @@ impl V2LaunchRuntime {
             if let Some(confidence) = &confidence {
                 map.insert("conf".to_string(), json!(confidence));
             }
-            map.insert("crew_mapping".to_string(), json!({}));
+            map.insert("crew_mapping".to_string(), crew_mapping.clone());
+            map.insert("crew_names".to_string(), auto_names);
             map.insert("tool_reasons".to_string(), json!({}));
         }
         let draft_json = Some(draft.to_string());
@@ -678,7 +807,37 @@ fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
         .as_deref()
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_default();
-    let crew_ok = !crew_mapping.is_empty();
+    let missing_nodes: Vec<String> = draft
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes
+                .iter()
+                .filter(|node| {
+                    node.get("type").and_then(Value::as_str) == Some("agent")
+                        && node
+                            .get("id")
+                            .and_then(Value::as_str)
+                            .and_then(|id| crew_mapping.get(id))
+                            .map(String::is_empty)
+                            .unwrap_or(true)
+                })
+                .filter_map(|node| node.get("name").and_then(Value::as_str))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let crew_ok = missing_nodes.is_empty()
+        && !crew_mapping.is_empty()
+        && draft.get("nodes").is_some();
+    let crew_detail = if !missing_nodes.is_empty() {
+        format!("缺 {}", missing_nodes.join("、"))
+    } else {
+        format!(
+            "{} 人已匹配",
+            crew_mapping.values().collect::<std::collections::HashSet<_>>().len()
+        )
+    };
     vec![
         LaunchCheck {
             k: "goal",
@@ -696,7 +855,7 @@ fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
             k: "crew",
             name: "人齐",
             ok: crew_ok,
-            detail: format!("{} 人已匹配", crew_mapping.values().collect::<std::collections::HashSet<_>>().len()),
+            detail: crew_detail,
         },
         LaunchCheck {
             k: "env",
@@ -781,5 +940,101 @@ mod tests {
         assert_eq!(nodes.iter().filter(|n| n["type"] == "approval").count(), 1);
         assert_eq!(nodes[7]["id"], "N8");
         assert_eq!(nodes[7]["name"], "发布审批");
+    }
+}
+
+#[cfg(test)]
+mod crew_tests {
+    use super::*;
+    use maestro_infrastructure::sqlite::DbConfig;
+
+    fn migrated_db() -> (PathBuf, Db) {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "maestro-v2-crew-{}-{}-{}",
+            std::process::id(),
+            now_ms(),
+            seq
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("maestro.db");
+        let db = Db::open(&DbConfig::new(path.clone())).expect("open db");
+        let sql = format!(
+            "{}\n{}",
+            include_str!("../../../contracts/schema.sql"),
+            include_str!("../../../migrations/0007_v1_6_to_v1_7.sql")
+        );
+        db.with_mut(|connection| {
+            connection.execute_batch(&sql).map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "apply schema", error)
+            })
+        })
+        .expect("apply schema");
+        (path, db)
+    }
+
+    #[test]
+    fn v2_crew_mapping_uses_real_team_and_flags_gaps() {
+        let (_path, db) = migrated_db();
+        let seed = "\
+            INSERT INTO team_definitions (team_id, name, status, created_at, updated_at)
+            VALUES ('team-test','Crew Test Team','published','t','t');
+            INSERT INTO team_versions (team_version_id, team_id, version_no, description, status, created_at, published_at)
+            VALUES ('tv-test','team-test',1,'','published','t','t');
+            INSERT INTO role_definitions (role_id, name, status, current_version_id, created_at, updated_at)
+            VALUES ('builtin:product_manager','产品经理','published',NULL,'t','t'),
+                   ('builtin:backend_engineer','后端开发工程师','published',NULL,'t','t'),
+                   ('builtin:frontend_engineer','前端开发工程师','published',NULL,'t','t'),
+                   ('builtin:qa_engineer','质量测试工程师','published',NULL,'t','t'),
+                   ('builtin:technical_support','技术支持工程师','published',NULL,'t','t');
+            INSERT INTO employee_profiles (employee_id, display_name, enabled, created_at, updated_at)
+            VALUES ('E1','小深',1,'t','t'),('E2','架构师',1,'t','t'),('E3','前端工程师 A',1,'t','t'),
+                   ('E4','后端工程师 A',1,'t','t'),('E5','QA 工程师 A',1,'t','t'),
+                   ('E6','评审 B',1,'t','t'),('E7','发布经理 C',1,'t','t');
+            INSERT INTO employee_role_qualifications (employee_id, role_id, qualification_source, granted_at)
+            VALUES ('E1','builtin:product_manager','test','t'),
+                   ('E2','builtin:backend_engineer','test','t'),
+                   ('E3','builtin:frontend_engineer','test','t'),
+                   ('E4','builtin:backend_engineer','test','t'),
+                   ('E5','builtin:qa_engineer','test','t'),
+                   ('E6','builtin:product_manager','test','t'),
+                   ('E7','builtin:technical_support','test','t');
+            INSERT INTO team_version_members (team_member_id, team_version_id, employee_id, priority, is_backup, enabled)
+            VALUES ('TM1','tv-test','E1',1,0,1),('TM2','tv-test','E2',2,0,1),
+                   ('TM3','tv-test','E3',3,0,1),('TM4','tv-test','E4',4,0,1),
+                   ('TM5','tv-test','E5',5,0,1),('TM6','tv-test','E6',6,0,1),
+                   ('TM7','tv-test','E7',7,0,1);
+        ";
+        db.with_mut(|conn| conn.execute_batch(seed).map_err(|e| {
+            DbError::sqlite(DbErrorCode::MigrationFailed, "seed crew", e)
+        }))
+        .expect("seed crew");
+
+        let nodes = infer_draft("对账页要支持差异导出", None);
+        let nodes = nodes["nodes"].as_array().unwrap();
+        let (mapping, names) = compute_crew(&db, "tv-test", nodes).expect("compute crew");
+        assert_eq!(mapping.as_object().unwrap().len(), 8);
+        let distinct: std::collections::HashSet<&str> = mapping
+            .as_object()
+            .unwrap()
+            .values()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(distinct.len(), 7, "7 distinct employees cover 8 agent nodes");
+        assert_eq!(names["N1"], "小深");
+        assert_eq!(names["N4"], "前端工程师 A");
+        assert_eq!(mapping.get("N8"), None, "approval node has no employee");
+
+        db.with_mut(|conn| {
+            conn.execute(
+                "DELETE FROM employee_role_qualifications WHERE employee_id='E3'",
+                [],
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "remove fe", e))
+        })
+        .expect("remove fe qualification");
+        let (mapping, _) = compute_crew(&db, "tv-test", nodes).expect("compute crew again");
+        assert_eq!(mapping.get("N4"), None, "empty role is never silently filled");
     }
 }

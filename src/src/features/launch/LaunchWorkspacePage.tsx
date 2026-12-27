@@ -39,6 +39,8 @@ interface DraftPayload {
   readonly cands?: readonly string[];
   readonly acc?: readonly string[];
   readonly nodes?: readonly DraftNodeView[];
+  readonly crew_mapping?: Readonly<Record<string, string>>;
+  readonly crew_names?: Readonly<Record<string, string>>;
 }
 
 interface DraftState {
@@ -51,6 +53,7 @@ interface DraftState {
   readonly confidence: string;
   readonly candidates: readonly string[];
   readonly nodes: readonly DraftNodeView[];
+  readonly crewNames: Readonly<Record<string, string>>;
   readonly plan: ExecutionPlanView | null;
   readonly workItemId: string;
   readonly workItemRevisionId: string;
@@ -70,6 +73,7 @@ const EMPTY_DRAFT: DraftState = {
   confidence: "",
   candidates: [],
   nodes: [],
+  crewNames: {},
   plan: null,
   workItemId: "",
   workItemRevisionId: "",
@@ -127,6 +131,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         confidence: value.confidence,
         candidates: value.candidates,
         nodes: value.nodes,
+        crewNames: value.crewNames,
         plan: value.plan,
         workItemId: value.workItemId,
         workItemRevisionId: value.workItemRevisionId,
@@ -213,9 +218,16 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         }
       }
       const workflowVersionId = workflowDetail?.version_id;
-      const teamVersionId = teams.items[0]?.version_id;
+      let teamVersionId = "";
+      for (const candidate of teams.items.slice(0, 6)) {
+        const detail = await client.getTeam(candidate.asset_id);
+        if ((detail.members?.length ?? 0) > 0) {
+          teamVersionId = detail.version_id;
+          break;
+        }
+      }
       if (!workflowVersionId || !teamVersionId) {
-        throw new Error("缺少真实的工作流或团队版本，无法生成草案");
+        throw new Error("缺少真实的工作流或团队成员，无法生成草案");
       }
       const plan = await client.createExecutionPlan({
         workItemId: workItem.work_item_id,
@@ -249,6 +261,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         confidence,
         candidates: payload.cands || [],
         nodes: payload.nodes || [],
+        crewNames: payload.crew_names || {},
         plan,
         workItemId: workItem.work_item_id,
         workItemRevisionId:
@@ -327,7 +340,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     }
     if (!check) return `${label} 待草案`;
     if (key === "goal") return `${label} ${draft.title ? "标题已抽到" : check.detail}`;
-    if (key === "crew") return `${label} ${check.detail}`;
+    if (key === "crew") {
+      return `${label} ${check.ok ? check.detail.replace("人已匹配", "人匹配") : "缺岗位"}`;
+    }
     return `${label} ${check.detail}`;
   };
 
@@ -537,7 +552,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     <div key={node.id} id={`nodeRow-${node.id}`}>
                       <b>{node.name}</b>
                       <span>{node.id}</span>
-                      <span>{node.roles.join("/")}</span>
+                      <span id={`emp-${node.id}`}>
+                        {node.type === "approval"
+                          ? "人工节点（审批人：产品）"
+                          : (draft.crewNames[node.id] || "无匹配岗位")}
+                      </span>
                       <span>{node.local ? "并行" : "串行"}</span>
                       <span>{node.type === "approval" ? "人工审批" : "Agent"}</span>
                     </div>

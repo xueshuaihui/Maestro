@@ -86,6 +86,8 @@ def main() -> int:
         'id="check-acc"',
         '验收不足 2 条',
         'LAST_DRAFT_KEY',
+        '无匹配岗位',
+        '人工节点（审批人：产品）',
     ):
         check(token in page, f"V2-03.2 frontend flow parity missing: {token}")
 
