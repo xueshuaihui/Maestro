@@ -73,6 +73,8 @@ ANCHOR_TOKENS = {
     "#why-N1..N9": "为什么是它：",
     "#lc-env": "env 3 个健康 CLI",
     "#check-env": "执行器：3 个健康 / 共 5 个",
+    "#lc-goal": "goal 缺标题",
+    "#check-goal": "目标可执行",
 }
 
 
@@ -320,28 +322,53 @@ class GuiSession:
             "verdict": "PASS" if result.returncode == 0 and not missing else "FAIL",
         })
 
-    def type_into(self, target: str, value: str) -> None:
-        """Focus a controlled React input via AX and type real CGEvent
-        keystrokes so React's onChange actually fires."""
+    def focus_and_clear(self, target: str) -> bool:
+        """Focus a field via AX then clear it with real CGEvent keystrokes."""
         run(self.runner, [str(self.keyctl), "activate", str(self.pid)])
         focused = False
         for _ in range(20):
-            found = run(self.runner, [self.axctl, "find", str(self.pid), target]).stdout
+            found = run(self.runner, [str(self.axctl), "find", str(self.pid), target]).stdout
             if target in found:
-                r = run(self.runner, [self.axctl, "press", str(self.pid), target])
+                r = run(self.runner, [str(self.axctl), "press", str(self.pid), target])
                 if r.returncode == 0:
                     focused = True
                     break
             time.sleep(0.5)
         run(self.runner, [str(self.keyctl), "clear"])
-        typed = run(self.runner, [str(self.keyctl), "type", value])
+        return focused
+
+    def type_into(self, target: str, value: str) -> None:
+        """Focus a controlled React input via AX and type real CGEvent
+        keystrokes so React's onChange actually fires."""
+        focused = self.focus_and_clear(target)
+        typed = run(self.runner, [str(self.keyctl), "type", value]) if value else None
         time.sleep(0.5)
         self.refresh()
+        ok_exit = typed is None or typed.returncode == 0
+        readback = (value == "") or (value in self.dump)
         self.steps.append({
             "action": "type_into", "target": target, "value": value,
-            "exit": typed.returncode, "focused": focused,
-            "readback": value in self.dump,
-            "verdict": "PASS" if focused and typed.returncode == 0 and value in self.dump else "FAIL",
+            "exit": 0 if typed is None else typed.returncode, "focused": focused,
+            "readback": readback,
+            "verdict": "PASS" if focused and ok_exit and readback else "FAIL",
+        })
+
+    def type_lines(self, target: str, lines: list[str]) -> None:
+        """Focus, clear, then type multiple lines separated by real Return keys."""
+        focused = self.focus_and_clear(target)
+        codes: list[int] = []
+        for idx, line in enumerate(lines):
+            if idx > 0:
+                codes.append(run(self.runner, [str(self.keyctl), "key", "Return"]).returncode)
+            if line:
+                codes.append(run(self.runner, [str(self.keyctl), "type", line]).returncode)
+        time.sleep(0.5)
+        self.refresh()
+        readback = all(line in self.dump for line in lines)
+        self.steps.append({
+            "action": "type_lines", "target": target, "value": lines,
+            "exit": codes, "focused": focused, "readback": readback,
+            "verdict": "PASS" if focused and all(c == 0 for c in codes) and readback else "FAIL",
         })
 
     def dump_read(
@@ -412,6 +439,48 @@ def run_gui_scenario(
         )
         session.reloaded_dump = session.dump
         session.screenshot("v2-03.3-reload.png")
+        return
+    if slice_id == "04.1":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "标题与 3 条验收已就绪", "acc 3 条验收"])
+        session.phase_dumps["initial"] = session.dump
+        session.type_into("草案标题", "")
+        session.dump_read(
+            ["goal 缺标题", "还缺标题", "未全绿", "四检未全绿，按钮禁用"],
+            "goal-empty-title",
+        )
+        session.phase_dumps["empty"] = session.dump
+        session.screenshot("v2-04.1-empty-title.png")
+        session.type_into("草案标题", "对账")
+        session.dump_read(
+            ["goal 标题已抽到", "标题太短，看不出交付物", "未全绿"],
+            "goal-short-title",
+        )
+        session.phase_dumps["short"] = session.dump
+        session.screenshot("v2-04.1-short-title.png")
+        session.type_into("草案标题", "对账页差异导出")
+        session.dump_read(
+            ["goal 标题已抽到", "标题与 3 条验收已就绪", "可开工"],
+            "goal-good-title",
+        )
+        session.phase_dumps["good"] = session.dump
+        session.type_into("草案验收", "对账差异清单可导出")
+        session.dump_read(
+            ["acc 1 条验收", "验收不足 2 条", "未全绿", "四检未全绿，按钮禁用"],
+            "goal-one-acc",
+        )
+        session.phase_dumps["one"] = session.dump
+        session.screenshot("v2-04.1-one-acc.png")
+        session.type_into("一句话修订", "再加一条验收：导出要带时间戳")
+        session.press("改这一处", [
+            "acc 2 条验收", "标题与 2 条验收已就绪", "2 条验收已就绪", "可开工",
+        ])
+        session.dump_read(
+            ["acc 2 条验收", "标题与 2 条验收已就绪", "2 条验收已就绪", "可开工"],
+            "goal-two-acc",
+        )
+        session.phase_dumps["two"] = session.dump
+        session.screenshot("v2-04.1-two-acc.png")
         return
     if slice_id == "03.5":
         session.type_into("一句话输入", "对账页要支持差异导出")
@@ -570,6 +639,29 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "04.1":
+        return (
+            "(() => {\n" + common
+            + "    const snap=()=>{"
+            "$('#nav-launch').click();"
+            "const goalChip=$('#lc-goal')?$('#lc-goal').innerText.replace(/\\s+/g,' '):null;"
+            "const accChip=$('#lc-acc')?$('#lc-acc').innerText.replace(/\\s+/g,' '):null;"
+            "$('#nav-draft').click();"
+            "return {goalChip,accChip,"
+            "goalCheck:$('#check-goal')?$('#check-goal').innerText.replace(/\\s+/g,' '):null,"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btnDisabled:$('#launchBtn')?$('#launchBtn').hasAttribute('disabled'):null};};\n"
+            + "    R.initial=gen('对账页要支持差异导出');\n"
+            + "    const setTitle=v=>{const el=$('#draftTitle'); el.value=v; fire(el,'input'); fire(el,'change'); return snap();};\n"
+            + "    const setAcc=v=>{const el=$('#draftAcc'); el.value=v; fire(el,'input'); fire(el,'change'); return snap();};\n"
+            + "    R.empty=setTitle('');\n"
+            + "    R.short=setTitle('对账');\n"
+            + "    R.good=setTitle('对账页差异导出');\n"
+            + "    R.one=setAcc('对账差异清单可导出');\n"
+            + "    R.two=setAcc('对账差异清单可导出\\n导出要带时间戳');\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "03.5":
         return (
             "(() => {\n" + common
@@ -655,6 +747,8 @@ def compute_parity(
     if slice_id == "03.4" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "03.5" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "04.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -900,6 +994,51 @@ def compute_parity(
                 and all(real_full.values())
             ),
         }
+    if slice_id == "04.1":
+        phase = phase_dumps or {}
+
+        def has(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        real = {
+            "empty": has("empty", "goal 缺标题") and has("empty", "还缺标题")
+                and has("empty", "未全绿") and has("empty", "四检未全绿，按钮禁用"),
+            "short": has("short", "goal 标题已抽到") and has("short", "标题太短，看不出交付物")
+                and has("short", "未全绿"),
+            "good": has("good", "标题与 3 条验收已就绪") and has("good", "可开工"),
+            "one": has("one", "acc 1 条验收") and has("one", "验收不足 2 条")
+                and has("one", "未全绿") and has("one", "四检未全绿，按钮禁用"),
+            "two": has("two", "acc 2 条验收") and has("two", "标题与 2 条验收已就绪")
+                and has("two", "2 条验收已就绪") and has("two", "可开工"),
+        }
+        proto = {key: dom.get(key) for key in ("empty", "short", "good", "one", "two")}
+        em = proto.get("empty") or {}
+        sh = proto.get("short") or {}
+        go = proto.get("good") or {}
+        on = proto.get("one") or {}
+        tw = proto.get("two") or {}
+        parity["goal_gate"] = {
+            "prototype": proto,
+            "real_client": real,
+            "match": (
+                em.get("goalChip") == "goal 缺标题"
+                and "还缺标题" in (em.get("goalCheck") or "")
+                and em.get("badge") == "未全绿" and em.get("btnDisabled") is True
+                and sh.get("goalChip") == "goal 标题已抽到"
+                and "标题太短，看不出交付物" in (sh.get("goalCheck") or "")
+                and sh.get("badge") == "未全绿" and sh.get("btnDisabled") is True
+                and go.get("goalChip") == "goal 标题已抽到"
+                and "标题与 3 条验收已就绪" in (go.get("goalCheck") or "")
+                and go.get("badge") == "可开工" and go.get("btnDisabled") is False
+                and on.get("accChip") == "acc 1 条验收"
+                and "验收不足 2 条" in (on.get("goalCheck") or "")
+                and on.get("badge") == "未全绿" and on.get("btnDisabled") is True
+                and tw.get("accChip") == "acc 2 条验收"
+                and "标题与 2 条验收已就绪" in (tw.get("goalCheck") or "")
+                and tw.get("badge") == "可开工" and tw.get("btnDisabled") is False
+                and all(real.values())
+            ),
+        }
     return checks, parity
 
 
@@ -954,6 +1093,10 @@ def main() -> int:
                 raise RuntimeError("real client AXWindow never appeared")
             run_gui_scenario(session, slice_id, binary, runner, evidence)
             (evidence / "logs" / f"axdump-{slice_id}.txt").write_text(session.dump, encoding="utf-8")
+            for phase_name, phase_text in session.phase_dumps.items():
+                (evidence / "logs" / f"axdump-{slice_id}-{phase_name}.txt").write_text(
+                    phase_text, encoding="utf-8"
+                )
         finally:
             harness.cleanup_process(runner, process, binary)
 
@@ -975,6 +1118,8 @@ def main() -> int:
         parity_keys += ("crew_mapping",)
     if slice_id == "03.5":
         parity_keys += ("tool_resolution",)
+    if slice_id == "04.1":
+        parity_keys += ("goal_gate",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

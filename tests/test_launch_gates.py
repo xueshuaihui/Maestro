@@ -142,7 +142,29 @@ def main() -> int:
     ):
         check(token in page, f"V2-03.5 frontend tool rendering missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool resolution")
+    # 7. V2-04.1 goal gate: four detail branches and live recompute on edit.
+    for token in (
+        "还缺标题",
+        "标题太短，看不出交付物",
+        "验收不足 2 条",
+        'format!("标题与 {} 条验收已就绪", acc.len())',
+        'name: "目标可执行"',
+    ):
+        check(token in runtime, f"V2-04.1 backend goal wording missing: {token}")
+    for token in (
+        "function liveGoal(",
+        "还缺标题",
+        "标题太短，看不出交付物",
+        "验收不足 2 条",
+        "标题与 ${valid.length} 条验收已就绪",
+        'if (key === "goal") return `${label} ${draft.title.trim() ? "标题已抽到" : "缺标题"}`;',
+        "const displayChecks = draft.checks.map(",
+        "const liveReady =",
+        "onBlur={() => {",
+    ):
+        check(token in page, f"V2-04.1 frontend live goal missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal gate")
     return 0
 
 

@@ -113,6 +113,16 @@ const CHIP_KEYS: readonly (readonly [string, string])[] = [
   ["env", "env"],
 ];
 
+/** Goal gate recomputed live while the user edits title / acceptance. */
+function liveGoal(title: string, acceptance: readonly string[]): { ok: boolean; detail: string } {
+  const trimmed = title.trim();
+  const valid = acceptance.filter((item) => item.trim().length > 0);
+  if (!trimmed) return { ok: false, detail: "还缺标题" };
+  if (trimmed.length < 6) return { ok: false, detail: "标题太短，看不出交付物" };
+  if (valid.length < 2) return { ok: false, detail: "验收不足 2 条" };
+  return { ok: true, detail: `标题与 ${valid.length} 条验收已就绪` };
+}
+
 /**
  * V2.0 one-line launch + draft four-gate view, mounted inside the frozen
  * 需求工作台 navigation entry (14 nav items stay unchanged).
@@ -390,16 +400,24 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     }
   }, [client, draft.plan]);
 
+  const goalLive = liveGoal(draft.title, draft.acceptance);
+  const validAcceptance = draft.acceptance.filter((item) => item.trim().length > 0);
+  const displayChecks = draft.checks.map((check) =>
+    check.k === "goal" ? { ...check, ok: goalLive.ok, detail: goalLive.detail } : check,
+  );
+  const liveReady =
+    draft.plan !== null && displayChecks.length > 0 && displayChecks.every((check) => check.ok);
+
   const chipFor = (key: string, label: string): string => {
-    const check = draft.checks.find((item) => item.k === key);
+    const check = displayChecks.find((item) => item.k === key);
     if (key === "env") {
       return `${label} ${draft.plan ? draft.envHealthy : cliCatalog.healthy} 个健康 CLI`;
     }
     if (key === "acc") {
-      return draft.plan ? `${label} ${draft.acceptance.length} 条验收` : `${label} 待草案`;
+      return draft.plan ? `${label} ${validAcceptance.length} 条验收` : `${label} 待草案`;
     }
     if (!check) return `${label} 待草案`;
-    if (key === "goal") return `${label} ${draft.title ? "标题已抽到" : check.detail}`;
+    if (key === "goal") return `${label} ${draft.title.trim() ? "标题已抽到" : "缺标题"}`;
     if (key === "crew") {
       return `${label} ${check.ok ? check.detail.replace("人已匹配", "人匹配") : "缺岗位"}`;
     }
@@ -481,10 +499,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   id={`lc-${key}`}
                   data-ok={
                     (key === "acc"
-                      ? draft.acceptance.length >= 2
+                      ? validAcceptance.length >= 2
                       : key === "env"
                         ? (draft.plan ? draft.envHealthy > 0 : cliCatalog.healthy > 0)
-                        : Boolean(draft.checks.find((item) => item.k === key)?.ok))
+                        : Boolean(displayChecks.find((item) => item.k === key)?.ok))
                       ? "true" : "false"
                   }
                 >
@@ -527,7 +545,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           </Card>
           {draft.plan !== null ? (
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
-              <span id="draftReadyBadge">{draft.ready ? "可开工" : "未全绿"}</span>
+              <span id="draftReadyBadge">{liveReady ? "可开工" : "未全绿"}</span>
               <div style={{ marginTop: 10 }}>
                 <span id="draftFlowBadge">{draft.flowName}</span>
                 <span id="draftWfBadge" style={{ marginLeft: 6 }}>{draft.wf}</span>
@@ -545,6 +563,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   type="text"
                   value={draft.title}
                   onChange={(event) => setDraft((p) => ({ ...p, title: event.target.value }))}
+                  onBlur={() => {
+                    if (!busy && draft.title !== (draft.plan?.title ?? "")) {
+                      void persistDraft(draft, draft.title, draft.acceptance);
+                    }
+                  }}
                   style={{ width: "100%" }}
                 />
               </div>
@@ -565,7 +588,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   style={{ width: "100%" }}
                   onBlur={() => {
                     const next = draft.acceptance.map((item) => item.trim()).filter(Boolean);
-                    if (next.join("\n") !== draft.acceptance.join("\n")) {
+                    const saved = draft.plan?.acceptance ?? [];
+                    if (!busy && next.join("\n") !== saved.join("\n")) {
                       void persistDraft(draft, draft.title, next);
                     }
                   }}
@@ -587,12 +611,12 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 </Button>
               </div>
               <div id="check-acc" style={{ marginTop: 8 }}>
-                {draft.acceptance.length >= 2
-                  ? `${draft.acceptance.length} 条验收已就绪`
+                {validAcceptance.length >= 2
+                  ? `${validAcceptance.length} 条验收已就绪`
                   : "验收不足 2 条"}
               </div>
               <div id="checks" style={{ marginTop: 12 }}>
-                {draft.checks.map((check) => (
+                {displayChecks.map((check) => (
                   <div key={check.k} id={`check-${check.k}`} data-ok={check.ok ? "true" : "false"}>
                     <b>
                       {check.ok ? "✓" : "!"} {check.name} {check.k}
@@ -655,13 +679,13 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 type="primary"
                 block
                 id="launchBtn"
-                disabled={!draft.ready}
+                disabled={!liveReady}
                 style={{ marginTop: 12 }}
               >
                 开工 ⌘↵
               </Button>
               <div>
-                {draft.ready
+                {liveReady
                   ? "一次提交：需求 + 方案 + 映射 + 执行器计划"
                   : "四检未全绿，按钮禁用；不存在\"先开工后补\""}
               </div>
