@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS cli_installations (
   last_scan_id TEXT REFERENCES cli_scan_runs(scan_id),
   last_checked_at TEXT,
   last_error TEXT,
+  last_error_code TEXT,
   enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -252,6 +253,7 @@ CREATE TABLE IF NOT EXISTS work_items (
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','configured','ready_to_run','running','waiting_human','blocked','ready_for_acceptance','accepted','delivered','cancelled','archived')),
   current_revision_no INTEGER NOT NULL DEFAULT 1,
   priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high','urgent')),
+  acceptance_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -272,6 +274,7 @@ CREATE TABLE IF NOT EXISTS work_item_revisions (
   role_snapshot_json TEXT NOT NULL DEFAULT '{}',
   executor_plan_json TEXT NOT NULL,
   acceptance_criteria_json TEXT NOT NULL DEFAULT '[]',
+  raw_text TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   UNIQUE(work_item_id,revision_no)
 );
@@ -283,6 +286,8 @@ CREATE TABLE IF NOT EXISTS node_executor_mappings (
   employee_id TEXT NOT NULL REFERENCES employee_profiles(employee_id),
   mapping_type TEXT NOT NULL DEFAULT 'primary' CHECK(mapping_type IN ('primary','backup')),
   rank_no INTEGER NOT NULL DEFAULT 1,
+  score REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
   UNIQUE(work_item_revision_id,node_definition_id,mapping_type,rank_no)
 );
 
@@ -433,6 +438,8 @@ CREATE TABLE IF NOT EXISTS node_tasks (
   state TEXT NOT NULL DEFAULT 'blocked' CHECK(state IN ('blocked','ready','assignment_prepared','preflight','starting','running','waiting_input','review','succeeded','failed','interrupted','dispatch_unknown','cancelling','escalated','cancelled','skipped')),
   current_assignment_id TEXT,
   current_attempt_id TEXT,
+  started_at TEXT,
+  finished_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK((task_kind='workflow_node' AND node_definition_id IS NOT NULL AND node_key IS NOT NULL AND development_task_id IS NULL AND development_task_revision_id IS NULL AND generation_no=0) OR (task_kind='development_task' AND node_definition_id IS NULL AND node_key IS NULL AND development_task_id IS NOT NULL AND development_task_revision_id IS NOT NULL AND generation_no>=1)),
@@ -463,6 +470,7 @@ CREATE TABLE IF NOT EXISTS task_assignments (
   prepared_at TEXT NOT NULL,
   locked_at TEXT,
   released_at TEXT,
+  reassign_mode TEXT CHECK(reassign_mode IS NULL OR reassign_mode IN ('restart','carry','resume')),
   UNIQUE(node_task_id,assignment_no),
   CHECK(state='prepared' OR snapshot_hash <> '')
 );
@@ -480,6 +488,8 @@ CREATE TABLE IF NOT EXISTS employee_sessions (
   checkpoint_refs_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   last_active_at TEXT,
+  sealed_at TEXT,
+  token_budget INTEGER NOT NULL DEFAULT 24000 CHECK(token_budget > 0),
   UNIQUE(employee_id,project_id,logical_context_key),
   CHECK((scope_type='work_item' AND work_item_id IS NOT NULL AND logical_context_key='work-item:' || work_item_id) OR
         (scope_type='project_ops' AND work_item_id IS NULL AND logical_context_key='project-ops:' || project_id) OR
@@ -499,11 +509,47 @@ CREATE TABLE IF NOT EXISTS host_session_bindings (
   resumable INTEGER NOT NULL DEFAULT 0 CHECK(resumable IN (0,1)),
   state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','idle','interrupted','missing','closed','incompatible')),
   last_seen_at TEXT,
+  superseded_by TEXT REFERENCES host_session_bindings(binding_id),
   created_at TEXT NOT NULL,
   UNIQUE(cli_fingerprint,adapter_id,host_session_id)
 );
 CREATE INDEX IF NOT EXISTS idx_host_binding_employee_session ON host_session_bindings(employee_session_id,state);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_host_binding_one_active_per_cli ON host_session_bindings(employee_session_id,cli_fingerprint,adapter_id) WHERE state='active';
+
+CREATE TABLE IF NOT EXISTS session_turns (
+  session_turn_id TEXT PRIMARY KEY,
+  employee_session_id TEXT NOT NULL REFERENCES employee_sessions(employee_session_id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL CHECK(seq >= 1),
+  role TEXT NOT NULL CHECK(role IN ('agent','user','cli','system')),
+  content_hash TEXT NOT NULL,
+  content_ref TEXT,
+  tokens INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE(employee_session_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS peer_sessions (
+  peer_session_id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(project_id),
+  work_item_id TEXT REFERENCES work_items(work_item_id),
+  workflow_run_id TEXT REFERENCES workflow_runs(workflow_run_id),
+  node_task_id TEXT REFERENCES node_tasks(node_task_id),
+  initiator_employee_id TEXT NOT NULL REFERENCES employee_profiles(employee_id),
+  peer_employee_id TEXT NOT NULL REFERENCES employee_profiles(employee_id),
+  title TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK(state IN ('open','escalated','closed')),
+  outcome TEXT,
+  escalated_to TEXT,
+  turn_count INTEGER NOT NULL DEFAULT 0 CHECK(turn_count >= 0),
+  token_budget INTEGER NOT NULL DEFAULT 8000 CHECK(token_budget > 0),
+  used_tokens INTEGER NOT NULL DEFAULT 0 CHECK(used_tokens >= 0),
+  deposited INTEGER NOT NULL DEFAULT 0 CHECK(deposited IN (0,1)),
+  created_at TEXT NOT NULL,
+  closed_at TEXT,
+  CHECK(state <> 'closed' OR (outcome IS NOT NULL AND length(trim(outcome)) > 0))
+);
+CREATE INDEX IF NOT EXISTS idx_peer_sessions_project_state ON peer_sessions(project_id, state);
+CREATE INDEX IF NOT EXISTS idx_peer_sessions_work_item ON peer_sessions(work_item_id);
 
 CREATE TABLE IF NOT EXISTS task_workspaces (
   workspace_id TEXT PRIMARY KEY,
@@ -1378,11 +1424,17 @@ CREATE TABLE IF NOT EXISTS knowledge_versions (
   created_by TEXT NOT NULL,
   reviewer_employee_id TEXT REFERENCES employee_profiles(employee_id),
   reviewed_at TEXT,
+  source_type TEXT NOT NULL DEFAULT 'manual' CHECK(source_type IN ('peer','handoff','defect','manual')),
+  source_ref TEXT,
+  stale_reason TEXT,
+  stale_at TEXT,
   created_at TEXT NOT NULL,
   UNIQUE(knowledge_entry_id,version_no),
   CHECK(state <> 'approved' OR (reviewer_employee_id IS NOT NULL AND reviewed_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_versions_entry_state ON knowledge_versions(knowledge_entry_id,state,version_no DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_knowledge_versions_source
+  ON knowledge_versions(source_type, source_ref) WHERE source_ref IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS context_packs (
   context_pack_id TEXT PRIMARY KEY,
@@ -1395,6 +1447,7 @@ CREATE TABLE IF NOT EXISTS context_packs (
   estimated_tokens INTEGER NOT NULL DEFAULT 0 CHECK(estimated_tokens >= 0),
   items_json TEXT NOT NULL,
   truncation_report_json TEXT NOT NULL DEFAULT '[]',
+  preset TEXT CHECK(preset IS NULL OR preset IN ('8000','2000','1000','custom')),
   content_hash TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -1549,4 +1602,4 @@ CREATE TABLE IF NOT EXISTS execution_plans (
 );
 CREATE INDEX IF NOT EXISTS idx_execution_plans_work_item ON execution_plans(work_item_id);
 
-INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.7.0');
+INSERT OR REPLACE INTO schema_meta(key,value) VALUES ('schema_version','1.8.0');

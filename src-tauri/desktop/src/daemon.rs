@@ -3955,7 +3955,7 @@ mod tests {
             &shared,
         );
         assert_eq!(response["result"]["db_state"], "NOT_INITIALIZED");
-        assert_eq!(response["result"]["latest_schema_version"], "1.7.0");
+        assert_eq!(response["result"]["latest_schema_version"], "1.8.0");
         assert_eq!(response["result"]["backup_count"], 0);
         assert_eq!(response["result"]["correlation_id"], "cid-db-status-01");
         assert_eq!(response["result"]["idempotency_scope"], "session_only");

@@ -89,6 +89,8 @@ pub const PUBLISHED_MIGRATIONS: &[(u32, Option<&str>, &str)] = &[
     (6, Some("1.5.0"), "1.6.0"),
     // 0007_v1_6_to_v1_7.sql — V2.0 one-line launch execution plans and draft confidence.
     (7, Some("1.6.0"), "1.7.0"),
+    // 0008_v1_7_to_v1_8.sql — V2.0 session / knowledge / node-fact schema backfill (0007 stays frozen).
+    (8, Some("1.7.0"), "1.8.0"),
 ];
 
 /// The version a database reaches after every applicable migration.
@@ -991,13 +993,13 @@ mod tests {
     fn loads_every_published_migration_in_order() {
         let files = load_migrations(&repo_migrations()).expect("load");
         let versions: Vec<u32> = files.iter().map(|file| file.version).collect();
-        assert_eq!(versions, vec![1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(versions, vec![1, 2, 3, 4, 5, 6, 7, 8]);
         // preflight_v1_2.sql sits next to the migrations and is not one.
         assert!(files
             .iter()
             .all(|file| !file.file_name.starts_with("preflight")));
         assert!(files.iter().all(|file| file.checksum.len() == 64));
-        assert_eq!(latest_published_version(), "1.7.0");
+        assert_eq!(latest_published_version(), "1.8.0");
         // The declaration table must not drift from the directory. (Checked here
         // rather than in load_migrations: a partial directory is legitimate for
         // tooling and tests, but the shipped set must match exactly.)
@@ -1020,7 +1022,7 @@ mod tests {
     fn an_undeclared_migration_is_rejected_rather_than_guessed() {
         let dir = TempDir::new();
         std::fs::write(dir.path().join("0001_initial.sql"), "-- whatever").expect("write");
-        std::fs::write(dir.path().join("0007_next.sql"), "-- not declared").expect("write");
+        std::fs::write(dir.path().join("0009_next.sql"), "-- not declared").expect("write");
         let err = load_migrations(dir.path()).expect_err("must fail closed");
         assert_eq!(err.code(), DbErrorCode::ManifestInvalid);
         assert!(err
@@ -1033,18 +1035,18 @@ mod tests {
         let dir = TempDir::new();
         let (db, store) = fixture(dir.path());
         let report = runner(&db, &store)
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect("migrate fresh database");
 
         assert_eq!(
             applied_versions(&report),
-            vec![1, 3, 4, 5, 6, 7],
+            vec![1, 3, 4, 5, 6, 7, 8],
             "0002 upgrades V1.1 databases; 0001 already produced its result"
         );
         assert_eq!(waived_versions(&report), vec![2]);
         assert!(report.waived[0].reason.contains("upgrades from 1.1.0"));
 
-        assert_eq!(report.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(report.schema_version.as_deref(), Some("1.8.0"));
         assert!(report.pre_migration_backup.is_none());
 
         // 0001 is wrapped by the runner; 0003/0004/0005 carry their own
@@ -1056,12 +1058,12 @@ mod tests {
             .collect();
         assert_eq!(
             shapes,
-            vec![(1, false), (3, true), (4, true), (5, true), (6, true), (7, true)]
+            vec![(1, false), (3, true), (4, true), (5, true), (6, true), (7, true), (8, true)]
         );
 
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.7.0")
+            Some("1.8.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk"), 0);
         // Enforcement is restored only after the post-commit check passed.
@@ -1076,7 +1078,7 @@ mod tests {
         // docs/09 records the inventory: 48 tables at V1.2.0, 49 at V1.3.0 and 59
         // at V1.4.0. 0005 (V1.5.0) only adds columns to role_versions, so the
         // table count stays 59. A drift here means the chain and the document disagree.
-        assert_eq!(db.table_names().expect("tables").len(), 59);
+        assert_eq!(db.table_names().expect("tables").len(), 62);
         assert!(!db.is_marked_unstartable());
     }
 
@@ -1088,7 +1090,7 @@ mod tests {
         let dir = TempDir::new();
         let (migrated, store) = fixture(dir.path());
         runner(&migrated, &store)
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect("migrate fresh database");
 
         let snapshot =
@@ -1137,16 +1139,16 @@ mod tests {
         );
 
         let report = runner(&db, &store)
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect("upgrade a V1.1 database");
 
         assert_eq!(
             applied_versions(&report),
-            vec![2, 3, 4, 5, 6, 7],
+            vec![2, 3, 4, 5, 6, 7, 8],
             "a V1.1 database needs the data upgrade, not a second bootstrap"
         );
         assert_eq!(waived_versions(&report), vec![1]);
-        assert_eq!(report.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(report.schema_version.as_deref(), Some("1.8.0"));
         // It already held data, so it must have been snapshotted first.
         let snapshot = report
             .pre_migration_backup
@@ -1159,10 +1161,10 @@ mod tests {
     fn a_second_run_reruns_nothing() {
         let dir = TempDir::new();
         let (db, store) = fixture(dir.path());
-        let first = runner(&db, &store).migrate(Some("1.6.0")).expect("first");
-        assert_eq!(first.applied.len(), 6);
+        let first = runner(&db, &store).migrate(Some("1.8.0")).expect("first");
+        assert_eq!(first.applied.len(), 7);
 
-        let second = runner(&db, &store).migrate(Some("1.6.0")).expect("second");
+        let second = runner(&db, &store).migrate(Some("1.8.0")).expect("second");
         assert!(second.is_noop(), "nothing must be re-applied");
         assert!(
             second.pre_migration_backup.is_none(),
@@ -1170,7 +1172,7 @@ mod tests {
         );
         // After the first run, 0002 stays waived and the rest are recorded, so
         // nothing is left unaccounted for.
-        assert_eq!(waived_versions(&second), vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!(waived_versions(&second), vec![1, 2, 3, 4, 5, 6, 7, 8]);
         for entry in &second.waived {
             let reason = if entry.version == 2 {
                 // 0002 was never applied to this database and still is not.
@@ -1220,7 +1222,7 @@ mod tests {
         .expect("seed");
 
         let err = runner(&db, &store)
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect_err("must not guess");
         assert_eq!(err.code(), DbErrorCode::PostCheckFailed);
     }
@@ -1642,7 +1644,7 @@ mod tests {
         assert!(db.has_user_tables().expect("tables"));
 
         let err = MigrationRunner::new(&db, repo_migrations())
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect_err("must refuse to upgrade without a snapshot");
         assert_eq!(err.code(), DbErrorCode::BackupFailed);
         assert!(err.message().contains("README.md"));
@@ -1661,10 +1663,10 @@ mod tests {
         .expect("load fixture");
 
         let report = runner(&db, &store)
-            .migrate(Some("1.6.0"))
+            .migrate(Some("1.8.0"))
             .expect("upgrade V1.3 database");
 
-        assert_eq!(applied_versions(&report), vec![4, 5, 6]);
+        assert_eq!(applied_versions(&report), vec![4, 5, 6, 7, 8]);
         let snapshot = report
             .pre_migration_backup
             .expect("snapshot before upgrade");
@@ -1697,7 +1699,7 @@ mod tests {
         {
             let (db, store) = fixture(dir.path());
             runner(&db, &store)
-                .migrate(Some("1.6.0"))
+                .migrate(Some("1.8.0"))
                 .expect("migrate fresh database");
             db.with_mut(|connection| {
                 connection
@@ -1762,7 +1764,7 @@ mod tests {
         let reopened = Db::open(&DbConfig::new(&path)).expect("reopen database");
         assert_eq!(
             reopened.schema_version().expect("version").as_deref(),
-            Some("1.7.0"),
+            Some("1.8.0"),
             "schema version must survive the restart"
         );
         let title: String = reopened

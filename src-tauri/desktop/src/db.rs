@@ -67,7 +67,7 @@ use crate::runtime::{now_ms, rfc3339_from_ms};
 /// The bytes are written to `<app data>/migrations/` on first use and then
 /// verified by 005's checksum ledger. `tauri.conf.json` is deliberately not
 /// touched: bundle-resource changes would drag 002/015 packaging into scope.
-const PUBLISHED_MIGRATION_FILES: [(&str, &str); 7] = [
+const PUBLISHED_MIGRATION_FILES: [(&str, &str); 8] = [
     (
         "0001_initial.sql",
         include_str!("../../../migrations/0001_initial.sql"),
@@ -95,6 +95,10 @@ const PUBLISHED_MIGRATION_FILES: [(&str, &str); 7] = [
     (
         "0007_v1_6_to_v1_7.sql",
         include_str!("../../../migrations/0007_v1_6_to_v1_7.sql"),
+    ),
+    (
+        "0008_v1_7_to_v1_8.sql",
+        include_str!("../../../migrations/0008_v1_7_to_v1_8.sql"),
     ),
 ];
 
@@ -2748,8 +2752,8 @@ mod tests {
             .migrate(&cid("seed-legacy"), "seed-legacy-key", "none")
             .expect("upgrade 1.4.0 -> 1.6.0 with built-in seed");
         assert_eq!(upgraded.state, "MIGRATED");
-        assert_eq!(upgraded.schema_version.as_deref(), Some("1.7.0"));
-        assert_eq!(upgraded.applied_count, 3);
+        assert_eq!(upgraded.schema_version.as_deref(), Some("1.8.0"));
+        assert_eq!(upgraded.applied_count, 4);
 
         let db = open_main_db(&root);
         db.with(|connection| {
@@ -2897,8 +2901,8 @@ mod tests {
 
         assert_eq!(result.state, "MIGRATED");
         assert_eq!(result.target, "MAIN");
-        assert_eq!(result.schema_version.as_deref(), Some("1.7.0"));
-        assert_eq!(result.applied_count, 6);
+        assert_eq!(result.schema_version.as_deref(), Some("1.8.0"));
+        assert_eq!(result.applied_count, 7);
         assert_eq!(result.waived_count, 1);
         assert_eq!(
             result
@@ -2906,7 +2910,7 @@ mod tests {
                 .iter()
                 .map(|migration| migration.version)
                 .collect::<Vec<_>>(),
-            vec![1, 3, 4, 5, 6, 7]
+            vec![1, 3, 4, 5, 6, 7, 8]
         );
         assert_eq!(
             result
@@ -2934,7 +2938,7 @@ mod tests {
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.7.0")
+            Some("1.8.0")
         );
         assert_eq!(db.foreign_key_violations().expect("fk check"), 0);
         assert!(db
@@ -2945,7 +2949,7 @@ mod tests {
         assert_eq!(runtime.probe_state(), "READY");
         let status = runtime.get_status(&cid("status"));
         assert_eq!(status.db_state, "READY");
-        assert_eq!(status.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(status.schema_version.as_deref(), Some("1.8.0"));
         assert_eq!(status.idempotency_scope, "persistent");
         // The status projection and the real migration report agree on which
         // migrations were applied and which were waived. The *reason* text is
@@ -2986,7 +2990,7 @@ mod tests {
         assert_eq!(noop.state, "NOOP");
         assert_eq!(noop.applied_count, 0);
         assert_eq!(noop.waived_count, 1);
-        assert_eq!(noop.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(noop.schema_version.as_deref(), Some("1.8.0"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
 
         // Same key, same body: the recorded NOOP result is replayed with a new
@@ -2997,7 +3001,7 @@ mod tests {
         assert_eq!(replay.state, "IDEMPOTENT_REPLAY");
         assert!(replay.replayed);
         assert_eq!(replay.applied_count, 0);
-        assert_eq!(replay.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(replay.schema_version.as_deref(), Some("1.8.0"));
         assert_eq!(replay.correlation_id, cid("noop-replay"));
         assert_eq!(ledger_rows(&runtime), ledger_before);
     }
@@ -3017,7 +3021,7 @@ mod tests {
         let bytes = std::fs::read(&snapshot).expect("read snapshot");
         assert_eq!(sha256_hex(&bytes), first.snapshot_sha256);
         assert_eq!(bytes.len() as u64, first.snapshot_bytes);
-        assert_eq!(first.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(first.schema_version.as_deref(), Some("1.8.0"));
         // The public 005 seam loads the snapshot back, checksum included.
         let id = BackupId::new(first.backup_id.clone()).expect("backup id");
         BackupStore::new(&runtime.backup_dir)
@@ -3030,14 +3034,14 @@ mod tests {
                 &cid("restore"),
                 "restore-key-1",
                 &first.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("restore");
         assert_eq!(restored.state, "RESTORED");
         assert_eq!(restored.restored_backup_id, first.backup_id);
         assert!(!restored.pre_restore_backup_id.is_empty());
-        assert_eq!(restored.schema_version.as_deref(), Some("1.7.0"));
+        assert_eq!(restored.schema_version.as_deref(), Some("1.8.0"));
         assert_eq!(restored.restored_snapshot_sha256, first.snapshot_sha256);
         assert_eq!(restored.correlation_id, cid("restore"));
 
@@ -3059,7 +3063,7 @@ mod tests {
         let db = Db::open(&DbConfig::new(runtime.db_path.clone())).expect("open");
         assert_eq!(
             db.schema_version().expect("version").as_deref(),
-            Some("1.7.0")
+            Some("1.8.0")
         );
         assert_eq!(runtime.get_status(&cid("status")).backup_count, 2);
     }
@@ -3219,7 +3223,7 @@ mod tests {
                 &cid("recover"),
                 "recover-key",
                 &first.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("restore is the sanctioned recovery");
@@ -3266,7 +3270,7 @@ mod tests {
                 &cid("restore-1"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("restore");
@@ -3277,7 +3281,7 @@ mod tests {
                 &cid("restore-2"),
                 "restore-key-idem",
                 &first.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("replay");
@@ -3301,7 +3305,7 @@ mod tests {
                 &cid("restore-ok"),
                 "conflict-key",
                 &first.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("first restore");
@@ -3627,7 +3631,7 @@ mod tests {
                 &cid("schema-restore"),
                 "schema-restore",
                 &backup.backup_id,
-                "1.7.0",
+                "1.8.0",
                 true,
             )
             .expect("restore");

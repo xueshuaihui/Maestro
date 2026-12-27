@@ -32,16 +32,69 @@ def main() -> int:
         check(field in defs["ExecutionPlanCreate"]["properties"], f"ExecutionPlanCreate.{field} missing")
     check("confidence" in defs["ExecutionPlan"]["properties"], "ExecutionPlan.confidence missing")
 
-    # 2. Migration 0007: real SQLite upgrade from 1.6.0 snapshot.
+    # 2. Migrations 0007 + 0008: real SQLite chain from an empty database
+    #    (0007 stays frozen; 0008 carries the V2.0 session/knowledge backfill).
     conn = sqlite3.connect(":memory:")
-    conn.executescript((ROOT / "contracts/schema.sql").read_text(encoding="utf-8"))
-    conn.executescript((ROOT / "migrations/0007_v1_6_to_v1_7.sql").read_text(encoding="utf-8"))
+    conn.execute("PRAGMA foreign_keys=ON")
+    for migration in (
+        "0001_initial.sql",
+        "0003_v1_2_to_v1_3.sql",
+        "0004_v1_3_to_v1_4.sql",
+        "0005_v1_4_to_v1_5.sql",
+        "0006_v1_5_to_v1_6.sql",
+        "0007_v1_6_to_v1_7.sql",
+        "0008_v1_7_to_v1_8.sql",
+    ):
+        conn.executescript((ROOT / "migrations" / migration).read_text(encoding="utf-8"))
     columns = {row[1] for row in conn.execute("PRAGMA table_info(execution_plans)")}
     for field in ("execution_plan_id", "confidence", "flow_key", "title", "acceptance_json", "draft_json"):
         check(field in columns, f"execution_plans.{field} missing after 0007")
+    table_names = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    check({"session_turns", "peer_sessions"} <= table_names, "0008 tables missing")
+    for table, fields in {
+        "work_items": {"acceptance_json"},
+        "work_item_revisions": {"raw_text"},
+        "node_executor_mappings": {"score", "reason"},
+        "cli_installations": {"last_error_code"},
+        "node_tasks": {"started_at", "finished_at"},
+        "task_assignments": {"reassign_mode"},
+        "host_session_bindings": {"superseded_by"},
+        "employee_sessions": {"sealed_at", "token_budget"},
+        "knowledge_versions": {"source_type", "source_ref", "stale_reason", "stale_at"},
+        "context_packs": {"preset"},
+    }.items():
+        cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        check(fields <= cols, f"0008 {table} missing {sorted(fields - cols)}")
+    index_names = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+    check("ux_knowledge_versions_source" in index_names, "0008 knowledge source unique index missing")
     version = conn.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()[0]
-    check(version == "1.7.0", f"schema_version drifted: {version}")
+    check(version == "1.8.0", f"schema_version drifted: {version}")
     check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "foreign_key_check failed")
+    # CHECK / unique-index behaviour on the 0008 additions (FKs off: rows are
+    # synthetic and only exercise the column constraints).
+    conn.execute("PRAGMA foreign_keys=OFF")
+    closed_rejected = False
+    try:
+        conn.execute(
+            "INSERT INTO peer_sessions(peer_session_id, project_id, initiator_employee_id, peer_employee_id, title, state, created_at) "
+            "VALUES('peer-bad', 'p1', 'e1', 'e2', 'no outcome', 'closed', '2026-12-28T00:00:00Z')"
+        )
+    except sqlite3.IntegrityError:
+        closed_rejected = True
+    check(closed_rejected, "peer_sessions closed without outcome must be rejected")
+    conn.execute(
+        "INSERT INTO knowledge_versions(knowledge_version_id, knowledge_entry_id, version_no, summary, content_hash, created_by, source_type, source_ref, created_at) "
+        "VALUES('kv1', 'ke1', 1, 's', 'h', 'e1', 'peer', 'P-021', '2026-12-28T00:00:00Z')"
+    )
+    duplicate_source_rejected = False
+    try:
+        conn.execute(
+            "INSERT INTO knowledge_versions(knowledge_version_id, knowledge_entry_id, version_no, summary, content_hash, created_by, source_type, source_ref, created_at) "
+            "VALUES('kv2', 'ke2', 1, 's', 'h', 'e1', 'peer', 'P-021', '2026-12-28T00:00:00Z')"
+        )
+    except sqlite3.IntegrityError:
+        duplicate_source_rejected = True
+    check(duplicate_source_rejected, "knowledge source_type+source_ref must deduplicate")
     conn.close()
 
     # 3. Dispatch branches exist in the real daemon (three-state = measured code).
@@ -644,7 +697,7 @@ def main() -> int:
         "def parse_strip_metrics(",
     ):
         check(token in script, f"V2-09.2 slice script missing: {token}")
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics")
+    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics")
     return 0
 
 
