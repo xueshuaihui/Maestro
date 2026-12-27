@@ -11,7 +11,6 @@ import {
   type IpcClient,
   type LaunchCheckView,
   type ValidationResultView,
-  type WorkflowNodeView,
 } from "../../shared/api/ipc.js";
 import { WorkItemsPage } from "../work-items/WorkItemsPage.js";
 
@@ -21,15 +20,39 @@ export interface LaunchWorkspacePageProps {
 
 type Tab = "launch" | "board";
 
+interface DraftNodeView {
+  readonly id: string;
+  readonly name: string;
+  readonly roles: readonly string[];
+  readonly type: string;
+  readonly local: boolean;
+  readonly deps: readonly string[];
+}
+
+interface DraftPayload {
+  readonly raw?: string;
+  readonly title?: string;
+  readonly flowKey?: string;
+  readonly flowName?: string;
+  readonly wf?: string;
+  readonly conf?: string;
+  readonly cands?: readonly string[];
+  readonly acc?: readonly string[];
+  readonly nodes?: readonly DraftNodeView[];
+}
+
 interface DraftState {
   readonly raw: string;
   readonly title: string;
   readonly acceptance: readonly string[];
   readonly flowKey: string;
+  readonly flowName: string;
+  readonly wf: string;
   readonly confidence: string;
+  readonly candidates: readonly string[];
+  readonly nodes: readonly DraftNodeView[];
   readonly plan: ExecutionPlanView | null;
   readonly checks: readonly LaunchCheckView[];
-  readonly nodes: readonly WorkflowNodeView[];
   readonly ready: boolean;
 }
 
@@ -38,12 +61,30 @@ const EMPTY_DRAFT: DraftState = {
   title: "",
   acceptance: [],
   flowKey: "",
+  flowName: "",
+  wf: "",
   confidence: "",
+  candidates: [],
+  nodes: [],
   plan: null,
   checks: [],
-  nodes: [],
   ready: false,
 };
+
+/** Frozen flow names and codes from `prototype/maestro_v6_demo.html` FLOWS. */
+const FLOW_TABS: readonly { readonly key: string; readonly name: string; readonly wf: string }[] = [
+  { key: "A", name: "需求驱动", wf: "WF-001" },
+  { key: "B", name: "用例驱动", wf: "WF-002" },
+  { key: "C", name: "问题驱动", wf: "WF-003" },
+  { key: "D", name: "合规与治理", wf: "WF-002" },
+];
+
+const CHIP_KEYS: readonly (readonly [string, string])[] = [
+  ["goal", "goal"],
+  ["acc", "acc"],
+  ["crew", "crew"],
+  ["env", "env"],
+];
 
 /**
  * V2.0 one-line launch + draft four-gate view, mounted inside the frozen
@@ -60,7 +101,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [error, setError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState("");
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (flowOverride?: string) => {
     const raw = plain.trim();
     if (!raw) {
       setError(toAppError(new Error("说一句要做什么"), "cid-v2-launch"));
@@ -98,8 +139,6 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       if (!workflowVersionId || !teamVersionId) {
         throw new Error("缺少真实的工作流或团队版本，无法生成草案");
       }
-      const title = raw.split(/[，。；\n]/)[0]?.slice(0, 30) || raw.slice(0, 30);
-      const acceptance = ["对账差异清单可导出", "5 万行以内 3 秒出结果", "有回归用例并通过"];
       const plan = await client.createExecutionPlan({
         workItemId: workItem.work_item_id,
         workItemRevisionId:
@@ -109,25 +148,38 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         executorMappings: [],
         idempotencyKey: newIdempotencyKey(),
         rawInput: raw,
-        title,
-        acceptance,
-        flowKey: "A",
-        confidence: "高",
-        draftJson: JSON.stringify({ raw, title, acceptance, flowKey: "A", conf: "高" }),
+        ...(flowOverride ? { flowKey: flowOverride } : {}),
       });
       const validation = await client.validatePlan(plan.executionPlanId);
+      const payload: DraftPayload = (() => {
+        try {
+          return plan.draftJson ? (JSON.parse(plan.draftJson) as DraftPayload) : {};
+        } catch {
+          return {};
+        }
+      })();
+      const flowKey = payload.flowKey || plan.flowKey || "A";
+      const flowName = payload.flowName || FLOW_TABS.find((f) => f.key === flowKey)?.name || "";
+      const confidence = payload.conf || plan.confidence || "";
       setDraft({
         raw,
-        title,
-        acceptance,
-        flowKey: "A",
-        confidence: "高",
+        title: payload.title || plan.title || "",
+        acceptance: payload.acc || plan.acceptance || [],
+        flowKey,
+        flowName,
+        wf: payload.wf || FLOW_TABS.find((f) => f.key === flowKey)?.wf || "",
+        confidence,
+        candidates: payload.cands || [],
+        nodes: payload.nodes || [],
         plan,
         checks: [...(validation.checks ?? [])],
-        nodes: [...(workflowDetail?.nodes ?? [])],
         ready: validation.ready ?? false,
       });
-      setOutcome(`已生成草案：${plan.executionPlanId} · 置信 ${plan.confidence || "高"}`);
+      setOutcome(
+        flowOverride
+          ? `已切流程：${flowName}`
+          : `已生成草案：${flowName} · 置信 ${confidence}`,
+      );
     } catch (cause) {
       setError(toAppError(cause, "cid-v2-launch"));
     } finally {
@@ -147,8 +199,22 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     }
   }, [client, draft.plan]);
 
+  const chipFor = (key: string, label: string): string => {
+    const check = draft.checks.find((item) => item.k === key);
+    if (!check) return `${label} 待草案`;
+    if (key === "goal") return `${label} ${draft.title ? "标题已抽到" : check.detail}`;
+    if (key === "acc") return `${label} ${draft.acceptance.length} 条验收`;
+    if (key === "crew") return `${label} ${check.detail}`;
+    return `${label} ${check.detail}`;
+  };
+
   return (
     <div className="maestro-page" data-req="REQ-V2-03 REQ-V2-04">
+      {outcome ? (
+        <div id="toastRoot" style={{ marginBottom: 8 }}>
+          <div className="toast" role="status">{outcome}</div>
+        </div>
+      ) : null}
       <Space style={{ marginBottom: 16 }}>
         <Button
           type={tab === "launch" ? "primary" : "default"}
@@ -178,15 +244,17 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             </Typography.Paragraph>
             <div id="launchChecks" className="maestro-launch-checks">
               <span>四检（开工页同源，随本机状态变）：</span>
-              {["goal", "acc", "crew", "env"].map((key) => {
-                const check = draft.checks.find((item) => item.k === key);
-                const ok = check?.ok ?? false;
-                return (
-                  <span key={key} id={`lc-${key}`} data-ok={ok ? "true" : "false"}>
-                    {key} {check ? check.detail : "待草案"}
-                  </span>
-                );
-              })}
+              {CHIP_KEYS.map(([key, label]) => (
+                <span
+                  key={key}
+                  id={`lc-${key}`}
+                  data-ok={
+                    draft.checks.find((item) => item.k === key)?.ok ? "true" : "false"
+                  }
+                >
+                  {chipFor(key, label)}
+                </span>
+              ))}
             </div>
             <textarea
               id="plainInput"
@@ -204,11 +272,34 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
               </Button>
               <span style={{ marginLeft: 8 }}>生成方案不占执行器，也不建 Run</span>
             </div>
-            {outcome ? <div style={{ marginTop: 8 }}>{outcome}</div> : null}
+            <div style={{ marginTop: 12 }}>
+              <span>切换流程（可改建议，非结论）：</span>
+              {FLOW_TABS.map((flow) => (
+                <Button
+                  key={flow.key}
+                  id={`wizFlow-${flow.key}`}
+                  size="small"
+                  type={draft.flowKey === flow.key ? "primary" : "default"}
+                  disabled={busy}
+                  style={{ marginLeft: 6 }}
+                  onClick={() => void generate(flow.key)}
+                >
+                  {flow.name}
+                </Button>
+              ))}
+            </div>
           </Card>
           {draft.plan !== null ? (
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
               <span id="draftReadyBadge">{draft.ready ? "可开工" : "未全绿"}</span>
+              <div style={{ marginTop: 10 }}>
+                <span id="draftFlowBadge">{draft.flowName}</span>
+                <span id="draftWfBadge" style={{ marginLeft: 6 }}>{draft.wf}</span>
+                <span id="draftConfBadge" style={{ marginLeft: 6 }}>置信 {draft.confidence}</span>
+                <span style={{ marginLeft: 8 }}>
+                  候选流程：{draft.candidates.join(" / ") || "—"}（可改建议）
+                </span>
+              </div>
               <div style={{ marginTop: 10 }}>
                 <label htmlFor="draftTitle">标题（可以改；没有一个必填项）</label>
                 <input
@@ -252,16 +343,18 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 <h3>
                   节点 × 人 × 工具{" "}
                   <span>
-                    {draft.nodes.length} 个节点 = {draft.nodes.length} 个真实工作流节点
+                    {draft.nodes.length} 个节点 = {draft.nodes.filter((n) => n.type === "agent").length} Agent +{" "}
+                    {draft.nodes.filter((n) => n.type === "approval").length} 人工审批
                   </span>
                 </h3>
                 <div id="nodeList">
                   {draft.nodes.map((node) => (
-                    <div key={node.node_key} id={`nodeRow-${node.node_key}`}>
-                      <b>{node.title}</b>
-                      <span>{node.node_key}</span>
-                      <span>{node.node_type}</span>
-                      <span>{node.role_state ?? "unassigned"}</span>
+                    <div key={node.id} id={`nodeRow-${node.id}`}>
+                      <b>{node.name}</b>
+                      <span>{node.id}</span>
+                      <span>{node.roles.join("/")}</span>
+                      <span>{node.local ? "并行" : "串行"}</span>
+                      <span>{node.type === "approval" ? "人工审批" : "Agent"}</span>
                     </div>
                   ))}
                 </div>

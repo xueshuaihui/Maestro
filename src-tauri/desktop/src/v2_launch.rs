@@ -45,6 +45,171 @@ impl LaunchCheck {
     }
 }
 
+/// One node of a built-in flow's suggested 9/6/4/4 node table
+/// (`prototype/maestro_v6_demo.html` FLOWS, docs/04 §3).
+#[derive(Debug, Clone, Copy)]
+pub struct FlowNodeSpec {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub roles: &'static [&'static str],
+    pub kind: &'static str,
+    pub local: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct FlowSpec {
+    pub key: &'static str,
+    pub name: &'static str,
+    pub wf: &'static str,
+    pub kw: &'static [&'static str],
+    pub acc: &'static [&'static str],
+    pub nodes: &'static [FlowNodeSpec],
+}
+
+/// Frozen A/B/C/D keyword tables, default acceptance and node rows.
+pub const FLOWS: [FlowSpec; 4] = [
+    FlowSpec {
+        key: "A",
+        name: "需求驱动",
+        wf: "WF-001",
+        kw: &["需求", "功能", "页面", "上线", "对账", "结算", "模块", "改造", "接口", "版本", "研发", "开发", "导出", "差异"],
+        acc: &["对账差异清单可导出", "5 万行以内 3 秒出结果", "有回归用例并通过"],
+        nodes: &[
+            FlowNodeSpec { id: "N1", name: "需求准入", roles: &["pm"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N2", name: "PRD 基线", roles: &["pm"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N3", name: "技术方案与契约", roles: &["arch"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N4", name: "前端实现与自测", roles: &["fe"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N5", name: "后端实现与自测", roles: &["be"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N6", name: "集成验证", roles: &["be"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N7", name: "测试验收", roles: &["qa"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N8", name: "发布审批", roles: &["pm"], kind: "approval", local: false },
+            FlowNodeSpec { id: "N9", name: "发布后验收与归档", roles: &["ops"], kind: "agent", local: false },
+        ],
+    },
+    FlowSpec {
+        key: "B",
+        name: "用例驱动",
+        wf: "WF-002",
+        kw: &["用例", "测试", "验收", "基线", "覆盖", "回归", "自动化"],
+        acc: &["用例基线与覆盖清单已冻结", "用例执行全部通过", "回归与证据已归档"],
+        nodes: &[
+            FlowNodeSpec { id: "N1", name: "需求准入", roles: &["pm"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N2", name: "用例基线", roles: &["qa"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N3", name: "技术方案与契约", roles: &["arch"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N4", name: "开发与自测", roles: &["fe", "be"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N5", name: "用例执行与验收", roles: &["qa"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N6", name: "发布审批", roles: &["pm"], kind: "approval", local: false },
+        ],
+    },
+    FlowSpec {
+        key: "C",
+        name: "问题驱动",
+        wf: "WF-003",
+        kw: &["问题", "故障", "线上", "缺陷", "报错", "超时", "修复", "稳定性", "事故"],
+        acc: &["问题根因已定位并留证", "修复方案经评审", "回归通过且无新增缺陷"],
+        nodes: &[
+            FlowNodeSpec { id: "N1", name: "问题复现与定位", roles: &["be"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N2", name: "修复实现", roles: &["be"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N3", name: "回归验证", roles: &["qa"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N4", name: "上线与观察", roles: &["pm"], kind: "agent", local: false },
+        ],
+    },
+    FlowSpec {
+        key: "D",
+        name: "合规与治理",
+        wf: "WF-002",
+        kw: &["合规", "审计", "权限", "治理", "技术债", "安全", "规范", "整改"],
+        acc: &["整改清单与责任人对齐", "全部项通过复核", "留痕与证据归档"],
+        nodes: &[
+            FlowNodeSpec { id: "N1", name: "治理范围确认", roles: &["pm"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N2", name: "独立复核", roles: &["review"], kind: "agent", local: false },
+            FlowNodeSpec { id: "N3", name: "整改实施", roles: &["be"], kind: "agent", local: true },
+            FlowNodeSpec { id: "N4", name: "验证与留痕", roles: &["qa"], kind: "agent", local: false },
+        ],
+    },
+];
+
+pub fn flow_spec(key: &str) -> Option<&'static FlowSpec> {
+    FLOWS.iter().find(|flow| flow.key == key)
+}
+
+/// Keyword ranking and confidence rule from `prototype/maestro_v6_demo.html`
+/// `flowScore()` + `mkDraft()`. Flow switch keeps the keyword confidence
+/// (matching `ACTIONS.wizFlow`, which deliberately does not copy `nd.conf`).
+pub fn infer_flow_score(raw: &str) -> Vec<(&'static str, usize)> {
+    let mut ranked: Vec<(&'static str, usize)> = FLOWS
+        .iter()
+        .map(|flow| {
+            let score = flow.kw.iter().filter(|word| raw.contains(**word)).count();
+            (flow.key, score)
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+    ranked
+}
+
+pub fn infer_draft(raw: &str, flow_override: Option<&str>) -> Value {
+    let ranked = infer_flow_score(raw);
+    let best = match flow_override.and_then(flow_spec) {
+        Some(flow) => flow.key,
+        None => {
+            if ranked.first().map(|item| item.1).unwrap_or(0) > 0 {
+                ranked[0].0
+            } else {
+                "A"
+            }
+        }
+    };
+    let second = ranked
+        .iter()
+        .find(|item| item.0 != best)
+        .map(|item| item.1)
+        .unwrap_or(0);
+    let confidence = if ranked.first().map(|item| item.1).unwrap_or(0) <= 0 {
+        "低"
+    } else if ranked[0].1.saturating_sub(second) == 0 {
+        "中"
+    } else {
+        "高"
+    };
+    let flow = flow_spec(best).unwrap_or(&FLOWS[0]);
+    let first = raw
+        .split(|ch| ch == '，' || ch == '。' || ch == '；' || ch == '\n')
+        .next()
+        .unwrap_or("");
+    // Trim leading request verbs with the same semantics as prototype mkDraft().
+    let stripped = ["帮我", "请", "我想", "我要", "需要", "麻烦"]
+        .iter()
+        .find_map(|prefix| first.strip_prefix(prefix).map(str::trim_start))
+        .unwrap_or(first);
+    let title: String = stripped.chars().take(30).collect();
+    let nodes: Vec<Value> = flow
+        .nodes
+        .iter()
+        .map(|node| {
+            json!({
+                "id": node.id,
+                "name": node.name,
+                "roles": node.roles,
+                "type": node.kind,
+                "local": node.local,
+                "deps": [],
+            })
+        })
+        .collect();
+    json!({
+        "raw": raw,
+        "title": if title.is_empty() { raw.chars().take(30).collect::<String>() } else { title },
+        "flowKey": flow.key,
+        "flowName": flow.name,
+        "wf": flow.wf,
+        "conf": confidence,
+        "cands": ranked.iter().take(2).map(|item| item.0).collect::<Vec<_>>(),
+        "acc": flow.acc,
+        "nodes": nodes,
+    })
+}
+
 /// Runtime access for V2.0 launch commands.
 pub struct V2LaunchRuntime {
     db_path: PathBuf,
@@ -243,16 +408,72 @@ impl V2LaunchRuntime {
         let now = rfc3339_from_ms(now_ms());
         let salt = format!("{:016x}", now_ms() ^ hash_salt(&self.instance_id));
         let plan_id = format!("ep-{salt}");
-        let confidence = optional_str(object, "confidence");
-        let flow_key = optional_str(object, "flow_key");
-        let title = optional_str(object, "title");
-        let acceptance_json = object
-            .get("acceptance")
-            .map(|value| value.to_string())
-            .or_else(|| Some("[]".to_string()));
-        let crew_mapping_json = object.get("crew_mapping").map(|value| value.to_string());
-        let tool_reasons_json = object.get("tool_reasons").map(|value| value.to_string());
-        let draft_json = object.get("draft_json").map(|value| value.to_string());
+        let raw_input = optional_str(object, "raw_input");
+        let flow_override = optional_str(object, "flow_key").filter(|key| !key.is_empty());
+        let inferred = raw_input.as_deref().map(|raw| infer_draft(raw, flow_override.as_deref()));
+        let confidence = optional_str(object, "confidence").or_else(|| {
+            inferred
+                .as_ref()
+                .and_then(|draft| draft.get("conf").and_then(Value::as_str))
+                .map(str::to_string)
+        });
+        let flow_key = flow_override
+            .clone()
+            .or_else(|| {
+                inferred
+                    .as_ref()
+                    .and_then(|draft| draft.get("flowKey").and_then(Value::as_str))
+                    .map(str::to_string)
+            })
+            .or_else(|| optional_str(object, "flow_key"));
+        let title = optional_str(object, "title")
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| {
+                inferred
+                    .as_ref()
+                    .and_then(|draft| draft.get("title").and_then(Value::as_str))
+                    .map(str::to_string)
+            });
+        let acceptance = object.get("acceptance").cloned().unwrap_or_else(|| {
+            inferred
+                .as_ref()
+                .and_then(|draft| draft.get("acc").cloned())
+                .unwrap_or_else(|| json!([]))
+        });
+        let acceptance_json = Some(acceptance.to_string());
+        let crew_mapping_json = Some(
+            object
+                .get("crew_mapping")
+                .cloned()
+                .unwrap_or_else(|| json!({}))
+                .to_string(),
+        );
+        let tool_reasons_json = Some(
+            object
+                .get("tool_reasons")
+                .cloned()
+                .unwrap_or_else(|| json!({}))
+                .to_string(),
+        );
+        let mut draft = inferred.unwrap_or_else(|| {
+            object
+                .get("draft_json")
+                .and_then(|value| serde_json::from_str::<Value>(&value.to_string()).ok())
+                .unwrap_or_else(|| json!({}))
+        });
+        if let Some(map) = draft.as_object_mut() {
+            if let Some(title) = &title {
+                map.insert("title".to_string(), json!(title));
+            }
+            map.insert("acc".to_string(), acceptance.clone());
+            map.insert("flowKey".to_string(), json!(flow_key));
+            if let Some(confidence) = &confidence {
+                map.insert("conf".to_string(), json!(confidence));
+            }
+            map.insert("crew_mapping".to_string(), json!({}));
+            map.insert("tool_reasons".to_string(), json!({}));
+        }
+        let draft_json = Some(draft.to_string());
         let snapshot_hash = Some(hash.clone());
 
         let stored = db
@@ -303,7 +524,7 @@ impl V2LaunchRuntime {
             "confidence": confidence,
             "flow_key": flow_key,
             "title": title,
-            "acceptance": object.get("acceptance").cloned().unwrap_or_else(|| json!([])),
+            "acceptance": acceptance,
             "draft_json": draft_json,
         });
         finish_persistent(
@@ -416,11 +637,42 @@ fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
         format!("标题与 {} 条验收已就绪", acc.len())
     };
     let goal_ok = !title.trim().is_empty() && title.trim().len() >= 6 && acc.len() >= 2;
+    let draft: Value = plan
+        .draft_json
+        .as_deref()
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_else(|| json!({}));
+    let node_count = draft
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+    let has_approval = draft
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes.iter().any(|node| {
+                node.get("type").and_then(Value::as_str) == Some("approval")
+            })
+        })
+        .unwrap_or(false);
+    let flow_name = draft
+        .get("flowName")
+        .and_then(Value::as_str)
+        .or_else(|| plan.flow_key.as_deref())
+        .unwrap_or("未确定");
     let route_ok = plan
         .flow_key
         .as_deref()
         .map(|key| !key.is_empty())
-        .unwrap_or(false);
+        .unwrap_or(false)
+        && node_count > 0;
+    let route_detail = format!(
+        "{} · {} 个节点{}",
+        flow_name,
+        node_count,
+        if has_approval { " · 含人工审批" } else { "" }
+    );
     let crew_mapping: std::collections::HashMap<String, String> = plan
         .crew_mapping_json
         .as_deref()
@@ -438,7 +690,7 @@ fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
             k: "route",
             name: "路线可跑",
             ok: route_ok,
-            detail: format!("路线 {} · 0 个节点", plan.flow_key.as_deref().unwrap_or("未确定")),
+            detail: route_detail,
         },
         LaunchCheck {
             k: "crew",
@@ -479,4 +731,55 @@ fn hash_salt(instance_id: &str) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     instance_id.hash(&mut hasher);
     hasher.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn v2_flow_keyword_hits_match_prototype() {
+        let cases = [
+            ("对账页要支持差异导出，5 万行以内 3 秒出结果", "A", "需求驱动", 9, "高"),
+            ("补齐回归用例基线", "B", "用例驱动", 6, "高"),
+            ("线上接口超时故障修复", "C", "问题驱动", 4, "高"),
+            ("权限整改与合规审计", "D", "合规与治理", 4, "高"),
+        ];
+        for (raw, key, name, nodes, conf) in cases {
+            let draft = infer_draft(raw, None);
+            assert_eq!(draft["flowKey"], key, "flow for {raw}");
+            assert_eq!(draft["flowName"], name, "name for {raw}");
+            assert_eq!(draft["conf"], conf, "confidence for {raw}");
+            assert_eq!(draft["nodes"].as_array().unwrap().len(), nodes, "nodes for {raw}");
+            assert_eq!(draft["acc"].as_array().unwrap().len(), 3, "default acceptance for {raw}");
+        }
+    }
+
+    #[test]
+    fn v2_flow_confidence_tie_and_confirmed() {
+        // "回归" belongs to B, "接口" belongs to A -> tie -> 中
+        let tie = infer_draft("接口回归", None);
+        assert_eq!(tie["conf"], "中");
+        assert_eq!(tie["cands"].as_array().unwrap().len(), 2);
+        // No keyword -> 低, default A
+        let none = infer_draft("随便做点事情", None);
+        assert_eq!(none["conf"], "低");
+        assert_eq!(none["flowKey"], "A");
+        // Explicit flow switch keeps keyword confidence (prototype ACTIONS.wizFlow).
+        // With best=C, second=A(3), score diff 0 -> 中, exactly as prototype mkDraft().
+        let switched = infer_draft("对账页要支持差异导出", Some("C"));
+        assert_eq!(switched["flowKey"], "C");
+        assert_eq!(switched["conf"], "中");
+    }
+
+    #[test]
+    fn v2_flow_a_has_8_agents_and_1_approval() {
+        let nodes = infer_draft("对账页要支持差异导出", None);
+        let nodes = nodes["nodes"].as_array().unwrap();
+        assert_eq!(nodes.len(), 9);
+        assert_eq!(nodes.iter().filter(|n| n["type"] == "agent").count(), 8);
+        assert_eq!(nodes.iter().filter(|n| n["type"] == "approval").count(), 1);
+        assert_eq!(nodes[7]["id"], "N8");
+        assert_eq!(nodes[7]["name"], "发布审批");
+    }
 }

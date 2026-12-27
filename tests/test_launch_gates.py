@@ -59,7 +59,31 @@ def main() -> int:
     check('"execution.createPlan"' in ipc and '"execution.validatePlan"' in ipc,
           "frontend ALLOWED_COMMANDS missing V2 launch commands")
 
-    print("PASS: V2.0 launch contract / 0007 migration / daemon dispatch / frontend client")
+    # 5. V2-03.2 flow inference: A/B/C/D keyword tables, default acceptance,
+    #    node rows and confidence rules mirror the frozen prototype FLOWS.
+    for token in (
+        "pub const FLOWS: [FlowSpec; 4]",
+        'wf: "WF-001"',
+        'wf: "WF-003"',
+        'name: "发布审批"',
+        "pub fn infer_flow_score(",
+        "pub fn infer_draft(",
+    ):
+        check(token in runtime, f"V2-03.2 backend flow inference missing: {token}")
+    page = (ROOT / "src/src/features/launch/LaunchWorkspacePage.tsx").read_text(encoding="utf-8")
+    for token in (
+        'id={`wizFlow-${flow.key}`}',
+        'id={`nodeRow-${node.id}`}',
+        'id="draftReadyBadge"',
+        'id="draftFlowBadge"',
+        'id="toastRoot"',
+        '已生成草案：${flowName} · 置信 ${confidence}',
+        '已切流程：${flowName}',
+        '四检（开工页同源，随本机状态变）：',
+    ):
+        check(token in page, f"V2-03.2 frontend flow parity missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / A-B-C-D flow inference")
     return 0
 
 
