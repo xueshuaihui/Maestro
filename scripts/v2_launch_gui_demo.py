@@ -1119,6 +1119,82 @@ def run_gui_scenario(
             ) else "FAIL",
         })
         return
+    if slice_id == "08.2":
+        fixture_info = seed_knowledge_fixture()
+        session.steps.append({
+            "action": "seed_knowledge", "target": "knowledge_entries+versions",
+            **fixture_info,
+            "verdict": "PASS" if fixture_info["entries"] == 5 and fixture_info["approved"] == 4 else "FAIL",
+        })
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        runs_before = workflow_run_count()
+        session.press("开工 ⌘↵", [
+            "✓ 已开工", "撤回窗口 ", "撤回（剩", "快进 9.9s", "快进 10.1s",
+        ])
+        session.dump_read(
+            ["✓ 已开工", "撤回窗口 ", "撤回（剩", "快进 9.9s", "快进 10.1s"],
+            "launch-strip-expired-controls",
+        )
+        run_row = latest_run_row()
+        run_id = str(run_row["workflow_run_id"])
+        run_label = f"RUN-{int(run_row['run_no']):03d}"
+        plan_id = str(latest_plan_row()["id"])
+        session.phase_dumps["launched"] = session.dump
+        session.screenshot("v2-08.2-launched.png")
+
+        session.press("快进 10.1s", ["已快进到 10.1 s：撤回窗口剩 0.0 s"])
+        session.dump_read(
+            [
+                "已快进到 10.1 s：撤回窗口剩 0.0 s",
+                "撤回窗口 ",
+                "0.0s",
+                "撤回（窗口已过→会失败）",
+            ],
+            "ff101-toast-and-expired-label",
+        )
+        session.phase_dumps["ff101"] = session.dump
+        session.screenshot("v2-08.2-ff101.png")
+
+        fail_toast = "撤回失败：已过 10.1 s（>10 s 窗口），只能走「取消 Run」"
+        session.press("撤回（窗口已过→会失败）", [fail_toast])
+        session.dump_read(
+            [fail_toast, "✓ 已开工", "撤回（窗口已过→会失败）"],
+            "withdraw-expired-failure-first",
+            absent=["已撤回 "],
+        )
+        session.phase_dumps["fail1"] = session.dump
+        session.screenshot("v2-08.2-fail1.png")
+        state_after_first = run_state_of(run_id)
+        plan_state_after = plan_state_of(plan_id)
+
+        session.press("撤回（窗口已过→会失败）", [fail_toast])
+        session.dump_read(
+            [fail_toast, "✓ 已开工", "撤回（窗口已过→会失败）"],
+            "withdraw-expired-failure-second",
+            absent=["已撤回 "],
+        )
+        session.phase_dumps["fail2"] = session.dump
+        session.screenshot("v2-08.2-fail2.png")
+        state_after_second = run_state_of(run_id)
+        runs_after = workflow_run_count()
+        session.steps.append({
+            "action": "withdraw_expired_db_state",
+            "target": "workflow_runs+execution_plans",
+            "run_id": run_id, "run_label": run_label,
+            "run_state_after_first": state_after_first,
+            "run_state_after_second": state_after_second,
+            "plan_state_after": plan_state_after,
+            "fail_count": 2,
+            "runs_before": runs_before, "runs_after": runs_after,
+            "verdict": "PASS" if (
+                state_after_first == "created"
+                and state_after_second == "created"
+                and plan_state_after == "launched"
+                and runs_after == runs_before + 1
+            ) else "FAIL",
+        })
+        return
     if slice_id == "05.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", [
@@ -2005,6 +2081,41 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "08.2":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(sel)=>{const el=document.querySelector(sel);"
+            "return el?el.innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const undoDisabled=()=>{const b=document.querySelector('#undoBtn');"
+            "return b?!!b.disabled:null;};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    $('#launchBtn').click();\n"
+            + "    await sleep(150);\n"
+            + "    const launched={stripExists:!!document.querySelector('#launchStrip'),"
+            "runId:txt('#stripRunId'),countdown:txt('#undoCount'),undoLabel:txt('#undoBtn')};\n"
+            + "    $('#ff101').click();\n"
+            + "    await sleep(350);\n"
+            + "    const ff101={toast:toast(),countdown:txt('#undoCount'),undoLabel:txt('#undoBtn'),"
+            "disabled:undoDisabled()};\n"
+            + "    $('#undoBtn').click();\n"
+            + "    await sleep(120);\n"
+            + "    const run1=window.__v6.run();\n"
+            + "    const fail1={toast:toast(),noticeAbsent:!document.querySelector('#undoneNotice'),"
+            "stripExists:!!document.querySelector('#launchStrip'),"
+            "runState:run1?run1.state:null,undoLabel:txt('#undoBtn'),disabled:undoDisabled()};\n"
+            + "    $('#undoBtn').click();\n"
+            + "    await sleep(120);\n"
+            + "    const run2=window.__v6.run();\n"
+            + "    const fail2={toast:toast(),noticeAbsent:!document.querySelector('#undoneNotice'),"
+            "stripExists:!!document.querySelector('#launchStrip'),"
+            "runState:run2?run2.state:null,undoLabel:txt('#undoBtn'),disabled:undoDisabled()};\n"
+            + "    R.withdraw={launched:launched,ff101:ff101,fail1:fail1,fail2:fail2};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2260,6 +2371,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "08.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "08.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -2283,6 +2396,8 @@ def compute_parity(
             })
             continue
         token = ANCHOR_TOKENS.get(anchor, "")
+        if slice_id == "08.2" and anchor == "#undoBtn":
+            token = "撤回（窗口已过→会失败）"
         ok = False
         if ("type_into", token) in step_by_target:
             ok = step_by_target[("type_into", token)]["verdict"] == "PASS"
@@ -2939,6 +3054,81 @@ def compute_parity(
             ),
             "note": "Run 号两侧数值不同（原型 RUN-042→043 / 真机按真实 run_no），撤回 toast 与 #undoneNotice 去掉 RUN-NNN 后逐字对照；原型倒计时/按钮文案随 wall-clock 变化，真机在快进 9.9s 后由 simElapsed 固定为 0.1s。",
         }
+    if slice_id == "08.2":
+        phase = phase_dumps or {}
+        pw = dom.get("withdraw") or {}
+        pl = pw.get("launched") or {}
+        pf = pw.get("ff101") or {}
+        p1 = pw.get("fail1") or {}
+        p2 = pw.get("fail2") or {}
+        db_step = next(
+            (s for s in steps if s.get("action") == "withdraw_expired_db_state"), None
+        ) or {}
+        launched_dump = phase.get("launched", "")
+        ff101_dump = phase.get("ff101", "")
+        fail1_dump = phase.get("fail1", "")
+        fail2_dump = phase.get("fail2", "")
+        fail_toast = "撤回失败：已过 10.1 s（>10 s 窗口），只能走「取消 Run」"
+        real = {
+            "launched_controls": all(
+                token in launched_dump
+                for token in ("✓ 已开工", "撤回窗口", "快进 9.9s", "快进 10.1s")
+            ),
+            "ff101_toast": "已快进到 10.1 s：撤回窗口剩 0.0 s" in ff101_dump,
+            "ff101_countdown": "0.0s" in ff101_dump,
+            "ff101_label": "撤回（窗口已过→会失败）" in ff101_dump,
+            "fail1_toast": fail_toast in fail1_dump,
+            "fail1_notice_absent": "已撤回 " not in fail1_dump,
+            "fail1_strip_visible": "✓ 已开工" in fail1_dump
+            and "撤回窗口" in fail1_dump,
+            "fail2_toast": fail_toast in fail2_dump,
+            "fail2_notice_absent": "已撤回 " not in fail2_dump,
+            "run_state_after_first": db_step.get("run_state_after_first"),
+            "run_state_after_second": db_step.get("run_state_after_second"),
+            "plan_state_after": db_step.get("plan_state_after"),
+            "fail_count": db_step.get("fail_count"),
+        }
+        proto_ok = (
+            pl.get("stripExists") is True
+            and bool(re.match(r"^RUN-\d{3}$", str(pl.get("runId") or "")))
+            and pf.get("toast") == "已快进到 10.1 s：撤回窗口剩 0.0 s"
+            and pf.get("countdown") == "0.0s"
+            and pf.get("undoLabel") == "撤回（窗口已过→会失败）"
+            and pf.get("disabled") is False
+            and p1.get("toast") == fail_toast
+            and p1.get("noticeAbsent") is True
+            and p1.get("stripExists") is True
+            and p1.get("runState") == "ready"
+            and p1.get("undoLabel") == "撤回（窗口已过→会失败）"
+            and p1.get("disabled") is False
+            and p2.get("toast") == fail_toast
+            and p2.get("noticeAbsent") is True
+            and p2.get("stripExists") is True
+            and p2.get("runState") == "ready"
+        )
+        parity["withdraw_expired"] = {
+            "prototype": pw,
+            "real_client": real,
+            "match": (
+                proto_ok
+                and all(
+                    real[k]
+                    for k in (
+                        "launched_controls", "ff101_toast", "ff101_countdown",
+                        "ff101_label", "fail1_toast", "fail1_notice_absent",
+                        "fail1_strip_visible", "fail2_toast",
+                        "fail2_notice_absent",
+                    )
+                )
+                and real["run_state_after_first"] == "created"
+                and real["run_state_after_second"] == "created"
+                and real["plan_state_after"] == "launched"
+                and real["fail_count"] == 2
+                and p1.get("runState") == "ready"
+                and p2.get("runState") == "ready"
+            ),
+            "note": "超窗失败文案与 #undoBtn 文案两侧逐字一致（无 RUN 号差异）；原型点击后由 100 ms tick 刷新倒计时/按钮，探针等待 350 ms 读取，真机由 simElapsed 即时定格 0.0s「撤回（窗口已过→会失败）」。原型未撤回态 Run state 为 `ready`（原型交互态命名），真机 DB `workflow_runs.state` 为 `created`（契约态命名），按语义对照 `ready ↔ created`（撤回成功后两侧同为 `cancelled`，见 08.1）；plan 保持 `launched`。",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -3417,6 +3607,8 @@ def main() -> int:
         parity_keys += ("launch_strip",)
     if slice_id == "08.1":
         parity_keys += ("withdraw_window",)
+    if slice_id == "08.2":
+        parity_keys += ("withdraw_expired",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

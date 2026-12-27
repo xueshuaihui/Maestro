@@ -535,7 +535,40 @@ def main() -> int:
     ):
         check(token in page, f"V2-08.1 withdraw frontend missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window")
+    # 19. V2-08.2 expired window failure: #ff101 toast, expired undo label stays
+    #     enabled, repeated failure keeps run created and never sets undone.
+    script = (ROOT / "scripts/v2_launch_gui_demo.py").read_text(encoding="utf-8")
+    for token in (
+        'if slice_id == "08.2":',
+        '"withdraw_expired_db_state"',
+        'parity_keys += ("withdraw_expired",)',
+        "已快进到 ${(ms / 1000).toFixed(1)} s：撤回窗口剩 ${Math.max(0, 10 - ms / 1000).toFixed(1)} s",
+        "fastForward(10100)",
+    ):
+        check(token in (page if token.startswith(("已快进到", "fastForward(")) else script),
+              f"V2-08.2 script/frontend missing: {token}")
+    check(
+        "if state == \"created\" && effective_ms > WITHDRAW_WINDOW_MS {" in runtime
+        and runtime.count("WITHDRAW_WINDOW_EXPIRED") >= 2,
+        "V2-08.2 expired rejection branch missing",
+    )
+    withdraw_block = page.split("const withdrawRun = useCallback", 1)[1].split("useEffect(", 1)[0]
+    check(
+        'setOutcome(toAppError(cause, "cid-v2-launch").message);' in withdraw_block
+        and withdraw_block.split("} catch (cause)", 1)[1].split("} finally", 1)[0].find("setLaunched") == -1,
+        "V2-08.2 undo failure must not set undone",
+    )
+    check(
+        page.split("const fastForward = useCallback", 1)[1].split("}, []);", 1)[0].find("if (!previous || previous.undone) return previous;") != -1,
+        "V2-08.2 fastForward must ignore undone strip",
+    )
+    check(
+        "撤回（窗口已过→会失败）" in page
+        and "Math.max(0, 10 - ms / 1000).toFixed(1)" in page
+        and 'windowLeft <= 0' in page,
+        "V2-08.2 expired label/timer missing",
+    )
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired")
     return 0
 
 
