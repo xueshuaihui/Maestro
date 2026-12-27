@@ -1006,6 +1006,34 @@ def run_gui_scenario(
             ) else "FAIL",
         })
         return
+    if slice_id == "07.2":
+        fixture_info = seed_knowledge_fixture()
+        session.steps.append({
+            "action": "seed_knowledge", "target": "knowledge_entries+versions",
+            **fixture_info,
+            "verdict": "PASS" if fixture_info["entries"] == 5 and fixture_info["approved"] == 4 else "FAIL",
+        })
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        runs_before = workflow_run_count()
+        strip_expect = [
+            "✓ 已开工", "RUN-", "（目标 ≤ 90 s）· 必填 0",
+            "8 个宿主会话", "已审知识带入", "4 条",
+            "K-001 · K-006 · K-002 · K-003", "知识候选预估", "2 条",
+            "peer 会话关闭 1 · 交接摘要 1",
+            "需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。",
+        ]
+        session.press("开工 ⌘↵", strip_expect)
+        session.dump_read(strip_expect, "launch-strip-five-fields")
+        session.phase_dumps["launched"] = session.dump
+        session.screenshot("v2-07.2-launched-strip.png")
+        runs_after = workflow_run_count()
+        session.steps.append({
+            "action": "workflow_runs_count", "target": "after-submit",
+            "runs_before": runs_before, "runs_after": runs_after,
+            "verdict": "PASS" if runs_after == runs_before + 1 else "FAIL",
+        })
+        return
     if slice_id == "05.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", [
@@ -1838,6 +1866,29 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "07.2":
+        return (
+            "(() => {\n" + common
+            + "    const txt=(sel)=>{const el=document.querySelector(sel);"
+            "return el?el.innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    const before=!!(window.__v6.state().launched);\n"
+            + "    $('#launchBtn').click();\n"
+            + "    const notes=Array.from(document.querySelectorAll('#launchStrip .tiny.muted'))"
+            ".map(e=>e.innerText.replace(/\\s+/g,' ').trim());\n"
+            + "    R.strip={exists:!!document.querySelector('#launchStrip'),"
+            "hadLaunchedBefore:before,"
+            "title:txt('#launchStrip .t span'),"
+            "runId:txt('#stripRunId'),"
+            "metrics:txt('#stripMetrics'),"
+            "sessions:txt('#estSessions'),"
+            "knowledge:txt('#estKnowledge'),"
+            "knowledgeIds:txt('#estKnowledgeIds'),"
+            "candidates:txt('#estCandidates'),"
+            "notes:notes};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2088,6 +2139,8 @@ def compute_parity(
     if slice_id == "05.4" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "07.1" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "07.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -2624,6 +2677,61 @@ def compute_parity(
             ),
             "note": "Run 号数值两侧不同（原型 RUN-042 / 真机按真实 run_no），按 /^RUN-\\d{3}$/ 格式对照；真机 toast 在 07.2 对齐原型文案",
         }
+    if slice_id == "07.2":
+        phase = phase_dumps or {}
+        pr = dom.get("strip") or {}
+        text = phase.get("launched", "") or dump
+        metrics_re = re.compile(
+            r"用时 \d+\.\d s（目标 ≤ 90 s）· 必填 0 · 输入 \d+ 次 · 点击 \d+ 次"
+        )
+        real_metrics = metrics_re.search(text)
+        proto_metrics = metrics_re.search(str(pr.get("metrics") or ""))
+        submit_note = "需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。"
+        cand_note = "peer 会话关闭 1 · 交接摘要 1"
+        notes = pr.get("notes") or []
+        real = {
+            "strip_title": "✓ 已开工" in text,
+            "run_id_format": bool(re.search(r"RUN-\d{3}", text)),
+            "metrics": real_metrics.group(0) if real_metrics else None,
+            "sessions": "8 个宿主会话" in text,
+            "knowledge_label": "已审知识带入" in text,
+            "knowledge": "4 条" in text,
+            "knowledge_ids": "K-001 · K-006 · K-002 · K-003" in text,
+            "candidates_label": "知识候选预估" in text,
+            "candidates": "2 条" in text,
+            "submit_note": submit_note in text,
+            "candidates_note": cand_note in text,
+        }
+        proto_ok = (
+            pr.get("exists") is True
+            and pr.get("hadLaunchedBefore") is False
+            and pr.get("title") == "✓ 已开工"
+            and bool(re.match(r"^RUN-\d{3}$", str(pr.get("runId") or "")))
+            and pr.get("sessions") == "8 个宿主会话"
+            and pr.get("knowledge") == "4 条"
+            and pr.get("knowledgeIds") == "K-001 · K-006 · K-002 · K-003"
+            and pr.get("candidates") == "2 条"
+            and any(str(n).startswith(submit_note) for n in notes)
+            and any(cand_note in str(n) for n in notes)
+            and proto_metrics is not None
+        )
+        parity["launch_strip"] = {
+            "prototype": pr,
+            "real_client": real,
+            "match": (
+                proto_ok
+                and all(
+                    real[k]
+                    for k in (
+                        "strip_title", "run_id_format", "sessions", "knowledge",
+                        "knowledge_ids", "knowledge_label", "candidates",
+                        "candidates_label", "submit_note", "candidates_note",
+                    )
+                )
+                and real["metrics"] is not None
+            ),
+            "note": "Run 号两侧数值不同（原型 RUN-042 / 真机按真实 run_no），按 /^RUN-\\d{3}$/ 对照；用时/输入/点击为真实读数，只对照「X.X s / N 次」格式（原型 0.0 s / 1 次 / 2 次）。",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -3098,6 +3206,8 @@ def main() -> int:
         parity_keys += ("env_zero",)
     if slice_id == "07.1":
         parity_keys += ("receipt_snapshot",)
+    if slice_id == "07.2":
+        parity_keys += ("launch_strip",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

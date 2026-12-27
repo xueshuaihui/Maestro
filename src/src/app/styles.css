@@ -681,3 +681,13 @@ body {
 #redBtns .path .d { font-size: 12px; color: #6b7280; }
 #redBtns button { cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; }
 #redBtns button.soft { background: #f9fafb; }
+
+/* REQ-V2-07 launch success strip (same fields/order as prototype #launchStrip) */
+#launchStrip { border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+#launchStrip .t { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+#launchStrip .t .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+#launchStrip .tiny { font-size: 12px; }
+#launchStrip .muted { color: #6b7280; }
+#launchStrip .meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+#launchStrip .meta .k { font-size: 12px; color: #6b7280; }
+#launchStrip .meta .v { font-weight: 600; }

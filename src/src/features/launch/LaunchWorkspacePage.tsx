@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 
 import { Alert, Button, Card, Space, Typography } from "@maestro/ui";
@@ -122,6 +122,33 @@ const GOAL_COPY = {
   notEnoughAcceptance: "验收不足 2 条",
 } as const;
 
+/** `FLOWS[*].forecast` from the prototype: candidate knowledge source breakdown. */
+const FLOW_FORECAST: Readonly<Record<string, { readonly peer: number; readonly handoff: number }>> = {
+  A: { peer: 1, handoff: 1 },
+  B: { peer: 1, handoff: 0 },
+  C: { peer: 0, handoff: 1 },
+  D: { peer: 0, handoff: 1 },
+};
+
+interface LaunchMetrics {
+  readonly start: number;
+  inputs: number;
+  clicks: number;
+  readonly fields: Record<string, true>;
+  frozen: { readonly elapsed: number; readonly inputs: number; readonly clicks: number } | null;
+}
+
+interface LaunchedState {
+  readonly runId: string;
+  readonly runLabel: string;
+  readonly state: string;
+  readonly sessionsEst: number;
+  readonly candidatesEst: number;
+  readonly knowledgeBrought: readonly string[];
+  readonly forecast: { readonly peer: number; readonly handoff: number };
+  readonly metrics: { readonly elapsed: number; readonly inputs: number; readonly clicks: number };
+}
+
 const CHIP_KEYS: readonly (readonly [string, string])[] = [
   ["goal", "goal"],
   ["acc", "acc"],
@@ -153,7 +180,22 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState("");
+  const [launched, setLaunched] = useState<LaunchedState | null>(null);
   const [reviseText, setReviseText] = useState("");
+  const metricsRef = useRef<LaunchMetrics>({
+    start: Date.now(),
+    inputs: 0,
+    clicks: 0,
+    fields: {},
+    frozen: null,
+  });
+  const markInput = useCallback((field: string) => {
+    const metrics = metricsRef.current;
+    if (metrics.frozen) return;
+    if (metrics.fields[field]) return;
+    metrics.fields[field] = true;
+    metrics.inputs += 1;
+  }, []);
   const [cliCatalog, setCliCatalog] = useState<{
     healthy: number;
     total: number;
@@ -360,6 +402,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       };
       setDraft(next);
       rememberDraft(next);
+      setLaunched(null);
       setOutcome(
         flowOverride
           ? `已切流程：${flowName}`
@@ -482,13 +525,32 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         idempotencyKey: newIdempotencyKey(),
       });
       const runLabel = `RUN-${String(run.run_no).padStart(3, "0")}`;
+      const metrics = metricsRef.current;
+      if (!metrics.frozen) {
+        metrics.frozen = {
+          elapsed: Math.max(0, (Date.now() - metrics.start) / 1000),
+          inputs: metrics.inputs,
+          clicks: metrics.clicks,
+        };
+      }
+      const forecast = FLOW_FORECAST[draft.flowKey] ?? { peer: 0, handoff: 0 };
+      setLaunched({
+        runId: run.workflow_run_id,
+        runLabel,
+        state: run.state,
+        sessionsEst: run.sessions_est ?? 0,
+        candidatesEst: run.candidates_est ?? 0,
+        knowledgeBrought: [...(run.knowledge_brought ?? [])],
+        forecast,
+        metrics: metrics.frozen,
+      });
       setOutcome(`已开工：${runLabel} · ${run.state}`);
     } catch (cause) {
       setError(toAppError(cause, "cid-v2-launch"));
     } finally {
       setBusy(false);
     }
-  }, [client, displayChecks, draft.plan, draft.workItemVersion, liveReady]);
+  }, [client, displayChecks, draft.flowKey, draft.plan, draft.workItemVersion, liveReady]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -702,7 +764,17 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   }, [draft, persistDraft, reviseText]);
 
   return (
-    <div className="maestro-page" data-req="REQ-V2-03 REQ-V2-04">
+    <div
+      className="maestro-page"
+      data-req="REQ-V2-03 REQ-V2-04"
+      onClickCapture={(event) => {
+        const target = event.target as HTMLElement | null;
+        if (!target || typeof target.closest !== "function") return;
+        if (!target.closest("button")) return;
+        if (metricsRef.current.frozen) return;
+        metricsRef.current.clicks += 1;
+      }}
+    >
       {outcome ? (
         <div id="toastRoot" style={{ marginBottom: 8 }}>
           <div className="toast" role="status">{outcome}</div>
@@ -760,7 +832,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
               title="一句话输入"
               rows={4}
               value={plain}
-              onChange={(event) => setPlain(event.target.value)}
+              onChange={(event) => {
+                markInput("plain");
+                setPlain(event.target.value);
+              }}
               placeholder="例如：对账页要支持差异导出，5 万行以内 3 秒出结果"
               style={{ width: "100%", marginTop: 12 }}
             />
@@ -790,6 +865,43 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           {draft.plan !== null ? (
             <>
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
+              {launched !== null ? (
+                <div className="strip" id="launchStrip" data-req="REQ-V2-07">
+                  <div className="t">
+                    <span>✓ 已开工</span>
+                    <span className="mono" id="stripRunId">{launched.runLabel}</span>
+                  </div>
+                  <div className="tiny muted" style={{ marginTop: 6 }}>
+                    需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。
+                  </div>
+                  <div className="tiny" id="stripMetrics" style={{ marginTop: 6 }}>
+                    {`用时 ${launched.metrics.elapsed.toFixed(1)} s（目标 ≤ 90 s）· 必填 0 · 输入 ${launched.metrics.inputs} 次 · 点击 ${launched.metrics.clicks} 次`}
+                  </div>
+                  <div className="meta">
+                    <div>
+                      <div className="k">会话预估</div>
+                      <div className="v" id="estSessions">{`${launched.sessionsEst} 个宿主会话`}</div>
+                      <div className="tiny muted">
+                        每节点 1 个，节点启动时按需创建 · 预算 ≤24k token/会话
+                      </div>
+                    </div>
+                    <div>
+                      <div className="k">已审知识带入</div>
+                      <div className="v" id="estKnowledge">{`${launched.knowledgeBrought.length} 条`}</div>
+                      <div className="tiny muted" id="estKnowledgeIds">
+                        {launched.knowledgeBrought.join(" · ")}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="k">知识候选预估</div>
+                      <div className="v" id="estCandidates">{`${launched.candidatesEst} 条`}</div>
+                      <div className="tiny muted">
+                        {`peer 会话关闭 ${launched.forecast.peer} · 交接摘要 ${launched.forecast.handoff}`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {healthyNow === 0 ? (
                 <div id="envFail" role="alert" style={{ marginBottom: 8 }}>
                   <b>env 阻断：</b>
@@ -822,7 +934,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   title="草案标题"
                   type="text"
                   value={draft.title}
-                  onChange={(event) => setDraft((p) => ({ ...p, title: event.target.value }))}
+                  onChange={(event) => {
+                    markInput("title");
+                    if (launched) setLaunched(null);
+                    setDraft((p) => ({ ...p, title: event.target.value }));
+                  }}
                   onBlur={() => {
                     if (!busy && draft.title !== (draft.plan?.title ?? "")) {
                       void persistDraft(draft, draft.title, draft.acceptance);
@@ -839,12 +955,14 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   title="草案验收"
                   rows={3}
                   value={draft.acceptance.join("\n")}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    markInput("acc");
+                    if (launched) setLaunched(null);
                     setDraft((p) => ({
                       ...p,
                       acceptance: event.target.value.split("\n").filter(Boolean),
-                    }))
-                  }
+                    }));
+                  }}
                   style={{ width: "100%" }}
                   onBlur={() => {
                     const next = draft.acceptance.map((item) => item.trim()).filter(Boolean);

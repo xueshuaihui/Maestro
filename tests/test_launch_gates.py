@@ -416,7 +416,47 @@ def main() -> int:
     ):
         check(token in ipc, f"V2-07.1 WorkflowRun parser missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot")
+    # 17. V2-07.2 success strip: #launchStrip five fields + one-submit note,
+    #     forecast constants and knowledge id join (prototype verbatim copy).
+    for token in (
+        'id="launchStrip"',
+        'data-req="REQ-V2-07"',
+        'id="stripRunId"',
+        'id="stripMetrics"',
+        'id="estSessions"',
+        'id="estKnowledge"',
+        'id="estKnowledgeIds"',
+        'id="estCandidates"',
+        "个宿主会话",
+        "已审知识带入",
+        "知识候选预估",
+        "peer 会话关闭",
+        "交接摘要",
+        "需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。",
+        "用时 ${launched.metrics.elapsed.toFixed(1)} s（目标 ≤ 90 s）· 必填 0 · 输入 ${launched.metrics.inputs} 次 · 点击 ${launched.metrics.clicks} 次",
+        'launched.knowledgeBrought.join(" · ")',
+        "run.sessions_est",
+        "run.candidates_est",
+        "run.knowledge_brought",
+        'markInput("plain")',
+        'markInput("title")',
+        'markInput("acc")',
+        "metricsRef.current.clicks += 1",
+    ):
+        check(token in page, f"V2-07.2 launch strip frontend missing: {token}")
+    for token in (
+        "const FLOW_FORECAST",
+        "A: { peer: 1, handoff: 1 }",
+        "B: { peer: 1, handoff: 0 }",
+        "C: { peer: 0, handoff: 1 }",
+        "D: { peer: 0, handoff: 1 }",
+    ):
+        check(token in page, f"V2-07.2 forecast constant missing: {token}")
+    styles = (ROOT / "src/src/app/styles.css").read_text(encoding="utf-8")
+    for token in ("#launchStrip {", "#launchStrip .meta"):
+        check(token in styles, f"V2-07.2 launch strip style missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip")
     return 0
 
 
