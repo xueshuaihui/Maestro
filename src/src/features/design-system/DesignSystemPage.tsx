@@ -7,9 +7,10 @@ import {
   Button,
   Card,
   DatePicker,
+  Dialog,
+  DialogButton,
   Drawer,
   Input,
-  Modal,
   Progress,
   Select,
   Space,
@@ -170,7 +171,7 @@ export function DesignSystemPage(): JSX.Element {
             <DatePicker aria-label="Sample date" />
           </Space>
           <Space wrap>
-            <Button onClick={() => setModalOpen(true)}>Open Modal</Button>
+            <Button data-req="REQ-V2-24" onClick={() => setModalOpen(true)}>Open Modal</Button>
             <Button onClick={() => setDrawerOpen(true)}>Open Drawer</Button>
             <Badge count={3}>
               <Button>Badge</Button>
@@ -279,18 +280,23 @@ export function DesignSystemPage(): JSX.Element {
         <Table size="small" columns={TABLE_COLUMNS} dataSource={TABLE_ROWS} pagination={false} />
       </section>
 
-      <Modal
-        title="Sample Modal"
+      <Dialog
         open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onOk={() => setModalOpen(false)}
-        okText="OK"
-        cancelText="Cancel"
+        onClose={() => setModalOpen(false)}
+        title="Sample Modal"
+        footer={
+          <>
+            <DialogButton onClick={() => setModalOpen(false)}>Cancel</DialogButton>
+            <DialogButton primary data-req="REQ-V2-24" onClick={() => setModalOpen(false)}>
+              OK
+            </DialogButton>
+          </>
+        }
       >
         <Typography.Paragraph>
           Focus moves into this dialog, cycles inside it, and returns to the trigger on Esc.
         </Typography.Paragraph>
-      </Modal>
+      </Dialog>
 
       <Drawer title="Sample Drawer" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
         <Typography.Paragraph>Drawer body.</Typography.Paragraph>

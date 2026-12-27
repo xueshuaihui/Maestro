@@ -136,6 +136,7 @@ import Foundation
 //   axctl actions <pid> <title>
 //   axctl setvalue <pid> <needle> <value>
 //   axctl front <pid>
+//   axctl focused <pid>
 
 func esc(_ s: String) -> String {
     var out = ""
@@ -278,6 +279,17 @@ case "front":
     let r = AXUIElementSetAttributeValue(appElement(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
     print("FRONT result=\(r.rawValue)")
     exit(r == .success ? 0 : 1)
+case "focused":
+    // AX readback of the focused UI element (used by REQ-V2-24 keyboard checks).
+    var v: CFTypeRef?
+    let r = AXUIElementCopyAttributeValue(appElement(pid), kAXFocusedUIElementAttribute as CFString, &v)
+    guard r == .success, let raw = v, CFGetTypeID(raw) == AXUIElementGetTypeID() else {
+        print("FOCUSED_ERR result=\(r.rawValue)")
+        exit(1)
+    }
+    let el = raw as! AXUIElement
+    print("\(attr(el, kAXRoleAttribute)) T=[\(esc(attr(el, kAXTitleAttribute)))] D=[\(esc(attr(el, kAXDescriptionAttribute)))] V=[\(esc(attr(el, kAXValueAttribute)))] H=[\(esc(attr(el, kAXHelpAttribute)))]")
+    exit(0)
 default:
     print("unknown cmd \(cmd)"); exit(2)
 }

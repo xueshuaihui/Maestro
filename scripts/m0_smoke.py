@@ -98,6 +98,15 @@ case "key":
     let map: [String: CGKeyCode] = ["Return": 36, "Tab": 48, "Space": 49, "Escape": 53, "Down": 125, "Up": 126]
     guard args.count >= 3, let code = map[args[2]] else { exit(2) }
     postKey(code, true); usleep(3000); postKey(code, false)
+case "shift-tab":
+    // Shift+Tab: backward focus traversal for the dialog focus trap (REQ-V2-24).
+    guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 48, keyDown: true),
+          let up = CGEvent(keyboardEventSource: keySource, virtualKey: 48, keyDown: false) else { exit(1) }
+    down.flags = .maskShift
+    up.flags = .maskShift
+    down.post(tap: .cghidEventTap)
+    usleep(3000)
+    up.post(tap: .cghidEventTap)
 case "cmdreturn":
     // Cmd+Return: keyboard submit shortcut for the launch gate (⌘↵).
     guard let down = CGEvent(keyboardEventSource: keySource, virtualKey: 36, keyDown: true),

@@ -108,6 +108,8 @@ ANCHOR_TOKENS = {
     "#mUsed": "已用",
     "#mGoal": "目标 ≤ 90 s（标签）",
     "#mFrozen": "已定格 · 提交时",
+    "#modal": "Sample Modal",
+    ".mf .btn.pri": "OK",
 }
 
 
@@ -732,6 +734,16 @@ class GuiSession:
             "verdict": "PASS" if not missing and not unexpected else "FAIL",
         })
 
+    def focused(self) -> str:
+        """AX readback of the focused UI element (REQ-V2-24 keyboard checks)."""
+        result = run(self.runner, [self.axctl, "focused", str(self.pid)])
+        return result.stdout.strip() if result.returncode == 0 else ""
+
+    def key(self, name: str) -> int:
+        """Send a real key (Tab / shift-tab / Return / Escape) via CGEvent."""
+        argv = [str(self.keyctl), "shift-tab"] if name == "shift-tab" else [str(self.keyctl), "key", name]
+        return run(self.runner, argv).returncode
+
     def screenshot(self, name: str) -> None:
         dest = self.evidence / "screenshots" / name
         result = run(self.runner, ["screencapture", "-x", str(dest)])
@@ -780,6 +792,12 @@ def parse_strip_metrics(dump: str) -> dict:
     if not match:
         return {}
     return {"elapsed": match.group(1), "inputs": match.group(2), "clicks": match.group(3)}
+
+
+def parse_focused(text: str) -> dict:
+    """Parse `axctl focused` output (`AXButton T=[OK] D=[] ...`)."""
+    match = re.match(r"^(AX\w+)\s+T=\[([^\]]*)\]", (text or "").strip())
+    return {"role": match.group(1) if match else "", "title": match.group(2) if match else "", "raw": (text or "").strip()}
 
 
 def run_gui_scenario(
@@ -2103,6 +2121,125 @@ def run_gui_scenario(
         session.phase_dumps["D"] = session.dump
         session.screenshot("v2-04.2-flow-D.png")
         return
+    if slice_id == "24.1":
+        session.press("Dev / Diagnostics", ["Open Design System"])
+        session.press("Open Design System", ["Design System", "Open Modal"])
+        session.press("Open Modal", ["Sample Modal", "Cancel", "OK"])
+        time.sleep(0.4)
+        session.refresh()
+        open_dump = session.dump
+        initial_focus = parse_focused(session.focused())
+        ax_dialog = bool(re.search(r"AXGroup T=\[Sample Modal\] D=\[Sample Modal\]", open_dump))
+        session.phase_dumps["open"] = open_dump
+        session.screenshot("v2-24.1-open.png")
+        session.steps.append({
+            "action": "dialog_open_focus", "target": "Sample Modal",
+            "dump_tokens": {k: k in open_dump for k in ("Sample Modal", "Cancel", "OK")},
+            "ax_dialog_group": ax_dialog,
+            "initial_focus": initial_focus,
+            "verdict": "PASS" if (
+                all(k in open_dump for k in ("Sample Modal", "Cancel", "OK"))
+                and ax_dialog
+                and initial_focus.get("role") == "AXButton"
+                and initial_focus.get("title") == "OK"
+            ) else "FAIL",
+        })
+
+        # Tab on the primary (last focusable) wraps to the first control.
+        exit_tab = session.key("Tab")
+        time.sleep(0.3)
+        session.refresh()
+        focus_tab_wrap = parse_focused(session.focused())
+        session.phase_dumps["tab-last"] = session.dump
+        session.screenshot("v2-24.1-tab-wrap.png")
+        session.steps.append({
+            "action": "dialog_tab_trap", "target": "Tab-from-last",
+            "exit": exit_tab, "focus": focus_tab_wrap,
+            "still_open": "Sample Modal" in session.dump,
+            "verdict": "PASS" if (
+                exit_tab == 0 and focus_tab_wrap.get("title") == "Cancel"
+                and "Sample Modal" in session.dump
+            ) else "FAIL",
+        })
+
+        # Shift+Tab on the first control wraps to the last (primary).
+        exit_shift_tab = session.key("shift-tab")
+        time.sleep(0.3)
+        session.refresh()
+        focus_shift_wrap = parse_focused(session.focused())
+        session.phase_dumps["tab-first"] = session.dump
+        session.steps.append({
+            "action": "dialog_tab_trap", "target": "ShiftTab-from-first",
+            "exit": exit_shift_tab, "focus": focus_shift_wrap,
+            "still_open": "Sample Modal" in session.dump,
+            "verdict": "PASS" if (
+                exit_shift_tab == 0 and focus_shift_wrap.get("title") == "OK"
+                and "Sample Modal" in session.dump
+            ) else "FAIL",
+        })
+
+        # Repeated Tab keeps cycling inside {Cancel, OK} and never leaves.
+        cycle: list[str] = []
+        for _ in range(4):
+            session.key("Tab")
+            time.sleep(0.15)
+            session.refresh()
+            cycle.append(parse_focused(session.focused()).get("title", ""))
+        session.phase_dumps["tab-cycle"] = session.dump
+        session.steps.append({
+            "action": "dialog_tab_cycle", "target": "4xTab",
+            "focus_titles": cycle,
+            "still_open": "Sample Modal" in session.dump,
+            "verdict": "PASS" if (
+                cycle == ["Cancel", "OK", "Cancel", "OK"]
+                and "Sample Modal" in session.dump
+                and all(t in ("Cancel", "OK") for t in cycle)
+            ) else "FAIL",
+        })
+
+        # Escape closes and returns focus to the trigger button.
+        exit_esc = session.key("Escape")
+        time.sleep(0.4)
+        session.refresh()
+        esc_dump = session.dump
+        focus_after_esc = parse_focused(session.focused())
+        session.phase_dumps["esc"] = esc_dump
+        session.screenshot("v2-24.1-esc-closed.png")
+        session.steps.append({
+            "action": "dialog_escape", "target": "Escape-close-return-focus",
+            "exit": exit_esc, "closed": "Sample Modal" not in esc_dump,
+            "focus": focus_after_esc,
+            "verdict": "PASS" if (
+                exit_esc == 0 and "Sample Modal" not in esc_dump
+                and focus_after_esc.get("title") == "Open Modal"
+            ) else "FAIL",
+        })
+
+        # Reopen, Enter triggers the primary button (OK) and closes, focus returns.
+        session.press("Open Modal", ["Sample Modal", "Cancel", "OK"])
+        time.sleep(0.4)
+        session.refresh()
+        reopened_focus = parse_focused(session.focused())
+        exit_enter = session.key("Return")
+        time.sleep(0.4)
+        session.refresh()
+        enter_dump = session.dump
+        focus_after_enter = parse_focused(session.focused())
+        session.phase_dumps["enter"] = enter_dump
+        session.screenshot("v2-24.1-enter-primary.png")
+        session.steps.append({
+            "action": "dialog_enter", "target": "Enter-triggers-primary",
+            "exit": exit_enter, "reopened_focus": reopened_focus,
+            "closed": "Sample Modal" not in enter_dump,
+            "focus": focus_after_enter,
+            "verdict": "PASS" if (
+                exit_enter == 0
+                and reopened_focus.get("title") == "OK"
+                and "Sample Modal" not in enter_dump
+                and focus_after_enter.get("title") == "Open Modal"
+            ) else "FAIL",
+        })
+        return
     # Default: 03.1 contract/migration/dispatch path.
     session.type_into("一句话输入", INPUT)
     session.press("生成开工方案", ["草案与四检", "四检（开工页同源，随本机状态变）："])
@@ -2499,6 +2636,54 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "24.1":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(el)=>el?el.innerText.replace(/\\s+/g,' ').trim():null;\n"
+            + "    try{\n"
+            + "      $('#nav-knowledge').click();\n"
+            + "      const trig=document.querySelector('[data-act=review]');\n"
+            + "      if(!trig) throw new Error('no review trigger');\n"
+            + "      trig.click();\n"
+            + "      await sleep(60);\n"
+            + "      const modal=()=>document.querySelector('#modal');\n"
+            + "      const m=modal();\n"
+            + "      const focusables=(root)=>Array.from(root.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])'));\n"
+            + "      const prim=m?m.querySelector('.mf .btn.pri'):null;\n"
+            + "      const list=m?focusables(m):[];\n"
+            + "      const first=list[0], last=list[list.length-1];\n"
+            + "      const a0=document.activeElement;\n"
+            + "      R.open={exists:!!m, role:m?m.getAttribute('role'):null, ariaModal:m?m.getAttribute('aria-modal'):null,"
+            " ariaLabel:m?m.getAttribute('aria-label'):null, dataReq:m?m.getAttribute('data-req'):null,"
+            " title:m?txt(m.querySelector('.mh h3')):null, primary:m?txt(prim):null,"
+            " primaryInFooter:!!(m&&m.querySelector('.mf .btn.pri')),"
+            " focusInitial:{isPrimary:a0===prim, id:a0&&a0.id||null, tag:a0&&a0.tagName||null}};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));\n"
+            + "      const afterForward=document.activeElement;\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));\n"
+            + "      const afterBack=document.activeElement;\n"
+            + "      R.tabTrap={fromLastToFirst:afterForward===first, fromFirstToLast:afterBack===last,"
+            " firstId:first&&first.id||null, lastId:last&&last.id||null};\n"
+            + "      const toasts=()=>Array.from(document.querySelectorAll('#toastRoot .toast'));\n"
+            + "      const t0=toasts().length;\n"
+            + "      const ta=document.querySelector('#reviewNote');\n"
+            + "      let taEnter={skipped:true};\n"
+            + "      if(ta){ ta.focus(); ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"
+            " taEnter={stillOpen:!!modal(), toastDelta:toasts().length-t0, activeTag:document.activeElement.tagName}; }\n"
+            + "      R.enterTextarea=taEnter;\n"
+            + "      if(prim){ prim.focus(); prim.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); }\n"
+            + "      await sleep(40);\n"
+            + "      const lastToast=toasts().length?toasts()[toasts().length-1].innerText.replace(/\\s+/g,' ').trim():null;\n"
+            + "      R.enterPrimary={toast:lastToast, stillOpen:!!modal()};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));\n"
+            + "      await sleep(40);\n"
+            + "      const a1=document.activeElement;\n"
+            + "      R.escape={closed:!modal(), focusBackToTrigger:a1===trig, activeAct:a1&&a1.getAttribute?a1.getAttribute('data-act'):null};\n"
+            + "    }catch(e){ R.error=String(e&&e.message||e); }\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2759,6 +2944,8 @@ def compute_parity(
     if slice_id == "09.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "09.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "24.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -4111,6 +4298,62 @@ def compute_parity(
             },
             "match": proto_ok and all(real.values()),
         }
+    if slice_id == "24.1":
+        pd = dom.get("open") or {}
+        pt = dom.get("tabTrap") or {}
+        pta = dom.get("enterTextarea") or {}
+        pe = dom.get("enterPrimary") or {}
+        pesc = dom.get("escape") or {}
+        r_open = next((x for x in steps if x["action"] == "dialog_open_focus"), None)
+        r_tab_last = next((x for x in steps if x["action"] == "dialog_tab_trap" and x.get("target") == "Tab-from-last"), None)
+        r_tab_first = next((x for x in steps if x["action"] == "dialog_tab_trap" and x.get("target") == "ShiftTab-from-first"), None)
+        r_cycle = next((x for x in steps if x["action"] == "dialog_tab_cycle"), None)
+        r_esc = next((x for x in steps if x["action"] == "dialog_escape"), None)
+        r_enter = next((x for x in steps if x["action"] == "dialog_enter"), None)
+        proto_ok = (
+            pd.get("exists") is True
+            and pd.get("role") == "dialog"
+            and pd.get("ariaModal") == "true"
+            and bool(pd.get("ariaLabel"))
+            and pd.get("dataReq") == "REQ-V2-24"
+            and pd.get("primaryInFooter") is True
+            and (pd.get("focusInitial") or {}).get("isPrimary") is True
+            and pt.get("fromLastToFirst") is True
+            and pt.get("fromFirstToLast") is True
+            and pta.get("stillOpen") is True
+            and pta.get("toastDelta") == 0
+            and pe.get("stillOpen") is True
+            and "审核人必选" in (pe.get("toast") or "")
+            and pesc.get("closed") is True
+            and pesc.get("focusBackToTrigger") is True
+        )
+        real_ok = all(
+            step is not None and step.get("verdict") == "PASS"
+            for step in (r_open, r_tab_last, r_tab_first, r_cycle, r_esc, r_enter)
+        )
+        parity["dialog_keyboard"] = {
+            "prototype": {
+                "open": pd, "tabTrap": pt, "enterTextarea": pta,
+                "enterPrimary": pe, "escape": pesc,
+            },
+            "real_client": {
+                "open": r_open, "tab_last": r_tab_last, "tab_first": r_tab_first,
+                "tab_cycle": r_cycle, "escape": r_esc, "enter": r_enter,
+            },
+            "content": {
+                "prototype_title": pd.get("title"),
+                "prototype_primary": pd.get("primary"),
+                "real_title": "Sample Modal",
+                "real_primary": "OK",
+                "real_trigger": "Open Modal",
+                "role_readback": {
+                    "prototype": "document.querySelector('#modal').getAttribute('role') === 'dialog'",
+                    "real_client": "role=dialog + aria-label 在 WebKit AX 映射为 AXGroup T=[Sample Modal] D=[Sample Modal]（见 dialog_open_focus.ax_dialog_group）；DOM 属性由 tests/test_launch_gates.py 第 22 段锁定",
+                },
+                "note": "原型取知识库审核弹窗验证通用 #modal 键盘契约（五行为同一实现），真机取设计系统页示例弹窗；标题/主按钮文案按各自真实场景记录，行为断言逐项一致。",
+            },
+            "match": proto_ok and real_ok,
+        }
     return checks, parity
 
 
@@ -4220,12 +4463,22 @@ def main() -> int:
         parity_keys += ("metrics_bar",)
     if slice_id == "09.2":
         parity_keys += ("metrics_frozen",)
+    if slice_id == "24.1":
+        parity_keys = ("dialog_keyboard",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
         and proto["status"] == "PASS"
         and all(parity[k]["match"] for k in parity_keys)
     )
+    if slice_id in ("24.1", "24.2"):
+        # The dialog slices do not exercise the launch-page defaults; keep the
+        # evidence parity block limited to the keys this slice actually judges.
+        for unexercised in (
+            "launch_stripe", "launch_checks_label", "launch_btn", "check_names",
+            "draft_title", "draft_acceptance", "dynamic_check_details",
+        ):
+            parity.pop(unexercised, None)
     diff_lines = [
         f"# Prototype interaction parity · REQ-V2-{slice_id}",
         "",

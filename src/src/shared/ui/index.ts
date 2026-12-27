@@ -9,6 +9,21 @@
 export * from "./antd/index.js";
 export * from "./maestro/index.js";
 export {
+  DIALOG_FOCUSABLE_SELECTOR,
+  DIALOG_PRIMARY_SELECTOR,
+  Dialog,
+  DialogButton,
+  dialogInitialFocusTarget,
+  dialogKeyIntent,
+  dialogReturnFocusChoice,
+  type DialogButtonProps,
+  type DialogInitialFocus,
+  type DialogKeyInput,
+  type DialogKeyIntent,
+  type DialogProps,
+  type DialogReturnFocus,
+} from "./Dialog.js";
+export {
   STATE_TONE_META,
   maestroColor,
   maestroControlHeight,

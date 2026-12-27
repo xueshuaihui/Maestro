@@ -697,7 +697,104 @@ def main() -> int:
         "def parse_strip_metrics(",
     ):
         check(token in script, f"V2-09.2 slice script missing: {token}")
-    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics")
+    # 22. V2-24.1 Dialog keyboard reachability: open-focus, Esc close with
+    #     focus return, Enter primary (textarea excluded), Tab trap both ways,
+    #     role=dialog + accessible name, and the real Design System entry.
+    dialog = (ROOT / "src/src/shared/ui/Dialog.tsx").read_text(encoding="utf-8")
+    for token in (
+        "export const DIALOG_FOCUSABLE_SELECTOR",
+        'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])',
+        'export const DIALOG_PRIMARY_SELECTOR = ".mf .btn.pri, .btn.pri";',
+        "export function dialogKeyIntent",
+        "export function dialogInitialFocusTarget",
+        "export function dialogReturnFocusChoice",
+        'if (input.key === "Escape") return "close";',
+        'if (input.key === "Enter" && !input.metaKey && !input.ctrlKey)',
+        'if (input.targetTag === "textarea") return "ignore";',
+        'if (input.key === "Tab")',
+        'if (input.shiftKey && input.atFirst) return "trap-prev";',
+        'if (!input.shiftKey && input.atLast) return "trap-next";',
+        "if (input.hasAutofocus) return \"autofocus\";",
+        'if (input.hasTrigger) return "trigger";',
+        "if (!open) return null;",
+        "createPortal(markup, document.body)",
+        'role="dialog"',
+        'aria-modal="true"',
+        "aria-label={accessibleLabel}",
+        "tabIndex={-1}",
+        "data-req={dataReq}",
+        "DIALOG_TRIGGER_SELECTOR",
+        'document.addEventListener("keydown", handleKeyDown, true);',
+        "onCloseRef.current();",
+        "primary.click();",
+        "focusables[0]?.focus();",
+        "focusables[focusables.length - 1]?.focus();",
+        "restoreFocus(back);",
+        'const classes = ["btn", primary ? "pri" : "", danger ? "danger" : "", className ?? ""]',
+    ):
+        check(token in dialog, f"V2-24.1 Dialog missing: {token}")
+    dialog_test = (ROOT / "src/src/shared/ui/Dialog.test.tsx").read_text(encoding="utf-8")
+    for token in (
+        "打开即入焦点",
+        "Esc 关闭",
+        "Enter 触发主按钮",
+        "Tab 不出弹窗",
+        "关闭后焦点回触发元素",
+        'aria-modal="true"',
+        'role="dialog"',
+    ):
+        check(token in dialog_test, f"V2-24.1 Dialog unit test missing: {token}")
+    index_ts = (ROOT / "src/src/shared/ui/index.ts").read_text(encoding="utf-8")
+    for token in ("Dialog,", "DialogButton,", "dialogKeyIntent,", "dialogInitialFocusTarget,", "dialogReturnFocusChoice,"):
+        check(token in index_ts, f"V2-24.1 @maestro/ui export missing: {token}")
+    design = (ROOT / "src/src/features/design-system/DesignSystemPage.tsx").read_text(encoding="utf-8")
+    check("<Modal" not in design, "V2-24.1 design-system Sample Modal must use Dialog, not antd Modal")
+    for token in (
+        "<Dialog",
+        "DialogButton",
+        'title="Sample Modal"',
+        'data-req="REQ-V2-24"',
+        ">Cancel</DialogButton>",
+        "primary data-req=\"REQ-V2-24\"",
+        "OK",
+    ):
+        check(token in design, f"V2-24.1 design-system Dialog entry missing: {token}")
+    for token in (
+        ".mask {",
+        ".modal {",
+        ".modal.wide {",
+        ".modal .mh {",
+        ".modal .mb {",
+        ".modal .mf {",
+        ".modal .btn.pri {",
+        ".modal .btn[disabled] {",
+        "@keyframes pop {",
+    ):
+        check(token in styles, f"V2-24.1 dialog style missing: {token}")
+    for token in (
+        'if slice_id == "24.1":',
+        'parity_keys = ("dialog_keyboard",)',
+        '"dialog_open_focus"',
+        '"dialog_tab_trap"',
+        '"Tab-from-last"',
+        '"ShiftTab-from-first"',
+        '"dialog_tab_cycle"',
+        '"dialog_escape"',
+        '"dialog_enter"',
+        '"dialog_keyboard"',
+        "def parse_focused(",
+        "ax_dialog_group",
+        '"shift-tab"] if name == "shift-tab" else [str(self.keyctl), "key", name]',
+        "def focused(self)",
+    ):
+        check(token in script, f"V2-24.1 slice script missing: {token}")
+    harness_src = (ROOT / "scripts/client_harness.py").read_text(encoding="utf-8")
+    for token in ('//   axctl focused <pid>', 'case "focused":', "kAXFocusedUIElementAttribute"):
+        check(token in harness_src, f"V2-24.1 axctl focus readback missing: {token}")
+    keyctl_src = (ROOT / "scripts/m0_smoke.py").read_text(encoding="utf-8")
+    for token in ('case "shift-tab":', "down.flags = .maskShift"):
+        check(token in keyctl_src, f"V2-24.1 keyctl Shift+Tab missing: {token}")
+    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics / dialog keyboard")
     return 0
 
 
