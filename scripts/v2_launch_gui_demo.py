@@ -655,6 +655,33 @@ class GuiSession:
             "verdict": "PASS" if result.returncode == 0 and not missing else "FAIL",
         })
 
+    def press_desc(self, needle: str, expects: list[str]) -> None:
+        """Press an element whose AX title or description contains `needle`."""
+        found = run(self.runner, [self.axctl, "find", str(self.pid), needle]).stdout
+        titles = [m.group(1) for m in re.finditer(r"T=\[([^\]]*)\]", found) if needle in m.group(1)]
+        descs = [m.group(1) for m in re.finditer(r"D=\[([^\]]*)\]", found) if needle in m.group(1)]
+        if titles:
+            target = titles[0]
+            result = run(self.runner, [self.axctl, "press", str(self.pid), target])
+        elif descs:
+            target = descs[0]
+            result = run(self.runner, [self.axctl, "pressdesc", str(self.pid), target])
+        else:
+            target = needle
+            result = run(self.runner, [self.axctl, "pressdesc", str(self.pid), target])
+        missing = expects
+        for _ in range(20):
+            self.refresh()
+            missing = [token for token in expects if token not in self.dump]
+            if not missing:
+                break
+            time.sleep(0.4)
+        self.steps.append({
+            "action": "press_desc", "target": target, "exit": result.returncode,
+            "expect_contains": expects, "missing": missing,
+            "verdict": "PASS" if result.returncode == 0 and not missing else "FAIL",
+        })
+
     def shortcut(self, key: str, expects: list[str], label: str) -> None:
         """Send a real keyboard shortcut (e.g. Cmd+Return) to the client."""
         run(self.runner, [str(self.keyctl), "activate", str(self.pid)])
@@ -2121,6 +2148,167 @@ def run_gui_scenario(
         session.phase_dumps["D"] = session.dump
         session.screenshot("v2-04.2-flow-D.png")
         return
+    if slice_id == "24.2":
+        session.press("Dev / Diagnostics", ["Open Design System", "Backup Now", "Restore…"])
+        # Pick a real backup row from the app's backup listing (radio aria-label).
+        session.press_desc("Select backup", ["Backup ID", "Restore…"])
+        session.press("Restore…", [
+            "Restore database snapshot", "I understand this replaces the current database",
+            "Cancel", "Confirm Restore",
+        ])
+        time.sleep(0.4)
+        session.refresh()
+        restore_open_dump = session.dump
+        restore_focus = parse_focused(session.focused())
+        restore_ax = bool(re.search(r"AXGroup T=\[Restore database snapshot\]", restore_open_dump))
+        session.phase_dumps["restore-open"] = restore_open_dump
+        session.screenshot("v2-24.2-restore-open.png")
+        session.steps.append({
+            "action": "restore_dialog_open", "target": "Restore database snapshot",
+            "ax_dialog_group": restore_ax,
+            "dump_tokens": {
+                k: k in restore_open_dump for k in (
+                    "Restore database snapshot", "I understand this replaces the current database",
+                    "Cancel", "Confirm Restore",
+                )
+            },
+            "initial_focus": restore_focus,
+            "verdict": "PASS" if (
+                restore_ax
+                and all(k in restore_open_dump for k in (
+                    "Restore database snapshot", "I understand this replaces the current database",
+                    "Cancel", "Confirm Restore",
+                ))
+                and restore_focus.get("role") == "AXCheckBox"
+            ) else "FAIL",
+        })
+
+        # Disabled primary: Enter must not submit or close the dialog.
+        exit_enter_disabled = session.key("Return")
+        time.sleep(0.3)
+        session.refresh()
+        enter_disabled_dump = session.dump
+        session.phase_dumps["restore-enter-disabled"] = enter_disabled_dump
+        session.steps.append({
+            "action": "restore_dialog_enter_disabled", "target": "Confirm Restore disabled",
+            "exit": exit_enter_disabled,
+            "still_open": "Restore database snapshot" in enter_disabled_dump,
+            "verdict": "PASS" if (
+                exit_enter_disabled == 0 and "Restore database snapshot" in enter_disabled_dump
+            ) else "FAIL",
+        })
+
+        # Tab trap: checkbox(first) -> Cancel(last) -> wraps to checkbox; Shift+Tab wraps back.
+        cycle_restore: list[dict] = []
+        for key_name in ("Tab", "Tab", "shift-tab"):
+            session.key(key_name)
+            time.sleep(0.2)
+            session.refresh()
+            cycle_restore.append({
+                "key": key_name,
+                "focus": parse_focused(session.focused()),
+                "still_open": "Restore database snapshot" in session.dump,
+            })
+        session.phase_dumps["restore-tab"] = session.dump
+        session.screenshot("v2-24.2-restore-tab.png")
+        restore_titles = [item["focus"].get("title", "") for item in cycle_restore]
+        session.steps.append({
+            "action": "restore_dialog_tab_trap", "target": "checkbox/Cancel cycle",
+            "sequence": cycle_restore,
+            "verdict": "PASS" if (
+                all(item["still_open"] for item in cycle_restore)
+                and len(restore_titles) == 3
+                and restore_titles[0] == "Cancel"
+                and restore_titles[1].startswith("I understand this replaces")
+                and restore_titles[2] == "Cancel"
+            ) else "FAIL",
+        })
+
+        # Escape closes and returns focus to the trigger button.
+        exit_restore_esc = session.key("Escape")
+        time.sleep(0.4)
+        session.refresh()
+        restore_esc_dump = session.dump
+        restore_esc_focus = parse_focused(session.focused())
+        session.phase_dumps["restore-esc"] = restore_esc_dump
+        session.screenshot("v2-24.2-restore-esc-closed.png")
+        session.steps.append({
+            "action": "restore_dialog_escape", "target": "Escape-close-return-focus",
+            "exit": exit_restore_esc,
+            "closed": "Restore database snapshot" not in restore_esc_dump,
+            "focus": restore_esc_focus,
+            "verdict": "PASS" if (
+                exit_restore_esc == 0
+                and "Restore database snapshot" not in restore_esc_dump
+                and restore_esc_focus.get("title") == "Restore…"
+            ) else "FAIL",
+        })
+
+        # Second migrated dialog: Design System Sample Modal regression.
+        session.press("Open Design System", ["Open Modal"])
+        session.press("Open Modal", ["Sample Modal", "Cancel", "OK"])
+        time.sleep(0.4)
+        session.refresh()
+        sample_open_dump = session.dump
+        sample_focus = parse_focused(session.focused())
+        session.phase_dumps["sample-open"] = sample_open_dump
+        session.screenshot("v2-24.2-sample-open.png")
+        session.key("Tab")
+        time.sleep(0.2)
+        session.refresh()
+        sample_tab_focus = parse_focused(session.focused())
+        session.steps.append({
+            "action": "sample_dialog_open", "target": "Sample Modal",
+            "ax_dialog_group": bool(re.search(r"AXGroup T=\[Sample Modal\]", sample_open_dump)),
+            "initial_focus": sample_focus,
+            "tab_focus": sample_tab_focus,
+            "verdict": "PASS" if (
+                re.search(r"AXGroup T=\[Sample Modal\]", sample_open_dump)
+                and sample_focus.get("title") == "OK"
+                and sample_tab_focus.get("title") == "Cancel"
+            ) else "FAIL",
+        })
+        exit_sample_esc = session.key("Escape")
+        time.sleep(0.4)
+        session.refresh()
+        sample_esc_dump = session.dump
+        sample_esc_focus = parse_focused(session.focused())
+        session.phase_dumps["sample-esc"] = sample_esc_dump
+        session.steps.append({
+            "action": "sample_dialog_escape", "target": "Escape-close-return-focus",
+            "exit": exit_sample_esc,
+            "closed": "Sample Modal" not in sample_esc_dump,
+            "focus": sample_esc_focus,
+            "verdict": "PASS" if (
+                exit_sample_esc == 0 and "Sample Modal" not in sample_esc_dump
+                and sample_esc_focus.get("title") == "Open Modal"
+            ) else "FAIL",
+        })
+        session.press("Open Modal", ["Sample Modal", "Cancel", "OK"])
+        time.sleep(0.4)
+        session.refresh()
+        sample_reopen_focus = parse_focused(session.focused())
+        exit_sample_enter = session.key("Return")
+        time.sleep(0.4)
+        session.refresh()
+        sample_enter_dump = session.dump
+        sample_enter_focus = parse_focused(session.focused())
+        session.phase_dumps["sample-enter"] = sample_enter_dump
+        session.screenshot("v2-24.2-sample-enter-closed.png")
+        session.steps.append({
+            "action": "sample_dialog_enter", "target": "Enter-triggers-primary",
+            "exit": exit_sample_enter,
+            "reopened_focus": sample_reopen_focus,
+            "closed": "Sample Modal" not in sample_enter_dump,
+            "focus": sample_enter_focus,
+            "verdict": "PASS" if (
+                exit_sample_enter == 0
+                and sample_reopen_focus.get("title") == "OK"
+                and "Sample Modal" not in sample_enter_dump
+                and sample_enter_focus.get("title") == "Open Modal"
+            ) else "FAIL",
+        })
+        return
     if slice_id == "24.1":
         session.press("Dev / Diagnostics", ["Open Design System"])
         session.press("Open Design System", ["Design System", "Open Modal"])
@@ -2636,6 +2824,87 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "24.2":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(el)=>el?el.innerText.replace(/\\s+/g,' ').trim():null;\n"
+            + "    try{\n"
+            + "      const modal=()=>document.querySelector('#modal');\n"
+            + "      const focusables=(root)=>Array.from(root.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])'));\n"
+            + "      // Dialog A: node detail (run page, no .mf primary).\n"
+            + "      $('#nav-launch').click();\n"
+            + "      const pin=$('#plainInput'); pin.value='对账页要支持差异导出'; fire(pin,'input'); fire(pin,'change');\n"
+            + "      $('#genDraft').click();\n"
+            + "      $('#launchBtn').click();\n"
+            + "      await sleep(60);\n"
+            + "      $('#nav-run').click();\n"
+            + "      await sleep(40);\n"
+            + "      const dtrig=$('#detail-N1');\n"
+            + "      if(!dtrig) throw new Error('no detail trigger');\n"
+            + "      dtrig.click();\n"
+            + "      await sleep(40);\n"
+            + "      const dm=modal();\n"
+            + "      const dlist=dm?focusables(dm):[];\n"
+            + "      const dfirst=dlist[0], dlast=dlist[dlist.length-1];\n"
+            + "      const da0=document.activeElement;\n"
+            + "      R.detail={exists:!!dm, role:dm?dm.getAttribute('role'):null,"
+            " ariaModal:dm?dm.getAttribute('aria-modal'):null, dataReq:dm?dm.getAttribute('data-req'):null,"
+            " title:dm?txt(dm.querySelector('.mh h3')):null, hasFooterPrimary:!!(dm&&dm.querySelector('.mf .btn.pri')),"
+            " focusInside:!!(dm&&dm.contains(da0)), focusTag:da0&&da0.tagName||null, focusCount:dlist.length};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));\n"
+            + "      const dTab=document.activeElement;\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));\n"
+            + "      const dShift=document.activeElement;\n"
+            + "      R.detailTab={staysInside:!!(dm&&dm.contains(dTab)&&dm.contains(dShift)),"
+            " tabFirst:dTab===dfirst, shiftLast:dShift===dlast, single:dlist.length===1};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));\n"
+            + "      await sleep(30);\n"
+            + "      R.detailEnter={staysOpen:!!modal(), closed:!modal()};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));\n"
+            + "      await sleep(30);\n"
+            + "      const da1=document.activeElement;\n"
+            + "      R.detailEscape={closed:!modal(), focusBackToTrigger:da1===dtrig, activeId:da1&&da1.id||null};\n"
+            + "      // Dialog B: knowledge review (footer primary + textarea).\n"
+            + "      $('#nav-knowledge').click();\n"
+            + "      await sleep(40);\n"
+            + "      const rtrig=document.querySelector('[data-act=review]');\n"
+            + "      if(!rtrig) throw new Error('no review trigger');\n"
+            + "      rtrig.click();\n"
+            + "      await sleep(40);\n"
+            + "      const rm=modal();\n"
+            + "      const rprim=rm?rm.querySelector('.mf .btn.pri'):null;\n"
+            + "      const rlist=rm?focusables(rm):[];\n"
+            + "      const rfirst=rlist[0], rlast=rlist[rlist.length-1];\n"
+            + "      R.review={exists:!!rm, role:rm?rm.getAttribute('role'):null,"
+            " ariaModal:rm?rm.getAttribute('aria-modal'):null, dataReq:rm?rm.getAttribute('data-req'):null,"
+            " title:rm?txt(rm.querySelector('.mh h3')):null, primary:rm?txt(rprim):null,"
+            " hasFooterPrimary:!!(rm&&rm.querySelector('.mf .btn.pri')),"
+            " focusPrimary:document.activeElement===rprim};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));\n"
+            + "      const afterForward=document.activeElement;\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));\n"
+            + "      const afterBack=document.activeElement;\n"
+            + "      R.reviewTab={fromLastToFirst:afterForward===rfirst, fromFirstToLast:afterBack===rlast};\n"
+            + "      const toasts=()=>Array.from(document.querySelectorAll('#toastRoot .toast'));\n"
+            + "      const t0=toasts().length;\n"
+            + "      const ta=document.querySelector('#reviewNote');\n"
+            + "      let taEnter={skipped:true};\n"
+            + "      if(ta){ ta.focus(); ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"
+            " taEnter={stillOpen:!!modal(), toastDelta:toasts().length-t0}; }\n"
+            + "      R.reviewTextarea=taEnter;\n"
+            + "      if(rprim){ rprim.focus(); rprim.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); }\n"
+            + "      await sleep(40);\n"
+            + "      const lastToast=toasts().length?toasts()[toasts().length-1].innerText.replace(/\\s+/g,' ').trim():null;\n"
+            + "      R.reviewEnter={toast:lastToast, stillOpen:!!modal()};\n"
+            + "      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));\n"
+            + "      await sleep(40);\n"
+            + "      const ra1=document.activeElement;\n"
+            + "      R.reviewEscape={closed:!modal(), focusBackToTrigger:ra1===rtrig, activeAct:ra1&&ra1.getAttribute?ra1.getAttribute('data-act'):null};\n"
+            + "    }catch(e){ R.error=String(e&&e.message||e); }\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "24.1":
         return (
             "(async () => {\n" + common
@@ -2946,6 +3215,8 @@ def compute_parity(
     if slice_id == "09.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "24.1" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "24.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -4298,6 +4569,74 @@ def compute_parity(
             },
             "match": proto_ok and all(real.values()),
         }
+    if slice_id == "24.2":
+        dd = dom.get("detail") or {}
+        dt = dom.get("detailTab") or {}
+        de = dom.get("detailEnter") or {}
+        desc = dom.get("detailEscape") or {}
+        rv = dom.get("review") or {}
+        rt = dom.get("reviewTab") or {}
+        rta = dom.get("reviewTextarea") or {}
+        re_ = dom.get("reviewEnter") or {}
+        resc = dom.get("reviewEscape") or {}
+
+        def step_of(action: str) -> dict | None:
+            return next((x for x in steps if x["action"] == action), None)
+
+        r_restore_open = step_of("restore_dialog_open")
+        r_restore_enter = step_of("restore_dialog_enter_disabled")
+        r_restore_tab = step_of("restore_dialog_tab_trap")
+        r_restore_esc = step_of("restore_dialog_escape")
+        r_sample_open = step_of("sample_dialog_open")
+        r_sample_esc = step_of("sample_dialog_escape")
+        r_sample_enter = step_of("sample_dialog_enter")
+        proto_ok = (
+            dd.get("exists") is True and dd.get("role") == "dialog"
+            and dd.get("ariaModal") == "true" and dd.get("dataReq") == "REQ-V2-24"
+            and dd.get("hasFooterPrimary") is False
+            and dd.get("focusInside") is True
+            and dt.get("staysInside") is True
+            and dt.get("tabFirst") is True and dt.get("shiftLast") is True
+            and de.get("staysOpen") is True
+            and desc.get("closed") is True and desc.get("focusBackToTrigger") is True
+            and rv.get("exists") is True and rv.get("role") == "dialog"
+            and rv.get("ariaModal") == "true" and rv.get("dataReq") == "REQ-V2-24"
+            and rv.get("hasFooterPrimary") is True
+            and rv.get("focusPrimary") is True
+            and rt.get("fromLastToFirst") is True and rt.get("fromFirstToLast") is True
+            and rta.get("stillOpen") is True and rta.get("toastDelta") == 0
+            and re_.get("stillOpen") is True and "审核人必选" in (re_.get("toast") or "")
+            and resc.get("closed") is True and resc.get("focusBackToTrigger") is True
+        )
+        real_ok = all(
+            step is not None and step.get("verdict") == "PASS"
+            for step in (
+                r_restore_open, r_restore_enter, r_restore_tab, r_restore_esc,
+                r_sample_open, r_sample_esc, r_sample_enter,
+            )
+        )
+        parity["dialog_regression"] = {
+            "prototype": {
+                "detail": dd, "detailTab": dt, "detailEnter": de, "detailEscape": desc,
+                "review": rv, "reviewTab": rt, "reviewTextarea": rta,
+                "reviewEnter": re_, "reviewEscape": resc,
+            },
+            "real_client": {
+                "restore_open": r_restore_open, "restore_enter_disabled": r_restore_enter,
+                "restore_tab": r_restore_tab, "restore_escape": r_restore_esc,
+                "sample_open": r_sample_open, "sample_escape": r_sample_esc,
+                "sample_enter": r_sample_enter,
+            },
+            "content": {
+                "prototype_dialogs": {"detail": dd.get("title"), "review": rv.get("title"), "review_primary": rv.get("primary")},
+                "real_dialogs": {
+                    "restore": {"title": "Restore database snapshot", "trigger": "Restore…", "primary": "Confirm Restore", "cancel": "Cancel"},
+                    "sample": {"title": "Sample Modal", "trigger": "Open Modal", "primary": "OK", "cancel": "Cancel"},
+                },
+                "note": "原型两个弹窗（无主按钮的节点详情 / 有主按钮的审核）与真机两个迁移弹窗（恢复确认禁用态主按钮 / 示例主按钮）逐弹窗验证同一 #modal 键盘契约；标题与按钮文案按各自真实场景记录，行为断言逐项一致。",
+            },
+            "match": proto_ok and real_ok,
+        }
     if slice_id == "24.1":
         pd = dom.get("open") or {}
         pt = dom.get("tabTrap") or {}
@@ -4465,6 +4804,8 @@ def main() -> int:
         parity_keys += ("metrics_frozen",)
     if slice_id == "24.1":
         parity_keys = ("dialog_keyboard",)
+    if slice_id == "24.2":
+        parity_keys = ("dialog_regression",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

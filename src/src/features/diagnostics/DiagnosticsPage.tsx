@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { JSX } from "react";
-import { Button, Checkbox, Input, Modal, Radio, Table, Typography } from "@maestro/ui";
+import { Button, Checkbox, Dialog, DialogButton, Input, Radio, Table, Typography } from "@maestro/ui";
 import type { TableColumnsType } from "@maestro/ui";
 
 import type { PageSnapshot } from "./state-machine.js";
@@ -308,33 +308,33 @@ function DatabaseSection({
         {redactDiagnosticText(dbStatusJson)}
       </pre>
 
-      <Modal
+      <Dialog
         open={restoreOpen}
-        title="Restore database snapshot"
-        onCancel={() => {
+        onClose={() => {
           setRestoreOpen(false);
           setRestoreConfirmed(false);
         }}
-        footer={[
-          <Button
-            key="cancel"
-            onClick={() => {
-              setRestoreOpen(false);
-              setRestoreConfirmed(false);
-            }}
-          >
-            Cancel
-          </Button>,
-          <Button
-            key="confirm"
-            type="primary"
-            danger
-            disabled={!restoreConfirmed || dbBusy}
-            onClick={confirmRestore}
-          >
-            Confirm Restore
-          </Button>,
-        ]}
+        title="Restore database snapshot"
+        footer={
+          <>
+            <DialogButton
+              onClick={() => {
+                setRestoreOpen(false);
+                setRestoreConfirmed(false);
+              }}
+            >
+              Cancel
+            </DialogButton>
+            <DialogButton
+              primary
+              danger
+              disabled={!restoreConfirmed || dbBusy}
+              onClick={confirmRestore}
+            >
+              Confirm Restore
+            </DialogButton>
+          </>
+        }
       >
         <dl className="maestro-kv">
           <BuildField label="Backup ID" value={nullableText(selectedBackup?.backup_id)} />
@@ -354,7 +354,7 @@ function DatabaseSection({
         >
           I understand this replaces the current database
         </Checkbox>
-      </Modal>
+      </Dialog>
     </section>
   );
 }

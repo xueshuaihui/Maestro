@@ -794,7 +794,54 @@ def main() -> int:
     keyctl_src = (ROOT / "scripts/m0_smoke.py").read_text(encoding="utf-8")
     for token in ('case "shift-tab":', "down.flags = .maskShift"):
         check(token in keyctl_src, f"V2-24.1 keyctl Shift+Tab missing: {token}")
-    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics / dialog keyboard")
+    # 23. V2-24.2 all existing dialogs migrated to Dialog, no bare Modal in
+    #     feature/app code, restore dialog keyboard regression + sample dialog.
+    diagnostics = (ROOT / "src/src/features/diagnostics/DiagnosticsPage.tsx").read_text(encoding="utf-8")
+    for token in (
+        'import { Button, Checkbox, Dialog, DialogButton, Input, Radio, Table, Typography } from "@maestro/ui";',
+        "<Dialog",
+        'title="Restore database snapshot"',
+        "I understand this replaces the current database",
+        "Confirm Restore",
+        "disabled={!restoreConfirmed || dbBusy}",
+        "onClick={confirmRestore}",
+        "<DialogButton",
+    ):
+        check(token in diagnostics, f"V2-24.2 restore dialog migration missing: {token}")
+    check("<Modal" not in diagnostics, "V2-24.2 restore dialog still uses antd Modal")
+    bare_dialog_hits: list[str] = []
+    for tsx in (ROOT / "src/src").rglob("*.tsx"):
+        if tsx.name.endswith(".test.tsx"):
+            continue
+        posix = tsx.as_posix()
+        if "/features/" not in posix and "/app/" not in posix:
+            continue
+        text = tsx.read_text(encoding="utf-8")
+        for bad in ("<Modal", "Modal.confirm", "Modal.info", "Modal.warning", "Modal.error", "Modal.success", "window.confirm(", "Popconfirm"):
+            if bad in text:
+                bare_dialog_hits.append(f"{tsx.relative_to(ROOT)}: {bad}")
+    check(not bare_dialog_hits, f"V2-24.2 bare dialogs remain: {bare_dialog_hits}")
+    check(".modal .btn.pri.danger {" in styles, "V2-24.2 danger primary dialog style missing")
+    for token in (
+        'if slice_id == "24.2":',
+        'parity_keys = ("dialog_regression",)',
+        '"dialog_regression"',
+        "def press_desc(",
+        "[self.axctl, \"pressdesc\", str(self.pid), target]",
+        '"restore_dialog_open"',
+        '"restore_dialog_enter_disabled"',
+        '"restore_dialog_tab_trap"',
+        '"restore_dialog_escape"',
+        '"sample_dialog_open"',
+        '"sample_dialog_escape"',
+        '"sample_dialog_enter"',
+        "R.detail=",
+        "R.review=",
+        "detailEnter",
+        "reviewTextarea",
+    ):
+        check(token in script, f"V2-24.2 slice script missing: {token}")
+    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics / dialog keyboard / dialog regression")
     return 0
 
 
