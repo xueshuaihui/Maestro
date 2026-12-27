@@ -71,6 +71,8 @@ interface DraftState {
   readonly checks: readonly LaunchCheckView[];
   readonly ready: boolean;
   readonly workItemVersion: number;
+  readonly defaultTitle: string;
+  readonly defaultAcceptance: readonly string[];
 }
 
 const EMPTY_DRAFT: DraftState = {
@@ -96,6 +98,8 @@ const EMPTY_DRAFT: DraftState = {
   checks: [],
   ready: false,
   workItemVersion: 1,
+  defaultTitle: "",
+  defaultAcceptance: [],
 };
 
 const LAST_DRAFT_KEY = "maestro.v2.lastDraft";
@@ -109,6 +113,13 @@ const FLOW_TABS: readonly { readonly key: string; readonly name: string; readonl
   { key: "D", name: "合规与治理", wf: "WF-002" },
 ];
 
+/** `docs/04 §4` goal-gate fixed copy, shared verbatim with `v2_launch.rs`. */
+const GOAL_COPY = {
+  missingTitle: "还缺标题",
+  titleTooShort: "标题太短，看不出交付物",
+  notEnoughAcceptance: "验收不足 2 条",
+} as const;
+
 const CHIP_KEYS: readonly (readonly [string, string])[] = [
   ["goal", "goal"],
   ["acc", "acc"],
@@ -120,9 +131,9 @@ const CHIP_KEYS: readonly (readonly [string, string])[] = [
 function liveGoal(title: string, acceptance: readonly string[]): { ok: boolean; detail: string } {
   const trimmed = title.trim();
   const valid = acceptance.filter((item) => item.trim().length > 0);
-  if (!trimmed) return { ok: false, detail: "还缺标题" };
-  if (trimmed.length < 6) return { ok: false, detail: "标题太短，看不出交付物" };
-  if (valid.length < 2) return { ok: false, detail: "验收不足 2 条" };
+  if (!trimmed) return { ok: false, detail: GOAL_COPY.missingTitle };
+  if (trimmed.length < 6) return { ok: false, detail: GOAL_COPY.titleTooShort };
+  if (valid.length < 2) return { ok: false, detail: GOAL_COPY.notEnoughAcceptance };
   return { ok: true, detail: `标题与 ${valid.length} 条验收已就绪` };
 }
 
@@ -172,6 +183,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         workflowVersionId: value.workflowVersionId,
         teamVersionId: value.teamVersionId,
         workItemVersion: value.workItemVersion,
+        defaultTitle: value.defaultTitle,
+        defaultAcceptance: value.defaultAcceptance,
       }));
     } catch {
       // Storage is an optional UI restore hint; the DB plan remains authoritative.
@@ -323,6 +336,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
         workItemVersion: workItem.version ?? 1,
+        defaultTitle: payload.title || plan.title || "",
+        defaultAcceptance: payload.acc || plan.acceptance || [],
       };
       setDraft(next);
       rememberDraft(next);
@@ -379,6 +394,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             ...EMPTY_DRAFT,
             ...saved,
             workItemVersion: saved.workItemVersion ?? 1,
+            defaultTitle: saved.defaultTitle ?? saved.title ?? "",
+            defaultAcceptance: saved.defaultAcceptance ?? saved.acceptance ?? [],
             checks: [...(result.checks ?? [])],
             ready: result.ready ?? false,
           });
@@ -462,6 +479,50 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [submitLaunch]);
+
+  const constructRed = useCallback(
+    (id: string) => {
+      if (!draft.plan || busy) return;
+      if (id === "goal") {
+        setDraft((previous) => ({ ...previous, title: "" }));
+        void persistDraft({ ...draft, title: "" }, "", draft.acceptance, "已清空标题 → goal 红");
+        return;
+      }
+      if (id === "acc") {
+        const first = draft.acceptance[0];
+        const one: readonly string[] =
+          first !== undefined ? [first] : ["导出结果与页面一致"];
+        setDraft((previous) => ({ ...previous, acceptance: one }));
+        void persistDraft(
+          { ...draft, acceptance: one },
+          draft.title,
+          one,
+          "验收只留 1 条 → goal 红",
+        );
+      }
+    },
+    [busy, draft, persistDraft],
+  );
+
+  const resetRedDraft = useCallback(() => {
+    if (!draft.plan || busy) return;
+    const fallbackTitle = (draft.raw.split(/[，。；\n]/)[0] || "").trim().slice(0, 30);
+    const title = draft.title.trim() || draft.defaultTitle || fallbackTitle;
+    const validCount = draft.acceptance.filter((item) => item.trim().length > 0).length;
+    const acceptance =
+      validCount >= 2
+        ? draft.acceptance
+        : draft.defaultAcceptance.length >= 2
+          ? draft.defaultAcceptance
+          : draft.acceptance;
+    setDraft((previous) => ({ ...previous, title, acceptance }));
+    void persistDraft(
+      { ...draft, title, acceptance },
+      title,
+      acceptance,
+      "已复原：四检回全绿",
+    );
+  }, [busy, draft, persistDraft]);
 
   const chipFor = (key: string, label: string): string => {
     const check = displayChecks.find((item) => item.k === key);
@@ -704,7 +765,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
               <div id="check-acc" style={{ marginTop: 8 }}>
                 {validAcceptance.length >= 2
                   ? `${validAcceptance.length} 条验收已就绪`
-                  : "验收不足 2 条"}
+                  : GOAL_COPY.notEnoughAcceptance}
               </div>
               <div id="checks" style={{ marginTop: 12 }}>
                 {displayChecks.map((check) => (
@@ -805,6 +866,50 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 {liveReady
                   ? "一次提交：需求 + 方案 + 映射 + 执行器计划"
                   : "四检未全绿，按钮禁用；不存在\"先开工后补\""}
+              </div>
+            </Card>
+            <Card title="四种红都能当场构造" id="redPathsCard" style={{ marginTop: 16 }}>
+              <div id="redBtns" data-req="REQ-V2-05">
+                <div className="path">
+                  <b>缺标题</b>
+                  <div className="d">清空标题 → goal 红（还缺标题）</div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id="red-goal"
+                    data-act="red"
+                    data-id="goal"
+                    aria-label="构造：缺标题"
+                    onClick={() => constructRed("goal")}
+                  >
+                    构造
+                  </button>
+                </div>
+                <div className="path">
+                  <b>验收不足 2 条</b>
+                  <div className="d">只留 1 条验收 → goal 红（验收不足）</div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id="red-acc"
+                    data-act="red"
+                    data-id="acc"
+                    aria-label="构造：验收不足 2 条"
+                    onClick={() => constructRed("acc")}
+                  >
+                    构造
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="btn sm soft"
+                  id="redReset"
+                  data-act="red"
+                  data-id="reset"
+                  onClick={resetRedDraft}
+                >
+                  复原（四检回全绿）
+                </button>
               </div>
             </Card>
             <Card title="知识不进四检" id="knowledgeNotGates" style={{ marginTop: 16 }}>

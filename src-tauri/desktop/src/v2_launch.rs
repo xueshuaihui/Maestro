@@ -25,6 +25,11 @@ use crate::runtime::{now_ms, rfc3339_from_ms};
 const METHOD_CREATE: &str = "execution.createPlan";
 const METHOD_VALIDATE: &str = "execution.validatePlan";
 const METHOD_CREATE_RUN: &str = "execution.createRun";
+
+/// `docs/04 §4` goal-gate fixed copy, shared verbatim with the front end.
+const GOAL_MISSING_TITLE: &str = "还缺标题";
+const GOAL_TITLE_TOO_SHORT: &str = "标题太短，看不出交付物";
+const GOAL_NOT_ENOUGH_ACCEPTANCE: &str = "验收不足 2 条";
 const EVENT_SOURCE: &str = "maestro-daemon";
 const RUN_CREATED: &str = "workflow.run.created";
 const RUN_AGGREGATE: &str = "workflow_run";
@@ -1502,11 +1507,11 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_default();
     let goal_detail = if title.trim().is_empty() {
-        "还缺标题".to_string()
+        GOAL_MISSING_TITLE.to_string()
     } else if title.trim().len() < 6 {
-        "标题太短，看不出交付物".to_string()
+        GOAL_TITLE_TOO_SHORT.to_string()
     } else if acc.len() < 2 {
-        "验收不足 2 条".to_string()
+        GOAL_NOT_ENOUGH_ACCEPTANCE.to_string()
     } else {
         format!("标题与 {} 条验收已就绪", acc.len())
     };

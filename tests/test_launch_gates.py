@@ -280,7 +280,45 @@ def main() -> int:
     check('"execution.createRun",' in lib_rs and "async fn execution_create_run(" in lib_rs,
           "execution.createRun Tauri command not registered")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate")
+    # 12. V2-05.1 goal red-path fixed copy: 还缺标题 / 验收不足 2 条, plus the
+    #     in-page red-path constructors and reset (wording shared with docs/04 §4).
+    for token in (
+        'const GOAL_MISSING_TITLE: &str = "还缺标题";',
+        'const GOAL_TITLE_TOO_SHORT: &str = "标题太短，看不出交付物";',
+        'const GOAL_NOT_ENOUGH_ACCEPTANCE: &str = "验收不足 2 条";',
+        "GOAL_MISSING_TITLE.to_string()",
+        "GOAL_TITLE_TOO_SHORT.to_string()",
+        "GOAL_NOT_ENOUGH_ACCEPTANCE.to_string()",
+    ):
+        check(token in runtime, f"V2-05.1 backend goal copy missing: {token}")
+    for token in (
+        "const GOAL_COPY = {",
+        "missingTitle: \"还缺标题\"",
+        "titleTooShort: \"标题太短，看不出交付物\"",
+        "notEnoughAcceptance: \"验收不足 2 条\"",
+        "detail: GOAL_COPY.missingTitle",
+        "detail: GOAL_COPY.titleTooShort",
+        "detail: GOAL_COPY.notEnoughAcceptance",
+        'id="redBtns"',
+        'data-req="REQ-V2-05"',
+        '<b>缺标题</b>',
+        '清空标题 → goal 红（还缺标题）',
+        '<b>验收不足 2 条</b>',
+        '只留 1 条验收 → goal 红（验收不足）',
+        'id="redReset"',
+        '复原（四检回全绿）',
+        'const constructRed = useCallback(',
+        'const resetRedDraft = useCallback(',
+        "已清空标题 → goal 红",
+        "验收只留 1 条 → goal 红",
+        "已复原：四检回全绿",
+        'onClick={() => constructRed("goal")}',
+        'onClick={() => constructRed("acc")}',
+        "onClick={resetRedDraft}",
+    ):
+        check(token in page, f"V2-05.1 frontend red paths missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths")
     return 0
 
 

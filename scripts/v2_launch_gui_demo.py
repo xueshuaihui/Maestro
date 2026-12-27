@@ -81,6 +81,9 @@ ANCHOR_TOKENS = {
     "#envFail": "env 阻断：",
     "#launchBtn": "开工 ⌘↵",
     "知识不进四检卡": "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
+    "#redBtns [data-act=red][data-id=goal]": "清空标题 → goal 红（还缺标题）",
+    "#redBtns [data-act=red][data-id=acc]": "只留 1 条验收 → goal 红（验收不足）",
+    "#redReset": "复原（四检回全绿）",
 }
 
 
@@ -816,6 +819,67 @@ def run_gui_scenario(
         session.phase_dumps["restored"] = session.dump
         session.screenshot("v2-04.4-env-restored.png")
         return
+    if slice_id == "05.1":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "标题与 3 条验收已就绪", "acc 3 条验收"])
+        session.dump_read(
+            ["四种红都能当场构造", "缺标题", "清空标题 → goal 红（还缺标题）",
+             "验收不足 2 条", "只留 1 条验收 → goal 红（验收不足）", "复原（四检回全绿）"],
+            "red-paths-visible",
+        )
+        session.phase_dumps["initial"] = session.dump
+        session.screenshot("v2-05.1-red-paths.png")
+
+        # goal 红：点「构造（缺标题）」清空并持久化标题，读固定文案与禁用按钮。
+        session.press("构造：缺标题", [
+            "已清空标题 → goal 红", "还缺标题", "未全绿",
+            "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+        ])
+        session.dump_read(
+            ["已清空标题 → goal 红", "还缺标题", "目标可执行", "未全绿",
+             "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+            "goal-red-from-panel",
+            absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.phase_dumps["goal"] = session.dump
+        session.screenshot("v2-05.1-goal-red.png")
+
+        session.press("复原（四检回全绿）", [
+            "已复原：四检回全绿", "可开工", "标题与 3 条验收已就绪",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        ])
+        session.dump_read(
+            ["已复原：四检回全绿", "可开工", "标题与 3 条验收已就绪", "acc 3 条验收"],
+            "goal-restored-from-panel",
+            absent=["未全绿", "四检未全绿，按钮禁用"],
+        )
+        session.phase_dumps["goal_restored"] = session.dump
+
+        # goal 红第二种：只留 1 条验收。
+        session.press("构造：验收不足 2 条", [
+            "验收只留 1 条 → goal 红", "验收不足 2 条", "acc 1 条验收", "未全绿",
+            "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+        ])
+        session.dump_read(
+            ["验收只留 1 条 → goal 红", "验收不足 2 条", "acc 1 条验收", "未全绿",
+             "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+            "acc-red-from-panel",
+            absent=["一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.phase_dumps["acc"] = session.dump
+        session.screenshot("v2-05.1-acc-red.png")
+
+        session.press("复原（四检回全绿）", [
+            "已复原：四检回全绿", "可开工", "acc 3 条验收", "标题与 3 条验收已就绪",
+        ])
+        session.dump_read(
+            ["已复原：四检回全绿", "可开工", "acc 3 条验收", "标题与 3 条验收已就绪",
+             "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            "acc-restored-from-panel",
+            absent=["未全绿", "四检未全绿，按钮禁用"],
+        )
+        session.phase_dumps["acc_restored"] = session.dump
+        return
     if slice_id == "04.5":
         # 1) Full green: four gates all ok, button enabled, knowledge card shown.
         session.type_into("一句话输入", "对账页要支持差异导出")
@@ -1395,6 +1459,35 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "05.1":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const paths=Array.from(document.querySelectorAll('#redBtns .path')).map(p=>({"
+            "label:(p.querySelector('b')?p.querySelector('b').innerText.replace(/\\s+/g,' ').trim():null),"
+            "desc:(p.querySelector('.d')?p.querySelector('.d').innerText.replace(/\\s+/g,' ').trim():null)}));"
+            "return {paths:paths,"
+            "reset:$('#redReset')?$('#redReset').innerText.replace(/\\s+/g,' ').trim():null,"
+            "checkGoal:$('#check-goal')?$('#check-goal').innerText.replace(/\\s+/g,' ').trim():null,"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btnDisabled:$('#launchBtn')?$('#launchBtn').hasAttribute('disabled'):null,"
+            "toast:toast()};};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    R.initial=snap();\n"
+            + "    $('[data-act=red][data-id=goal]').click();\n"
+            + "    R.goal=snap();\n"
+            + "    $('#redReset').click();\n"
+            + "    R.goalRestored=snap();\n"
+            + "    $('[data-act=red][data-id=acc]').click();\n"
+            + "    R.acc=snap();\n"
+            + "    $('#redReset').click();\n"
+            + "    R.accRestored=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "04.5":
         return (
             "(() => {\n" + common
@@ -1522,6 +1615,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "04.5" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "05.1" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -1556,6 +1651,8 @@ def compute_parity(
 
     launch = dom.get("launch", {})
     draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or dom.get("gen") or {}
+    if slice_id == "05.1":
+        draft = dom.get("gen") or {}
     parity: dict = {
         "launch_stripe": {
             "prototype": launch.get("stripe"),
@@ -2004,6 +2101,77 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "05.1":
+        phase = phase_dumps or {}
+
+        def has5(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        hint_ready = "一次提交：需求 + 方案 + 映射 + 执行器计划"
+        hint_not_ready = '四检未全绿，按钮禁用；不存在"先开工后补"'
+        pi = dom.get("initial") or {}
+        pg = dom.get("goal") or {}
+        pgr = dom.get("goalRestored") or {}
+        pa = dom.get("acc") or {}
+        par = dom.get("accRestored") or {}
+
+        def path_of(snap_obj: dict, label: str):
+            for item in snap_obj.get("paths") or []:
+                if item.get("label") == label:
+                    return item
+            return None
+
+        proto_goal_path = path_of(pi, "缺标题")
+        proto_acc_path = path_of(pi, "验收不足 2 条")
+        real = {
+            "initial": has5("initial", "四种红都能当场构造")
+                and has5("initial", "清空标题 → goal 红（还缺标题）")
+                and has5("initial", "只留 1 条验收 → goal 红（验收不足）")
+                and has5("initial", "复原（四检回全绿）")
+                and has5("initial", "可开工"),
+            "goal": has5("goal", "已清空标题 → goal 红")
+                and has5("goal", "还缺标题") and has5("goal", "未全绿")
+                and has5("goal", "目标可执行")
+                and has5("goal", hint_not_ready) and not has5("goal", hint_ready),
+            "goal_restored": has5("goal_restored", "已复原：四检回全绿")
+                and has5("goal_restored", "可开工")
+                and has5("goal_restored", "标题与 3 条验收已就绪")
+                and not has5("goal_restored", "未全绿")
+                and not has5("goal_restored", hint_not_ready)
+                and has5("goal_restored", hint_ready),
+            "acc": has5("acc", "验收只留 1 条 → goal 红")
+                and has5("acc", "验收不足 2 条") and has5("acc", "acc 1 条验收")
+                and has5("acc", "未全绿") and has5("acc", hint_not_ready)
+                and not has5("acc", hint_ready),
+            "acc_restored": has5("acc_restored", "已复原：四检回全绿")
+                and has5("acc_restored", "可开工") and has5("acc_restored", "acc 3 条验收")
+                and not has5("acc_restored", "未全绿")
+                and not has5("acc_restored", hint_not_ready)
+                and has5("acc_restored", hint_ready),
+        }
+        proto_ok = (
+            proto_goal_path == {"label": "缺标题", "desc": "清空标题 → goal 红（还缺标题）"}
+            and proto_acc_path == {"label": "验收不足 2 条", "desc": "只留 1 条验收 → goal 红（验收不足）"}
+            and pi.get("reset") == "复原（四检回全绿）"
+            and pi.get("badge") == "可开工" and pi.get("btnDisabled") is False
+            and "还缺标题" in (pg.get("checkGoal") or "")
+            and pg.get("badge") == "未全绿" and pg.get("btnDisabled") is True
+            and pg.get("toast") == "已清空标题 → goal 红"
+            and pgr.get("badge") == "可开工" and pgr.get("btnDisabled") is False
+            and pgr.get("toast") == "已复原：四检回全绿"
+            and "验收不足 2 条" in (pa.get("checkGoal") or "")
+            and pa.get("badge") == "未全绿" and pa.get("btnDisabled") is True
+            and pa.get("toast") == "验收只留 1 条 → goal 红"
+            and par.get("badge") == "可开工" and par.get("btnDisabled") is False
+            and par.get("toast") == "已复原：四检回全绿"
+        )
+        parity["red_paths"] = {
+            "prototype": {k: dom.get(k) for k in ("initial", "goal", "goalRestored", "acc", "accRestored")},
+            "prototype_goal_path": proto_goal_path,
+            "prototype_acc_path": proto_acc_path,
+            "real_client": real,
+            "match": proto_ok and all(real.values()),
+        }
     if slice_id == "04.5":
         phase = phase_dumps or {}
 
@@ -2122,8 +2290,8 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
-    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5") else None
-    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5") else no_fixture()
+    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5", "05.1") else None
+    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5", "05.1") else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
     cli_fixture = None
@@ -2181,6 +2349,8 @@ def main() -> int:
         parity_keys += ("env_gate",)
     if slice_id == "04.5":
         parity_keys += ("four_gate",)
+    if slice_id == "05.1":
+        parity_keys += ("red_paths",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
