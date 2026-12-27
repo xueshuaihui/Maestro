@@ -83,6 +83,8 @@ ANCHOR_TOKENS = {
     "知识不进四检卡": "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
     "#redBtns [data-act=red][data-id=goal]": "清空标题 → goal 红（还缺标题）",
     "#redBtns [data-act=red][data-id=acc]": "只留 1 条验收 → goal 红（验收不足）",
+    "#redBtns [data-act=red][data-id=crew]": "前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红",
+    "#emp-N4": "无匹配岗位",
     "#redReset": "复原（四检回全绿）",
 }
 
@@ -819,6 +821,45 @@ def run_gui_scenario(
         session.phase_dumps["restored"] = session.dump
         session.screenshot("v2-04.4-env-restored.png")
         return
+    if slice_id == "05.2":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "crew 7 人匹配", "7 人已匹配", "前端工程师 A"])
+        session.dump_read(
+            ["四种红都能当场构造", "单岗位无人（默认）",
+             "前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红"],
+            "crew-path-visible",
+        )
+        session.phase_dumps["initial"] = session.dump
+        session.screenshot("v2-05.2-initial.png")
+
+        session.press("构造：单岗位无人", [
+            "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）",
+            "缺 前端实现与自测", "crew 缺岗位", "未全绿",
+            "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+        ])
+        session.dump_read(
+            ["前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）",
+             "缺 前端实现与自测", "crew 缺岗位", "未全绿",
+             "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+             "无匹配岗位", "人齐"],
+            "crew-single-gap-red",
+            absent=["7 人已匹配", "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        session.phase_dumps["crew"] = session.dump
+        session.screenshot("v2-05.2-crew-red.png")
+
+        session.press("复原（四检回全绿）", [
+            "已复原：四检回全绿", "可开工", "7 人已匹配", "crew 7 人匹配",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        ])
+        session.dump_read(
+            ["已复原：四检回全绿", "可开工", "7 人已匹配", "crew 7 人匹配",
+             "前端工程师 A"],
+            "crew-restored",
+            absent=["缺 前端实现与自测", "未全绿", "无匹配岗位"],
+        )
+        session.phase_dumps["restored"] = session.dump
+        return
     if slice_id == "05.1":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", ["可开工", "标题与 3 条验收已就绪", "acc 3 条验收"])
@@ -1459,6 +1500,35 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "05.2":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const paths=Array.from(document.querySelectorAll('#redBtns .path')).map(p=>({"
+            "label:(p.querySelector('b')?p.querySelector('b').innerText.replace(/\\s+/g,' ').trim():null),"
+            "desc:(p.querySelector('.d')?p.querySelector('.d').innerText.replace(/\\s+/g,' ').trim():null)}));"
+            "const emps=Array.from(document.querySelectorAll('#nodeList [id^=emp-]'));"
+            "const chip=()=>{$('#nav-launch').click();const c=$('#lc-crew')?$('#lc-crew').innerText.replace(/\\s+/g,' ').trim():null;$('#nav-draft').click();return c;};"
+            "return {paths:paths,"
+            "crewCheck:$('#check-crew')?$('#check-crew').innerText.replace(/\\s+/g,' ').trim():null,"
+            "empN4:$('#emp-N4')?$('#emp-N4').innerText.replace(/\\s+/g,' ').trim():null,"
+            "missingEmpNodes:emps.filter(e=>e.innerText.trim()==='无匹配岗位').length,"
+            "crewChip:chip(),"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btnDisabled:$('#launchBtn')?$('#launchBtn').hasAttribute('disabled'):null,"
+            "toast:toast()};};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    R.initial=snap();\n"
+            + "    $('[data-act=red][data-id=crew]').click();\n"
+            + "    R.crew=snap();\n"
+            + "    $('#redReset').click();\n"
+            + "    R.restored=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.1":
         return (
             "(() => {\n" + common
@@ -1617,6 +1687,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "05.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "05.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -1651,7 +1723,7 @@ def compute_parity(
 
     launch = dom.get("launch", {})
     draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or dom.get("gen") or {}
-    if slice_id == "05.1":
+    if slice_id in ("05.1", "05.2"):
         draft = dom.get("gen") or {}
     parity: dict = {
         "launch_stripe": {
@@ -2101,6 +2173,73 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "05.2":
+        phase = phase_dumps or {}
+
+        def has5(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        hint_ready = "一次提交：需求 + 方案 + 映射 + 执行器计划"
+        hint_not_ready = '四检未全绿，按钮禁用；不存在"先开工后补"'
+        pi = dom.get("initial") or {}
+        pc = dom.get("crew") or {}
+        pr = dom.get("restored") or {}
+
+        def path_of(snap_obj: dict, label: str):
+            for item in snap_obj.get("paths") or []:
+                if item.get("label") == label:
+                    return item
+            return None
+
+        proto_path = path_of(pi, "单岗位无人（默认）")
+        crew_dump = phase.get("crew", "")
+        real = {
+            "initial": has5("initial", "四种红都能当场构造")
+                and has5("initial", "单岗位无人（默认）")
+                and has5("initial", "前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红")
+                and has5("initial", "7 人已匹配") and has5("initial", "crew 7 人匹配")
+                and has5("initial", "可开工"),
+            "crew": has5("crew", "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）")
+                and has5("crew", "缺 前端实现与自测")
+                and "缺 前端实现与自测、" not in crew_dump
+                and has5("crew", "crew 缺岗位") and has5("crew", "无匹配岗位")
+                and has5("crew", "未全绿") and has5("crew", hint_not_ready)
+                and not has5("crew", "7 人已匹配") and not has5("crew", hint_ready),
+            "crew_gap_count": crew_dump.count("无匹配岗位") == 1,
+            "restored": has5("restored", "已复原：四检回全绿")
+                and has5("restored", "可开工") and has5("restored", "7 人已匹配")
+                and has5("restored", "crew 7 人匹配") and has5("restored", "前端工程师 A")
+                and not has5("restored", "缺 前端实现与自测")
+                and not has5("restored", "未全绿") and not has5("restored", "无匹配岗位")
+                and has5("restored", hint_ready),
+        }
+        proto_ok = (
+            proto_path == {
+                "label": "单岗位无人（默认）",
+                "desc": "前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红",
+            }
+            and "7 人已匹配" in (pi.get("crewCheck") or "")
+            and pi.get("empN4") != "无匹配岗位" and pi.get("missingEmpNodes") == 0
+            and pi.get("crewChip") == "crew 7 人匹配"
+            and pi.get("badge") == "可开工" and pi.get("btnDisabled") is False
+            and "缺 前端实现与自测" in (pc.get("crewCheck") or "")
+            and "、" not in (pc.get("crewCheck") or "")
+            and pc.get("empN4") == "无匹配岗位" and pc.get("missingEmpNodes") == 1
+            and pc.get("crewChip") == "crew 缺岗位"
+            and pc.get("badge") == "未全绿" and pc.get("btnDisabled") is True
+            and pc.get("toast") == "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）"
+            and "7 人已匹配" in (pr.get("crewCheck") or "")
+            and pr.get("empN4") != "无匹配岗位" and pr.get("missingEmpNodes") == 0
+            and pr.get("crewChip") == "crew 7 人匹配"
+            and pr.get("badge") == "可开工" and pr.get("btnDisabled") is False
+            and pr.get("toast") == "已复原：四检回全绿"
+        )
+        parity["crew_single_gap"] = {
+            "prototype": {k: dom.get(k) for k in ("initial", "crew", "restored")},
+            "prototype_path": proto_path,
+            "real_client": real,
+            "match": proto_ok and all(real.values()),
+        }
     if slice_id == "05.1":
         phase = phase_dumps or {}
 
@@ -2290,7 +2429,7 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
-    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5", "05.1") else None
+    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5", "05.1", "05.2") else None
     cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5", "05.1") else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
@@ -2351,6 +2490,8 @@ def main() -> int:
         parity_keys += ("four_gate",)
     if slice_id == "05.1":
         parity_keys += ("red_paths",)
+    if slice_id == "05.2":
+        parity_keys += ("crew_single_gap",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

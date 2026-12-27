@@ -318,7 +318,37 @@ def main() -> int:
     ):
         check(token in page, f"V2-05.1 frontend red paths missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths")
+    # 13. V2-05.2 crew single-role gap: explicit crew_mapping without the FE
+    #     node yields exactly `缺 前端实现与自测`; names follow the mapping.
+    for token in (
+        "fn crew_names_for(db: &Db, mapping: &Value) -> Result<Value, DbError>",
+        "let explicit_mapping = object",
+        ".filter(|value| value.is_object());",
+        "let crew_names = match &explicit_mapping {",
+        "Some(mapping) => crew_names_for(&db, mapping)",
+        "None => auto_names,",
+        'map.insert("crew_names".to_string(), crew_names);',
+        "fn v2_crew_single_role_gap_reports_only_the_fe_node()",
+        'assert_eq!(check.detail, "缺 前端实现与自测");',
+    ):
+        check(token in runtime, f"V2-05.2 backend crew mapping missing: {token}")
+    for token in (
+        "readonly crewMapping: Readonly<Record<string, string>>;",
+        "...(includeCrew ? { crewMapping: mapping } : {})",
+        "crewMapping: payload.crew_mapping || {}",
+        "crewNames: payload.crew_names || {}",
+        'node.roles.includes("fe")',
+        'id="red-crew"',
+        '<b>单岗位无人（默认）</b>',
+        '前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红',
+        'aria-label="构造：单岗位无人"',
+        'onClick={() => constructRed("crew")}',
+        "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）",
+        "crewNames: nextNames",
+    ):
+        check(token in page, f"V2-05.2 frontend crew gap missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap")
     return 0
 
 

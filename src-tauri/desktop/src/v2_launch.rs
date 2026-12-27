@@ -523,6 +523,39 @@ pub fn compute_crew(
     Ok((Value::Object(mapping), Value::Object(names)))
 }
 
+/// Display names for an explicit `crew_mapping` (`node_id -> employee_id`).
+/// Nodes missing from the mapping get no display name, so the UI shows
+/// `无匹配岗位` for exactly those nodes instead of the auto-assigned name.
+fn crew_names_for(db: &Db, mapping: &Value) -> Result<Value, DbError> {
+    let mut names = serde_json::Map::new();
+    if let Some(map) = mapping.as_object() {
+        for (node_id, employee) in map {
+            let Some(employee_id) = employee.as_str() else {
+                continue;
+            };
+            if employee_id.is_empty() {
+                continue;
+            }
+            let display_name: Option<String> = db.with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT display_name FROM employee_profiles WHERE employee_id = ?1",
+                        rusqlite::params![employee_id],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|e| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "crew display name", e)
+                    })
+            })?;
+            if let Some(name) = display_name {
+                names.insert(node_id.clone(), json!(name));
+            }
+        }
+    }
+    Ok(Value::Object(names))
+}
+
 /// Capability flags used by the automatic tool resolver (`docs/05 §3`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CapFlags {
@@ -1017,7 +1050,16 @@ impl V2LaunchRuntime {
             .unwrap_or_default();
         let (auto_crew, auto_names) = compute_crew(&db, &team_version_id, &nodes)
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
-        let crew_mapping = object.get("crew_mapping").cloned().unwrap_or(auto_crew);
+        let explicit_mapping = object
+            .get("crew_mapping")
+            .cloned()
+            .filter(|value| value.is_object());
+        let crew_mapping = explicit_mapping.clone().unwrap_or(auto_crew);
+        let crew_names = match &explicit_mapping {
+            Some(mapping) => crew_names_for(&db, mapping)
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?,
+            None => auto_names,
+        };
         let crew_mapping_json = Some(crew_mapping.to_string());
         let tool_resolution = resolve_tools(&db, &nodes)
             .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
@@ -1032,7 +1074,7 @@ impl V2LaunchRuntime {
                 map.insert("conf".to_string(), json!(confidence));
             }
             map.insert("crew_mapping".to_string(), crew_mapping.clone());
-            map.insert("crew_names".to_string(), auto_names);
+            map.insert("crew_names".to_string(), crew_names);
             map.insert("tool_names".to_string(), tool_resolution.names.clone());
             map.insert("tool_reasons".to_string(), tool_resolution.reasons.clone());
             map.insert("env_healthy".to_string(), json!(tool_resolution.healthy));
@@ -2217,6 +2259,38 @@ mod tool_tests {
             zero_no_nodes.detail,
             "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个"
         );
+    }
+
+    #[test]
+    fn v2_crew_single_role_gap_reports_only_the_fe_node() {
+        // Unassign exactly the front-end node (role "fe"): crew gate must be
+        // red with the single fixed detail `缺 前端实现与自测`.
+        let draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().unwrap().clone();
+        let mut mapping = std::collections::HashMap::new();
+        let mut fe_ids = Vec::new();
+        for node in &nodes {
+            if node["type"].as_str() != Some("agent") || node["skipped"].as_bool().unwrap_or(false)
+            {
+                continue;
+            }
+            let id = node["id"].as_str().unwrap().to_string();
+            let is_fe = node["roles"]
+                .as_array()
+                .map(|roles| roles.iter().any(|role| role.as_str() == Some("fe")))
+                .unwrap_or(false);
+            if is_fe {
+                fe_ids.push(id);
+            } else {
+                mapping.insert(id, "E-unassigned-test".to_string());
+            }
+        }
+        assert_eq!(fe_ids.len(), 1, "flow A has exactly one front-end node");
+        let check = crew_check(&nodes, &mapping);
+        assert!(!check.ok);
+        assert_eq!(check.k, "crew");
+        assert_eq!(check.detail, "缺 前端实现与自测");
+        assert_eq!(check.detail.matches('、').count(), 0);
     }
 
     fn seed_submit_fixture(db: &Db) -> String {

@@ -58,6 +58,7 @@ interface DraftState {
   readonly confidence: string;
   readonly candidates: readonly string[];
   readonly nodes: readonly DraftNodeView[];
+  readonly crewMapping: Readonly<Record<string, string>>;
   readonly crewNames: Readonly<Record<string, string>>;
   readonly toolNames: Readonly<Record<string, string>>;
   readonly toolReasons: Readonly<Record<string, string>>;
@@ -85,6 +86,7 @@ const EMPTY_DRAFT: DraftState = {
   confidence: "",
   candidates: [],
   nodes: [],
+  crewMapping: {},
   crewNames: {},
   toolNames: {},
   toolReasons: {},
@@ -172,6 +174,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         confidence: value.confidence,
         candidates: value.candidates,
         nodes: value.nodes,
+        crewMapping: value.crewMapping,
         crewNames: value.crewNames,
         toolNames: value.toolNames,
         toolReasons: value.toolReasons,
@@ -197,11 +200,14 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     nextAcceptance: readonly string[],
     toast?: string,
     nextNodes?: readonly DraftNodeView[],
+    nextCrewMapping?: Readonly<Record<string, string>> | null,
   ) => {
     if (!state.plan) return;
     setBusy(true);
     setError(null);
     try {
+      const mapping = nextCrewMapping === undefined ? state.crewMapping : nextCrewMapping;
+      const includeCrew = mapping !== null && Object.keys(mapping).length > 0;
       const plan = await client.createExecutionPlan({
         workItemId: state.workItemId,
         workItemRevisionId: state.workItemRevisionId,
@@ -213,15 +219,25 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         flowKey: state.flowKey,
         title: nextTitle,
         acceptance: [...nextAcceptance],
+        ...(includeCrew ? { crewMapping: mapping } : {}),
         ...(nextNodes ? { draftJson: JSON.stringify({ nodes: nextNodes }) } : {}),
       });
       const validation = await client.validatePlan(plan.executionPlanId);
+      const payload: DraftPayload = (() => {
+        try {
+          return plan.draftJson ? (JSON.parse(plan.draftJson) as DraftPayload) : {};
+        } catch {
+          return {};
+        }
+      })();
       const next: DraftState = {
         ...state,
         plan,
         title: nextTitle,
         acceptance: [...nextAcceptance],
         ...(nextNodes ? { nodes: nextNodes } : {}),
+        ...(payload.crew_mapping ? { crewMapping: payload.crew_mapping } : {}),
+        ...(payload.crew_names ? { crewNames: payload.crew_names } : {}),
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
       };
@@ -322,6 +338,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         confidence,
         candidates: payload.cands || [],
         nodes: payload.nodes || [],
+        crewMapping: payload.crew_mapping || {},
         crewNames: payload.crew_names || {},
         toolNames: payload.tool_names || {},
         toolReasons: payload.tool_reasons || {},
@@ -396,6 +413,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
             workItemVersion: saved.workItemVersion ?? 1,
             defaultTitle: saved.defaultTitle ?? saved.title ?? "",
             defaultAcceptance: saved.defaultAcceptance ?? saved.acceptance ?? [],
+            crewMapping: saved.crewMapping ?? {},
             checks: [...(result.checks ?? [])],
             ready: result.ready ?? false,
           });
@@ -499,6 +517,31 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           one,
           "验收只留 1 条 → goal 红",
         );
+        return;
+      }
+      if (id === "crew") {
+        const feNode = draft.nodes.find(
+          (node) =>
+            node.type === "agent" &&
+            !node.skipped &&
+            node.roles.includes("fe"),
+        );
+        if (!feNode) return;
+        const nextMapping: Record<string, string> = { ...draft.crewMapping };
+        delete nextMapping[feNode.id];
+        const nextNames: Record<string, string> = { ...draft.crewNames };
+        delete nextNames[feNode.id];
+        setDraft((previous) => ({
+          ...previous,
+          crewMapping: nextMapping,
+          crewNames: nextNames,
+        }));
+        void persistDraft(
+          { ...draft, crewMapping: nextMapping, crewNames: nextNames },
+          draft.title,
+          draft.acceptance,
+          "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）",
+        );
       }
     },
     [busy, draft, persistDraft],
@@ -521,6 +564,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       title,
       acceptance,
       "已复原：四检回全绿",
+      undefined,
+      null,
     );
   }, [busy, draft, persistDraft]);
 
@@ -896,6 +941,21 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     data-id="acc"
                     aria-label="构造：验收不足 2 条"
                     onClick={() => constructRed("acc")}
+                  >
+                    构造
+                  </button>
+                </div>
+                <div className="path">
+                  <b>单岗位无人（默认）</b>
+                  <div className="d">前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红</div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id="red-crew"
+                    data-act="red"
+                    data-id="crew"
+                    aria-label="构造：单岗位无人"
+                    onClick={() => constructRed("crew")}
                   >
                     构造
                   </button>
