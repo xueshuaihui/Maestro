@@ -86,6 +86,7 @@ ANCHOR_TOKENS = {
     "#redBtns [data-act=red][data-id=crew]": "前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红",
     "#emp-N4": "无匹配岗位",
     "#redBtns [data-act=red][data-id=crewAll]": "前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗",
+    "#redBtns [data-act=red][data-id=env]": "5 条全不健康 → env 红（硬门，无兜底）",
     "#redReset": "复原（四检回全绿）",
 }
 
@@ -822,6 +823,101 @@ def run_gui_scenario(
         session.phase_dumps["restored"] = session.dump
         session.screenshot("v2-04.4-env-restored.png")
         return
+    if slice_id == "05.4":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "可开工", "env 3 个健康 CLI", "执行器：3 个健康 / 共 5 个",
+        ])
+        session.dump_read(
+            ["四种红都能当场构造", "0 健康 CLI",
+             "5 条全不健康 → env 红（硬门，无兜底）", "env 3 个健康 CLI"],
+            "env-path-visible",
+        )
+        session.phase_dumps["initial"] = session.dump
+        session.screenshot("v2-05.4-initial.png")
+
+        runs_before = workflow_run_count()
+        set_fixture_cli_unhealthy()
+        try:
+            session.press("构造：0 健康 CLI", [
+                "5 条 CLI 全部不健康 → env 红",
+                "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具",
+                "env 0 个健康 CLI",
+                "env 阻断：",
+                "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
+                "未全绿",
+                "四检未全绿，按钮禁用；不存在\"先开工后补\"",
+            ])
+            session.dump_read(
+                ["5 条 CLI 全部不健康 → env 红", "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具", "env 0 个健康 CLI",
+                 "env 阻断：",
+                 "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
+                 "去接入", "未全绿",
+                 "四检未全绿，按钮禁用；不存在\"先开工后补\""],
+                "env-zero-red",
+                absent=["一次提交：需求 + 方案 + 映射 + 执行器计划", "env 3 个健康 CLI"],
+            )
+            session.phase_dumps["env"] = session.dump
+            session.screenshot("v2-05.4-env-red.png")
+
+            runs_after_construct = workflow_run_count()
+            session.steps.append({
+                "action": "workflow_runs_count", "target": "after-env-zero-construct",
+                "runs_before": runs_before, "runs_after": runs_after_construct,
+                "verdict": "PASS" if runs_after_construct == runs_before else "FAIL",
+            })
+
+            red_plan = latest_plan_row()
+            red_rev = work_item_revision_no(red_plan["id"])
+            bypass = ipc_call(
+                "execution.createRun",
+                {
+                    "plan_id": red_plan["id"],
+                    "expected_revision": red_rev,
+                    "idempotency_key": f"v2-054-env0-{time.time_ns()}",
+                },
+                "cid-v2-054-env0",
+            )
+            runs_after_bypass = workflow_run_count()
+            bypass_error = bypass.get("error") if isinstance(bypass, dict) else None
+            bypass_message = (
+                str((bypass_error or {}).get("message", ""))
+                if isinstance(bypass_error, dict)
+                else ""
+            )
+            session.steps.append({
+                "action": "ipc_env0_bypass", "target": "execution.createRun",
+                "plan_id": red_plan["id"], "expected_revision": red_rev,
+                "error": bypass_error, "response": bypass,
+                "runs_before": runs_before, "runs_after": runs_after_bypass,
+                "verdict": "PASS" if (
+                    "四检未全绿：环境就绪" in bypass_message
+                    and runs_after_bypass == runs_before
+                ) else "FAIL",
+            })
+        finally:
+            set_fixture_cli_healthy()
+
+        session.press("复原（四检回全绿）", [
+            "已复原：四检回全绿", "可开工", "env 3 个健康 CLI",
+            "执行器：3 个健康 / 共 5 个",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        ])
+        session.dump_read(
+            ["已复原：四检回全绿", "可开工", "env 3 个健康 CLI",
+             "执行器：3 个健康 / 共 5 个",
+             "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+            "env-zero-restored",
+            absent=["env 阻断：", "本机没有健康 CLI", "未全绿"],
+        )
+        session.phase_dumps["restored"] = session.dump
+        runs_after_reset = workflow_run_count()
+        session.steps.append({
+            "action": "workflow_runs_count", "target": "after-env-zero-reset",
+            "runs_before": runs_before, "runs_after": runs_after_reset,
+            "verdict": "PASS" if runs_after_reset == runs_before else "FAIL",
+        })
+        return
     if slice_id == "05.3":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", ["可开工", "crew 7 人匹配", "7 人已匹配", "前端工程师 A"])
@@ -1540,6 +1636,33 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "05.4":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const paths=Array.from(document.querySelectorAll('#redBtns .path')).map(p=>({"
+            "label:(p.querySelector('b')?p.querySelector('b').innerText.replace(/\\s+/g,' ').trim():null),"
+            "desc:(p.querySelector('.d')?p.querySelector('.d').innerText.replace(/\\s+/g,' ').trim():null)}));"
+            "const chip=()=>{$('#nav-launch').click();const c=$('#lc-env')?$('#lc-env').innerText.replace(/\\s+/g,' ').trim():null;$('#nav-draft').click();return c;};"
+            "return {paths:paths,"
+            "checkEnv:$('#check-env')?$('#check-env').innerText.replace(/\\s+/g,' ').trim():null,"
+            "envFail:$('#envFail')?$('#envFail').innerText.replace(/\\s+/g,' ').trim():null,"
+            "envChip:chip(),"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "btnDisabled:$('#launchBtn')?$('#launchBtn').hasAttribute('disabled'):null,"
+            "toast:toast()};};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    R.initial=snap();\n"
+            + "    $('[data-act=red][data-id=env]').click();\n"
+            + "    R.env=snap();\n"
+            + "    $('#redReset').click();\n"
+            + "    R.restored=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.3":
         return (
             "(() => {\n" + common
@@ -1760,6 +1883,8 @@ def compute_parity(
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "05.3" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "05.4" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
@@ -1794,7 +1919,7 @@ def compute_parity(
 
     launch = dom.get("launch", {})
     draft = dom.get("draft") or dom.get("flowA") or dom.get("initial") or dom.get("full") or dom.get("A") or dom.get("gen") or {}
-    if slice_id in ("05.1", "05.2", "05.3"):
+    if slice_id in ("05.1", "05.2", "05.3", "05.4"):
         draft = dom.get("gen") or {}
     parity: dict = {
         "launch_stripe": {
@@ -2244,6 +2369,85 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "05.4":
+        phase = phase_dumps or {}
+
+        def has5(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        env_exact = "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具"
+        env_banner = "env 阻断：本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。"
+        env_toast = "5 条 CLI 全部不健康 → env 红"
+        hint_ready = "一次提交：需求 + 方案 + 映射 + 执行器计划"
+        hint_not_ready = '四检未全绿，按钮禁用；不存在"先开工后补"'
+        pi = dom.get("initial") or {}
+        pe = dom.get("env") or {}
+        pr = dom.get("restored") or {}
+        count_steps = [x for x in steps if x.get("action") == "workflow_runs_count"]
+        bypass_step = next((x for x in steps if x.get("action") == "ipc_env0_bypass"), None)
+
+        def path_of(snap_obj: dict, label: str):
+            for item in snap_obj.get("paths") or []:
+                if item.get("label") == label:
+                    return item
+            return None
+
+        proto_path = path_of(pi, "0 健康 CLI")
+        real = {
+            "initial": has5("initial", "四种红都能当场构造")
+                and has5("initial", "0 健康 CLI")
+                and has5("initial", "5 条全不健康 → env 红（硬门，无兜底）")
+                and has5("initial", "env 3 个健康 CLI")
+                and has5("initial", "执行器：3 个健康 / 共 5 个")
+                and has5("initial", "可开工"),
+            "env": has5("env", env_toast) and has5("env", env_exact)
+                and has5("env", "env 0 个健康 CLI")
+                and has5("env", "env 阻断：")
+                and has5("env", "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。")
+                and has5("env", "去接入") and has5("env", "未全绿")
+                and has5("env", hint_not_ready) and not has5("env", hint_ready)
+                and not has5("env", "env 3 个健康 CLI"),
+            "restored": has5("restored", "已复原：四检回全绿")
+                and has5("restored", "可开工") and has5("restored", "env 3 个健康 CLI")
+                and has5("restored", "执行器：3 个健康 / 共 5 个")
+                and not has5("restored", "env 阻断：")
+                and not has5("restored", "本机没有健康 CLI")
+                and not has5("restored", "未全绿") and has5("restored", hint_ready),
+            "runs_unchanged": (
+                len(count_steps) == 2
+                and all(x.get("verdict") == "PASS" for x in count_steps)
+                and bypass_step is not None
+                and bypass_step.get("verdict") == "PASS"
+            ),
+        }
+        proto_ok = (
+            proto_path == {
+                "label": "0 健康 CLI",
+                "desc": "5 条全不健康 → env 红（硬门，无兜底）",
+            }
+            and pe.get("toast") == env_toast
+            and ("! 环境就绪 env " + env_exact) == (pe.get("checkEnv") or "")
+            and (pe.get("envFail") or "").startswith(env_banner)
+            and "去接入" in (pe.get("envFail") or "")
+            and pe.get("envChip") == "env 0 个健康 CLI"
+            and pe.get("badge") == "未全绿" and pe.get("btnDisabled") is True
+            and ("✓ 环境就绪 env 执行器：3 个健康 / 共 5 个") == (pi.get("checkEnv") or "")
+            and pi.get("envFail") is None
+            and pi.get("envChip") == "env 3 个健康 CLI"
+            and pi.get("badge") == "可开工" and pi.get("btnDisabled") is False
+            and ("✓ 环境就绪 env 执行器：3 个健康 / 共 5 个") == (pr.get("checkEnv") or "")
+            and pr.get("envFail") is None
+            and pr.get("envChip") == "env 3 个健康 CLI"
+            and pr.get("badge") == "可开工" and pr.get("btnDisabled") is False
+            and pr.get("toast") == "已复原：四检回全绿"
+        )
+        parity["env_zero"] = {
+            "prototype": {k: dom.get(k) for k in ("initial", "env", "restored")},
+            "prototype_path": proto_path,
+            "real_client": real,
+            "steps": {"counts": count_steps, "bypass": bypass_step},
+            "match": proto_ok and all(real.values()),
+        }
     if slice_id == "05.3":
         phase = phase_dumps or {}
 
@@ -2570,8 +2774,8 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
-    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5", "05.1", "05.2", "05.3") else None
-    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5", "05.1") else no_fixture()
+    fixture = seed_standard_team() if slice_id in ("03.4", "04.3", "04.5", "05.1", "05.2", "05.3", "05.4") else None
+    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4", "04.5", "05.1", "05.4") else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
     cli_fixture = None
@@ -2635,6 +2839,8 @@ def main() -> int:
         parity_keys += ("crew_single_gap",)
     if slice_id == "05.3":
         parity_keys += ("crew_pressure",)
+    if slice_id == "05.4":
+        parity_keys += ("env_zero",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

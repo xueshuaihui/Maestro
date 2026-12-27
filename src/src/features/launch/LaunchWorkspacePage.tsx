@@ -238,6 +238,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         ...(nextNodes ? { nodes: nextNodes } : {}),
         ...(payload.crew_mapping ? { crewMapping: payload.crew_mapping } : {}),
         ...(payload.crew_names ? { crewNames: payload.crew_names } : {}),
+        ...(payload.env_healthy !== undefined ? { envHealthy: payload.env_healthy } : {}),
+        ...(payload.env_total !== undefined ? { envTotal: payload.env_total } : {}),
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
       };
@@ -517,6 +519,36 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           one,
           "验收只留 1 条 → goal 红",
         );
+        return;
+      }
+      if (id === "env") {
+        void (async () => {
+          try {
+            const cliList = await client.listCli();
+            const enabled = cliList.items.filter((item) => item.enabled);
+            const healthy = enabled.filter(
+              (item) =>
+                item.health_state === "healthy" && item.adapter_state === "available",
+            );
+            setCliCatalog({
+              healthy: healthy.length,
+              total: enabled.length,
+              names: healthy.map((item) => item.display_name),
+            });
+            if (healthy.length > 0) {
+              setOutcome(`执行器仍有 ${healthy.length} 个健康 CLI：env 未变红`);
+              return;
+            }
+            await persistDraft(
+              { ...draft, envHealthy: 0, envTotal: enabled.length },
+              draft.title,
+              draft.acceptance,
+              `${enabled.length} 条 CLI 全部不健康 → env 红`,
+            );
+          } catch (cause) {
+            setError(toAppError(cause, "cid-v2-launch"));
+          }
+        })();
         return;
       }
       if (id === "crewAll") {
@@ -1001,6 +1033,21 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     data-id="crewAll"
                     aria-label="构造：团队只剩 QA"
                     onClick={() => constructRed("crewAll")}
+                  >
+                    构造
+                  </button>
+                </div>
+                <div className="path">
+                  <b>0 健康 CLI</b>
+                  <div className="d">5 条全不健康 → env 红（硬门，无兜底）</div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id="red-env"
+                    data-act="red"
+                    data-id="env"
+                    aria-label="构造：0 健康 CLI"
+                    onClick={() => constructRed("env")}
                   >
                     构造
                   </button>

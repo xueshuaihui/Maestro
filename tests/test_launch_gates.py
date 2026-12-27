@@ -369,7 +369,24 @@ def main() -> int:
     ):
         check(token in page, f"V2-05.3 frontend pressure state missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure")
+    # 15. V2-05.4 env zero-healthy constructor: 0 healthy CLIs -> env red with
+    #     exact wording + #envFail, never a Run / never a fallback executor.
+    for token in (
+        'if (id === "env") {',
+        "const healthy = enabled.filter(",
+        "if (healthy.length > 0) {",
+        "条 CLI 全部不健康 → env 红",
+        "payload.env_healthy !== undefined ? { envHealthy: payload.env_healthy }",
+        "payload.env_total !== undefined ? { envTotal: payload.env_total }",
+        'id="red-env"',
+        '<b>0 健康 CLI</b>',
+        '5 条全不健康 → env 红（硬门，无兜底）',
+        'aria-label="构造：0 健康 CLI"',
+        'onClick={() => constructRed("env")}',
+    ):
+        check(token in page, f"V2-05.4 frontend env constructor missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero")
     return 0
 
 
