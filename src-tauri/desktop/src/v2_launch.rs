@@ -25,6 +25,7 @@ use crate::runtime::{now_ms, rfc3339_from_ms};
 const METHOD_CREATE: &str = "execution.createPlan";
 const METHOD_VALIDATE: &str = "execution.validatePlan";
 const METHOD_CREATE_RUN: &str = "execution.createRun";
+const METHOD_CANCEL_RUN: &str = "workflowRun.cancel";
 
 /// `docs/04 §4` goal-gate fixed copy, shared verbatim with the front end.
 const GOAL_MISSING_TITLE: &str = "还缺标题";
@@ -32,7 +33,10 @@ const GOAL_TITLE_TOO_SHORT: &str = "标题太短，看不出交付物";
 const GOAL_NOT_ENOUGH_ACCEPTANCE: &str = "验收不足 2 条";
 const EVENT_SOURCE: &str = "maestro-daemon";
 const RUN_CREATED: &str = "workflow.run.created";
+const RUN_STATE_CHANGED: &str = "workflow.run.state.changed";
 const RUN_AGGREGATE: &str = "workflow_run";
+/// `docs/04 §6` / `docs/10 §2A`: withdraw window after launch.
+const WITHDRAW_WINDOW_MS: u64 = 10_000;
 
 /// The four gate keys, in the frozen prototype order (`docs/04 §4`).
 pub const GATE_KEYS: [&str; 4] = ["goal", "route", "crew", "env"];
@@ -843,6 +847,46 @@ pub fn resolve_tools(db: &Db, nodes: &[Value]) -> Result<ToolResolution, DbError
 }
 
 /// Runtime access for V2.0 launch commands.
+/// Milliseconds for the second-precision `YYYY-MM-DDTHH:MM:SSZ` timestamps the
+/// daemon writes (`rfc3339_from_ms`). The daemon ships no date crate, so this is
+/// the inverse of `civil_from_days`.
+fn rfc3339_to_ms(text: &str) -> Option<u64> {
+    if text.len() != 20 || !text.ends_with('Z') {
+        return None;
+    }
+    let year: i64 = text.get(0..4)?.parse().ok()?;
+    let month: u32 = text.get(5..7)?.parse().ok()?;
+    let day: u32 = text.get(8..10)?.parse().ok()?;
+    let hour: u64 = text.get(11..13)?.parse().ok()?;
+    let minute: u64 = text.get(14..16)?.parse().ok()?;
+    let second: u64 = text.get(17..19)?.parse().ok()?;
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return None;
+    }
+    let days = days_from_civil(year, month, day);
+    if days < 0 {
+        return None;
+    }
+    let seconds = days as u64 * 86_400 + hour * 3600 + minute * 60 + second;
+    Some(seconds * 1000)
+}
+
+fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+    let year = year - if month <= 2 { 1 } else { 0 };
+    let era = if year >= 0 { year } else { year - 399 } / 400;
+    let year_of_era = (year - era * 400) as u64;
+    let month_index = if month > 2 { month - 3 } else { month + 9 } as u64;
+    let day_of_year = (153 * month_index + 2) / 5 + day as u64 - 1;
+    let day_of_era =
+        year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146_097 + day_of_era as i64 - 719_468
+}
+
 pub struct V2LaunchRuntime {
     db_path: PathBuf,
     instance_id: String,
@@ -1687,6 +1731,277 @@ impl V2LaunchRuntime {
             &db,
             &scoped,
             METHOD_CREATE_RUN,
+            &hash,
+            &response.to_string(),
+            STATE_COMPLETED,
+        )
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        Ok(response)
+    }
+
+    /// `workflowRun.cancel` (V2.0 REQ-V2-08): withdraw a just-launched Run inside
+    /// the 10 s window. The effective elapsed is `max(wall-clock since
+    /// created_at, client elapsed_ms)`; anything above 10000 ms is rejected with
+    /// `WITHDRAW_WINDOW_EXPIRED` and the prototype copy. Inside the window one
+    /// transaction flips the Run to `cancelled` (+ `ended_at`) and returns the
+    /// launched plan to `draft` so the untouched draft can be launched again
+    /// (new Run, `run_no + 1`); `workflow.run.state.changed` records the trace.
+    pub fn cancel_run(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        const ALLOWED: [&str; 4] =
+            ["workflow_run_id", "reason", "idempotency_key", "elapsed_ms"];
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "workflowRun.cancel requires an object"))?;
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("WorkflowRunCancelRequest has an undeclared field: {extra}"),
+            ));
+        }
+        let workflow_run_id = required_str(object, "workflow_run_id", correlation_id)?;
+        let reason = required_str(object, "reason", correlation_id)?;
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if workflow_run_id.trim().is_empty() || reason.trim().is_empty() || key.trim().is_empty() {
+            return Err(invalid(
+                correlation_id,
+                "workflow_run_id, reason and idempotency_key must not be empty",
+            ));
+        }
+        let client_elapsed_ms: Option<i64> = match object.get("elapsed_ms") {
+            None => None,
+            Some(value) => {
+                let ms = value
+                    .as_i64()
+                    .ok_or_else(|| invalid(correlation_id, "elapsed_ms must be an integer"))?;
+                if ms < 0 {
+                    return Err(invalid(correlation_id, "elapsed_ms must be >= 0"));
+                }
+                Some(ms)
+            }
+        };
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(METHOD_CANCEL_RUN, &scope, key);
+        let business = json!({
+            "workflow_run_id": workflow_run_id,
+            "reason": reason,
+            "elapsed_ms": client_elapsed_ms,
+        });
+        let hash = request_hash(business);
+
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different workflowRun.cancel request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed workflowRun.cancel has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    return serde_json::from_str(response.as_str()).map_err(|error| {
+                        DbCommandError::new(
+                            "IPC_ERROR",
+                            format!("stored workflowRun.cancel result is unreadable: {error}"),
+                            true,
+                            correlation_id,
+                        )
+                    });
+                }
+                if row.state == STATE_FAILED {
+                    return Err(DbCommandError::new(
+                        "IPC_ERROR",
+                        "same idempotency_key previously failed; use a new key to retry",
+                        false,
+                        correlation_id,
+                    ));
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+
+        let run_row: Option<(String, String, i64, String, String)> = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT state, created_at, run_no, work_item_id, work_item_revision_id \
+                         FROM workflow_runs WHERE workflow_run_id = ?1",
+                        rusqlite::params![workflow_run_id],
+                        |row| {
+                            Ok((
+                                row.get::<_, String>(0)?,
+                                row.get::<_, String>(1)?,
+                                row.get::<_, i64>(2)?,
+                                row.get::<_, String>(3)?,
+                                row.get::<_, String>(4)?,
+                            ))
+                        },
+                    )
+                    .optional()
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read run", e))
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((state, created_at, run_no, work_item_id, work_item_revision_id)) = run_row else {
+            return Err(DbCommandError::new(
+                "WORKFLOW_RUN_NOT_FOUND",
+                "workflow run does not exist",
+                false,
+                correlation_id,
+            ));
+        };
+        if state != "created" && state != "cancelled" {
+            return Err(DbCommandError::new(
+                "IPC_INVALID_ARGUMENT",
+                format!("Run 当前状态为 {state}，不能撤回"),
+                false,
+                correlation_id,
+            ));
+        }
+
+        let stamp_ms = now_ms();
+        let created_ms = rfc3339_to_ms(&created_at).unwrap_or(stamp_ms);
+        let wall_ms = stamp_ms.saturating_sub(created_ms);
+        let effective_ms = wall_ms.max(client_elapsed_ms.unwrap_or(0) as u64);
+        let run_label = format!("RUN-{run_no:03}");
+        let elapsed_seconds = effective_ms as f64 / 1000.0;
+
+        if state == "created" && effective_ms > WITHDRAW_WINDOW_MS {
+            return Err(DbCommandError::new(
+                "WITHDRAW_WINDOW_EXPIRED",
+                format!(
+                    "撤回失败：已过 {elapsed_seconds:.1} s（>10 s 窗口），只能走「取消 Run」"
+                ),
+                false,
+                correlation_id,
+            ));
+        }
+
+        if let Err(error) = begin_persistent(&db, &scoped, METHOD_CANCEL_RUN, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let now = rfc3339_from_ms(stamp_ms);
+
+        if state == "created" {
+            let written = db.with_mut(|connection| {
+                let tx = connection.transaction().map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "begin withdraw tx", e)
+                })?;
+                tx.execute(
+                    "UPDATE workflow_runs SET state = 'cancelled', ended_at = ?2 \
+                     WHERE workflow_run_id = ?1 AND state = 'created'",
+                    rusqlite::params![workflow_run_id, now.as_str()],
+                )
+                .map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "cancel workflow_run", e)
+                })?;
+                tx.execute(
+                    "UPDATE execution_plans SET state = 'draft', updated_at = ?3 \
+                     WHERE execution_plan_id = ( \
+                       SELECT execution_plan_id FROM execution_plans \
+                       WHERE work_item_id = ?1 AND work_item_revision_id = ?2 \
+                         AND state = 'launched' \
+                       ORDER BY updated_at DESC, rowid DESC LIMIT 1 \
+                     )",
+                    rusqlite::params![work_item_id, work_item_revision_id, now.as_str()],
+                )
+                .map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "revert plan to draft", e)
+                })?;
+                tx.commit().map_err(|e| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "commit withdraw tx", e)
+                })?;
+                Ok::<(), DbError>(())
+            });
+            if let Err(error) = written {
+                let command_error = DbCommandError::from_db(error, correlation_id);
+                let failure = json!({
+                    "code": command_error.code,
+                    "message": command_error.message,
+                    "retryable": command_error.retryable,
+                })
+                .to_string();
+                let _ = finish_persistent(
+                    &db,
+                    &scoped,
+                    METHOD_CANCEL_RUN,
+                    &hash,
+                    &failure,
+                    STATE_FAILED,
+                );
+                return Err(command_error);
+            }
+            let event = NewEvent {
+                event_type: RUN_STATE_CHANGED.to_string(),
+                aggregate_type: RUN_AGGREGATE.to_string(),
+                aggregate_id: workflow_run_id.to_string(),
+                source: EVENT_SOURCE.to_string(),
+                correlation_id: Some(correlation_id.to_string()),
+                causation_id: None,
+                payload_json: json!({
+                    "workflow_run_id": workflow_run_id,
+                    "previous_state": "created",
+                    "state": "cancelled",
+                })
+                .to_string(),
+                occurred_at: now.clone(),
+                recorded_at: now,
+                canonical_preimage: rule::canonical_preimage(
+                    RUN_STATE_CHANGED,
+                    RUN_AGGREGATE,
+                    workflow_run_id,
+                    Some("created"),
+                    "cancelled",
+                ),
+            };
+            if let Err(error) = EventRepository::new(&db).append(&event) {
+                let command_error = DbCommandError::from_db(error, correlation_id);
+                let failure = json!({
+                    "code": command_error.code,
+                    "message": command_error.message,
+                    "retryable": command_error.retryable,
+                })
+                .to_string();
+                let _ = finish_persistent(
+                    &db,
+                    &scoped,
+                    METHOD_CANCEL_RUN,
+                    &hash,
+                    &failure,
+                    STATE_FAILED,
+                );
+                return Err(command_error);
+            }
+        }
+
+        let response = json!({
+            "state": "cancelled",
+            "message": format!(
+                "撤回成功：{elapsed_seconds:.1} s ≤ 10 s · {run_label} → cancelled，草案原样保留"
+            ),
+            "within_window": true,
+            "elapsed_ms": effective_ms,
+            "workflow_run_id": workflow_run_id,
+        });
+        finish_persistent(
+            &db,
+            &scoped,
+            METHOD_CANCEL_RUN,
             &hash,
             &response.to_string(),
             STATE_COMPLETED,
@@ -2923,5 +3238,151 @@ mod tool_tests {
             map.insert("env_total".to_string(), json!(resolved.total));
         }
         draft.to_string()
+    }
+
+    #[test]
+    fn v2_withdraw_window_rules_cancel_run_and_reopen_plan() {
+        let (path, db) = migrated_db();
+        let plan_id = seed_submit_fixture(&db);
+        let runtime = V2LaunchRuntime::new(path, "v2-withdraw-test".to_string());
+        let first = runtime
+            .create_run(
+                "cid-withdraw-create",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-w-create"}),
+            )
+            .expect("create run");
+        let first_id = first["workflow_run_id"].as_str().unwrap().to_string();
+        assert_eq!(plan_state(&db, &plan_id), "launched");
+
+        let run_state = |id: &str| -> (String, Option<String>) {
+            db.with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT state, ended_at FROM workflow_runs WHERE workflow_run_id = ?1",
+                        rusqlite::params![id],
+                        |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "run state", e))
+            })
+            .expect("read run state")
+        };
+        let state_event_count = |id: &str| -> i64 {
+            db.with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT COUNT(*) FROM events WHERE event_type='workflow.run.state.changed' AND aggregate_id=?1",
+                        rusqlite::params![id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "count state events", e))
+            })
+            .expect("count state events")
+        };
+
+        // 1. Inside the window (client elapsed 9.9 s): run cancelled with ended_at,
+        //    plan back to draft, state-changed event appended once.
+        let ok = runtime
+            .cancel_run(
+                "cid-withdraw-99",
+                &json!({
+                    "workflow_run_id": first_id,
+                    "reason": "点错了，撤回改一下",
+                    "idempotency_key": "k-w-99",
+                    "elapsed_ms": 9900,
+                }),
+            )
+            .expect("9.9 s withdraw succeeds");
+        assert_eq!(ok["state"], "cancelled");
+        assert_eq!(ok["within_window"], true);
+        assert_eq!(ok["elapsed_ms"], 9900);
+        assert_eq!(ok["workflow_run_id"], first_id.as_str());
+        assert_eq!(
+            ok["message"],
+            "撤回成功：9.9 s ≤ 10 s · RUN-001 → cancelled，草案原样保留"
+        );
+        let (state, ended_at) = run_state(&first_id);
+        assert_eq!(state, "cancelled");
+        assert!(ended_at.is_some(), "cancelled run records ended_at");
+        assert_eq!(plan_state(&db, &plan_id), "draft");
+        assert_eq!(state_event_count(&first_id), 1);
+
+        // Same idempotency key replays the stored result, never a second event.
+        let replay = runtime
+            .cancel_run(
+                "cid-withdraw-99-replay",
+                &json!({
+                    "workflow_run_id": first_id,
+                    "reason": "点错了，撤回改一下",
+                    "idempotency_key": "k-w-99",
+                    "elapsed_ms": 9900,
+                }),
+            )
+            .expect("idempotent replay");
+        assert_eq!(replay["message"], ok["message"]);
+        assert_eq!(state_event_count(&first_id), 1);
+
+        // 2. The untouched draft can be launched again -> new Run, run_no + 1.
+        let second = runtime
+            .create_run(
+                "cid-withdraw-relaunch",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-w-relaunch"}),
+            )
+            .expect("relaunch after withdraw");
+        let second_id = second["workflow_run_id"].as_str().unwrap().to_string();
+        assert_eq!(second["run_no"], 2);
+        assert_eq!(second["state"], "created");
+        assert_eq!(run_count(&db), 2);
+        assert_eq!(plan_state(&db, &plan_id), "launched");
+
+        // 3. Past the window (10.1 s): rejected with the fixed copy, Run stays created.
+        let expired = runtime
+            .cancel_run(
+                "cid-withdraw-101",
+                &json!({
+                    "workflow_run_id": second_id,
+                    "reason": "太晚了",
+                    "idempotency_key": "k-w-101",
+                    "elapsed_ms": 10100,
+                }),
+            )
+            .expect_err("10.1 s withdraw fails");
+        assert_eq!(expired.code, "WITHDRAW_WINDOW_EXPIRED");
+        assert_eq!(
+            expired.message,
+            "撤回失败：已过 10.1 s（>10 s 窗口），只能走「取消 Run」"
+        );
+        assert_eq!(run_state(&second_id).0, "created");
+        assert_eq!(plan_state(&db, &plan_id), "launched");
+        assert_eq!(state_event_count(&second_id), 0);
+        // Repeating with the same key still reports the window error (not cached as failed).
+        let again = runtime
+            .cancel_run(
+                "cid-withdraw-101-again",
+                &json!({
+                    "workflow_run_id": second_id,
+                    "reason": "太晚了",
+                    "idempotency_key": "k-w-101",
+                    "elapsed_ms": 10100,
+                }),
+            )
+            .expect_err("repeat still fails");
+        assert_eq!(again.code, "WITHDRAW_WINDOW_EXPIRED");
+        assert_eq!(again.message, expired.message);
+
+        // 4. Unknown run and undeclared fields are strict errors.
+        let missing = runtime
+            .cancel_run(
+                "cid-withdraw-missing",
+                &json!({"workflow_run_id": "run-nope", "reason": "x", "idempotency_key": "k-missing"}),
+            )
+            .expect_err("unknown run");
+        assert_eq!(missing.code, "WORKFLOW_RUN_NOT_FOUND");
+        let extra = runtime
+            .cancel_run(
+                "cid-withdraw-extra",
+                &json!({"workflow_run_id": second_id, "reason": "x", "idempotency_key": "k-x", "force": true}),
+            )
+            .expect_err("undeclared field");
+        assert!(extra.message.contains("undeclared field"), "{}", extra.message);
     }
 }

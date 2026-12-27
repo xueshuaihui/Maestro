@@ -3279,6 +3279,28 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        // V2.0 withdraw: workflowRun.cancel enforces the 10 s window, flips the
+        // Run to cancelled and returns the plan to draft.
+        "workflowRun.cancel" => match node.v2_launch.cancel_run(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "workflowRun.cancel",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "workflowRun.cancel",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M0 D6: execution.dispatchPrompt (additive) plus the two already
         // declared read commands workflowRun.list / executionLog.list. The
         // runtime owns strict params, idempotency, the ACP call and persistence;

@@ -492,6 +492,19 @@
         },
         "message": {
           "type": "string"
+        },
+        "within_window": {
+          "type": "boolean",
+          "description": "V2.0 REQ-V2-08 additive optional: withdrawn inside the 10 s window."
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "V2.0 REQ-V2-08 additive optional: effective withdraw elapsed milliseconds (max of wall-clock and client elapsed_ms)."
+        },
+        "workflow_run_id": {
+          "type": "string",
+          "description": "V2.0 REQ-V2-08 additive optional: the Run the operation applied to."
         }
       },
       "additionalProperties": true
@@ -4482,6 +4495,11 @@
         },
         "idempotency_key": {
           "$ref": "#/$defs/Idempotency"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "V2.0 REQ-V2-08 additive optional: client-measured milliseconds since launch; the daemon takes max(wall-clock, elapsed_ms) against the 10 s withdraw window."
         }
       },
       "additionalProperties": false

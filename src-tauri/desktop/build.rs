@@ -270,6 +270,7 @@ fn main() {
             "execution.createPlan",
             "execution.validatePlan",
             "execution.createRun",
+            "workflowRun.cancel",
             "execution.dispatchPrompt",
             "workflowRun.list",
             "executionLog.list",

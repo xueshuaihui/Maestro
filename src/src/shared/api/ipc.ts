@@ -89,6 +89,7 @@ export const ALLOWED_COMMANDS = [
   "execution.createRun",
   "execution.dispatchPrompt",
   "workflowRun.list",
+  "workflowRun.cancel",
   "executionLog.list",
   "builtinJob.adopt",
   "builtinJob.list",
@@ -260,6 +261,12 @@ export interface OperationResultView {
   readonly message?: string;
   /** The id the Desktop wrote to stdout and sent to the Daemon as JSON-RPC `id`. */
   readonly correlation_id?: string;
+  /** V2.0 REQ-V2-08 additive optional: workflowRun.cancel inside the 10 s window. */
+  readonly within_window?: boolean;
+  /** V2.0 REQ-V2-08 additive optional: effective withdraw elapsed milliseconds. */
+  readonly elapsed_ms?: number;
+  /** V2.0 REQ-V2-08 additive optional: the Run the operation applied to. */
+  readonly workflow_run_id?: string;
 }
 
 /** The `db_state` values from `contracts/ipc.schema.json#/$defs/DbGetStatusResult`. */
@@ -1981,11 +1988,20 @@ export function asOperationResult(value: unknown): OperationResultView {
   if (correlationId !== undefined && (correlationId.length < 8 || correlationId.length > 128)) {
     throw new IpcContractError("correlation_id violates contracts/ipc.schema.json#Id");
   }
+  const withinWindow = value["within_window"];
+  if (withinWindow !== undefined && typeof withinWindow !== "boolean") {
+    throw new IpcContractError("within_window must be a boolean");
+  }
+  const elapsedMs = value["elapsed_ms"] === undefined ? undefined : readCount(value, "elapsed_ms");
+  const workflowRunId = readOptionalString(value, "workflow_run_id");
   const view: {
     -readonly [K in keyof OperationResultView]: OperationResultView[K];
   } = { state };
   if (message !== undefined) view.message = message;
   if (correlationId !== undefined) view.correlation_id = correlationId;
+  if (withinWindow !== undefined) view.within_window = withinWindow;
+  if (elapsedMs !== undefined) view.elapsed_ms = elapsedMs;
+  if (workflowRunId !== undefined) view.workflow_run_id = workflowRunId;
   return view;
 }
 
@@ -3482,6 +3498,15 @@ export interface IpcClient {
   ) => Promise<ExecutionPlanView>;
   readonly validatePlan: (id: string) => Promise<ValidationResultView>;
   readonly createExecutionRun: (params: CreateExecutionRunParams) => Promise<WorkflowRunView>;
+  readonly cancelWorkflowRun: (params: CancelWorkflowRunParams) => Promise<OperationResultView>;
+}
+
+/** Wire args of `workflowRun.cancel` (`$defs/WorkflowRunCancelRequest` + V2.0 optional elapsed_ms). */
+export interface CancelWorkflowRunParams {
+  readonly workflowRunId: string;
+  readonly reason: string;
+  readonly idempotencyKey: string;
+  readonly elapsedMs?: number;
 }
 
 /** Wire args of the frozen `ExecutionRunCreate` contract (V2.0 submit gate). */
@@ -4771,6 +4796,27 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         idempotency_key: requireIdempotencyKey(params.idempotencyKey),
       });
       return asWorkflowRun(raw);
+    },
+    cancelWorkflowRun: async (params) => {
+      if (params.workflowRunId.trim().length === 0) {
+        throw new IpcContractError("workflowRun.cancel requires a workflow_run_id");
+      }
+      if (params.reason.trim().length === 0) {
+        throw new IpcContractError("workflowRun.cancel requires a non-empty reason");
+      }
+      if (
+        params.elapsedMs !== undefined &&
+        (!Number.isInteger(params.elapsedMs) || params.elapsedMs < 0)
+      ) {
+        throw new IpcContractError("workflowRun.cancel elapsed_ms must be a non-negative integer");
+      }
+      const raw = await call("workflowRun.cancel", {
+        workflow_run_id: params.workflowRunId,
+        reason: params.reason,
+        idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        ...(params.elapsedMs !== undefined ? { elapsed_ms: params.elapsedMs } : {}),
+      });
+      return asOperationResult(raw);
     },
   };
 }

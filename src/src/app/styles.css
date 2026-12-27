@@ -691,3 +691,6 @@ body {
 #launchStrip .meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
 #launchStrip .meta .k { font-size: 12px; color: #6b7280; }
 #launchStrip .meta .v { font-weight: 600; }
+#launchStrip .countdown { font-size: 12px; color: #6b7280; }
+#launchStrip .t button { cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; }
+#launchStrip .t button:disabled { opacity: 0.55; cursor: not-allowed; }

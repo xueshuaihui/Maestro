@@ -482,6 +482,18 @@ def run_state_of(run_id: str) -> str | None:
         conn.close()
 
 
+def plan_state_of(plan_id: str) -> str | None:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        row = conn.execute(
+            "SELECT state FROM execution_plans WHERE execution_plan_id = ?1", (plan_id,)
+        ).fetchone()
+        return row[0] if row else None
+    finally:
+        conn.close()
+
+
 @contextmanager
 def no_fixture():
     yield None
@@ -1032,6 +1044,79 @@ def run_gui_scenario(
             "action": "workflow_runs_count", "target": "after-submit",
             "runs_before": runs_before, "runs_after": runs_after,
             "verdict": "PASS" if runs_after == runs_before + 1 else "FAIL",
+        })
+        return
+    if slice_id == "08.1":
+        fixture_info = seed_knowledge_fixture()
+        session.steps.append({
+            "action": "seed_knowledge", "target": "knowledge_entries+versions",
+            **fixture_info,
+            "verdict": "PASS" if fixture_info["entries"] == 5 and fixture_info["approved"] == 4 else "FAIL",
+        })
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        runs_before = workflow_run_count()
+        session.press("开工 ⌘↵", [
+            "✓ 已开工", "撤回窗口 ", "撤回（剩", "快进 9.9s", "快进 10.1s",
+        ])
+        session.dump_read(
+            ["✓ 已开工", "撤回窗口 ", "撤回（剩", "快进 9.9s", "快进 10.1s"],
+            "launch-strip-withdraw-controls",
+        )
+        run_row = latest_run_row()
+        run_id = str(run_row["workflow_run_id"])
+        run_label = f"RUN-{int(run_row['run_no']):03d}"
+        plan_id = str(latest_plan_row()["id"])
+        session.phase_dumps["launched"] = session.dump
+        session.screenshot("v2-08.1-launched.png")
+
+        session.press("快进 9.9s", ["已快进到 9.9 s：撤回窗口剩 0.1 s"])
+        session.dump_read(
+            ["已快进到 9.9 s：撤回窗口剩 0.1 s", "撤回（剩 0.1s）"],
+            "ff99-toast-and-window",
+        )
+        session.phase_dumps["ff99"] = session.dump
+        session.screenshot("v2-08.1-ff99.png")
+
+        success_toast = f"撤回成功：9.9 s ≤ 10 s · {run_label} → cancelled，草案原样保留"
+        notice = (
+            f"已撤回 {run_label} → cancelled；草案与验收原样保留，撤回动作已留痕。"
+            "改完可以再开工（会生成新 Run）。"
+        )
+        session.press("撤回（剩 0.1s）", [success_toast, "已撤回 "])
+        session.dump_read([success_toast, notice], "withdraw-success-notice")
+        session.phase_dumps["undone"] = session.dump
+        session.screenshot("v2-08.1-undone.png")
+        state_after = run_state_of(run_id)
+        plan_state_after = plan_state_of(plan_id)
+
+        session.press("开工 ⌘↵", ["已开工：RUN-", "✓ 已开工"])
+        session.dump_read(
+            ["✓ 已开工", "撤回窗口 ", "快进 9.9s"],
+            "relaunched-new-run",
+            absent=[f"已撤回 {run_label}"],
+        )
+        session.phase_dumps["relaunched"] = session.dump
+        session.screenshot("v2-08.1-relaunched.png")
+        runs_after = workflow_run_count()
+        new_row = latest_run_row()
+        session.steps.append({
+            "action": "withdraw_db_state", "target": "workflow_runs+execution_plans",
+            "run_id": run_id, "run_label": run_label,
+            "run_state_after": state_after,
+            "plan_state_after": plan_state_after,
+            "runs_before": runs_before, "runs_after": runs_after,
+            "relaunch_run_no": new_row["run_no"],
+            "relaunch_run_id": new_row["workflow_run_id"],
+            "relaunch_state": new_row["state"],
+            "verdict": "PASS" if (
+                state_after == "cancelled"
+                and plan_state_after == "draft"
+                and runs_after == runs_before + 2
+                and new_row["state"] == "created"
+                and new_row["workflow_run_id"] != run_id
+                and int(new_row["run_no"]) == int(run_row["run_no"]) + 1
+            ) else "FAIL",
         })
         return
     if slice_id == "05.4":
@@ -1889,6 +1974,37 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "08.1":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(sel)=>{const el=document.querySelector(sel);"
+            "return el?el.innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    $('#launchBtn').click();\n"
+            + "    await sleep(150);\n"
+            + "    const launched={stripExists:!!document.querySelector('#launchStrip'),"
+            "runId:txt('#stripRunId'),countdown:txt('#undoCount'),undoLabel:txt('#undoBtn')};\n"
+            + "    $('#ff99').click();\n"
+            + "    await sleep(350);\n"
+            + "    const ff99={toast:toast(),countdown:txt('#undoCount'),undoLabel:txt('#undoBtn')};\n"
+            + "    $('#undoBtn').click();\n"
+            + "    await sleep(120);\n"
+            + "    const run=window.__v6.run();\n"
+            + "    const undone={toast:toast(),notice:txt('#undoneNotice'),"
+            "stripExists:!!document.querySelector('#launchStrip'),"
+            "runState:run?run.state:null};\n"
+            + "    $('#launchBtn').click();\n"
+            + "    await sleep(120);\n"
+            + "    const relaunched={toast:toast(),runId:txt('#stripRunId'),"
+            "stripExists:!!document.querySelector('#launchStrip'),"
+            "noticeAbsent:!document.querySelector('#undoneNotice')};\n"
+            + "    R.withdraw={launched:launched,ff99:ff99,undone:undone,relaunched:relaunched};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2141,6 +2257,8 @@ def compute_parity(
     if slice_id == "07.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "07.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "08.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -2732,6 +2850,95 @@ def compute_parity(
             ),
             "note": "Run 号两侧数值不同（原型 RUN-042 / 真机按真实 run_no），按 /^RUN-\\d{3}$/ 对照；用时/输入/点击为真实读数，只对照「X.X s / N 次」格式（原型 0.0 s / 1 次 / 2 次）。",
         }
+    if slice_id == "08.1":
+        phase = phase_dumps or {}
+        pw = dom.get("withdraw") or {}
+        pl = pw.get("launched") or {}
+        pf = pw.get("ff99") or {}
+        pu = pw.get("undone") or {}
+        pr = pw.get("relaunched") or {}
+        db_step = next(
+            (s for s in steps if s.get("action") == "withdraw_db_state"), None
+        ) or {}
+        launched_dump = phase.get("launched", "")
+        ff99_dump = phase.get("ff99", "")
+        undone_dump = phase.get("undone", "")
+        relaunched_dump = phase.get("relaunched", "")
+        real_run_label = str(db_step.get("run_label") or "")
+        success_toast = (
+            f"撤回成功：9.9 s ≤ 10 s · {real_run_label} → cancelled，草案原样保留"
+        )
+        notice = (
+            f"已撤回 {real_run_label} → cancelled；草案与验收原样保留，撤回动作已留痕。"
+            "改完可以再开工（会生成新 Run）。"
+        )
+
+        def normalize(value: str) -> str:
+            return re.sub(r"RUN-\d{3}", "RUN-NNN", value or "")
+
+        real = {
+            "launched_controls": all(
+                token in launched_dump
+                for token in ("✓ 已开工", "撤回窗口", "撤回（剩", "快进 9.9s", "快进 10.1s")
+            ),
+            "launched_countdown": bool(re.search(r"\d+\.\ds", launched_dump)),
+            "ff99_toast": "已快进到 9.9 s：撤回窗口剩 0.1 s" in ff99_dump,
+            "ff99_countdown": "0.1s" in ff99_dump and "撤回（剩 0.1s）" in ff99_dump,
+            "undo_toast": success_toast in undone_dump,
+            "undone_notice": notice in undone_dump,
+            "strip_hidden_after_undo": "✓ 已开工" not in undone_dump
+            and "撤回窗口" not in undone_dump,
+            "run_state_after": db_step.get("run_state_after"),
+            "plan_state_after": db_step.get("plan_state_after"),
+            "relaunch_new_run": bool(db_step.get("relaunch_run_no"))
+            and db_step.get("relaunch_state") == "created"
+            and db_step.get("relaunch_run_id") != db_step.get("run_id")
+            and "✓ 已开工" in relaunched_dump
+            and "撤回窗口" in relaunched_dump
+            and f"已撤回 {real_run_label}" not in relaunched_dump,
+        }
+        proto_ok = (
+            pl.get("stripExists") is True
+            and bool(re.match(r"^RUN-\d{3}$", str(pl.get("runId") or "")))
+            and bool(re.match(r"^\d+\.\ds$", str(pl.get("countdown") or "")))
+            and bool(re.match(r"^撤回（剩 \d+\.\ds）$", str(pl.get("undoLabel") or "")))
+            and pf.get("toast") == "已快进到 9.9 s：撤回窗口剩 0.1 s"
+            and pf.get("countdown") == "0.1s"
+            and pf.get("undoLabel") == "撤回（剩 0.1s）"
+            and pu.get("stripExists") is False
+            and pu.get("runState") == "cancelled"
+            and normalize(str(pu.get("toast") or "")) == normalize(success_toast)
+            and normalize(str(pu.get("notice") or "")) == normalize(notice)
+            and pr.get("stripExists") is True
+            and pr.get("noticeAbsent") is True
+            and bool(re.match(r"^RUN-\d{3}$", str(pr.get("runId") or "")))
+            and pr.get("runId") != pl.get("runId")
+            and bool(re.match(
+                r"^已开工：需求、方案、映射一次提交 · 用时 \d+\.\d s$",
+                str(pr.get("toast") or ""),
+            ))
+        )
+        parity["withdraw_window"] = {
+            "prototype": pw,
+            "real_client": real,
+            "match": (
+                proto_ok
+                and all(
+                    real[k]
+                    for k in (
+                        "launched_controls", "launched_countdown", "ff99_toast",
+                        "ff99_countdown", "undo_toast", "undone_notice",
+                        "strip_hidden_after_undo", "relaunch_new_run",
+                    )
+                )
+                and real["run_state_after"] == "cancelled"
+                and real["plan_state_after"] == "draft"
+                and pu.get("runState") == real["run_state_after"]
+                and normalize(str(pu.get("toast") or "")) == normalize(success_toast)
+                and normalize(str(pu.get("notice") or "")) == normalize(notice)
+            ),
+            "note": "Run 号两侧数值不同（原型 RUN-042→043 / 真机按真实 run_no），撤回 toast 与 #undoneNotice 去掉 RUN-NNN 后逐字对照；原型倒计时/按钮文案随 wall-clock 变化，真机在快进 9.9s 后由 simElapsed 固定为 0.1s。",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -3208,6 +3415,8 @@ def main() -> int:
         parity_keys += ("receipt_snapshot",)
     if slice_id == "07.2":
         parity_keys += ("launch_strip",)
+    if slice_id == "08.1":
+        parity_keys += ("withdraw_window",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

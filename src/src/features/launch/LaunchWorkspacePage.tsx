@@ -147,6 +147,9 @@ interface LaunchedState {
   readonly knowledgeBrought: readonly string[];
   readonly forecast: { readonly peer: number; readonly handoff: number };
   readonly metrics: { readonly elapsed: number; readonly inputs: number; readonly clicks: number };
+  readonly at: number;
+  readonly simElapsedMs: number | null;
+  readonly undone: boolean;
 }
 
 const CHIP_KEYS: readonly (readonly [string, string])[] = [
@@ -181,6 +184,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [error, setError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState("");
   const [launched, setLaunched] = useState<LaunchedState | null>(null);
+  const [, setTick] = useState(0);
   const [reviseText, setReviseText] = useState("");
   const metricsRef = useRef<LaunchMetrics>({
     start: Date.now(),
@@ -543,6 +547,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         knowledgeBrought: [...(run.knowledge_brought ?? [])],
         forecast,
         metrics: metrics.frozen,
+        at: Date.now(),
+        simElapsedMs: null,
+        undone: false,
       });
       setOutcome(`已开工：${runLabel} · ${run.state}`);
     } catch (cause) {
@@ -551,6 +558,62 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       setBusy(false);
     }
   }, [client, displayChecks, draft.flowKey, draft.plan, draft.workItemVersion, liveReady]);
+
+  const fastForward = useCallback((ms: number) => {
+    setLaunched((previous) => {
+      if (!previous || previous.undone) return previous;
+      return { ...previous, simElapsedMs: ms };
+    });
+    setOutcome(
+      `已快进到 ${(ms / 1000).toFixed(1)} s：撤回窗口剩 ${Math.max(0, 10 - ms / 1000).toFixed(1)} s`,
+    );
+  }, []);
+
+  const withdrawRun = useCallback(async () => {
+    if (!launched || launched.undone) return;
+    const elapsedMs = Math.round(
+      Math.max(Date.now() - launched.at, launched.simElapsedMs ?? 0),
+    );
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.cancelWorkflowRun({
+        workflowRunId: launched.runId,
+        reason: "10 秒内撤回（草案保留）",
+        idempotencyKey: newIdempotencyKey(),
+        elapsedMs,
+      });
+      setLaunched((previous) =>
+        previous ? { ...previous, undone: true, state: result.state } : previous,
+      );
+      setOutcome(
+        result.message ??
+          `撤回成功：${(elapsedMs / 1000).toFixed(1)} s ≤ 10 s · ${launched.runLabel} → cancelled，草案原样保留`,
+      );
+    } catch (cause) {
+      setOutcome(toAppError(cause, "cid-v2-launch").message);
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, client, launched]);
+
+  useEffect(() => {
+    if (launched === null || launched.undone) return;
+    const timer = window.setInterval(() => setTick((value) => value + 1), 120);
+    return () => window.clearInterval(timer);
+  }, [launched]);
+
+  const elapsedMsNow =
+    launched === null ? 0 : Math.max(Date.now() - launched.at, launched.simElapsedMs ?? 0);
+  const windowLeft = launched === null ? 0 : Math.max(0, 10 - elapsedMsNow / 1000);
+  const undoLabel =
+    launched === null
+      ? ""
+      : launched.undone
+        ? "已撤回"
+        : windowLeft <= 0
+          ? "撤回（窗口已过→会失败）"
+          : `撤回（剩 ${windowLeft.toFixed(1)}s）`;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -865,11 +928,54 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           {draft.plan !== null ? (
             <>
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
-              {launched !== null ? (
+              {launched !== null && launched.undone ? (
+                <div
+                  id="undoneNotice"
+                  role="status"
+                  style={{ marginBottom: 12, border: "1px solid #fde68a", background: "#fffbeb", borderRadius: 8, padding: "8px 12px" }}
+                >
+                  {`已撤回 ${launched.runLabel} → cancelled；草案与验收原样保留，撤回动作已留痕。改完可以再开工（会生成新 Run）。`}
+                </div>
+              ) : null}
+              {launched !== null && !launched.undone ? (
                 <div className="strip" id="launchStrip" data-req="REQ-V2-07">
                   <div className="t">
                     <span>✓ 已开工</span>
                     <span className="mono" id="stripRunId">{launched.runLabel}</span>
+                    <span style={{ flex: 1 }} />
+                    <span className="countdown">
+                      撤回窗口 <b id="undoCount">{`${windowLeft > 0 ? windowLeft.toFixed(1) : "0.0"}s`}</b>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      id="ff99"
+                      data-req="REQ-V2-08"
+                      disabled={busy}
+                      onClick={() => fastForward(9900)}
+                    >
+                      快进 9.9s
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      id="ff101"
+                      data-req="REQ-V2-08"
+                      disabled={busy}
+                      onClick={() => fastForward(10100)}
+                    >
+                      快进 10.1s
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      id="undoBtn"
+                      data-req="REQ-V2-08"
+                      disabled={busy}
+                      onClick={() => void withdrawRun()}
+                    >
+                      {undoLabel}
+                    </button>
                   </div>
                   <div className="tiny muted" style={{ marginTop: 6 }}>
                     需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。

@@ -353,6 +353,11 @@ description = "Enables only the mutating execution.createRun command (V2.0, cont
 commands.allow = ["execution.createRun"]
 
 [[permission]]
+identifier = "allow-workflow-run-cancel"
+description = "Enables only the mutating workflowRun.cancel command (V2.0 withdraw window, contract 1.12.0)."
+commands.allow = ["workflowRun.cancel"]
+
+[[permission]]
 identifier = "allow-execution-dispatch-prompt"
 description = "Enables only the mutating execution.dispatchPrompt command (M0 D6, additive contract 1.7.0)."
 commands.allow = ["execution.dispatchPrompt"]
