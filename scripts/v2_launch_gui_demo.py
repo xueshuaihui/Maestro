@@ -76,6 +76,7 @@ ANCHOR_TOKENS = {
     "#lc-goal": "goal 缺标题",
     "#check-goal": "目标可执行",
     "#check-route": "路线可跑",
+    "#nodeRow-N4": "前端实现与自测",
 }
 
 
@@ -576,6 +577,48 @@ def run_gui_scenario(
         session.phase_dumps["zero"] = session.dump
         session.screenshot("v2-03.5-zero-cli.png")
         return
+    if slice_id == "04.3":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "crew 7 人匹配", "7 人已匹配", "人齐",
+            "前端工程师 A", "人工节点（审批人：产品）", "可开工",
+        ])
+        session.dump_read(
+            ["人齐", "7 人已匹配", "crew 7 人匹配",
+             "节点 × 人 × 工具 9 个节点 = 8 Agent + 1 人工审批"],
+            "crew-full-team",
+            absent=["缺 前端实现与自测", "crew 缺岗位"],
+        )
+        session.phase_dumps["full"] = session.dump
+        session.screenshot("v2-04.3-full-team.png")
+        set_fe_qualification(False)
+        try:
+            session.type_into("一句话输入", "对账页要支持差异导出")
+            session.press("生成开工方案", [
+                "crew 缺岗位", "缺 前端实现与自测", "无匹配岗位", "未全绿",
+            ])
+            session.dump_read(
+                ["人齐", "缺 前端实现与自测", "crew 缺岗位", "无匹配岗位", "未全绿"],
+                "crew-gap-fe",
+                absent=["7 人已匹配"],
+            )
+            session.phase_dumps["gap"] = session.dump
+            session.screenshot("v2-04.3-gap-fe.png")
+            session.type_into("一句话修订", "跳过节点：前端实现与自测")
+            session.press("改这一处", [
+                "已改一处：跳过节点：前端实现与自测",
+                "已跳过", "6 人已匹配", "crew 6 人匹配", "可开工",
+            ])
+            session.dump_read(
+                ["已跳过", "6 人已匹配", "crew 6 人匹配", "可开工"],
+                "crew-skip-fe",
+                absent=["缺 前端实现与自测", "crew 缺岗位", "未全绿"],
+            )
+            session.phase_dumps["skip"] = session.dump
+            session.screenshot("v2-04.3-skip-fe.png")
+        finally:
+            set_fe_qualification(True)
+        return
     if slice_id == "03.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", [
@@ -918,6 +961,36 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "04.3":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const d=window.__v6.state().draft;"
+            "const crewCheck=$('#check-crew')?$('#check-crew').innerText.replace(/\\s+/g,' ').trim():null;"
+            "$('#nav-launch').click();"
+            "const crewChip=$('#lc-crew')?$('#lc-crew').innerText.replace(/\\s+/g,' ').trim():null;"
+            "$('#nav-draft').click();"
+            "return {crewCheck, crewChip,"
+            "n4Emp:$('#emp-N4')?$('#emp-N4').innerText.replace(/\\s+/g,' ').trim():null,"
+            "n4Row:$('#nodeRow-N4')?$('#nodeRow-N4').innerText.replace(/\\s+/g,' ').trim():null,"
+            "skipped:d.nodes.filter(n=>n.skipped).length,"
+            "mappingCount:new Set(Object.values(d.mapping)).size,"
+            "badge:$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null,"
+            "toast:toast()};};\n"
+            + "    R.full=gen('对账页要支持差异导出');\n"
+            + "    R.fullSnap=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=crew]').click();\n"
+            + "    R.gapSnap=snap();\n"
+            + "    const ri=$('#reviseInput'); ri.value='跳过节点：前端实现与自测'; fire(ri,'input'); fire(ri,'change');\n"
+            + "    $('#reviseApply').click();\n"
+            + "    R.skipSnap=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     return (
         "(() => {\n" + common
         + f"    R.draft=gen({json.dumps(INPUT, ensure_ascii=False)});\n"
@@ -967,6 +1040,8 @@ def compute_parity(
     if slice_id == "04.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "04.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "04.3" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -1345,6 +1420,49 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "04.3":
+        phase = phase_dumps or {}
+
+        def has3(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        real = {
+            "full": has3("full", "7 人已匹配")
+                and has3("full", "crew 7 人匹配")
+                and has3("full", "人齐")
+                and not has3("full", "缺 前端实现与自测"),
+            "gap": has3("gap", "缺 前端实现与自测")
+                and has3("gap", "crew 缺岗位")
+                and has3("gap", "无匹配岗位")
+                and has3("gap", "未全绿"),
+            "skip": has3("skip", "已跳过")
+                and has3("skip", "6 人已匹配")
+                and has3("skip", "crew 6 人匹配")
+                and has3("skip", "可开工")
+                and not has3("skip", "缺 前端实现与自测")
+                and not has3("skip", "未全绿"),
+        }
+        fs = dom.get("fullSnap") or {}
+        gs = dom.get("gapSnap") or {}
+        ss = dom.get("skipSnap") or {}
+        parity["crew_gate"] = {
+            "prototype": {"full": fs, "gap": gs, "skip": ss},
+            "real_client": real,
+            "match": (
+                "7 人已匹配" in (fs.get("crewCheck") or "")
+                and fs.get("crewChip") == "crew 7 人匹配"
+                and "缺 前端实现与自测" in (gs.get("crewCheck") or "")
+                and gs.get("crewChip") == "crew 缺岗位"
+                and gs.get("n4Emp") == "无匹配岗位"
+                and gs.get("badge") == "未全绿"
+                and "6 人已匹配" in (ss.get("crewCheck") or "")
+                and ss.get("crewChip") == "crew 6 人匹配"
+                and "已跳过" in (ss.get("n4Row") or "")
+                and ss.get("skipped") == 1
+                and ss.get("badge") == "可开工"
+                and all(real.values())
+            ),
+        }
     return checks, parity
 
 
@@ -1375,7 +1493,7 @@ def main() -> int:
     if not binary.is_file():
         raise SystemExit(f"release client missing: {binary}")
 
-    fixture = seed_standard_team() if slice_id == "03.4" else None
+    fixture = seed_standard_team() if slice_id in ("03.4", "04.3") else None
     cli_context = prototype_cli_fixture() if slice_id == "03.5" else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
@@ -1428,6 +1546,8 @@ def main() -> int:
         parity_keys += ("goal_gate",)
     if slice_id == "04.2":
         parity_keys += ("route_gate",)
+    if slice_id == "04.3":
+        parity_keys += ("crew_gate",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

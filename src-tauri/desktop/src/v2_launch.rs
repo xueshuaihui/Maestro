@@ -469,6 +469,13 @@ pub fn compute_crew(
         if node.get("type").and_then(Value::as_str) != Some("agent") {
             continue;
         }
+        if node
+            .get("skipped")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            continue;
+        }
         let Some(node_id) = node.get("id").and_then(Value::as_str) else {
             continue;
         };
@@ -949,6 +956,7 @@ impl V2LaunchRuntime {
                 .and_then(|value| serde_json::from_str::<Value>(&value.to_string()).ok())
                 .unwrap_or_else(|| json!({}))
         });
+        apply_skipped_flags(&mut draft, object);
         let nodes = draft
             .get("nodes")
             .and_then(Value::as_array)
@@ -1163,28 +1171,47 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
         .as_deref()
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_default();
-    let missing_nodes: Vec<String> = draft
-        .get("nodes")
-        .and_then(Value::as_array)
-        .map(|nodes| {
-            nodes
-                .iter()
-                .filter(|node| {
-                    node.get("type").and_then(Value::as_str) == Some("agent")
-                        && node
-                            .get("id")
-                            .and_then(Value::as_str)
-                            .and_then(|id| crew_mapping.get(id))
-                            .map(String::is_empty)
-                            .unwrap_or(true)
-                })
-                .filter_map(|node| node.get("name").and_then(Value::as_str))
-                .map(str::to_string)
-                .collect()
+    let crew = crew_check(&route_nodes, &crew_mapping);
+    vec![
+        LaunchCheck {
+            k: "goal",
+            name: "目标可执行",
+            ok: goal_ok,
+            detail: goal_detail,
+        },
+        route,
+        crew,
+        env_check(db, &draft),
+    ]
+}
+
+/// `docs/04 §4` crew gate: every active agent node (not `skipped`) must have a
+/// mapped executor. Approval and skipped nodes never count as a gap; wording
+/// matches prototype `ldChecks()` (`缺 <节点名>、…` / `<N> 人已匹配`).
+fn crew_check(
+    nodes: &[Value],
+    crew_mapping: &std::collections::HashMap<String, String>,
+) -> LaunchCheck {
+    let missing_nodes: Vec<String> = nodes
+        .iter()
+        .filter(|node| node.get("type").and_then(Value::as_str) == Some("agent"))
+        .filter(|node| {
+            !node
+                .get("skipped")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
         })
-        .unwrap_or_default();
-    let crew_ok =
-        missing_nodes.is_empty() && !crew_mapping.is_empty() && draft.get("nodes").is_some();
+        .filter(|node| {
+            node.get("id")
+                .and_then(Value::as_str)
+                .and_then(|id| crew_mapping.get(id))
+                .map(String::is_empty)
+                .unwrap_or(true)
+        })
+        .filter_map(|node| node.get("name").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect();
+    let crew_ok = missing_nodes.is_empty();
     let crew_detail = if !missing_nodes.is_empty() {
         format!("缺 {}", missing_nodes.join("、"))
     } else {
@@ -1196,22 +1223,48 @@ fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
                 .len()
         )
     };
-    vec![
-        LaunchCheck {
-            k: "goal",
-            name: "目标可执行",
-            ok: goal_ok,
-            detail: goal_detail,
-        },
-        route,
-        LaunchCheck {
-            k: "crew",
-            name: "人齐",
-            ok: crew_ok,
-            detail: crew_detail,
-        },
-        env_check(db, &draft),
-    ]
+    LaunchCheck {
+        k: "crew",
+        name: "人齐",
+        ok: crew_ok,
+        detail: crew_detail,
+    }
+}
+
+/// Preserve user-skipped node flags across draft revisions: the revise path
+/// sends `draft_json` carrying the current node ids flagged `skipped` so a
+/// re-inferred draft (`raw_input` present) keeps `跳过节点：…` in effect.
+fn apply_skipped_flags(draft: &mut Value, params: &serde_json::Map<String, Value>) {
+    let Some(provided) = params
+        .get("draft_json")
+        .and_then(Value::as_str)
+        .and_then(|text| serde_json::from_str::<Value>(text).ok())
+    else {
+        return;
+    };
+    let skipped_ids: Vec<String> = provided
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes
+                .iter()
+                .filter(|node| node.get("skipped").and_then(Value::as_bool) == Some(true))
+                .filter_map(|node| node.get("id").and_then(Value::as_str))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    if skipped_ids.is_empty() {
+        return;
+    }
+    if let Some(nodes) = draft.get_mut("nodes").and_then(Value::as_array_mut) {
+        for node in nodes {
+            let id = node.get("id").and_then(Value::as_str).unwrap_or("");
+            if skipped_ids.iter().any(|skipped| skipped == id) {
+                node["skipped"] = json!(true);
+            }
+        }
+    }
 }
 
 /// `docs/04 §4` route gate: the route is only runnable when a flow is
@@ -1471,6 +1524,14 @@ mod crew_tests {
         assert_eq!(names["N4"], "前端工程师 A");
         assert_eq!(mapping.get("N8"), None, "approval node has no employee");
 
+        // Skipped agent nodes are not assigned at all (revised away).
+        let mut skipped_nodes = nodes.to_vec();
+        skipped_nodes[3]["skipped"] = json!(true);
+        let (mapping, names) =
+            compute_crew(&db, "tv-test", &skipped_nodes).expect("compute crew skipped");
+        assert_eq!(mapping.get("N4"), None, "skipped node is not assigned");
+        assert_eq!(names.get("N4"), None);
+
         db.with_mut(|conn| {
             conn.execute(
                 "DELETE FROM employee_role_qualifications WHERE employee_id='E3'",
@@ -1485,6 +1546,62 @@ mod crew_tests {
             None,
             "empty role is never silently filled"
         );
+    }
+
+    #[test]
+    fn v2_crew_gate_excludes_approval_and_skipped_nodes() {
+        let draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().unwrap().clone();
+        let mut mapping: std::collections::HashMap<String, String> =
+            std::collections::HashMap::new();
+        for (id, emp) in [
+            ("N1", "E1"),
+            ("N2", "E2"),
+            ("N3", "E3"),
+            ("N4", "E4"),
+            ("N5", "E5"),
+            ("N6", "E6"),
+            ("N7", "E7"),
+            ("N9", "E1"),
+        ] {
+            mapping.insert(id.to_string(), emp.to_string());
+        }
+        // Approval node N8 has no mapping and must not be counted as a gap.
+        let full = crew_check(&nodes, &mapping);
+        assert_eq!(full.k, "crew");
+        assert_eq!(full.name, "人齐");
+        assert!(full.ok);
+        assert_eq!(full.detail, "7 人已匹配");
+
+        // Single role gap: only "前端实现与自测" is missing.
+        let mut gap_one = mapping.clone();
+        gap_one.remove("N4");
+        let one = crew_check(&nodes, &gap_one);
+        assert!(!one.ok);
+        assert_eq!(one.detail, "缺 前端实现与自测");
+
+        // Multiple gaps join node names with "、".
+        let mut gap = gap_one.clone();
+        gap.remove("N2");
+        let two = crew_check(&nodes, &gap);
+        assert_eq!(two.detail, "缺 PRD 基线、前端实现与自测");
+
+        // Skipping the gapped node clears the gap; 6 remaining people matched.
+        let mut skipped_nodes = nodes.clone();
+        skipped_nodes[3]["skipped"] = json!(true);
+        let after_skip = crew_check(&skipped_nodes, &gap_one);
+        assert!(after_skip.ok);
+        assert_eq!(after_skip.detail, "6 人已匹配");
+
+        // apply_skipped_flags keeps `跳过节点：…` across re-inferred drafts.
+        let mut merged = infer_draft("对账页要支持差异导出", None);
+        let params = json!({
+            "draft_json": r#"{"nodes":[{"id":"N4","skipped":true}]}"#
+        });
+        apply_skipped_flags(&mut merged, params.as_object().unwrap());
+        let merged_nodes = merged["nodes"].as_array().unwrap();
+        assert_eq!(merged_nodes[3]["skipped"], json!(true));
+        assert!(merged_nodes[0].get("skipped").is_none());
     }
 }
 

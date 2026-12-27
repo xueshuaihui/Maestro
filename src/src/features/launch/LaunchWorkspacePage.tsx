@@ -27,6 +27,7 @@ interface DraftNodeView {
   readonly type: string;
   readonly local: boolean;
   readonly deps: readonly string[];
+  readonly skipped?: boolean;
 }
 
 interface DraftPayload {
@@ -179,6 +180,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     nextTitle: string,
     nextAcceptance: readonly string[],
     toast?: string,
+    nextNodes?: readonly DraftNodeView[],
   ) => {
     if (!state.plan) return;
     setBusy(true);
@@ -195,6 +197,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         flowKey: state.flowKey,
         title: nextTitle,
         acceptance: [...nextAcceptance],
+        ...(nextNodes ? { draftJson: JSON.stringify({ nodes: nextNodes }) } : {}),
       });
       const validation = await client.validatePlan(plan.executionPlanId);
       const next: DraftState = {
@@ -202,6 +205,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         plan,
         title: nextTitle,
         acceptance: [...nextAcceptance],
+        ...(nextNodes ? { nodes: nextNodes } : {}),
         checks: [...(validation.checks ?? [])],
         ready: validation.ready ?? false,
       };
@@ -438,9 +442,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       return;
     }
     let nextAcceptance = [...draft.acceptance];
+    let nextNodes: readonly DraftNodeView[] | undefined;
     let effect = "";
     const add = /再加(?:一条|两条)?验收[:：]?\s*(.+)$/.exec(text);
     const del = /删(?:掉|除|一条)?验收[:：]?\s*(.+)$/.exec(text);
+    const skip = /跳过\s*(?:节点)?\s*[:：]?\s*(.+)$/.exec(text);
     if (add?.[1]) {
       const line = add[1].trim();
       nextAcceptance = [...nextAcceptance, line];
@@ -449,15 +455,33 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       const line = del[1].trim();
       nextAcceptance = nextAcceptance.filter((item) => item !== line);
       effect = `删验收：${line}`;
+    } else if (skip?.[1]) {
+      const name = skip[1].trim();
+      const hit = draft.nodes.find((node) => node.name.includes(name) || node.id === name);
+      if (!hit) {
+        setError(toAppError(new Error(`没找到节点「${name}」`), "cid-v2-launch"));
+        return;
+      }
+      nextNodes = draft.nodes.map((node) =>
+        node.id === hit.id ? { ...node, skipped: true } : node,
+      );
+      effect = `跳过节点：${hit.name}`;
     } else if (/只留一条验收|验收不足/.test(text)) {
       nextAcceptance = [draft.acceptance[0] || "导出结果与页面一致"];
       effect = "验收只留 1 条 → goal 红";
     } else {
-      setError(toAppError(new Error("未命中修订规则；支持「再加一条验收：…」「删一条验收：…」"), "cid-v2-launch"));
+      setError(
+        toAppError(
+          new Error(
+            "未命中修订规则；支持「再加一条验收：…」「删一条验收：…」「跳过节点：…」",
+          ),
+          "cid-v2-launch",
+        ),
+      );
       return;
     }
     setReviseText("");
-    void persistDraft(draft, draft.title, nextAcceptance, `已改一处：${effect}`);
+    void persistDraft(draft, draft.title, nextAcceptance, `已改一处：${effect}`, nextNodes);
   }, [draft, persistDraft, reviseText]);
 
   return (
@@ -648,7 +672,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                 </div>
                 <div>
                   <span>跳过</span>
-                  <span id="snapSkipped">0 个</span>
+                  <span id="snapSkipped">{`${draft.nodes.filter((node) => node.skipped).length} 个`}</span>
                 </div>
               </div>
               <div style={{ marginTop: 12 }}>
@@ -663,6 +687,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   {draft.nodes.map((node) => (
                     <div key={node.id} id={`nodeRow-${node.id}`}>
                       <b>{node.name}</b>
+                      {node.skipped ? <span id={`skipBadge-${node.id}`}>已跳过</span> : null}
                       <span>{node.id}</span>
                       <span id={`emp-${node.id}`}>
                         {node.type === "approval"

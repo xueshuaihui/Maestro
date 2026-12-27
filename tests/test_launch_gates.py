@@ -186,7 +186,27 @@ def main() -> int:
         check(token in page, f"V2-04.2 frontend route/snapshot missing: {token}")
     check("lc-route" not in page, "launch chips stay at four keys (prototype has no #lc-route)")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route gate")
+    # 9. V2-04.3 crew gate: active agent nodes need executors; approval /
+    #    skipped nodes never count as gaps; skip revision persists.
+    for token in (
+        "fn crew_check(",
+        'name: "人齐"',
+        'format!("缺 {}", missing_nodes.join("、"))',
+        '"{} 人已匹配"',
+        "fn apply_skipped_flags(",
+        "apply_skipped_flags(&mut draft, object);",
+    ):
+        check(token in runtime, f"V2-04.3 backend crew wording missing: {token}")
+    for token in (
+        "已跳过",
+        'id={`skipBadge-${node.id}`}',
+        "跳过节点：${hit.name}",
+        "draftJson: JSON.stringify({ nodes: nextNodes })",
+        "node.skipped",
+    ):
+        check(token in page, f"V2-04.3 frontend skip/crew missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew gate")
     return 0
 
 
