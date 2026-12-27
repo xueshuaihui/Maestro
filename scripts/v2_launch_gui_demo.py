@@ -77,6 +77,8 @@ ANCHOR_TOKENS = {
     "#check-goal": "目标可执行",
     "#check-route": "路线可跑",
     "#nodeRow-N4": "前端实现与自测",
+    "#envFail": "env 阻断：",
+    "#launchBtn": "开工 ⌘↵",
 }
 
 
@@ -222,6 +224,37 @@ def set_fixture_cli_unhealthy() -> None:
             "WHERE source = 'v2-fixture'"
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def set_fixture_cli_healthy() -> None:
+    """Restore each fixture CLI to its original health/auth state."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        for iid, health, auth in (
+            ("v2-cli-dsh", "healthy", "valid"),
+            ("v2-cli-cursor", "healthy", "valid"),
+            ("v2-cli-codex", "healthy", "valid"),
+            ("v2-cli-claude", "unhealthy", "expired"),
+            ("v2-cli-wb", "healthy", "valid"),
+        ):
+            conn.execute(
+                "UPDATE cli_installations SET health_state = ?, auth_state = ? "
+                "WHERE installation_id = ?",
+                (health, auth, iid),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def workflow_run_count() -> int:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        return int(conn.execute("SELECT COUNT(*) FROM workflow_runs").fetchone()[0])
     finally:
         conn.close()
 
@@ -619,6 +652,78 @@ def run_gui_scenario(
         finally:
             set_fe_qualification(True)
         return
+    if slice_id == "04.4":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "env 3 个健康 CLI",
+            "执行器：3 个健康 / 共 5 个",
+            "环境就绪",
+            "可开工",
+        ])
+        session.dump_read(
+            ["env 3 个健康 CLI", "执行器：3 个健康 / 共 5 个", "可开工"],
+            "env-healthy",
+            absent=["env 0 个健康 CLI", "env 阻断：", "四检未全绿，按钮禁用"],
+        )
+        session.phase_dumps["healthy"] = session.dump
+        session.screenshot("v2-04.4-env-healthy.png")
+
+        set_fixture_cli_unhealthy()
+        runs_before = workflow_run_count()
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "env 0 个健康 CLI",
+            "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具",
+            "env 阻断：",
+            "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
+            "去接入",
+            "未全绿",
+            "四检未全绿，按钮禁用",
+        ])
+        session.dump_read(
+            ["env 0 个健康 CLI",
+             "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具",
+             "env 阻断：",
+             "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
+             "去接入",
+             "未全绿",
+             "四检未全绿，按钮禁用"],
+            "env-zero-blocked",
+            absent=["env 3 个健康 CLI", "执行器：3 个健康 / 共 5 个",
+                    "一次提交：需求 + 方案 + 映射 + 执行器计划"],
+        )
+        # Attempt the blocked launch through the GUI: no Run row may be created.
+        attempt = run(runner, [session.axctl, "press", str(session.pid), "开工 ⌘↵"])
+        time.sleep(1.0)
+        runs_after = workflow_run_count()
+        session.steps.append({
+            "action": "launch_attempt", "target": "开工 ⌘↵",
+            "exit": attempt.returncode, "stderr": attempt.stderr[-200:],
+            "runs_before": runs_before, "runs_after": runs_after,
+            "verdict": "PASS" if runs_before == runs_after else "FAIL",
+        })
+        session.dump_read(
+            ["未全绿", "四检未全绿，按钮禁用", "env 阻断："],
+            "env-still-blocked-after-launch-attempt",
+        )
+        session.phase_dumps["zero"] = session.dump
+        session.screenshot("v2-04.4-env-zero-blocked.png")
+
+        set_fixture_cli_healthy()
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "env 3 个健康 CLI",
+            "执行器：3 个健康 / 共 5 个",
+            "可开工",
+        ])
+        session.dump_read(
+            ["env 3 个健康 CLI", "执行器：3 个健康 / 共 5 个", "可开工"],
+            "env-restored",
+            absent=["env 0 个健康 CLI", "env 阻断：", "四检未全绿，按钮禁用"],
+        )
+        session.phase_dumps["restored"] = session.dump
+        session.screenshot("v2-04.4-env-restored.png")
+        return
     if slice_id == "03.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", [
@@ -961,6 +1066,32 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "04.4":
+        return (
+            "(() => {\n" + common
+            + "    const snap=()=>{"
+            "$('#nav-draft').click();"
+            "const checkEnv=$('#check-env')?$('#check-env').innerText.replace(/\\s+/g,' ').trim():null;"
+            "const envFailEl=$('#envFail');"
+            "const envFail=envFailEl?envFailEl.innerText.replace(/\\s+/g,' ').trim():null;"
+            "const badge=$('#draftReadyBadge')?$('#draftReadyBadge').innerText:null;"
+            "const btn=$('#launchBtn')?{disabled:$('#launchBtn').hasAttribute('disabled'),text:$('#launchBtn').innerText}:null;"
+            "$('#nav-launch').click();"
+            "const envChip=$('#lc-env')?$('#lc-env').innerText.replace(/\\s+/g,' ').trim():null;"
+            "$('#nav-draft').click();"
+            "return {envChip, checkEnv, envFail, badge, btn};};\n"
+            + "    R.full=gen('对账页要支持差异导出');\n"
+            + "    R.healthy=snap();\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=env]').click();\n"
+            + "    R.zero=snap();\n"
+            + "    $('#nav-executors').click();\n"
+            + "    $('[data-act=toggleAllBad]').click();\n"
+            + "    gen('对账页要支持差异导出');\n"
+            + "    R.restored=snap();\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "04.3":
         return (
             "(() => {\n" + common
@@ -1042,6 +1173,8 @@ def compute_parity(
     if slice_id == "04.2" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "04.3" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "04.4" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -1463,6 +1596,68 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "04.4":
+        phase = phase_dumps or {}
+
+        def has4(name: str, token: str) -> bool:
+            return token in phase.get(name, "")
+
+        attempt = next(
+            (s for s in steps if s.get("action") == "launch_attempt"), None
+        )
+        real = {
+            "healthy": has4("healthy", "env 3 个健康 CLI")
+                and has4("healthy", "执行器：3 个健康 / 共 5 个")
+                and has4("healthy", "可开工")
+                and not has4("healthy", "env 阻断："),
+            "zero": has4("zero", "env 0 个健康 CLI")
+                and has4(
+                    "zero",
+                    "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具",
+                )
+                and has4("zero", "env 阻断：")
+                and has4("zero", "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。")
+                and has4("zero", "去接入")
+                and has4("zero", "未全绿")
+                and has4("zero", "四检未全绿，按钮禁用"),
+            "restored": has4("restored", "env 3 个健康 CLI")
+                and has4("restored", "执行器：3 个健康 / 共 5 个")
+                and has4("restored", "可开工")
+                and not has4("restored", "env 阻断："),
+            "no_run_created_on_blocked_launch": (
+                attempt is not None
+                and attempt.get("runs_before") is not None
+                and attempt.get("runs_before") == attempt.get("runs_after")
+            ),
+        }
+        ph = dom.get("healthy") or {}
+        pz = dom.get("zero") or {}
+        pr = dom.get("restored") or {}
+        parity["env_gate"] = {
+            "prototype": {"healthy": ph, "zero": pz, "restored": pr},
+            "real_client": real,
+            "launch_attempt": attempt,
+            "match": (
+                ph.get("envChip") == "env 3 个健康 CLI"
+                and "执行器：3 个健康 / 共 5 个" in (ph.get("checkEnv") or "")
+                and ph.get("envFail") is None
+                and ph.get("badge") == "可开工"
+                and (ph.get("btn") or {}).get("disabled") is False
+                and pz.get("envChip") == "env 0 个健康 CLI"
+                and "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具"
+                    in (pz.get("checkEnv") or "")
+                and "env 阻断：" in (pz.get("envFail") or "")
+                and "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。"
+                    in (pz.get("envFail") or "")
+                and "去接入" in (pz.get("envFail") or "")
+                and pz.get("badge") == "未全绿"
+                and (pz.get("btn") or {}).get("disabled") is True
+                and pr.get("envChip") == "env 3 个健康 CLI"
+                and pr.get("envFail") is None
+                and pr.get("badge") == "可开工"
+                and all(real.values())
+            ),
+        }
     return checks, parity
 
 
@@ -1494,7 +1689,7 @@ def main() -> int:
         raise SystemExit(f"release client missing: {binary}")
 
     fixture = seed_standard_team() if slice_id in ("03.4", "04.3") else None
-    cli_context = prototype_cli_fixture() if slice_id == "03.5" else no_fixture()
+    cli_context = prototype_cli_fixture() if slice_id in ("03.5", "04.4") else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
     cli_fixture = None
@@ -1548,6 +1743,8 @@ def main() -> int:
         parity_keys += ("route_gate",)
     if slice_id == "04.3":
         parity_keys += ("crew_gate",)
+    if slice_id == "04.4":
+        parity_keys += ("env_gate",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

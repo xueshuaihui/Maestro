@@ -414,6 +414,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const agentCount = draft.nodes.filter((node) => node.type === "agent").length;
   const approvalCount = draft.nodes.filter((node) => node.type === "approval").length;
   const executorCount = new Set(Object.values(draft.crewNames)).size;
+  const healthyNow = draft.plan ? draft.envHealthy : cliCatalog.healthy;
 
   const chipFor = (key: string, label: string): string => {
     const check = displayChecks.find((item) => item.k === key);
@@ -572,6 +573,21 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
           </Card>
           {draft.plan !== null ? (
             <Card title="草案与四检" id="draftCard" style={{ marginTop: 16 }}>
+              {healthyNow === 0 ? (
+                <div id="envFail" role="alert" style={{ marginBottom: 8 }}>
+                  <b>env 阻断：</b>
+                  本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。{" "}
+                  <Button
+                    id="envFailGo"
+                    size="small"
+                    onClick={() => {
+                      window.location.hash = "#/startup-cli";
+                    }}
+                  >
+                    去接入
+                  </Button>
+                </div>
+              ) : null}
               <span id="draftReadyBadge">{liveReady ? "可开工" : "未全绿"}</span>
               <div style={{ marginTop: 10 }}>
                 <span id="draftFlowBadge">{draft.flowName}</span>

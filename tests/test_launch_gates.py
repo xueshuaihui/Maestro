@@ -206,7 +206,28 @@ def main() -> int:
     ):
         check(token in page, f"V2-04.3 frontend skip/crew missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew gate")
+    # 10. V2-04.4 env gate: healthy >= 1 and every active agent node has a tool;
+    #     zero healthy CLI blocks with fixed wording and no fallback banner.
+    for token in (
+        "fn env_gate_check(",
+        'name: "环境就绪"',
+        '"本机没有健康 CLI，开工不可提交 · 去接入 "',
+        '"执行器：{healthy} 个健康 / 共 {total} 个"',
+        '" · {no_tool} 个节点没有可执行的工具"',
+        "env_gate_check(healthy, total, no_tool)",
+    ):
+        check(token in runtime, f"V2-04.4 backend env wording missing: {token}")
+    for token in (
+        'id="envFail"',
+        "env 阻断：",
+        "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
+        "去接入",
+        'id="envFailGo"',
+        "healthyNow",
+    ):
+        check(token in page, f"V2-04.4 frontend env banner missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate")
     return 0
 
 

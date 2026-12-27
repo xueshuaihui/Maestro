@@ -1328,6 +1328,13 @@ fn env_check(db: &Db, draft: &Value) -> LaunchCheck {
                 .count()
         })
         .unwrap_or(0);
+    env_gate_check(healthy, total, no_tool)
+}
+
+/// `docs/04 §4` env gate wording: 0 healthy CLI always leads with the block
+/// prefix; `执行器：N 个健康 / 共 M 个` is always present; unresolved active
+/// agent nodes append ` · K 个节点没有可执行的工具`. No fallback is implied.
+fn env_gate_check(healthy: usize, total: usize, no_tool: usize) -> LaunchCheck {
     let ok = healthy > 0 && no_tool == 0;
     let mut detail = String::new();
     if healthy == 0 {
@@ -1813,5 +1820,35 @@ mod tool_tests {
         assert_eq!(no_flow.detail, "未确定 · 9 个节点 · 含人工审批");
         let missing = route_check(None, "未确定", &nodes);
         assert!(!missing.ok);
+    }
+
+    #[test]
+    fn v2_env_gate_wording_and_no_fallback() {
+        let healthy = env_gate_check(3, 5, 0);
+        assert_eq!(healthy.k, "env");
+        assert_eq!(healthy.name, "环境就绪");
+        assert!(healthy.ok);
+        assert_eq!(healthy.detail, "执行器：3 个健康 / 共 5 个");
+
+        let zero = env_gate_check(0, 5, 8);
+        assert!(!zero.ok);
+        assert_eq!(
+            zero.detail,
+            "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具"
+        );
+
+        let partial = env_gate_check(3, 5, 1);
+        assert!(!partial.ok);
+        assert_eq!(
+            partial.detail,
+            "执行器：3 个健康 / 共 5 个 · 1 个节点没有可执行的工具"
+        );
+
+        let zero_no_nodes = env_gate_check(0, 5, 0);
+        assert!(!zero_no_nodes.ok);
+        assert_eq!(
+            zero_no_nodes.detail,
+            "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个"
+        );
     }
 }
