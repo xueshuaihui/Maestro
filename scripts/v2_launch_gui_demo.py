@@ -742,6 +742,31 @@ class GuiSession:
         })
 
 
+def parse_metrics_dump(dump: str) -> dict:
+    """Read the five #metricsBar slots from an axctl dump (ordered V= texts)."""
+    values = re.findall(r"V=\[([^\]]*)\]", dump)
+    for i in range(len(values) - 11):
+        if (
+            values[i] == "必填"
+            and values[i + 2] == "输入"
+            and values[i + 4] == "次"
+            and values[i + 5] == "点击"
+            and values[i + 7] == "次"
+            and values[i + 8] == "已用"
+            and values[i + 10] == "秒"
+            and values[i + 11] == "目标 ≤ 90 s（标签）"
+        ):
+            return {
+                "req": values[i + 1],
+                "inputs": values[i + 3],
+                "clicks": values[i + 6],
+                "used": values[i + 9],
+                "goal": values[i + 11],
+                "over_badge": "超 90 s" in values[i + 12 : i + 14],
+            }
+    return {}
+
+
 def run_gui_scenario(
     session: GuiSession,
     slice_id: str,
@@ -1192,6 +1217,98 @@ def run_gui_scenario(
                 and state_after_second == "created"
                 and plan_state_after == "launched"
                 and runs_after == runs_before + 1
+            ) else "FAIL",
+        })
+        return
+    if slice_id == "09.1":
+        session.dump_read(
+            ["必填", "输入", "点击", "已用", "目标 ≤ 90 s（标签）"],
+            "metrics-bar-initial",
+        )
+        m_initial = parse_metrics_dump(session.dump)
+        session.phase_dumps["initial"] = session.dump
+        session.screenshot("v2-09.1-initial.png")
+        session.steps.append({
+            "action": "metrics_readings", "target": "initial",
+            "readings": m_initial,
+            "verdict": "PASS" if (
+                m_initial.get("req") == "0"
+                and m_initial.get("inputs") == "0"
+                and m_initial.get("clicks") == "0"
+                and m_initial.get("goal") == "目标 ≤ 90 s（标签）"
+                and re.match(r"^\d+\.\d$", str(m_initial.get("used") or ""))
+                and not m_initial.get("over_badge")
+            ) else "FAIL",
+        })
+
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        time.sleep(0.4)
+        session.refresh()
+        m_input = parse_metrics_dump(session.dump)
+        session.phase_dumps["input"] = session.dump
+        session.steps.append({
+            "action": "metrics_readings", "target": "after-plain-input",
+            "readings": m_input,
+            "verdict": "PASS" if (
+                m_input.get("inputs") == "1" and m_input.get("clicks") == "0"
+            ) else "FAIL",
+        })
+
+        session.press("生成开工方案", ["可开工", "开工 ⌘↵"])
+        time.sleep(0.4)
+        session.refresh()
+        m_generated = parse_metrics_dump(session.dump)
+        session.phase_dumps["generated"] = session.dump
+        session.steps.append({
+            "action": "metrics_readings", "target": "after-generate",
+            "readings": m_generated,
+            "verdict": "PASS" if (
+                m_generated.get("inputs") == "1"
+                and int(m_generated.get("clicks") or "0") >= 1
+            ) else "FAIL",
+        })
+
+        session.type_into("草案标题", "对账差异导出")
+        session.type_into("草案标题", "对账差异导出页")
+        time.sleep(0.4)
+        session.refresh()
+        m_edited = parse_metrics_dump(session.dump)
+        session.phase_dumps["edited"] = session.dump
+        session.screenshot("v2-09.1-edited.png")
+        session.steps.append({
+            "action": "metrics_readings", "target": "after-title-edited-twice",
+            "readings": m_edited,
+            "verdict": "PASS" if (
+                m_edited.get("inputs") == "2"
+                and m_edited.get("clicks") == m_generated.get("clicks")
+            ) else "FAIL",
+        })
+
+        deadline = time.time() + 125
+        over = False
+        while time.time() < deadline:
+            session.refresh()
+            if "超 90 s" in session.dump:
+                over = True
+                break
+            time.sleep(1.0)
+        session.dump_read(
+            ["超 90 s", "目标 ≤ 90 s（标签）", "已用"],
+            "metrics-bar-over-90",
+        )
+        m_over = parse_metrics_dump(session.dump)
+        session.phase_dumps["over"] = session.dump
+        session.screenshot("v2-09.1-over90.png")
+        session.steps.append({
+            "action": "metrics_over_90",
+            "target": "metricsBar",
+            "readings": m_over,
+            "badge_seen": over,
+            "verdict": "PASS" if (
+                over
+                and m_over.get("over_badge") is True
+                and float(m_over.get("used") or "0") > 90.0
+                and m_over.get("inputs") == "2"
             ) else "FAIL",
         })
         return
@@ -2116,6 +2233,46 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "09.1":
+        return (
+            "(async () => {\n" + common
+            + "    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));\n"
+            + "    const txt=(sel)=>{const el=document.querySelector(sel);"
+            "return el?el.innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    const read=()=>({bar:txt('#metricsBar'),req:txt('#mReq'),inputs:txt('#mIn'),"
+            "clicks:txt('#mClick'),used:txt('#mUsed'),goal:txt('#mGoal'),"
+            "goalTitle:$('#mGoal')?$('#mGoal').getAttribute('title'):null,"
+            "over:!!$('#metricsBar')&&/over/.test($('#metricsBar').className),"
+            "badge:!!$('#metricsBar')&&$('#metricsBar').innerText.indexOf('超 90 s')>=0});\n"
+            + "    const setVal=(sel,v)=>{const el=$(sel); if(!el) throw new Error('missing '+sel);"
+            "el.value=v; fire(el,'input'); fire(el,'change');};\n"
+            + "    const initial=read();\n"
+            + "    setVal('#plainInput','对账页要支持差异导出');\n"
+            + "    await sleep(260);\n"
+            + "    const afterInput=read();\n"
+            + "    $('#genDraft').click();\n"
+            + "    await sleep(260);\n"
+            + "    const afterGen=read();\n"
+            + "    setVal('#draftTitle','对账差异导出');\n"
+            + "    await sleep(260);\n"
+            + "    const afterEdit1={read:read(),inputs:window.__v6.metrics().inputs,fields:Object.keys(window.__v6.metrics().fields)};\n"
+            + "    setVal('#draftTitle','对账差异导出页');\n"
+            + "    await sleep(260);\n"
+            + "    const afterEdit2={read:read(),inputs:window.__v6.metrics().inputs,fields:Object.keys(window.__v6.metrics().fields)};\n"
+            + "    window.__v6.state().metrics.start=Date.now()-95000;\n"
+            + "    if(typeof render==='function') render();\n"
+            + "    await sleep(350);\n"
+            + "    const over={read:read(),elapsed:window.__v6.metrics().start};\n"
+            + "    const d=window.__v6.state().draft;\n"
+            + "    R.draft={launchBtn:$('#launchBtn')?{disabled:$('#launchBtn').hasAttribute('disabled'),text:$('#launchBtn').innerText}:null,"
+            "checks:Array.from(document.querySelectorAll('#checks .check')).map(x=>x.innerText.replace(/\\s+/g,' ')),"
+            "draftTitle:$('#draftTitle')?$('#draftTitle').value:null,"
+            "draftAcc:$('#draftAcc')?$('#draftAcc').value:null};\n"
+            + "    R.metrics={initial:initial,afterInput:afterInput,afterGen:afterGen,"
+            "afterEdit1:afterEdit1,afterEdit2:afterEdit2,over:over};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -2372,6 +2529,8 @@ def compute_parity(
     if slice_id == "08.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "08.2" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "09.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -3129,6 +3288,84 @@ def compute_parity(
             ),
             "note": "超窗失败文案与 #undoBtn 文案两侧逐字一致（无 RUN 号差异）；原型点击后由 100 ms tick 刷新倒计时/按钮，探针等待 350 ms 读取，真机由 simElapsed 即时定格 0.0s「撤回（窗口已过→会失败）」。原型未撤回态 Run state 为 `ready`（原型交互态命名），真机 DB `workflow_runs.state` 为 `created`（契约态命名），按语义对照 `ready ↔ created`（撤回成功后两侧同为 `cancelled`，见 08.1）；plan 保持 `launched`。",
         }
+    if slice_id == "09.1":
+        phase = phase_dumps or {}
+        pm = dom.get("metrics") or {}
+        p_init = pm.get("initial") or {}
+        p_in = pm.get("afterInput") or {}
+        p_gen = pm.get("afterGen") or {}
+        p_e1 = (pm.get("afterEdit1") or {}).get("read") or {}
+        p_e2 = (pm.get("afterEdit2") or {}).get("read") or {}
+        p_over = (pm.get("over") or {}).get("read") or {}
+        r_init = parse_metrics_dump(phase.get("initial", ""))
+        r_in = parse_metrics_dump(phase.get("input", ""))
+        r_gen = parse_metrics_dump(phase.get("generated", ""))
+        r_edit = parse_metrics_dump(phase.get("edited", ""))
+        r_over = parse_metrics_dump(phase.get("over", ""))
+
+        def int_or_none(value):
+            try:
+                return int(str(value))
+            except (TypeError, ValueError):
+                return None
+
+        def float_or_none(value):
+            try:
+                return float(str(value))
+            except (TypeError, ValueError):
+                return None
+
+        real = {
+            "req_zero": all(
+                item.get("req") == "0" for item in (r_init, r_in, r_gen, r_edit, r_over)
+            ),
+            "goal_text": r_init.get("goal") == "目标 ≤ 90 s（标签）",
+            "inputs_trajectory_0_1_1_2_2": [
+                item.get("inputs") for item in (r_init, r_in, r_gen, r_edit, r_over)
+            ] == ["0", "1", "1", "2", "2"],
+            "clicks_start_0": r_init.get("clicks") == "0",
+            "clicks_increase_on_generate": (int_or_none(r_gen.get("clicks")) or 0) >= 1,
+            "clicks_stable_on_title_edit": r_edit.get("clicks") == r_gen.get("clicks"),
+            "over_badge": r_over.get("over_badge") is True,
+            "over_used_gt_90": (float_or_none(r_over.get("used")) or 0.0) > 90.0,
+            "no_early_over": not r_gen.get("over_badge") and not r_edit.get("over_badge"),
+            "click_counts_match_prototype": (
+                r_gen.get("clicks") == p_gen.get("clicks")
+                and r_edit.get("clicks") == p_e2.get("clicks")
+            ),
+        }
+        proto_ok = (
+            p_init.get("req") == "0"
+            and p_init.get("inputs") == "0"
+            and p_init.get("clicks") == "0"
+            and p_init.get("goal") == "目标 ≤ 90 s（标签）"
+            and p_init.get("goalTitle") == "口径标签，不是读数"
+            and p_in.get("inputs") == "1"
+            and p_gen.get("inputs") == "1"
+            and (int_or_none(p_gen.get("clicks")) or 0) >= 1
+            and p_e1.get("inputs") == "2"
+            and p_e2.get("inputs") == "2"
+            and p_e1.get("clicks") == p_gen.get("clicks")
+            and p_e2.get("clicks") == p_gen.get("clicks")
+            and p_init.get("over") is False
+            and p_gen.get("over") is False
+            and p_over.get("over") is True
+            and p_over.get("badge") is True
+            and (float_or_none(p_over.get("used")) or 0.0) > 90.0
+        )
+        parity["metrics_bar"] = {
+            "prototype": {
+                "initial": p_init, "afterInput": p_in, "afterGen": p_gen,
+                "afterEdit1": p_e1, "afterEdit2": p_e2, "over": p_over,
+            },
+            "real_client": {
+                **real,
+                "initial": r_init, "afterInput": r_in,
+                "afterGenerate": r_gen, "afterEdited": r_edit, "over": r_over,
+            },
+            "match": proto_ok and all(real.values()),
+            "note": "四读数与目标标签两侧同构：必填恒 0；输入 0→1（一句话）→1（生成不增）→2（标题首次编辑 +1；同一字段再编辑不增）；点击随生成按钮 +1、标题编辑不增；已用读数格式 X.X 秒，真机真实等待至 90.4 s 出现「超 90 s」徽标且 >90.0，原型由探针把 start 拨回 95 s 并 render+350ms tick 得到同构态（真机 95 s 等待不必要）。#mGoal 的 title=「口径标签，不是读数」与 .metrics.over 红样式由 tests/test_launch_gates.py 第 20 段与截图 evidence/REQ-V2-09.1/screenshots/v2-09.1-over90.png 佐证（axctl dump 不暴露 class/title 属性）。",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -3609,6 +3846,8 @@ def main() -> int:
         parity_keys += ("withdraw_window",)
     if slice_id == "08.2":
         parity_keys += ("withdraw_expired",)
+    if slice_id == "09.1":
+        parity_keys += ("metrics_bar",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

@@ -694,3 +694,10 @@ body {
 #launchStrip .countdown { font-size: 12px; color: #6b7280; }
 #launchStrip .t button { cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; }
 #launchStrip .t button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* REQ-V2-09 timing bar: four readings + one goal tag; >90.0 turns red with badge */
+.metrics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.metrics .lb { font-size: 11.5px; color: #6b7280; }
+.metrics b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #111827; }
+.metrics .sep2 { width: 1px; height: 18px; background: #e5e7eb; }
+.metrics.over b { color: #dc2626; }

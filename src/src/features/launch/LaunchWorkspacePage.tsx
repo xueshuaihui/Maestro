@@ -185,6 +185,7 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [outcome, setOutcome] = useState("");
   const [launched, setLaunched] = useState<LaunchedState | null>(null);
   const [, setTick] = useState(0);
+  const [, setMetricsTick] = useState(0);
   const [reviseText, setReviseText] = useState("");
   const metricsRef = useRef<LaunchMetrics>({
     start: Date.now(),
@@ -603,6 +604,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     return () => window.clearInterval(timer);
   }, [launched]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setMetricsTick((value) => value + 1), 200);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const elapsedMsNow =
     launched === null ? 0 : Math.max(Date.now() - launched.at, launched.simElapsedMs ?? 0);
   const windowLeft = launched === null ? 0 : Math.max(0, 10 - elapsedMsNow / 1000);
@@ -614,6 +620,14 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         : windowLeft <= 0
           ? "撤回（窗口已过→会失败）"
           : `撤回（剩 ${windowLeft.toFixed(1)}s）`;
+
+  const frozenMetrics = metricsRef.current.frozen;
+  const metricsElapsed = frozenMetrics
+    ? frozenMetrics.elapsed
+    : Math.max(0, (Date.now() - metricsRef.current.start) / 1000);
+  const metricsInputs = frozenMetrics ? frozenMetrics.inputs : metricsRef.current.inputs;
+  const metricsClicks = frozenMetrics ? frozenMetrics.clicks : metricsRef.current.clicks;
+  const metricsOver = metricsElapsed > 90;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -866,6 +880,24 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         <WorkItemsPage client={client} />
       ) : (
         <div className="maestro-launch">
+          <div
+            className={`metrics${metricsOver ? " over" : ""}`}
+            id="metricsBar"
+            data-req="REQ-V2-09"
+            role="status"
+            aria-label="开工计时"
+          >
+            <span className="lb">必填</span><b id="mReq">0</b>
+            <span className="sep2" />
+            <span className="lb">输入</span><b id="mIn">{metricsInputs}</b><span className="lb">次</span>
+            <span className="sep2" />
+            <span className="lb">点击</span><b id="mClick">{metricsClicks}</b><span className="lb">次</span>
+            <span className="sep2" />
+            <span className="lb">已用</span><b id="mUsed">{metricsElapsed.toFixed(1)}</b><span className="lb">秒</span>
+            <span className="sep2" />
+            <span className="lb" id="mGoal" title="口径标签，不是读数">目标 ≤ 90 s（标签）</span>
+            {metricsOver ? <span className="badge r">超 90 s</span> : null}
+          </div>
           <Card title="从一句话到可开工" id="launchCard">
             <Typography.Paragraph>
               说清楚要做什么，系统给出流程、人、工具和四检；看一眼就能开工。
@@ -1087,7 +1119,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   type="text"
                   placeholder="例如：再加一条验收：导出要带时间戳"
                   value={reviseText}
-                  onChange={(event) => setReviseText(event.target.value)}
+                  onChange={(event) => {
+                    markInput("revise");
+                    setReviseText(event.target.value);
+                  }}
                   style={{ minWidth: 260, marginRight: 6 }}
                 />
                 <Button id="reviseApply" size="small" type="primary" disabled={busy} onClick={applyRevise}>

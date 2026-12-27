@@ -568,7 +568,47 @@ def main() -> int:
         and 'windowLeft <= 0' in page,
         "V2-08.2 expired label/timer missing",
     )
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired")
+    # 20. V2-09.1 timing bar: four readings (req=0/inputs/clicks/used) + one goal
+    #     tag (title attribute), 200 ms tick, field dedupe, >90 over + badge.
+    for token in (
+        'id="metricsBar"',
+        'data-req="REQ-V2-09"',
+        'aria-label="开工计时"',
+        'id="mReq"',
+        'id="mIn"',
+        'id="mClick"',
+        'id="mUsed"',
+        'id="mGoal"',
+        'title="口径标签，不是读数"',
+        "目标 ≤ 90 s（标签）",
+        "超 90 s",
+        'className={`metrics${metricsOver ? " over" : ""}`}',
+        "const metricsOver = metricsElapsed > 90;",
+        "setMetricsTick((value) => value + 1), 200",
+        'markInput("plain")',
+        'markInput("revise")',
+        'markInput("title")',
+        'markInput("acc")',
+        "metricsElapsed.toFixed(1)",
+    ):
+        check(token in page, f"V2-09.1 timing bar frontend missing: {token}")
+    for token in (
+        ".metrics {",
+        ".metrics .lb {",
+        ".metrics b {",
+        ".metrics .sep2 {",
+        ".metrics.over b {",
+    ):
+        check(token in styles, f"V2-09.1 timing bar style missing: {token}")
+    for token in (
+        'if slice_id == "09.1":',
+        'parity_keys += ("metrics_bar",)',
+        "def parse_metrics_dump(",
+        "metrics_over_90",
+        "metrics-bar-over-90",
+    ):
+        check(token in script, f"V2-09.1 slice script missing: {token}")
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar")
     return 0
 
 
