@@ -386,7 +386,37 @@ def main() -> int:
     ):
         check(token in page, f"V2-05.4 frontend env constructor missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero")
+    # 16. V2-07.1 receipt snapshot: WorkflowRun + workflow.run.created additive
+    #     optional fields; create_run freezes sessions_est / candidates_est /
+    #     knowledge_brought in the same transaction (revision + event).
+    for field in ("sessions_est", "candidates_est", "knowledge_brought"):
+        check(field in defs["WorkflowRun"]["properties"], f"WorkflowRun.{field} missing")
+        check(
+            field in defs["EventPayload_workflow_run_created"]["properties"],
+            f"EventPayload_workflow_run_created.{field} missing",
+        )
+    for token in (
+        "pub fn candidate_forecast(",
+        "pub fn active_agent_count(",
+        "pub fn knowledge_applies(",
+        "fn knowledge_brought_ids(",
+        "executor_plan_snapshot",
+        "\"finalize revision snapshot\"",
+        "UPDATE work_item_revisions SET title = ?2",
+        '"sessions_est": sessions_est',
+        '"candidates_est": candidates_est',
+        '"knowledge_brought": knowledge_brought',
+    ):
+        check(token in runtime, f"V2-07.1 receipt snapshot backend missing: {token}")
+    for token in (
+        'sessions_est',
+        'candidates_est',
+        'knowledge_brought',
+        'readStringArray(value, "knowledge_brought")',
+    ):
+        check(token in ipc, f"V2-07.1 WorkflowRun parser missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot")
     return 0
 
 

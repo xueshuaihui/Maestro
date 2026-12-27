@@ -1440,6 +1440,12 @@ export interface WorkflowRunView {
   readonly started_at?: string | null;
   /** M1 D4 additive optional RFC3339 UTC terminal time (null/absent in flight). */
   readonly ended_at?: string | null;
+  /** V2.0 REQ-V2-07 additive optional: active agent node count snapshotted at submit. */
+  readonly sessions_est?: number;
+  /** V2.0 REQ-V2-07 additive optional: knowledge candidate forecast (peer + handoff). */
+  readonly candidates_est?: number;
+  /** V2.0 REQ-V2-07 additive optional: approved knowledge entry ids brought in. */
+  readonly knowledge_brought?: readonly string[];
 }
 
 /** `$defs/WorkflowRunList`. */
@@ -3151,6 +3157,9 @@ export function asWorkflowRun(value: unknown): WorkflowRunView {
     "run_no",
     "started_at",
     "ended_at",
+    "sessions_est",
+    "candidates_est",
+    "knowledge_brought",
   ]);
   for (const key of Object.keys(value)) {
     if (!declared.has(key)) {
@@ -3167,6 +3176,14 @@ export function asWorkflowRun(value: unknown): WorkflowRunView {
   };
   const startedAt = optionalTime("started_at");
   const endedAt = optionalTime("ended_at");
+  const sessionsEst =
+    value["sessions_est"] === undefined ? undefined : readCount(value, "sessions_est");
+  const candidatesEst =
+    value["candidates_est"] === undefined ? undefined : readCount(value, "candidates_est");
+  const knowledgeBrought =
+    value["knowledge_brought"] === undefined
+      ? undefined
+      : readStringArray(value, "knowledge_brought");
   return {
     workflow_run_id: readString(value, "workflow_run_id"),
     work_item_id: readString(value, "work_item_id"),
@@ -3174,6 +3191,9 @@ export function asWorkflowRun(value: unknown): WorkflowRunView {
     run_no: readPositiveInteger(value, "run_no"),
     ...(startedAt !== undefined ? { started_at: startedAt } : {}),
     ...(endedAt !== undefined ? { ended_at: endedAt } : {}),
+    ...(sessionsEst !== undefined ? { sessions_est: sessionsEst } : {}),
+    ...(candidatesEst !== undefined ? { candidates_est: candidatesEst } : {}),
+    ...(knowledgeBrought !== undefined ? { knowledge_brought: knowledgeBrought } : {}),
   };
 }
 

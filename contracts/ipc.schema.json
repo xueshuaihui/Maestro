@@ -2713,6 +2713,23 @@
             "string",
             "null"
           ]
+        },
+        "sessions_est": {
+          "description": "V2.0 REQ-V2-07 additive optional: active (non-skipped) agent node count snapshotted when the Run was submitted (flow A = 8).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates_est": {
+          "description": "V2.0 REQ-V2-07 additive optional: knowledge candidate forecast (peer + handoff) for the Run's flow when submitted (flow A = 2).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_brought": {
+          "description": "V2.0 REQ-V2-07 additive optional: approved knowledge entry ids applicable to the Run's flow at submit time, in stable entry order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,
@@ -3042,6 +3059,23 @@
         },
         "work_item_id": {
           "type": "string"
+        },
+        "sessions_est": {
+          "description": "V2.0 REQ-V2-07 additive optional: active agent node count snapshotted at submit time.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates_est": {
+          "description": "V2.0 REQ-V2-07 additive optional: knowledge candidate forecast (peer + handoff) for the flow at submit time.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_brought": {
+          "description": "V2.0 REQ-V2-07 additive optional: approved knowledge entry ids applicable to the flow at submit time.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,

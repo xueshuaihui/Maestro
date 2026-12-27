@@ -317,6 +317,94 @@ pub fn flow_spec(key: &str) -> Option<&'static FlowSpec> {
     FLOWS.iter().find(|flow| flow.key == key)
 }
 
+/// V2.0 REQ-V2-07: knowledge candidate forecast `(peer, handoff)` per flow,
+/// mirroring `FLOWS[key].forecast` in `prototype/maestro_v6_demo.html`.
+pub fn candidate_forecast(flow_key: &str) -> (u32, u32) {
+    match flow_key {
+        "A" => (1, 1),
+        "B" => (1, 0),
+        "C" | "D" => (0, 1),
+        _ => (0, 0),
+    }
+}
+
+/// V2.0 REQ-V2-07: 会话预估 = active (non-skipped) agent nodes, one host
+/// session each (prototype `activeAgentNodes(d).length`).
+pub fn active_agent_count(draft: &Value) -> u32 {
+    draft
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes
+                .iter()
+                .filter(|node| {
+                    node.get("type").and_then(Value::as_str) == Some("agent")
+                        && !node.get("skipped").and_then(Value::as_bool).unwrap_or(false)
+                })
+                .count() as u32
+        })
+        .unwrap_or(0)
+}
+
+/// V2.0 REQ-V2-07: `applicability_json` matches a flow when its `flows` (or
+/// `applies`) array contains the flow key; anything else is not applicable.
+pub fn knowledge_applies(applicability_json: &str, flow_key: &str) -> bool {
+    let Ok(value) = serde_json::from_str::<Value>(applicability_json) else {
+        return false;
+    };
+    let items = value
+        .get("flows")
+        .or_else(|| value.get("applies"))
+        .and_then(Value::as_array);
+    match items {
+        Some(list) => list.iter().any(|item| item.as_str() == Some(flow_key)),
+        None => false,
+    }
+}
+
+/// Approved, active knowledge entries applicable to the flow at submit time,
+/// in stable entry order (`created_at`, then entry id).
+fn knowledge_brought_ids(db: &Db, flow_key: &str) -> Result<Vec<String>, DbError> {
+    db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT e.knowledge_entry_id, e.applicability_json FROM knowledge_entries e \
+                 WHERE e.state = 'active' AND EXISTS ( \
+                   SELECT 1 FROM knowledge_versions v \
+                   WHERE v.knowledge_entry_id = e.knowledge_entry_id AND v.state = 'approved' \
+                 ) ORDER BY e.created_at ASC, e.knowledge_entry_id ASC",
+            )
+            .map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::EventReadFailed,
+                    "prepare knowledge brought",
+                    error,
+                )
+            })?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|error| {
+                DbError::sqlite(
+                    DbErrorCode::EventReadFailed,
+                    "query knowledge brought",
+                    error,
+                )
+            })?;
+        let mut ids = Vec::new();
+        for row in rows {
+            let (id, applicability) = row.map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventReadFailed, "read knowledge brought", error)
+            })?;
+            if knowledge_applies(&applicability, flow_key) {
+                ids.push(id);
+            }
+        }
+        Ok(ids)
+    })
+}
+
 /// Keyword ranking and confidence rule from `prototype/maestro_v6_demo.html`
 /// `flowScore()` + `mkDraft()`. Flow switch keeps the keyword confidence
 /// (matching `ACTIONS.wizFlow`, which deliberately does not copy `nd.conf`).
@@ -1354,6 +1442,88 @@ impl V2LaunchRuntime {
         let stamp_ms = now_ms();
         let now = rfc3339_from_ms(stamp_ms);
         let salt = format!("{:016x}", stamp_ms ^ hash_salt(&self.instance_id));
+
+        // V2.0 REQ-V2-07 一次提交：the five-field receipt snapshot is frozen
+        // together with the Run (revision snapshot + event payload), not
+        // recomputed later from mutable state.
+        let draft_value: Value = plan
+            .draft_json
+            .as_deref()
+            .and_then(|text| serde_json::from_str(text).ok())
+            .unwrap_or_else(|| json!({}));
+        let run_flow_key = plan
+            .flow_key
+            .clone()
+            .filter(|key| !key.is_empty())
+            .or_else(|| {
+                draft_value
+                    .get("flowKey")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .unwrap_or_default();
+        let sessions_est = active_agent_count(&draft_value);
+        let (peer_forecast, handoff_forecast) = candidate_forecast(&run_flow_key);
+        let candidates_est = peer_forecast + handoff_forecast;
+        let knowledge_brought = knowledge_brought_ids(&db, &run_flow_key)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let final_title = plan.title.clone().unwrap_or_default();
+        let acceptance_snapshot = plan
+            .acceptance_json
+            .clone()
+            .unwrap_or_else(|| "[]".to_string());
+        let crew_mapping_snapshot = plan
+            .crew_mapping_json
+            .as_deref()
+            .and_then(|text| serde_json::from_str::<Value>(text).ok())
+            .or_else(|| draft_value.get("crew_mapping").cloned())
+            .unwrap_or_else(|| json!({}));
+        let crew_names_snapshot = draft_value
+            .get("crew_names")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let tool_names_snapshot = draft_value
+            .get("tool_names")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let tool_reasons_snapshot = plan
+            .tool_reasons_json
+            .as_deref()
+            .and_then(|text| serde_json::from_str::<Value>(text).ok())
+            .or_else(|| draft_value.get("tool_reasons").cloned())
+            .unwrap_or_else(|| json!({}));
+        let flow_name_snapshot = draft_value.get("flowName").cloned().unwrap_or(Value::Null);
+        let wf_snapshot = draft_value.get("wf").cloned().unwrap_or(Value::Null);
+        let nodes_snapshot = draft_value
+            .get("nodes")
+            .cloned()
+            .unwrap_or_else(|| json!([]));
+        let executor_plan_snapshot = json!({
+            "flow_key": run_flow_key.clone(),
+            "flow_name": flow_name_snapshot.clone(),
+            "wf": wf_snapshot.clone(),
+            "crew_mapping": crew_mapping_snapshot.clone(),
+            "crew_names": crew_names_snapshot.clone(),
+            "tool_names": tool_names_snapshot,
+            "tool_reasons": tool_reasons_snapshot,
+            "sessions_est": sessions_est,
+            "candidates_est": candidates_est,
+            "knowledge_brought": knowledge_brought.clone(),
+        })
+        .to_string();
+        let workflow_snapshot = json!({
+            "flow_key": run_flow_key,
+            "flow_name": flow_name_snapshot,
+            "wf": wf_snapshot,
+            "nodes": nodes_snapshot,
+        })
+        .to_string();
+        let team_snapshot = json!({
+            "crew_mapping": crew_mapping_snapshot,
+            "crew_names": crew_names_snapshot,
+        })
+        .to_string();
+
         let written = db.with_mut(|connection| {
             let tx = connection
                 .transaction()
@@ -1405,6 +1575,35 @@ impl V2LaunchRuntime {
                 rusqlite::params![plan.execution_plan_id, now.as_str()],
             )
             .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "mark plan launched", e))?;
+            // V2.0 REQ-V2-07 一次提交：同一事务固化需求（标题/验收）、方案
+            // （流程/团队/映射）与执行器计划快照到 WorkItem + WorkItemRevision。
+            tx.execute(
+                "UPDATE work_items SET title = ?2, updated_at = ?3 WHERE work_item_id = ?1",
+                rusqlite::params![work_item_id, final_title.as_str(), now.as_str()],
+            )
+            .map_err(|e| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "finalize work item title", e)
+            })?;
+            tx.execute(
+                "UPDATE work_item_revisions SET title = ?2, acceptance_criteria_json = ?3, \
+                 executor_plan_json = ?4, workflow_snapshot_json = ?5, team_snapshot_json = ?6 \
+                 WHERE work_item_revision_id = ?1",
+                rusqlite::params![
+                    plan.work_item_revision_id,
+                    final_title.as_str(),
+                    acceptance_snapshot.as_str(),
+                    executor_plan_snapshot.as_str(),
+                    workflow_snapshot.as_str(),
+                    team_snapshot.as_str(),
+                ],
+            )
+            .map_err(|e| {
+                DbError::sqlite(
+                    DbErrorCode::EventAppendFailed,
+                    "finalize revision snapshot",
+                    e,
+                )
+            })?;
             tx.commit()
                 .map_err(|e| DbError::sqlite(DbErrorCode::EventAppendFailed, "commit run tx", e))?;
             Ok::<(String, String, i64), DbError>((workflow_run_id, stream_id, run_no))
@@ -1441,6 +1640,9 @@ impl V2LaunchRuntime {
             payload_json: json!({
                 "workflow_run_id": workflow_run_id,
                 "work_item_id": work_item_id,
+                "sessions_est": sessions_est,
+                "candidates_est": candidates_est,
+                "knowledge_brought": knowledge_brought,
             })
             .to_string(),
             occurred_at: now.clone(),
@@ -1477,6 +1679,9 @@ impl V2LaunchRuntime {
             "work_item_id": work_item_id,
             "state": "created",
             "run_no": run_no,
+            "sessions_est": sessions_est,
+            "candidates_est": candidates_est,
+            "knowledge_brought": knowledge_brought,
         });
         finish_persistent(
             &db,
@@ -2446,6 +2651,9 @@ mod tool_tests {
         assert_eq!(ok["work_item_id"], "wi-test");
         assert_eq!(ok["state"], "created");
         assert_eq!(ok["run_no"], 1);
+        assert_eq!(ok["sessions_est"], 8, "flow A active agent nodes");
+        assert_eq!(ok["candidates_est"], 2, "flow A peer1 + handoff1");
+        assert_eq!(ok["knowledge_brought"], json!([]));
         let run_id = ok["workflow_run_id"].as_str().unwrap().to_string();
         assert!(run_id.starts_with("run-v2-"));
         assert_eq!(run_count(&db), 1);
@@ -2584,6 +2792,109 @@ mod tool_tests {
             .expect_err("missing plan rejected");
         assert_eq!(missing.code, "EXECUTION_PLAN_NOT_FOUND");
         assert_eq!(run_count(&db), 1);
+    }
+
+    #[test]
+    fn v2_submit_receipt_snapshot_freezes_five_fields() {
+        // V2.0 REQ-V2-07: submit freezes Run 号 / 会话预估 / 已审知识带入 /
+        // 知识候选预估 in the same transaction (revision snapshot + event).
+        let (path, db) = migrated_db();
+        let plan_id = seed_submit_fixture(&db);
+        db.with_mut(|conn| {
+            conn.execute_batch(
+                "INSERT INTO knowledge_entries
+                   (knowledge_entry_id, project_id, knowledge_key, category, title,
+                    applicability_json, state, created_at, updated_at)
+                 VALUES
+                   ('K-001','p-test','k.001','domain_rule','对账以财务确认时间为准',
+                    '{\"flows\":[\"A\",\"C\",\"D\"]}','active','2026-12-18T00:00:00Z','t'),
+                   ('K-006','p-test','k.006','domain_rule','会员等级有效期按自然月',
+                    '{\"flows\":[\"A\"]}','active','2026-12-19T00:00:00Z','t'),
+                   ('K-004','p-test','k.004','domain_rule','退款冲正的时间归属',
+                    '{\"flows\":[\"A\",\"C\"]}','active','2026-12-20T00:00:00Z','t');
+                 INSERT INTO knowledge_versions
+                   (knowledge_version_id, knowledge_entry_id, version_no, state, summary,
+                    content_hash, created_by, reviewer_employee_id, reviewed_at, created_at)
+                 VALUES
+                   ('kv-001','K-001',3,'approved','summary','h1','E1','E6','2026-12-18T00:00:00Z','2026-12-18T00:00:00Z'),
+                   ('kv-006','K-006',1,'approved','summary','h6','E1','E6','2026-12-19T00:00:00Z','2026-12-19T00:00:00Z'),
+                   ('kv-004','K-004',1,'candidate','summary','h4','E5',NULL,NULL,'2026-12-20T00:00:00Z');",
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "seed knowledge", e))
+        })
+        .expect("seed knowledge fixture");
+        let runtime = V2LaunchRuntime::new(path, "v2-receipt-test".to_string());
+        let ok = runtime
+            .create_run(
+                "cid-receipt",
+                &json!({"plan_id": plan_id, "expected_revision": 1, "idempotency_key": "k-receipt"}),
+            )
+            .expect("all-green submit succeeds");
+        assert_eq!(ok["sessions_est"], 8);
+        assert_eq!(ok["candidates_est"], 2);
+        assert_eq!(ok["knowledge_brought"], json!(["K-001", "K-006"]));
+
+        let run_id = ok["workflow_run_id"].as_str().unwrap().to_string();
+        let (title, executor_plan, workflow_snapshot): (String, String, String) = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT wi.title, r.executor_plan_json, r.workflow_snapshot_json \
+                         FROM work_items wi JOIN work_item_revisions r \
+                           ON r.work_item_id = wi.work_item_id \
+                         WHERE r.work_item_revision_id = 'wir-test'",
+                        [],
+                        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read snapshot", e))
+            })
+            .expect("read revision snapshot");
+        assert_eq!(title, "对账页要支持差异导出");
+        let executor: Value = serde_json::from_str(&executor_plan).expect("executor plan json");
+        assert_eq!(executor["sessions_est"], 8);
+        assert_eq!(executor["candidates_est"], 2);
+        assert_eq!(executor["knowledge_brought"], json!(["K-001", "K-006"]));
+        assert!(executor["crew_mapping"].is_object());
+        assert_eq!(executor["flow_key"], "A");
+        let workflow: Value = serde_json::from_str(&workflow_snapshot).expect("workflow snapshot");
+        assert_eq!(workflow["nodes"].as_array().unwrap().len(), 9);
+
+        let payload: String = db
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT payload_json FROM events \
+                         WHERE event_type='workflow.run.created' AND aggregate_id=?1",
+                        rusqlite::params![run_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read event", e))
+            })
+            .expect("read created event");
+        let payload_value: Value = serde_json::from_str(&payload).expect("event payload json");
+        assert_eq!(payload_value["sessions_est"], 8);
+        assert_eq!(payload_value["candidates_est"], 2);
+        assert_eq!(
+            payload_value["knowledge_brought"],
+            json!(["K-001", "K-006"])
+        );
+    }
+
+    #[test]
+    fn v2_receipt_forecast_and_knowledge_rules_match_prototype() {
+        assert_eq!(candidate_forecast("A"), (1, 1));
+        assert_eq!(candidate_forecast("B"), (1, 0));
+        assert_eq!(candidate_forecast("C"), (0, 1));
+        assert_eq!(candidate_forecast("D"), (0, 1));
+        let draft = infer_draft("对账页要支持差异导出", None);
+        assert_eq!(active_agent_count(&draft), 8, "flow A: 8 active agents");
+        let draft_b = infer_draft("补齐回归用例基线", None);
+        assert_eq!(active_agent_count(&draft_b), 5, "flow B: 5 active agents");
+        assert!(knowledge_applies("{\"flows\":[\"A\",\"C\"]}", "A"));
+        assert!(!knowledge_applies("{\"flows\":[\"A\",\"C\"]}", "B"));
+        assert!(knowledge_applies("{\"applies\":[\"D\"]}", "D"));
+        assert!(!knowledge_applies("{}", "A"));
+        assert!(!knowledge_applies("not-json", "A"));
     }
 
     fn seed_draft_json(db: &Db) -> String {

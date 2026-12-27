@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import shutil
 import socket
@@ -88,6 +89,25 @@ ANCHOR_TOKENS = {
     "#redBtns [data-act=red][data-id=crewAll]": "前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗",
     "#redBtns [data-act=red][data-id=env]": "5 条全不健康 → env 红（硬门，无兜底）",
     "#redReset": "复原（四检回全绿）",
+    "#launchStrip": "✓ 已开工",
+    "#stripRunId": "RUN-",
+    "#stripMetrics": "（目标 ≤ 90 s）· 必填 0",
+    "#estSessions": "个宿主会话",
+    "#estKnowledge": "已审知识带入",
+    "#estKnowledgeIds": "K-001 · K-006 · K-002 · K-003",
+    "#estCandidates": "知识候选预估",
+    "#undoBtn": "撤回（剩",
+    "#ff99": "快进 9.9s",
+    "#ff101": "快进 10.1s",
+    "#undoCount": "撤回窗口",
+    "#undoneNotice": "已撤回 ",
+    "#metricsBar": "必填",
+    "#mReq": "必填",
+    "#mIn": "输入",
+    "#mClick": "点击",
+    "#mUsed": "已用",
+    "#mGoal": "目标 ≤ 90 s（标签）",
+    "#mFrozen": "已定格 · 提交时",
 }
 
 
@@ -337,6 +357,127 @@ def workflow_run_count() -> int:
     conn = sqlite3.connect(str(db_path))
     try:
         return int(conn.execute("SELECT COUNT(*) FROM workflow_runs").fetchone()[0])
+    finally:
+        conn.close()
+
+
+KNOWLEDGE_FIXTURE = [
+    ("K-001", "domain_rule", "对账以财务确认时间为准", ["A", "C", "D"], "approved", "2026-12-18T00:00:00Z"),
+    ("K-006", "domain_rule", "会员等级有效期按自然月", ["A"], "approved", "2026-12-19T00:00:00Z"),
+    ("K-002", "implementation_pattern", "对账页复用数据表与导出组件", ["A"], "approved", "2026-12-20T00:00:00Z"),
+    ("K-003", "testing_pattern", "5 万行差异比对性能基线", ["A", "B"], "approved", "2026-12-21T00:00:00Z"),
+    ("K-004", "domain_rule", "退款冲正的时间归属", ["A", "C"], "candidate", "2026-12-22T00:00:00Z"),
+]
+
+
+def seed_knowledge_fixture() -> dict:
+    """Seed approved/candidate knowledge mirroring the prototype KNOWLEDGE list."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            "DELETE FROM knowledge_versions WHERE knowledge_entry_id NOT IN ("
+            + ",".join("?" for _ in KNOWLEDGE_FIXTURE)
+            + ")",
+            [row[0] for row in KNOWLEDGE_FIXTURE],
+        )
+        conn.execute(
+            "DELETE FROM knowledge_entries WHERE knowledge_entry_id NOT IN ("
+            + ",".join("?" for _ in KNOWLEDGE_FIXTURE)
+            + ")",
+            [row[0] for row in KNOWLEDGE_FIXTURE],
+        )
+        for kid, category, title, flows, state, created in KNOWLEDGE_FIXTURE:
+            conn.execute(
+                "INSERT OR REPLACE INTO knowledge_entries "
+                "(knowledge_entry_id, project_id, knowledge_key, category, title, "
+                " applicability_json, sensitivity, state, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (kid, "project-m0", f"k.{kid.lower()}", category, title,
+                 json.dumps({"flows": flows}), "project", "active", created, created),
+            )
+            approved = state == "approved"
+            conn.execute(
+                "INSERT OR REPLACE INTO knowledge_versions "
+                "(knowledge_version_id, knowledge_entry_id, version_no, state, summary, "
+                " content_hash, created_by, reviewer_employee_id, reviewed_at, created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (f"kv-{kid}", kid, 1, state, title, f"hash-{kid}",
+                 "E1-v2" if approved else "E5-v2",
+                 "E6-v2" if approved else None,
+                 created if approved else None, created),
+            )
+        conn.commit()
+        entries = int(conn.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0])
+        approved_count = int(
+            conn.execute("SELECT COUNT(*) FROM knowledge_versions WHERE state='approved'").fetchone()[0]
+        )
+        return {"entries": entries, "approved": approved_count}
+    finally:
+        conn.close()
+
+
+def latest_submit_snapshot() -> dict:
+    """Read the newest workflow_runs row + revision snapshot + created event."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        run = conn.execute(
+            "SELECT workflow_run_id, work_item_id, work_item_revision_id, state, run_no "
+            "FROM workflow_runs ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        if run is None:
+            raise RuntimeError("no workflow_runs row")
+        rev = conn.execute(
+            "SELECT title, acceptance_criteria_json, executor_plan_json, "
+            "workflow_snapshot_json, team_snapshot_json "
+            "FROM work_item_revisions WHERE work_item_revision_id = ?1",
+            (run["work_item_revision_id"],),
+        ).fetchone()
+        ev = conn.execute(
+            "SELECT payload_json FROM events "
+            "WHERE event_type='workflow.run.created' AND aggregate_id = ?1 "
+            "ORDER BY rowid DESC LIMIT 1",
+            (run["workflow_run_id"],),
+        ).fetchone()
+        return {
+            "run": dict(run),
+            "revision_title": rev["title"] if rev else None,
+            "acceptance_criteria_json": rev["acceptance_criteria_json"] if rev else None,
+            "executor_plan": json.loads(rev["executor_plan_json"]) if rev and rev["executor_plan_json"] else None,
+            "workflow_snapshot": json.loads(rev["workflow_snapshot_json"]) if rev and rev["workflow_snapshot_json"] else None,
+            "team_snapshot": json.loads(rev["team_snapshot_json"]) if rev and rev["team_snapshot_json"] else None,
+            "event_payload": json.loads(ev["payload_json"]) if ev else None,
+        }
+    finally:
+        conn.close()
+
+
+def latest_run_row() -> dict:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute(
+            "SELECT workflow_run_id, state, run_no, ended_at FROM workflow_runs "
+            "ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("no workflow_runs row")
+        return dict(row)
+    finally:
+        conn.close()
+
+
+def run_state_of(run_id: str) -> str | None:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        row = conn.execute(
+            "SELECT state FROM workflow_runs WHERE workflow_run_id = ?1", (run_id,)
+        ).fetchone()
+        return row[0] if row else None
     finally:
         conn.close()
 
@@ -822,6 +963,48 @@ def run_gui_scenario(
         )
         session.phase_dumps["restored"] = session.dump
         session.screenshot("v2-04.4-env-restored.png")
+        return
+    if slice_id == "07.1":
+        fixture_info = seed_knowledge_fixture()
+        session.steps.append({
+            "action": "seed_knowledge", "target": "knowledge_entries+versions",
+            **fixture_info,
+            "verdict": "PASS" if fixture_info["entries"] == 5 and fixture_info["approved"] == 4 else "FAIL",
+        })
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "可开工", "开工 ⌘↵",
+            "一次提交：需求 + 方案 + 映射 + 执行器计划",
+        ])
+        runs_before = workflow_run_count()
+        session.press("开工 ⌘↵", ["已开工：RUN-", "· created"])
+        session.dump_read(["已开工：RUN-", "· created"], "launch-receipt-toast")
+        session.phase_dumps["launched"] = session.dump
+        session.screenshot("v2-07.1-launched.png")
+        runs_after = workflow_run_count()
+        snap = latest_submit_snapshot()
+        plan = snap["executor_plan"] or {}
+        event_payload = snap["event_payload"] or {}
+        knowledge_ids = ["K-001", "K-006", "K-002", "K-003"]
+        session.steps.append({
+            "action": "submit_snapshot", "target": "workflow_runs+revision+event",
+            "snapshot": snap,
+            "runs_before": runs_before, "runs_after": runs_after,
+            "verdict": "PASS" if (
+                runs_after == runs_before + 1
+                and snap["run"]["state"] == "created"
+                and plan.get("sessions_est") == 8
+                and plan.get("candidates_est") == 2
+                and plan.get("knowledge_brought") == knowledge_ids
+                and isinstance(plan.get("crew_mapping"), dict)
+                and len(plan["crew_mapping"]) == 8
+                and len(set(plan["crew_mapping"].values())) == 7
+                and plan.get("flow_key") == "A"
+                and event_payload.get("sessions_est") == 8
+                and event_payload.get("candidates_est") == 2
+                and event_payload.get("knowledge_brought") == knowledge_ids
+            ) else "FAIL",
+        })
         return
     if slice_id == "05.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
@@ -1636,6 +1819,25 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "07.1":
+        return (
+            "(() => {\n" + common
+            + "    const toast=()=>{const ts=Array.from(document.querySelectorAll('#toastRoot .toast'));"
+            "return ts.length?ts[ts.length-1].innerText.replace(/\\s+/g,' ').trim():null;};\n"
+            + "    R.gen=gen('对账页要支持差异导出');\n"
+            + "    const before=window.__v6.state().launched;\n"
+            + "    $('#launchBtn').click();\n"
+            + "    const L=window.__v6.state().launched;\n"
+            + "    R.receipt={toast:toast(),"
+            "runId:L?L.runId:null,"
+            "sessionsEst:L?L.sessionsEst:null,"
+            "candidates:L?L.candidates:null,"
+            "knowledgeBrought:L?L.knowledgeBrought.map(k=>k.id):null,"
+            "hadLaunchedBefore:!!before,"
+            "stripRunId:$('#stripRunId')?$('#stripRunId').innerText:null};\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "05.4":
         return (
             "(() => {\n" + common
@@ -1884,6 +2086,8 @@ def compute_parity(
     if slice_id == "05.3" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     if slice_id == "05.4" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "07.1" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
@@ -2369,6 +2573,57 @@ def compute_parity(
                 and all(real.values())
             ),
         }
+    if slice_id == "07.1":
+        phase = phase_dumps or {}
+        pr = dom.get("receipt") or {}
+        snap_step = next((s for s in steps if s.get("action") == "submit_snapshot"), None)
+        snapshot = (snap_step or {}).get("snapshot") or {}
+        plan = snapshot.get("executor_plan") or {}
+        event_payload = snapshot.get("event_payload") or {}
+        real_ids = plan.get("knowledge_brought")
+        proto_ids = pr.get("knowledgeBrought")
+        real = {
+            "launch_clicked": snap_step is not None and snap_step.get("verdict") == "PASS",
+            "toast_format": bool(re.search(r"已开工：RUN-\d{3} · created", phase.get("launched", ""))),
+            "sessions_est": plan.get("sessions_est"),
+            "candidates_est": plan.get("candidates_est"),
+            "knowledge_brought": real_ids,
+            "crew_mapping_size": len(plan.get("crew_mapping") or {}),
+            "crew_distinct": len(set((plan.get("crew_mapping") or {}).values())),
+            "event_payload": {
+                "sessions_est": event_payload.get("sessions_est"),
+                "candidates_est": event_payload.get("candidates_est"),
+                "knowledge_brought": event_payload.get("knowledge_brought"),
+            },
+        }
+        proto_ok = (
+            bool(re.match(r"^RUN-\d{3}$", str(pr.get("runId") or "")))
+            and pr.get("sessionsEst") == 8
+            and pr.get("candidates") == 2
+            and proto_ids == ["K-001", "K-006", "K-002", "K-003"]
+            and pr.get("hadLaunchedBefore") is False
+            and bool(re.match(
+                r"^已开工：需求、方案、映射一次提交 · 用时 \d+\.\d s$",
+                str(pr.get("toast") or ""),
+            ))
+        )
+        parity["receipt_snapshot"] = {
+            "prototype": pr,
+            "real_client": real,
+            "match": (
+                proto_ok
+                and all(real[k] for k in ("launch_clicked", "toast_format"))
+                and real["sessions_est"] == pr.get("sessionsEst")
+                and real["candidates_est"] == pr.get("candidates")
+                and real_ids == proto_ids
+                and real["crew_mapping_size"] == 8
+                and real["crew_distinct"] == 7
+                and real["event_payload"]["sessions_est"] == 8
+                and real["event_payload"]["candidates_est"] == 2
+                and real["event_payload"]["knowledge_brought"] == proto_ids
+            ),
+            "note": "Run 号数值两侧不同（原型 RUN-042 / 真机按真实 run_no），按 /^RUN-\\d{3}$/ 格式对照；真机 toast 在 07.2 对齐原型文案",
+        }
     if slice_id == "05.4":
         phase = phase_dumps or {}
 
@@ -2841,6 +3096,8 @@ def main() -> int:
         parity_keys += ("crew_pressure",)
     if slice_id == "05.4":
         parity_keys += ("env_zero",)
+    if slice_id == "07.1":
+        parity_keys += ("receipt_snapshot",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)

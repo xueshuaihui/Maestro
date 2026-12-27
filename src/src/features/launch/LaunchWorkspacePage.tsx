@@ -481,7 +481,8 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         expectedRevision: draft.workItemVersion,
         idempotencyKey: newIdempotencyKey(),
       });
-      setOutcome(`已开工：RUN-${run.run_no} · ${run.state}`);
+      const runLabel = `RUN-${String(run.run_no).padStart(3, "0")}`;
+      setOutcome(`已开工：${runLabel} · ${run.state}`);
     } catch (cause) {
       setError(toAppError(cause, "cid-v2-launch"));
     } finally {
