@@ -519,6 +519,36 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         );
         return;
       }
+      if (id === "crewAll") {
+        const activeAgents = draft.nodes.filter(
+          (node) => node.type === "agent" && !node.skipped,
+        );
+        const nextMapping: Record<string, string> = {};
+        const nextNames: Record<string, string> = {};
+        let missingCount = 0;
+        for (const node of activeAgents) {
+          if (!node.roles.some((role) => role === "qa")) {
+            missingCount += 1;
+            continue;
+          }
+          const employee = draft.crewMapping[node.id];
+          if (employee !== undefined) nextMapping[node.id] = employee;
+          const name = draft.crewNames[node.id];
+          if (name !== undefined) nextNames[node.id] = name;
+        }
+        setDraft((previous) => ({
+          ...previous,
+          crewMapping: nextMapping,
+          crewNames: nextNames,
+        }));
+        void persistDraft(
+          { ...draft, crewMapping: nextMapping, crewNames: nextNames },
+          draft.title,
+          draft.acceptance,
+          `压力态：团队只剩 QA → ${missingCount} 个节点缺岗（crew 红）`,
+        );
+        return;
+      }
       if (id === "crew") {
         const feNode = draft.nodes.find(
           (node) =>
@@ -956,6 +986,21 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                     data-id="crew"
                     aria-label="构造：单岗位无人"
                     onClick={() => constructRed("crew")}
+                  >
+                    构造
+                  </button>
+                </div>
+                <div className="path">
+                  <b>压力态：团队只剩 QA</b>
+                  <div className="d">前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗</div>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id="red-crewAll"
+                    data-act="red"
+                    data-id="crewAll"
+                    aria-label="构造：团队只剩 QA"
+                    onClick={() => constructRed("crewAll")}
                   >
                     构造
                   </button>

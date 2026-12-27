@@ -348,7 +348,28 @@ def main() -> int:
     ):
         check(token in page, f"V2-05.2 frontend crew gap missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap")
+    # 14. V2-05.3 crew pressure state: team left with QA only -> 7 nodes
+    #     missing, names joined with `、` in draft order.
+    check("fn v2_crew_pressure_state_reports_seven_nodes_in_order()" in runtime,
+          "V2-05.3 backend pressure-state test missing")
+    check("assert_eq!(check.detail.split('、').count(), 7);" in runtime,
+          "V2-05.3 pressure-state test must assert 7 missing nodes")
+    for token in (
+        'if (id === "crewAll") {',
+        "const activeAgents = draft.nodes.filter(",
+        "let missingCount = 0;",
+        'if (!node.roles.some((role) => role === "qa")) {',
+        "missingCount += 1;",
+        "压力态：团队只剩 QA → ${missingCount} 个节点缺岗（crew 红）",
+        'id="red-crewAll"',
+        '<b>压力态：团队只剩 QA</b>',
+        '前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗',
+        'aria-label="构造：团队只剩 QA"',
+        'onClick={() => constructRed("crewAll")}',
+    ):
+        check(token in page, f"V2-05.3 frontend pressure state missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure")
     return 0
 
 

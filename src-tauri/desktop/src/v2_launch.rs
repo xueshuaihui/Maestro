@@ -2293,6 +2293,37 @@ mod tool_tests {
         assert_eq!(check.detail.matches('、').count(), 0);
     }
 
+    #[test]
+    fn v2_crew_pressure_state_reports_seven_nodes_in_order() {
+        // Team left with QA only: every active agent node except the QA node
+        // is missing, joined in draft order with `、`.
+        let draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().unwrap().clone();
+        let mut mapping = std::collections::HashMap::new();
+        for node in &nodes {
+            if node["type"].as_str() != Some("agent") || node["skipped"].as_bool().unwrap_or(false)
+            {
+                continue;
+            }
+            let id = node["id"].as_str().unwrap().to_string();
+            let is_qa = node["roles"]
+                .as_array()
+                .map(|roles| roles.iter().any(|role| role.as_str() == Some("qa")))
+                .unwrap_or(false);
+            if is_qa {
+                mapping.insert(id, "E-qa-only".to_string());
+            }
+        }
+        let check = crew_check(&nodes, &mapping);
+        assert!(!check.ok);
+        assert_eq!(
+            check.detail,
+            "缺 需求准入、PRD 基线、技术方案与契约、前端实现与自测、后端实现与自测、集成验证、发布后验收与归档"
+        );
+        assert_eq!(check.detail.matches('、').count(), 6);
+        assert_eq!(check.detail.split('、').count(), 7);
+    }
+
     fn seed_submit_fixture(db: &Db) -> String {
         let seed = "\
             INSERT INTO projects (project_id, name, workspace_root, created_at, updated_at)
