@@ -41,6 +41,10 @@ interface DraftPayload {
   readonly nodes?: readonly DraftNodeView[];
   readonly crew_mapping?: Readonly<Record<string, string>>;
   readonly crew_names?: Readonly<Record<string, string>>;
+  readonly tool_names?: Readonly<Record<string, string>>;
+  readonly tool_reasons?: Readonly<Record<string, string>>;
+  readonly env_healthy?: number;
+  readonly env_total?: number;
 }
 
 interface DraftState {
@@ -54,6 +58,10 @@ interface DraftState {
   readonly candidates: readonly string[];
   readonly nodes: readonly DraftNodeView[];
   readonly crewNames: Readonly<Record<string, string>>;
+  readonly toolNames: Readonly<Record<string, string>>;
+  readonly toolReasons: Readonly<Record<string, string>>;
+  readonly envHealthy: number;
+  readonly envTotal: number;
   readonly plan: ExecutionPlanView | null;
   readonly workItemId: string;
   readonly workItemRevisionId: string;
@@ -74,6 +82,10 @@ const EMPTY_DRAFT: DraftState = {
   candidates: [],
   nodes: [],
   crewNames: {},
+  toolNames: {},
+  toolReasons: {},
+  envHealthy: 0,
+  envTotal: 0,
   plan: null,
   workItemId: "",
   workItemRevisionId: "",
@@ -116,6 +128,11 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
   const [error, setError] = useState<AppError | null>(null);
   const [outcome, setOutcome] = useState("");
   const [reviseText, setReviseText] = useState("");
+  const [cliCatalog, setCliCatalog] = useState<{
+    healthy: number;
+    total: number;
+    names: readonly string[];
+  }>({ healthy: 0, total: 0, names: [] });
 
   const rememberDraft = useCallback((value: DraftState) => {
     if (!value.plan) return;
@@ -132,6 +149,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         candidates: value.candidates,
         nodes: value.nodes,
         crewNames: value.crewNames,
+        toolNames: value.toolNames,
+        toolReasons: value.toolReasons,
+        envHealthy: value.envHealthy,
+        envTotal: value.envTotal,
         plan: value.plan,
         workItemId: value.workItemId,
         workItemRevisionId: value.workItemRevisionId,
@@ -193,11 +214,21 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
     setBusy(true);
     setError(null);
     try {
-      const [items, workflows, teams] = await Promise.all([
+      const [items, workflows, teams, cliList] = await Promise.all([
         client.listWorkItems(),
         client.listWorkflows(),
         client.listTeams(),
+        client.listCli(),
       ]);
+      const enabledCli = cliList.items.filter((item) => item.enabled);
+      const healthyCli = enabledCli.filter(
+        (item) => item.health_state === "healthy" && item.adapter_state === "available",
+      );
+      setCliCatalog({
+        healthy: healthyCli.length,
+        total: enabledCli.length,
+        names: healthyCli.map((item) => item.display_name),
+      });
       let workItem = items.items[0];
       if (!workItem) {
         const title = raw.split(/[，。；\n]/)[0]?.slice(0, 30) || raw.slice(0, 30);
@@ -262,6 +293,10 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
         candidates: payload.cands || [],
         nodes: payload.nodes || [],
         crewNames: payload.crew_names || {},
+        toolNames: payload.tool_names || {},
+        toolReasons: payload.tool_reasons || {},
+        envHealthy: payload.env_healthy ?? healthyCli.length,
+        envTotal: payload.env_total ?? enabledCli.length,
         plan,
         workItemId: workItem.work_item_id,
         workItemRevisionId:
@@ -284,6 +319,28 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
       setBusy(false);
     }
   }, [client, plain, rememberDraft]);
+
+  useEffect(() => {
+    let active = true;
+    void client
+      .listCli()
+      .then((result) => {
+        if (!active) return;
+        const enabled = result.items.filter((item) => item.enabled);
+        const healthy = enabled.filter(
+          (item) => item.health_state === "healthy" && item.adapter_state === "available",
+        );
+        setCliCatalog({
+          healthy: healthy.length,
+          total: enabled.length,
+          names: healthy.map((item) => item.display_name),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [client]);
 
   // Restore last draft after a client reload, re-validating against the real DB
   // plan id so the UI never shows edits that were not persisted.
@@ -335,6 +392,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
 
   const chipFor = (key: string, label: string): string => {
     const check = draft.checks.find((item) => item.k === key);
+    if (key === "env") {
+      return `${label} ${draft.plan ? draft.envHealthy : cliCatalog.healthy} 个健康 CLI`;
+    }
     if (key === "acc") {
       return draft.plan ? `${label} ${draft.acceptance.length} 条验收` : `${label} 待草案`;
     }
@@ -422,7 +482,9 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                   data-ok={
                     (key === "acc"
                       ? draft.acceptance.length >= 2
-                      : Boolean(draft.checks.find((item) => item.k === key)?.ok))
+                      : key === "env"
+                        ? (draft.plan ? draft.envHealthy > 0 : cliCatalog.healthy > 0)
+                        : Boolean(draft.checks.find((item) => item.k === key)?.ok))
                       ? "true" : "false"
                   }
                 >
@@ -557,8 +619,34 @@ export function LaunchWorkspacePage({ client }: LaunchWorkspacePageProps): JSX.E
                           ? "人工节点（审批人：产品）"
                           : (draft.crewNames[node.id] || "无匹配岗位")}
                       </span>
-                      <span>{node.local ? "并行" : "串行"}</span>
-                      <span>{node.type === "approval" ? "人工审批" : "Agent"}</span>
+                      {node.type === "agent" ? (
+                        <select
+                          id={`tool-${node.id}`}
+                          aria-label={`工具 ${node.id}`}
+                          title={`工具 ${node.id}`}
+                          defaultValue="auto"
+                          disabled
+                        >
+                          <option value="auto">自动（按能力上浮）</option>
+                          {cliCatalog.names.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span id={`tool-${node.id}`}>—</span>
+                      )}
+                      <span
+                        id={`toolBadge-${node.id}`}
+                        data-ok={draft.toolNames[node.id] ? "true" : "false"}
+                      >
+                        {draft.toolNames[node.id] || "无可用工具"}
+                      </span>
+                      <div id={`why-${node.id}`}>
+                        <b>为什么是它：</b>
+                        {draft.toolReasons[node.id] || ""}
+                      </div>
                     </div>
                   ))}
                 </div>

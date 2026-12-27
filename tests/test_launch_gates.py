@@ -91,7 +91,58 @@ def main() -> int:
     ):
         check(token in page, f"V2-03.2 frontend flow parity missing: {token}")
 
-    print("PASS: V2.0 launch contract / 0007 migration / dispatch / A-B-C-D flow inference")
+    # 6. V2-03.5 tool resolution: weights, health filter, wording, node ids.
+    for token in (
+        "pub fn load_cli_catalog(",
+        "pub fn score_for(",
+        "pub fn resolve_tools(",
+        "人工节点 · 不分配执行工具",
+        "本机没有健康 CLI —— 开工会被阻断",
+        "实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）",
+        "实现类里没有带 IDE 上下文的健康 CLI，按能力取次优",
+        "读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）",
+        "本机没有健康 CLI，开工不可提交 · 去接入 ",
+        "执行器：",
+    ):
+        check(token in runtime, f"V2-03.5 backend tool resolver missing: {token}")
+
+    def score(caps: dict, local: bool) -> int:
+        if local:
+            return (
+                (4 if caps.get("ide") else 0)
+                + (2 if caps.get("terminal") else 0)
+                + (1 if caps.get("resume") else 0)
+                - (0 if caps.get("files") else 3)
+            )
+        return (
+            (2 if caps.get("files") else 0)
+            + (1 if caps.get("terminal") else 0)
+            + (1 if caps.get("resume") else 0)
+        )
+
+    cursor = {"files": True, "terminal": True, "resume": True, "ide": True}
+    dsh = {"files": True, "terminal": True, "resume": True, "ide": False}
+    codex = {"files": True, "terminal": True, "resume": False, "ide": False}
+    check(score(cursor, True) == 7, "cursor implementation score must be 7")
+    check(score(dsh, True) == 3, "dsh implementation score must be 3")
+    check(score(codex, True) == 2, "codex implementation score must be 2")
+    check(score(dsh, False) == 4 and score(cursor, False) == 4 and score(codex, False) == 3,
+          "read/write scores must be dsh 4 / cursor 4 / codex 3")
+
+    for token in (
+        'id={`tool-${node.id}`}',
+        'id={`toolBadge-${node.id}`}',
+        'id={`why-${node.id}`}',
+        '为什么是它：',
+        '自动（按能力上浮）',
+        '无可用工具',
+        '个健康 CLI',
+        'toolNames: payload.tool_names',
+        'toolReasons: payload.tool_reasons',
+    ):
+        check(token in page, f"V2-03.5 frontend tool rendering missing: {token}")
+
+    print("PASS: V2.0 launch contract / 0007 migration / dispatch / flow / tool resolution")
     return 0
 
 

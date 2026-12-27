@@ -68,6 +68,11 @@ ANCHOR_TOKENS = {
     "#lc-crew": "crew 7 人匹配",
     "#check-crew": "7 人已匹配",
     "#emp-N1..N9": "人工节点（审批人：产品）",
+    "#tool-N1..N9": "自动（按能力上浮）",
+    "#toolBadge-N1..N9": "Cursor Agent",
+    "#why-N1..N9": "为什么是它：",
+    "#lc-env": "env 3 个健康 CLI",
+    "#check-env": "执行器：3 个健康 / 共 5 个",
 }
 
 
@@ -152,6 +157,74 @@ def set_fe_qualification(enabled: bool) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+CLI_FIXTURE = [
+    ("v2-cli-dsh", "dsh", "DeepSeek Harness", "discovered", "healthy", "valid", "available",
+     {"files": True, "terminal": True, "resume": True, "ide": False}, 1),
+    ("v2-cli-cursor", "cursor", "Cursor Agent", "discovered", "healthy", "valid", "available",
+     {"files": True, "terminal": True, "resume": True, "ide": True}, 1),
+    ("v2-cli-codex", "codex", "Codex CLI", "discovered", "healthy", "valid", "available",
+     {"files": True, "terminal": True, "resume": False, "ide": False}, 1),
+    ("v2-cli-claude", "claude", "Claude Code", "discovered", "unhealthy", "expired", "available",
+     {"files": True, "terminal": True, "resume": True, "ide": True}, 1),
+    ("v2-cli-wb", "codebuddy", "WorkBuddy Code", "discovered", "healthy", "valid", "unsupported",
+     {"files": True, "terminal": True, "resume": True, "ide": True}, 1),
+]
+
+
+@contextmanager
+def prototype_cli_fixture():
+    """Mirror the prototype's five executors in the live DB for slice 03.5."""
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    disabled: list[str] = []
+    try:
+        disabled = [row[0] for row in conn.execute(
+            "SELECT installation_id FROM cli_installations WHERE enabled = 1"
+        ).fetchall()]
+        conn.execute("UPDATE cli_installations SET enabled = 0 WHERE enabled = 1")
+        conn.execute("DELETE FROM cli_installations WHERE source = 'v2-fixture'")
+        for idx, (iid, kind, name, discovery, health, auth, adapter, caps, enabled) in enumerate(CLI_FIXTURE):
+            conn.execute(
+                "INSERT INTO cli_installations "
+                "(installation_id, cli_kind, display_name, executable_path, normalized_version, "
+                " version_raw, fingerprint, discovery_state, health_state, auth_state, adapter_state, "
+                " protocol_versions_json, capability_snapshot_json, source, enabled, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,'[\"1\"]',?,'v2-fixture',?,'t','t')",
+                (iid, kind, name, f"/fixture/{iid}", "fixture", "fixture", f"fp-{iid}",
+                 discovery, health, auth, adapter, json.dumps(caps), enabled),
+            )
+        conn.commit()
+        yield {"rows": len(CLI_FIXTURE), "disabled_existing": len(disabled)}
+    finally:
+        conn.execute("DELETE FROM cli_installations WHERE source = 'v2-fixture'")
+        if disabled:
+            placeholders = ",".join("?" for _ in disabled)
+            conn.execute(
+                f"UPDATE cli_installations SET enabled = 1 WHERE installation_id IN ({placeholders})",
+                disabled,
+            )
+        conn.commit()
+        conn.close()
+
+
+def set_fixture_cli_unhealthy() -> None:
+    db_path = Path.home() / "Library/Application Support/local.maestro.desktop/maestro.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            "UPDATE cli_installations SET health_state = 'unhealthy', auth_state = 'expired' "
+            "WHERE source = 'v2-fixture'"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@contextmanager
+def no_fixture():
+    yield None
 
 
 def clear_stale_daemon_publication() -> None:
@@ -340,6 +413,38 @@ def run_gui_scenario(
         session.reloaded_dump = session.dump
         session.screenshot("v2-03.3-reload.png")
         return
+    if slice_id == "03.5":
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "env 3 个健康 CLI",
+            "执行器：3 个健康 / 共 5 个",
+            "自动（按能力上浮）",
+            "为什么是它：",
+            "实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）",
+            "读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）",
+            "人工节点 · 不分配执行工具",
+            "Cursor Agent",
+            "DeepSeek Harness",
+        ])
+        session.dump_read(
+            ["N1", "N4", "N8", "无可用工具"],
+            "tool-resolution-full",
+            absent=["本机没有健康 CLI —— 开工会被阻断"],
+        )
+        session.phase_dumps["full"] = session.dump
+        session.screenshot("v2-03.5-full-tools.png")
+        set_fixture_cli_unhealthy()
+        session.type_into("一句话输入", "对账页要支持差异导出")
+        session.press("生成开工方案", [
+            "env 0 个健康 CLI",
+            "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个",
+            "本机没有健康 CLI —— 开工会被阻断",
+            "8 个节点没有可执行的工具",
+            "无可用工具",
+        ])
+        session.phase_dumps["zero"] = session.dump
+        session.screenshot("v2-03.5-zero-cli.png")
+        return
     if slice_id == "03.4":
         session.type_into("一句话输入", "对账页要支持差异导出")
         session.press("生成开工方案", [
@@ -465,6 +570,27 @@ def prototype_probe_js(slice_id: str) -> str:
             + "  }catch(e){ R.error=e.message; }\n"
             + "  return JSON.stringify(R);\n})()"
         )
+    if slice_id == "03.5":
+        return (
+            "(() => {\n" + common
+            + "    const ids=['N1','N2','N3','N4','N5','N6','N7','N8','N9'];\n"
+            + "    const snap=()=>({"
+            "badges:Object.fromEntries(ids.map(i=>{const el=document.getElementById('toolBadge-'+i);return [i, el?el.innerText.replace(/\\s+/g,' ').trim():null];})),"
+            "whys:Object.fromEntries(ids.map(i=>{const el=document.getElementById('why-'+i);return [i, el?el.innerText.replace(/\\s+/g,' ').trim():null];})),"
+            "tools:Object.fromEntries(ids.map(i=>{const el=document.getElementById('tool-'+i);return [i, el?(el.value!==undefined?el.value:el.innerText.trim()):null];})),"
+            "checkEnv:$('#check-env')?$('#check-env').innerText.replace(/\\s+/g,' ').trim():null});\n"
+            + "    R.full=gen('对账页要支持差异导出');\n"
+            + "    R.fullSnap=snap();\n"
+            + "    $('#nav-launch').click();\n"
+            + "    R.fullEnvChip=$('#lc-env')?$('#lc-env').innerText.replace(/\\s+/g,' '):null;\n"
+            + "    $('#nav-draft').click();\n"
+            + "    $('[data-act=red][data-id=env]').click();\n"
+            + "    R.zeroSnap=snap();\n"
+            + "    $('#nav-launch').click();\n"
+            + "    R.zeroEnvChip=$('#lc-env')?$('#lc-env').innerText.replace(/\\s+/g,' '):null;\n"
+            + "  }catch(e){ R.error=e.message; }\n"
+            + "  return JSON.stringify(R);\n})()"
+        )
     if slice_id == "03.4":
         return (
             "(() => {\n" + common
@@ -528,9 +654,16 @@ def compute_parity(
         dump = "\n".join([dump, reloaded_dump] + list(phase_dumps.values()))
     if slice_id == "03.4" and phase_dumps:
         dump = "\n".join([dump] + list(phase_dumps.values()))
+    if slice_id == "03.5" and phase_dumps:
+        dump = "\n".join([dump] + list(phase_dumps.values()))
     step_by_target = {(s["action"], s.get("target")): s for s in steps}
     checks = []
     for anchor in BASELINE_ANCHORS[slice_id]:
+        if anchor == "#draftReadyBadge":
+            found = "未全绿" if "未全绿" in dump else ("可开工" if "可开工" in dump else "")
+            checks.append({"anchor": anchor, "status": "PASS" if found else "DIFF",
+                           "readback": found or "未全绿|可开工"})
+            continue
         token = ANCHOR_TOKENS.get(anchor, "")
         ok = False
         if ("type_into", token) in step_by_target:
@@ -710,6 +843,63 @@ def compute_parity(
                 and gap_step is not None and gap_step["verdict"] == "PASS"
             ),
         }
+    if slice_id == "03.5":
+        full_dump = phase_dumps.get("full", "") if phase_dumps else ""
+        zero_dump = phase_dumps.get("zero", "") if phase_dumps else ""
+        full_snap = dom.get("fullSnap") or {}
+        zero_snap = dom.get("zeroSnap") or {}
+        full_badges = full_snap.get("badges") or {}
+        full_whys = full_snap.get("whys") or {}
+        zero_badges = zero_snap.get("badges") or {}
+        zero_whys = zero_snap.get("whys") or {}
+        zero_check = (zero_snap.get("checkEnv") or "")
+        real_full = {
+            "cursor_n4": "Cursor Agent" in full_dump and full_badges.get("N4") == "Cursor Agent",
+            "dsh_n1": "DeepSeek Harness" in full_dump and full_badges.get("N1") == "DeepSeek Harness",
+            "codex_excluded": "Codex CLI" not in full_dump and "Codex CLI" not in (full_badges.values() if isinstance(full_badges, dict) else []),
+            "ide_reason": "实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）" in full_dump
+                and full_whys.get("N4", "").endswith("实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）"),
+            "rw_reason": "读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）" in full_dump
+                and full_whys.get("N1", "").endswith("读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）"),
+            "human_reason": "人工节点 · 不分配执行工具" in full_dump
+                and full_whys.get("N8", "").endswith("人工节点 · 不分配执行工具"),
+            "auto_policy": "自动（按能力上浮）" in full_dump,
+            "env_chip": ("env 3 个健康 CLI" in full_dump) == (dom.get("fullEnvChip") == "env 3 个健康 CLI"),
+            "env_check": "执行器：3 个健康 / 共 5 个" in full_dump,
+            "zero_blocked": "本机没有健康 CLI —— 开工会被阻断" in zero_dump
+                and zero_whys.get("N4", "").endswith("本机没有健康 CLI —— 开工会被阻断"),
+            "zero_badges": "无可用工具" in zero_dump
+                and zero_badges.get("N4") == "无可用工具",
+            "zero_env_chip": "env 0 个健康 CLI" in zero_dump
+                and dom.get("zeroEnvChip") == "env 0 个健康 CLI",
+            "zero_env_check": "本机没有健康 CLI，开工不可提交 · 去接入 执行器：0 个健康 / 共 5 个 · 8 个节点没有可执行的工具" in zero_dump
+                and "8 个节点没有可执行的工具" in zero_check,
+        }
+        parity["tool_resolution"] = {
+            "prototype": {
+                "fullBadges": full_badges,
+                "fullWhys": full_whys,
+                "fullEnvChip": dom.get("fullEnvChip"),
+                "zeroBadges": zero_badges,
+                "zeroWhys": zero_whys,
+                "zeroEnvChip": dom.get("zeroEnvChip"),
+                "zeroCheckEnv": zero_check,
+            },
+            "real_client": real_full,
+            "match": (
+                full_badges.get("N4") == "Cursor Agent"
+                and full_badges.get("N1") == "DeepSeek Harness"
+                and full_badges.get("N8") == "无可用工具"
+                and full_whys.get("N4", "").endswith("实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）")
+                and full_whys.get("N1", "").endswith("读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）")
+                and full_whys.get("N8", "").endswith("人工节点 · 不分配执行工具")
+                and dom.get("fullEnvChip") == "env 3 个健康 CLI"
+                and zero_badges.get("N4") == "无可用工具"
+                and zero_whys.get("N4", "").endswith("本机没有健康 CLI —— 开工会被阻断")
+                and dom.get("zeroEnvChip") == "env 0 个健康 CLI"
+                and all(real_full.values())
+            ),
+        }
     return checks, parity
 
 
@@ -741,9 +931,11 @@ def main() -> int:
         raise SystemExit(f"release client missing: {binary}")
 
     fixture = seed_standard_team() if slice_id == "03.4" else None
+    cli_context = prototype_cli_fixture() if slice_id == "03.5" else no_fixture()
     pack_stashed = False
     clear_stale_daemon_publication()
-    with builtin_ui_only() as pack_stashed:
+    cli_fixture = None
+    with builtin_ui_only() as pack_stashed, cli_context as cli_fixture:
         process = runner.popen(
             [str(binary)],
             cwd=str(ROOT),
@@ -781,6 +973,8 @@ def main() -> int:
         parity_keys += ("acceptance_edits",)
     if slice_id == "03.4":
         parity_keys += ("crew_mapping",)
+    if slice_id == "03.5":
+        parity_keys += ("tool_resolution",)
     all_pass = (
         all(step["verdict"] == "PASS" for step in session.steps)
         and all(c["status"] == "PASS" for c in checks)
@@ -813,6 +1007,7 @@ def main() -> int:
         "axctl_source": axctl_source,
         "builtin_ui_only": pack_stashed,
         "fixture": fixture,
+        "cli_fixture": cli_fixture,
         "steps": session.steps,
         "prototype": proto,
         "anchors": checks,

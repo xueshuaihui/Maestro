@@ -333,6 +333,174 @@ pub fn compute_crew(
     Ok((Value::Object(mapping), Value::Object(names)))
 }
 
+/// Capability flags used by the automatic tool resolver (`docs/05 §3`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CapFlags {
+    pub files: bool,
+    pub terminal: bool,
+    pub resume: bool,
+    pub ide: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct CliCandidate {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub usable: bool,
+    pub caps: CapFlags,
+}
+
+/// Result of resolving every node's executor tool at draft time.
+pub struct ToolResolution {
+    pub names: Value,
+    pub reasons: Value,
+    pub healthy: usize,
+    pub total: usize,
+    pub missing: usize,
+}
+
+/// A CLI snapshot may carry explicit capability flags; discovery-only snapshots
+/// (e.g. `{"acp":true}`) conservatively assume file + terminal access and never
+/// claim IDE context or session resume.
+fn parse_caps(snapshot: &Value) -> CapFlags {
+    let keys = ["files", "terminal", "resume", "ide"];
+    if keys.iter().any(|key| snapshot.get(*key).is_some()) {
+        CapFlags {
+            files: snapshot.get("files").and_then(Value::as_bool).unwrap_or(false),
+            terminal: snapshot.get("terminal").and_then(Value::as_bool).unwrap_or(false),
+            resume: snapshot.get("resume").and_then(Value::as_bool).unwrap_or(false),
+            ide: snapshot.get("ide").and_then(Value::as_bool).unwrap_or(false),
+        }
+    } else {
+        CapFlags {
+            files: true,
+            terminal: true,
+            resume: false,
+            ide: false,
+        }
+    }
+}
+
+/// Read enabled CLI installations in directory order (rowid ascending, stable
+/// tie-break for equal scores, matching `EXECUTORS` order in the prototype).
+pub fn load_cli_catalog(db: &Db) -> Result<Vec<CliCandidate>, DbError> {
+    db.with(|connection| {
+        let mut statement = connection
+            .prepare(
+                "SELECT installation_id, cli_kind, display_name, discovery_state, \
+                        health_state, adapter_state, capability_snapshot_json \
+                 FROM cli_installations WHERE enabled = 1 ORDER BY rowid ASC",
+            )
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "prepare cli catalog", e))?;
+        let mut rows = statement
+            .query([])
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "query cli catalog", e))?;
+        let mut out = Vec::new();
+        while let Some(row) = rows
+            .next()
+            .map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "read cli catalog", e))?
+        {
+            let id: String = row.get(0).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli id", e))?;
+            let kind: String = row.get(1).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli kind", e))?;
+            let name: String = row.get(2).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli name", e))?;
+            let discovery: String = row.get(3).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli discovery", e))?;
+            let health: String = row.get(4).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli health", e))?;
+            let adapter: String = row.get(5).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli adapter", e))?;
+            let snapshot_text: String = row.get(6).map_err(|e| DbError::sqlite(DbErrorCode::EventReadFailed, "cli caps", e))?;
+            let snapshot: Value = serde_json::from_str(&snapshot_text).unwrap_or_else(|_| json!({}));
+            let usable = discovery == "discovered" && health == "healthy" && adapter == "available";
+            out.push(CliCandidate {
+                id,
+                name,
+                kind,
+                usable,
+                caps: parse_caps(&snapshot),
+            });
+        }
+        Ok(out)
+    })
+}
+
+/// Fixed scoring weights from `docs/05 §3` (prototype `scoreFor`).
+pub fn score_for(caps: &CapFlags, local: bool) -> i32 {
+    if local {
+        let ide = if caps.ide { 4 } else { 0 };
+        let terminal = if caps.terminal { 2 } else { 0 };
+        let resume = if caps.resume { 1 } else { 0 };
+        let penalty = if caps.files { 0 } else { 3 };
+        ide + terminal + resume - penalty
+    } else {
+        let files = if caps.files { 2 } else { 0 };
+        let terminal = if caps.terminal { 1 } else { 0 };
+        let resume = if caps.resume { 1 } else { 0 };
+        files + terminal + resume
+    }
+}
+
+/// Resolve every node to at most one healthy CLI with a one-line reason.
+/// 0 healthy CLI → no node gets a tool and no fallback is synthesized.
+pub fn resolve_tools(db: &Db, nodes: &[Value]) -> Result<ToolResolution, DbError> {
+    let catalog = load_cli_catalog(db)?;
+    let usable: Vec<&CliCandidate> = catalog.iter().filter(|candidate| candidate.usable).collect();
+    let healthy = usable.len();
+    let total = catalog.len();
+    let mut names = serde_json::Map::new();
+    let mut reasons = serde_json::Map::new();
+    let mut missing = 0usize;
+    for node in nodes {
+        let Some(node_id) = node.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        if node.get("type").and_then(Value::as_str) != Some("agent") {
+            reasons.insert(
+                node_id.to_string(),
+                json!("人工节点 · 不分配执行工具"),
+            );
+            continue;
+        }
+        if usable.is_empty() {
+            missing += 1;
+            reasons.insert(
+                node_id.to_string(),
+                json!("本机没有健康 CLI —— 开工会被阻断"),
+            );
+            continue;
+        }
+        let local = node.get("local").and_then(Value::as_bool).unwrap_or(false);
+        let mut best: Option<(&CliCandidate, i32)> = None;
+        for candidate in usable.iter().copied() {
+            let score = score_for(&candidate.caps, local);
+            if best.map(|(_, best_score)| score > best_score).unwrap_or(true) {
+                best = Some((candidate, score));
+            }
+        }
+        if let Some((chosen, _)) = best {
+            names.insert(node_id.to_string(), json!(chosen.name));
+            let reason = if local {
+                if chosen.caps.ide {
+                    "实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）"
+                } else {
+                    "实现类里没有带 IDE 上下文的健康 CLI，按能力取次优"
+                }
+            } else {
+                "读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）"
+            };
+            reasons.insert(node_id.to_string(), json!(reason));
+        } else {
+            missing += 1;
+            reasons.insert(node_id.to_string(), json!("没有可用工具"));
+        }
+    }
+    Ok(ToolResolution {
+        names: Value::Object(names),
+        reasons: Value::Object(reasons),
+        healthy,
+        total,
+        missing,
+    })
+}
+
 /// Runtime access for V2.0 launch commands.
 pub struct V2LaunchRuntime {
     db_path: PathBuf,
@@ -582,13 +750,9 @@ impl V2LaunchRuntime {
             .cloned()
             .unwrap_or(auto_crew);
         let crew_mapping_json = Some(crew_mapping.to_string());
-        let tool_reasons_json = Some(
-            object
-                .get("tool_reasons")
-                .cloned()
-                .unwrap_or_else(|| json!({}))
-                .to_string(),
-        );
+        let tool_resolution = resolve_tools(&db, &nodes)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let tool_reasons_json = Some(tool_resolution.reasons.to_string());
         if let Some(map) = draft.as_object_mut() {
             if let Some(title) = &title {
                 map.insert("title".to_string(), json!(title));
@@ -600,7 +764,10 @@ impl V2LaunchRuntime {
             }
             map.insert("crew_mapping".to_string(), crew_mapping.clone());
             map.insert("crew_names".to_string(), auto_names);
-            map.insert("tool_reasons".to_string(), json!({}));
+            map.insert("tool_names".to_string(), tool_resolution.names.clone());
+            map.insert("tool_reasons".to_string(), tool_resolution.reasons.clone());
+            map.insert("env_healthy".to_string(), json!(tool_resolution.healthy));
+            map.insert("env_total".to_string(), json!(tool_resolution.total));
         }
         let draft_json = Some(draft.to_string());
         let snapshot_hash = Some(hash.clone());
@@ -729,7 +896,7 @@ impl V2LaunchRuntime {
                 correlation_id,
             ));
         };
-        let checks = evaluate_checks(&plan);
+        let checks = evaluate_checks(&db, &plan);
         let ready = checks.iter().all(|check| check.ok);
         let errors = checks
             .iter()
@@ -749,7 +916,7 @@ impl V2LaunchRuntime {
 
 /// Four-gate evaluator. Subsequent V2.0 slices replace each check body with
 /// the exact prototype predicate and wording (`docs/04 §4`).
-fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
+fn evaluate_checks(db: &Db, plan: &StoredPlan) -> Vec<LaunchCheck> {
     let title = plan.title.clone().unwrap_or_default();
     let acc: Vec<String> = plan
         .acceptance_json
@@ -857,13 +1024,56 @@ fn evaluate_checks(plan: &StoredPlan) -> Vec<LaunchCheck> {
             ok: crew_ok,
             detail: crew_detail,
         },
-        LaunchCheck {
-            k: "env",
-            name: "环境就绪",
-            ok: false,
-            detail: "执行器：0 个健康 / 共 0 个".to_string(),
-        },
+        env_check(db, &draft),
     ]
+}
+
+/// `docs/04 §4` env gate: at least one healthy CLI and every active agent node
+/// resolved to a tool. Wording matches prototype `ldChecks()`.
+fn env_check(db: &Db, draft: &Value) -> LaunchCheck {
+    let catalog = load_cli_catalog(db).unwrap_or_default();
+    let healthy = catalog.iter().filter(|candidate| candidate.usable).count();
+    let total = catalog.len();
+    let tool_names = draft.get("tool_names").cloned().unwrap_or_else(|| json!({}));
+    let no_tool = draft
+        .get("nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes
+                .iter()
+                .filter(|node| {
+                    node.get("type").and_then(Value::as_str) == Some("agent")
+                        && !node
+                            .get("skipped")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false)
+                })
+                .filter(|node| {
+                    node.get("id")
+                        .and_then(Value::as_str)
+                        .and_then(|id| tool_names.get(id))
+                        .and_then(Value::as_str)
+                        .map(str::is_empty)
+                        .unwrap_or(true)
+                })
+                .count()
+        })
+        .unwrap_or(0);
+    let ok = healthy > 0 && no_tool == 0;
+    let mut detail = String::new();
+    if healthy == 0 {
+        detail.push_str("本机没有健康 CLI，开工不可提交 · 去接入 ");
+    }
+    detail.push_str(&format!("执行器：{healthy} 个健康 / 共 {total} 个"));
+    if no_tool > 0 {
+        detail.push_str(&format!(" · {no_tool} 个节点没有可执行的工具"));
+    }
+    LaunchCheck {
+        k: "env",
+        name: "环境就绪",
+        ok,
+        detail,
+    }
 }
 
 fn invalid(correlation_id: &str, detail: &str) -> DbCommandError {
@@ -1036,5 +1246,133 @@ mod crew_tests {
         .expect("remove fe qualification");
         let (mapping, _) = compute_crew(&db, "tv-test", nodes).expect("compute crew again");
         assert_eq!(mapping.get("N4"), None, "empty role is never silently filled");
+    }
+}
+
+#[cfg(test)]
+mod tool_tests {
+    use super::*;
+    use maestro_infrastructure::sqlite::DbConfig;
+
+    fn migrated_db() -> (PathBuf, Db) {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "maestro-v2-tool-{}-{}-{}",
+            std::process::id(),
+            now_ms(),
+            seq
+        ));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("maestro.db");
+        let db = Db::open(&DbConfig::new(path.clone())).expect("open db");
+        let sql = format!(
+            "{}\n{}",
+            include_str!("../../../contracts/schema.sql"),
+            include_str!("../../../migrations/0007_v1_6_to_v1_7.sql")
+        );
+        db.with_mut(|connection| {
+            connection.execute_batch(&sql).map_err(|error| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "apply schema", error)
+            })
+        })
+        .expect("apply schema");
+        (path, db)
+    }
+
+    fn seed_prototype_executors(db: &Db) {
+        let seed = "\
+            INSERT INTO cli_installations
+              (installation_id, cli_kind, display_name, executable_path, fingerprint,
+               discovery_state, health_state, auth_state, adapter_state,
+               capability_snapshot_json, enabled, created_at, updated_at)
+            VALUES
+              ('ex-dsh','dsh','DeepSeek Harness','/usr/local/bin/dsh','fp-dsh','discovered','healthy','valid','available',
+               '{\"files\":true,\"terminal\":true,\"resume\":true,\"ide\":false}',1,'t','t'),
+              ('ex-cursor','cursor','Cursor Agent','/usr/local/bin/cursor-agent','fp-cursor','discovered','healthy','valid','available',
+               '{\"files\":true,\"terminal\":true,\"resume\":true,\"ide\":true}',1,'t','t'),
+              ('ex-codex','codex','Codex CLI','/opt/homebrew/bin/codex','fp-codex','discovered','healthy','valid','available',
+               '{\"files\":true,\"terminal\":true,\"resume\":false,\"ide\":false}',1,'t','t'),
+              ('ex-claude','claude','Claude Code','/opt/homebrew/bin/claude','fp-claude','discovered','unhealthy','expired','available',
+               '{\"files\":true,\"terminal\":true,\"resume\":true,\"ide\":true}',1,'t','t'),
+              ('ex-wb','codebuddy','WorkBuddy Code','/Applications/WBCode.app/bin/wb','fp-wb','discovered','healthy','valid','unsupported',
+               '{\"files\":true,\"terminal\":true,\"resume\":true,\"ide\":true}',1,'t','t');
+        ";
+        db.with_mut(|conn| {
+            conn.execute_batch(seed).map_err(|e| {
+                DbError::sqlite(DbErrorCode::MigrationFailed, "seed executors", e)
+            })
+        })
+        .expect("seed executors");
+    }
+
+    #[test]
+    fn v2_tool_weights_match_docs_05_section_3() {
+        let cursor = CapFlags { files: true, terminal: true, resume: true, ide: true };
+        let dsh = CapFlags { files: true, terminal: true, resume: true, ide: false };
+        let codex = CapFlags { files: true, terminal: true, resume: false, ide: false };
+        let bare = CapFlags::default();
+        assert_eq!(score_for(&cursor, true), 7);
+        assert_eq!(score_for(&dsh, true), 3);
+        assert_eq!(score_for(&codex, true), 2);
+        assert_eq!(score_for(&bare, true), -3, "no files -> -3 penalty");
+        assert_eq!(score_for(&cursor, false), 4);
+        assert_eq!(score_for(&dsh, false), 4);
+        assert_eq!(score_for(&codex, false), 3);
+    }
+
+    #[test]
+    fn v2_tool_resolution_picks_best_healthy_and_explains() {
+        let (_path, db) = migrated_db();
+        seed_prototype_executors(&db);
+        let draft = infer_draft("对账页要支持差异导出", None);
+        let nodes = draft["nodes"].as_array().unwrap().clone();
+        let resolved = resolve_tools(&db, &nodes).expect("resolve tools");
+        assert_eq!(resolved.healthy, 3, "claude unhealthy + wb no adapter are excluded");
+        assert_eq!(resolved.total, 5);
+        assert_eq!(resolved.missing, 0);
+        // Implementation node N4 -> cursor (7 > dsh 3 > codex 2).
+        assert_eq!(resolved.names["N4"], "Cursor Agent");
+        assert_eq!(
+            resolved.reasons["N4"],
+            "实现节点 · 优先有本地 IDE 上下文（看得到未提交改动）"
+        );
+        // Read/write node N1 ties at 4: directory order keeps dsh first.
+        assert_eq!(resolved.names["N1"], "DeepSeek Harness");
+        assert_eq!(
+            resolved.reasons["N1"],
+            "读写/测试类 · 任意健康 CLI（按文件读写与恢复能力排序）"
+        );
+        // Approval node gets no tool and the human reason.
+        assert!(resolved.names.get("N8").is_none());
+        assert_eq!(resolved.reasons["N8"], "人工节点 · 不分配执行工具");
+
+        // Remove cursor -> implementation node falls back to dsh with suboptimal wording.
+        db.with_mut(|conn| {
+            conn.execute("DELETE FROM cli_installations WHERE installation_id='ex-cursor'", [])
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "delete cursor", e))
+        })
+        .expect("delete cursor");
+        let resolved = resolve_tools(&db, &nodes).expect("resolve tools again");
+        assert_eq!(resolved.names["N4"], "DeepSeek Harness");
+        assert_eq!(
+            resolved.reasons["N4"],
+            "实现类里没有带 IDE 上下文的健康 CLI，按能力取次优"
+        );
+
+        // All CLI unhealthy -> zero tools, blocked wording, no fallback.
+        db.with_mut(|conn| {
+            conn.execute("UPDATE cli_installations SET health_state='unhealthy'", [])
+                .map_err(|e| DbError::sqlite(DbErrorCode::MigrationFailed, "all unhealthy", e))
+        })
+        .expect("all unhealthy");
+        let resolved = resolve_tools(&db, &nodes).expect("resolve tools unhealthy");
+        assert_eq!(resolved.healthy, 0);
+        assert_eq!(resolved.missing, 8, "8 agent nodes have no tool");
+        assert!(resolved.names.as_object().unwrap().is_empty());
+        assert_eq!(
+            resolved.reasons["N4"],
+            "本机没有健康 CLI —— 开工会被阻断"
+        );
     }
 }
