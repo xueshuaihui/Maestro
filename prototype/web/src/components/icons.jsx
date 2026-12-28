@@ -1,0 +1,68 @@
+import {
+  ApartmentOutlined,
+  AreaChartOutlined,
+  ArrowRightOutlined,
+  BankOutlined,
+  BellOutlined,
+  BranchesOutlined,
+  BulbOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  CloudServerOutlined,
+  CodeOutlined,
+  DashboardOutlined,
+  ExclamationCircleOutlined,
+  FileTextOutlined,
+  MenuOutlined,
+  MessageOutlined,
+  MoreOutlined,
+  NodeIndexOutlined,
+  PaperClipOutlined,
+  PlusOutlined,
+  ProjectOutlined,
+  QuestionCircleOutlined,
+  RobotOutlined,
+  SafetyCertificateOutlined,
+  SearchOutlined,
+  SendOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
+
+const ICONS = {
+  dashboard: DashboardOutlined,
+  briefcase: ProjectOutlined,
+  messages: MessageOutlined,
+  network: ApartmentOutlined,
+  workflow: NodeIndexOutlined,
+  book: FileTextOutlined,
+  cpu: CloudServerOutlined,
+  shield: SafetyCertificateOutlined,
+  search: SearchOutlined,
+  bell: BellOutlined,
+  menu: MenuOutlined,
+  plus: PlusOutlined,
+  arrow: ArrowRightOutlined,
+  check: CheckOutlined,
+  clock: ClockCircleOutlined,
+  file: FileTextOutlined,
+  bot: RobotOutlined,
+  kanban: ProjectOutlined,
+  activity: AreaChartOutlined,
+  git: BranchesOutlined,
+  send: SendOutlined,
+  paperclip: PaperClipOutlined,
+  more: MoreOutlined,
+  users: TeamOutlined,
+  help: QuestionCircleOutlined,
+  code: CodeOutlined,
+  brain: BulbOutlined,
+  building: BankOutlined,
+  alert: ExclamationCircleOutlined,
+};
+
+export function AppIcon({ name, ...rest }) {
+  const Component = ICONS[name] || FileTextOutlined;
+  return <Component {...rest} />;
+}
+
+export default AppIcon;

@@ -1,0 +1,22 @@
+{
+  "name": "maestro-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Maestro AI Software Organization - React + Ant Design frontend",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^5.5.2",
+    "antd": "^5.22.7",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
