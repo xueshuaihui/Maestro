@@ -3,14 +3,13 @@
 
 Authority
 ---------
-* docs/46 (PROC-001 v1.2) section 3.5: tier B = "harness executes scenarios
-  automatically + archives screenshots; humans review only gate.json".
-* docs/46 section 4.3: evidence/gate.json shape and invariants.
-* docs/46 section 5 / section 9 (P-009): one tier-B task runs every scenario
-  automatically and archives screenshots.
-* docs/44 section 3.3: all three scenario modes must actually operate inside
-  the real application window; not_applicable / screenshot-only / CLI-only /
-  API-only / IPC-only / launch-only / mock are forbidden.
+* docs/02_迭代规划与映射.md §12: real-client evidence per slice; evidence is
+  reviewed independently; fixes re-run on the new HEAD SHA. (Historical
+  PROC-001 v1.2 wording archived in docs/04_历史压缩总结.md.)
+* evidence/gate.json shape and invariants (pinned by tests/test_client_harness.py).
+* All scenario modes must actually operate inside the real application
+  window; not_applicable / screenshot-only / CLI-only / API-only / IPC-only /
+  launch-only / mock are forbidden.
 
 What this script is
 -------------------
@@ -20,7 +19,7 @@ An orchestrator for the *already verified* real-machine tool chain:
     -> launch real maestro-desktop -> axctl dump (wait for AXWindow)
     -> axctl press / axctl dump readback -> screencapture -> kill -> gate.json
 
-Build reuse (docs/46 section 3.5).  The desktop crate is its own workspace with
+Build reuse (shared CARGO_TARGET_DIR policy).  The desktop crate is its own workspace with
 ~423 packages, so a private target directory per task means paying a cold
 release build every round.  Two rules keep that cost bounded without weakening
 the evidence:
@@ -101,7 +100,7 @@ BUTTON_READY_TIMEOUT_S = 10.0
 BUTTON_READY_INTERVAL_S = 0.5
 BUTTON_READY_ATTEMPTS = int(BUTTON_READY_TIMEOUT_S / BUTTON_READY_INTERVAL_S)
 
-# docs/46 section 3.5: every round on a machine must share ONE CARGO_TARGET_DIR
+# every round on a machine must share ONE CARGO_TARGET_DIR
 # so the ~423-package desktop release build is paid once, not once per task.
 CARGO_TARGET_ENV = "MAESTRO_CARGO_TARGET_DIR"
 DEFAULT_CARGO_TARGET_DIR = Path.home() / ".maestro" / "cargo-target"
@@ -490,7 +489,7 @@ def normalise_target_dir(target_dir: Path | str | None) -> Path:
 
 
 def resolve_cargo_target_dir(args: argparse.Namespace) -> Path:
-    """One shared target dir per machine (docs/46 section 3.5).
+    """One shared target dir per machine.
 
     Precedence: ``--cargo-target-dir`` > ``$MAESTRO_CARGO_TARGET_DIR`` >
     ``~/.maestro/cargo-target``. A per-task directory is what caused a cold

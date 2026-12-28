@@ -1,7 +1,7 @@
 {
   "task_id": "TASK-I1.1-001",
   "generated_from": ".github/workflows/ci.yml",
-  "note": "Machine-readable mirror of the CI verification steps. Steps named 'setup:' (pip/npm installs) are excluded because they only prepare the runner. scripts/ci_plan_sync.py fails the build when this file and ci.yml disagree. This list is a step manifest, NOT evidence that a remote GitHub Actions run happened. Paths were re-based onto the repository root by the repo-root migration; the recorded run evidence (evidence/ci-run.json) is untouched and still describes the pre-migration tree.",
+  "note": "Machine-readable mirror of the CI verification steps. Steps named 'setup:' (pip/npm installs) are excluded because they only prepare the runner. scripts/ci_plan_sync.py fails the build when this file and ci.yml disagree. This list is a step manifest, NOT evidence that a remote GitHub Actions run happened. Paths were re-based onto the repository root by the repo-root migration; the recorded run evidence (evidence/ci-run.json) is untouched and still describes the pre-migration tree. 2026-12-28 baseline reset: task readiness / client validation / case library steps retired with the historical materials; launch gates + installer smoke steps added (docs/04 §6).",
   "steps": [
     {
       "category": "toolchain",
@@ -89,22 +89,15 @@
     },
     {
       "category": "doc_guards",
-      "name": "task readiness guard",
-      "command": "python3 tests/test_task_readiness.py",
+      "name": "launch gates guard",
+      "command": "python3 tests/test_launch_gates.py",
       "expected_exit": 0,
       "working_directory": "."
     },
     {
       "category": "doc_guards",
-      "name": "client validation guard",
-      "command": "python3 tests/test_client_validation_contracts.py",
-      "expected_exit": 0,
-      "working_directory": "."
-    },
-    {
-      "category": "doc_guards",
-      "name": "case library guard",
-      "command": "python3 tests/test_case_library.py",
+      "name": "installer smoke guard",
+      "command": "python3 tests/test_installer_smoke.py",
       "expected_exit": 0,
       "working_directory": "."
     },

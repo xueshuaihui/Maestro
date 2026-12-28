@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generate and verify the single PROC-001 gate evidence file (P-004).
 
-Authority: docs/46_任务事务成本优化与快速推进方案.md (PROC-001 v1.2)
-  * section 3.4 — input fingerprint definition; evidence converges to gate.json
-  * section 4.3 — evidence/gate.json shape and invariants
-  * section 5   — scripts/gate_record.py script row
-  * section 9   — P-004 acceptance: fingerprint insensitive to ledger edits,
-                  sensitive to src/ edits (bidirectional test)
-  * AGENT_EXECUTION_GUIDE.md section 6 — head SHA change invalidates evidence
-    only when the input fingerprint changes
+Authority: docs/02_迭代规划与映射.md §12 (execution spec; historical
+PROC-001 v1.2 wording archived in docs/04_历史压缩总结.md, original text via
+`git show baseline-reset-pre:docs/...`).
+  * input fingerprint definition; evidence converges to gate.json
+  * fingerprint insensitive to ledger edits, sensitive to src/ edits
+    (bidirectional test in tests/test_gate_record.py)
+  * head SHA change invalidates evidence only when the input fingerprint
+    changes
 
 FINGERPRINT DEFINITION (exact and deterministic — pinned here and in tests):
 

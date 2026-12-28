@@ -1,16 +1,17 @@
-"""Validate the rebuilt document set and the machine-readable contracts.
+"""Validate the document set and the machine-readable contracts.
 
 Two independent jobs, both fail-closed:
 
-1. Contracts (unchanged in spirit from the pre-reset guard): schema refs,
-   duplicate ids, idempotency keys, the four contract-version carriers, the
-   frozen counts, and the additive-only SystemStatus guard.
-2. The document set: exactly 14 flat files under docs/ (README + 00..12), each
-   with its required sections, three-state markers, resolvable local links, and
-   an index/hash pair (FILE_INDEX.txt, SHA256SUMS.txt) that matches the tree.
+1. Contracts: schema refs, duplicate ids, idempotency keys, the four
+   contract-version carriers, the frozen counts, and the additive-only
+   SystemStatus guard.
+2. The document set: exactly 6 flat files under docs/ (README + 00..04,
+   2026-12-28 AI Software Organization baseline), each with its required
+   sections, three-state markers, resolvable local links, and an index/hash
+   pair (FILE_INDEX.txt, SHA256SUMS.txt) that matches the tree.
 
-The old task registry (docs/tasks/tasks.yaml), task cards, page map and
-traceability cross-check are gone with docs/ and cases/ (see docs/11).
+The old task registry, task cards, page map and traceability cross-check are
+gone with the historical materials (see docs/04_历史压缩总结.md §6).
 """
 from pathlib import Path
 import hashlib
@@ -171,23 +172,16 @@ if len(events) != 62:
     fail(f"event count drifted: {len(events)} != 62")
 
 # ------------------------------------------------------------ document set
-# README.md + 00..12 = 14 flat files. The set is closed: adding a file means
-# editing this tuple and docs/README.md together.
+# README.md + 00..04 = 6 flat files (2026-12-28 baseline). The set is closed:
+# adding a file means editing this tuple, docs/README.md and
+# scripts/docs_lifecycle.py EXPECTED together.
 EXPECTED_DOCS = [
     "README.md",
-    "00_项目现状.md",
-    "01_产品范围与目标.md",
-    "02_领域模型与状态机.md",
-    "03_系统架构.md",
-    "04_开工两式交互.md",
-    "05_执行器与工具选择.md",
-    "06_会话与工种协作.md",
-    "07_知识沉淀.md",
-    "08_数据模型与迁移.md",
-    "09_契约与接口.md",
-    "10_迭代计划与验收.md",
-    "11_历史与决策记录.md",
-    "12_开发交接清单.md",
+    "00_现状盘点.md",
+    "01_产品总纲.md",
+    "02_迭代规划与映射.md",
+    "03_领域模型与架构.md",
+    "04_历史压缩总结.md",
 ]
 INDEX_FILES = ["FILE_INDEX.txt", "SHA256SUMS.txt"]
 
@@ -198,24 +192,16 @@ if actual_md != sorted(EXPECTED_DOCS):
     fail(f"docs/ set mismatch: missing={missing} extra={extra}")
 for sub in ("spikes", "iterations", "tasks", "prototype", "archive"):
     if (DOCS / sub).exists():
-        fail(f"docs/{sub}/ must not exist (flat 14-file set)")
+        fail(f"docs/{sub}/ must not exist (flat 6-file set)")
 
 # Every numbered document must keep its headline sections, so a document cannot
 # be silently gutted to a stub that still passes "file exists".
 REQUIRED_SECTIONS = {
-    "00_项目现状.md": ["一句话", "实测", "三态", "守卫", "待拍板"],
-    "01_产品范围与目标.md": ["为谁做", "不做", "版本目标", "硬口径", "成功", "取舍"],
-    "02_领域模型与状态机.md": ["实体关系", "状态机", "不变量"],
-    "03_系统架构.md": ["进程模型", "crate", "IPC", "数据层", "前端", "债"],
-    "04_开工两式交互.md": ["一句话口径", "两式", "草案", "四检", "撤回"],
-    "05_执行器与工具选择.md": ["定义", "目录", "解析顺序", "解释", "不许开工"],
-    "06_会话与工种协作.md": ["两层会话", "按需", "host", "封存", "交接"],
-    "07_知识沉淀.md": ["两库", "状态机", "候选", "过期", "ContextPack"],
-    "08_数据模型与迁移.md": ["数字", "迁移链", "分级", "迁移纪律"],
-    "09_契约与接口.md": ["契约版本", "方法分布", "覆盖率", "幂等", "加一个方法"],
-    "10_迭代计划与验收.md": ["迭代切分", "验收清单", "守卫矩阵", "用例库"],
-    "11_历史与决策记录.md": ["版本演进", "ADR", "新增的决策", "教训", "删除记录"],
-    "12_开发交接清单.md": ["怎么用", "需求清单", "空单元格", "复核"],
+    "00_现状盘点.md": ["一句话", "实测", "三态", "守卫", "拍板"],
+    "01_产品总纲.md": ["仓库导入说明", "领域模型", "MVP"],
+    "02_迭代规划与映射.md": ["仓库映射", "当前位置", "执行规范"],
+    "03_领域模型与架构.md": ["实体关系", "状态机", "不变量", "进程模型", "IPC", "迁移", "契约", "ADR"],
+    "04_历史压缩总结.md": ["版本演进", "决策记录", "教训", "冻结表", "删除记录", "取回"],
 }
 MARKERS = ("[已实现]", "[仅设计]", "[待定]")
 texts = {}
@@ -240,10 +226,10 @@ for name in EXPECTED_DOCS:
     present = [m for m in MARKERS if m in text]
     if not present:
         fail(f"{name}: no three-state marker ({'/'.join(MARKERS)})")
-if "00_项目现状.md" in texts:
-    absent = [m for m in MARKERS if m not in texts["00_项目现状.md"]]
+if "00_现状盘点.md" in texts:
+    absent = [m for m in MARKERS if m not in texts["00_现状盘点.md"]]
     if absent:
-        fail(f"00_项目现状.md must carry all three markers; missing {absent}")
+        fail(f"00_现状盘点.md must carry all three markers; missing {absent}")
 
 # Local links inside the document set and the prototype README must resolve.
 link_pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
@@ -315,15 +301,20 @@ if extra_files:
     fail(f"docs/ contains unexpected files: {extra_files}")
 
 # --------------------------------------------------------------- prototype
+# 2026-12-28 baseline: the interaction reference is prototype/web (React/antd
+# mock, design reference only). Guard its structural presence and HTML syntax;
+# the production stack stays React 19 + antd 6 (docs/03 §6).
 
 
 class BasicHTMLParser(HTMLParser):
     pass
 
 
-html_files = sorted((ROOT / "prototype").glob("*.html"))
-if not html_files:
-    fail("prototype/*.html is missing")
+proto_root = ROOT / "prototype"
+for required in ("README.md", "web/index.html", "web/package.json", "web/src"):
+    if not (proto_root / required).exists():
+        fail(f"prototype/{required} is missing (interaction baseline)")
+html_files = sorted((proto_root / "web").glob("*.html")) if (proto_root / "web").is_dir() else []
 for html in html_files:
     content = html.read_text(encoding="utf-8")
     try:
@@ -334,6 +325,8 @@ for html in html_files:
         fail(f"HTML parse {html.name}: {exc}")
     if shutil.which("node"):
         for index, script in enumerate(re.findall(r"<script[^>]*>(.*?)</script>", content, re.S | re.I)):
+            if not script.strip():
+                continue  # module src= shells carry no inline script
             with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as temp:
                 temp.write(script)
                 temp.flush()
@@ -350,5 +343,5 @@ if errors:
     for error in errors:
         print(" -", error)
     sys.exit(1)
-print("PASS: contracts (156/62/262, four version carriers) + flat 14-file document set, "
-      "sections, three-state markers, local links, index/hash pair, prototype syntax")
+print("PASS: contracts (156/62/262, four version carriers) + flat 6-file document set, "
+      "sections, three-state markers, local links, index/hash pair, prototype structure")

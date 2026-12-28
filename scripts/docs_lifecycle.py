@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""docs/ governance for the rebuilt flat document set (14 files).
+"""docs/ governance for the flat document set (6 files, 2026-12-28 baseline).
 
-History: the previous version of this script managed a whitelist-based
-archival cleanup of docs/spikes/**, docs/iterations/** and docs/tasks/**.
-On 2026-12-26 the owner reset documentation governance: docs/ (232 files) and
-cases/ (78 files) were deleted, and docs/ now holds exactly
+History: the previous version managed a whitelist-based archival cleanup of
+docs/spikes/**, docs/iterations/** and docs/tasks/**. On 2026-12-26 the owner
+reset documentation governance (14-file set); on 2026-12-28 the AI Software
+Organization baseline reset replaced it with exactly
 
-    README.md  00_项目现状.md  01..12_*.md      (14 files, no subdirectories)
+    README.md  00_现状盘点.md  01_产品总纲.md  02_迭代规划与映射.md
+    03_领域模型与架构.md  04_历史压缩总结.md      (6 files, no subdirectories)
 
 So the only jobs left are the ones that still apply to a flat set:
 
@@ -19,6 +20,7 @@ So the only jobs left are the ones that still apply to a flat set:
 There is deliberately no --apply/--dry-run anymore: nothing under docs/ may be
 deleted by this script. Removing a document is a reviewed commit, not a tool
 run. Old documents are recoverable with
+`git show baseline-reset-pre:<path>` (tag baseline-reset-pre = a35870d) and
 `git show docs-reset-pre:<path>` (tag docs-reset-pre = 8ee3d05).
 
 Usage:
@@ -42,19 +44,11 @@ INDEX_NAMES = {SHA_MANIFEST.name, FILE_INDEX.name}
 
 EXPECTED = [
     "README.md",
-    "00_项目现状.md",
-    "01_产品范围与目标.md",
-    "02_领域模型与状态机.md",
-    "03_系统架构.md",
-    "04_开工两式交互.md",
-    "05_执行器与工具选择.md",
-    "06_会话与工种协作.md",
-    "07_知识沉淀.md",
-    "08_数据模型与迁移.md",
-    "09_契约与接口.md",
-    "10_迭代计划与验收.md",
-    "11_历史与决策记录.md",
-    "12_开发交接清单.md",
+    "00_现状盘点.md",
+    "01_产品总纲.md",
+    "02_迭代规划与映射.md",
+    "03_领域模型与架构.md",
+    "04_历史压缩总结.md",
 ]
 
 INDEX_HEADER = [

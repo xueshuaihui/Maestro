@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""V2.0 one-line launch: contract, migration, dispatch and four-gate assertions.
+"""Launch chain backend gates + Dialog system (2026-12-28 baseline, trimmed).
 
-Authority: docs/04 §3-§4, docs/12 REQ-V2-03..05, contracts/commands.yaml,
-migrations/0007_v1_6_to_v1_7.sql, prototype/probes/a.js (A2/A3/A4).
+Authority: docs/03_领域模型与架构.md, docs/04_历史压缩总结.md §4/§5.1,
+contracts/commands.yaml, migrations/0007+0008.
+
+Scope after the baseline reset: contract declarations, the real 0001–0008
+migration chain, daemon dispatch, the launch backend (flow inference / tool
+resolution / four gates / submit gate / receipt snapshot / withdraw window),
+and the Dialog keyboard-reachability system. The v6 prototype frontend anchors
+and demo-script slice assertions were retired with the historical materials
+(REQ-V2-01/02/06/09 UI rebuilds under I1/I3 per docs/02 §11).
 """
 from __future__ import annotations
 
@@ -20,7 +27,7 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> int:
-    # 1. Contract: both commands are declared and additive $defs carry V2 fields.
+    # 1. Contract: launch commands declared and additive $defs carry V2 fields.
     commands = (ROOT / "contracts/commands.yaml").read_text(encoding="utf-8")
     for method in ("execution.createPlan", "execution.validatePlan"):
         check(f"- method: {method}" in commands, f"{method} missing in commands.yaml")
@@ -33,7 +40,7 @@ def main() -> int:
     check("confidence" in defs["ExecutionPlan"]["properties"], "ExecutionPlan.confidence missing")
 
     # 2. Migrations 0007 + 0008: real SQLite chain from an empty database
-    #    (0007 stays frozen; 0008 carries the V2.0 session/knowledge backfill).
+    #    (0007 stays frozen; 0008 carries the session/knowledge backfill).
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys=ON")
     for migration in (
@@ -107,13 +114,13 @@ def main() -> int:
     check('pub const GATE_KEYS: [&str; 4] = ["goal", "route", "crew", "env"]' in runtime,
           "four gate keys must be goal/route/crew/env")
 
-    # 4. Frontend client exposes both commands.
+    # 4. Frontend client exposes the launch commands.
     ipc = (ROOT / "src/src/shared/api/ipc.ts").read_text(encoding="utf-8")
     check('"execution.createPlan"' in ipc and '"execution.validatePlan"' in ipc,
-          "frontend ALLOWED_COMMANDS missing V2 launch commands")
+          "frontend ALLOWED_COMMANDS missing launch commands")
 
-    # 5. V2-03.2 flow inference: A/B/C/D keyword tables, default acceptance,
-    #    node rows and confidence rules mirror the frozen prototype FLOWS.
+    # 5. Flow inference backend: A/B/C/D keyword tables, default acceptance,
+    #    node rows and confidence rules (frozen semantics, docs/04 §5.1).
     for token in (
         "pub const FLOWS: [FlowSpec; 4]",
         'wf: "WF-001"',
@@ -122,29 +129,9 @@ def main() -> int:
         "pub fn infer_flow_score(",
         "pub fn infer_draft(",
     ):
-        check(token in runtime, f"V2-03.2 backend flow inference missing: {token}")
-    page = (ROOT / "src/src/features/launch/LaunchWorkspacePage.tsx").read_text(encoding="utf-8")
-    for token in (
-        'id={`wizFlow-${flow.key}`}',
-        'id={`nodeRow-${node.id}`}',
-        'id="draftReadyBadge"',
-        'id="draftFlowBadge"',
-        'id="toastRoot"',
-        '已生成草案：${flowName} · 置信 ${confidence}',
-        '已切流程：${flowName}',
-        '四检（开工页同源，随本机状态变）：',
-        'id="draftAcc"',
-        'id="reviseInput"',
-        'id="reviseApply"',
-        'id="check-acc"',
-        '验收不足 2 条',
-        'LAST_DRAFT_KEY',
-        '无匹配岗位',
-        '人工节点（审批人：产品）',
-    ):
-        check(token in page, f"V2-03.2 frontend flow parity missing: {token}")
+        check(token in runtime, f"backend flow inference missing: {token}")
 
-    # 6. V2-03.5 tool resolution: weights, health filter, wording, node ids.
+    # 6. Tool resolution backend: weights, health filter, wording.
     for token in (
         "pub fn load_cli_catalog(",
         "pub fn score_for(",
@@ -157,7 +144,7 @@ def main() -> int:
         "本机没有健康 CLI，开工不可提交 · 去接入 ",
         "执行器：",
     ):
-        check(token in runtime, f"V2-03.5 backend tool resolver missing: {token}")
+        check(token in runtime, f"backend tool resolver missing: {token}")
 
     def score(caps: dict, local: bool) -> int:
         if local:
@@ -182,20 +169,7 @@ def main() -> int:
     check(score(dsh, False) == 4 and score(cursor, False) == 4 and score(codex, False) == 3,
           "read/write scores must be dsh 4 / cursor 4 / codex 3")
 
-    for token in (
-        'id={`tool-${node.id}`}',
-        'id={`toolBadge-${node.id}`}',
-        'id={`why-${node.id}`}',
-        '为什么是它：',
-        '自动（按能力上浮）',
-        '无可用工具',
-        '个健康 CLI',
-        'toolNames: payload.tool_names',
-        'toolReasons: payload.tool_reasons',
-    ):
-        check(token in page, f"V2-03.5 frontend tool rendering missing: {token}")
-
-    # 7. V2-04.1 goal gate: four detail branches and live recompute on edit.
+    # 7. Goal gate backend: four detail branches.
     for token in (
         "还缺标题",
         "标题太短，看不出交付物",
@@ -203,22 +177,9 @@ def main() -> int:
         'format!("标题与 {} 条验收已就绪", acc.len())',
         'name: "目标可执行"',
     ):
-        check(token in runtime, f"V2-04.1 backend goal wording missing: {token}")
-    for token in (
-        "function liveGoal(",
-        "还缺标题",
-        "标题太短，看不出交付物",
-        "验收不足 2 条",
-        "标题与 ${valid.length} 条验收已就绪",
-        'if (key === "goal") return `${label} ${draft.title.trim() ? "标题已抽到" : "缺标题"}`;',
-        "const displayChecks = draft.checks.map(",
-        "const liveReady =",
-        "onBlur={() => {",
-    ):
-        check(token in page, f"V2-04.1 frontend live goal missing: {token}")
+        check(token in runtime, f"backend goal wording missing: {token}")
 
-    # 8. V2-04.2 route gate: flow determined + nodes > 0 + approval marker,
-    #    draft snapshot lines match prototype 草案快照.
+    # 8. Route gate backend: flow determined + nodes > 0 + approval marker.
     for token in (
         "fn route_check(",
         'name: "路线可跑"',
@@ -227,19 +188,9 @@ def main() -> int:
         "route_check(plan.flow_key.as_deref(), route_flow_name, &route_nodes)",
         '"未确定"',
     ):
-        check(token in runtime, f"V2-04.2 backend route wording missing: {token}")
-    for token in (
-        'id="draftSnapshot"',
-        'id="snapFlow"',
-        'id="snapNodes"',
-        "`${draft.flowName} · ${draft.wf}`",
-        "`${draft.nodes.length} 个（Agent ${agentCount} / 人工 ${approvalCount}）`",
-        'id={`check-${check.k}`}',
-    ):
-        check(token in page, f"V2-04.2 frontend route/snapshot missing: {token}")
-    check("lc-route" not in page, "launch chips stay at four keys (prototype has no #lc-route)")
+        check(token in runtime, f"backend route wording missing: {token}")
 
-    # 9. V2-04.3 crew gate: active agent nodes need executors; approval /
+    # 9. Crew gate backend: active agent nodes need executors; approval /
     #    skipped nodes never count as gaps; skip revision persists.
     for token in (
         "fn crew_check(",
@@ -249,18 +200,10 @@ def main() -> int:
         "fn apply_skipped_flags(",
         "apply_skipped_flags(&mut draft, object);",
     ):
-        check(token in runtime, f"V2-04.3 backend crew wording missing: {token}")
-    for token in (
-        "已跳过",
-        'id={`skipBadge-${node.id}`}',
-        "跳过节点：${hit.name}",
-        "draftJson: JSON.stringify({ nodes: nextNodes })",
-        "node.skipped",
-    ):
-        check(token in page, f"V2-04.3 frontend skip/crew missing: {token}")
+        check(token in runtime, f"backend crew wording missing: {token}")
 
-    # 10. V2-04.4 env gate: healthy >= 1 and every active agent node has a tool;
-    #     zero healthy CLI blocks with fixed wording and no fallback banner.
+    # 10. Env gate backend: healthy >= 1 and every active agent node has a tool;
+    #     zero healthy CLI blocks with fixed wording and no fallback.
     for token in (
         "fn env_gate_check(",
         'name: "环境就绪"',
@@ -269,20 +212,11 @@ def main() -> int:
         '" · {no_tool} 个节点没有可执行的工具"',
         "env_gate_check(healthy, total, no_tool)",
     ):
-        check(token in runtime, f"V2-04.4 backend env wording missing: {token}")
-    for token in (
-        'id="envFail"',
-        "env 阻断：",
-        "本机 0 个健康 CLI，开工按钮禁用且不会产生 Run（无兜底）。",
-        "去接入",
-        'id="envFailGo"',
-        "healthyNow",
-    ):
-        check(token in page, f"V2-04.4 frontend env banner missing: {token}")
+        check(token in runtime, f"backend env wording missing: {token}")
 
-    # 11. V2-04.5 aggregate submit gate: four-check summary decides ready,
-    #     backend createRun re-validates (secondary check) and refuses to make
-    #     a Run when any gate is red; knowledge is not a gate.
+    # 11. Aggregate submit gate: four-check summary decides ready, backend
+    #     createRun re-validates and refuses a Run when any gate is red;
+    #     knowledge is not a gate.
     check("- method: execution.createRun" in commands, "execution.createRun missing in commands.yaml")
     check("ExecutionRunCreate" in defs and "WorkflowRun" in defs,
           "execution.createRun schema $defs missing")
@@ -300,7 +234,7 @@ def main() -> int:
         "expected_revision {expected_revision} does not match current work item revision",
         "workflow.run.created",
     ):
-        check(token in runtime, f"V2-04.5 backend submit gate missing: {token}")
+        check(token in runtime, f"backend submit gate missing: {token}")
     validate_body = runtime.split("pub fn validate_plan(", 1)[1]
     check("let ready = checks.iter().all(|check| check.ok);" in validate_body,
           "validatePlan.ready must aggregate all four checks")
@@ -312,20 +246,7 @@ def main() -> int:
     check('"execution.createRun" in ipc', "frontend ALLOWED_COMMANDS missing execution.createRun")
     check("readonly createExecutionRun:" in ipc, "IpcClient.createExecutionRun missing")
     check("asWorkflowRun(raw)" in ipc, "createExecutionRun must parse WorkflowRun strictly")
-    for token in (
-        "知识不进四检",
-        "知识库为空、候选未审核，都不阻断开工；它只影响开工后上下文里有什么。",
-        "const submitLaunch = useCallback(async () => {",
-        "四检未全绿：${reds.join(\"、\")}",
-        "四检未全绿，按钮禁用；不存在\\\"先开工后补\\\"",
-        "一次提交：需求 + 方案 + 映射 + 执行器计划",
-        "client.createExecutionRun({",
-        "expectedRevision: draft.workItemVersion",
-        "(event.metaKey || event.ctrlKey) && event.key === \"Enter\"",
-        "onClick={() => void submitLaunch()}",
-    ):
-        check(token in page, f"V2-04.5 frontend submit gate missing: {token}")
-    # Knowledge is not one of the four gates: no fifth key is rendered or evaluated.
+    # Knowledge is not one of the four gates: no fifth key is evaluated.
     for bogus in ('"knowledge"', '"knowledgeBase"', '"candidate"'):
         check(bogus not in runtime.split("pub const GATE_KEYS", 1)[1].split("];", 1)[0],
               f"knowledge must not enter the four gates: {bogus}")
@@ -333,8 +254,7 @@ def main() -> int:
     check('"execution.createRun",' in lib_rs and "async fn execution_create_run(" in lib_rs,
           "execution.createRun Tauri command not registered")
 
-    # 12. V2-05.1 goal red-path fixed copy: 还缺标题 / 验收不足 2 条, plus the
-    #     in-page red-path constructors and reset (wording shared with docs/04 §4).
+    # 12. Goal red-path fixed copy constants (shared wording, docs/04 §5.1).
     for token in (
         'const GOAL_MISSING_TITLE: &str = "还缺标题";',
         'const GOAL_TITLE_TOO_SHORT: &str = "标题太短，看不出交付物";',
@@ -343,36 +263,10 @@ def main() -> int:
         "GOAL_TITLE_TOO_SHORT.to_string()",
         "GOAL_NOT_ENOUGH_ACCEPTANCE.to_string()",
     ):
-        check(token in runtime, f"V2-05.1 backend goal copy missing: {token}")
-    for token in (
-        "const GOAL_COPY = {",
-        "missingTitle: \"还缺标题\"",
-        "titleTooShort: \"标题太短，看不出交付物\"",
-        "notEnoughAcceptance: \"验收不足 2 条\"",
-        "detail: GOAL_COPY.missingTitle",
-        "detail: GOAL_COPY.titleTooShort",
-        "detail: GOAL_COPY.notEnoughAcceptance",
-        'id="redBtns"',
-        'data-req="REQ-V2-05"',
-        '<b>缺标题</b>',
-        '清空标题 → goal 红（还缺标题）',
-        '<b>验收不足 2 条</b>',
-        '只留 1 条验收 → goal 红（验收不足）',
-        'id="redReset"',
-        '复原（四检回全绿）',
-        'const constructRed = useCallback(',
-        'const resetRedDraft = useCallback(',
-        "已清空标题 → goal 红",
-        "验收只留 1 条 → goal 红",
-        "已复原：四检回全绿",
-        'onClick={() => constructRed("goal")}',
-        'onClick={() => constructRed("acc")}',
-        "onClick={resetRedDraft}",
-    ):
-        check(token in page, f"V2-05.1 frontend red paths missing: {token}")
+        check(token in runtime, f"backend goal copy missing: {token}")
 
-    # 13. V2-05.2 crew single-role gap: explicit crew_mapping without the FE
-    #     node yields exactly `缺 前端实现与自测`; names follow the mapping.
+    # 13. Crew single-role gap: explicit crew_mapping without the FE node
+    #     yields exactly `缺 前端实现与自测`; names follow the mapping.
     for token in (
         "fn crew_names_for(db: &Db, mapping: &Value) -> Result<Value, DbError>",
         "let explicit_mapping = object",
@@ -384,64 +278,17 @@ def main() -> int:
         "fn v2_crew_single_role_gap_reports_only_the_fe_node()",
         'assert_eq!(check.detail, "缺 前端实现与自测");',
     ):
-        check(token in runtime, f"V2-05.2 backend crew mapping missing: {token}")
-    for token in (
-        "readonly crewMapping: Readonly<Record<string, string>>;",
-        "...(includeCrew ? { crewMapping: mapping } : {})",
-        "crewMapping: payload.crew_mapping || {}",
-        "crewNames: payload.crew_names || {}",
-        'node.roles.includes("fe")',
-        'id="red-crew"',
-        '<b>单岗位无人（默认）</b>',
-        '前端岗位没人 → 只有「前端实现与自测」缺人 → crew 红',
-        'aria-label="构造：单岗位无人"',
-        'onClick={() => constructRed("crew")}',
-        "前端岗位无人 → 只有「前端实现与自测」缺人（crew 红）",
-        "crewNames: nextNames",
-    ):
-        check(token in page, f"V2-05.2 frontend crew gap missing: {token}")
+        check(token in runtime, f"backend crew mapping missing: {token}")
 
-    # 14. V2-05.3 crew pressure state: team left with QA only -> 7 nodes
-    #     missing, names joined with `、` in draft order.
+    # 14. Crew pressure state: team left with QA only -> 7 nodes missing,
+    #     names joined with `、` in draft order.
     check("fn v2_crew_pressure_state_reports_seven_nodes_in_order()" in runtime,
-          "V2-05.3 backend pressure-state test missing")
+          "backend pressure-state test missing")
     check("assert_eq!(check.detail.split('、').count(), 7);" in runtime,
-          "V2-05.3 pressure-state test must assert 7 missing nodes")
-    for token in (
-        'if (id === "crewAll") {',
-        "const activeAgents = draft.nodes.filter(",
-        "let missingCount = 0;",
-        'if (!node.roles.some((role) => role === "qa")) {',
-        "missingCount += 1;",
-        "压力态：团队只剩 QA → ${missingCount} 个节点缺岗（crew 红）",
-        'id="red-crewAll"',
-        '<b>压力态：团队只剩 QA</b>',
-        '前端/后端/架构/产品/运维全部无候选 → 7 个节点缺岗',
-        'aria-label="构造：团队只剩 QA"',
-        'onClick={() => constructRed("crewAll")}',
-    ):
-        check(token in page, f"V2-05.3 frontend pressure state missing: {token}")
+          "pressure-state test must assert 7 missing nodes")
 
-    # 15. V2-05.4 env zero-healthy constructor: 0 healthy CLIs -> env red with
-    #     exact wording + #envFail, never a Run / never a fallback executor.
-    for token in (
-        'if (id === "env") {',
-        "const healthy = enabled.filter(",
-        "if (healthy.length > 0) {",
-        "条 CLI 全部不健康 → env 红",
-        "payload.env_healthy !== undefined ? { envHealthy: payload.env_healthy }",
-        "payload.env_total !== undefined ? { envTotal: payload.env_total }",
-        'id="red-env"',
-        '<b>0 健康 CLI</b>',
-        '5 条全不健康 → env 红（硬门，无兜底）',
-        'aria-label="构造：0 健康 CLI"',
-        'onClick={() => constructRed("env")}',
-    ):
-        check(token in page, f"V2-05.4 frontend env constructor missing: {token}")
-
-    # 16. V2-07.1 receipt snapshot: WorkflowRun + workflow.run.created additive
-    #     optional fields; create_run freezes sessions_est / candidates_est /
-    #     knowledge_brought in the same transaction (revision + event).
+    # 15. Receipt snapshot: WorkflowRun + workflow.run.created additive optional
+    #     fields; create_run freezes the three estimates in the same transaction.
     for field in ("sessions_est", "candidates_est", "knowledge_brought"):
         check(field in defs["WorkflowRun"]["properties"], f"WorkflowRun.{field} missing")
         check(
@@ -460,57 +307,17 @@ def main() -> int:
         '"candidates_est": candidates_est',
         '"knowledge_brought": knowledge_brought',
     ):
-        check(token in runtime, f"V2-07.1 receipt snapshot backend missing: {token}")
+        check(token in runtime, f"receipt snapshot backend missing: {token}")
     for token in (
         'sessions_est',
         'candidates_est',
         'knowledge_brought',
         'readStringArray(value, "knowledge_brought")',
     ):
-        check(token in ipc, f"V2-07.1 WorkflowRun parser missing: {token}")
+        check(token in ipc, f"WorkflowRun parser missing: {token}")
 
-    # 17. V2-07.2 success strip: #launchStrip five fields + one-submit note,
-    #     forecast constants and knowledge id join (prototype verbatim copy).
-    for token in (
-        'id="launchStrip"',
-        'data-req="REQ-V2-07"',
-        'id="stripRunId"',
-        'id="stripMetrics"',
-        'id="estSessions"',
-        'id="estKnowledge"',
-        'id="estKnowledgeIds"',
-        'id="estCandidates"',
-        "个宿主会话",
-        "已审知识带入",
-        "知识候选预估",
-        "peer 会话关闭",
-        "交接摘要",
-        "需求 + 方案（流程/团队/映射）+ 执行器计划一次提交；撤回后 Run 变 cancelled，草案原样保留，动作留痕。",
-        "用时 ${launched.metrics.elapsed.toFixed(1)} s（目标 ≤ 90 s）· 必填 0 · 输入 ${launched.metrics.inputs} 次 · 点击 ${launched.metrics.clicks} 次",
-        'launched.knowledgeBrought.join(" · ")',
-        "run.sessions_est",
-        "run.candidates_est",
-        "run.knowledge_brought",
-        'markInput("plain")',
-        'markInput("title")',
-        'markInput("acc")',
-        "metricsRef.current.clicks += 1",
-    ):
-        check(token in page, f"V2-07.2 launch strip frontend missing: {token}")
-    for token in (
-        "const FLOW_FORECAST",
-        "A: { peer: 1, handoff: 1 }",
-        "B: { peer: 1, handoff: 0 }",
-        "C: { peer: 0, handoff: 1 }",
-        "D: { peer: 0, handoff: 1 }",
-    ):
-        check(token in page, f"V2-07.2 forecast constant missing: {token}")
-    styles = (ROOT / "src/src/app/styles.css").read_text(encoding="utf-8")
-    for token in ("#launchStrip {", "#launchStrip .meta"):
-        check(token in styles, f"V2-07.2 launch strip style missing: {token}")
-
-    # 18. V2-08.1 withdraw window: additive contract fields, daemon dispatch,
-    #     five command registration points, cancel_run + strip undo controls.
+    # 16. Withdraw window: additive contract fields, daemon dispatch, five
+    #     command registration points, cancel_run backend rules.
     cancel_req = defs["WorkflowRunCancelRequest"]["properties"]
     operation = defs["OperationResult"]["properties"]
     check("elapsed_ms" in cancel_req, "WorkflowRunCancelRequest.elapsed_ms missing")
@@ -529,35 +336,33 @@ def main() -> int:
         "fn rfc3339_to_ms(",
         "v2_withdraw_window_rules_cancel_run_and_reopen_plan",
     ):
-        check(token in runtime, f"V2-08.1 cancel backend missing: {token}")
-    daemon = (ROOT / "src-tauri/desktop/src/daemon.rs").read_text(encoding="utf-8")
+        check(token in runtime, f"cancel backend missing: {token}")
     check(
         '"workflowRun.cancel" => match node.v2_launch.cancel_run(&correlation_id, params)'
         in daemon,
-        "V2-08.1 daemon workflowRun.cancel dispatch missing",
+        "daemon workflowRun.cancel dispatch missing",
     )
-    lib_rs = (ROOT / "src-tauri/desktop/src/lib.rs").read_text(encoding="utf-8")
     for token in (
         '#[command(rename = "workflowRun.cancel", rename_all = "snake_case")]',
         "workflow_run_cancel,",
         '"workflowRun.cancel",',
         '"allow-workflow-run-cancel",',
     ):
-        check(token in lib_rs, f"V2-08.1 lib.rs registration missing: {token}")
+        check(token in lib_rs, f"lib.rs registration missing: {token}")
     build_rs = (ROOT / "src-tauri/desktop/build.rs").read_text(encoding="utf-8")
-    check('"workflowRun.cancel",' in build_rs, "V2-08.1 build.rs manifest missing")
+    check('"workflowRun.cancel",' in build_rs, "build.rs manifest missing")
     caps = (ROOT / "src-tauri/desktop/capabilities/system-ipc.json").read_text(encoding="utf-8")
-    check('"allow-workflow-run-cancel"' in caps, "V2-08.1 capability missing")
+    check('"allow-workflow-run-cancel"' in caps, "capability missing")
     perms = (ROOT / "src-tauri/desktop/permissions/system-ipc.toml").read_text(encoding="utf-8")
     check(
         'identifier = "allow-workflow-run-cancel"' in perms
         and 'commands.allow = ["workflowRun.cancel"]' in perms,
-        "V2-08.1 permission missing",
+        "permission missing",
     )
     autogen = ROOT / "src-tauri/desktop/permissions/autogenerated/workflowRun.cancel.toml"
     check(
         autogen.exists() and 'commands.allow = ["workflowRun.cancel"]' in autogen.read_text(encoding="utf-8"),
-        "V2-08.1 autogenerated permission missing",
+        "autogenerated permission missing",
     )
     for token in (
         '"workflowRun.cancel",',
@@ -567,139 +372,17 @@ def main() -> int:
         "elapsed_ms",
         "workflow_run_id",
     ):
-        check(token in ipc, f"V2-08.1 ipc.ts missing: {token}")
-    for token in (
-        'id="launchStrip"',
-        'id="ff99"',
-        'id="ff101"',
-        'id="undoBtn"',
-        'id="undoCount"',
-        'id="undoneNotice"',
-        'data-req="REQ-V2-08"',
-        "快进 9.9s",
-        "快进 10.1s",
-        "撤回窗口 ",
-        "已快进到 ",
-        "撤回（剩 ",
-        "撤回（窗口已过→会失败）",
-        "已撤回",
-        "client.cancelWorkflowRun",
-        "已撤回 ${launched.runLabel} → cancelled；草案与验收原样保留，撤回动作已留痕。改完可以再开工（会生成新 Run）。",
-    ):
-        check(token in page, f"V2-08.1 withdraw frontend missing: {token}")
-
-    # 19. V2-08.2 expired window failure: #ff101 toast, expired undo label stays
-    #     enabled, repeated failure keeps run created and never sets undone.
-    script = (ROOT / "scripts/v2_launch_gui_demo.py").read_text(encoding="utf-8")
-    for token in (
-        'if slice_id == "08.2":',
-        '"withdraw_expired_db_state"',
-        'parity_keys += ("withdraw_expired",)',
-        "已快进到 ${(ms / 1000).toFixed(1)} s：撤回窗口剩 ${Math.max(0, 10 - ms / 1000).toFixed(1)} s",
-        "fastForward(10100)",
-    ):
-        check(token in (page if token.startswith(("已快进到", "fastForward(")) else script),
-              f"V2-08.2 script/frontend missing: {token}")
+        check(token in ipc, f"ipc.ts missing: {token}")
     check(
         "if state == \"created\" && effective_ms > WITHDRAW_WINDOW_MS {" in runtime
         and runtime.count("WITHDRAW_WINDOW_EXPIRED") >= 2,
-        "V2-08.2 expired rejection branch missing",
+        "expired rejection branch missing",
     )
-    withdraw_block = page.split("const withdrawRun = useCallback", 1)[1].split("useEffect(", 1)[0]
-    check(
-        'setOutcome(toAppError(cause, "cid-v2-launch").message);' in withdraw_block
-        and withdraw_block.split("} catch (cause)", 1)[1].split("} finally", 1)[0].find("setLaunched") == -1,
-        "V2-08.2 undo failure must not set undone",
-    )
-    check(
-        page.split("const fastForward = useCallback", 1)[1].split("}, []);", 1)[0].find("if (!previous || previous.undone) return previous;") != -1,
-        "V2-08.2 fastForward must ignore undone strip",
-    )
-    check(
-        "撤回（窗口已过→会失败）" in page
-        and "Math.max(0, 10 - ms / 1000).toFixed(1)" in page
-        and 'windowLeft <= 0' in page,
-        "V2-08.2 expired label/timer missing",
-    )
-    # 20. V2-09.1 timing bar: four readings (req=0/inputs/clicks/used) + one goal
-    #     tag (title attribute), 200 ms tick, field dedupe, >90 over + badge.
-    for token in (
-        'id="metricsBar"',
-        'data-req="REQ-V2-09"',
-        'aria-label="开工计时"',
-        'id="mReq"',
-        'id="mIn"',
-        'id="mClick"',
-        'id="mUsed"',
-        'id="mGoal"',
-        'title="口径标签，不是读数"',
-        "目标 ≤ 90 s（标签）",
-        "超 90 s",
-        'className={`metrics${metricsOver ? " over" : ""}`}',
-        "const metricsOver = metricsElapsed > 90;",
-        "setMetricsTick((value) => value + 1), 200",
-        'markInput("plain")',
-        'markInput("revise")',
-        'markInput("title")',
-        'markInput("acc")',
-        "metricsElapsed.toFixed(1)",
-    ):
-        check(token in page, f"V2-09.1 timing bar frontend missing: {token}")
-    for token in (
-        ".metrics {",
-        ".metrics .lb {",
-        ".metrics b {",
-        ".metrics .sep2 {",
-        ".metrics.over b {",
-    ):
-        check(token in styles, f"V2-09.1 timing bar style missing: {token}")
-    for token in (
-        'if slice_id == "09.1":',
-        'parity_keys += ("metrics_bar",)',
-        "def parse_metrics_dump(",
-        "metrics_over_90",
-        "metrics-bar-over-90",
-    ):
-        check(token in script, f"V2-09.1 slice script missing: {token}")
-    # 21. V2-09.2 frozen metrics: #mFrozen badge, strip metrics freeze, reentry
-    #     reset before launch, keep after launch, localStorage per-plan persistence.
-    for token in (
-        'id="mFrozen"',
-        "已定格 · 提交时 ${frozenMetrics.elapsed.toFixed(1)} s",
-        "const frozenMetrics = metricsRef.current.frozen;",
-        'const LAUNCH_BY_PLAN_KEY = "maestro.v2.launchByPlan";',
-        "function readLaunchByPlan()",
-        "function writeLaunchByPlan(",
-        "function removeLaunchByPlan(",
-        "writeLaunchByPlan(planId, nextLaunched, frozen)",
-        "const planId = draft.plan.executionPlanId;",
-        "readonly planId: string;",
-        "readLaunchByPlan()[savedId]",
-        "frozen: stored.frozen,",
-        "if (wasFrozen) {",
-        "if (previousPlanId) removeLaunchByPlan(previousPlanId);",
-        "removeLaunchByPlan(launched.planId);",
-        "已定格 · 提交时 ${",
-    ):
-        check(token in page, f"V2-09.2 frozen frontend missing: {token}")
-    reset_statement = "metricsRef.current = { start: Date.now(), inputs: 0, clicks: 0, fields: {}, frozen: null };"
-    check(page.count(reset_statement) >= 2, "V2-09.2 metrics reset missing (undo/generate)")
-    for token in (
-        'if slice_id == "09.2":',
-        'parity_keys += ("metrics_frozen",)',
-        '"metrics_reentry_reset"',
-        '"metrics_launch_frozen"',
-        '"metrics_frozen_stable"',
-        '"metrics_reentry_keeps_frozen"',
-        '"metrics_restart_keeps_frozen"',
-        'launch_client(runner, binary, evidence, "restart", session)',
-        "def parse_frozen_badge(",
-        "def parse_strip_metrics(",
-    ):
-        check(token in script, f"V2-09.2 slice script missing: {token}")
-    # 22. V2-24.1 Dialog keyboard reachability: open-focus, Esc close with
-    #     focus return, Enter primary (textarea excluded), Tab trap both ways,
-    #     role=dialog + accessible name, and the real Design System entry.
+
+    # 17. Dialog keyboard reachability: open-focus, Esc close with focus return,
+    #     Enter primary (textarea excluded), Tab trap both ways, role=dialog +
+    #     accessible name, and the real Design System entry. Global UI rule
+    #     (docs/04 §4 REQ-V2-24), survives the I1 rebuild.
     dialog = (ROOT / "src/src/shared/ui/Dialog.tsx").read_text(encoding="utf-8")
     for token in (
         "export const DIALOG_FOCUSABLE_SELECTOR",
@@ -732,7 +415,7 @@ def main() -> int:
         "restoreFocus(back);",
         'const classes = ["btn", primary ? "pri" : "", danger ? "danger" : "", className ?? ""]',
     ):
-        check(token in dialog, f"V2-24.1 Dialog missing: {token}")
+        check(token in dialog, f"Dialog missing: {token}")
     dialog_test = (ROOT / "src/src/shared/ui/Dialog.test.tsx").read_text(encoding="utf-8")
     for token in (
         "打开即入焦点",
@@ -743,12 +426,12 @@ def main() -> int:
         'aria-modal="true"',
         'role="dialog"',
     ):
-        check(token in dialog_test, f"V2-24.1 Dialog unit test missing: {token}")
+        check(token in dialog_test, f"Dialog unit test missing: {token}")
     index_ts = (ROOT / "src/src/shared/ui/index.ts").read_text(encoding="utf-8")
     for token in ("Dialog,", "DialogButton,", "dialogKeyIntent,", "dialogInitialFocusTarget,", "dialogReturnFocusChoice,"):
-        check(token in index_ts, f"V2-24.1 @maestro/ui export missing: {token}")
+        check(token in index_ts, f"@maestro/ui export missing: {token}")
     design = (ROOT / "src/src/features/design-system/DesignSystemPage.tsx").read_text(encoding="utf-8")
-    check("<Modal" not in design, "V2-24.1 design-system Sample Modal must use Dialog, not antd Modal")
+    check("<Modal" not in design, "design-system Sample Modal must use Dialog, not antd Modal")
     for token in (
         "<Dialog",
         "DialogButton",
@@ -758,7 +441,8 @@ def main() -> int:
         "primary data-req=\"REQ-V2-24\"",
         "OK",
     ):
-        check(token in design, f"V2-24.1 design-system Dialog entry missing: {token}")
+        check(token in design, f"design-system Dialog entry missing: {token}")
+    styles = (ROOT / "src/src/app/styles.css").read_text(encoding="utf-8")
     for token in (
         ".mask {",
         ".modal {",
@@ -770,32 +454,18 @@ def main() -> int:
         ".modal .btn[disabled] {",
         "@keyframes pop {",
     ):
-        check(token in styles, f"V2-24.1 dialog style missing: {token}")
-    for token in (
-        'if slice_id == "24.1":',
-        'parity_keys = ("dialog_keyboard",)',
-        '"dialog_open_focus"',
-        '"dialog_tab_trap"',
-        '"Tab-from-last"',
-        '"ShiftTab-from-first"',
-        '"dialog_tab_cycle"',
-        '"dialog_escape"',
-        '"dialog_enter"',
-        '"dialog_keyboard"',
-        "def parse_focused(",
-        "ax_dialog_group",
-        '"shift-tab"] if name == "shift-tab" else [str(self.keyctl), "key", name]',
-        "def focused(self)",
-    ):
-        check(token in script, f"V2-24.1 slice script missing: {token}")
+        check(token in styles, f"dialog style missing: {token}")
+    # Real-machine tool chain: axctl focus readback + keyctl Shift+Tab support
+    # (keyctl source extracted to scripts/keyctl.swift at the baseline reset).
     harness_src = (ROOT / "scripts/client_harness.py").read_text(encoding="utf-8")
     for token in ('//   axctl focused <pid>', 'case "focused":', "kAXFocusedUIElementAttribute"):
-        check(token in harness_src, f"V2-24.1 axctl focus readback missing: {token}")
-    keyctl_src = (ROOT / "scripts/m0_smoke.py").read_text(encoding="utf-8")
+        check(token in harness_src, f"axctl focus readback missing: {token}")
+    keyctl_src = (ROOT / "scripts/keyctl.swift").read_text(encoding="utf-8")
     for token in ('case "shift-tab":', "down.flags = .maskShift"):
-        check(token in keyctl_src, f"V2-24.1 keyctl Shift+Tab missing: {token}")
-    # 23. V2-24.2 all existing dialogs migrated to Dialog, no bare Modal in
-    #     feature/app code, restore dialog keyboard regression + sample dialog.
+        check(token in keyctl_src, f"keyctl Shift+Tab missing: {token}")
+
+    # 18. All existing dialogs migrated to Dialog, no bare Modal in feature/app
+    #     code, danger primary style present.
     diagnostics = (ROOT / "src/src/features/diagnostics/DiagnosticsPage.tsx").read_text(encoding="utf-8")
     for token in (
         'import { Button, Checkbox, Dialog, DialogButton, Input, Radio, Table, Typography } from "@maestro/ui";',
@@ -807,8 +477,8 @@ def main() -> int:
         "onClick={confirmRestore}",
         "<DialogButton",
     ):
-        check(token in diagnostics, f"V2-24.2 restore dialog migration missing: {token}")
-    check("<Modal" not in diagnostics, "V2-24.2 restore dialog still uses antd Modal")
+        check(token in diagnostics, f"restore dialog migration missing: {token}")
+    check("<Modal" not in diagnostics, "restore dialog still uses antd Modal")
     bare_dialog_hits: list[str] = []
     for tsx in (ROOT / "src/src").rglob("*.tsx"):
         if tsx.name.endswith(".test.tsx"):
@@ -820,28 +490,10 @@ def main() -> int:
         for bad in ("<Modal", "Modal.confirm", "Modal.info", "Modal.warning", "Modal.error", "Modal.success", "window.confirm(", "Popconfirm"):
             if bad in text:
                 bare_dialog_hits.append(f"{tsx.relative_to(ROOT)}: {bad}")
-    check(not bare_dialog_hits, f"V2-24.2 bare dialogs remain: {bare_dialog_hits}")
-    check(".modal .btn.pri.danger {" in styles, "V2-24.2 danger primary dialog style missing")
-    for token in (
-        'if slice_id == "24.2":',
-        'parity_keys = ("dialog_regression",)',
-        '"dialog_regression"',
-        "def press_desc(",
-        "[self.axctl, \"pressdesc\", str(self.pid), target]",
-        '"restore_dialog_open"',
-        '"restore_dialog_enter_disabled"',
-        '"restore_dialog_tab_trap"',
-        '"restore_dialog_escape"',
-        '"sample_dialog_open"',
-        '"sample_dialog_escape"',
-        '"sample_dialog_enter"',
-        "R.detail=",
-        "R.review=",
-        "detailEnter",
-        "reviewTextarea",
-    ):
-        check(token in script, f"V2-24.2 slice script missing: {token}")
-    print("PASS: V2.0 launch contract / 0007+0008 migration / dispatch / flow / tool / goal / route / crew / env gate / submit gate / red paths / crew gap / crew pressure / env zero / receipt snapshot / launch strip / withdraw window / withdraw expired / timing bar / frozen metrics / dialog keyboard / dialog regression")
+    check(not bare_dialog_hits, f"bare dialogs remain: {bare_dialog_hits}")
+    check(".modal .btn.pri.danger {" in styles, "danger primary dialog style missing")
+
+    print("PASS: launch contract / 0007+0008 migration chain / dispatch / flow / tool / goal / route / crew / env gate / submit gate / crew gap / crew pressure / receipt snapshot / withdraw window / withdraw expired / dialog keyboard / dialog migration")
     return 0
 
 
