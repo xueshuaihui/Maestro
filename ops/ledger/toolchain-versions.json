@@ -1,0 +1,20 @@
+{
+  "captured_at_utc": "2026-12-06T11:05:00Z",
+  "relocated_at": "2026-12-28",
+  "relocation_note": "Pinned toolchain manifest relocated from docs/iterations/i1.1/TASK-I1.1-001/ (deleted in the 2026-12-26 docs reset) to ops/ledger/ during the 2026-12-28 baseline reset. The toolchain pins below are unchanged and remain enforced by scripts/check_toolchain.py and CI. Historical metadata (zero-third-party-crate era) is recoverable via git show docs-reset-pre^:docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json.",
+  "toolchain": {
+    "rustc": "1.98.1",
+    "cargo": "1.98.1",
+    "node": "22.23.4",
+    "pnpm": "12.5.1",
+    "typescript": "5.9.3"
+  },
+  "pin_sources": {
+    "rustc": "CI: dtolnay/rust-toolchain@1.98.1; local: scripts/check_toolchain.py asserts rustc == 1.98.1; Cargo.toml rust-version = \"1.98\" (MSRV floor)",
+    "cargo": "Same toolchain as rustc (CI pins 1.98.1; local assertion via check_toolchain.py)",
+    "node": "src/package.json engines.node >=22.0.0; CI pins actions/setup-node 22.23.4",
+    "pnpm": "src/pnpm-lock.yaml lockfileVersion; CI pins pnpm/action-setup 12.5.1",
+    "typescript": "src/package.json devDependencies.typescript = 5.9.3 (exact, no caret)"
+  },
+  "pin_enforcement_note": "Deliberately no src-tauri/rust-toolchain.toml (D-K9): it makes rustup attempt a full toolchain download on every cargo call, stalling offline/weak-network machines. Pinning is enforced twice instead: CI fixed version + check_toolchain.py runtime assertion."
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assert the pinned toolchain manifest matches the machine that runs the check.
 
-`iterations/i1.1/TASK-I1.1-001/toolchain-versions.json` is what the real-client
+`ops/ledger/toolchain-versions.json` is what the real-client
 scenario shows to the verifier. If it can drift away from the actual toolchain,
 AC-01 becomes a claim instead of a fact — so CI fails when they disagree.
 
@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "docs/iterations/i1.1/TASK-I1.1-001/toolchain-versions.json"
+# 2026-12-28 baseline reset: manifest relocated to ops/ledger/ (live CI asset).
+MANIFEST = ROOT / "ops/ledger/toolchain-versions.json"
 
 
 def first_line(command: list[str]) -> str | None:

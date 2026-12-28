@@ -1,7 +1,0 @@
-AX_ROLE=Optional(AXApplication)
-WINDOWS=1
-AXWindow T=Maestro Desktop Client
-  AXButton T=
-  AXButton T=
-  AXButton T=
-  AXStaticText T=

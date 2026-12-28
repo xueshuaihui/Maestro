@@ -1,3 +1,0 @@
-OUTLINE found
-NO_ROW
-STOP=0
