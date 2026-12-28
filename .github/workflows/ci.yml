@@ -2,8 +2,8 @@
 #
 # The repository root is the project root: src-tauri/ (cargo workspace), src/
 # (pnpm workspace), contracts/, migrations/, scripts/ and tests/ all sit here, so
-# every `run:` command below needs no path override. Documentation and its
-# records live under docs/.
+# every `run:` command below needs no path override. Product documentation now
+# lives in the Feishu wiki; project-level rules live under .rules/.
 #
 # Every `run:` command below is mirrored in
 # ops/ledger/ci-plan.json so the real-client verifier can
@@ -27,7 +27,7 @@ on:
       - "migrations/**"
       - "scripts/**"
       - "tests/**"
-      - "docs/**"
+      - ".rules/**"
       - ".maestro/**"
       - "*.md"
       - "NOTICE"
@@ -152,5 +152,5 @@ jobs:
         run: python3 scripts/ci_plan_sync.py
       - name: ci plan sync guard self-test
         run: python3 tests/test_ci_plan_sync_guard.py
-      - name: checksum manifest
-        run: cd docs && sha256sum -c SHA256SUMS.txt
+      - name: rules lifecycle guard
+        run: python3 scripts/rules_lifecycle.py --verify

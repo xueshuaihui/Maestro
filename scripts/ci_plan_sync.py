@@ -77,7 +77,7 @@ REQUIRED_STEPS: frozenset[tuple[str, str, str]] = frozenset(
         ("doc_guards", "python3 tests/test_installer_smoke.py", "."),
         ("doc_guards", "python3 scripts/ci_plan_sync.py", "."),
         ("doc_guards", "python3 tests/test_ci_plan_sync_guard.py", "."),
-        ("doc_guards", "cd docs && sha256sum -c SHA256SUMS.txt", "."),
+        ("doc_guards", "python3 scripts/rules_lifecycle.py --verify", "."),
     }
 )
 

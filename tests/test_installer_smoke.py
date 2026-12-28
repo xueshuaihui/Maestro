@@ -24,13 +24,13 @@ TC -> assert mapping (docs/15_测试策略与验收计划.md):
             test_build_pinned_to_git_head,
             test_evidence_scaffold_offline_marker (RETIRED 2026-12-28)
                 (head-sha reproducibility; evidence scaffold retired with the
-                 historical materials, see docs/04 §6).
+                 historical materials, see online 04 历史压缩总结 §6 / .rules/README.md).
     TC-109  Task Execution Plan V2 matrix  ->
             test_no_scope_leak_into_runtime_or_contracts
                 (deliverables live only under deploy/ + tests/; no src-tauri/contracts edits).
 
 The scripts are auxiliary repeatable drivers; they do not replace independent
-real-client evidence (docs/02 §12), only the automatable part.
+real-client evidence (.rules/engineering.md), only the automatable part.
 """
 from pathlib import Path
 import json
@@ -264,16 +264,15 @@ def test_install_scope_is_truly_per_user():
     assert not re.search(r"ALLUSERS\s*=\s*1\b", inst_code), \
         "install driver must not force ALLUSERS=1 (contradicts per-user / needs admin)"
 
-    # 4) docs must not claim BOTH per-machine-requires-elevation AND no-elevation (no contradiction)
-    # The 2026-12-26 documentation reset removed docs/quick-start.md; the per-user
-    # install guidance now lives in the single entry document docs/README.md.
-    doc_qs = _read(ROOT / "docs" / "README.md")
-    claims_no_admin = ("不需要管理员" in doc_qs) or ("无需提权" in doc_qs) or ("无 UAC" in doc_qs)
-    asserts_per_machine_required = bool(re.search(r"per-?machine[^。\n]*需要管理员", doc_qs, re.I)) \
-        or ("Program Files" in doc_qs and "必须" in doc_qs and "管理员" in doc_qs)
-    assert claims_no_admin, "quick-start must document the per-user / no-elevation install (AC-02)"
-    assert not asserts_per_machine_required, \
-        "quick-start contradicts itself: claims per-machine requires admin AND no-elevation"
+    # 4) Documentation consistency (AC-02): on 2026-12-28 the product docs moved
+    # to the Feishu wiki and local docs/ was removed. CI is offline w.r.t. Feishu,
+    # so the doc-content half is an explicit OFFLINE marker pinned to the online
+    # README docx obj_token; the executable per-user/no-UAC checks above stay live.
+    rules = _read(ROOT / ".rules" / "feishu-cli.md")
+    assert "CkRWdCy3CoXqjSxEq1Xc4z8Pncd" in rules, \
+        ".rules/feishu-cli.md must pin the online README obj_token"
+    print("OFFLINE: per-user/no-UAC install guidance is maintained in the Feishu wiki "
+          "(README obj CkRWdCy3CoXqjSxEq1Xc4z8Pncd); local docs/ removed")
 
 
 def test_override_does_not_edit_base_config():
@@ -300,13 +299,13 @@ def test_override_does_not_edit_base_config():
 # explicit OFFLINE marker that pins the retirement record — not a silent pass.
 # ---------------------------------------------------------------------------
 def test_evidence_scaffold_offline_marker():
-    record = _read(ROOT / "docs" / "04_历史压缩总结.md")
-    assert "tests/evidence/" in record, "retirement of tests/evidence must be recorded in docs/04"
+    record = _read(ROOT / ".rules" / "online-docs.md")
+    assert "tests/evidence/" in record, "retirement of tests/evidence must be pinned in .rules/online-docs.md"
     assert "baseline-reset-pre" in record, "retirement record must carry the recovery tag"
     assert not (ROOT / "tests" / "evidence").exists(), \
         "tests/evidence was retired at the baseline reset; re-adding it requires a reviewed decision"
     print("OFFLINE: TC-105/TC-106 evidence scaffold retired (baseline-reset-pre); "
-          "real-client evidence now follows docs/02 §12")
+          "real-client evidence now follows .rules/engineering.md")
 
 
 # ---------------------------------------------------------------------------

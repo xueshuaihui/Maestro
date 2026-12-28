@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate and verify the single PROC-001 gate evidence file (P-004).
 
-Authority: docs/02_迭代规划与映射.md §12 (execution spec; historical
-PROC-001 v1.2 wording archived in docs/04_历史压缩总结.md, original text via
+Authority: .rules/engineering.md (execution spec; historical PROC-001 v1.2
+wording archived in the online 04 历史压缩总结, original text via
 `git show baseline-reset-pre:docs/...`).
   * input fingerprint definition; evidence converges to gate.json
   * fingerprint insensitive to ledger edits, sensitive to src/ edits

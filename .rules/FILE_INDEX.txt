@@ -1,0 +1,8 @@
+# .rules/ 文件索引（自动生成，勿手改；重建见 .rules/README.md 维护规则 2）
+# 排序键：(路径深度, 路径)；不含本文件与 SHA256SUMS.txt
+File count: 5
+README.md
+engineering.md
+feishu-cli.md
+online-docs.md
+prototype.md

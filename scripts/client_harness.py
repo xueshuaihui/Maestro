@@ -3,9 +3,9 @@
 
 Authority
 ---------
-* docs/02_迭代规划与映射.md §12: real-client evidence per slice; evidence is
+* .rules/engineering.md: real-client evidence per slice; evidence is
   reviewed independently; fixes re-run on the new HEAD SHA. (Historical
-  PROC-001 v1.2 wording archived in docs/04_历史压缩总结.md.)
+  PROC-001 v1.2 wording archived in the online 04 历史压缩总结.)
 * evidence/gate.json shape and invariants (pinned by tests/test_client_harness.py).
 * All scenario modes must actually operate inside the real application
   window; not_applicable / screenshot-only / CLI-only / API-only / IPC-only /

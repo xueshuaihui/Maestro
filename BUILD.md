@@ -1,6 +1,6 @@
 # Maestro 构建与验证说明（BUILD）
 
-> **2026-12-28 新基线重写**：本文描述当前仓库的构建与验证入口。旧版（I1.1-001 骨架时代，"没有桌面壳/零第三方依赖"）已过时，原文取回 `git show baseline-reset-pre:BUILD.md`。现状三态见 `docs/00_现状盘点.md`。
+> **2026-12-28 新基线重写**：本文描述当前仓库的构建与验证入口。旧版（I1.1-001 骨架时代，"没有桌面壳/零第三方依赖"）已过时，原文取回 `git show baseline-reset-pre:BUILD.md`。当前版本已暂停；产品文档统一在飞书知识库（<https://my.feishu.cn/wiki/H7CPwyUTLiVER2k7fgQcZwTinfe>），现状三态见线上 `00 现状盘点`，项目级规则见 `.rules/`。
 
 ## 0. 路径约定
 
@@ -18,7 +18,7 @@
 ├── tests/            守卫与测试资产
 ├── deploy/           安装与发布脚本（per-user，无 UAC）
 ├── ops/ledger/       CI 镜像计划、工具链版本清单、依赖锁摘要
-└── docs/             6 份工程文档
+└── .rules/           项目级规则（线上文档维护、飞书 CLI、工程纪律、原型边界）
 ```
 
 ## 1. 先决条件
@@ -67,10 +67,7 @@ python3 tests/test_doc_encoding.py
 python3 tests/test_launch_gates.py
 python3 tests/test_installer_smoke.py
 python3 tests/test_ci_plan_sync_guard.py
-python3 scripts/docs_lifecycle.py --verify
-
-# 2.5 文档索引校验和（macOS 用 shasum；CI Linux 用 sha256sum）
-(cd docs && shasum -a 256 -c SHA256SUMS.txt)
+python3 scripts/rules_lifecycle.py --verify
 ```
 
 预期：上述命令全部 exit 0。测试数量以实测为准（不在此钉死数字，防止文档漂移）；`check_toolchain` 若报本机版本与清单不符，装成清单版本或经评审更新清单，**不要静默改断言**。
@@ -96,13 +93,13 @@ python3 scripts/docs_lifecycle.py --verify
 | `pnpm install --frozen-lockfile` 失败 | lockfile 与 package.json 不一致 | 重新 install 并提交 lockfile |
 | `ci_plan_sync` 报 step 不一致 | 改了 workflow 没同步 ci-plan.json | 同步两处（有意设计的强耦合） |
 | `check_toolchain` 报版本不符 | 本机工具链与清单不一致 | 装成清单版本，或经评审更新清单 |
-| `shasum -c` 失败 | 改了 docs/ 没重算索引 | `python3 scripts/docs_lifecycle.py --sync` |
+| `rules_lifecycle --verify` 失败 | 改了 `.rules/` 没重算索引 | `python3 scripts/rules_lifecycle.py --sync` |
 | `check_licenses` 报白名单外许可 | 新增依赖未登记 | 更新 NOTICE 与白名单断言，同一提交 |
-| `test_document_contracts` 报 docs 集合漂移 | 加/删了文档没改守卫 | 文档集变更须同步守卫 EXPECTED 与 docs/README |
+| `test_rules_contract` 报规则集漂移 | 改了 `.rules/` 或线上节点 token 未同步 | 更新 `.rules/feishu-cli.md` 映射并重算索引哈希 |
 
 ## 6. 已知边界（诚实说明）
 
-- Windows per-user 安装端到端实机验证欠跑（`docs/00` §2 NOT_TESTED）。
-- ACP Session Resume / Permission / Cancel 缺口补测未做（I0 收尾项，`docs/02` §11.3）。
+- Windows per-user 安装端到端实机验证欠跑（线上 `00 现状盘点` §2 NOT_TESTED）。
+- ACP Session Resume / Permission / Cancel 缺口补测未做（I0 收尾项，线上 `02 迭代规划与映射` §11.3）。
 - 自动更新引擎已实现，发布通道未接。
-- 历史证据包已下线：受控内容经 tag `baseline-reset-pre` 取回；根证据归档包见 `docs/04` §6.2。
+- 历史证据包已下线：受控内容经 tag `baseline-reset-pre` 取回；根证据归档包见线上 `04 历史压缩总结` §6.2 与 `.rules/README.md`。

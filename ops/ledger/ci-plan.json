@@ -117,8 +117,8 @@
     },
     {
       "category": "doc_guards",
-      "name": "checksum manifest",
-      "command": "cd docs && sha256sum -c SHA256SUMS.txt",
+      "name": "rules lifecycle guard",
+      "command": "python3 scripts/rules_lifecycle.py --verify",
       "expected_exit": 0,
       "working_directory": "."
     }
