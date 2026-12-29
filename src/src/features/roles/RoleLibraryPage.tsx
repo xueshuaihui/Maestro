@@ -349,7 +349,7 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
 
   return (
     <section aria-label="岗位库" className="maestro-page">
-      <Typography.Title level={4}>岗位库</Typography.Title>
+      <Typography.Title level={4}>岗位库 / 角色</Typography.Title>
       <Typography.Paragraph type="secondary">
         自建岗位草稿来自真实 <code>role.create</code>，编辑草稿来自真实 <code>role.updateDraft</code>（不覆盖已发布版本），发布来自真实 <code>role.publish</code>，列表来自真实 <code>role.list</code>；待发布草稿版本由 <code>role.list</code> 的 <code>draft_version_id</code> 恢复，刷新/重启后仍在。内置岗位与团队库「内置岗位」面板是同一批只读岗位模板，随应用预置并已发布，可在团队库「选用」，不可在此编辑或发布。
       </Typography.Paragraph>

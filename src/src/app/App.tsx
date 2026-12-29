@@ -37,6 +37,7 @@ import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js"
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import { LaunchWorkspacePage } from "../features/launch/LaunchWorkspacePage.js";
 import { WorkflowLibraryPage } from "../features/workflows/WorkflowLibraryPage.js";
+import { RoleLibraryPage } from "../features/roles/RoleLibraryPage.js";
 import { IterationPlanPage } from "../features/iterations/IterationPlanPage.js";
 import { ArtifactsEventsPage } from "../features/artifacts/ArtifactsEventsPage.js";
 import { DefectsReworkPage } from "../features/defects/DefectsReworkPage.js";
@@ -335,6 +336,7 @@ export function App({ client }: AppProps): JSX.Element {
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
   const isRuntime = route.state.path === RUNTIME_PATH;
   const isWork = route.state.path === "/work";
+  const isOrg = route.state.path === "/org";
   const isWorkflow = route.state.path === "/workflow";
   const isQuality = route.state.path === "/quality";
 
@@ -939,6 +941,15 @@ export function App({ client }: AppProps): JSX.Element {
     </div>
   );
 
+  const workbenchPage = (
+    <WorkbenchPage
+      path={route.state.path}
+      snapshot={snapshot}
+      lastStatus={lastStatus}
+      onRetry={() => void handleRetry()}
+    />
+  );
+
   const page = isDesignSystem ? (
     <DesignSystemPage />
   ) : isDiagnostics ? (
@@ -1015,17 +1026,20 @@ export function App({ client }: AppProps): JSX.Element {
     ) : (
       <LaunchWorkspacePage client={client} />
     )
+  ) : isOrg ? (
+    // The role library is the default view of AI 组织 as well as tab=roles;
+    // other org sub-tabs stay on the container placeholder.
+    route.state.query.tab === undefined || route.state.query.tab === "roles" ? (
+      <RoleLibraryPage client={client} />
+    ) : (
+      workbenchPage
+    )
   ) : isWorkflow ? (
     <WorkflowLibraryPage client={client} />
   ) : isQuality ? (
     <DefectsReworkPage client={client} />
   ) : (
-    <WorkbenchPage
-      path={route.state.path}
-      snapshot={snapshot}
-      lastStatus={lastStatus}
-      onRetry={() => void handleRetry()}
-    />
+    workbenchPage
   );
 
   return (
