@@ -16,5 +16,14 @@
     "pnpm": "src/pnpm-lock.yaml lockfileVersion; CI pins pnpm/action-setup 12.5.1",
     "typescript": "src/package.json devDependencies.typescript = 5.9.3 (exact, no caret)"
   },
-  "pin_enforcement_note": "Deliberately no src-tauri/rust-toolchain.toml (D-K9): it makes rustup attempt a full toolchain download on every cargo call, stalling offline/weak-network machines. Pinning is enforced twice instead: CI fixed version + check_toolchain.py runtime assertion."
+  "pin_enforcement_note": "Deliberately no src-tauri/rust-toolchain.toml (D-K9): it makes rustup attempt a full toolchain download on every cargo call, stalling offline/weak-network machines. Pinning is enforced twice instead: CI fixed version + check_toolchain.py runtime assertion.",
+  "workspace_members": [
+    "crates/maestro-domain",
+    "crates/maestro-ports",
+    "crates/maestro-application",
+    "crates/maestro-infrastructure",
+    "crates/maestro-ipc",
+    "crates/maestro-adapters",
+    "crates/maestro-daemon"
+  ]
 }
