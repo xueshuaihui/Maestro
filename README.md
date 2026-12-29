@@ -18,6 +18,7 @@
 | 历史演进、决策、教训、删除记录与取回凭据 | [04 历史压缩总结](https://my.feishu.cn/wiki/D2alwPPDqiBG7akhwvoc00EenRb) |
 | 项目级规则（飞书 CLI、线上文档、原型、工程纪律） | [.rules/README.md](.rules/README.md) |
 | Agent 任务领取与派发入口提示词（主/subagent 分工与看板机制） | [AGENT_TASK_CLAIM.md](AGENT_TASK_CLAIM.md) |
+| 当前交接提示词与阶段数据快照 | [AGENT_HANDOFF.md](AGENT_HANDOFF.md)｜[handoff/DATA-INDEX.md](handoff/DATA-INDEX.md) |
 | 第一阶段 PCR 裁决与执行授权台账 | [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md) |
 | 构建与运行 | [BUILD.md](BUILD.md) |
 | 版本发布史 | [CHANGELOG.md](CHANGELOG.md) |

@@ -168,6 +168,7 @@
 ## 7. 关联入口
 
 - 规则与索引：[.rules/README.md](.rules/README.md)｜执行纪律：[.rules/engineering.md](.rules/engineering.md)
+- 当前交接提示词（接任主 agent 必读）：[AGENT_HANDOFF.md](AGENT_HANDOFF.md)｜阶段数据快照索引：[handoff/DATA-INDEX.md](handoff/DATA-INDEX.md)
 - 裁决台账：[PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md)
 - 构建与真机验证：[BUILD.md](BUILD.md)｜线上三态与维护：[.rules/online-docs.md](.rules/online-docs.md)、[.rules/feishu-cli.md](.rules/feishu-cli.md)
 - 交互基准：[prototype/README.md](prototype/README.md)

@@ -1,0 +1,17 @@
+{
+  "task_id": "TASK-SMOKE",
+  "pr_head_sha": "fe57c26b",
+  "fingerprint": "a5d6623a86f90dcc4bc357bbf50dbd6e82bea9dae733458c3a4ab073901c68bc",
+  "gates": [
+    {
+      "method": "real_client_operation",
+      "verdict": "PASS",
+      "scenarios": [
+        "CLIENT-SMOKE-01"
+      ],
+      "screenshots": [
+        "screenshots/diagnostics.png"
+      ]
+    }
+  ]
+}
