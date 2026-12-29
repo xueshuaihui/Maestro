@@ -1058,7 +1058,15 @@ mod tests {
             .collect();
         assert_eq!(
             shapes,
-            vec![(1, false), (3, true), (4, true), (5, true), (6, true), (7, true), (8, true)]
+            vec![
+                (1, false),
+                (3, true),
+                (4, true),
+                (5, true),
+                (6, true),
+                (7, true),
+                (8, true)
+            ]
         );
 
         assert_eq!(
