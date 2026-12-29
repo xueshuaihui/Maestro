@@ -220,6 +220,7 @@ fn main() {
             "role.list",
             "role.get",
             "role.publish",
+            "role.updateDraft",
             "team.create",
             "team.list",
             "team.get",

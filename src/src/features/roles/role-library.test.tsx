@@ -39,8 +39,10 @@ test("F1 role library: visible language is 岗位库 and wire identifiers remain
   assert.ok(html.includes("新建岗位"));
   assert.ok(html.includes("岗位列表"));
   assert.ok(html.includes("role.create"));
+  assert.ok(html.includes("role.updateDraft"));
   assert.ok(html.includes("role.publish"));
   assert.ok(html.includes("role.list"));
+  assert.ok(html.includes("编辑草稿"));
 });
 
 test("F1 role library: built-in jobs are shown as read-only templates", () => {

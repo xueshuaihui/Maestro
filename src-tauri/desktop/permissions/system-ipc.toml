@@ -103,6 +103,11 @@ description = "Enables only the mutating role.publish command (M2 D1, contract 1
 commands.allow = ["role.publish"]
 
 [[permission]]
+identifier = "allow-role-update-draft"
+description = "Enables only the already-declared mutating role.updateDraft command (contract 1.12.0, I2-T01)."
+commands.allow = ["role.updateDraft"]
+
+[[permission]]
 identifier = "allow-team-create"
 description = "Enables only the mutating team.create command (M2 D2, contract 1.7.0)."
 commands.allow = ["team.create"]

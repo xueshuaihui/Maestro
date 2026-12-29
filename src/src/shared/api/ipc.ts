@@ -36,6 +36,7 @@ export const ALLOWED_COMMANDS = [
   "role.list",
   "role.get",
   "role.publish",
+  "role.updateDraft",
   "team.create",
   "team.list",
   "team.get",
@@ -525,6 +526,22 @@ export interface CreateRoleParams {
 export interface PublishAssetParams {
   readonly assetId: string;
   readonly draftVersionId: string;
+  readonly idempotencyKey: string;
+}
+
+/** Wire args of `role.updateDraft` (`$defs/RoleUpdate`). */
+export interface UpdateRoleDraftParams {
+  readonly roleId: string;
+  readonly expectedVersion: number;
+  readonly draft?: {
+    readonly name?: string;
+    readonly responsibility?: string;
+    readonly description?: string;
+    readonly skills?: readonly string[];
+    readonly inputSchema?: Record<string, unknown>;
+    readonly outputSchema?: Record<string, unknown>;
+    readonly acceptanceRules?: readonly unknown[];
+  };
   readonly idempotencyKey: string;
 }
 
@@ -3436,6 +3453,7 @@ export interface IpcClient {
   readonly listRoles: (params?: ListAssetsParams) => Promise<AssetListView>;
   readonly getRole: (id: string) => Promise<AssetView>;
   readonly publishRole: (params: PublishAssetParams) => Promise<AssetView>;
+  readonly updateRoleDraft: (params: UpdateRoleDraftParams) => Promise<AssetView>;
   readonly createTeam: (params: CreateTeamParams) => Promise<AssetView>;
   readonly listTeams: (params?: ListAssetsParams) => Promise<AssetListView>;
   readonly getTeam: (id: string) => Promise<AssetView>;
@@ -3861,6 +3879,47 @@ export function createIpcClient(invoke: InvokeFn): IpcClient {
         await call("role.publish", {
           asset_id: params.assetId,
           draft_version_id: params.draftVersionId,
+          idempotency_key: requireIdempotencyKey(params.idempotencyKey),
+        }),
+      );
+    },
+    updateRoleDraft: async (params) => {
+      if (params.roleId.trim().length === 0) {
+        throw new IpcContractError("role.updateDraft requires a non-empty role_id");
+      }
+      if (!Number.isInteger(params.expectedVersion) || params.expectedVersion < 1) {
+        throw new IpcContractError("role.updateDraft requires expected_version >= 1");
+      }
+      const draft = params.draft;
+      if (draft !== undefined) {
+        if (draft.name !== undefined && draft.name.trim().length === 0) {
+          throw new IpcContractError("role.updateDraft draft.name must not be empty");
+        }
+        if (draft.responsibility !== undefined && draft.responsibility.trim().length === 0) {
+          throw new IpcContractError("role.updateDraft draft.responsibility must not be empty");
+        }
+      }
+      return asAsset(
+        await call("role.updateDraft", {
+          role_id: params.roleId,
+          expected_version: params.expectedVersion,
+          ...(draft !== undefined
+            ? {
+                draft: {
+                  ...(draft.name !== undefined ? { name: draft.name } : {}),
+                  ...(draft.responsibility !== undefined
+                    ? { responsibility: draft.responsibility }
+                    : {}),
+                  ...(draft.description !== undefined ? { description: draft.description } : {}),
+                  ...(draft.skills !== undefined ? { skills: [...draft.skills] } : {}),
+                  ...(draft.inputSchema !== undefined ? { input_schema: draft.inputSchema } : {}),
+                  ...(draft.outputSchema !== undefined ? { output_schema: draft.outputSchema } : {}),
+                  ...(draft.acceptanceRules !== undefined
+                    ? { acceptance_rules: [...draft.acceptanceRules] }
+                    : {}),
+                },
+              }
+            : {}),
           idempotency_key: requireIdempotencyKey(params.idempotencyKey),
         }),
       );

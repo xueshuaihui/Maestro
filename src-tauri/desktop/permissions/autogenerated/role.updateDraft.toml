@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-role.updateDraft"
+description = "Enables the role.updateDraft command without any pre-configured scope."
+commands.allow = ["role.updateDraft"]
+
+[[permission]]
+identifier = "deny-role.updateDraft"
+description = "Denies the role.updateDraft command without any pre-configured scope."
+commands.deny = ["role.updateDraft"]

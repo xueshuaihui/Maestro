@@ -1029,6 +1029,392 @@ impl AssetRuntime {
     }
 
     // ------------------------------------------------------------------
+    // role.updateDraft (contract 1.12.0, I2-T01)
+    // ------------------------------------------------------------------
+    /// Create the next draft version of a user role with optimistic concurrency
+    /// on `expected_version`, leaving `role_definitions.current_version_id` and
+    /// every published `role_versions` row untouched. Built-in roles are
+    /// read-only and rejected before `read_idempotency_row` / `begin_persistent`,
+    /// so a refusal never occupies the caller's idempotency key.
+    pub fn update_role_draft(
+        &self,
+        correlation_id: &str,
+        params: &Value,
+    ) -> Result<Value, DbCommandError> {
+        const METHOD: &str = "role.updateDraft";
+        let object = params
+            .as_object()
+            .ok_or_else(|| invalid(correlation_id, "role.updateDraft requires an object"))?;
+        const ALLOWED: [&str; 4] = ["role_id", "expected_version", "draft", "idempotency_key"];
+        if let Some(extra) = object.keys().find(|key| !ALLOWED.contains(&key.as_str())) {
+            return Err(invalid(
+                correlation_id,
+                &format!("RoleUpdate has an undeclared field: {extra}"),
+            ));
+        }
+        let role_id = required_str(object, "role_id", correlation_id)?;
+        if role_id.trim().is_empty() {
+            return Err(invalid(correlation_id, "role_id must not be empty"));
+        }
+        let key = required_str(object, "idempotency_key", correlation_id)?;
+        if key.trim().is_empty() {
+            return Err(invalid(correlation_id, "idempotency_key must not be empty"));
+        }
+        let expected_version = object
+            .get("expected_version")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| invalid(correlation_id, "expected_version must be an integer"))?;
+        if expected_version < 1 {
+            return Err(invalid(correlation_id, "expected_version must be >= 1"));
+        }
+        let draft = object
+            .get("draft")
+            .and_then(Value::as_object)
+            .ok_or_else(|| invalid(correlation_id, "draft must be an object"))?;
+        const DRAFT_ALLOWED: [&str; 7] = [
+            "name",
+            "responsibility",
+            "description",
+            "skills",
+            "input_schema",
+            "output_schema",
+            "acceptance_rules",
+        ];
+        for field in draft.keys() {
+            if !DRAFT_ALLOWED.contains(&field.as_str()) {
+                return Err(invalid(
+                    correlation_id,
+                    &format!("draft has an undeclared field: {field}"),
+                ));
+            }
+        }
+        if let Some(name) = draft.get("name") {
+            let Some(text) = name.as_str() else {
+                return Err(invalid(correlation_id, "draft.name must be a string"));
+            };
+            if text.trim().is_empty() || text.len() > 500 {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.name must be 1..=500 characters",
+                ));
+            }
+        }
+        if let Some(responsibility) = draft.get("responsibility") {
+            let Some(text) = responsibility.as_str() else {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.responsibility must be a string",
+                ));
+            };
+            if text.trim().is_empty() {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.responsibility must not be empty",
+                ));
+            }
+        }
+        if let Some(description) = draft.get("description") {
+            if !description.is_string() {
+                return Err(invalid(
+                    correlation_id,
+                    "draft.description must be a string",
+                ));
+            }
+        }
+        for array_field in ["skills", "acceptance_rules"] {
+            if let Some(value) = draft.get(array_field) {
+                let Some(array) = value.as_array() else {
+                    return Err(invalid(
+                        correlation_id,
+                        &format!("draft.{array_field} must be an array"),
+                    ));
+                };
+                if array_field == "skills" && array.iter().any(|entry| !entry.is_string()) {
+                    return Err(invalid(
+                        correlation_id,
+                        "draft.skills must contain only strings",
+                    ));
+                }
+            }
+        }
+        for object_field in ["input_schema", "output_schema"] {
+            if let Some(value) = draft.get(object_field) {
+                if !value.is_object() {
+                    return Err(invalid(
+                        correlation_id,
+                        &format!("draft.{object_field} must be an object"),
+                    ));
+                }
+            }
+        }
+
+        let Some(db) = self.open() else {
+            return Err(self.unavailable(correlation_id));
+        };
+        // Built-in roles are read-only at the IPC boundary.
+        if builtin_role(&db, role_id)
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        {
+            return Err(invalid(correlation_id, "built-in roles are read-only"));
+        }
+        let current = db
+            .with(|connection| {
+                let name: Option<String> = connection
+                    .query_row(
+                        "SELECT name FROM role_definitions WHERE role_id = ?1",
+                        [role_id],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "read role def", error)
+                    })?;
+                let version_no: i64 = connection
+                    .query_row(
+                        "SELECT COALESCE(MAX(version_no), 0) FROM role_versions WHERE role_id = ?1",
+                        [role_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| {
+                        DbError::sqlite(DbErrorCode::EventReadFailed, "latest role version", error)
+                    })?;
+                Ok::<Option<(String, i64)>, DbError>(name.map(|name| (name, version_no)))
+            })
+            .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+        let Some((current_name, current_version_no)) = current else {
+            return Err(invalid(correlation_id, "role does not exist"));
+        };
+
+        let scope = target_scope_for_path(&self.db_path);
+        let scoped = scoped_idempotency_key(METHOD, &scope, key);
+        let business = json!({
+            "role_id": role_id,
+            "expected_version": expected_version,
+            "draft": object.get("draft").cloned().unwrap_or(Value::Null),
+        });
+        let hash = request_hash(business);
+        match read_idempotency_row(&db, &scoped) {
+            Ok(Some(row)) => {
+                if row.request_hash != hash {
+                    return Err(DbCommandError::conflict(
+                        "same idempotency_key was used with a different role.updateDraft request",
+                        false,
+                        correlation_id,
+                    ));
+                }
+                if row.state == STATE_COMPLETED {
+                    let Some(response) = row.response_json else {
+                        return Err(DbCommandError::new(
+                            "IPC_ERROR",
+                            "completed role.updateDraft has no stored result",
+                            true,
+                            correlation_id,
+                        ));
+                    };
+                    let stored: Value =
+                        serde_json::from_str(response.as_str()).map_err(|error| {
+                            DbCommandError::new(
+                                "IPC_ERROR",
+                                format!("stored role.updateDraft result is unreadable: {error}"),
+                                true,
+                                correlation_id,
+                            )
+                        })?;
+                    return Ok(stored);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => return Err(DbCommandError::from_db(error, correlation_id)),
+        }
+        if expected_version != current_version_no {
+            return Err(DbCommandError::new(
+                "VERSION_CONFLICT",
+                format!(
+                    "expected_version {expected_version} does not match current role version {current_version_no}"
+                ),
+                false,
+                correlation_id,
+            ));
+        }
+        let requested_name = draft
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&current_name);
+        if requested_name != current_name {
+            let taken: i64 = db
+                .with(|connection| {
+                    connection
+                        .query_row(
+                            "SELECT COUNT(*) FROM role_definitions WHERE name = ?1 AND role_id <> ?2",
+                            rusqlite::params![requested_name, role_id],
+                            |row| row.get(0),
+                        )
+                        .map_err(|error| {
+                            DbError::sqlite(DbErrorCode::EventReadFailed, "check role name", error)
+                        })
+                })
+                .map_err(|error| DbCommandError::from_db(error, correlation_id))?;
+            if taken > 0 {
+                return Err(invalid(
+                    correlation_id,
+                    "a role with this name already exists",
+                ));
+            }
+        }
+
+        if let Err(error) = begin_persistent(&db, &scoped, METHOD, &hash) {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let now = rfc3339_from_ms(now_ms());
+        let new_version_no = current_version_no + 1;
+        let new_version_id = format!("role-v{new_version_no}-{role_id}");
+        let new_name = requested_name.to_string();
+        let written =
+            db.with_mut(|connection| {
+                let tx = connection.transaction().map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::EventAppendFailed,
+                        "begin role updateDraft tx",
+                        error,
+                    )
+                })?;
+                let previous: Option<(String, String, String, String, String, String, String)> = tx
+                    .query_row(
+                        "SELECT description, responsibility, skills_json, input_schema_json, \
+                     output_schema_json, acceptance_rules_json, capability_requirements_json \
+                     FROM role_versions WHERE role_id = ?1 ORDER BY version_no DESC LIMIT 1",
+                        [role_id],
+                        |row| {
+                            Ok((
+                                row.get(0)?,
+                                row.get(1)?,
+                                row.get(2)?,
+                                row.get(3)?,
+                                row.get(4)?,
+                                row.get(5)?,
+                                row.get(6)?,
+                            ))
+                        },
+                    )
+                    .optional()
+                    .map_err(|error| {
+                        DbError::sqlite(
+                            DbErrorCode::EventAppendFailed,
+                            "read previous role version",
+                            error,
+                        )
+                    })?;
+                let (
+                    prev_description,
+                    prev_responsibility,
+                    prev_skills,
+                    prev_input,
+                    prev_output,
+                    prev_acceptance,
+                    prev_capability,
+                ) = previous.unwrap_or_else(|| {
+                    (
+                        String::new(),
+                        String::new(),
+                        "[]".to_string(),
+                        "{}".to_string(),
+                        "{}".to_string(),
+                        "[]".to_string(),
+                        "[]".to_string(),
+                    )
+                });
+                let description = draft
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .unwrap_or(&prev_description);
+                let responsibility = draft
+                    .get("responsibility")
+                    .and_then(Value::as_str)
+                    .unwrap_or(&prev_responsibility);
+                let skills = draft
+                    .get("skills")
+                    .map(|value| value.to_string())
+                    .unwrap_or(prev_skills);
+                let input_schema = draft
+                    .get("input_schema")
+                    .map(|value| value.to_string())
+                    .unwrap_or(prev_input);
+                let output_schema = draft
+                    .get("output_schema")
+                    .map(|value| value.to_string())
+                    .unwrap_or(prev_output);
+                let acceptance_rules = draft
+                    .get("acceptance_rules")
+                    .map(|value| value.to_string())
+                    .unwrap_or(prev_acceptance);
+                tx.execute(
+                "INSERT INTO role_versions (role_version_id, role_id, version_no, description, \
+                 responsibility, skills_json, capability_requirements_json, input_schema_json, \
+                 output_schema_json, acceptance_rules_json, status, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'draft', ?11)",
+                rusqlite::params![
+                    new_version_id,
+                    role_id,
+                    new_version_no,
+                    description,
+                    responsibility,
+                    skills,
+                    prev_capability,
+                    input_schema,
+                    output_schema,
+                    acceptance_rules,
+                    now,
+                ],
+            )
+            .map_err(|error| {
+                DbError::sqlite(DbErrorCode::EventAppendFailed, "insert role draft version", error)
+            })?;
+                // Draft isolation: current_version_id and definition status are
+                // never overwritten here; role.publish advances them explicitly.
+                tx.execute(
+                    "UPDATE role_definitions SET name = ?1, updated_at = ?2 WHERE role_id = ?3",
+                    rusqlite::params![new_name, now, role_id],
+                )
+                .map_err(|error| {
+                    DbError::sqlite(DbErrorCode::EventAppendFailed, "update role def", error)
+                })?;
+                tx.commit().map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::EventAppendFailed,
+                        "commit role updateDraft tx",
+                        error,
+                    )
+                })?;
+                Ok::<(), DbError>(())
+            });
+        if let Err(error) = written {
+            let failure = json!({
+                "code": error.code().as_str(),
+                "message": error.to_string(),
+                "retryable": true,
+            })
+            .to_string();
+            let _ = finish_persistent(&db, &scoped, METHOD, &hash, &failure, "failed");
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        let mut response = asset_view(
+            AssetKind::Role,
+            role_id,
+            &new_version_id,
+            "draft",
+            new_version_no,
+        );
+        response["name"] = json!(new_name);
+        let response_text = response.to_string();
+        if let Err(error) =
+            finish_persistent(&db, &scoped, METHOD, &hash, &response_text, STATE_COMPLETED)
+        {
+            return Err(DbCommandError::from_db(error, correlation_id));
+        }
+        Ok(response)
+    }
+
+    // ------------------------------------------------------------------
     // workflow.updateDraft (contract 1.12.0, S2-I)
     // ------------------------------------------------------------------
     /// Create the next draft version of a user workflow with optimistic
@@ -1271,6 +1657,20 @@ impl AssetRuntime {
         let Some((current_name, current_description, current_version_no)) = current else {
             return Err(invalid(correlation_id, "workflow does not exist"));
         };
+        // I2-T01: required role versions must resolve to a published role
+        // version on a published role definition; reject unknown/empty/draft
+        // references before occupying the idempotency key.
+        if let Some(nodes) = &draft_nodes {
+            for node in nodes {
+                if let Some(role_version_id) = &node.required_role_version_id {
+                    crate::db::validate_published_role_version(
+                        &db,
+                        role_version_id,
+                        correlation_id,
+                    )?;
+                }
+            }
+        }
 
         let scope = target_scope_for_path(&self.db_path);
         let scoped = scoped_idempotency_key(METHOD, &scope, key);
@@ -2797,6 +3197,211 @@ mod tests {
             .expect("role.get after publish");
         assert_eq!(after["status"], "published");
         assert_eq!(after["version_id"], version_id);
+    }
+
+    #[test]
+    fn i2_t01_role_update_draft_isolates_published_version_and_is_idempotent() {
+        let (_root, assets, db_path) = migrated_runtime("i2t01-role-draft");
+        let key = format!("i2t01-role-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let created = create_role(&assets, &key, "Code Reviewer");
+        let role_id = created["asset_id"].as_str().unwrap().to_string();
+        let v1 = created["version_id"].as_str().unwrap().to_string();
+        let publish_key = format!("i2t01-pub-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        assets
+            .publish(
+                AssetKind::Role,
+                "cid-role-publish",
+                &json!({
+                    "asset_id": role_id,
+                    "draft_version_id": v1,
+                    "idempotency_key": publish_key,
+                }),
+            )
+            .expect("role.publish v1");
+
+        let update_key = format!("i2t01-upd-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let params = json!({
+            "role_id": role_id,
+            "expected_version": 1,
+            "draft": {"name": "Code Reviewer", "responsibility": "review Rust PRs", "skills": ["rust"]},
+            "idempotency_key": update_key,
+        });
+        let updated = assets
+            .update_role_draft("cid-role-update", &params)
+            .expect("role.updateDraft");
+        assert_eq!(updated["status"], "draft");
+        assert_eq!(updated["version"], 2);
+        let v2 = updated["version_id"].as_str().unwrap().to_string();
+        assert_ne!(v2, v1);
+        // Same key replay is byte-identical; same key with a different body conflicts.
+        assert_eq!(
+            assets
+                .update_role_draft("cid-role-update-replay", &params)
+                .expect("role.updateDraft replay"),
+            updated
+        );
+        assert!(assets
+            .update_role_draft(
+                "cid-role-update-conflict",
+                &json!({
+                    "role_id": role_id,
+                    "expected_version": 1,
+                    "draft": {"name": "Changed"},
+                    "idempotency_key": update_key,
+                }),
+            )
+            .is_err());
+        // Stale expected_version is a VERSION_CONFLICT, not a silent overwrite.
+        let stale = assets.update_role_draft(
+            "cid-role-update-stale",
+            &json!({
+                "role_id": role_id,
+                "expected_version": 1,
+                "draft": {"name": "Stale"},
+                "idempotency_key": format!("i2t01-stale-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+            }),
+        );
+        assert_eq!(stale.unwrap_err().code, "VERSION_CONFLICT");
+
+        {
+            let connection = rusqlite::Connection::open(&db_path).expect("open db");
+            let current: String = connection
+                .query_row(
+                    "SELECT current_version_id FROM role_definitions WHERE role_id = ?1",
+                    [&role_id],
+                    |row| row.get(0),
+                )
+                .expect("read definition");
+            assert_eq!(current, v1, "published current_version_id must stay pinned");
+            let v1_status: String = connection
+                .query_row(
+                    "SELECT status FROM role_versions WHERE role_version_id = ?1",
+                    [&v1],
+                    |row| row.get(0),
+                )
+                .expect("read v1");
+            assert_eq!(v1_status, "published");
+            let v1_responsibility: String = connection
+                .query_row(
+                    "SELECT responsibility FROM role_versions WHERE role_version_id = ?1",
+                    [&v1],
+                    |row| row.get(0),
+                )
+                .expect("read v1 responsibility");
+            assert_eq!(v1_responsibility, "review code");
+            let v2_status: String = connection
+                .query_row(
+                    "SELECT status FROM role_versions WHERE role_version_id = ?1",
+                    [&v2],
+                    |row| row.get(0),
+                )
+                .expect("read v2");
+            assert_eq!(v2_status, "draft");
+            let v2_responsibility: String = connection
+                .query_row(
+                    "SELECT responsibility FROM role_versions WHERE role_version_id = ?1",
+                    [&v2],
+                    |row| row.get(0),
+                )
+                .expect("read v2 responsibility");
+            assert_eq!(v2_responsibility, "review Rust PRs");
+        }
+        // Publishing the new draft advances the definition pointer explicitly.
+        let pub2 = assets
+            .publish(
+                AssetKind::Role,
+                "cid-role-publish-v2",
+                &json!({
+                    "asset_id": role_id,
+                    "draft_version_id": v2,
+                    "idempotency_key": format!("i2t01-pub2-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+                }),
+            )
+            .expect("role.publish v2");
+        assert_eq!(pub2["version"], 2);
+        assert_eq!(pub2["status"], "published");
+
+        // Built-in, unknown and undeclared-field requests are rejected.
+        let builtin = assets.update_role_draft(
+            "cid-role-update-builtin",
+            &json!({
+                "role_id": "builtin:product_manager",
+                "expected_version": 1,
+                "draft": {"name": "Tampered"},
+                "idempotency_key": format!("i2t01-builtin-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+            }),
+        );
+        assert!(builtin.is_err());
+        assert_eq!(builtin.unwrap_err().code, "IPC_INVALID_ARGUMENT");
+        let unknown = assets.update_role_draft(
+            "cid-role-update-unknown",
+            &json!({
+                "role_id": "role-does-not-exist",
+                "expected_version": 1,
+                "draft": {"name": "Ghost"},
+                "idempotency_key": format!("i2t01-unknown-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+            }),
+        );
+        assert!(unknown.is_err());
+        let undeclared = assets.update_role_draft(
+            "cid-role-update-undeclared",
+            &json!({
+                "role_id": role_id,
+                "expected_version": 2,
+                "draft": {"employee_id": "employee-x"},
+                "idempotency_key": format!("i2t01-undeclared-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+            }),
+        );
+        assert!(undeclared.is_err());
+    }
+
+    #[test]
+    fn i2_t01_workflow_update_draft_rejects_unpublished_required_role() {
+        let (_root, assets, _db) = migrated_runtime("i2t01-wf-role");
+        let key = format!("i2t01-wf-{}", SEQ.fetch_add(1, Ordering::Relaxed));
+        let created = assets
+            .create(
+                AssetKind::Workflow,
+                "cid-wf-create",
+                &workflow_params(
+                    &key,
+                    json!([{"from_node_key": "plan", "to_node_key": "review"}]),
+                ),
+            )
+            .expect("workflow.create");
+        let workflow_id = created["asset_id"].as_str().unwrap().to_string();
+        let err = assets
+            .update_workflow_draft(
+                "cid-wf-update-bad-role",
+                &json!({
+                    "workflow_id": workflow_id,
+                    "expected_version": 1,
+                    "draft": {"nodes": [{
+                        "node_key": "plan", "title": "Plan work", "node_type": "agent_task",
+                        "required_role_version_id": "role-v1-does-not-exist"
+                    }]},
+                    "idempotency_key": format!("i2t01-wf-bad-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "IPC_INVALID_ARGUMENT");
+        assert!(err.message.contains("not a published role version"));
+        let ok = assets
+            .update_workflow_draft(
+                "cid-wf-update-good-role",
+                &json!({
+                    "workflow_id": workflow_id,
+                    "expected_version": 1,
+                    "draft": {"nodes": [
+                        {"node_key": "plan", "title": "Plan work", "node_type": "agent_task",
+                         "required_role_version_id": "builtin:product_manager:v1"},
+                        {"node_key": "review", "title": "Review work", "node_type": "human_task"}
+                    ]},
+                    "idempotency_key": format!("i2t01-wf-good-{}", SEQ.fetch_add(1, Ordering::Relaxed)),
+                }),
+            )
+            .expect("published built-in role version is accepted");
+        assert_eq!(ok["version"], 2);
     }
 
     #[test]

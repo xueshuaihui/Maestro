@@ -2283,6 +2283,56 @@ pub(crate) fn read_idempotency_row(
     })
 }
 
+/// I2-T01: fail-closed validation of a workflow/node required role version
+/// (`workflow_nodes.required_role_version_id`).
+///
+/// Empty, unknown and non-published role versions (or versions whose parent role
+/// definition is not published) are rejected with a diagnostic error instead of
+/// being persisted as a blocked node. This complements the live subset triggers
+/// on `team_member_role_qualifications`, `node_executor_mappings`,
+/// `task_assignments` and `development_task_claims`.
+pub(crate) fn validate_published_role_version(
+    db: &Db,
+    role_version_id: &str,
+    correlation_id: &str,
+) -> Result<(), DbCommandError> {
+    if role_version_id.trim().is_empty() {
+        return Err(DbCommandError::invalid(
+            "required_role_version_id must not be empty",
+            correlation_id,
+        ));
+    }
+    let published = db
+        .with(|connection| {
+            connection
+                .query_row(
+                    "SELECT 1 FROM role_versions rv \
+                     JOIN role_definitions rd ON rd.role_id = rv.role_id \
+                     WHERE rv.role_version_id = ?1 AND rv.status = 'published' \
+                     AND rd.status = 'published'",
+                    params![role_version_id],
+                    |_| Ok(()),
+                )
+                .optional()
+                .map_err(|error| {
+                    DbError::sqlite(
+                        DbErrorCode::EventReadFailed,
+                        "validate published role version",
+                        error,
+                    )
+                })
+        })
+        .map_err(|error| DbCommandError::from_db(error, correlation_id))?
+        .is_some();
+    if !published {
+        return Err(DbCommandError::invalid(
+            format!("required_role_version_id is not a published role version: {role_version_id}"),
+            correlation_id,
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn begin_persistent(
     db: &Db,
     key: &str,

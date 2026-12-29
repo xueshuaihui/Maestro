@@ -91,7 +91,7 @@ const REAL_SHAPE = {
   },
 };
 
-test("IPC allowlist contains exactly the eighty-two implemented commands", () => {
+test("IPC allowlist contains exactly the eighty-three implemented commands", () => {
   assert.deepEqual(
     [...ALLOWED_COMMANDS],
     [
@@ -115,6 +115,7 @@ test("IPC allowlist contains exactly the eighty-two implemented commands", () =>
       "role.list",
       "role.get",
       "role.publish",
+      "role.updateDraft",
       "team.create",
       "team.list",
       "team.get",
@@ -1775,6 +1776,52 @@ test("M2-D1 role create/list/get/publish validate and send snake_case args", asy
   await assert.rejects(() => client.listRoles({ pageSize: 999 }), IpcContractError);
   await assert.rejects(
     () => client.publishRole({ assetId: "", draftVersionId: "v", idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  assert.equal(seen.length, calls, "invalid inputs never reach the transport");
+});
+
+test("I2-T01 role.updateDraft validates and sends snake_case args", async () => {
+  assert.ok(ALLOWED_COMMANDS.includes("role.updateDraft"));
+  const seen: { command: string; args: Record<string, unknown> }[] = [];
+  const client = createIpcClient(async (command, args) => {
+    seen.push({ command, args });
+    return M2_ASSET;
+  });
+  const updated = await client.updateRoleDraft({
+    roleId: M2_ASSET.asset_id,
+    expectedVersion: 1,
+    draft: { name: "Reviewer v2", skills: ["rust"] },
+    idempotencyKey: "m2-role-update-1",
+  });
+  assert.equal(updated.asset_id, M2_ASSET.asset_id);
+  assert.equal(seen[0]!.command, "role.updateDraft");
+  assert.equal(seen[0]!.args["role_id"], M2_ASSET.asset_id);
+  assert.equal(seen[0]!.args["expected_version"], 1);
+  assert.equal(seen[0]!.args["idempotency_key"], "m2-role-update-1");
+  assert.deepEqual(seen[0]!.args["draft"], { name: "Reviewer v2", skills: ["rust"] });
+
+  const calls = seen.length;
+  await assert.rejects(
+    () => client.updateRoleDraft({ roleId: "", expectedVersion: 1, idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.updateRoleDraft({ roleId: "r", expectedVersion: 0, idempotencyKey: "k" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () => client.updateRoleDraft({ roleId: "r", expectedVersion: 1, idempotencyKey: "" }),
+    IpcContractError,
+  );
+  await assert.rejects(
+    () =>
+      client.updateRoleDraft({
+        roleId: "r",
+        expectedVersion: 1,
+        draft: { responsibility: "  " },
+        idempotencyKey: "k",
+      }),
     IpcContractError,
   );
   assert.equal(seen.length, calls, "invalid inputs never reach the transport");

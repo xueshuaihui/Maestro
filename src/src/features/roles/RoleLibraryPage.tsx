@@ -34,6 +34,7 @@ export function isBuiltinJob(role: AssetView): boolean {
 export function roleColumns(
   busy: boolean,
   onPublish: (role: AssetView) => void,
+  onUpdateDraft?: (role: AssetView) => void,
 ): {
   title: string;
   dataIndex?: string;
@@ -79,20 +80,34 @@ export function roleColumns(
       render: (_value: unknown, role: AssetView) => {
         const builtin = isBuiltinJob(role);
         return (
-          <Button
-            size="small"
-            disabled={builtin || busy || role.status !== "draft"}
-            title={
-              builtin
-                ? "内置岗位为只读模板，不能发布或编辑；可在团队库「选用」"
-                : role.status !== "draft"
-                  ? "仅草稿岗位可发布"
+          <Space size={4}>
+            <Button
+              size="small"
+              disabled={builtin || busy || !onUpdateDraft}
+              title={
+                builtin
+                  ? "内置岗位为只读模板，不能发布或编辑；可在团队库「选用」"
                   : undefined
-            }
-            onClick={() => onPublish(role)}
-          >
-            {builtin ? "只读" : "发布"}
-          </Button>
+              }
+              onClick={() => onUpdateDraft?.(role)}
+            >
+              {builtin ? "只读" : "编辑草稿"}
+            </Button>
+            <Button
+              size="small"
+              disabled={builtin || busy || role.status !== "draft"}
+              title={
+                builtin
+                  ? "内置岗位为只读模板，不能发布或编辑；可在团队库「选用」"
+                  : role.status !== "draft"
+                    ? "仅草稿岗位可发布"
+                    : undefined
+              }
+              onClick={() => onPublish(role)}
+            >
+              发布
+            </Button>
+          </Space>
         );
       },
     },
@@ -111,6 +126,8 @@ export function roleColumns(
 export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
   const [roles, setRoles] = useState<readonly AssetView[]>([]);
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
+  const [editingRole, setEditingRole] = useState<AssetView | null>(null);
+  const [draftVersionByAsset, setDraftVersionByAsset] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
@@ -157,9 +174,59 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
         `state=ROLE_CREATED asset_id=${created.asset_id} version_id=${created.version_id} status=${created.status}`,
       );
       setForm(EMPTY_FORM);
+      setEditingRole(null);
       await refresh();
     } catch (reason: unknown) {
       setError(toAppError(reason, "cid-role-create"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateDraft = async () => {
+    if (editingRole === null) return;
+    if (form.name.trim().length === 0) {
+      setOutcome(null);
+      setError({
+        code: "IPC_INVALID_ARGUMENT",
+        message: "name is required",
+        retryable: false,
+        correlation_id: "cid-role-update-draft",
+      });
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setOutcome(null);
+    try {
+      const skills = form.skills
+        .split(",")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0);
+      const updated = await client.updateRoleDraft({
+        roleId: editingRole.asset_id,
+        expectedVersion: editingRole.version ?? 1,
+        draft: {
+          name: form.name.trim(),
+          ...(form.responsibility.trim().length > 0
+            ? { responsibility: form.responsibility.trim() }
+            : {}),
+          ...(skills.length > 0 ? { skills } : {}),
+        },
+        idempotencyKey: newIdempotencyKey(),
+      });
+      setDraftVersionByAsset((previous) => ({
+        ...previous,
+        [editingRole.asset_id]: updated.version_id,
+      }));
+      setOutcome(
+        `state=ROLE_DRAFT_UPDATED asset_id=${updated.asset_id} version_id=${updated.version_id} status=${updated.status}`,
+      );
+      setForm(EMPTY_FORM);
+      setEditingRole(null);
+      await refresh();
+    } catch (reason: unknown) {
+      setError(toAppError(reason, "cid-role-update-draft"));
     } finally {
       setBusy(false);
     }
@@ -173,7 +240,7 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
     try {
       const published = await client.publishRole({
         assetId: role.asset_id,
-        draftVersionId: role.version_id,
+        draftVersionId: draftVersionByAsset[role.asset_id] ?? role.version_id,
         idempotencyKey: newIdempotencyKey(),
       });
       setOutcome(
@@ -187,13 +254,22 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
     }
   };
 
-  const columns = roleColumns(busy, (role) => void handlePublish(role));
+  const columns = roleColumns(
+    busy,
+    (role) => void handlePublish(role),
+    (role) => {
+      setEditingRole(role);
+      setForm({ name: role.name ?? "", responsibility: "", skills: "" });
+      setOutcome(null);
+      setError(null);
+    },
+  );
 
   return (
     <section aria-label="岗位库" className="maestro-page">
       <Typography.Title level={4}>岗位库</Typography.Title>
       <Typography.Paragraph type="secondary">
-        自建岗位草稿来自真实 <code>role.create</code>，发布来自真实 <code>role.publish</code>，列表来自真实 <code>role.list</code>；重启后仍在。内置岗位与团队库「内置岗位」面板是同一批只读岗位模板，随应用预置并已发布，可在团队库「选用」，不可在此编辑或发布。
+        自建岗位草稿来自真实 <code>role.create</code>，编辑草稿来自真实 <code>role.updateDraft</code>（不覆盖已发布版本），发布来自真实 <code>role.publish</code>，列表来自真实 <code>role.list</code>；重启后仍在。内置岗位与团队库「内置岗位」面板是同一批只读岗位模板，随应用预置并已发布，可在团队库「选用」，不可在此编辑或发布。
       </Typography.Paragraph>
 
       {error === null ? null : (
@@ -209,7 +285,11 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
         <Alert type="success" showIcon title={outcome} style={{ marginBottom: 16 }} />
       )}
 
-      <Card className="mv-card" title="新建岗位草稿" style={{ marginBottom: 16 }}>
+      <Card
+        className="mv-card"
+        title={editingRole === null ? "新建岗位草稿" : `编辑岗位草稿（${editingRole.name ?? editingRole.asset_id}）`}
+        style={{ marginBottom: 16 }}
+      >
         <Space direction="vertical" style={{ width: "100%" }}>
           <Input
             aria-label="岗位名称"
@@ -229,9 +309,26 @@ export function RoleLibraryPage({ client }: RoleLibraryPageProps): JSX.Element {
             value={form.skills}
             onChange={(event) => setForm({ ...form, skills: event.target.value })}
           />
-          <Button type="primary" disabled={busy} onClick={() => void handleCreate()}>
-            新建岗位
-          </Button>
+          <Space>
+            <Button
+              type="primary"
+              disabled={busy}
+              onClick={() => void (editingRole === null ? handleCreate() : handleUpdateDraft())}
+            >
+              {editingRole === null ? "新建岗位" : "保存草稿"}
+            </Button>
+            {editingRole === null ? null : (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  setEditingRole(null);
+                  setForm(EMPTY_FORM);
+                }}
+              >
+                取消
+              </Button>
+            )}
+          </Space>
         </Space>
       </Card>
 

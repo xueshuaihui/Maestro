@@ -2162,6 +2162,26 @@ fn dispatch(frame: &str, node: &NodeRef, shared: &Shared) -> Value {
                 db_error_envelope(id, &error)
             }
         },
+        "role.updateDraft" => match node.assets.update_role_draft(&correlation_id, params) {
+            Ok(result) => {
+                log(&attempt_log_line(
+                    "role.updateDraft",
+                    "ok",
+                    "OK",
+                    &correlation_id,
+                ));
+                success_envelope(id, result)
+            }
+            Err(error) => {
+                log(&attempt_log_line(
+                    "role.updateDraft",
+                    "error",
+                    &error.code,
+                    &correlation_id,
+                ));
+                db_error_envelope(id, &error)
+            }
+        },
         // M2 D2: team library (team.*) reuses the asset runtime with the
         // frozen team tables; employee library (employee.*) uses its own
         // runtime over employee_profiles / employee_role_qualifications.
@@ -4163,6 +4183,82 @@ mod tests {
             event_types.contains(&"asset.version.published"),
             "publish event must be present, got {event_types:?}"
         );
+    }
+
+    #[test]
+    fn i2_t01_role_update_draft_through_dispatch() {
+        let dir = temp_dir("i2-t01-role-update-draft");
+        let node = migrated_node(dir.clone());
+        let shared: Shared = Arc::new(Mutex::new(Seq::default()));
+        let created = m2_role_create(
+            &node,
+            &shared,
+            "cid-i2t01-create",
+            "i2t01-role-key",
+            "Reviewer",
+        );
+        let role_id = created["result"]["asset_id"].as_str().unwrap().to_string();
+        let v1 = created["result"]["version_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let published = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.publish",
+                "cid-i2t01-pub",
+                json!({
+                    "asset_id": role_id,
+                    "draft_version_id": v1,
+                    "idempotency_key": "i2t01-pub-key",
+                }),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(published["result"]["status"], "published");
+
+        let params = json!({
+            "role_id": role_id,
+            "expected_version": 1,
+            "draft": {"name": "Reviewer", "responsibility": "review Rust PRs"},
+            "idempotency_key": "i2t01-update-key",
+        });
+        let updated = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.updateDraft",
+                "cid-i2t01-update",
+                params.clone(),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(updated["result"]["status"], "draft");
+        assert_eq!(updated["result"]["version"], 2);
+        let replay = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.updateDraft",
+                "cid-i2t01-replay",
+                params,
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(replay["result"], updated["result"]);
+        let got = dispatch(
+            &frame(
+                "t0ken-value",
+                "role.get",
+                "cid-i2t01-get",
+                json!({"id": role_id}),
+            ),
+            &node,
+            &shared,
+        );
+        assert_eq!(got["result"]["status"], "published");
+        assert_eq!(got["result"]["version_id"], v1);
     }
 
     // M2 D2: team + employee libraries through the real daemon dispatch path.

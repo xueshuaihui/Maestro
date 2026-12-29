@@ -353,20 +353,10 @@ impl F3Runtime {
                 "workflow node does not exist in this version",
             ));
         }
+        // I2-T01: fail-closed on unknown, empty or unpublished role versions
+        // (including versions whose parent role definition is not published).
         if !role_version_id.is_empty() {
-            let role_status = read_status(
-                &db,
-                "role_versions",
-                "role_version_id",
-                &role_version_id,
-                correlation_id,
-            )?;
-            if role_status != "published" {
-                return Err(invalid(
-                    correlation_id,
-                    &format!("role version is not published (status={role_status})"),
-                ));
-            }
+            crate::db::validate_published_role_version(&db, &role_version_id, correlation_id)?;
         }
 
         let business = json!({

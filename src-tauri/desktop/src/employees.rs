@@ -92,8 +92,16 @@ impl EmployeeRuntime {
         let Some(db) = self.open() else {
             return Err(self.unavailable(correlation_id));
         };
-        // Declared roles must exist (real FK target).
+        // I2-T01: declared roles must exist (real FK target for
+        // employee_role_qualifications), otherwise the team-member subset chain
+        // would inherit a phantom global qualification.
         for role_id in &role_ids {
+            if role_id.trim().is_empty() {
+                return Err(invalid(
+                    correlation_id,
+                    "role_ids must not contain an empty role_id",
+                ));
+            }
             let exists = db
                 .with(|connection| {
                     connection
@@ -680,5 +688,97 @@ mod tests {
                 &json!({"id": "employee-missing-1", "idempotency_key": "k-inv-4"}),
             )
             .is_err());
+    }
+
+    #[test]
+    fn i2_t01_employee_role_qualifications_fail_closed_on_unknown_and_empty_roles() {
+        let (_root, employees, db_path) = migrated_runtime("i2t01-emp-roles");
+        let published_role = "role-i2t01-published";
+        {
+            let connection = rusqlite::Connection::open(&db_path).expect("open fixture db");
+            connection
+                .execute(
+                    "INSERT INTO role_definitions (role_id, name, status, created_at, updated_at) \
+                     VALUES (?1, 'Published Role', 'published', '2026-12-29T00:00:00Z', '2026-12-29T00:00:00Z')",
+                    [published_role],
+                )
+                .expect("insert published role def");
+            connection
+                .execute(
+                    "INSERT INTO role_versions (role_version_id, role_id, version_no, status, created_at) \
+                     VALUES ('role-v1-role-i2t01-published', ?1, 1, 'published', '2026-12-29T00:00:00Z')",
+                    [published_role],
+                )
+                .expect("insert published role version");
+        }
+        // Unknown or empty role_ids are rejected with a diagnostic error before
+        // the idempotency key is occupied.
+        let blank_err = employees
+            .create(
+                "cid-i2t01-blank-role",
+                &json!({
+                    "display_name": "Blank Reject",
+                    "role_ids": ["  "],
+                    "idempotency_key": "k-i2t01-blank",
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(blank_err.code, "IPC_INVALID_ARGUMENT");
+        let unknown_err = employees
+            .create(
+                "cid-i2t01-unknown-role",
+                &json!({
+                    "display_name": "Unknown Reject",
+                    "role_ids": ["role-unknown"],
+                    "idempotency_key": "k-i2t01-unknown",
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(unknown_err.code, "IPC_INVALID_ARGUMENT");
+        // Duplicate role_ids collapse into one qualification row (idempotent).
+        let created = employees
+            .create(
+                "cid-i2t01-ok",
+                &json!({
+                    "display_name": "Qualified",
+                    "role_ids": [published_role, published_role],
+                    "idempotency_key": "k-i2t01-ok",
+                }),
+            )
+            .expect("published role accepted");
+        {
+            let connection = rusqlite::Connection::open(&db_path).expect("open db");
+            let count: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM employee_role_qualifications WHERE employee_id = ?1",
+                    [created["employee_id"].as_str().unwrap()],
+                    |row| row.get(0),
+                )
+                .expect("count qualifications");
+            assert_eq!(
+                count, 1,
+                "duplicate role_ids collapse into one qualification row"
+            );
+        }
+        // Empty qualification is allowed on the employee profile, but writes no
+        // qualification rows and therefore cannot satisfy any role-gated node.
+        let unqualified = employees
+            .create(
+                "cid-i2t01-empty",
+                &json!({"display_name": "Unqualified", "role_ids": [], "idempotency_key": "k-i2t01-empty"}),
+            )
+            .expect("empty qualification profile");
+        assert_eq!(unqualified["role_ids"].as_array().unwrap().len(), 0);
+        {
+            let connection = rusqlite::Connection::open(&db_path).expect("open db");
+            let count: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM employee_role_qualifications WHERE employee_id = ?1",
+                    [unqualified["employee_id"].as_str().unwrap()],
+                    |row| row.get(0),
+                )
+                .expect("count qualifications");
+            assert_eq!(count, 0);
+        }
     }
 }

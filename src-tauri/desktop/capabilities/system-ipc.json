@@ -24,6 +24,7 @@
     "allow-role-list",
     "allow-role-get",
     "allow-role-publish",
+    "allow-role-update-draft",
     "allow-team-create",
     "allow-team-list",
     "allow-team-get",
