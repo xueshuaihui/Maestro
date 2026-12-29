@@ -1,15 +1,14 @@
 /**
- * The 14 first-level navigation entries from docs/03 §11, in document order.
- * Labels are frozen; routes are stable IDs and never carry business objects.
+ * The eight first-level pages of the unified workspace, replacing the retired
+ * fourteen navigation groups. Labels are verbatim from the prototype sidebar
+ * and the routes are stable IDs that never carry business objects.
  */
 
 /**
- * Visual grouping from the V3.2 prototype sidebar. This is presentation-only
- * metadata: labels, paths, order and the count of 14 entries are unchanged, so
- * the TC-001 frozen navigation contract and the real-GUI smoke's exact AX
- * title presses ("需求工作台", "Dev / Diagnostics") stay intact.
+ * Sidebar groups are presentation-only metadata. The eight first-level items,
+ * their labels and the retained development sub-routes are the frozen contract.
  */
-export const NAV_GROUPS = ["工作入口", "团队资产", "研发协作", "记录与治理"] as const;
+export const NAV_GROUPS = ["WORKSPACE", "ORGANIZATION", "INFRASTRUCTURE"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export interface NavItem {
@@ -17,7 +16,7 @@ export interface NavItem {
   readonly label: string;
   readonly path: string;
   readonly group: NavGroup;
-  /** CSS ::before glyph only; never part of the AX title. */
+  /** CSS glyph only; aria-hidden in the shell so the AX title is the label. */
   readonly glyph: string;
 }
 
@@ -26,58 +25,47 @@ function item(id: string, label: string, group: NavGroup, glyph: string): NavIte
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  item("startup-cli", "启动与资源", "工作入口", "⌕"),
-  item("work-items", "需求工作台", "工作入口", "▣"),
-  item("execution-center", "执行中心", "工作入口", "◫"),
-  item("teams", "团队库", "团队资产", "♟"),
-  item("workflows", "工作流库", "团队资产", "⌘"),
-  item("employees", "员工档案", "团队资产", "♙"),
-  item("roles", "岗位库", "团队资产", "▣"),
-  item("artifacts-events", "产物与事件", "记录与治理", "▤"),
-  item("projects", "项目与仓库", "研发协作", "◈"),
-  item("iterations", "研发计划", "研发协作", "◷"),
-  item("workspaces-integrations", "工作区与集成", "研发协作", "▥"),
-  item("defects-rework", "缺陷与返工", "研发协作", "◩"),
-  item("run-queue", "运行队列", "记录与治理", "⇄"),
-  item("settings", "系统设置", "记录与治理", "⚙"),
+  item("overview", "组织总览", "WORKSPACE", "▤"),
+  item("work", "工作与项目", "WORKSPACE", "▣"),
+  item("collab", "Agent 协作", "WORKSPACE", "◈"),
+  item("org", "AI 组织", "ORGANIZATION", "♟"),
+  item("workflow", "工作流中心", "ORGANIZATION", "⌘"),
+  item("knowledge", "知识中心", "ORGANIZATION", "▤"),
+  item("runtime", "执行环境", "INFRASTRUCTURE", "⌕"),
+  item("quality", "质量与治理", "INFRASTRUCTURE", "⚙"),
 ];
 
-/** P00 first-level route; the empty hash path renders the same first screen. */
-export const STARTUP_CLI_PATH = "/startup-cli";
+/** P00 first-level route; an empty hash lands here before the startup scan settles. */
+export const RUNTIME_PATH = "/runtime";
+export const STARTUP_PATH = RUNTIME_PATH;
+/** Workbench landing once the startup scan completes or is skipped. */
+export const OVERVIEW_PATH = "/overview";
 
+/** Development sub-routes are retained verbatim for the frozen smoke scenario. */
 export const DIAGNOSTICS_PATH = "/diagnostics";
-
-/** M0 D5: the first-level 需求工作台 route gets a real work item page. */
-export const WORK_ITEMS_PATH = "/work-items";
-
-/** M2 D1: the 岗位库 route gets a real asset library page. */
-export const ROLES_PATH = "/roles";
-
-/** M2 D2: the 团队库 and 员工档案 routes get real library pages. */
-export const TEAMS_PATH = "/teams";
-export const EMPLOYEES_PATH = "/employees";
-
-/** M2 D3: the 工作流库 route gets a real template page. */
-export const WORKFLOWS_PATH = "/workflows";
-
-/** M2 D4: the 研发计划 route gets the iteration + task claim page. */
-export const ITERATIONS_PATH = "/iterations";
-
-/** M3 D1: the 工作区与集成 route gets the repository + Git worktree page. */
-export const WORKSPACES_PATH = "/workspaces-integrations";
-
-/** M3 D2: the 产物与事件 route gets the artifact + handoff page. */
-export const ARTIFACTS_EVENTS_PATH = "/artifacts-events";
-
-/** M3 D3: the 缺陷与返工 route gets the defect + rework cycle page. */
-export const DEFECTS_REWORK_PATH = "/defects-rework";
+export const DESIGN_SYSTEM_PATH = "/diagnostics/design-system";
 
 /**
- * The design-system gallery is a diagnostics sub-route, not a 15th first-level
- * entry: TASK-I1.1-002 is gated on exactly 14 nav items and this task must not
- * disturb that baseline.
+ * One-time redirect map for the fourteen retired first-level routes. These
+ * paths are bookmarks / back-history aliases only: they are never rendered as
+ * navigation items and never receive their old labels.
  */
-export const DESIGN_SYSTEM_PATH = "/diagnostics/design-system";
+export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
+  "/startup-cli": "/runtime",
+  "/work-items": "/work",
+  "/execution-center": "/workflow?tab=runs",
+  "/teams": "/org?tab=structure",
+  "/workflows": "/workflow?tab=templates",
+  "/employees": "/org?tab=employees",
+  "/roles": "/org?tab=roles",
+  "/artifacts-events": "/work?tab=artifacts",
+  "/projects": "/work",
+  "/iterations": "/work?tab=board",
+  "/workspaces-integrations": "/work",
+  "/defects-rework": "/quality",
+  "/run-queue": "/workflow?tab=runs",
+  "/settings": "/runtime",
+};
 
 export function isKnownPath(path: string): boolean {
   return (
@@ -85,6 +73,26 @@ export function isKnownPath(path: string): boolean {
     path === DIAGNOSTICS_PATH ||
     path === DESIGN_SYSTEM_PATH
   );
+}
+
+export function isLegacyPath(path: string): boolean {
+  return Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, path);
+}
+
+export function legacyRedirectTarget(path: string): string | undefined {
+  return LEGACY_REDIRECTS[path];
+}
+
+/** Pure one-time redirect for a retired first-level route; keeps context query. */
+export function resolveLegacyHashTarget(path: string, query: Readonly<Record<string, string>> = {}): string | undefined {
+  const target = legacyRedirectTarget(path);
+  if (target === undefined) return undefined;
+  const [targetPath, targetQuery = ""] = target.split("?");
+  const params = new URLSearchParams(targetQuery);
+  const merged = new URLSearchParams(query);
+  for (const [key, value] of params) merged.set(key, value);
+  const serialized = merged.toString();
+  return serialized.length === 0 ? (targetPath ?? "/") : `${targetPath ?? "/"}?${serialized}`;
 }
 
 export function labelForPath(path: string): string {

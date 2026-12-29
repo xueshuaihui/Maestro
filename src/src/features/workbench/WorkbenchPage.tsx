@@ -16,20 +16,9 @@ export interface WorkbenchPageProps {
 export function WorkbenchPage({
   path,
   snapshot,
-  lastStatus,
   onRetry,
 }: WorkbenchPageProps): JSX.Element {
   const label = labelForPath(path);
-
-  if (path === "/run-queue") {
-    return (
-      <section aria-label="运行队列">
-        <Typography.Title level={4}>{label}</Typography.Title>
-        <p>NO_RUN_DATA</p>
-        <p>{lastStatus === null ? "active_runs=pending" : `active_runs=${lastStatus.active_runs}`}</p>
-      </section>
-    );
-  }
 
   return (
     <section aria-label={label}>

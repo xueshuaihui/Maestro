@@ -1,25 +1,30 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { JSX } from "react";
-import { Breadcrumb, Button, Input, Layout, MaestroProvider, Menu } from "@maestro/ui";
+import { Breadcrumb, Button, Input, MaestroProvider, Menu } from "@maestro/ui";
 
 import {
   DESIGN_SYSTEM_PATH,
   DIAGNOSTICS_PATH,
   NAV_GROUPS,
   NAV_ITEMS,
+  OVERVIEW_PATH,
+  RUNTIME_PATH,
   labelForPath,
-  STARTUP_CLI_PATH,
-  EMPLOYEES_PATH,
-  ROLES_PATH,
-  TEAMS_PATH,
-  WORKFLOWS_PATH,
-  WORK_ITEMS_PATH,
-  ITERATIONS_PATH,
-  WORKSPACES_PATH,
-  ARTIFACTS_EVENTS_PATH,
-  DEFECTS_REWORK_PATH,
 } from "../features/navigation/navigation.js";
 import { useRoute } from "../features/navigation/useRoute.js";
+import {
+  clampInspectorWidth,
+  clampSiderWidth,
+  contextToQuery,
+  loadLayout,
+  saveLayout,
+  validateRouteContext,
+  type ContextIds,
+  type DaemonProjectRef,
+  type DaemonWorkItemRef,
+  type LayoutState,
+} from "../features/navigation/layout.js";
+import { MultiPanelShell } from "./MultiPanelShell.js";
 import {
   daemonIsRunning,
   initialPageSnapshot,
@@ -31,13 +36,8 @@ import { DiagnosticsPage } from "../features/diagnostics/DiagnosticsPage.js";
 import { DesignSystemPage } from "../features/design-system/DesignSystemPage.js";
 import { WorkbenchPage } from "../features/workbench/WorkbenchPage.js";
 import { LaunchWorkspacePage } from "../features/launch/LaunchWorkspacePage.js";
-import { WorkItemsPage } from "../features/work-items/WorkItemsPage.js";
-import { RoleLibraryPage } from "../features/roles/RoleLibraryPage.js";
-import { TeamLibraryPage } from "../features/teams/TeamLibraryPage.js";
-import { EmployeeLibraryPage } from "../features/employees/EmployeeLibraryPage.js";
 import { WorkflowLibraryPage } from "../features/workflows/WorkflowLibraryPage.js";
 import { IterationPlanPage } from "../features/iterations/IterationPlanPage.js";
-import { WorkspacesPage } from "../features/workspaces/WorkspacesPage.js";
 import { ArtifactsEventsPage } from "../features/artifacts/ArtifactsEventsPage.js";
 import { DefectsReworkPage } from "../features/defects/DefectsReworkPage.js";
 import { StartupCliPage } from "../features/startup-cli/StartupCliPage.js";
@@ -219,8 +219,62 @@ function parseReplayInput(afterCursor: string, limit: string): { after: number; 
   return { after, limit: pageSize };
 }
 
+/**
+ * Real Daemon reads used to validate persisted `lastProjectId` /
+ * `lastWorkItemId` after a refresh. Bounded pagination prevents an unbounded
+ * scan; `project.list` is not registered yet, so project IDs are derived from
+ * the registered `workItem.list` and `repository.list` responses.
+ */
+async function readDaemonContextSources(client: IpcClient): Promise<{
+  projects: readonly DaemonProjectRef[];
+  workItems: readonly DaemonWorkItemRef[];
+}> {
+  const workItems: DaemonWorkItemRef[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 10; page += 1) {
+    const result = await client.listWorkItems({
+      pageSize: 500,
+      ...(cursor === null ? {} : { cursor }),
+    });
+    for (const item of result.items) {
+      workItems.push({ id: item.work_item_id, project_id: item.project_id });
+    }
+    cursor = result.next_cursor;
+    if (cursor === null || result.items.length === 0) break;
+  }
+  const repositories = await client.listRepositories();
+  const projectIds = new Set<string>([
+    ...workItems.map((item) => item.project_id),
+    ...repositories.items.map((repo) => repo.project_id),
+  ]);
+  return {
+    projects: [...projectIds].map((id) => ({ id })),
+    workItems,
+  };
+}
+
 export function App({ client }: AppProps): JSX.Element {
+  const emptyHashOnMount =
+    window.location.hash === "" || window.location.hash === "#/" || window.location.hash === "#";
   const route = useRoute();
+  const [layout, setLayout] = useState<LayoutState>(() => loadLayout());
+  const [context, setContext] = useState<ContextIds>(() => ({
+    projectId: layout.lastProjectId,
+    workItemId: layout.lastWorkItemId,
+  }));
+  const [startupLanding, setStartupLanding] = useState(emptyHashOnMount);
+  const updateLayout = useCallback((patch: Partial<LayoutState>) => {
+    setLayout((previous) => {
+      const next: LayoutState = {
+        ...previous,
+        ...patch,
+        siderWidth: clampSiderWidth(patch.siderWidth ?? previous.siderWidth),
+        inspectorWidth: clampInspectorWidth(patch.inspectorWidth ?? previous.inspectorWidth),
+      };
+      saveLayout(next);
+      return next;
+    });
+  }, []);
   // V3.2 prototype shell: the top-bar search filters the sidebar only. It
   // never mutates NAV_ITEMS (TC-001 freezes labels/order/count).
   const [navQuery, setNavQuery] = useState("");
@@ -279,17 +333,10 @@ export function App({ client }: AppProps): JSX.Element {
 
   const isDesignSystem = route.state.path === DESIGN_SYSTEM_PATH;
   const isDiagnostics = route.state.path === DIAGNOSTICS_PATH;
-  const isWorkItems = route.state.path === WORK_ITEMS_PATH;
-  const isRoles = route.state.path === ROLES_PATH;
-  const isTeams = route.state.path === TEAMS_PATH;
-  const isEmployees = route.state.path === EMPLOYEES_PATH;
-  const isWorkflows = route.state.path === WORKFLOWS_PATH;
-  const isIterations = route.state.path === ITERATIONS_PATH;
-  const isWorkspaces = route.state.path === WORKSPACES_PATH;
-  const isArtifactsEvents = route.state.path === ARTIFACTS_EVENTS_PATH;
-  const isDefectsRework = route.state.path === DEFECTS_REWORK_PATH;
-  // RQO920 / PRD-CLI-001: the empty hash route is the P00 first screen too.
-  const isStartupCli = route.state.path === STARTUP_CLI_PATH || route.state.path === "/";
+  const isRuntime = route.state.path === RUNTIME_PATH;
+  const isWork = route.state.path === "/work";
+  const isWorkflow = route.state.path === "/workflow";
+  const isQuality = route.state.path === "/quality";
 
   // ---- Startup discovery state. Owned by the shell (not the page) so one
   // scan per app start survives navigation and the result is on screen as
@@ -314,6 +361,58 @@ export function App({ client }: AppProps): JSX.Element {
   useEffect(() => {
     void startStartupScan("incremental");
   }, [startStartupScan]);
+
+  /** P00 landing: an empty hash enters #/runtime, then #/overview once the scan settles. */
+  useEffect(() => {
+    if (!startupLanding) return;
+    if (startupScan.state === "initial" || startupScan.state === "loading") return;
+    setStartupLanding(false);
+    route.replace(OVERVIEW_PATH);
+  }, [startupLanding, startupScan.state, route.replace]);
+
+  /** Refresh restore: validate persisted and hash IDs against real Daemon data. */
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const sources = await readDaemonContextSources(client);
+        if (cancelled) return;
+        const validated = validateRouteContext(window.location.hash, layout, sources.projects, sources.workItems);
+        if (validated.offline) return;
+        updateLayout({
+          lastProjectId: validated.projectId,
+          lastWorkItemId: validated.workItemId,
+        });
+        setContext({ projectId: validated.projectId, workItemId: validated.workItemId });
+        const tab = route.state.query.tab;
+        const desired = contextToQuery(validated, tab);
+        if (
+          (desired.projectId ?? null) !== (route.state.query.projectId ?? null) ||
+          (desired.workItemId ?? null) !== (route.state.query.workItemId ?? null)
+        ) {
+          route.replace(route.state.path, desired);
+        }
+      } catch {
+        // S-OFFLINE: retain the last valid context without overwriting persisted IDs.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Run once per refresh / client identity; hash navigation is handled below.
+  }, [client]);
+
+  /** Hash query is the single source of truth for context during navigation. */
+  useEffect(() => {
+    const projectId = route.state.query.projectId ?? null;
+    const workItemId = route.state.query.workItemId ?? null;
+    if (projectId === null && workItemId === null) return;
+    if (projectId === null && workItemId !== null) return; // hierarchy guard
+    setContext({ projectId, workItemId });
+    if (projectId !== layout.lastProjectId || workItemId !== layout.lastWorkItemId) {
+      updateLayout({ lastProjectId: projectId, lastWorkItemId: workItemId });
+    }
+  }, [route.state.query.projectId, route.state.query.workItemId]);
 
   /**
    * One key per logical DB operation. When `Reuse last key (replay)` is
@@ -714,9 +813,9 @@ export function App({ client }: AppProps): JSX.Element {
     }
   }, [client, silentStatus]);
 
-  // ---- V3.2 prototype shell projections. Pure presentation over real state:
-  // labels/paths/count stay frozen (TC-001), and every number below comes from
-  // a real IPC-derived snapshot rather than the prototype's mock data.
+  // ---- Shell projections. Pure presentation over real IPC-derived state:
+  // the eight labels/three groups stay frozen, and every number below comes
+  // from a real IPC-derived snapshot rather than prototype mock data.
   const navQueryTrimmed = navQuery.trim().toLowerCase();
   const navScanData = visibleStartupScanData(startupScan);
   const navCliAvailable = navScanData === null ? null : startupScanCounters(navScanData).available;
@@ -739,7 +838,7 @@ export function App({ client }: AppProps): JSX.Element {
             {entry.glyph}
           </span>
           {entry.label}
-          {entry.path === STARTUP_CLI_PATH && navCliAvailable !== null ? (
+          {entry.path === RUNTIME_PATH && navCliAvailable !== null ? (
             <span className="maestro-nav-count" aria-hidden="true">
               {navCliAvailable}
             </span>
@@ -748,161 +847,198 @@ export function App({ client }: AppProps): JSX.Element {
       ),
     })),
   })).filter((group) => group.children.length > 0);
-  const breadcrumbLabel = isDesignSystem
-    ? "设计系统"
-    : isDiagnostics
-      ? "Dev / Diagnostics"
-      : labelForPath(route.state.path);
+  const breadcrumbLabel = labelForPath(route.state.path);
   const daemonConnected = lastStatus !== null && daemonIsRunning(lastStatus);
   const cliAvailable = navCliAvailable;
 
+  const sidebar = (
+    <>
+      <div className="maestro-brand">
+        <img className="maestro-brand-mark" src="/maestro-mark.png" alt="" aria-hidden="true" />
+        <span>Maestro</span>
+      </div>
+      <Menu
+        mode="inline"
+        className="maestro-nav"
+        selectedKeys={[route.state.path]}
+        items={groupedMenuItems}
+        onClick={({ key }) => route.navigate(key)}
+      />
+      <div className="maestro-sider-bottom">
+        <Button type="text" block className="maestro-diagnostics-link" onClick={() => route.navigate(DIAGNOSTICS_PATH)}>
+          Dev / Diagnostics
+        </Button>
+        <div className="maestro-daemon-status">
+          <span className={daemonConnected ? "maestro-daemon-dot online" : "maestro-daemon-dot"} />
+          {daemonConnected ? "Maestro Daemon · 已连接" : "Maestro Daemon · 未连接"}
+          <br />
+          <span className="maestro-daemon-sub">
+            {cliAvailable === null ? "本机工作空间" : `本机资源池 · ${cliAvailable} 个可用 CLI`}
+          </span>
+        </div>
+      </div>
+    </>
+  );
+
+  const topbar = (
+    <div className="maestro-topbar">
+      <Breadcrumb
+        items={[{ title: "Maestro" }, { title: breadcrumbLabel }]}
+        className="maestro-crumb"
+      />
+      <div className="maestro-top-actions">
+        <Button
+          type="text"
+          aria-label={layout.siderCollapsed ? "展开导航栏" : "折叠导航栏"}
+          onClick={() => updateLayout({ siderCollapsed: !layout.siderCollapsed })}
+        >
+          {layout.siderCollapsed ? "▸" : "◂"}
+        </Button>
+        <Input
+          className="maestro-search"
+          aria-label="搜索导航"
+          placeholder="搜索需求、团队、工作流、员工…"
+          allowClear
+          value={navQuery}
+          onChange={(event) => setNavQuery(event.target.value)}
+        />
+        <Button className="maestro-refresh" onClick={() => void refreshStatus("none")}>
+          ↻ 刷新
+        </Button>
+        {startupLanding ? (
+          <Button
+            onClick={() => {
+              setStartupLanding(false);
+              route.replace(OVERVIEW_PATH);
+            }}
+          >
+            跳过扫描
+          </Button>
+        ) : null}
+        <Button
+          type={layout.inspectorOpen ? "primary" : "default"}
+          aria-label="切换详情面板"
+          onClick={() => updateLayout({ inspectorOpen: !layout.inspectorOpen })}
+        >
+          详情面板
+        </Button>
+      </div>
+    </div>
+  );
+
+  const inspector = (
+    <div className="maestro-inspector-panel">
+      <div className="maestro-inspector-head">详情面板</div>
+      <div className="maestro-inspector-body">
+        <div>页面：{labelForPath(route.state.path)}</div>
+        <div>项目：{context.projectId ?? "—"}</div>
+        <div>工作项：{context.workItemId ?? "—"}</div>
+        <div>视图：{route.state.query.tab ?? "—"}</div>
+        <div>Daemon：{daemonConnected ? "已连接" : "未连接"}</div>
+      </div>
+    </div>
+  );
+
+  const page = isDesignSystem ? (
+    <DesignSystemPage />
+  ) : isDiagnostics ? (
+    <DiagnosticsPage
+      snapshot={snapshot}
+      lastStatus={lastStatus}
+      versionInfo={versionInfo}
+      rawResponse={rawResponse}
+      shutdownResult={shutdownResult}
+      dbStatus={dbStatus}
+      dbStatusJson={dbStatusJson}
+      dbError={dbError}
+      dbResult={dbResult}
+      dbLast={dbLast}
+      dbOutcome={dbOutcome}
+      dbBusy={dbBusy}
+      dbReplay={dbReplay}
+      lastDbKey={lastDbKey}
+      injectionArmed={injectionArmed}
+      onDbReplayChange={setDbReplay}
+      onRefreshDb={() => void refreshDbStatus()}
+      onMigrate={() => void handleMigrate()}
+      onBackup={() => void handleBackup()}
+      onRestoreBackup={(backup) => void handleRestoreBackup(backup)}
+      eventAfterCursor={eventAfterCursor}
+      eventLimit={eventLimit}
+      eventPage={eventPage}
+      eventError={eventError}
+      eventResult={eventResult}
+      eventOutcome={eventOutcome}
+      eventBusy={eventBusy}
+      onEventAfterCursorChange={setEventAfterCursor}
+      onEventLimitChange={setEventLimit}
+      onReplayEvents={() => void handleReplayEvents()}
+      scanOutcome={scanOutcome}
+      scanResult={scanResult}
+      scanError={scanError}
+      scanBusy={scanBusy}
+      scanView={scanView}
+      cliList={cliList}
+      cliListError={cliListError}
+      cliListBusy={cliListBusy}
+      agentClients={agentClients}
+      agentClientsError={agentClientsError}
+      agentClientsBusy={agentClientsBusy}
+      onScanCli={(mode, includePaths) => void handleScanCli(mode, includePaths)}
+      onRefreshCliList={() => void handleRefreshCliList()}
+      onRefreshAgentClients={(includeMissing) => void handleRefreshAgentClients(includeMissing)}
+      onArmInjection={handleArmInjection}
+      onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
+      onShowLoading={() => void refreshStatus("none")}
+      onShowEmpty={() => void refreshStatus("empty")}
+      onShowError={() => void handleErrorProbe()}
+      onShowOffline={() => void refreshStatus("offline")}
+      onRetry={() => void handleRetry()}
+      onInvokeVersion={() => void fetchVersion()}
+      onInvokeStatus={() => void refreshStatus("none")}
+      onOpenDesignSystem={() => route.navigate(DESIGN_SYSTEM_PATH)}
+      onRefreshHealth={() => void handleRefreshHealth()}
+      onRestartDaemon={() => void handleRestartDaemon()}
+      onShutdownDaemon={() => void handleShutdownDaemon()}
+    />
+  ) : isRuntime ? (
+    <StartupCliPage
+      snapshot={startupScan}
+      onRescan={(mode) => void startStartupScan(mode)}
+      client={client}
+    />
+  ) : isWork ? (
+    route.state.query.tab === "board" ? (
+      <IterationPlanPage client={client} />
+    ) : route.state.query.tab === "artifacts" ? (
+      <ArtifactsEventsPage client={client} />
+    ) : (
+      <LaunchWorkspacePage client={client} />
+    )
+  ) : isWorkflow ? (
+    <WorkflowLibraryPage client={client} />
+  ) : isQuality ? (
+    <DefectsReworkPage client={client} />
+  ) : (
+    <WorkbenchPage
+      path={route.state.path}
+      snapshot={snapshot}
+      lastStatus={lastStatus}
+      onRetry={() => void handleRetry()}
+    />
+  );
+
   return (
     <MaestroProvider>
-      <Layout className="maestro-shell">
-        <Layout.Sider width={236} theme="light" className="maestro-sider">
-          <div className="maestro-brand">
-            <img className="maestro-brand-mark" src="/maestro-mark.png" alt="" aria-hidden="true" />
-            <span>Maestro</span>
-          </div>
-          <Menu
-            mode="inline"
-            className="maestro-nav"
-            selectedKeys={[isStartupCli ? STARTUP_CLI_PATH : route.state.path]}
-            items={groupedMenuItems}
-            onClick={({ key }) => route.navigate(key)}
-          />
-          <div className="maestro-sider-bottom">
-            <Button type="text" block className="maestro-diagnostics-link" onClick={() => route.navigate(DIAGNOSTICS_PATH)}>
-              Dev / Diagnostics
-            </Button>
-            <div className="maestro-daemon-status">
-              <span className={daemonConnected ? "maestro-daemon-dot online" : "maestro-daemon-dot"} />
-              {daemonConnected ? "Maestro Daemon · 已连接" : "Maestro Daemon · 未连接"}
-              <br />
-              <span className="maestro-daemon-sub">
-                {cliAvailable === null ? "本机工作空间" : `本机资源池 · ${cliAvailable} 个可用 CLI`}
-              </span>
-            </div>
-          </div>
-        </Layout.Sider>
-        <Layout className="maestro-main">
-          <Layout.Header className="maestro-topbar">
-            <Breadcrumb
-              items={[{ title: "Maestro" }, { title: breadcrumbLabel }]}
-              className="maestro-crumb"
-            />
-            <div className="maestro-top-actions">
-              <Input
-                className="maestro-search"
-                aria-label="搜索导航"
-                placeholder="搜索需求、团队、工作流、员工…"
-                allowClear
-                value={navQuery}
-                onChange={(event) => setNavQuery(event.target.value)}
-              />
-              <Button className="maestro-refresh" onClick={() => void refreshStatus("none")}>
-                ↻ 刷新
-              </Button>
-            </div>
-          </Layout.Header>
-          <Layout.Content className="maestro-content">
-            {isStartupCli ? (
-              <StartupCliPage
-                snapshot={startupScan}
-                onRescan={(mode) => void startStartupScan(mode)}
-                client={client}
-              />
-            ) : isDesignSystem ? (
-              <DesignSystemPage />
-            ) : isWorkItems ? (
-              <LaunchWorkspacePage client={client} />
-            ) : isRoles ? (
-              <RoleLibraryPage client={client} />
-            ) : isTeams ? (
-              <TeamLibraryPage client={client} />
-            ) : isEmployees ? (
-              <EmployeeLibraryPage client={client} />
-            ) : isWorkflows ? (
-              <WorkflowLibraryPage client={client} />
-            ) : isIterations ? (
-              <IterationPlanPage client={client} />
-            ) : isWorkspaces ? (
-              <WorkspacesPage client={client} />
-            ) : isArtifactsEvents ? (
-              <ArtifactsEventsPage client={client} />
-            ) : isDefectsRework ? (
-              <DefectsReworkPage client={client} />
-            ) : isDiagnostics ? (
-              <DiagnosticsPage
-                snapshot={snapshot}
-                lastStatus={lastStatus}
-                versionInfo={versionInfo}
-                rawResponse={rawResponse}
-                shutdownResult={shutdownResult}
-                dbStatus={dbStatus}
-                dbStatusJson={dbStatusJson}
-                dbError={dbError}
-                dbResult={dbResult}
-                dbLast={dbLast}
-                dbOutcome={dbOutcome}
-                dbBusy={dbBusy}
-                dbReplay={dbReplay}
-                lastDbKey={lastDbKey}
-                injectionArmed={injectionArmed}
-                onDbReplayChange={setDbReplay}
-                onRefreshDb={() => void refreshDbStatus()}
-                onMigrate={() => void handleMigrate()}
-                onBackup={() => void handleBackup()}
-                onRestoreBackup={(backup) => void handleRestoreBackup(backup)}
-                eventAfterCursor={eventAfterCursor}
-                eventLimit={eventLimit}
-                eventPage={eventPage}
-                eventError={eventError}
-                eventResult={eventResult}
-                eventOutcome={eventOutcome}
-                eventBusy={eventBusy}
-                onEventAfterCursorChange={setEventAfterCursor}
-                onEventLimitChange={setEventLimit}
-                onReplayEvents={() => void handleReplayEvents()}
-                scanOutcome={scanOutcome}
-                scanResult={scanResult}
-                scanError={scanError}
-                scanBusy={scanBusy}
-                scanView={scanView}
-                cliList={cliList}
-                cliListError={cliListError}
-                cliListBusy={cliListBusy}
-                agentClients={agentClients}
-                agentClientsError={agentClientsError}
-                agentClientsBusy={agentClientsBusy}
-                onScanCli={(mode, includePaths) => void handleScanCli(mode, includePaths)}
-                onRefreshCliList={() => void handleRefreshCliList()}
-                onRefreshAgentClients={(includeMissing) => void handleRefreshAgentClients(includeMissing)}
-                onArmInjection={handleArmInjection}
-                onRunInjectedMigrate={() => void handleRunInjectedMigrate()}
-                onShowLoading={() => void refreshStatus("none")}
-                onShowEmpty={() => void refreshStatus("empty")}
-                onShowError={() => void handleErrorProbe()}
-                onShowOffline={() => void refreshStatus("offline")}
-                onRetry={() => void handleRetry()}
-                onInvokeVersion={() => void fetchVersion()}
-                onInvokeStatus={() => void refreshStatus("none")}
-                onOpenDesignSystem={() => route.navigate(DESIGN_SYSTEM_PATH)}
-                onRefreshHealth={() => void handleRefreshHealth()}
-                onRestartDaemon={() => void handleRestartDaemon()}
-                onShutdownDaemon={() => void handleShutdownDaemon()}
-              />
-            ) : (
-              <WorkbenchPage
-                path={route.state.path}
-                snapshot={snapshot}
-                lastStatus={lastStatus}
-                onRetry={() => void handleRetry()}
-              />
-            )}
-          </Layout.Content>
-        </Layout>
-      </Layout>
+      <MultiPanelShell
+        layout={layout}
+        onLayoutChange={updateLayout}
+        sidebar={sidebar}
+        topbar={topbar}
+        inspector={inspector}
+      >
+        {page}
+      </MultiPanelShell>
     </MaestroProvider>
   );
 }

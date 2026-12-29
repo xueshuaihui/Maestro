@@ -49,11 +49,23 @@ body {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  flex: 0 0 236px;
+  flex: 0 0 var(--maestro-sider-width, 236px);
+  width: var(--maestro-sider-width, 236px);
 }
 
 .maestro-shell .maestro-main {
+  display: flex;
+  flex-direction: column;
   height: 100vh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.maestro-shell .maestro-body {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -69,6 +81,56 @@ body {
   min-height: 0;
   overflow: auto;
   background: var(--maestro-bg);
+}
+
+.maestro-shell .maestro-inspector {
+  flex: 0 0 var(--maestro-inspector-width, 320px);
+  width: var(--maestro-inspector-width, 320px);
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--maestro-panel);
+  border-left: 1px solid var(--maestro-line);
+}
+
+.maestro-shell .maestro-resizer {
+  flex: 0 0 5px;
+  width: 5px;
+  cursor: col-resize;
+  background: var(--maestro-line);
+  touch-action: none;
+}
+
+.maestro-shell .maestro-resizer:hover,
+.maestro-shell .maestro-resizer:focus-visible {
+  background: #93b4f5;
+}
+
+.maestro-shell .ant-layout-sider-collapsed .maestro-brand > span:not(.maestro-brand-mark),
+.maestro-shell .ant-layout-sider-collapsed .maestro-sider-bottom,
+.maestro-shell .ant-layout-sider-collapsed .maestro-nav .ant-menu-item-group-title {
+  display: none;
+}
+
+.maestro-shell .ant-layout-sider-collapsed .maestro-brand {
+  justify-content: center;
+  padding: 4px 0 20px;
+}
+
+.maestro-shell .maestro-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--maestro-line);
+  font-weight: 700;
+}
+
+.maestro-shell .maestro-inspector-body {
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--maestro-muted);
 }
 
 *:focus-visible {
