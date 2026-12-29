@@ -1,6 +1,6 @@
 # Maestro 构建与验证说明（BUILD）
 
-> **2026-12-28 新基线重写**：本文描述当前仓库的构建与验证入口。旧版（I1.1-001 骨架时代，"没有桌面壳/零第三方依赖"）已过时，原文取回 `git show baseline-reset-pre:BUILD.md`。当前版本已暂停；产品文档统一在飞书知识库（<https://my.feishu.cn/wiki/H7CPwyUTLiVER2k7fgQcZwTinfe>），现状三态见线上 `00 现状盘点`，项目级规则见 `.rules/`。
+> **2026-12-28 新基线重写（2026-12-29 执行态更新）**：本文描述当前仓库的构建与验证入口。旧版（I1.1-001 骨架时代，"没有桌面壳/零第三方依赖"）已过时，原文取回 `git show baseline-reset-pre:BUILD.md`。2026-12-28 暂停已解除，第一阶段 I0–I8 执行中；产品文档统一在飞书知识库（<https://my.feishu.cn/wiki/H7CPwyUTLiVER2k7fgQcZwTinfe>），现状三态见线上 `00 现状盘点`，现行项目指令与规则见 `.rules/README.md` 与 `.rules/engineering.md`。
 
 ## 0. 路径约定
 

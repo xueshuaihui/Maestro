@@ -2,7 +2,7 @@
 
 **AI Software Organization** —— 面向软件交付的 AI 组织与协作执行平台。Local-first 桌面应用（Tauri Desktop + 独立 Rust Daemon + SQLite），组织 AI 员工、按工作流协调本机外部 CLI（ACP）完成软件生产与交付。
 
-> **当前状态（2026-12-28 起）：当前版本暂停。** 新产品设计、I0–I12 迭代规划、现状盘点、领域模型与架构、历史档案已全部同步至飞书线上知识库；本地 `docs/` 已下线。项目级规则维护在 [.rules](.rules/README.md)，新版交互原型保留在 [prototype/web](prototype/README.md)。
+> **当前状态（2026-12-29 起）：第一阶段 I0–I8 执行中。** 2026-12-28 飞书对齐稿拍板通过后已解除「当前版本暂停」；新产品设计、I0–I12 迭代规划、现状盘点、领域模型与架构、历史档案已全部同步至飞书线上知识库，本地 `docs/` 已下线。现行项目指令与项目级规则维护在 [.rules/README.md](.rules/README.md)，按依赖顺序领取、技术方案包门禁与执行纪律见 [.rules/engineering.md](.rules/engineering.md)，新版交互原型保留在 [prototype/web](prototype/README.md)。
 
 ## 线上知识库与快速导航
 
@@ -17,6 +17,7 @@
 | 领域模型 / 状态机 / 架构 / 契约 / ADR | [03 领域模型与架构](https://my.feishu.cn/wiki/LG47w0Dkfi3uAJkDooScVp8znme) |
 | 历史演进、决策、教训、删除记录与取回凭据 | [04 历史压缩总结](https://my.feishu.cn/wiki/D2alwPPDqiBG7akhwvoc00EenRb) |
 | 项目级规则（飞书 CLI、线上文档、原型、工程纪律） | [.rules/README.md](.rules/README.md) |
+| Agent 任务领取与派发入口提示词（主/subagent 分工与看板机制） | [AGENT_TASK_CLAIM.md](AGENT_TASK_CLAIM.md) |
 | 构建与运行 | [BUILD.md](BUILD.md) |
 | 版本发布史 | [CHANGELOG.md](CHANGELOG.md) |
 
