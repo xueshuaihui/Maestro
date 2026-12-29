@@ -2,7 +2,7 @@
 
 > **用途**：交接给下一任主 agent，使其无需翻阅上一会话即可接续推进 Maestro 第一阶段。本文件是**交接提示词与当前状态快照**，不替代事实来源；接任后仍须以看板、线上知识库、`.rules/` 与仓库代码为准。
 > **交接时间**：2026-12-30 00:05（GMT+8）｜**交出方**：上一任主 agent 会话（2026-12-29）｜**接收方**：下一任主 agent
-> **基线**：仓库 `/Users/xuesh/www/Maestro`，分支 `main`，HEAD `97dfcb062e9681369c294b361685c6a466838706`（与 `origin/main` 一致），工作区干净。
+> **基线**：仓库 `/Users/xuesh/www/Maestro`，分支 `main`；**代码基线 HEAD** `97dfcb062e9681369c294b361685c6a466838706`（本会话全部实现、验证与合并均基于此）；交接文档提交 `2265fa83`（仅新增本文件与 `handoff/` 快照，无代码改动，已推送 `origin/main`）；当前最新 HEAD 以 `git log -1 --oneline` 为准，工作区干净。
 > **必读顺序**：本文件 → [AGENT_TASK_CLAIM.md](AGENT_TASK_CLAIM.md)（职责边界、看板机制、SOP）→ [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md)（裁决台账）→ [.rules/README.md](.rules/README.md) / [.rules/engineering.md](.rules/engineering.md) → [BUILD.md](BUILD.md) → 看板与线上「00」。
 > **位置说明**：本文件与 `handoff/` 置于仓库根，不加入 `.rules/`（`.rules/` 文件集由 `scripts/rules_lifecycle.py` 与 `tests/test_rules_contract.py` 钉死，新增文件会触发规则集漂移）。
 
@@ -52,7 +52,7 @@
 | 项 | 当前值 | 说明 |
 |---|---|---|
 | 仓库 / 分支 | `/Users/xuesh/www/Maestro` / `main` | 工作区干净，无未提交改动 |
-| HEAD / origin/main | `97dfcb062e9681369c294b361685c6a466838706` | 两侧一致；`97dfcb06 fix: mount role library under org container (I2-T01)` |
+| HEAD / origin/main | 代码基线 `97dfcb062e9681369c294b361685c6a466838706`；交接文档提交 `2265fa837c9c944a65c3bd26b885c3a86d4ceba5` | 两侧一致，工作区干净；`97dfcb06 fix: mount role library under org container (I2-T01)` 为最后一次代码提交；`2265fa83` 仅新增交接文档与 `handoff/` 快照 |
 | 契约版本 | `1.12.0` | 四载体一致：`contracts/commands.yaml`、`contracts/events.yaml`、`contracts/ipc.schema.json`、`contracts/schema.sql`（由守卫校验） |
 | 冻结契约计数 | `156` 命令 / `62` 事件 / `262` `$defs` | **未升版**；`tests/test_document_contracts.py` 钉死 |
 | 已注册命令数 | `83`（`COMMANDS: [&str; 83]`，`src-tauri/desktop/src/lib.rs`） | 83 = `role.updateDraft`（PCR-2A 判归 I2-T01）；`cli.healthCheck` 尚未注册 |
@@ -238,7 +238,7 @@ python3 scripts/rules_lifecycle.py --sync && python3 scripts/rules_lifecycle.py 
 
 | 路径 | 内容 |
 |---|---|
-| `/Users/xuesh/www/Maestro` | 代码仓库（当前 HEAD `97dfcb06`） |
+| `/Users/xuesh/www/Maestro` | 代码仓库（代码基线 `97dfcb06`，交接文档提交 `2265fa83`；最新 HEAD 以 `git log -1` 为准） |
 | `/Users/xuesh/www/Maestro/evidence/` | 真机证据原件：`I0-T01/`、`I0-T02/probe/`、`I1-T02/`、`I2-T01/`、`I2-T01-r2/`（截图、AX dump、日志、probe 脚本；~400MB） |
 | `/Users/xuesh/WorkBuddy/2026-12-29-20-02-37/output/phase1/` | 原交付物工作目录（与 `handoff/phase1/` 同源） |
 | `/Users/xuesh/WorkBuddy/2026-12-29-20-02-37/.workbuddy/memory/2026-12-29.md` | 上一会话工作日志（含三轮执行记录） |
@@ -259,7 +259,7 @@ python3 scripts/rules_lifecycle.py --sync && python3 scripts/rules_lifecycle.py 
 
 ## 8. 接任首轮建议动作（检查清单）
 
-1. `git -C /Users/xuesh/www/Maestro fetch origin && git status --short && git rev-parse HEAD` 确认 `HEAD == origin/main == 97dfcb06…`、工作区干净；跑一遍 §6 守卫与测试确认基线仍绿。
+1. `git -C /Users/xuesh/www/Maestro fetch origin && git status --short && git log --oneline -2 && git rev-parse HEAD origin/main` 确认两侧一致、工作区干净，且 HEAD 从 `2265fa83`（交接文档提交）起、代码基线为 `97dfcb06`；跑一遍 §6 守卫与测试确认基线仍绿。
 2. 读看板（`mcp__wb-issues__todo_list`），核对 §4 的 46 张待开始卡与 10 张已完成卡状态无漂移；核对线上「00」rev 与 §1 一致。
 3. 建本轮 subagent 实例台账；按 §4.1 并行派发 `I1-T03`、`I1-T06`、`I2-T02` 的实现（各卡独立 Implementer → 独立 Reviewer CR → 独立 Client Verifier 真机 → 独立 Reviewer 核证 → 主 agent 合并推送并回填看板）。注意 `I2-T02` 必须承接 `I2-T01` ④a/④b 真机重验。
 4. 就 **PCR-2B**（`cli.healthCheck` 的 `83→84` 注册名额与 ACL 同步）向项目负责人报批；获批前不启动 `I2-T05` 注册面改动。
