@@ -712,6 +712,11 @@ impl AssetRuntime {
                 // `$defs/Asset` is additionalProperties:true: a display name is
                 // additive and keeps existing clients and frozen responses valid.
                 view["name"] = json!(name);
+                if kind == AssetKind::Role {
+                    if let Some(draft_version_id) = pending_draft_version_id(&db, kind, id) {
+                        view["draft_version_id"] = json!(draft_version_id);
+                    }
+                }
                 view
             })
             .collect();
@@ -785,6 +790,11 @@ impl AssetRuntime {
             current_version_no(&db, kind, &id),
         );
         view["name"] = json!(name);
+        if kind == AssetKind::Role {
+            if let Some(draft_version_id) = pending_draft_version_id(&db, kind, &id) {
+                view["draft_version_id"] = json!(draft_version_id);
+            }
+        }
         if kind == AssetKind::Team {
             // Contract 1.10.0 (S4-I, additive): `$defs/Asset` is
             // additionalProperties:true, so `team.get` additionally carries the
@@ -2705,6 +2715,32 @@ fn resolve_version_id(db: &Db, kind: AssetKind, asset_id: &str) -> String {
     .unwrap_or_default()
 }
 
+/// Latest still-unpublished version id for an asset, if any. Exposed additively
+/// on `role.list` / `role.get` (`$defs/Asset` is additionalProperties:true) so a
+/// published definition with a pending `role.updateDraft` draft can be published
+/// after a page refresh with zero contract/version increment and no in-memory
+/// frontend state. `role_definitions.status` and `current_version_id` stay
+/// pinned to the published version until `role.publish` advances them.
+fn pending_draft_version_id(db: &Db, kind: AssetKind, asset_id: &str) -> Option<String> {
+    let version_table = kind.version_table();
+    let version_col = kind.version_id_column();
+    let id_col = kind.id_column();
+    db.with(|connection| {
+        Ok(connection
+            .query_row(
+                &format!(
+                    "SELECT {version_col} FROM {version_table} WHERE {id_col} = ?1 \
+                     AND status = 'draft' ORDER BY version_no DESC LIMIT 1"
+                ),
+                [asset_id],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()
+            .unwrap_or(None))
+    })
+    .unwrap_or(None)
+}
+
 fn current_version_no(db: &Db, kind: AssetKind, asset_id: &str) -> i64 {
     // Best-effort: the asset view's `version` is advisory. Read the real
     // current version number from the version table when present, else 1.
@@ -3306,6 +3342,31 @@ mod tests {
                 .expect("read v2 responsibility");
             assert_eq!(v2_responsibility, "review Rust PRs");
         }
+        // Refresh-safe additive projection: `role.list` / `role.get` still report
+        // status=published and version_id=v1, but carry the pending draft id so
+        // the UI can recover the publish target after a page reload.
+        let listed = assets
+            .list(AssetKind::Role, "cid-role-list-draft", &json!({}))
+            .expect("role.list after updateDraft");
+        let row = listed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["asset_id"] == role_id)
+            .expect("updated role in list");
+        assert_eq!(row["status"], "published");
+        assert_eq!(row["version_id"], v1);
+        assert_eq!(row["draft_version_id"], v2);
+        let fetched = assets
+            .get(
+                AssetKind::Role,
+                "cid-role-get-draft",
+                &json!({"id": role_id.clone()}),
+            )
+            .expect("role.get after updateDraft");
+        assert_eq!(fetched["status"], "published");
+        assert_eq!(fetched["version_id"], v1);
+        assert_eq!(fetched["draft_version_id"], v2);
         // Publishing the new draft advances the definition pointer explicitly.
         let pub2 = assets
             .publish(
@@ -3320,6 +3381,17 @@ mod tests {
             .expect("role.publish v2");
         assert_eq!(pub2["version"], 2);
         assert_eq!(pub2["status"], "published");
+        let after_pub2 = assets
+            .list(AssetKind::Role, "cid-role-list-pub2", &json!({}))
+            .expect("role.list after publish v2");
+        let row2 = after_pub2["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["asset_id"] == role_id)
+            .expect("published role in list");
+        assert_eq!(row2["version_id"], v2);
+        assert_eq!(row2.get("draft_version_id"), None);
 
         // Built-in, unknown and undeclared-field requests are rejected.
         let builtin = assets.update_role_draft(

@@ -470,6 +470,12 @@ export interface AssetView {
   readonly superseded_by_version_id: string | null;
   readonly asset_type?: string;
   readonly version?: number;
+  /**
+   * Additive (`$defs/Asset` is additionalProperties:true): latest unpublished
+   * version id projected by `role.list` / `role.get` while a `role.updateDraft`
+   * draft is pending on a published role. Null/absent means no pending draft.
+   */
+  readonly draft_version_id?: string | null;
   /** Contract 1.10.0 additive: real member rows appended by `team.get` only. */
   members?: readonly TeamMemberView[];
   /**
@@ -2524,6 +2530,16 @@ export function asAsset(value: unknown): AssetView {
       throw new IpcContractError("version must be a positive integer");
     }
     view.version = version;
+  }
+  // Additive draft projection (`Asset` is additionalProperties:true).
+  const draftVersionId = value["draft_version_id"];
+  if (draftVersionId !== undefined && draftVersionId !== null) {
+    if (typeof draftVersionId !== "string") {
+      throw new IpcContractError("Asset.draft_version_id must be a string or null");
+    }
+    view.draft_version_id = draftVersionId;
+  } else if (draftVersionId === null) {
+    view.draft_version_id = null;
   }
   const members = value["members"];
   if (members !== undefined) {
