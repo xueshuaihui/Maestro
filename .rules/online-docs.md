@@ -31,6 +31,7 @@
 3. `docs +fetch --doc-format markdown` 回读校验首尾与关键章节，确认无截断、无丢表格。
 4. 若新增/删除子页面或节点 token 变化，同步更新 `feishu-cli.md` 映射表，并重算 `.rules/` 索引与哈希。
 5. 本地不留 `docs/` 副本；历史原文通过 `git show baseline-reset-pre:<path>` 与 `git show docs-reset-pre:<path>` 取回。
+6. **I0 出口口径变更（2026-12-29 项目负责人同意）**：Windows per-user 安装端到端与原型 104 条断言的验收责任移交 `I8-T04`/`DP-08`，线上「00」与「02」§11.3 同步标注移交口径；原 `UNSUPPORTED` / `BLOCKED`（复跑 `NOT_TESTED`）状态继续保留，不删项、不标 PASS。`I0-T02` ACP 缺口清单移交 `I5-T04`/`DP-05`，同样不新增 PASS 断言。
 
 ## 4. 冻结凭据
 

@@ -99,7 +99,8 @@ python3 scripts/rules_lifecycle.py --verify
 
 ## 6. 已知边界（诚实说明）
 
-- Windows per-user 安装端到端实机验证欠跑（线上 `00 现状盘点` §2 NOT_TESTED）。
-- ACP Session Resume / Permission / Cancel 缺口补测未做（I0 收尾项，线上 `02 迭代规划与映射` §11.3）。
+- Windows per-user 安装端到端实机验证欠跑（本机 macOS 无 Windows 宿主，`UNSUPPORTED`）；原型 104 条断言复跑 `BLOCKED` / 运行时 `NOT_TESTED`。2026-12-29 起两项验收责任移交 `I8-T04`/`DP-08`（线上 `00 现状盘点` §2、`02 迭代规划与映射` §11.3），不删项、不标 PASS。
+- ACP Session Resume / Permission / Cancel 三项 `UNSUPPORTED`、错误恢复 `BLOCKED`（I0-T02 缺口补测定性，零 Client PASS），缺口清单移交 `I5-T04`/`DP-05`（线上 `02 迭代规划与映射` §11.3）。
+- `scripts/check_toolchain.py` 依赖 `ops/ledger/toolchain-versions.json` 的 `workspace_members` 字段；如报该键缺失按 `PCR-RULING-2026-12-29.md` DP-02 PCR-4 补回清单字段，不改脚本与 pin。
 - 自动更新引擎已实现，发布通道未接。
 - 历史证据包已下线：受控内容经 tag `baseline-reset-pre` 取回；根证据归档包见线上 `04 历史压缩总结` §6.2 与 `.rules/README.md`。

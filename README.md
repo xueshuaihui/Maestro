@@ -18,6 +18,7 @@
 | 历史演进、决策、教训、删除记录与取回凭据 | [04 历史压缩总结](https://my.feishu.cn/wiki/D2alwPPDqiBG7akhwvoc00EenRb) |
 | 项目级规则（飞书 CLI、线上文档、原型、工程纪律） | [.rules/README.md](.rules/README.md) |
 | Agent 任务领取与派发入口提示词（主/subagent 分工与看板机制） | [AGENT_TASK_CLAIM.md](AGENT_TASK_CLAIM.md) |
+| 第一阶段 PCR 裁决与执行授权台账 | [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md) |
 | 构建与运行 | [BUILD.md](BUILD.md) |
 | 版本发布史 | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -44,6 +45,7 @@ ops/ledger/       CI 镜像计划与依赖锁摘要（活资产）
 - **规则集守卫**：改 `.rules/` 后 `python3 scripts/rules_lifecycle.py --sync`，验证 `--verify`。
 - **契约先行与三态纪律**：commands / events / ipc.schema 三处同步、版本四载体一致、mutating 命令强制幂等键；`[已实现] / [仅设计] / [待定]` 标注见 [.rules/engineering.md](.rules/engineering.md)。
 - **执行器口径**：应用不带执行引擎；本机 0 个健康 CLI 时硬阻断、无兜底。
+- **执行授权与分支**：2026-12-29 起已授权实际代码改动、提交并及时推送远程；实现按 `feature/<TASK-ID>/<claim-id>` 分支切片推进，范围限定于 [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md) 获批项；I0 出口口径变更已同意（Windows per-user 与原型 104 条断言移交 `I8-T04`/`DP-08`，不删项、不标 PASS）。
 
 ## 历史物料
 

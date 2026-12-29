@@ -11,6 +11,7 @@
 4. **技术方案关口**：不逐卡设方案；完整大功能按 `DP-01`–`DP-08` 方案包先由 Designer subagent 设计、独立 Reviewer subagent 审核、主 agent 裁决冻结，未 `APPROVE` 不得开工实现；`I0-T01`–`T05` 豁免独立方案审批，作为方案包输入。
 5. **主/subagent 分工**：主 agent 只做进度、依赖解锁、方案裁决、证据复核、三态回填与阻塞上报，不写业务代码与方案正文；Designer / Reviewer / Implementer / Client Verifier 四类 subagent 实例相互独立，设计≠审核、实现≠验证复核。
 6. **DoD**：契约先行（三处同步、additive-only、版本载体一致）→ 实现与活守卫 → 真实客户端证据绑定 HEAD SHA 并经非实现方独立复核 → 合并 → 回填执行记录并更新线上「00」三态；`PASS / FAIL / BLOCKED / NOT_TESTED / UNSUPPORTED` 如实标注。
+7. **执行授权与 PCR 门禁（2026-12-29 项目负责人裁定）**：已授权实际代码改动、本地提交并及时推送远程；同意 I0 出口口径变更（Windows per-user 与原型 104 条断言验收责任移交 `I8-T04`/`DP-08`，线上「00」/「02」§11.3 同步回填，不删项、不标 PASS）。PCR 裁决以仓库根 `PCR-RULING-2026-12-29.md` 为唯一本地台账；主 agent 只管控与记录，业务代码仍由独立 Implementer 实例按 `feature/<TASK-ID>/<claim-id>` 分支执行，不得越出裁决范围改动冻结基线。
 
 ## 事实来源分工
 

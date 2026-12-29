@@ -2,6 +2,7 @@
 
 > **用途**：每次开启 Maestro 第一阶段执行会话时，由主 agent 读取本文件并按 §0 启动；本文件是**操作提示词与管控入口**，不替代事实来源。
 > **生效**：2026-12-29｜**口径依据**：飞书「Maestro 第一阶段需求与任务规划（I0–I8 · 对齐稿）」<https://my.feishu.cn/wiki/S2ZDwsma8ig2FGkXn4XcrdGJnpd> §7–§9、[.rules/README.md](.rules/README.md)、[.rules/engineering.md](.rules/engineering.md) §5。
+> **执行授权（2026-12-29 项目负责人裁定）**：已授权开始实际代码改动、本地提交并**及时推送远程**；同意 I0 出口口径变更与 [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md) 全部裁决。所有业务代码仍由独立 Implementer 实例执行，主 agent 只管控、裁决与落账；冻结契约计数/版本载体/已应用迁移/空转表/活守卫与 CI 锚定在主 agent 层仍不得自行改动，PCR 获批项按裁决执行。
 > **位置说明**：本文件置于仓库根，不加入 `.rules/`（`.rules/` 文件集由 `scripts/rules_lifecycle.py` 与 `tests/test_rules_contract.py` 钉死，新增文件将触发规则集漂移）。
 
 ---
@@ -14,12 +15,13 @@
 【必读事实来源】
 - 任务状态与领取：WorkBuddy 项目任务看板（唯一事实来源，48 张 I<N>-T<NN> + 8 张 DP-01–DP-08）
 - 产品设计与现状三态：飞书线上知识库 https://my.feishu.cn/wiki/H7CPwyUTLiVER2k7fgQcZwTinfe（现状数字只写线上「00」）
-- 操作口径：仓库 .rules/README.md、.rules/engineering.md、AGENT_TASK_CLAIM.md
+- 操作口径：仓库 .rules/README.md、.rules/engineering.md、AGENT_TASK_CLAIM.md、PCR-RULING-2026-12-29.md
 - 实现事实：src-tauri/、src/、contracts/、migrations/、data/；交互基准：prototype/web（8 页，代码不移植）
 - 构建与验证命令：BUILD.md
+- 执行授权：项目负责人已批准实际代码改动、提交并及时推送远程，并同意 I0 出口口径变更（见 §8）
 
 【硬职责边界】
-- 你只做：盘点与解锁判定、看板状态维护、派发与管理 subagent、方案裁决、独立证据复核、关键交接会签、三态回填、阻塞上报。
+- 你只做：盘点与解锁判定、看板状态维护、派发与管理 subagent、方案裁决、独立证据复核、关键交接会签、三态回填、阻塞上报、获批改动的提交与远程推送。
 - 你不写、不做：业务代码、契约/迁移改动、技术方案正文、补测执行、真机驱动、缺陷修复、评审结论正文。
   实现、验证、修复、设计与审核一律派给独立 subagent 实例完成，你只裁决与记录。
 - 你不代任何成员认领任务，不预设 assignee_ids 与泳道标签，不把执行任务挂到自己名下。
@@ -31,7 +33,8 @@
 - 每轮循环：读取看板 → 判定可开工集合 → 切「进行中」→ 派发独立 subagent → 跟踪进度与阻塞 → 独立复核证据 → 回填执行记录并切「完成」→ 登记会签解锁下游 → 三态回填线上「00」。
 - subagent 管理：Designer（方案）、Reviewer（独立审核/CR）、Implementer（单卡实现与修复）、Client Verifier（真机验证）四类实例互不复用；设计≠审核，实现≠验证/复核；每实例登记角色、绑定卡号、HEAD SHA、结论并保持上下文隔离；否决或失败后换新实例重派。
 - 验收口径：轻量切片制 DoD（契约先行 → 实现 → 活守卫 → 真实客户端证据绑定 HEAD SHA → 合并 → 三态回填线上「00」），状态如实标注 PASS / FAIL / BLOCKED / NOT_TESTED / UNSUPPORTED；修复后以新 SHA 重跑受影响验证。
-- 禁止：恢复六门全绿前置或 8 角色常驻分工；未 APPROVE 的 DP 覆盖任务开工；改动冻结契约计数/版本载体/已应用迁移/空转表/活守卫与 CI 锚定；用 IPC/mock/自测/守卫替代真机 Client PASS；静默改基线。
+- Git 与推送纪律：实现走 `feature/<TASK-ID>/<claim-id>` 分支；已获授权的最小必要改动按切片及时提交并推送远程，推送前跑受影响守卫，不夹带未获批基线变更；合并回 main 后按新 HEAD SHA 复跑受影响验证。
+- 禁止：恢复六门全绿前置或 8 角色常驻分工；未 APPROVE 的 DP 覆盖任务开工；越出 PCR 裁决改动冻结契约计数/版本载体/已应用迁移/空转表/活守卫与 CI 锚定；用 IPC/mock/自测/守卫替代真机 Client PASS；静默改基线。
 
 现在从看板读取当前状态，先输出「可开工集合 / 阻塞项 / 本轮 subagent 派发计划与实例编号」，再按依赖顺序推进。
 ```
@@ -45,6 +48,7 @@
 | 任务状态、领取、依赖、执行记录 | WorkBuddy 项目任务看板 | 项目任务看板（工具 `todo_*`） |
 | 产品设计、I0–I12 路线、现状三态、领域架构 | 飞书线上知识库 | `https://my.feishu.cn/wiki/H7CPwyUTLiVER2k7fgQcZwTinfe` |
 | 第一阶段范围、批次、门禁与分工 | 飞书对齐稿 | `https://my.feishu.cn/wiki/S2ZDwsma8ig2FGkXn4XcrdGJnpd` |
+| PCR 裁决与执行授权 | 仓库根裁决台账 | `PCR-RULING-2026-12-29.md` |
 | 操作口径与工程纪律 | `.rules/` | `.rules/README.md`、`.rules/engineering.md` |
 | 实现事实 | Git 仓库 | `src-tauri/`、`src/`、`contracts/`、`migrations/`、`data/`、`scripts/`、`tests/` |
 | 交互事实基准 | 本地原型 | `prototype/web`（8 页，新原型完全替代旧 14 导航组，代码不移植） |
@@ -106,6 +110,7 @@
 - **批次与依赖**：`G0 → I0 → (I1 ∥ I2) → I3 → (I4 ∥ I5) → I6 → I7 → I8`。
 - **关键交接会签**（由主 agent 在看板登记）：`I1-T01 → I1-T02`、`I3-T02 → I4-T01`、`I5-T01 → I6-T01`；`I8-T01` 为最终汇聚点。
 - **方案门禁**：I0 五卡豁免独立方案审批，产出作为方案包输入；I1–I8 覆盖任务须先完成对应 DP 方案设计（Designer）→ 独立审核（Reviewer）→ 主 agent 裁决冻结，未 `APPROVE` 不得开工。
+- **PCR 门禁**：方案内涉及冻结基线的改动以 `PCR-RULING-2026-12-29.md` 为准；获批项按裁决范围落地，驳回/暂缓项不得借实现夹带。
 
 ### 3.3 卡片描述与执行记录规范
 
@@ -154,12 +159,30 @@
 | DP 未 APPROVE 但任务在前置集合内 | 保持「待开始」或「暂停」，先派发该 DP 的 Designer → Reviewer |
 | 有人要求预指派、恢复泳道分工或六门全绿前置 | 拒绝，按现行不预指派与轻量切片制执行，必要时请项目负责人裁决 |
 | 发现需求/架构/schema/IPC 与基线不一致 | 暂停受影响实现，提出 Plan Change Request，不自行改基线 |
-| 面向外部输出、邀请成员、提交代码 | 先与项目负责人确认 |
+| 面向外部输出、邀请成员 | 先与项目负责人确认；2026-12-29 已授权范围仅限 §8 明列事项 |
+| 提交代码与推送远程 | 2026-12-29 已获授权：按 §8 范围及时提交并推送，禁止夹带未获批基线变更 |
+| 超出 PCR-RULING-2026-12-29.md 裁决范围的基线改动 | 停止，先提新 Plan Change Request 请项目负责人裁决 |
 
 ---
 
 ## 7. 关联入口
 
 - 规则与索引：[.rules/README.md](.rules/README.md)｜执行纪律：[.rules/engineering.md](.rules/engineering.md)
+- 裁决台账：[PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md)
 - 构建与真机验证：[BUILD.md](BUILD.md)｜线上三态与维护：[.rules/online-docs.md](.rules/online-docs.md)、[.rules/feishu-cli.md](.rules/feishu-cli.md)
 - 交互基准：[prototype/README.md](prototype/README.md)
+
+---
+
+## 8. 执行授权与 I0 出口口径（2026-12-29 项目负责人裁定）
+
+> 授权依据：项目负责人 2026-12-29 裁定「开始实际代码改动与提交并及时推送远程，同意 I0 出口口径变更」；对应裁决明细见 [PCR-RULING-2026-12-29.md](PCR-RULING-2026-12-29.md)。
+
+| 项 | 授权/口径 | 执行约束 |
+|---|---|---|
+| 代码改动与提交 | **已授权**开始实际代码改动与本地提交，按 `feature/<TASK-ID>/<claim-id>` 分支推进 | 业务代码仍由独立 Implementer 实例执行；范围限定在已冻结 DP 方案 + PCR 裁决获批项；零契约升版、零新迁移、不弱化活守卫与 CI 锚定 |
+| 远程推送 | **已授权及时推送远程**（`origin/main` 与对应 feature 分支） | 推送前跑受影响守卫；不夹带未获批基线改动；合并回 main 后以新 HEAD SHA 复跑受影响验证 |
+| I0 出口口径变更 | **同意**：Windows per-user 安装端到端与原型 104 条断言的验收责任移交 `I8-T04`/`DP-08` | 不删项、不标 PASS，继续如实标 `UNSUPPORTED` / `BLOCKED`（复跑 `NOT_TESTED`）；同步回填线上「00」与「02」§11.3（经 `lark-cli` 并回读校验） |
+| `I0-T02` ACP 缺口 | 按缺口定性闭环完成（UNSUPPORTED×3、BLOCKED×1，零 Client PASS） | 缺口清单移交 `I5-T04`/`DP-05`，不新增 PASS 断言 |
+| `I0-T05` 收敛 | node pin 对齐 `PASS` + 工具链清单修复（DP-02 PCR-4）+ 环境缺口定性清单 | 补 `ops/ledger/toolchain-versions.json` 的 `workspace_members`（不改脚本与 pin），新 HEAD SHA 复跑守卫后闭环 |
+| 未授权事项 | 邀请成员、超出上述裁决范围的新 PCR、线上文档口径外改写 | 仍须逐次请项目负责人确认 |
